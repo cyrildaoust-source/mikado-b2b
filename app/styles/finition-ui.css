@@ -11,8 +11,7 @@
    Échantillons, Devis), texte centré sans cadre (Carnets), phrase grise
    (Accueil). Désormais, une page vide montre une carte de liste, texte à
    gauche, titre, phrase, puis l'action. */
-main .empty-state:not(.ref-empty):not(.drop-over),
-main .cn-empty {
+main .empty-state:not(.ref-empty):not(.drop-over) {
   display: grid;
   justify-items: start;
   gap: var(--espace-6);
@@ -24,15 +23,13 @@ main .cn-empty {
   background: var(--surface, var(--couleur-ffffff));
   text-align: left;
 }
-main .empty-state:not(.ref-empty):not(.drop-over) :is(h2, h3),
-main .cn-empty h2 {
+main .empty-state:not(.ref-empty):not(.drop-over) :is(h2, h3) {
   margin: 0;
   color: var(--ink);
   font-size: var(--texte-15);
   font-weight: var(--graisse-500);
 }
-main .empty-state:not(.ref-empty):not(.drop-over) p,
-main .cn-empty p {
+main .empty-state:not(.ref-empty):not(.drop-over) p {
   max-width: var(--taille-64ch);
   margin: 0;
   color: var(--ink-2);
@@ -43,8 +40,7 @@ main .empty-state:not(.ref-empty):not(.drop-over) p strong {
   color: var(--ink);
   font-weight: var(--graisse-500);
 }
-main .empty-state:not(.ref-empty):not(.drop-over) > :is(.button, form, a.button),
-main .cn-empty > form {
+main .empty-state:not(.ref-empty):not(.drop-over) > :is(.button, form, a.button) {
   margin-top: var(--espace-8);
 }
 /* Dans le volet catalogue du devis, l'état vide reste léger. */
@@ -66,22 +62,12 @@ main .catalogue-pane .empty-state {
    DIMENSIONS, DÉLAI HABITUEL, VOTRE ACCÈS…) passent en casse normale, comme
    tous les autres libellés de l'outil. Les noms de marque des vignettes
    gardent leurs capitales. */
-.dash-tier-label,
-.quote-panel-room h3,
 .product-row label,
 .product-row .field-label,
 .product-row > .line-amount > span:first-child,
-.brand-label,
 .account-block > h2 {
   text-transform: none;
   letter-spacing: 0;
-}
-.dash-tier-label,
-.quote-panel-room h3,
-.brand-label {
-  color: var(--ink-2);
-  font-size: var(--texte-13);
-  font-weight: var(--graisse-500);
 }
 .product-row label,
 .product-row .field-label,
@@ -135,16 +121,9 @@ main .catalogue-pane .empty-state {
 /* ------------------------------------------------------------------ */
 /* Identité et Logo sur deux colonnes, puis Alerte de marge et Équipe sur
    toute la largeur : la grille changeait en cours de page et la carte Logo
-   laissait un trou. Une colonne de 760 px, Logo en tête. */
-.cabinet-page .cabinet-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--espace-20);
-  max-width: var(--taille-760);
-}
-.cabinet-page .cabinet-grid > .cabinet-logo {
-  order: -1;
-}
-.cabinet-page > * {
+   laissait un trou. Une colonne de 760 px, Logo en tête. Une fenêtre posée
+   dans la page garde sa propre largeur. */
+.cabinet-page > :not(dialog) {
   max-width: var(--taille-760);
 }
 
@@ -196,15 +175,6 @@ main .catalogue-pane .empty-state {
 /* ------------------------------------------------------------------ */
 /* 8. Devis sur téléphone : bande des pièces                           */
 /* ------------------------------------------------------------------ */
-/* Le nom de la dernière pièce était tranché au bord droit : un fondu dit
-   que la bande défile. */
-.room-index {
-  -webkit-mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-28)), transparent);
-  mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-28)), transparent);
-}
-.room-index > :last-child {
-  margin-right: var(--espace-24);
-}
 
 /* ------------------------------------------------------------------ */
 /* 9. Hauteurs de commande                                             */
@@ -255,8 +225,10 @@ input[type="file"]::file-selector-button {
   font-weight: var(--graisse-500);
   cursor: pointer;
 }
-input[type="file"]::file-selector-button:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  input[type="file"]::file-selector-button:hover {
+    border-color: var(--line-hover);
+  }
 }
 
 /* ------------------------------------------------------------------ */

@@ -1,6 +1,5 @@
 import {
   Form,
-  redirect,
   useActionData,
   useLoaderData,
   useNavigation,
@@ -8,18 +7,20 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { Logo } from "../components/Logo";
-import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   completePasswordReset,
   findPasswordReset,
+  passwordProblem,
   startSession,
 } from "../services/auth.server";
 import { pageTitle } from "../domain/brand";
-import { PasswordField } from "../components/PasswordField";
+import { ChoosePassword } from "../components/signup/ChoosePassword";
+import { useVerification } from "../components/form/Champ";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
@@ -29,7 +30,6 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 export const headers = () => ({ "Referrer-Policy": "no-referrer" });
 
 export async function loader({ params }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   const reset = await findPasswordReset(String(params.token));
   return reset
     ? { valid: true as const, email: reset.user.email }
@@ -37,18 +37,15 @@ export async function loader({ params }: LoaderFunctionArgs) {
 }
 
 export async function action({ request, params }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
-  const form = await request.formData(),
-    password = String(form.get("password") || ""),
-    confirm = String(form.get("confirm") || "");
-  if (password !== confirm)
-    return { error: "Les deux mots de passe ne sont pas identiques." };
+  const password = String((await request.formData()).get("password") || "");
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem, field: "password" };
   try {
     const userId = await completePasswordReset(String(params.token), password);
     return startSession(request, userId, "/app");
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Lien invalide." };
+    return publicError(e, "nouveau-mot-de-passe", "Lien invalide.");
   }
 }
 
@@ -57,6 +54,8 @@ export default function NouveauMotDePasse() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  const fieldError = result && "field" in result && result.field ? result : null;
+  const check = useVerification(fieldError);
   return (
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
@@ -65,39 +64,13 @@ export default function NouveauMotDePasse() {
           <Logo />
         </p>
         {data.valid ? (
-          <Form method="post">
+          <Form method="post" {...check.props}>
             <h1>{t("Nouveau mot de passe")}</h1>
             <p className="muted">{tx("Pour l'accès {email}.", { email: data.email })}</p>
-            <input
-              type="email"
-              name="username"
-              autoComplete="username"
-              value={data.email}
-              readOnly
-              style={{ display: "none" }}
-            />
-            <label>
-              {t("Nouveau mot de passe (10 caractères au moins)")}
-              <PasswordField
-                name="password"
-                autoComplete="new-password"
-                minLength={10}
-                required
-                autoFocus
-              />
-            </label>
-            <label>
-              {t("Confirmer le mot de passe")}
-              <PasswordField
-                name="confirm"
-                autoComplete="new-password"
-                minLength={10}
-                required
-              />
-            </label>
-            {result?.error && (
+            <ChoosePassword email={data.email} erreur={check.erreurs.password} autoFocus />
+            {result?.error && !fieldError && (
               <p role="alert" className="error">
-                {result.error}
+                {t(result.error)}
               </p>
             )}
             <button className="primary" disabled={busy}>
@@ -108,7 +81,7 @@ export default function NouveauMotDePasse() {
           <>
             <h1>{t("Lien expiré")}</h1>
             <p className="muted">
-              {t("Ce lien a déjà servi ou a dépassé une heure. Demandez-en un nouveau, il arrive en quelques secondes.")}
+              {t("Lien utilisé ou expiré. Demandez-en un nouveau.")}
             </p>
             <a className="button primary" href="/mot-de-passe-oublie">
               {t("Recevoir un nouveau lien")}

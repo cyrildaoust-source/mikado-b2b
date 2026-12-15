@@ -1,9 +1,9 @@
 import db from "../db.server";
-import { paymentSchedule, quoteSchema } from "../domain/quote";
-import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
+import { quoteSchema } from "../domain/quote";
+import { formatLongDate, formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 import type { Seller } from "../domain/seller";
 import type { Mail } from "./mail.server";
-import { renderMail } from "./mail-layout.server";
+import { renderMail, senderOf } from "./mail-layout.server";
 import { clientSignedPdf } from "./share.server";
 import { registerMail } from "./outbox.server";
 import { transferFor, transferQrPng } from "./payment-transfer.server";
@@ -19,8 +19,6 @@ import { formatIban } from "../domain/firm-legal";
  * reste le reçu (PDF signé à télécharger).
  */
 export type ClientEvent = "client-accepted" | "client-signed" | "client-reopened";
-
-
 
 async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail | null> {
   const d = await db.quoteDecision.findUnique({
@@ -40,70 +38,56 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   // Dans la langue du client (13/12/2026).
   const lang: Lang = parsed.success ? parsed.data.language : "fr";
   const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
-  const when = (x: Date) => formatStamp(lang, x);
   const money = (c: number) => formatMoney(lang, c);
-  const from = seller?.name || "Mikado Deco";
   const project = parsed.success ? parsed.data.project : "";
-  const ref = `${d.quote.number || ""}${d.revision.publishedNumber ? ` · ${t("révision R{v}", { v: d.revision.publishedNumber })}` : ""}`.replace(/^ · /, "");
-  const who = `${d.clientFirstName} ${d.clientLastName}`;
   const rows = [
-    { label: t("Proposition de"), value: from },
-    { label: t("Projet"), value: project },
-    ...(ref ? [{ label: t("Référence"), value: ref }] : []),
-    { label: t("Accord donné par"), value: who },
-    { label: t("Accord enregistré le"), value: t("{date} (heure de Bruxelles)", { date: when(d.acceptedAt) }) },
+    ...(project ? [{ label: t("Projet"), value: project }] : []),
+    ...(d.revision.publishedNumber ? [{ label: t("Version"), value: `R${d.revision.publishedNumber}` }] : []),
+    // Le reçu dit qui a donné l'accord et quand.
+    { label: t("Accord donné par"), value: `${d.clientFirstName} ${d.clientLastName}`.trim() },
+    { label: t("Accord enregistré le"), value: t("{date} (heure de Bruxelles)", { date: formatStamp(lang, d.acceptedAt) }) },
     { label: t("Total"), value: `${money(d.gross)}${parsed.success && parsed.data.vatFranchise ? "" : ` ${t("TVAC")}`}`, strong: true },
   ];
-  // Audit architecte du 12/12/2026 : le client sait combien verser et où.
-  const first = parsed.success ? (paymentSchedule(parsed.data, d.gross)[0] ?? null) : null;
-  const iban = seller?.legal
-    ?.map((l) => l.match(/^IBAN ([A-Z0-9 ]+?)(?: · BIC .*)?$/)?.[1])
-    .find(Boolean);
-  if (first) {
-    rows.push({ label: first.label, value: money(first.amount), strong: false });
-    if (iban)
-      rows.push({
-        label: t("Compte"),
-        value: d.quote.number
-          ? t("{iban} ({from}), référence {ref}", { iban, from, ref: d.quote.number })
-          : `${iban} (${from})`,
-        strong: false,
-      });
-  }
+  // Constat 3 (audit du 15/12/2026) : une seule communication structurée,
+  // née avec l'accord, reprise par la page, le PDF, le QR et ces deux e-mails.
+  const transfer = parsed.success ? transferFor(d, parsed.data, seller) : null;
+  const payRows = transfer
+    ? [
+        { label: t("Montant à virer"), value: `${money(transfer.amount)} (${transfer.label.toLowerCase()})`, strong: true },
+        { label: t("Bénéficiaire"), value: transfer.name },
+        { label: t("IBAN"), value: formatIban(transfer.iban) },
+        ...(transfer.bic ? [{ label: t("BIC"), value: transfer.bic }] : []),
+        { label: t("Communication"), value: transfer.reference },
+      ]
+    : [];
   const base = {
     to: [to],
     ...(seller?.email ? { replyTo: seller.email } : {}),
     // Au nom du bureau, pas de « Mikado Pro » (audit du 12/12/2026).
     ...(seller?.kind === "firm" ? { fromName: seller.name } : {}),
   };
-  const sender = seller?.kind === "firm" ? { sender: { name: seller.name, email: seller.email } } : {};
+  const common = { sender: senderOf(seller), lang, meta: [d.quote.number] };
+  const subject = (s: string) => `${s}${d.quote.number ? ` · ${d.quote.number}` : ""}`;
   if (kind === "client-accepted") {
     const pdf = await clientSignedPdf(d.quote, d.revision);
     return {
       ...base,
-      subject: `${t("Votre accord est enregistré")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
+      subject: subject(t("Votre accord est enregistré")),
       ...(pdf ? { attachments: [{ filename: pdf.name, content: pdf.bytes }] } : {}),
       ...renderMail({
-        ...sender,
-        lang,
-        preheader: t("Accord enregistré le {date}. {from} doit encore confirmer la commande.", {
-          date: when(d.acceptedAt),
-          from,
-        }),
-        meta: [d.quote.number],
+        ...common,
+        preheader: t("Prochaine étape : la confirmation de la commande."),
         title: t("Votre accord est enregistré."),
-        lead: pdf
-          ? `${t("Voici le reçu de votre accord.")} ${t("L’exemplaire signé est joint en PDF : gardez-le.")}`
-          : t("Voici le reçu de votre accord."),
+        ...(pdf ? { lead: t("L’exemplaire signé est joint en PDF.") } : {}),
         blocks: [
           { kind: "rows", rows },
-          {
-            kind: "note",
-            text: t(
-              "Prochaine étape : {from} confirme la commande. Vous recevrez un message à ce moment-là. Pour toute question, répondez à cet e-mail.",
-              { from },
-            ),
-          },
+          ...(transfer
+            ? [
+                { kind: "text" as const, text: t("Acompte à virer dès que la commande est confirmée :") },
+                { kind: "rows" as const, rows: payRows },
+              ]
+            : []),
+          { kind: "note", text: t("Prochaine étape : la confirmation de la commande, puis un e-mail.") },
         ],
       }),
     };
@@ -112,45 +96,28 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     if (!d.architectSignedAt) return null;
     // Virement de l'acompte (Cyril, 14/12/2026) : IBAN du bureau,
     // communication structurée et QR code joint, lu par l'app bancaire.
-    const transfer = parsed.success ? transferFor(d, parsed.data, seller) : null;
     const qr = transfer ? await transferQrPng(transfer) : null;
     const pdf = await clientSignedPdf(d.quote, d.revision);
-    const payRows = transfer
-      ? [
-          { label: t("Montant à virer"), value: `${money(transfer.amount)} (${transfer.label.toLowerCase()})`, strong: true },
-          { label: t("Bénéficiaire"), value: transfer.name },
-          { label: t("IBAN"), value: formatIban(transfer.iban) },
-          ...(transfer.bic ? [{ label: t("BIC"), value: transfer.bic }] : []),
-          { label: t("Communication"), value: transfer.reference },
-        ]
-      : [];
+    const signedOn = t("Contresignée le {date}.", { date: formatLongDate(lang, d.architectSignedAt) });
     return {
       ...base,
-      subject: `${t("Commande confirmée")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
+      subject: subject(t("Commande confirmée")),
       attachments: [
         ...(qr ? [{ filename: "virement-qr.png", content: qr }] : []),
         ...(pdf ? [{ filename: pdf.name, content: pdf.bytes }] : []),
       ],
       ...renderMail({
-        ...sender,
-        lang,
-        preheader: t("{from} a confirmé votre commande le {date}.", { from, date: when(d.architectSignedAt) }),
-        meta: [d.quote.number],
+        ...common,
+        preheader: signedOn,
         title: t("Votre commande est confirmée."),
-        lead: t("{from} a confirmé le {date} la commande que vous avez acceptée.", {
-          from,
-          date: when(d.architectSignedAt),
-        }),
+        lead: signedOn,
         blocks: [
-          { kind: "rows", rows: rows.filter((r) => !transfer || (r.label !== t("Compte") && r.label !== transfer.label)) },
+          { kind: "rows", rows },
           ...(transfer
             ? [
-                { kind: "text" as const, text: t("Pour lancer la commande, virez l'acompte sur le compte de {from} :", { from }) },
+                { kind: "text" as const, text: t("Virez l'acompte pour lancer la commande :") },
                 { kind: "rows" as const, rows: payRows },
-                {
-                  kind: "note" as const,
-                  text: t("Le QR code joint préremplit le virement : scannez-le avec votre application bancaire. Gardez bien la communication, elle relie votre paiement à la commande."),
-                },
+                { kind: "note" as const, text: t("Le QR code joint préremplit le virement.") },
               ]
             : []),
         ],
@@ -158,20 +125,16 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     };
   }
   if (!d.reopenedAt) return null;
+  // L'accord est annulé : plus un mot sur le paiement.
   return {
     ...base,
-    subject: `${t("Proposition rouverte")}${d.quote.number ? ` · ${d.quote.number}` : ""}`,
+    subject: subject(t("Proposition rouverte")),
     ...renderMail({
-      ...sender,
-      lang,
-      preheader: t("{from} a rouvert la proposition pour la réviser.", { from }),
-      meta: [d.quote.number],
+      ...common,
+      preheader: t("Une nouvelle version vous sera envoyée."),
       title: t("La proposition est rouverte."),
-      lead: t(
-        "{from} a rouvert le {date} la proposition que vous aviez acceptée, pour la réviser. Une nouvelle version vous sera proposée ; l’ancien lien ne permet plus d’accepter.",
-        { from, date: when(d.reopenedAt) },
-      ),
-      blocks: [{ kind: "rows", rows }],
+      lead: t("Une nouvelle version vous sera envoyée. L’ancien lien ne permet plus de signer."),
+      blocks: (project ? [{ kind: "rows" as const, rows: [{ label: t("Projet"), value: project }] }] : []),
     }),
   };
 }

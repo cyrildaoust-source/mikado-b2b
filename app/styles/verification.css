@@ -300,9 +300,11 @@
   font-size: var(--control-font, var(--texte-13));
   line-height: var(--interligne-1-2);
 }
-.quote-check .quote-check-choice label:hover {
-  border-color: var(--line-hover);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .quote-check .quote-check-choice label:hover {
+    border-color: var(--line-hover);
+    color: var(--ink);
+  }
 }
 .quote-check .quote-check-choice label.is-on {
   border-color: var(--ink);
@@ -317,7 +319,7 @@
   cursor: pointer;
 }
 .quote-check-choice label:has(input:focus-visible) {
-  outline: var(--trait-2) solid var(--mikado, var(--couleur-1a3f8e));
+  outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
 

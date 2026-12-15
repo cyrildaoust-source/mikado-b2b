@@ -53,8 +53,8 @@
 .brand-card.is-hidden .brand-cover > * {
   opacity: var(--opacite-0-45);
 }
-/* Vignette de marque : le logo sur fond blanc, ou le nom en capitales espacées
-   tant qu'aucun logo n'est posé. */
+/* Vignette de marque : le logo sur fond blanc. Sans logo, pas de vignette :
+   le nom est déjà le titre de la carte (constat 26). */
 .brand-cover {
   display: grid;
   place-items: center;
@@ -62,13 +62,15 @@
   padding: 10% 12%;
   border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-card, var(--rayon-14));
-  background: var(--couleur-ffffff);
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
   transition: border-color var(--duree-0-2s) ease;
 }
-.brand-card:hover .brand-cover {
-  border-color: var(--line-hover, var(--couleur-cfcfcb));
+@media (hover: hover) and (pointer: fine) {
+  .brand-card:hover .brand-cover {
+    border-color: var(--line-hover, var(--couleur-cfcfcb));
+  }
 }
 /* Tous les logos dans la même boîte : aucun ne crie plus fort que les autres. */
 .brand-logo {
@@ -76,16 +78,6 @@
   width: 80%;
   height: var(--taille-48);
   object-fit: contain;
-}
-.brand-wordmark {
-  max-width: 100%;
-  color: var(--ink);
-  font-size: var(--texte-15);
-  font-weight: var(--graisse-500);
-  line-height: var(--interligne-1-35);
-  letter-spacing: var(--approche-0-18em);
-  text-align: center;
-  overflow-wrap: anywhere;
 }
 .brand-body {
   display: grid;
@@ -108,11 +100,16 @@
   white-space: nowrap;
 }
 .brand-title h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--taille-24);
   color: inherit;
   text-decoration: none;
 }
-.brand-title h2 a:hover {
-  color: var(--mikado, var(--couleur-1a3f8e));
+@media (hover: hover) and (pointer: fine) {
+  .brand-title h2 a:hover {
+    color: var(--mikado, var(--couleur-1a3f8e));
+  }
 }
 .brand-count {
   flex: none;
@@ -130,23 +127,9 @@
   font-size: var(--texte-11);
 }
 .brand-lead {
-  display: flex;
-  align-items: baseline;
-  gap: var(--espace-8);
   margin: 0;
-}
-.brand-label {
   color: var(--ink-2);
-  font-size: var(--texte-11);
-  font-weight: var(--graisse-500);
-}
-.brand-lead strong {
-  font-weight: var(--graisse-500);
-}
-/* Champ vide : la ligne reste, en texte discret, pour que les cartes
-   gardent la même hauteur. */
-.brand-unset {
-  color: var(--ink-3);
+  font-size: var(--t-small);
 }
 .brand-links {
   display: flex;
@@ -160,15 +143,17 @@
   min-height: var(--taille-30);
   padding: 0 var(--espace-12);
   border-radius: var(--pill, var(--rayon-999));
-  background: var(--couleur-eef2f9);
+  background: var(--mikado-soft);
   color: var(--mikado, var(--couleur-1a3f8e));
   font-size: var(--texte-13);
   font-weight: var(--graisse-500);
   text-decoration: none;
 }
-.brand-link:hover {
-  background: var(--mikado, var(--couleur-1a3f8e));
-  color: var(--couleur-ffffff);
+@media (hover: hover) and (pointer: fine) {
+  .brand-link:hover {
+    background: var(--mikado, var(--couleur-1a3f8e));
+    color: var(--surface);
+  }
 }
 .brand-icon {
   width: var(--taille-14);
@@ -191,6 +176,17 @@
 .brands-foot {
   margin-top: var(--espace-32);
   font-size: var(--t-small);
+}
+.brands-foot summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.brands-foot p {
+  margin: 0;
+  max-width: var(--taille-70ch);
 }
 
 /* Réglages de Cyril */
@@ -335,9 +331,8 @@
     width: 100%;
     height: var(--taille-32);
   }
-  .brand-wordmark {
-    font-size: var(--texte-10);
-    letter-spacing: var(--approche-0-12em);
+  .brand-card-bare {
+    grid-template-columns: minmax(0, 1fr);
   }
   .brand-logo-edit {
     grid-template-columns: var(--taille-120) minmax(0, 1fr);
@@ -377,20 +372,7 @@
 .brand-request > p.muted,
 .brand-demand > p.muted {
   margin: 0 0 var(--espace-14);
-  max-width: var(--taille-70ch);
-}
-.brand-request-form {
-  display: grid;
-  grid-template-columns: minmax(var(--taille-180), 1fr) minmax(var(--taille-220), 2fr) auto;
-  gap: var(--espace-12);
-  align-items: end;
-}
-.brand-request-form label {
-  display: grid;
-  gap: var(--espace-6);
-}
-.brand-request-form input {
-  min-height: var(--control);
+  max-width: var(--mesure);
 }
 .brand-request .success,
 .brand-request .error {
@@ -411,9 +393,4 @@
 .brand-demand-table td small {
   display: block;
   color: var(--ink-2);
-}
-@media (max-width: 720px) {
-  .brand-request-form {
-    grid-template-columns: 1fr;
-  }
 }

@@ -43,8 +43,10 @@ test("pied de page : aucune page de l'outil n'en a, Mon compte a les liens léga
   const app = readFileSync("app/routes/app.tsx", "utf8");
   assert.doesNotMatch(app, /<footer|ProFooter|LangSwitch/);
   const compte = readFileSync("app/routes/app.compte.tsx", "utf8");
-  for (const lien of ['href="/conditions"', 'href="/mentions-legales"', "href={SALES_TERMS_URL}", "<LangSwitch"])
+  for (const lien of ['href="/conditions"', 'href="/mentions-legales"', "href={SALES_TERMS_URL}"])
     assert.ok(compte.includes(lien), `Mon compte : ${lien}`);
+  // La langue : le formulaire de Mon compte (audit du 15/12/2026) ou LangSwitch.
+  assert.ok(/<LangSwitch|action="\/langue"/.test(compte), "Mon compte : choix de la langue");
 });
 
 test("pied de page : le choix de la langue n'est que sur les pages publiques et Mon compte", () => {

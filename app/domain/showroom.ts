@@ -6,6 +6,9 @@
  * Fonctions pures, sans base ni réseau.
  */
 
+import { isKeyOf, isOneOf } from "./one-of";
+import { fieldOf } from "./fields";
+
 /**
  * Visites au showroom masquées le 11/12/2026, sur demande de Cyril : trop peu
  * de pièces exposées pour l'instant (tissus Kvadrat à commander). Le code reste
@@ -15,6 +18,8 @@ export const SHOWROOM_ENABLED: boolean = false;
 
 export const VISIT_STATUSES = ["requested", "confirmed", "declined", "done", "cancelled"] as const;
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
+/** Visites à venir : toutes affichées ; les passées passent par « Voir plus ». */
+export const OPEN_VISIT_STATUSES: VisitStatus[] = ["requested", "confirmed"];
 
 export const VISIT_LABELS: Record<VisitStatus, string> = {
   requested: "Demandée",
@@ -65,11 +70,11 @@ const NEXT: Record<VisitStatus, VisitStatus[]> = {
 };
 
 export function canMoveVisit(from: string, to: string) {
-  return (NEXT as Record<string, VisitStatus[]>)[from]?.includes(to as VisitStatus) ?? false;
+  return isKeyOf(NEXT, from) && isOneOf(NEXT[from], to);
 }
 
 export const isVisitStatus = (s: unknown): s is VisitStatus =>
-  typeof s === "string" && (VISIT_STATUSES as readonly string[]).includes(s);
+  isOneOf(VISIT_STATUSES, s);
 
 /** L'architecte annule sa visite tant qu'elle n'a pas eu lieu. */
 export const canCancelVisit = (status: string) => status === "requested" || status === "confirmed";
@@ -85,10 +90,27 @@ export type VisitItem = {
   qty: number;
 };
 
+function toVisitItem(x: unknown): VisitItem {
+  const str = (k: string) => {
+    const v = fieldOf(x, k);
+    return typeof v === "string" ? v : "";
+  };
+  const qty = fieldOf(x, "qty");
+  return {
+    room: str("room"),
+    vendor: str("vendor"),
+    title: str("title"),
+    finish: str("finish"),
+    sku: str("sku"),
+    image: str("image"),
+    qty: typeof qty === "number" ? qty : 1,
+  };
+}
+
 export function readVisitItems(json: string): VisitItem[] {
   try {
     const v = JSON.parse(json);
-    return Array.isArray(v) ? (v as VisitItem[]) : [];
+    return Array.isArray(v) ? v.map(toVisitItem) : [];
   } catch {
     return [];
   }

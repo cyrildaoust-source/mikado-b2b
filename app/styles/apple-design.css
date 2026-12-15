@@ -1,0 +1,125 @@
+/*
+ * Principes d'interface d'Apple (skill apple-design d'Emil Kowalski, installé
+ * dans .claude/skills/apple-design, 14/12/2026), appliqués à l'outil pro.
+ * Le mouvement est dans mouvement.css ; cette feuille couvre le reste :
+ *
+ * - le toucher répond à l'appui, pas au relâchement : liens du menu, cartes
+ *   et menus déroulants réagissent sous le doigt comme les boutons ;
+ * - une fenêtre qui demande une décision assombrit ce qui est derrière
+ *   (« dim to focus ») au lieu de le voiler de blanc ;
+ * - les surfaces translucides (barre du haut, barre flottante du catalogue,
+ *   total du devis) deviennent pleines quand le système demande moins de
+ *   transparence, et prennent un bord net quand il demande plus de contraste ;
+ * - les grands chiffres ont un interligne serré.
+ *
+ * tests/apple-design.test.ts vérifie les surfaces translucides et le bloc
+ * « réduire les animations ».
+ */
+
+/* ------------------------------------------------------------------ */
+/* Appui : un retour dès que le doigt se pose                          */
+/* ------------------------------------------------------------------ */
+/* Liens du menu et menus déroulants : le fond fonce d'un ton à l'appui,
+   comme au survol, mais tout de suite (pas de transition à l'enfoncement).
+   Le sélecteur répète .pro-nav pour passer devant le survol (ecrans.css). */
+.pro-app .pro-nav.pro-nav.pro-nav .pro-nav-links > a:active,
+.pro-app .pro-nav.pro-nav.pro-nav .nav-sub a:active,
+.pro-app .pro-nav.pro-nav.pro-nav .account-menu > a.account-link:active,
+.pro-app .pro-nav.pro-nav.pro-nav .account-menu > summary.account-link:active,
+.pro-app .pro-nav.pro-nav.pro-nav a.pro-brand:active {
+  background: var(--couleur-181814-a13);
+  transition-duration: 0s;
+}
+details > summary:not(.button):active {
+  opacity: var(--opacite-0-72);
+}
+/* Autres liens (texte, onglets, rayons, pied de page) : ils pâlissent sous
+   le doigt, comme sur iPhone. Les boutons, les cartes et le menu ont leur
+   propre retour ; la page client du devis n'en reçoit pas (mouvement.css). */
+.pro-app
+  a[href]:not(
+    .button,
+    .catalogue-card,
+    .dash-stat,
+    .lot-total,
+    .pro-nav *,
+    .shared-quote *
+  ):active {
+  opacity: var(--opacite-0-6);
+}
+/* Cartes cliquables : elles cèdent un peu sous le doigt, comme les cartes
+   du catalogue (mouvement.css), et reviennent sur le même ressort. */
+a.dash-stat,
+.lot-summary a.lot-total {
+  transition: scale var(--duree-380ms) var(--mvt-ressort, ease-out);
+}
+a.dash-stat:active,
+.lot-summary a.lot-total:active {
+  scale: var(--echelle-0-985);
+  transition-duration: var(--duree-80ms);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fenêtres : assombrir pour concentrer                                 */
+/* ------------------------------------------------------------------ */
+/* Une fenêtre (dialog modal) demande une décision : le fond recule sous un
+   voile sombre et léger. Le voile blanc laissait la page au même plan. */
+dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
+  background: var(--couleur-181814-a32);
+  backdrop-filter: blur(var(--espace-2));
+}
+
+/* ------------------------------------------------------------------ */
+/* Grands chiffres : interligne serré                                   */
+/* ------------------------------------------------------------------ */
+.ref-stat dd,
+.ref-stat-main dd {
+  line-height: var(--interligne-1-1);
+}
+
+/* ------------------------------------------------------------------ */
+/* Matières : moins de transparence, plus de contraste                  */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-transparency: reduce) {
+  .pro-nav,
+  .catalogue-dock,
+  .total-bar {
+    background: var(--couleur-ffffff);
+    backdrop-filter: none;
+  }
+  dialog::backdrop {
+    background: var(--couleur-181814-a48);
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .pro-nav,
+  .catalogue-dock,
+  .total-bar {
+    background: var(--couleur-ffffff);
+    backdrop-filter: none;
+  }
+  .pro-nav {
+    border-bottom: var(--trait-1) solid var(--couleur-6b6b66);
+  }
+  .catalogue-dock,
+  .total-bar {
+    border: var(--trait-1) solid var(--couleur-6b6b66);
+  }
+  dialog::backdrop {
+    background: var(--couleur-181814-a56);
+    backdrop-filter: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Réduire les animations : l'appui garde son changement de fond et     */
+/* d'opacité, il perd l'enfoncement.                                    */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  a.dash-stat,
+  .lot-summary a.lot-total {
+    transition: none;
+    scale: none !important;
+  }
+}

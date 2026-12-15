@@ -5,6 +5,11 @@
  * (services/dashboard.server.ts) lit les devis et les délais puis appelle ces
  * fonctions.
  */
+import {
+  conversionNeedsCheck,
+  currentRelease,
+  lastReleased,
+} from "./quote-status";
 
 /** Étape d'un devis vue de l'architecte. */
 export type Stage =
@@ -30,30 +35,132 @@ export type StageInput = {
 /** Même lecture que commercialStatus (domain/quote.ts), en cinq étapes. */
 export function stage(q: StageInput): Stage | null {
   if (q.status === "deleted" || q.status === "archived") return null;
-  if (
-    q.conversion &&
-    (["creating", "uncertain"].includes(q.conversion.status) ||
-      ["creating", "uncertain"].includes(q.conversion.orderStatus || ""))
-  )
-    return "check";
+  if (conversionNeedsCheck(q.conversion)) return "check";
   if (q.status === "converted") return "ordered";
   // Constat 34 : un devis accepté n'est plus « envoyé » ni « prêt ».
   if (q.status === "accepted") return "accepted";
   // Même règle que la liste des devis : la version en cours a son PDF. Une
   // modification après l'envoi ramène le devis en préparation (« Modifications
   // en cours ») ; la révision envoyée reste signalée par editingAfterRelease.
-  const ready = q.revisions?.find(
-    (r) => r.publishedNumber && r.pdfGeneratedAt && r.version === q.version,
-  );
+  const ready = currentRelease(q);
   if (!ready) return "draft";
   return ready.sentAt ? "sent" : "ready";
 }
 
 /** Une nouvelle version est en cours après une révision déjà envoyée au client. */
 export function editingAfterRelease(q: StageInput) {
-  const last = q.revisions?.find((r) => r.publishedNumber && r.pdfGeneratedAt);
+  const last = lastReleased(q.revisions);
   return !!last && last.version !== q.version && !!last.sentAt;
 }
+
+/* ------------------------------------------------------------------ */
+/* À faire                                                             */
+/* ------------------------------------------------------------------ */
+
+/** « aujourd'hui », « hier », « il y a 4 jours ». */
+export const ago = (n: number | null) =>
+  n === null
+    ? ""
+    : n <= 0
+      ? "aujourd'hui"
+      : n === 1
+        ? "hier"
+        : `il y a ${n} jours`;
+/** « 1 jour », « 3 jours » : le nombre et le mot accordé. */
+export const plural = (n: number, one: string, many: string) =>
+  `${n} ${n > 1 ? many : one}`;
+
+export type Todo<Q> = {
+  q: Q;
+  text: string;
+  tone: "warning" | "critical" | "info" | "success";
+  rank: number;
+};
+
+/** Ce qu'un devis du tableau de bord dit de lui-même pour la liste « À faire ». */
+type TodoQuote = {
+  stage: Stage;
+  feedbackAt: string | null;
+  validity: string | null;
+  validityLeft: number | null;
+  sentDays: number | null;
+  revision: number | null;
+  decision: { status: string; direct: boolean; deadline: string } | null;
+};
+
+/**
+ * Ce qu'il y a à faire, du plus urgent au moins urgent (8 au plus). `day`
+ * écrit une date courte dans la langue de l'écran.
+ */
+export function todos<Q extends TodoQuote>(quotes: Q[], day: (iso: string) => string): Todo<Q>[] {
+  const out: Todo<Q>[] = [];
+  for (const q of quotes) {
+    if (q.feedbackAt)
+      out.push({
+        q,
+        rank: 0,
+        tone: "info",
+        text: `Le client a envoyé ses choix et remarques le ${day(q.feedbackAt)} : préparez une nouvelle version`,
+      });
+    if (q.stage === "check")
+      out.push({
+        q,
+        rank: 0,
+        tone: "critical",
+        text: "Commande à vérifier par Mikado Pro",
+      });
+    if (q.stage === "sent" && q.validityLeft !== null && q.validityLeft < 0)
+      out.push({
+        q,
+        rank: 1,
+        tone: "critical",
+        text: `Validité dépassée depuis le ${day(q.validity + "T12:00:00Z")}  : préparez une nouvelle version PDF, valable un mois`,
+      });
+    else if (
+      q.stage === "sent" &&
+      q.validityLeft !== null &&
+      q.validityLeft <= 7
+    )
+      out.push({
+        q,
+        rank: 2,
+        tone: "warning",
+        text:
+          q.validityLeft === 0
+            ? "Dernier jour de validité"
+            : `Valable encore ${plural(q.validityLeft, "jour", "jours")}`,
+      });
+    else if (q.stage === "sent" && (q.sentDays ?? 0) >= FOLLOW_UP_DAYS)
+      out.push({
+        q,
+        rank: 3,
+        tone: "warning",
+        text: `Relancer le client : devis envoyé ${ago(q.sentDays)}`,
+      });
+    // Constat 34 : la tâche vient de la décision, pas du libellé ni du marquage
+    // d'envoi. Contresigné ou facturé : plus rien à signer.
+    if (
+      q.stage === "accepted" &&
+      q.decision?.status === "accepted" &&
+      !q.decision.direct
+    )
+      out.push({
+        q,
+        rank: 0,
+        tone: "success",
+        text: `Accepté par le client : à contresigner, objectif le ${day(q.decision.deadline)}`,
+      });
+    else if (q.stage === "ready")
+      out.push({
+        q,
+        rank: 4,
+        tone: "info",
+        text: `PDF prêt : envoyez la révision R${q.revision} au client`,
+      });
+  }
+  return out.sort((a, b) => a.rank - b.rank).slice(0, 8);
+}
+
 
 /* ------------------------------------------------------------------ */
 /* Délais                                                              */

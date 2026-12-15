@@ -6,14 +6,11 @@ import {
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
 import { brandStep, type BrandOrderView } from "../domain/orders";
-import {
-  BrandControls,
-  BrandLines,
-  BrandSchedule,
-  DeliveredControl,
-  orderDay,
-} from "../components/orders/OrderControls";
+import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
+import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
 import { pageTitle } from "../domain/brand";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 import { BrandLink } from "../components/catalog/BrandLink";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
@@ -38,10 +35,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const project = Number(url.searchParams.get("projet")) || null;
   const view = (VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ??
     "a-commander") as View;
-  const { projects, shopifyError, deliveredTotal, deliveredShown } = await loadOrders(c.shop, c.admin, {
+  // Projets livrés : 25 par tranche, « Voir plus » pour les suivants
+  // (14/12/2026). Les projets en cours sont tous là : c'est le travail du jour.
+  const delivered = voirPlus(url, "livres");
+  const { projects, shopifyError, deliveredTotal } = await loadOrders(c.shop, c.admin, {
     quoteId: project ?? undefined,
+    delivered: delivered.take,
   });
-  return { projects, shopifyError, view, project, deliveredTotal, deliveredShown };
+  return {
+    projects,
+    shopifyError,
+    view,
+    project,
+    deliveredTotal,
+    deliveredPage: delivered.cut(
+      projects.filter((p) => p.deliveredAt),
+      deliveredTotal,
+    ),
+  };
 }
 
 type Row = { p: ProjectOrders; b: BrandOrderView };
@@ -77,7 +88,7 @@ function ProjectName({ p }: { p: ProjectOrders }) {
 }
 
 export default function Orders() {
-  const { projects, shopifyError, view, project, deliveredTotal, deliveredShown } =
+  const { projects, shopifyError, view, project, deliveredTotal, deliveredPage } =
     useLoaderData<typeof loader>();
   const counts: Record<View, number> = {
     "a-commander": rowsFor(projects, "a-commander").length,
@@ -92,7 +103,7 @@ export default function Orders() {
     view === "a-livrer"
       ? projects.filter((p) => !p.deliveredAt && p.progress.step === "arrived")
       : view === "livres"
-        ? projects.filter((p) => p.deliveredAt)
+        ? deliveredPage.items
         : [];
   return (
     <main className="workspace">
@@ -156,12 +167,6 @@ export default function Orders() {
               : "Aucune commande en route."}
           </p>
         ))}
-      {view === "livres" && deliveredTotal > deliveredShown && (
-        <p className="notice">
-          Les {deliveredShown} livraisons les plus récentes sur {deliveredTotal}. Les
-          projets non livrés sont tous affichés dans les autres onglets.
-        </p>
-      )}
       {(view === "a-livrer" || view === "livres") &&
         (toDeliver.length ? (
           <section className="list-card orders-group">
@@ -184,6 +189,7 @@ export default function Orders() {
               : "Aucun projet livré pour le moment."}
           </p>
         ))}
+      {view === "livres" && <VoirPlus page={deliveredPage} />}
     </main>
   );
 }

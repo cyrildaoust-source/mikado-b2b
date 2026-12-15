@@ -1,4 +1,13 @@
 import type { VatNumber } from "../domain/vat";
+import { z } from "zod";
+
+/** Réponse VIES : un champ d'une autre forme compte comme absent. */
+const viesSchema = z.object({
+  isValid: z.boolean().optional().catch(undefined),
+  userError: z.string().optional().catch(undefined),
+  name: z.unknown().optional(),
+  address: z.unknown().optional(),
+});
 
 /**
  * Registre européen de TVA (VIES) : dit si un numéro est actif et donne, le
@@ -32,12 +41,7 @@ export async function checkVies(vat: VatNumber): Promise<ViesResult> {
       signal: AbortSignal.timeout(8000),
     });
     if (!r.ok) return { status: "unavailable", reason: `VIES ${r.status}` };
-    const body = (await r.json()) as {
-      isValid?: boolean;
-      userError?: string;
-      name?: string;
-      address?: string;
-    };
+    const body = viesSchema.parse(await r.json());
     if (body.isValid)
       return { status: "valid", name: clean(body.name), address: clean(body.address) };
     if (body.userError && !["VALID", "INVALID", "INVALID_INPUT"].includes(body.userError))

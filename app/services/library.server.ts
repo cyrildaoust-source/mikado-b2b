@@ -195,6 +195,11 @@ const KVADRAT_PACK = "https://kvadrat-downloadcenter.azurewebsites.net/api/downl
  * publique le propose. Les photos dont le nom porte un coloris entrent dans
  * la bibliothèque ; les photos d'ambiance sont laissées de côté.
  */
+/** Coloris Kvadrat déjà importés pour cette collection. */
+export function kvadratAlready(collection: string) {
+  return db.libraryMaterial.count({ where: { maker: "Kvadrat", collection } });
+}
+
 export async function importKvadratProduct(product: string, collection: string, dry = false) {
   const { listZip, zipImages, readZipEntry, mimeOf } = await import("../domain/zip");
   const { kvadratColour } = await import("../domain/library");

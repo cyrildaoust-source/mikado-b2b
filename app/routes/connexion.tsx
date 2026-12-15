@@ -8,7 +8,6 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { Logo } from "../components/Logo";
-import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   currentUser,
@@ -16,27 +15,26 @@ import {
   safeNext,
   TooManyAttempts,
 } from "../services/auth.server";
-import { pageTitle } from "../domain/brand";
+import { pageTitle, APP_NAME } from "../domain/brand";
 import { PasswordField } from "../components/PasswordField";
 import { secouer } from "../lib/mouvement";
 import { useEffect, useRef } from "react";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Connexion")) },
 ];
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   const next = safeNext(new URL(request.url).searchParams.get("suite") || "");
   if (await currentUser(request)) throw redirect(next);
   return { next };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
   const form = await request.formData(),
     email = String(form.get("email") || "").slice(0, 250),
@@ -46,7 +44,7 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     response = await login(request, email, password, next);
   } catch (e) {
-    if (e instanceof TooManyAttempts) return { error: e.message };
+    if (e instanceof TooManyAttempts) return publicError(e, "connexion");
     throw e;
   }
   if (response) return response;
@@ -73,7 +71,8 @@ export default function Connexion() {
         <p className="auth-brand">
           <Logo />
         </p>
-        <h1>{t("Connexion")}</h1>
+        {/* Constat 27 : le nom de l'outil dans le titre, pas en surtitre. */}
+        <h1>{t("Connexion à {app}", { app: APP_NAME })}</h1>
         <input type="hidden" name="next" value={next} />
         <div className="auth-fields" ref={fields}>
           <label>
@@ -90,6 +89,7 @@ export default function Connexion() {
             {t("Mot de passe")}
             <PasswordField
               name="password"
+              aria-label={t("Mot de passe")}
               autoComplete="current-password"
               required
               aria-invalid={invalid}
@@ -113,7 +113,7 @@ export default function Connexion() {
         <p className="auth-terms">
           <a href="/conditions">{t("Conditions d'utilisation")}</a> ·{" "}
           <a href="/mentions-legales">{t("Mentions légales")}</a> ·{" "}
-          {t("Mikado Deco suit l'utilisation de l'outil pour l'améliorer.")}
+          {t("Mikado Deco suit l'utilisation de l'outil.")}
         </p>
       </Form>
     </main>

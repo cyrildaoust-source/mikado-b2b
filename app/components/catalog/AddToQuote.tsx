@@ -1,0 +1,220 @@
+import { useEffect, useRef, useState } from "react";
+import { useFetcher, useSearchParams } from "react-router";
+import { NEW_ROOM, targetRoomId } from "../../domain/add-target";
+import { tidy } from "../../domain/typography";
+import { readRoom, saveRoom } from "../../lib/room-choice";
+import { useToast } from "../ui/Toast";
+import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
+
+export type QuotePanel = {
+  id: number;
+  title: string;
+  sections: { id: string; title: string; groups: { id: string; name: string }[] }[];
+};
+export type QuoteChoice = { id: number; title: string; customer: string | null; number: string | null };
+export type AddResult = {
+  ok?: string;
+  error?: string;
+  quote?: number;
+  quoteTitle?: string;
+  line?: string;
+};
+
+/**
+ * Un seul « Ajouter au devis » sur la fiche (audit architecte, constat 10) :
+ * devis (le devis cible d'abord), pièce, comme produit, alternative ou
+ * option, quantité. Un panneau <details> : il s'ouvre et s'envoie sans
+ * JavaScript, le formulaire part alors en page entière.
+ */
+export function AddToQuote({
+  panels,
+  quotes,
+  variantId,
+  qty,
+  onQty,
+  canCreate,
+  disabled,
+}: {
+  panels: QuotePanel[];
+  quotes: QuoteChoice[];
+  variantId: string;
+  qty: number;
+  onQty: (n: number) => void;
+  canCreate: boolean;
+  disabled: boolean;
+}) {
+  const { t } = useT();
+  const toast = useToast();
+  const [params, setParams] = useSearchParams();
+  const add = useFetcher<AddResult>({ key: "ajout-fiche" });
+  const undo = useFetcher<AddResult>();
+  const box = useRef<HTMLDetailsElement>(null);
+  const first = panels[0]?.id ?? quotes[0]?.id;
+  const [quoteId, setQuoteId] = useState(first ? String(first) : "new");
+  const panel = panels.find((p) => String(p.id) === quoteId);
+  const sections = panel?.sections ?? [];
+  const [room, setRoom] = useState("");
+  // Pièce proposée : celle de la barre du catalogue pour ce devis.
+  useEffect(() => {
+    setRoom(panel ? targetRoomId(sections, readRoom(panel.id)) : "");
+  }, [quoteId, sections.length]);
+  const groups = sections.find((s) => s.id === room)?.groups ?? [];
+  const [as, setAs] = useState<"produit" | "alternative" | "option">("produit");
+  const kind = groups.length ? as : "produit";
+  const busy = add.state !== "idle";
+  // Pièce de l'ajout en cours, pour le message : elle peut changer ensuite.
+  const sent = useRef("");
+  // Ajout réussi : message avec « Annuler », le panneau se referme, et le
+  // devis choisi devient le devis cible de l'adresse.
+  useEffect(() => {
+    const d = add.data;
+    if (add.state !== "idle" || !d?.ok || !d.quote) return;
+    if (box.current) box.current.open = false;
+    if (room && room !== NEW_ROOM) saveRoom(d.quote, room);
+    toast(
+      sent.current
+        ? t("Ajouté à {quote}, {room}.", { quote: d.quoteTitle ?? "", room: sent.current })
+        : t("Ajouté à {quote}.", { quote: d.quoteTitle ?? "" }),
+      d.line
+        ? () =>
+            undo.submit(
+              { intent: "undo", quote: String(d.quote), line: String(d.line) },
+              { method: "post", preventScrollReset: true },
+            )
+        : undefined,
+    );
+    if (params.get("devis") !== String(d.quote)) {
+      const p = new URLSearchParams(params);
+      p.set("devis", String(d.quote));
+      setParams(p, { replace: true, preventScrollReset: true });
+      setQuoteId(String(d.quote));
+    }
+  }, [add.state, add.data]);
+  useEffect(() => {
+    if (undo.state !== "idle" || !undo.data) return;
+    if (undo.data.ok) toast(t("Ajout annulé."));
+    else if (undo.data.error) toast(t(undo.data.error));
+  }, [undo.state, undo.data]);
+  const ordered = [
+    ...panels.map((p) => ({ id: p.id, title: p.title, customer: quotes.find((q) => q.id === p.id)?.customer, number: quotes.find((q) => q.id === p.id)?.number })),
+    ...quotes.filter((q) => !panels.some((p) => p.id === q.id)),
+  ];
+  return (
+    <details className="product-add" ref={box}>
+      <summary className="button primary">{t("Ajouter au devis")}</summary>
+      <add.Form
+        method="post"
+        id="product-add"
+        className="product-add-form"
+        preventScrollReset
+        onSubmit={(e) => {
+          const f = new FormData(e.currentTarget);
+          sent.current =
+            kind !== "produit"
+              ? ""
+              : room === NEW_ROOM
+                ? String(f.get("roomTitle") || "")
+                : (sections.find((s) => s.id === room)?.title ?? "");
+        }}
+      >
+        <input type="hidden" name="variant" value={variantId} />
+        <label>
+          {t("Devis")}
+          <select name="quote" value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
+            {ordered.map((q) => (
+              <option key={q.id} value={q.id}>
+                {[tidy(q.title), q.customer, q.number].filter(Boolean).join(" · ")}
+              </option>
+            ))}
+            {canCreate && <option value="new">{t(LIBELLES.nouveauDevis)}</option>}
+          </select>
+        </label>
+        {quoteId !== "new" && (
+          <label>
+            {t("Pièce")}
+            <select name="room" value={room} onChange={(e) => setRoom(e.target.value)}>
+              {sections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.title}
+                </option>
+              ))}
+              {!sections.length && <option value="">{t("Dans le devis")}</option>}
+              {panel && <option value={NEW_ROOM}>{t("Nouvelle pièce…")}</option>}
+            </select>
+          </label>
+        )}
+        {room === NEW_ROOM && (
+          <label>
+            {t("Nom de la pièce")}
+            <input name="roomTitle" required maxLength={120} autoComplete="off" />
+          </label>
+        )}
+        {groups.length > 0 && room !== NEW_ROOM && (
+          <fieldset className="product-add-as">
+            <legend>{t("Comme")}</legend>
+            {(
+              [
+                ["produit", t("Produit")],
+                ["alternative", t("Alternative")],
+                ["option", t("Option, hors total")],
+              ] as const
+            ).map(([value, label]) => (
+              <label key={value} className="check">
+                <input
+                  type="radio"
+                  name="as"
+                  value={value}
+                  checked={kind === value}
+                  onChange={() => setAs(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {kind !== "produit" && (
+          <label>
+            {kind === "alternative" ? t("Alternative à") : t("Option de")}
+            <select name="group">
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {tidy(g.name)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <div className="product-add-row">
+          <div className="stepper" role="group" aria-label={t("Quantité")}>
+            <button type="button" aria-label={t("Moins")} onClick={() => onQty(Math.max(1, qty - 1))}>
+              −
+            </button>
+            <input
+              name="qty"
+              type="number"
+              inputMode="numeric"
+              aria-label={t("Quantité")}
+              min={1}
+              max={10000}
+              value={qty}
+              onChange={(e) => onQty(Math.min(10000, Math.max(1, Number(e.target.value) || 1)))}
+              required
+            />
+            <button type="button" aria-label={t("Plus")} onClick={() => onQty(Math.min(10000, qty + 1))}>
+              +
+            </button>
+          </div>
+          <button className="primary" disabled={busy || disabled} aria-busy={busy || undefined}>
+            {quoteId === "new" ? t("Créer le devis") : t("Ajouter")}
+          </button>
+        </div>
+        {add.data?.error && add.state === "idle" && (
+          <p role="alert" className="error">
+            {t(add.data.error)}
+          </p>
+        )}
+      </add.Form>
+    </details>
+  );
+}

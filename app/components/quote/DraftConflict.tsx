@@ -14,7 +14,7 @@ export function SyncLine({ at, pending, failed }: { at: string | null; pending: 
   return (
     <small className={`sync-line${failed ? " is-failed" : ""}`} role={failed ? "alert" : undefined}>
       {failed
-        ? t("Pas enregistré : dernière version enregistrée le {v1}", { v1: time(at) })
+        ? t("Non enregistré. Dernier enregistrement : {v1}", { v1: time(at) })
         : pending
           ? t("Dernier enregistrement : {v1}", { v1: time(at) })
           : t("Enregistré le {v1}", { v1: time(at) })}
@@ -46,7 +46,7 @@ export function DraftConflict({
   return (
     <div className="notice" role="alert">
       <p>
-        {tx("Une saisie non enregistrée du {v1} est restée sur cet appareil, mais le devis a été modifié depuis ailleurs. Elle n'a pas été appliquée.", { v1: time(entry.savedAt) })}
+        {tx("Saisie non enregistrée du {v1} ignorée : le devis a changé ailleurs.", { v1: time(entry.savedAt) })}
       </p>
       <div className="draft-conflict-actions">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
