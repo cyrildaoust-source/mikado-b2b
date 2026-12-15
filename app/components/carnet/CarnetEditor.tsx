@@ -899,7 +899,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         {reading &&
           shownPages.map((p) => (
             <section key={p.id} className="cn-page" aria-label={tt("Page {v1}", { v1: readAt + 1 })}>
-              <div className="cn-sheet-wrap">
+              <div className="cn-read-sheet">
                 <PageArt content={p.content} fileUrl={fileUrl} />
               </div>
             </section>
