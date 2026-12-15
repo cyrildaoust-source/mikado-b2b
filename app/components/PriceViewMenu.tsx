@@ -84,7 +84,8 @@ export function PriceViewMenu({
     if (menu.current) menu.current.open = false;
     submit(
       { ...fields, next: returnTo?.() ?? pathname + search },
-      { method: "post", action, preventScrollReset: true },
+      // Dans le catalogue, conserver la saisie et les pages déjà chargées.
+      { method: "post", action, replace: !!returnTo, preventScrollReset: true },
     );
   };
   return (

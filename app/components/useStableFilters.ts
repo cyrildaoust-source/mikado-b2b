@@ -9,13 +9,14 @@ const saved = new Map<string, { width: number; viewportHeight: number; height: s
 
 /** preventScrollReset ne peut pas conserver la position si les résultats
  * deviennent plus courts que la partie de la page déjà parcourue. */
-export function useStableFilters(shelf = "") {
+export function useStableFilters(shelf = "", deferFilters = false) {
   const page = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
-  const pending = useRef<Promise<void>>();
+  const pending = useRef(false);
   const height = useRef(0);
   const submit = useSubmit();
   const destination = useNavigation().location;
+  const deferredForm = useRef<HTMLFormElement | null>(null);
   const { key, search } = useLocation();
   const currentKey = useRef(key);
   const currentShelf = useRef(shelf);
@@ -85,15 +86,22 @@ export function useStableFilters(shelf = "") {
   }, [key, navigationType, search, shelf]);
 
   function cancelDelay() {
+    deferredForm.current = null;
     clearTimeout(timer.current);
     timer.current = undefined;
   }
 
-  // Un clic vers la fiche ou un autre rayon pendant la frappe doit
-  // l'emporter sur la recherche encore en attente.
-  useEffect(() => {
-    if (destination) cancelDelay();
-  }, [destination]);
+  // Conserver la hauteur jusqu'au rendu final, même si le tarif ou le
+  // devis remplace la requête des filtres. Une fiche ou un autre rayon
+  // annule en revanche la saisie en attente.
+  useClientLayoutEffect(() => {
+    if (destination) {
+      if (!deferFilters) cancelDelay();
+      return;
+    }
+    pending.current = false;
+    if (deferredForm.current) apply(deferredForm.current);
+  }, [destination, deferFilters, key]);
 
   function reserve() {
     const main = page.current;
@@ -169,7 +177,7 @@ export function useStableFilters(shelf = "") {
     window.addEventListener("resize", resize);
     window.addEventListener("scroll", scroll, { passive: true });
     return () => {
-      pending.current = undefined;
+      pending.current = false;
       cancelDelay();
       document.removeEventListener("click", followLink, true);
       window.removeEventListener("resize", resize);
@@ -199,24 +207,25 @@ export function useStableFilters(shelf = "") {
 
   function apply(form: HTMLFormElement | null, delay = 0) {
     cancelDelay();
-    timer.current = setTimeout(async () => {
+    // Attendre le tarif ou le devis, puis lire la saisie la plus récente.
+    if (deferFilters) {
+      deferredForm.current = form;
+      return;
+    }
+    timer.current = setTimeout(() => {
       timer.current = undefined;
       if (!form?.isConnected) return;
       reserve();
-      const request = submit(form, { replace: true, preventScrollReset: true });
-      pending.current = request;
-      try {
-        await request;
-      } finally {
-        if (pending.current === request) pending.current = undefined;
-      }
+      pending.current = true;
+      void submit(form, { replace: true, preventScrollReset: true });
     }, delay);
   }
-  // Un changement de tarif peut reprendre les filtres avant la fin du
+  // Le tarif ou le devis peut reprendre les filtres avant la fin du
   // délai de frappe ou pendant le chargement de la grille.
   function takePendingFilters() {
-    if (timer.current === undefined && !pending.current) return false;
+    if (timer.current === undefined && !pending.current && !deferredForm.current) return false;
     cancelDelay();
+    pending.current = true;
     reserve();
     return true;
   }

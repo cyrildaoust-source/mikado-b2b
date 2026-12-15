@@ -212,7 +212,16 @@ export default function Catalogue() {
     error,
   } = useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
-  const { page, apply, beforeAppend, takePendingFilters } = useStableFilters(`${filters.rayon}/${filters.univers ?? ""}`);
+  const location = useLocation();
+  const navigation = useNavigation();
+  const target = new URLSearchParams(location.search).get(QUOTE_PARAM);
+  const nextTarget = navigation.location?.pathname === location.pathname
+    ? new URLSearchParams(navigation.location.search).get(QUOTE_PARAM)
+    : target;
+  const { page, apply, beforeAppend, takePendingFilters } = useStableFilters(
+    `${filters.rayon}/${filters.univers ?? ""}`,
+    navigation.formAction === "/app/prix-pro" || nextTarget !== target,
+  );
   const champ = useRef<HTMLInputElement>(null);
   const aideLongue = pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…");
   useAideCourte(
@@ -239,8 +248,6 @@ export default function Catalogue() {
   })();
   // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
   // ouverts sur deux devis ne se mélangent plus.
-  const location = useLocation();
-  const target = new URLSearchParams(location.search).get(QUOTE_PARAM);
   const keepQuote = (path: string) => {
     if (!target) return path;
     const [url, search] = path.split("?");
@@ -251,13 +258,15 @@ export default function Catalogue() {
   const withFilters = (id?: number | null) => {
     // En changeant de tarif, conserver l'adresse exacte si le catalogue
     // est à jour. Sinon reprendre la saisie, comme au changement de devis.
-    if (id === undefined && !takePendingFilters()) return location.pathname + location.search;
+    const pending = takePendingFilters();
+    if (id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
     const form = champ.current?.form;
     const p = new URLSearchParams(form ? "" : location.search);
     if (form) for (const [name, value] of new FormData(form))
       if (typeof value === "string" && value) p.append(name, value);
     p.delete("apres");
     if (id !== undefined) p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
+    else if (nextTarget) p.set(QUOTE_PARAM, nextTarget);
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
   const navigate = useNavigate();
@@ -386,7 +395,7 @@ export default function Catalogue() {
       model: change.model,
       after: undefined,
     })}`);
-  const busy = useNavigation().state === "loading";
+  const busy = navigation.state === "loading";
   const filtered = !!(
     filters.q ||
     filters.vendors.length ||
