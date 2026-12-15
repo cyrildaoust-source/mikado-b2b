@@ -1924,7 +1924,6 @@ export function MoodBoardEditor({
                         className={`mbe-page${b.key === page ? " active" : ""}`}
                         data-apercu=""
                         aria-current={b.key === page ? "page" : undefined}
-                        aria-label={tt("Page {v1}", { v1: n + 1 })}
                         title={tt("Page {v1}", { v1: n + 1 })}
                         onClick={() => {
                           setPage(b.key);
@@ -1938,7 +1937,10 @@ export function MoodBoardEditor({
                           className="mbe-page-thumb"
                           decorative
                         />
-                        <span className="mbe-page-number">{n + 1}</span>
+                        {/* Nom tiré du contenu, pas d'aria-label : les textes de
+                            la vignette se voient mais ne sont pas son nom. */}
+                        <span className="visually-hidden">{tt("Page {v1}", { v1: n + 1 })}</span>
+                        <span className="mbe-page-number" aria-hidden="true">{n + 1}</span>
                       </button>
                     </li>
                   ))}
@@ -2450,8 +2452,8 @@ function ProjectOverview({
                     type="button"
                     className="mbe-overview-page"
                     onClick={() => onOpen(r.key, b.key)}
-                    aria-label={t("{title}, page {v2}", { title: r.title, v2: n + 1 })}
                   >
+                    <span className="visually-hidden">{r.title}, </span>
                     <BoardView
                       board={b}
                       resolve={resolve}
