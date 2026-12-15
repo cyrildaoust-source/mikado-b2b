@@ -1726,7 +1726,7 @@ dialog::backdrop {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.pro-nav.menu-open .pro-nav-account .price-menu-list button {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .price-menu-list button {
   min-height: var(--touch, 44px);
 }
 

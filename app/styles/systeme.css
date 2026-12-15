@@ -131,10 +131,10 @@ select {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.pro-nav.menu-open .nav-icon {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-icon {
   display: block;
 }
-.pro-nav.menu-open .pro-nav-links a {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a {
   gap: 8px;
 }
 @media (min-width: 1181px) {

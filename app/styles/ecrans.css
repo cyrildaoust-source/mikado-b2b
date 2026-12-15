@@ -817,14 +817,14 @@
    retrait), comme le tiroir de l'admin Shopify (Cyril, 07/12/2026). Il
    apparaît sans glisser ; sur iPad il s'ouvre à gauche, à sa place. */
 @media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     gap: 0;
     padding-top: 10px;
     background: var(--ground);
     border-bottom: 0;
   }
-  .pro-nav.menu-open .pro-nav-links > a,
-  .pro-nav.menu-open .nav-sub a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a,
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
     gap: 8px;
     border-radius: 8px;
     background: none;
@@ -832,30 +832,30 @@
     font-size: 14px;
     font-weight: 600;
   }
-  .pro-nav.menu-open .nav-sub a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
     padding-left: 38px;
     color: var(--ink-2);
     font-weight: 500;
   }
-  .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-  .pro-nav.menu-open .nav-sub a:not(.active):hover {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover,
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover {
     background: var(--ground);
   }
-  .pro-nav.menu-open .pro-nav-links > a.active,
-  .pro-nav.menu-open .nav-sub a.active {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a.active,
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active {
     background: var(--surface);
     color: var(--ink);
     font-weight: 650;
   }
-  .pro-nav.menu-open .nav-icon {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-icon {
     color: var(--ink-2);
   }
-  .pro-nav.menu-open .pro-nav-account {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
     border-top-color: var(--line-strong);
   }
 }
 @media (min-width: 701px) and (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     left: 0;
     right: auto;
     width: 300px;
@@ -1051,7 +1051,7 @@
     flex: none;
     margin-left: auto;
   }
-  .pro-app .pro-nav.pro-nav .pro-nav-end button {
+  .pro-app .pro-nav.pro-nav .pro-nav-end :is(button, :where(summary.pro-nav-toggle)) {
     min-height: 44px;
   }
 }
@@ -1217,7 +1217,7 @@ html:has(dialog.photo-viewer[open]) {
   max-height: calc(100svh - 200px);
 }
 /* Tiroir « Menu » ouvert : au-dessus de la barre du bas du catalogue. */
-.pro-app .pro-nav.menu-open {
+.pro-app .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) {
   z-index: 70;
 }
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
@@ -2020,7 +2020,7 @@ button.mood-photo:not(:disabled) {
 /* Tiroir « Menu » : les sous-liens (Marques, Sélection, À facturer) ont la
    hauteur des autres entrées. */
 @media (max-width: 1180px) {
-  .pro-nav.menu-open .nav-sub a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
     display: flex;
     align-items: center;
     min-height: 44px;
@@ -2581,16 +2581,16 @@ label > .field-hint,
 .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
 .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
 .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link,
-.pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-.pro-nav.menu-open .nav-sub a:not(.active):hover {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover,
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover {
   background: rgba(24, 24, 20, 0.05);
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
 .pro-app .pro-nav.pro-nav .nav-sub a.active,
 .pro-app .pro-nav.pro-nav .account-menu > .account-link.active,
 .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active,
-.pro-nav.menu-open .pro-nav-links > a.active,
-.pro-nav.menu-open .nav-sub a.active {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a.active,
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active {
   background: rgba(24, 24, 20, 0.09);
   box-shadow: none;
 }

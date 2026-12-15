@@ -47,7 +47,7 @@
     gap: 8px;
     margin-left: 0;
   }
-  .pro-nav.menu-open .pro-nav-links a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a {
     min-height: var(--touch);
     display: flex;
     align-items: center;
@@ -59,12 +59,12 @@
     justify-content: center;
     min-width: 76px;
   }
-  .pro-nav.menu-open .pro-nav-toggle {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-toggle {
     background: var(--ground);
     border-color: var(--line-hover);
   }
   /* Le menu s'ouvre sous la barre, par-dessus la page, sans la pousser */
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     position: absolute;
     top: 100%;
     left: 0;
@@ -81,28 +81,28 @@
     background: var(--surface);
     box-shadow: var(--shadow-float);
   }
-  .pro-nav.menu-open .pro-nav-links a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a {
     padding: 0 12px;
     font-size: var(--t-name);
   }
-  .pro-nav.menu-open .pro-nav-account {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
     display: grid;
     gap: 8px;
     margin-top: 8px;
     padding: 12px 12px 0;
     border-top: 1px solid var(--line);
   }
-  .pro-nav.menu-open .pro-nav-account .muted {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .muted {
     font-size: var(--t-small);
   }
-  .pro-nav.menu-open .pro-nav-account form {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account form {
     margin: 0;
   }
-  .pro-nav.menu-open .pro-nav-account button {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account button {
     width: 100%;
     min-height: var(--touch);
   }
-  .pro-nav.menu-open .pro-nav-scrim {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-scrim {
     display: block;
     position: absolute;
     top: 100%;
@@ -115,12 +115,12 @@
 }
 /* iPad : le menu s'ouvre en panneau à droite, pas sur toute la largeur. */
 @media (min-width: 701px) and (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     left: auto;
     width: 380px;
     border-left: 1px solid var(--line);
   }
-  .pro-nav.menu-open .pro-nav-scrim {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-scrim {
     height: calc(100svh - 56px);
   }
 }
@@ -447,7 +447,7 @@
 
 /* Menu téléphone et iPad : les trois choix de prix à hauteur de doigt */
 @media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-account .price-switch button {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .price-switch button {
     min-height: var(--touch);
   }
 }

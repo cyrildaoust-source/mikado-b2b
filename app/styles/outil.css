@@ -820,6 +820,13 @@ details > summary::-webkit-details-marker {
 .pro-nav-toggle {
   display: none;
 }
+/* « Menu » est un details (constat 19) : caché avec son bouton, au-delà
+   de 1 180 px. */
+@media (min-width: 1181px) {
+  .pro-nav-menu {
+    display: none;
+  }
+}
 
 /* Page */
 .workspace {
@@ -2938,7 +2945,7 @@ dialog > p {
   .pro-nav-end button {
     padding: 0 12px;
   }
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     order: 3;
     flex-basis: 100%;
     display: grid;
@@ -2946,10 +2953,10 @@ dialog > p {
     padding: 8px 0 4px;
     border-top: 1px solid var(--line);
   }
-  .pro-nav.menu-open .pro-nav-links a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a {
     min-height: var(--touch);
   }
-  .pro-nav.menu-open .pro-nav-account {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -5066,7 +5073,7 @@ label.cp-line {
   outline: 2px solid var(--brass);
   outline-offset: 1px;
 }
-.pro-nav.menu-open .pro-nav-account {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
   grid-template-columns: minmax(0, 1fr);
 }
 .pro-nav-account .price-switch {
@@ -5074,7 +5081,7 @@ label.cp-line {
   width: 100%;
   height: 48px;
 }
-.pro-nav.menu-open .pro-nav-account .price-switch button {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .price-switch button {
   width: auto;
   min-height: 0;
   flex: 1;

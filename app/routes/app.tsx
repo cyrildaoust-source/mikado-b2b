@@ -425,7 +425,7 @@ function ProNav({
   // Mobilier, Luminaires et Objets sont des onglets du catalogue, pas du menu
   // (Cyril, 11/12/2026) : le lien Catalogue reste actif sur ces pages.
   const inShelf = inPieces;
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLElement>(null);
   useEffect(() => {
     navReady = true;
   }, []);
@@ -731,16 +731,21 @@ function ProNav({
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
-        <button
-          ref={toggle}
-          type="button"
-          className="pro-nav-toggle"
-          aria-expanded={open}
-          aria-controls="pro-nav-links"
-          onClick={() => setOpen(!open)}
+        {/* Constat 19 : « Menu » s'ouvre avant le JavaScript (details natif ;
+            les règles .menu-open valent aussi pour details[open]). */}
+        <details
+          className="pro-nav-menu"
+          open={open}
+          onToggle={(e) => setOpen(e.currentTarget.open)}
         >
-          {open ? t("Fermer") : t("Menu")}
-        </button>
+          <summary
+            ref={toggle}
+            className="pro-nav-toggle button"
+            aria-controls="pro-nav-links"
+          >
+            {open ? t("Fermer") : t("Menu")}
+          </summary>
+        </details>
       </div>
       {open && (
         <div
