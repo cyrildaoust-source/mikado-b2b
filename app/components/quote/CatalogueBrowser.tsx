@@ -103,6 +103,10 @@ export function CatalogueBrowser({
   const first = useFetcher<Page>();
   const more = useFetcher<Page>();
   const [query, setQuery] = useState(() => new URLSearchParams());
+  // Filtres changés hors des listes (effacement, catégorie imposée) : les
+  // listes sont recréées pour montrer les nouvelles cases. Une case cochée
+  // dans une liste ne la recrée pas : elle reste ouverte (15/12/2026).
+  const [redraw, setRedraw] = useState(0);
   const [extra, setExtra] = useState<{
     items: Page["items"];
     next: string | null;
@@ -150,6 +154,7 @@ export function CatalogueBrowser({
     const p = new URLSearchParams(query);
     p.set("famille", family);
     setQuery(p);
+    setRedraw((n) => n + 1);
   }, [pair?.mode, pair?.group, family]);
 
   const url = (q: URLSearchParams, after?: string) => {
@@ -216,6 +221,7 @@ export function CatalogueBrowser({
     clearTimeout(timer.current);
     form.current?.reset();
     setQuery(new URLSearchParams());
+    setRedraw((n) => n + 1);
   };
   const vendors = query.getAll("marque");
   const types = query.getAll("famille");
@@ -355,6 +361,7 @@ export function CatalogueBrowser({
                     onClick={() => {
                       form.current?.reset();
                       setQuery(new URLSearchParams());
+                      setRedraw((n) => n + 1);
                     }}
                   >
                     {tt("Tout le catalogue")}
@@ -370,6 +377,7 @@ export function CatalogueBrowser({
                       p.delete("famille");
                       p.set("famille", family);
                       setQuery(p);
+                      setRedraw((n) => n + 1);
                     }}
                   >
                     {tx("Même catégorie : {family}", { family })}
@@ -401,7 +409,7 @@ export function CatalogueBrowser({
           />
         </label>
         <Picker
-          key={`m-${vendors.join("|")}`}
+          key={`m-${redraw}`}
           name="marque"
           all="Marques"
           plural="marques"
@@ -417,25 +425,27 @@ export function CatalogueBrowser({
             apply(form);
           }}
         />
-        {/* Comme au catalogue : une marque choisie, les catégories restent
-            et « Tout effacer » a sa place gardée ; cocher un filtre ne
-            déplace pas les autres (Cyril, 14/12/2026). */}
-        {(families.length > 1 || (vendors.length > 0 && families.length > 0) || types.length > 0) && (
-          <Picker
-            key={`f-${vendors.join("|")}-${types.join("|")}`}
-            name="famille"
-            all="Catégories"
-            plural="catégories"
-            options={families.map((f) => ({
-              value: f.type,
-              count: f.count,
-              group: groupOf(f.type),
-              keywords: data?.facets.keywords?.[f.type],
-            }))}
-            selected={types}
-            onChange={(form) => apply(form)}
-          />
-        )}
+        {/* Comme au catalogue : la liste des catégories est là dès
+            l'ouverture, grisée tant qu'elle n'a rien à proposer (pendant le
+            chargement, ou une seule catégorie sans marque choisie). Elle
+            n'apparaît plus d'un coup en recomposant la ligne des filtres
+            (15/12/2026). */}
+        <Picker
+          key={`f-${vendors.join("|")}-${redraw}`}
+          name="famille"
+          all="Catégories"
+          plural="catégories"
+          options={families.map((f) => ({
+            value: f.type,
+            count: f.count,
+            group: groupOf(f.type),
+            keywords: data?.facets.keywords?.[f.type],
+          }))}
+          selected={types}
+          onChange={(form) => apply(form)}
+          disabled={!(families.length > 1 || (vendors.length > 0 && families.length > 0) || types.length > 0)}
+          hint={tt("Pas de catégorie à choisir")}
+        />
         {/* Posé à droite de « Rechercher un produit » (sans-sauts.css), hors
             de la ligne des listes : il ne la resserre pas. */}
         <button

@@ -580,6 +580,11 @@ export default function Catalogue() {
             selected={filters.designers}
             onChange={(form) => apply(form)}
             disabled={designers.length < 2 && filters.designers.length === 0}
+            hint={
+              filters.vendors.length
+                ? tt("Pas de designer à choisir pour cette marque")
+                : tt("Choisissez d'abord une marque")
+            }
           />
         )}
         {filters.model && <input type="hidden" name="modele" value={filters.model} />}

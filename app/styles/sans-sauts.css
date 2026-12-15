@@ -133,7 +133,7 @@ button.product-photo-open > img {
    route (classe posée par lui ; sans script, ils s'affichent comme avant). */
 html.menus-places
   :is(.action-menu, .brand-picker, .organiser-menu)[open]
-  > div:not(.menu-placed) {
+  > div:first-of-type:not(.menu-placed) {
   visibility: hidden;
 }
 
@@ -282,24 +282,45 @@ html.menus-places
 @media (min-width: 701px) {
   .catalogue-head > .catalogue-head-reset {
     display: inline-flex;
-    justify-content: center;
-    min-width: 7.5em;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    width: 8.5em;
+    padding: 0 8px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 500;
   }
 }
 
-/* Téléphone : designers et « Tout effacer » partagent la dernière ligne
-   (sous 375 px, une liste par ligne, comme les autres). */
-@media (min-width: 375px) and (max-width: 700px) {
+/* Téléphone : designers et « Tout effacer » partagent la dernière ligne ;
+   le bouton a une largeur fixe (lien ou bouton désactivé, la liste voisine
+   ne bouge pas quand on coche un filtre), la liste prend le reste. */
+@media (max-width: 700px) {
   .catalogue .catalogue-filters > .picker-designer {
     order: 98;
-    flex: 1 1 calc(50% - 4px);
+    flex: 1 1 0;
+    min-width: 0;
   }
   .catalogue .catalogue-filters > .catalogue-reset {
-    flex: 1 1 calc(50% - 4px);
+    flex: none;
+    box-sizing: border-box;
+    width: 8.5em;
+    padding: 0;
+    justify-content: center;
   }
 }
-@media (max-width: 374px) {
-  .catalogue .catalogue-filters > .picker-designer {
-    order: 98;
+
+/* Téléphone, en-tête du catalogue : « Prix affichés : » est dit aux
+   lecteurs d'écran mais pas écrit ; le menu des prix tient à côté du titre (sa largeur, gardée pour
+   le libellé le plus long, le faisait passer dessous). */
+@media (max-width: 480px) {
+  .catalogue-head .price-view-menu > summary > .price-view-kicker {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

@@ -24,6 +24,7 @@ export function Picker({
   selected,
   onChange,
   disabled = false,
+  hint,
 }: {
   /** Classe en plus de `brand-picker`. */
   className?: string;
@@ -32,12 +33,19 @@ export function Picker({
   plural: string;
   /** `group` : intertitre posé avant le premier choix de chaque groupe
    * (« Sièges », « Luminaires »…), masqué pendant une recherche. */
-  options: { value: string; count: number; group?: string; keywords?: string[] }[];
+  options: {
+    value: string;
+    count: number;
+    group?: string;
+    keywords?: string[];
+  }[];
   selected: string[];
   onChange: (form: HTMLFormElement) => void;
   /** Liste montrée grisée, qui ne s'ouvre pas : elle garde sa place tant
    * qu'elle n'a rien à proposer. */
   disabled?: boolean;
+  /** Pourquoi la liste est grisée, lu par les lecteurs d'écran. */
+  hint?: string;
 }) {
   const { t, tx } = useT();
   const ref = useRef<HTMLDetailsElement>(null);
@@ -59,7 +67,9 @@ export function Picker({
   };
   return (
     <details
-      className={["brand-picker", className, disabled && "is-disabled"].filter(Boolean).join(" ")}
+      className={["brand-picker", className, disabled && "is-disabled"]
+        .filter(Boolean)
+        .join(" ")}
       ref={ref}
       onToggle={(e) => {
         // Saisie directe à l'ouverture, sauf au doigt : le clavier du
@@ -74,7 +84,6 @@ export function Picker({
       <summary
         title={label}
         aria-disabled={disabled || undefined}
-        tabIndex={disabled ? -1 : undefined}
         onClick={disabled ? (e) => e.preventDefault() : undefined}
       >
         {/* Le libellé « Toutes les marques », invisible sous le choix, garde
@@ -82,91 +91,124 @@ export function Picker({
             filtres voisins (14/12/2026). */}
         <span className="picker-label">
           <span>{label}</span>
-          <span className="picker-label-ghost" aria-hidden="true" style={{ visibility: "hidden" }}>
+          <span
+            className="picker-label-ghost"
+            aria-hidden="true"
+            style={{ visibility: "hidden" }}
+          >
             {t(all)}
           </span>
         </span>
+        {disabled && hint && <span className="visually-hidden">{hint}</span>}
       </summary>
-      <div className="brand-picker-list">
-        {searchable && (
-          <div className="picker-find">
-            <input
-              ref={search}
-              type="search"
-              className="picker-search"
-              aria-label={t("Chercher dans les {plural}", { plural })}
-              placeholder={t("Chercher…")}
-              value={find}
-              onChange={(e) => setFind(e.target.value)}
-              form=""
-            />
-            {find ? (
-              <button
-                type="button"
-                className="picker-clear"
-                aria-label={t("Effacer la recherche")}
-                title={t("Effacer la recherche")}
-                onClick={() => {
-                  setFind("");
-                  search.current?.focus({ preventScroll: true });
-                }}
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-            ) : (
-              selected.length > 0 && (
+      {/* Grisée, la liste n'a pas de contenu : même ouverte sans script, elle
+          ne montre rien. */}
+      {!disabled && (
+        <div className="brand-picker-list">
+          {searchable && (
+            <div className="picker-find">
+              <input
+                ref={search}
+                type="search"
+                className="picker-search"
+                aria-label={t("Chercher dans les {plural}", { plural })}
+                placeholder={t("Chercher…")}
+                value={find}
+                onChange={(e) => setFind(e.target.value)}
+                form=""
+              />
+              {find ? (
                 <button
                   type="button"
-                  className="picker-clear picker-clear-all"
-                  aria-label={t("Décocher les {length} {v2}", { length: selected.length, v2: selected.length > 1 ? plural : plural.replace(/s$/, "") })}
-                  title={t("Décocher {v1}", { v1: selected.length > 1 ? t("les {n} {plural}", { n: selected.length, plural }) : selected[0] })}
-                  onClick={(e) => {
-                    clearAll(e.currentTarget);
+                  className="picker-clear"
+                  aria-label={t("Effacer la recherche")}
+                  title={t("Effacer la recherche")}
+                  onClick={() => {
+                    setFind("");
                     search.current?.focus({ preventScroll: true });
                   }}
                 >
-                  {tx("Effacer ({length}) {el}", { length: selected.length, el: <span aria-hidden="true">×</span> })}
+                  <span aria-hidden="true">×</span>
                 </button>
-              )
-            )}
-          </div>
-        )}
-        {options.map((o, i) => [
-          o.group && o.group !== options[i - 1]?.group && !f ? (
-            <p key={`g-${o.group}`} className="picker-group" aria-hidden="true">
-              {o.group}
-            </p>
-          ) : null,
-          <label key={o.value} hidden={!!f && keywordMatch(o.value, o.keywords, find) === null}>
-            <input
-              type="checkbox"
-              name={name}
-              value={o.value}
-              defaultChecked={selected.includes(o.value)}
-              onChange={(e) => onChange(e.currentTarget.form!)}
-            />
-            <span>
-              {o.value}
-              {/* Trouvée par un autre mot (« abat-jour ») : il s'affiche dessous. */}
-              {f && keywordMatch(o.value, o.keywords, find) ? (
-                <em className="picker-hint">{keywordMatch(o.value, o.keywords, find)}</em>
-              ) : null}
-            </span>
-            {o.count > 0 && <small>{o.count}</small>}
-          </label>,
-        ])}
-        {!searchable && selected.length > 0 && (
-          <div className="picker-foot">
-            <button
-              type="button"
-              className="text-button"
-              onClick={(e) => clearAll(e.currentTarget)}
+              ) : (
+                selected.length > 0 && (
+                  <button
+                    type="button"
+                    className="picker-clear picker-clear-all"
+                    aria-label={t("Décocher les {length} {v2}", {
+                      length: selected.length,
+                      v2:
+                        selected.length > 1 ? plural : plural.replace(/s$/, ""),
+                    })}
+                    title={t("Décocher {v1}", {
+                      v1:
+                        selected.length > 1
+                          ? t("les {n} {plural}", {
+                              n: selected.length,
+                              plural,
+                            })
+                          : selected[0],
+                    })}
+                    onClick={(e) => {
+                      clearAll(e.currentTarget);
+                      search.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    {tx("Effacer ({length}) {el}", {
+                      length: selected.length,
+                      el: <span aria-hidden="true">×</span>,
+                    })}
+                  </button>
+                )
+              )}
+            </div>
+          )}
+          {options.map((o, i) => [
+            o.group && o.group !== options[i - 1]?.group && !f ? (
+              <p
+                key={`g-${o.group}`}
+                className="picker-group"
+                aria-hidden="true"
+              >
+                {o.group}
+              </p>
+            ) : null,
+            <label
+              key={o.value}
+              hidden={!!f && keywordMatch(o.value, o.keywords, find) === null}
             >
-              {t("Tout désélectionner")}
-            </button>
-          </div>
-        )}
-      </div>
+              <input
+                type="checkbox"
+                name={name}
+                value={o.value}
+                defaultChecked={selected.includes(o.value)}
+                onChange={(e) => onChange(e.currentTarget.form!)}
+              />
+              <span>
+                {o.value}
+                {/* Trouvée par un autre mot (« abat-jour ») : il s'affiche dessous. */}
+                {f && keywordMatch(o.value, o.keywords, find) ? (
+                  <em className="picker-hint">
+                    {keywordMatch(o.value, o.keywords, find)}
+                  </em>
+                ) : null}
+              </span>
+              {o.count > 0 && <small>{o.count}</small>}
+            </label>,
+          ])}
+          {!searchable && selected.length > 0 && (
+            <div className="picker-foot">
+              <button
+                type="button"
+                className="text-button"
+                onClick={(e) => clearAll(e.currentTarget)}
+              >
+                {t("Tout désélectionner")}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
     </details>
   );
 }

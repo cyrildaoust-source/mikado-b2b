@@ -821,6 +821,10 @@ function useMenus(enabled: boolean) {
       if (!pop) return;
       pop.classList.remove("flip", "menu-up");
       pop.style.maxHeight = "";
+      pop.style.translate = "";
+      // Mesures sans l'animation d'ouverture (son échelle fausserait les
+      // bords) ; elle repart une fois le menu placé.
+      pop.style.animationName = "none";
       // Bornes : l'écran, ou le volet qui défile et rognerait le menu
       // (catalogue à côté du devis).
       // En haut, la barre collée de la tablette et du téléphone compte aussi.
@@ -839,13 +843,24 @@ function useMenus(enabled: boolean) {
         bottom = Math.min(bottom, b.bottom);
         break;
       }
+      // En largeur : il s'ouvre de l'autre côté s'il déborde ; s'il déborde
+      // des deux côtés (« Organiser » sur un écran de 320 px), il garde le
+      // côté qui déborde le moins et se décale jusqu'au bord de l'écran.
+      const over = (b: DOMRect) => Math.max(0, b.right - right) + Math.max(0, left - b.left);
+      const first = pop.getBoundingClientRect();
+      if (over(first) > 0) {
+        pop.classList.add("flip");
+        const flipped = pop.getBoundingClientRect();
+        if (over(flipped) > over(first)) pop.classList.remove("flip");
+        const b = pop.getBoundingClientRect();
+        const dx = b.left < left ? left - b.left : b.right > right ? right - b.right : 0;
+        if (dx) pop.style.translate = `${Math.round(dx)}px 0`;
+      }
       const r = pop.getBoundingClientRect();
-      if (r.right > right || r.left < left) pop.classList.add("flip");
       // En hauteur aussi (Cyril, 14/12/2026) : un menu qui dépassait le bas
       // de l'écran allongeait la page ; on descendait pour le lire, et à la
       // fermeture la page remontait d'un coup. Il s'ouvre vers le haut s'il y
       // a plus de place, et défile en lui-même plutôt que de pousser la page.
-      // Hauteur sans l'animation d'ouverture (offsetHeight ignore l'échelle).
       const s = (d.querySelector("summary") ?? d).getBoundingClientRect();
       const height = pop.offsetHeight;
       const down = r.top >= s.top;
@@ -857,6 +872,7 @@ function useMenus(enabled: boolean) {
         room = above;
       }
       if (height > room) pop.style.maxHeight = `${Math.max(room, 0)}px`;
+      pop.style.animationName = "";
       pop.classList.add("menu-placed");
     };
     document.addEventListener("keydown", onKey);

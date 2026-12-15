@@ -5,6 +5,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import ensembleCss from "./styles/ensemble.css?url";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
+import inter600 from "@fontsource/inter/files/inter-latin-600-normal.woff2?url";
 import {
   Links,
   Meta,
@@ -75,10 +76,11 @@ export default function App() {
         {STYLES.map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
-        {/* Les deux graisses du texte courant partent avec la feuille de style,
-            sans attendre qu'elle soit lue : le texte s'affiche d'emblée dans
-            sa police. */}
-        {[inter400, inter500].map((href) => (
+        {/* Les graisses du texte courant et des titres (600) partent avec la
+            feuille de style, sans attendre qu'elle soit lue : le texte
+            s'affiche d'emblée dans sa police. Un titre qui changeait de police
+            après coup passait sur une autre ligne et poussait la page. */}
+        {[inter400, inter500, inter600].map((href) => (
             <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
           ))}
         <Links />

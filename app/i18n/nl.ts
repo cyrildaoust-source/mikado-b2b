@@ -2438,6 +2438,9 @@ export const nl: Record<string, string> = {
     "Toevoegen aan",
   "{title} (devis ouvert)":
     "{title} (open offerte)",
+  "Pas de designer à choisir pour cette marque": "Geen designer te kiezen voor dit merk",
+  "Choisissez d'abord une marque": "Kies eerst een merk",
+  "Pas de catégorie à choisir": "Geen categorie te kiezen",
   "Pas d'autre emplacement dans ce devis": "Geen andere plaats in deze offerte",
   "Emplacement":
     "Plaats",

@@ -262,7 +262,10 @@ button[aria-busy="true"] {
   animation-duration: 280ms;
   animation-timing-function: var(--mvt-courbe);
 }
-.product-photo img {
+/* Le nom va au bouton, pas à l'image : il porte la marge de 6 % et la photo
+   d'attente, l'arrivée a le cadre de la grande photo même avant qu'elle soit
+   chargée (15/12/2026). */
+.product-photo > button.product-photo-open {
   view-transition-name: fiche-photo;
 }
 /* La photo de la carte, déjà chargée, tient la place de la grande. */

@@ -2438,6 +2438,9 @@ export const en: Record<string, string> = {
     "Add to",
   "{title} (devis ouvert)":
     "{title} (open quote)",
+  "Pas de designer à choisir pour cette marque": "No designer to choose for this brand",
+  "Choisissez d'abord une marque": "Choose a brand first",
+  "Pas de catégorie à choisir": "No category to choose",
   "Pas d'autre emplacement dans ce devis": "No other placement in this quote",
   "Emplacement":
     "Position",

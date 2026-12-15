@@ -6,7 +6,8 @@
 //
 // Le serveur tourne en démo architecte (voir scripts/controle-visuel-complet.sh).
 // --pages prend les chemins tels qu'ils sont écrits dans PAGES, gabarits compris
-// (/app/catalogue/:fiche, /app/quotes/:devis).
+// (/app/catalogue/:fiche, /app/quotes/:devis, /app/quotes/:ouvert : un devis
+// qui s'ouvre avec le catalogue à côté).
 //
 // Trois mesures :
 //   chargement   somme des layout-shift qui ne suivent pas un clic, page chargée
@@ -49,9 +50,13 @@ const args = Object.fromEntries(
 const base = args.base ?? "http://localhost:3001";
 const out = args.sortie ?? "/tmp/cls";
 mkdirSync(out, { recursive: true });
+// 320 : petit téléphone ; 1180 : iPad en paysage, catalogue à côté du devis ;
 // 1200 : juste au-dessus du passage à la barre latérale (1181 px).
-const WIDTHS = (args.largeurs ?? "390,820,1200,1440").split(",").map(Number);
+const WIDTHS = (args.largeurs ?? "320,390,820,1180,1200,1440").split(",").map(Number);
 const SEUIL = 0.01;
+// Au chargement, un bloc qui se déplace de plus de 8 px est un défaut même si
+// le score reste sous le seuil (un petit bloc qui descend de 44 px pèse peu).
+const SEUIL_PX = 8;
 // Commandes distinctes mesurées par page (les doublons, comme les « Organiser »
 // de chaque ligne du devis, ne comptent qu'une fois).
 const MAX_COMMANDES = 16;
@@ -65,6 +70,7 @@ const PAGES = [
   "/app/catalogue/:fiche",
   "/app/selection",
   "/app/quotes/:devis",
+  "/app/quotes/:ouvert",
   "/app/quotes/:devis/moodboard",
   "/app/quotes/:devis/carnet",
   "/app/carnets",
@@ -124,6 +130,13 @@ const top = (s) => {
     .slice(0, 3)
     .map(([k, v]) => `${k} (${v.toFixed(3)})`);
 };
+const moved = (s) =>
+  Math.max(
+    0,
+    ...s
+      .filter((x) => !x.input)
+      .flatMap((x) => x.sources.map((src) => Math.abs(src.dy))),
+  );
 const settle = async (page, ms = 900) => {
   await page
     .waitForLoadState("networkidle", { timeout: 8000 })
@@ -159,8 +172,27 @@ let devis = args.devis;
       .getAttribute("href")
       .catch(() => null)
   )?.match(/(\d+)/)?.[1];
+  // Un devis qui s'ouvre avec le catalogue à côté (devis vide, par
+  // exemple) : ses filtres se chargent avec la page.
+  if (!args.ouvert) {
+    const liens = await p
+      .locator('a[href^="/app/quotes/"]')
+      .evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))])
+      .catch(() => []);
+    await p.setViewportSize({ width: 1180, height: 820 });
+    for (const href of liens.slice(0, 12)) {
+      const id = href?.match(/^\/app\/quotes\/(\d+)$/)?.[1];
+      if (!id) continue;
+      await p.goto(base + href, { waitUntil: "networkidle" }).catch(() => null);
+      if (await p.locator(".catalogue-pane .catalogue-filters").isVisible().catch(() => false)) {
+        args.ouvert = id;
+        break;
+      }
+    }
+  }
   await p.close();
 }
+const ouvert = args.ouvert;
 // Sans fiche ni devis, la moitié des mesures manquerait sans le dire.
 if (!args.pages && (!fiche || !devis)) {
   console.error(
@@ -169,10 +201,16 @@ if (!args.pages && (!fiche || !devis)) {
   process.exit(2);
 }
 const fill = (p) =>
-  p.replace(":fiche", fiche ?? "").replace(":devis", devis ?? "");
+  p
+    .replace(":fiche", fiche ?? "")
+    .replace(":devis", devis ?? "")
+    .replace(":ouvert", ouvert ?? "");
 const only = args.pages ? args.pages.split(",") : null;
 const pages = PAGES.filter((p) => !only || only.includes(p)).filter(
-  (p) => !(p.includes(":fiche") && !fiche) && !(p.includes(":devis") && !devis),
+  (p) =>
+    !(p.includes(":fiche") && !fiche) &&
+    !(p.includes(":devis") && !devis) &&
+    !(p.includes(":ouvert") && !ouvert),
 );
 
 const rows = [];
@@ -180,6 +218,7 @@ const defects = (r) => {
   if (r.volet) return [];
   const d = [];
   if (r.cls > SEUIL) d.push(`saut ${r.cls.toFixed(4)}`);
+  if ((r.moved ?? 0) > SEUIL_PX) d.push(`bloc déplacé de ${r.moved}px`);
   if (Math.abs(r.scroll ?? 0) > 2) d.push(`défilement ${r.scroll}px`);
   if ((r.grow ?? 0) > 2) d.push(`page allongée ${r.grow}px`);
   if (r.unusable) d.push(r.unusable);
@@ -295,6 +334,13 @@ async function measureMenu(page, h) {
       window.scrollBy(0, e.getBoundingClientRect().top - under - 8);
     });
     await page.waitForTimeout(250);
+    // La liste avait été ouverte en bas d'écran, donc peut-être vers le haut :
+    // refermée et rouverte à sa nouvelle place, comme le ferait quelqu'un qui
+    // descend jusqu'à elle avant de l'ouvrir.
+    await h.click({ timeout: 2000 }).catch(() => null);
+    await page.waitForTimeout(350);
+    await h.click({ timeout: 2000 }).catch(() => null);
+    await page.waitForTimeout(450);
     await take(page);
     const y1 = await scrollY(page);
     const before = await boxes();
@@ -420,6 +466,7 @@ for (const w of WIDTHS) {
       kind: "chargement",
       what: raw,
       status,
+      moved: moved(s),
       cls: sum(s),
       top: top(s.filter((x) => !x.input)),
     });
@@ -600,6 +647,70 @@ for (const w of WIDTHS) {
       unusable: reduit ? "" : "menu pas réduit (témoin ignoré)",
     });
   }
+  await ctx.close();
+}
+// 6. Fiche produit : la photo d'attente (celle de la carte, en fond du
+// bouton) et la grande occupent le même cadre, donc à l'arrivée de la grande
+// le produit ne change ni de place ni de taille. Et l'élément qui voyage
+// depuis la carte (transition de vue) est le bouton, qui porte ce cadre.
+// Contrôle géométrique : les photos de la démo arrivent tout de suite.
+if (fiche) {
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await ctx.newPage();
+  await page
+    .goto(base + fill("/app/catalogue/:fiche"), { waitUntil: "domcontentloaded" })
+    .catch(() => null);
+  await page.waitForTimeout(400);
+  const cadre = () =>
+    page.evaluate(() => {
+      const b = document.querySelector("button.product-photo-open");
+      const i = b?.querySelector("img");
+      if (!b || !i) return null;
+      const cs = getComputedStyle(b);
+      const r = b.getBoundingClientRect();
+      const pad = (k) => parseFloat(cs[k]);
+      // Cadre de la photo d'attente : la boîte de contenu du bouton, si le
+      // fond y est posé ; sinon tout le bouton.
+      const dedans = cs.backgroundOrigin === "content-box";
+      const attente = {
+        x: Math.round(r.left + (dedans ? pad("paddingLeft") : 0)),
+        y: Math.round(r.top + (dedans ? pad("paddingTop") : 0)),
+        w: Math.round(r.width - (dedans ? pad("paddingLeft") + pad("paddingRight") : 0)),
+      };
+      const ir = i.getBoundingClientRect();
+      const ics = getComputedStyle(i);
+      const grande = {
+        x: Math.round(ir.left + parseFloat(ics.paddingLeft)),
+        y: Math.round(ir.top + parseFloat(ics.paddingTop)),
+        w: Math.round(ir.width - parseFloat(ics.paddingLeft) - parseFloat(ics.paddingRight)),
+      };
+      return { attente, grande, nom: cs.viewTransitionName };
+    });
+  const c = await cadre();
+  const ecart = c
+    ? Math.max(
+        Math.abs(c.attente.x - c.grande.x),
+        Math.abs(c.attente.y - c.grande.y),
+        Math.abs(c.attente.w - c.grande.w),
+      )
+    : null;
+  note({
+    w: 1440,
+    kind: "photo",
+    what: "/app/catalogue/:fiche · photo d'attente et grande photo",
+    cls: 0,
+    top: [],
+    unusable:
+      ecart === null
+        ? "pas de photo sur la fiche"
+        : ecart > 2
+          ? `cadres différents de ${ecart}px`
+          : c.nom !== "fiche-photo"
+            ? "la photo qui voyage n'est pas le bouton"
+            : "",
+  });
   await ctx.close();
 }
 await browser.close();
