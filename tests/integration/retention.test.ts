@@ -32,9 +32,17 @@ test("compteurs et IP : empreintes seulement, purgés à échéance", async () =
       { key: k("recent"), failures: 1, windowStart: new Date(now.getTime() - day) },
     ],
   });
+  await db.rateCounter.createMany({
+    data: [
+      { key: k("compteur-ancien"), count: 2, windowStart: new Date(now.getTime() - 8 * day) },
+      { key: k("compteur-recent"), count: 2, windowStart: new Date(now.getTime() - day) },
+    ],
+  });
   await purgeSecurityTraces(now);
   const left = (await db.authThrottle.findMany({ where: { key: { startsWith: "test-" } } })).map((t) => t.key.split("-").pop());
   assert.deepEqual(left.sort(), ["recent", "verrou"]);
+  const counters = (await db.rateCounter.findMany({ where: { key: { startsWith: "test-" } } })).map((c) => c.key.split("-").slice(-2).join("-"));
+  assert.deepEqual(counters, ["compteur-recent"]);
   const after = await db.referralRequest.findUniqueOrThrow({ where: { id: r.id } });
   assert.equal(after.ip, "");
   assert.equal(after.email, email);

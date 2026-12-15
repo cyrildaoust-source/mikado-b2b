@@ -1,4 +1,4 @@
-import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
+import { INTL, LANGS, LANG_NAMES, asLang } from "../i18n/core";
 import { SharePanel } from "./quote/SharePanel";
 import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
@@ -217,7 +217,7 @@ export default function Editor({
   actor: string | null;
   result?: { ok?: string; error?: string };
 }) {
-  const { t: tt, tx, parts } = useT();
+  const { t: tt, tx, parts, lang } = useT();
   const draft = useDraft(
       q.state,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
@@ -1415,7 +1415,7 @@ export default function Editor({
                 <strong>{tx("Révision {publishedNumber}", { publishedNumber: r.publishedNumber })}</strong>
                 <small>
                   {r.issuedAt
-                    ? new Date(r.issuedAt).toLocaleDateString(screenIntl())
+                    ? new Date(r.issuedAt).toLocaleDateString(INTL[lang])
                     : ""}
                   {r.sentAt ? tt(" · Envoi déclaré") : ""}
                 </small>
@@ -1478,7 +1478,7 @@ export default function Editor({
                 send("restore", { sourceVersion: String(r.version) })
               }
             >
-              {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString(screenIntl()) })}
+              {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString(INTL[lang]) })}
             </button>
           ))}
         </details>
@@ -1851,7 +1851,7 @@ export default function Editor({
       )}
       {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
-          {tt("Envoi déclaré le {v1}.", { v1: new Date(current.sentAt).toLocaleDateString(screenIntl()) })}
+          {tt("Envoi déclaré le {v1}.", { v1: new Date(current.sentAt).toLocaleDateString(INTL[lang]) })}
         </p>
       )}
       {!locked && (
@@ -1942,7 +1942,7 @@ export default function Editor({
               .map((x) => x.trim())
               .filter(Boolean)
               .join(", ")}
-            leadText={clientLeadText(delivery, screenLangNow())}
+            leadText={clientLeadText(delivery, lang)}
           />
         )}
       {demo && (
@@ -2086,7 +2086,7 @@ export default function Editor({
           </div>
           {delivery && (
             <p className="lot-delivery">
-              {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
+              {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(lang, delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
                 (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
             </p>
           )}

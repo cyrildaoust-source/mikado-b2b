@@ -20,10 +20,10 @@ export async function proPricing(
   const show = showProCookie(request);
   if (c.demo) {
     const cls = (await listClasses())
-      .filter((k) => k.discount > 0)
-      .sort((a, b) => a.discount - b.discount)[0];
+      .filter((k) => k.discountPercent > 0)
+      .sort((a, b) => a.discountPercent - b.discountPercent)[0];
     return {
-      discount: cls?.discount ?? null,
+      discount: cls?.discountPercent ?? null,
       className: cls?.name ?? null,
       show,
       marginAlert: c.user ? await getMarginAlert(c.user.id).catch(() => null) : null,
@@ -36,7 +36,7 @@ export async function proPricing(
   );
   const cur = status?.current;
   return {
-    discount: cur ? cur.discount : null,
+    discount: cur ? cur.discountPercent : null,
     className: cur ? cur.name : null,
     show,
     marginAlert: await getMarginAlert(user.id),

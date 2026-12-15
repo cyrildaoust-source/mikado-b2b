@@ -1,4 +1,4 @@
-import { screenIntl } from "../i18n/core";
+import { INTL, type Lang } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
@@ -878,8 +878,8 @@ function SelectionToggle({
   );
 }
 
-const dayFr = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
+const dayFr = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], { timeZone: "Europe/Brussels" });
 
 function LeadLine({
   lead,
@@ -890,7 +890,7 @@ function LeadLine({
   title: string;
   sku: string;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   if (lead.kind === "product")
     return <p className="product-lead">{lead.text}</p>;
   if (lead.kind === "brand")
@@ -898,7 +898,7 @@ function LeadLine({
       <p className="product-lead">
         {tx("Délai habituel {vendor} : {text}{el}", { vendor: lead.vendor, text: lead.text, el: <small className="muted">
           {" "}{tx("· estimation de la marque{v1}. {lien}", { v1: lead.setOn
-            ? t(", notée le {v1}", { v1: dayFr(lead.setOn) })
+            ? t(", notée le {v1}", { v1: dayFr(lang, lead.setOn) })
             : t(", valeur par défaut de l'outil"), lien: <a href={leadRequest(title, sku, 1)}>{t("Demander un délai ferme")}</a> })}
         </small> })}
       </p>

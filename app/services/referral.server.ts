@@ -1245,7 +1245,7 @@ export async function startingRate(userId: number, lang: Lang = "fr") {
   const c = status?.current;
   return [
     c
-      ? t("Statut de départ : {name}, {rate} de remise.", { name: c.name, rate: percent(c.discount) })
+      ? t("Statut de départ : {name}, {rate} de remise.", { name: c.name, rate: percent(c.discountPercent) })
       : t("Prix publics affichés jusqu’à la confirmation de votre statut."),
     t("Pour voir votre prix pro :"),
     t("- ordinateur et tablette : « Prix public HTVA » en haut à droite, puis « Votre prix pro HTVA » ;"),

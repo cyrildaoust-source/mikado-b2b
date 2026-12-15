@@ -52,7 +52,7 @@ export async function saveMood(quoteId: number, raw: unknown) {
     ).map((i) => i.id),
   );
   for (const b of state.boards)
-    for (const i of b.items)
+    for (const i of b.itemsBackToFront)
       if ((i.kind === "photo" || i.kind === "material") && i.src.startsWith("upload:") && !uploads.has(i.src.slice(7)))
         throw Error("Une photo ajoutée n'est plus disponible.");
   const json = JSON.stringify(state);
@@ -97,13 +97,13 @@ export async function deleteUpload(quoteId: number, id: string) {
   await db.moodImage.deleteMany({ where: { quoteId, id } });
   const mood = await getMood(quoteId);
   const src = `upload:${id}`;
-  const uses = (i: (typeof mood.boards)[number]["items"][number]) =>
+  const uses = (i: (typeof mood.boards)[number]["itemsBackToFront"][number]) =>
     (i.kind === "photo" || i.kind === "material") && i.src === src;
-  if (mood.boards.some((b) => b.items.some(uses)))
+  if (mood.boards.some((b) => b.itemsBackToFront.some(uses)))
     await saveMood(quoteId, {
       boards: mood.boards.map((b) => ({
         ...b,
-        items: b.items.filter((i) => !uses(i)),
+        itemsBackToFront: b.itemsBackToFront.filter((i) => !uses(i)),
       })),
     });
 }
@@ -274,7 +274,7 @@ async function embed(quoteId: number, src: string, width: number) {
 
 async function embedAll(quoteId: number, boards: Board[], width: number) {
   const srcs = [
-    ...new Set(boards.flatMap((b) => b.items.flatMap((i) => (i.kind === "photo" || i.kind === "material" ? [i.src] : [])))),
+    ...new Set(boards.flatMap((b) => b.itemsBackToFront.flatMap((i) => (i.kind === "photo" || i.kind === "material" ? [i.src] : [])))),
   ];
   const out = new Map<string, { mime: string; data: Buffer }>();
   for (let start = 0; start < srcs.length; start += 6)
@@ -486,7 +486,7 @@ export async function moodPptx(
   for (const { board } of boards) {
     const slide = pptx.addSlide();
     slide.background = { color: board.background.slice(1) };
-    for (const item of board.items) {
+    for (const item of board.itemsBackToFront) {
       const box = { x: item.x * W, y: item.y * H, w: item.w * W, h: item.h * H };
       if (item.kind === "photo") {
         const e = images.get(item.src);

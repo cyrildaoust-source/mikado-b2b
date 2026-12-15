@@ -1,12 +1,12 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { liste } from "../../lib/liste";
 import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
 import { useT } from "../../i18n/react";
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
+const day = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], {
     day: "numeric",
     month: "long",
     timeZone: "Europe/Brussels",
@@ -29,7 +29,7 @@ export function SharePanel({
   share: ActiveShare | null;
   disabled?: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const f = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
   const mark = useFetcher();
   const mail = useFetcher<{ ok?: string; error?: string; sentTo?: string }>();
@@ -65,8 +65,8 @@ export function SharePanel({
         <strong>{t("Proposition en ligne")}</strong>
         {live ? (
           <span className="muted">
-            {tx("Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}", { publishedNumber: share.publishedNumber, v1: day(share.expiresAt), v2: share.mailedAt ? t("envoyé par e-mail le {v1}", { v1: day(share.mailedAt) }) : share.copiedAt ? t("copié le {v1}", { v1: day(share.copiedAt) }) : t("pas encore envoyé ni copié"), v3: share.views
-              ? t("ouvert {views} fois, dernière le {v2}", { views: share.views, v2: day(share.lastViewedAt!) })
+            {tx("Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}", { publishedNumber: share.publishedNumber, v1: day(lang, share.expiresAt), v2: share.mailedAt ? t("envoyé par e-mail le {v1}", { v1: day(lang, share.mailedAt) }) : share.copiedAt ? t("copié le {v1}", { v1: day(lang, share.copiedAt) }) : t("pas encore envoyé ni copié"), v3: share.views
+              ? t("ouvert {views} fois, dernière le {v2}", { views: share.views, v2: day(lang, share.lastViewedAt!) })
               : t("pas encore ouvert") })}
           </span>
         ) : replaced ? (

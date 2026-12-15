@@ -179,18 +179,18 @@ export async function saveChecked(vendor: string, shown: Proposal[], checked: Pr
       skipDuplicates: true,
     }),
   ]);
-  await audit({ kind: "samples.stock", detail: { vendor, added: add.length, removed: drop.length } });
+  await audit({ kind: "samples.stock", detail: { added: add.length, removed: drop.length } });
   return { added: add.length, removed: drop.length };
 }
 
 export async function addStock(input: StockInput) {
   const key = stockKey(input.model, input.finish);
-  await db.sampleStock.upsert({
+  const row = await db.sampleStock.upsert({
     where: { vendor_key: { vendor: input.vendor, key } },
     create: { ...input, key },
     update: { kind: input.kind, group: input.group, reference: input.reference, note: input.note },
   });
-  await audit({ kind: "samples.stock.add", detail: { vendor: input.vendor } });
+  await audit({ kind: "samples.stock.add", ref: row.id });
 }
 
 export async function removeStock(id: number) {
@@ -208,29 +208,6 @@ export async function stockForProduct(product: { vendor: string }) {
     .catch(() => []);
 }
 
-const STOCK_ENTERED_BEFORE_RESET = new Date("2026-12-13T15:50:07Z");
-
-let resetDone = false;
-
-export async function clearStockEnteredBeforeResetOnce() {
-  if (resetDone) return;
-  const done = await db.auditLog.findFirst({ where: { kind: "samples.stock.reset" }, select: { id: true } });
-  if (done) {
-    resetDone = true;
-    return;
-  }
-  const rows = await db.sampleStock.findMany({
-    where: { createdAt: { lt: STOCK_ENTERED_BEFORE_RESET } },
-    select: { id: true, vendor: true, model: true, finish: true, kind: true, group: true, reference: true, note: true },
-  });
-  await db.sampleStock.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
-  await audit({
-    kind: "samples.stock.reset",
-    detail: { removed: rows.length, rows: JSON.stringify(rows.map(({ id: _, ...r }) => r)) },
-  });
-  resetDone = true;
-}
-
 export async function holdMany(vendor: string, shown: Proposal[], items: Proposal[]) {
   const shownKeys = new Set(shown.map((p) => stockKey(p.model, p.finish)));
   const add = items.filter((p) => shownKeys.has(stockKey(p.model, p.finish)));
@@ -246,7 +223,7 @@ export async function holdMany(vendor: string, shown: Proposal[], items: Proposa
     })),
     skipDuplicates: true,
   });
-  await audit({ kind: "samples.stock", detail: { vendor, added: r.count, removed: 0 } });
+  await audit({ kind: "samples.stock", detail: { added: r.count, removed: 0 } });
   return r.count;
 }
 
@@ -254,7 +231,7 @@ export async function releaseMany(vendor: string, items: Proposal[]) {
   const keys = [...new Set(items.map((p) => stockKey(p.model, p.finish)))];
   if (!keys.length) return 0;
   const r = await db.sampleStock.deleteMany({ where: { vendor, key: { in: keys } } });
-  await audit({ kind: "samples.stock", detail: { vendor, added: 0, removed: r.count } });
+  await audit({ kind: "samples.stock", detail: { added: 0, removed: r.count } });
   return r.count;
 }
 

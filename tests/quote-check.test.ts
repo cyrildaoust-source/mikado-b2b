@@ -15,7 +15,7 @@ const shopLine = (n: number, gross: number, qty = 1, discount = 0) =>
     sourceIncludesTax: true,
     sourceVatRate: 21,
     variantId: `gid://shopify/ProductVariant/${n}`,
-    exactGross: true,
+    fromShopGrossPrice: true,
   });
 const fresh = (gross: number) => ({ sourcePrice: gross, sourceIncludesTax: true, sourceVatRate: 21 });
 const vid = (n: number) => `gid://shopify/ProductVariant/${n}`;

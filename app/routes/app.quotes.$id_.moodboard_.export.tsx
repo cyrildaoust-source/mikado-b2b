@@ -33,7 +33,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const mood = await getMood(id);
   const pages = (
     sections.length ? projectPages(mood.boards, sections.map((s) => s.key)) : mood.boards
-  ).filter((b) => b.items.length);
+  ).filter((b) => b.itemsBackToFront.length);
   const boards = pages.map((board) => {
     const room = roomOf(board);
     const same = pages.filter((b) => roomOf(b) === room);

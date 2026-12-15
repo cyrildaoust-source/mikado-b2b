@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
 import type {
@@ -18,8 +18,8 @@ export const supplierLine = (s: Supplier | null) =>
     ? `${s.legalName} (Mikado Deco) · ${s.vat ? `TVA ${s.vat}` : `BCE ${s.companyNumber}`}`
     : "Mikado Deco";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(screenIntl(), {
+const when = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleString(INTL[lang], {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "Europe/Brussels",
@@ -40,7 +40,7 @@ export function DecisionPanel({
   signerName: string;
   canSign: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
@@ -57,7 +57,7 @@ export function DecisionPanel({
         </strong>
         <span className="muted">
           {d.direct ? t("Commande directe, sans signature client, le") : t("Le ")}
-          {when(d.acceptedAt)}
+          {when(lang, d.acceptedAt)}
         </span>
       </div>
       {(d.termsAccepted || d.firmOrder) && (
@@ -126,8 +126,8 @@ export function DecisionPanel({
         <>
           <p className={d.late ? "notice" : "muted"}>
             {d.late
-              ? t("Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.", { v1: when(d.deadline) })
-              : t("Objectif : contresigner avant le {v1}. Pour réviser, rouvrez le devis.", { v1: when(d.deadline) })}
+              ? t("Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.", { v1: when(lang, d.deadline) })
+              : t("Objectif : contresigner avant le {v1}. Pour réviser, rouvrez le devis.", { v1: when(lang, d.deadline) })}
           </p>
           {canSign ? (
             <f.Form method="post" className="decision-sign">
@@ -202,19 +202,19 @@ export function DecisionPanel({
       )}
       {d.status === "signed" && !d.direct && (
         <p className="success">
-          {tx("Contresigné par {architectName} le {v1}, transmis pour facturation.", { architectName: d.architectName, v1: when(d.architectSignedAt!) })}
+          {tx("Contresigné par {architectName} le {v1}, transmis pour facturation.", { architectName: d.architectName, v1: when(lang, d.architectSignedAt!) })}
         </p>
       )}
       {d.status === "invoiced" && (
         <div className="decision-invoice">
           <p className={d.paidAt ? "success" : undefined}>
             {tx("{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.", { v1: d.paidAt ? (
-              <strong>{tx("Payé le {v1}.", { v1: when(d.paidAt) })}</strong>
+              <strong>{tx("Payé le {v1}.", { v1: when(lang, d.paidAt) })}</strong>
             ) : (
               <strong>{t("Facturé, en attente de paiement.")}</strong>
-            ), v2: d.invoiceNumber ?? t("sans numéro comptable"), v3: when(d.invoicedAt!), v4: d.dueDate &&
+            ), v2: d.invoiceNumber ?? t("sans numéro comptable"), v3: when(lang, d.invoicedAt!), v4: d.dueDate &&
               !d.paidAt &&
-              t(", échéance le {v1}", { v1: new Date(d.dueDate).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" }) }) })}
+              t(", échéance le {v1}", { v1: new Date(d.dueDate).toLocaleDateString(INTL[lang], { timeZone: "Europe/Brussels" }) }) })}
           </p>
           {d.balance && (
             <dl className="invoice-steps">

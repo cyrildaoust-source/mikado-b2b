@@ -33,7 +33,7 @@ import {
 } from "../services/samples.server";
 import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { INTL, langOfMatches, translate, type Lang } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
@@ -121,8 +121,8 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
+const day = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], { timeZone: "Europe/Brussels" });
 
 const OPEN: SampleStatus[] = ["requested", "ready", "sent"];
 
@@ -236,7 +236,7 @@ export default function Echantillons() {
 type Row = ReturnType<typeof useLoaderData<typeof loader>>["requests"][number];
 
 function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const status = r.status as SampleStatus;
   const steps: [string, string | null][] = [
     ["Demandée", r.createdAt],
@@ -262,14 +262,14 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           {steps.map(([label, at]) => (
             <li key={label} className={at ? "done" : undefined}>
               <span>{label}</span>
-              {at && <small>{day(at)}</small>}
+              {at && <small>{day(lang, at)}</small>}
             </li>
           ))}
         </ol>
       )}
       <p className="samples-meta muted">
         {DELIVERY_LABELS[r.delivery]}
-        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: day(r.neededBy) }) : ""}
+        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: day(lang, r.neededBy) }) : ""}
       </p>
       <ul className="samples-items">
         {r.items.map((i) => (

@@ -1961,9 +1961,12 @@ body,
   --mikado-hover: #10327f;
   --mikado-soft: #e6ecfa;
 }
-.pro-app main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
-.pro-app main select,
-.pro-app main textarea,
+.pro-app main {
+  --field-border: var(--line-strong);
+}
+.pro-app main input:where([type="range"], [type="file"]) {
+  --field-border: transparent;
+}
 .pro-app .quote-pane input[type="search"],
 .pro-app .quote-pane select {
   border: 1px solid var(--line-strong);

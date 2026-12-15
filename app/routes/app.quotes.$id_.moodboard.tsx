@@ -37,7 +37,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const mood = {
     boards: saved.boards.map((b) => ({
       ...b,
-      items: b.items.filter(
+      itemsBackToFront: b.itemsBackToFront.filter(
         (i) =>
           !(
             i.kind === "material" &&
@@ -51,7 +51,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const placed = [
     ...new Set(
       mood.boards.flatMap((b) =>
-        b.items.flatMap((i) =>
+        b.itemsBackToFront.flatMap((i) =>
           i.kind === "material" && i.src.startsWith("library:") ? [i.src.slice(8)] : [],
         ),
       ),

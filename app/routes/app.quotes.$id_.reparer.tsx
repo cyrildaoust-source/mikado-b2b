@@ -1,4 +1,3 @@
-import { screenIntl } from "../i18n/core";
 import {
   Form,
   Link,
@@ -13,7 +12,7 @@ import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, repairQuote, unreadableQuote } from "../services/quotes.server";
 import { audit } from "../services/audit-log.server";
 import { pageTitle } from "../domain/brand";
-import { langOfMatches, translate } from "../i18n/core";
+import { INTL, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
@@ -44,12 +43,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function Repair() {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const { broken } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const when = broken.source
-    ? new Date(broken.source.createdAt).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels" })
+    ? new Date(broken.source.createdAt).toLocaleString(INTL[lang], { timeZone: "Europe/Brussels" })
     : null;
   return (
     <main className="workspace">

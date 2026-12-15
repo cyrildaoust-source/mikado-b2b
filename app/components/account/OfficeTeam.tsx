@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { Form } from "react-router";
 import type { OfficeTeam } from "../../services/office.server";
 import { initials } from "../../domain/account";
@@ -6,8 +6,8 @@ import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
+const day = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], {
     day: "numeric",
     month: "long",
     timeZone: "Europe/Brussels",
@@ -24,7 +24,7 @@ export function OfficeTeamCard({
   editable: boolean;
   busy: boolean;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const check = useVerification();
   if (house)
     return (
@@ -65,9 +65,9 @@ export function OfficeTeamCard({
                     ? t("accès retiré")
                     : m.ready
                       ? m.lastLoginAt
-                        ? t("dernière visite le {v1}", { v1: day(m.lastLoginAt) })
+                        ? t("dernière visite le {v1}", { v1: day(lang, m.lastLoginAt) })
                         : t("accès ouvert")
-                      : t("invité le {v1}", { v1: day(m.createdAt) })}
+                      : t("invité le {v1}", { v1: day(lang, m.createdAt) })}
               </small>
             </span>
             {!m.owner && m.active && !m.canCommit && (

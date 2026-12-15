@@ -3,16 +3,16 @@ import {
   type DeliveryEstimate,
 } from "../../domain/lead-time";
 import { useT } from "../../i18n/react";
-import { screenLangNow, translate, translateLead } from "../../i18n/core";
+import { translate, translateLead, type Lang } from "../../i18n/core";
 
-const tr = (src: string, vars?: Record<string, string | number>) =>
-  translate(screenLangNow(), src, vars);
-
-export function deliveryText(d: DeliveryEstimate) {
-  return d.kind === "onRequest" ? tr("à confirmer") : deliveryWindow(d.from, d.to, screenLangNow());
+export function deliveryText(lang: Lang, d: DeliveryEstimate) {
+  return d.kind === "onRequest"
+    ? translate(lang, "à confirmer")
+    : deliveryWindow(d.from, d.to, lang);
 }
 
-export function deliveryDetail(d: DeliveryEstimate, forClient = false) {
+export function deliveryDetail(lang: Lang, d: DeliveryEstimate, forClient = false) {
+  const tr = (src: string, vars?: Record<string, string | number>) => translate(lang, src, vars);
   const missing =
     d.missing > 0
       ? " " + (d.missing === 1
@@ -35,13 +35,13 @@ export function deliveryDetail(d: DeliveryEstimate, forClient = false) {
   return (
     tr(
       "Commande aujourd’hui, produit le plus lent : {vendor}, {text} ({source}), plus acompte et livraison. Le client voit un délai en semaines.",
-      { vendor: d.vendor, text: translateLead(screenLangNow(), d.text), source },
+      { vendor: d.vendor, text: translateLead(lang, d.text), source },
     ) + missing
   );
 }
 
 export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate | null }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   if (!delivery) return null;
   return (
     <div className="delivery-estimate" role="status">
@@ -50,8 +50,8 @@ export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate 
           <span className="delivery-estimate-tag">{t("estimation")}</span>
         ) })}
       </span>
-      <strong>{deliveryText(delivery)}</strong>
-      <small className="muted">{deliveryDetail(delivery)}</small>
+      <strong>{deliveryText(lang, delivery)}</strong>
+      <small className="muted">{deliveryDetail(lang, delivery)}</small>
     </div>
   );
 }

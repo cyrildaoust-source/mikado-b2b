@@ -15,11 +15,11 @@ test("« Disposer automatiquement » garde les ajouts de l'architecte, sans chev
   ];
   const photos = [1, 2, 3].map((n) => ({ src: `https://cdn.shopify.com/p${n}.jpg`, alt: `P${n}`, ratio: 1 }));
   const b = autoLayout("k", "Salon", "Projet", photos, "#ffffff", extras);
-  for (const id of ["m1", "m2", "c1", "p1", "t1"]) assert.ok(b.items.some((i) => i.id === id), id);
-  assert.equal(b.items.filter((i) => i.kind === "photo").length, 4);
-  for (const [i, a] of b.items.entries())
-    for (const c of b.items.slice(i + 1)) assert.ok(!overlap(a, c), `${a.id} / ${c.id}`);
-  for (const i of b.items) assert.ok(i.x >= 0 && i.y >= 0 && i.x + i.w <= 1 && i.y + i.h <= 1, i.id);
+  for (const id of ["m1", "m2", "c1", "p1", "t1"]) assert.ok(b.itemsBackToFront.some((i) => i.id === id), id);
+  assert.equal(b.itemsBackToFront.filter((i) => i.kind === "photo").length, 4);
+  for (const [i, a] of b.itemsBackToFront.entries())
+    for (const c of b.itemsBackToFront.slice(i + 1)) assert.ok(!overlap(a, c), `${a.id} / ${c.id}`);
+  for (const i of b.itemsBackToFront) assert.ok(i.x >= 0 && i.y >= 0 && i.x + i.w <= 1 && i.y + i.h <= 1, i.id);
 });
 
 test("un nouvel élément prend une place libre, puis celle qui recouvre le moins", () => {
@@ -34,7 +34,7 @@ test("un nouvel élément prend une place libre, puis celle qui recouvre le moin
 test("un titre de page long ne passe pas sur la légende ni sur les photos", () => {
   const title = "Grand salon côté jardin avec cheminée et bibliothèque intégrée, côté rue et véranda";
   const b = autoLayout("k", title, "MD-2026-0003 · Rénovation", [{ src: "a", alt: "a", ratio: 1 }]);
-  const [t, sub, photo] = b.items;
+  const [t, sub, photo] = b.itemsBackToFront;
   assert.ok(t.h > 0.09, "le cadre du titre grandit avec ses lignes");
   assert.ok(sub.y >= t.y + t.h - 1e-9, "la légende commence sous le titre");
   assert.ok(photo.y >= sub.y + sub.h, "les photos commencent sous la légende");

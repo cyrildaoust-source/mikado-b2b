@@ -102,7 +102,7 @@ test("une prestation repassée en montant fixe retrouve son montant, pas le mont
   assert.equal(f.chargePercent, null);
   assert.deepEqual([f.price, f.qty, f.discount], [38000, 2, 10]);
   assert.equal(f.priceConfirmed, true);
-  assert.equal(f.fixed, undefined);
+  assert.equal(f.stashedFixedAmount, undefined);
 });
 
 test("sans montant mis de côté, le retour en montant fixe repart de zéro, à confirmer", () => {

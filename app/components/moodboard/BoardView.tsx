@@ -45,7 +45,7 @@ export function BoardView({
         ...style,
       }}
     >
-      {board.items.map((item) => {
+      {board.itemsBackToFront.map((item) => {
         const box: CSSProperties = {
           position: "absolute",
           left: `${item.x * 100}%`,

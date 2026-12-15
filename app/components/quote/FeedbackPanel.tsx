@@ -1,11 +1,11 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(screenIntl(), {
+const when = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleString(INTL[lang], {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "Europe/Brussels",
@@ -24,7 +24,7 @@ export function FeedbackPanel({
   const f = useFetcher<{ ok?: string; error?: string }>();
   const [last, ...older] = feedbacks;
   const Item = ({ fb, apply }: { fb: QuoteFeedbackView; apply: boolean }) => {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   return (
     <article className="feedback-item">
       <div className="decision-head">
@@ -32,7 +32,7 @@ export function FeedbackPanel({
           {tx("{name} a envoyé ses choix et remarques{v1}", { name: fb.name, v1: fb.revision && t(" sur la révision R{revision}", { revision: fb.revision }) })}
         </strong>
         <span className="muted">
-          {tx("Le {v1}{v2}", { v1: when(fb.createdAt), v2: fb.gross > 0 && t(" · {v1} TVAC selon ses choix", { v1: money(fb.gross) }) })}
+          {tx("Le {v1}{v2}", { v1: when(lang, fb.createdAt), v2: fb.gross > 0 && t(" · {v1} TVAC selon ses choix", { v1: money(fb.gross) }) })}
         </span>
       </div>
       {fb.message && (

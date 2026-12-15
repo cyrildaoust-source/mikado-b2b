@@ -16,8 +16,8 @@ export function signupGuard() {
 export async function signupDiscount() {
   const classes = await listClasses();
   if (!classes.length) return null;
-  const rates = classes.map((c) => c.discount);
-  const start = classes.filter((c) => c.threshold === 0).map((c) => c.discount);
+  const rates = classes.map((c) => c.discountPercent);
+  const start = classes.filter((c) => c.thresholdCentsExclVat === 0).map((c) => c.discountPercent);
   return { from: start.length ? Math.max(...start) : null, max: Math.max(...rates) };
 }
 

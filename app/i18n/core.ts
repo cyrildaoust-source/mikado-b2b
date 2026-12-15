@@ -46,13 +46,6 @@ export function translate(lang: Lang, src: string, vars?: Vars): string {
   return fill(lang, text, vars);
 }
 
-let screenLang: Lang = DEFAULT_LANG;
-export function setScreenLang(lang: Lang) {
-  screenLang = lang;
-}
-export const screenLangNow = () => screenLang;
-export const screenIntl = () => INTL[screenLang];
-
 export function translateLead(lang: Lang, s: string): string {
   if (lang === "fr" || !s) return s;
   let key: string | null = null;

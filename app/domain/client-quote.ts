@@ -88,7 +88,7 @@ const blankPart = ({ gross, ...l }: ClientPart): Part => ({
   sourcePrice: gross ?? null,
   sourceIncludesTax: gross != null,
   sourceVatRate: gross != null ? l.vatRate : null,
-  ...(gross != null ? { exactGross: true } : {}),
+  ...(gross != null ? { fromShopGrossPrice: true } : {}),
 });
 const blankLine = ({ parts, ...l }: ClientLine): Line => ({
   ...blankPart(l),

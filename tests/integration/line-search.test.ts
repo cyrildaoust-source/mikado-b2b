@@ -29,7 +29,8 @@ test("recherche par SKU : brouillon et révisions envoyées, bureau par bureau",
   const ofB = await listQuotes(shop, "DUNE-BOU-01", "all", 1, b.id);
   assert.equal(ofB.total, 1);
   assert.ok(!ofB.quotes.some((q) => q.ownerId === a.id));
-  assert.equal((await listQuotes(shop, "atelier nord", "all", 1, a.id)).total, 2);
+  const nord = await listQuotes(shop, "atelier nord", "all", 1, a.id);
+  assert.deepEqual(nord.quotes.map((q) => q.id).sort(), [qa.id, qa2.id, broken.id].sort());
   assert.equal((await listQuotes(shop, "Séjour", "all", 1, a.id)).total, 0);
   assert.equal((await listQuotes(shop, "Villa", "all", 1, a.id)).total, 1);
 });

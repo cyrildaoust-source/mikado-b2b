@@ -270,7 +270,7 @@ export async function setDelivered(
       shop,
       actor: opts.actor ?? null,
       ref: quoteId,
-      detail: missing.length ? { reason, missing: missing.length } : {},
+      detail: { missing: missing.length },
     });
     return true;
   }

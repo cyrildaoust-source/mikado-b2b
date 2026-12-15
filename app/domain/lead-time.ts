@@ -5,6 +5,7 @@ import {
   type LeadTime,
 } from "./dashboard";
 import { selectedLines, type QuoteState } from "./quote";
+import { brandOverride, type BrandOverrideColumn } from "./brand-page";
 
 export const BRAND_SOURCED_LEAD_TIMES = new Set(["HKliving", "Fermob"]);
 
@@ -42,13 +43,14 @@ export function leadTimeLabel(
 }
 
 export function usualLeadTimes(
-  settings: { vendor: string; leadTime: string | null }[],
+  settings: { vendor: string; leadTime: BrandOverrideColumn }[],
   defaults: Record<string, string>,
 ): Record<string, string> {
   const out: Record<string, string> = { ...defaults };
   for (const s of settings) {
-    const t = s.leadTime?.trim();
-    if (t) out[s.vendor] = t;
+    const o = brandOverride(s.leadTime);
+    if (o.kind === "set") out[s.vendor] = o.value;
+    else if (o.kind === "removed") delete out[s.vendor];
   }
   return out;
 }

@@ -180,9 +180,9 @@ test("validité, prénom et livraison", () => {
 test("classes d'architectes : remise actuelle et suivante", async () => {
   const { classStatus } = await import("../app/domain/dashboard");
   const classes = [
-    { id: 3, name: "Or", discount: 15, threshold: 5000000 },
-    { id: 1, name: "Bronze", discount: 5, threshold: 0 },
-    { id: 2, name: "Argent", discount: 10, threshold: 2000000 },
+    { id: 3, name: "Or", discountPercent: 15, thresholdCentsExclVat: 5000000 },
+    { id: 1, name: "Bronze", discountPercent: 5, thresholdCentsExclVat: 0 },
+    { id: 2, name: "Argent", discountPercent: 10, thresholdCentsExclVat: 2000000 },
   ];
   let s = classStatus(classes, null, 0);
   assert.equal(s.current?.name, "Bronze");
@@ -214,10 +214,10 @@ test("fidélité : chiffre et garantie sur 12 mois, premier devis double", async
     "../app/domain/dashboard"
   );
   const classes = [
-    { id: 1, name: "Esquisse", discount: 10, threshold: 0 },
-    { id: 2, name: "Plan", discount: 12, threshold: 1500000 },
-    { id: 3, name: "Projet", discount: 14, threshold: 3500000 },
-    { id: 4, name: "Signature", discount: 16, threshold: 7500000 },
+    { id: 1, name: "Esquisse", discountPercent: 10, thresholdCentsExclVat: 0 },
+    { id: 2, name: "Plan", discountPercent: 12, thresholdCentsExclVat: 1500000 },
+    { id: 3, name: "Projet", discountPercent: 14, thresholdCentsExclVat: 3500000 },
+    { id: 4, name: "Signature", discountPercent: 16, thresholdCentsExclVat: 7500000 },
   ];
   const d = (s: string) => new Date(`${s}T10:00:00Z`);
   const old = d("2024-01-01");
@@ -298,8 +298,8 @@ test("devis accepté : étape et libellés tirés de la décision", async () => 
 test("statut : date limite du bonus et simulation du cumul après commande (constat 15)", async () => {
   const { loyaltyStatus, afterOrder } = await import("../app/domain/dashboard");
   const classes = [
-    { id: 1, name: "Lin", discount: 10, threshold: 0 },
-    { id: 2, name: "Chêne", discount: 12, threshold: 2000000 },
+    { id: 1, name: "Lin", discountPercent: 10, thresholdCentsExclVat: 0 },
+    { id: 2, name: "Chêne", discountPercent: 12, thresholdCentsExclVat: 2000000 },
   ];
   const created = new Date("2026-11-01T10:00:00Z");
   let s = loyaltyStatus(classes, null, [], created, new Date("2026-11-26T10:00:00Z"));

@@ -63,7 +63,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     shop: c.shop,
     actor: c.actor,
     ref: id,
-    detail: { modele: kind, version, reglages: url.search.slice(1) },
+    detail: { modele: kind, version, ...options },
   });
   const name = `${documentFileName(src.number, kind, src.fileVersion)}${suffix}.pdf`;
   const ascii = name.normalize("NFD").replace(/[^\x20-\x7e]/g, "");

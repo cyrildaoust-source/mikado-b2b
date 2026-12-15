@@ -12,7 +12,7 @@ import {
   removePicked,
   type Picked,
 } from "../lib/selection";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { INTL, langOfMatches, translate, type Lang } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
@@ -25,11 +25,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return null;
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
+const day = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], { timeZone: "Europe/Brussels" });
 
 export default function Selection() {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const [items, setItems] = useState<Picked[] | null>(null);
   const [samples, setSamples] = useState<Set<string>>(new Set());
   const [before, setBefore] = useState("");
@@ -109,7 +109,7 @@ export default function Selection() {
                     <dt>{t("Délai")}</dt>
                     <dd>{p.lead}</dd>
                   </dl>
-                  <small className="muted">{tx("Ajouté le {v1}", { v1: day(p.addedAt) })}</small>
+                  <small className="muted">{tx("Ajouté le {v1}", { v1: day(lang, p.addedAt) })}</small>
                   <div className="selection-row-actions">
                     <label className="check">
                       <input

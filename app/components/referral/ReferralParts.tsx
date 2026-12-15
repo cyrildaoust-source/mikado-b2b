@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useState } from "react";
 import { Form, useNavigation } from "react-router";
 import type {
@@ -18,8 +18,8 @@ import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
 
 const TZ = "Europe/Brussels";
-export const date = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
+export const date = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -165,14 +165,14 @@ export function CreditLedger({
   open: number;
   payout?: number;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const busy = useNavigation().state !== "idle";
   const moves = [
     ...statements.map((st) => ({
       key: `s${st.id}`,
       at: st.createdAt,
       title: `Relevé ${st.number}`,
-      detail: `commissions payées jusqu'au ${date(st.until)}`,
+      detail: `commissions payées jusqu'au ${date(lang, st.until)}`,
       amount: st.total,
       cancelled: false,
     })),
@@ -203,7 +203,7 @@ export function CreditLedger({
         {moves.map((m) => (
           <li key={m.key} className={m.cancelled ? "is-cancelled" : undefined}>
             <span className="ref-st-number">{m.title}</span>
-            <span className="muted">{date(m.at)}</span>
+            <span className="muted">{date(lang, m.at)}</span>
             <strong>
               {m.amount > 0 ? "+" : "−"}
               {money(Math.abs(m.amount))}
@@ -309,7 +309,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
 }
 
 export function FilleulRow({ f }: { f: FilleulSummary }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const at = stageIndex(f.stage);
   const total = f.earned + f.pending;
   return (
@@ -322,8 +322,8 @@ export function FilleulRow({ f }: { f: FilleulSummary }) {
           <strong>{f.firm || f.name}</strong>
           <span className="muted">
             {f.firm ? `${f.name} · ` : ""}
-            {f.stage === "request" ? t("demande du") : t("depuis le")} {date(f.since)}
-            {f.until && t(" · commission jusqu'au {v1}", { v1: date(f.until) })}
+            {f.stage === "request" ? t("demande du") : t("depuis le")} {date(lang, f.since)}
+            {f.until && t(" · commission jusqu'au {v1}", { v1: date(lang, f.until) })}
           </span>
         </div>
       </div>
@@ -357,7 +357,7 @@ export function FilleulRow({ f }: { f: FilleulSummary }) {
         ) : (
           <span className="muted">
             {f.until
-              ? t("{REFERRAL_RATE} % jusqu'au {v2}", { REFERRAL_RATE, v2: date(f.until) })
+              ? t("{REFERRAL_RATE} % jusqu'au {v2}", { REFERRAL_RATE, v2: date(lang, f.until) })
               : t("en attente de Mikado Pro")}
           </span>
         )}
@@ -366,8 +366,8 @@ export function FilleulRow({ f }: { f: FilleulSummary }) {
   );
 }
 
-const euros = (cents: number) =>
-  new Intl.NumberFormat(screenIntl(), {
+const euros = (lang: Lang, cents: number) =>
+  new Intl.NumberFormat(INTL[lang], {
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
@@ -376,7 +376,7 @@ const euros = (cents: number) =>
 const VOLUMES = [20000, 50000, 100000, 200000];
 
 function Simulator() {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const [n, setN] = useState(3);
   const [volume, setVolume] = useState(50000);
   const gain = simulate(n, volume * 100);
@@ -424,11 +424,11 @@ function Simulator() {
             <span key={i} className={i < n ? "on" : ""} />
           ))}
         </div>
-        <p className="ref-sim-amount" aria-label={t("Exemple : {v1}", { v1: euros(gain) })}>
-          {euros(gain)}
+        <p className="ref-sim-amount" aria-label={t("Exemple : {v1}", { v1: euros(lang, gain) })}>
+          {euros(lang, gain)}
         </p>
         <p className="muted">
-          {tx("de commission sur un an. Exemple : {REFERRAL_RATE} % de {v1} HTVA.", { REFERRAL_RATE: REFERRAL_RATE, v1: euros(n * volume * 100) })}
+          {tx("de commission sur un an. Exemple : {REFERRAL_RATE} % de {v1} HTVA.", { REFERRAL_RATE: REFERRAL_RATE, v1: euros(lang, n * volume * 100) })}
         </p>
       </div>
     </section>

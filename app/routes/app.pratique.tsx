@@ -33,7 +33,7 @@ import {
   ChoiceChips,
   ProfessionChoice,
 } from "../components/practice/ProfessionChoice";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { INTL, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
@@ -141,7 +141,7 @@ function SourceQuestion({ practice }: { practice: Practice }) {
 }
 
 export default function Pratique() {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const { who, practice, summary, completedAt, since, welcome } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -162,7 +162,7 @@ export default function Pratique() {
             <h1>{t("Pratique de {name}", { name: who.name })}</h1>
             <p>
               {completedAt
-                ? t("Rempli, mis à jour le {v1}.", { v1: new Date(completedAt).toLocaleDateString(screenIntl()) })
+                ? t("Rempli, mis à jour le {v1}.", { v1: new Date(completedAt).toLocaleDateString(INTL[lang]) })
                 : t("Questionnaire pas encore rempli.")}
             </p>
           </div>

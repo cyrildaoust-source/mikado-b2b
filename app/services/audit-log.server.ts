@@ -19,16 +19,18 @@ type ClientDataKey =
   | "price"
   | "iban";
 
-export type AuditDetail = Record<string, string | number | boolean | null> &
+type NoFreeText<D> = { [K in keyof D]: string extends D[K] ? never : D[K] };
+
+export type AuditDetail = Record<string, number | boolean | null | string> &
   Partial<Record<ClientDataKey, never>>;
 
-export async function audit(
+export async function audit<D extends AuditDetail>(
   entry: {
     kind: string;
     shop?: string | null;
     actor?: string | null;
     ref?: string | number | null;
-    detail?: AuditDetail;
+    detail?: D & NoFreeText<D>;
   },
   tx: Tx = db,
 ) {

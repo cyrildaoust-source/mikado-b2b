@@ -156,7 +156,7 @@ export function productModels3d(
   libraries: Record<string, BrandLibrary> = BRAND_LIBRARIES,
 ): Models3d | null {
   const models = ownOrLibrary(fields, vendor, libraries);
-  if (!PCON_CATALOGS[vendor]) return models;
+  if (!isPconVendor(vendor)) return models;
   return { ...(models ?? { files: [] }), pcon: { vendor } };
 }
 
@@ -184,7 +184,7 @@ function ownOrLibrary(
  * depuis le plan du site catalogs.pcon-solutions.com, titre de page vérifié pour
  * chacune. Le catalogue demande un compte pCon gratuit pour télécharger.
  */
-export const PCON_CATALOGS: Record<string, string> = {
+export const PCON_CATALOGS = {
   "&Tradition": "https://catalogs.pcon-solutions.com/welcome/o-3c84353540d54ee3bb6efeb9a2379faf",
   Artemide: "https://catalogs.pcon-solutions.com/welcome/o-d513a81ead6043f7b06821a19d6a2948",
   "Audo Copenhagen": "https://catalogs.pcon-solutions.com/welcome/o-4c0501ca34944253af766639ab57c41d",
@@ -206,9 +206,12 @@ export const PCON_CATALOGS: Record<string, string> = {
   Treku: "https://catalogs.pcon-solutions.com/welcome/o-34e1419eff144c2dbd1d63111a384e50",
   Verpan: "https://catalogs.pcon-solutions.com/welcome/o-c43868df8d3a48599adedd7f5790ed7d",
   Vitra: "https://catalogs.pcon-solutions.com/welcome/o-9f334a824c894c49b7af641aeb102614",
-};
+} as const satisfies Record<string, string>;
 
-export const pconCatalogUrl = (vendor: string) => PCON_CATALOGS[vendor] ?? "";
+export type PconVendor = keyof typeof PCON_CATALOGS;
+
+export const isPconVendor = (vendor: string): vendor is PconVendor =>
+  Object.hasOwn(PCON_CATALOGS, vendor);
 
 export const pconLink = (vendor: string, productId: string) =>
   `/app/pcon/${encodeURIComponent(vendor)}?p=${encodeURIComponent(productId)}`;

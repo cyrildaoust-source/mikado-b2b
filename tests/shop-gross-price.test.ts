@@ -5,18 +5,18 @@ import {
   fiscalTotals,
   lineSchema,
   lineTotal,
-  withExactGross,
+  withShopGrossPrices,
   type QuoteState,
 } from "../app/domain/quote";
 import { proBilling, publicMerchandise } from "../app/domain/pro";
 
-const shopLine = (id: string, gross: number, qty = 1, discount = 0, exactGross = true) =>
+const shopLine = (id: string, gross: number, qty = 1, discount = 0, fromShopGrossPrice = true) =>
   lineSchema.parse({
     id, name: id, qty, discount, vatRate: 21,
     price: Math.round(gross / 1.21),
     sourcePrice: gross, sourceIncludesTax: true, sourceVatRate: 21,
     variantId: `gid://shopify/ProductVariant/${id.length}`,
-    exactGross,
+    fromShopGrossPrice,
   });
 
 function quote(...items: QuoteState["groups"][number]["items"]) {
@@ -50,7 +50,7 @@ test("TVAC exact : révisions anciennes et prix modifiés gardent l'ancien calcu
   assert.equal(fiscalTotals(quote(shopLine("a", 5000, 2, 0, false))).gross, 9999);
   const changed = { ...shopLine("a", 5000), price: 4000 };
   assert.equal(lineTotal(changed), 4000);
-  const s = withExactGross(quote(shopLine("a", 5000, 2, 0, false)));
+  const s = withShopGrossPrices(quote(shopLine("a", 5000, 2, 0, false)));
   assert.equal(fiscalTotals(s).gross, 10000);
 });
 

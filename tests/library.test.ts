@@ -34,7 +34,7 @@ test("bibliothèque : tri, groupes, recherche, libellé", () => {
 test("planche : une matière de la bibliothèque est admise, une adresse libre non", () => {
   const item = (src: string) => ({
     key: "k", background: "#ffffff",
-    items: [{ id: "a", kind: "material", src, ratio: 1, x: 0, y: 0, w: 0.1, h: 0.1, name: "Hallingdal 65", maker: "Kvadrat", reference: "130" }],
+    itemsBackToFront: [{ id: "a", kind: "material", src, ratio: 1, x: 0, y: 0, w: 0.1, h: 0.1, name: "Hallingdal 65", maker: "Kvadrat", reference: "130" }],
   });
   assert.ok(boardSchema.safeParse(item("library:clx1234567890abcdef")).success);
   assert.ok(!boardSchema.safeParse(item("library:../../etc")).success);

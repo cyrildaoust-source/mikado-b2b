@@ -44,7 +44,7 @@ test("lien client : même total TVAC que le devis pour une ligne au prix de la b
       items: [
         lineSchema.parse({
           id: "a", name: "Chaise", qty: 2, price: 4132, discount: 0, vatRate: 21,
-          sourcePrice: 5000, sourceIncludesTax: true, sourceVatRate: 21, exactGross: true,
+          sourcePrice: 5000, sourceIncludesTax: true, sourceVatRate: 21, fromShopGrossPrice: true,
         }),
       ],
     },

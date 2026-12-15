@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { Link } from "react-router";
 import { FEED_ACTOR, byDay, type FeedActor, type FeedEvent } from "../../domain/account";
 import type { loadFeed } from "../../services/account.server";
@@ -8,37 +8,37 @@ export type Feed = Awaited<ReturnType<typeof loadFeed>>;
 
 const TZ = "Europe/Brussels";
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
-const formatDayInScreenLang = (d: Date) =>
-  new Intl.DateTimeFormat(screenIntl(), {
+const formatDay = (lang: Lang, d: Date) =>
+  new Intl.DateTimeFormat(INTL[lang], {
     timeZone: TZ,
     weekday: "long",
     day: "numeric",
     month: "long",
   }).format(d);
-const formatHourInScreenLang = (d: Date) =>
-  new Intl.DateTimeFormat(screenIntl(), {
+const formatHour = (lang: Lang, d: Date) =>
+  new Intl.DateTimeFormat(INTL[lang], {
     timeZone: TZ,
     hour: "2-digit",
     minute: "2-digit",
   }).format(d);
 
-function dayTitle(day: string) {
+function dayTitle(lang: Lang, day: string) {
   const today = dayKey.format(new Date());
   const yesterday = dayKey.format(new Date(Date.now() - 86_400_000));
   if (day === today) return "Aujourd'hui";
   if (day === yesterday) return "Hier";
-  const label = formatDayInScreenLang(new Date(`${day}T12:00:00Z`));
+  const label = formatDay(lang, new Date(`${day}T12:00:00Z`));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 const ACTOR_LABEL = { client: "Client", vous: "Vous", mikado: "Mikado Pro" };
 
 function FeedRow({ e, admin }: { e: FeedEvent; admin: boolean }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const actor = FEED_ACTOR[e.kind];
   return (
     <li className={`feed-row feed-${actor}`}>
-      <time dateTime={e.at}>{formatHourInScreenLang(new Date(e.at))}</time>
+      <time dateTime={e.at}>{formatHour(lang, new Date(e.at))}</time>
       <span className="feed-actor">
         {admin && actor === "vous" ? t("Architecte") : t(ACTOR_LABEL[actor])}
       </span>
@@ -62,7 +62,7 @@ const query = (actor: FeedActor | null, page?: number) => {
 };
 
 export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const days = byDay(feed.events);
   return (
     <section
@@ -96,7 +96,7 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
       )}
       {days.map((g) => (
         <div key={g.day} className="feed-day">
-          <h3>{dayTitle(g.day)}</h3>
+          <h3>{dayTitle(lang, g.day)}</h3>
           <ol>
             {g.events.map((e, i) => (
               <FeedRow key={`${e.at}-${e.kind}-${i}`} e={e} admin={admin} />

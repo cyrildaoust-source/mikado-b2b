@@ -1,8 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyQuote, lineSchema, type QuoteState } from "../app/domain/quote";
-import { lineHits, mergeHits } from "../app/domain/line-search";
-import { lineSearchPattern } from "../app/services/quotes.server";
+import { lineHits, lineSearchText, mergeHits } from "../app/domain/line-search";
 
 const l = (id: string, name: string, sku: string, vendor = "Maison Exemple") =>
   lineSchema.parse({ id, name, sku, vendor, qty: 1, price: 1000, discount: 0, vatRate: 21 });
@@ -33,12 +32,20 @@ test("recherche : la même ligne dans le brouillon et deux révisions, réunie",
   assert.equal(m.more, 0);
 });
 
-test("motif SQL : champs de ligne seulement, caractères spéciaux échappés", () => {
-  const re = (t: string) => new RegExp(lineSearchPattern(t)!, "i");
-  const json = JSON.stringify(state("A.B+(1)"));
-  assert.ok(re("a.b+(1)").test(json));
-  assert.ok(!re("AXB").test(json));
-  assert.ok(re("dune - bou").test(json));
-  assert.ok(!re("Séjour").test(json));
-  assert.equal(lineSearchPattern("a"), null);
+test("colonne de recherche : champs de ligne seulement", () => {
+  const s = state("A.B+(1)");
+  const { parts: _, ...base } = s.groups[0].items[0];
+  s.groups[0].items[0].parts = [{ ...base, id: "p", sku: "PIED-9", name: "Pied" }];
+  const txt = lineSearchText(s);
+  assert.deepEqual(txt.split("\n").sort(), [
+    "A.B+(1)",
+    "DUNE-LIN",
+    "Fauteuil Dune - Bouclé",
+    "Fauteuil Dune - Lin",
+    "Maison Exemple",
+    "PIED-9",
+    "Pied",
+  ]);
+  assert.equal(lineSearchText(JSON.stringify(s)), txt);
+  assert.equal(lineSearchText('{"groups": ['), "");
 });

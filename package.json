@@ -28,6 +28,7 @@
     "format": "prettier --write app tests scripts",
     "predev:local": "npm run setup",
     "user:invite": "tsx scripts/invite-user.ts",
+    "echantillons:remise-a-zero": "tsx scripts/remise-a-zero-echantillons.ts",
     "vercel-build": "bash scripts/vercel-build.sh",
     "postinstall": "prisma generate"
   },

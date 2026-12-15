@@ -16,7 +16,7 @@ const HISTORY = (WINDOW_DAYS + GUARANTEE_DAYS) * 86400000;
 
 export async function listClasses(): Promise<ArchitectClass[]> {
   const rows = await db.architectClass.findMany({
-    select: { id: true, name: true, discount: true, threshold: true },
+    select: { id: true, name: true, discountPercent: true, thresholdCentsExclVat: true },
   });
   return sortClasses(rows);
 }

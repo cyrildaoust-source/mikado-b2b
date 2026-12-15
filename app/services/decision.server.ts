@@ -29,7 +29,7 @@ import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
 import { resolveShare, shareExpiry } from "./share.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
-import "./client-notice.server";
+import { registerClientNotices } from "./client-notice.server";
 import {
   deliver,
   deliverOnce,
@@ -46,6 +46,8 @@ import {
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
 import { getTermsPdf } from "./firm.server";
+import { isUniqueViolation } from "./errors.server";
+import { storedState } from "../domain/line-search";
 
 async function fillQuoteAddress(
   tx: Prisma.TransactionClient,
@@ -59,7 +61,7 @@ async function fillQuoteAddress(
   if (!parsed.success) return;
   const next = withOrderAddress(parsed.data, JSON.stringify(address));
   if (next !== parsed.data)
-    await tx.quote.update({ where: { id: quoteId }, data: { state: JSON.stringify(next) } });
+    await tx.quote.update({ where: { id: quoteId }, data: storedState(next) });
 }
 
 export const SIGN_HOURS = 48;
@@ -280,7 +282,7 @@ async function directOrderBasis(
   const billing = {
     kind: "architect" as const,
     className: st?.current?.name ?? null,
-    ...proBilling(chosen, st?.current?.discount ?? 0),
+    ...proBilling(chosen, st?.current?.discountPercent ?? 0),
   };
   return {
     revisionId: r.id,
@@ -557,7 +559,7 @@ async function signingBilling(
     const b = {
       kind: "architect" as const,
       className: st?.current?.name ?? null,
-      ...proBilling(chosen, st?.current?.discount ?? 0),
+      ...proBilling(chosen, st?.current?.discountPercent ?? 0),
     };
     return { ...b, deposit: proDepositFor(b.net) };
   }
@@ -775,7 +777,7 @@ export async function markInvoiced(
       { timeout: 30_000 },
     )
     .catch((e) => {
-      if ((e as { code?: string })?.code === "P2002")
+      if (isUniqueViolation(e))
         throw Error(`La facture ${number} est déjà reliée à un autre devis.`);
       throw e;
     });
@@ -1021,6 +1023,8 @@ const fullStamp = (lang: Lang, d: Date) =>
     dateStyle: "full",
     timeStyle: "short",
   });
+
+registerClientNotices();
 
 registerMail("accepted-architect", async (decisionId) => {
   const d = await db.quoteDecision.findUnique({ where: { id: decisionId } });

@@ -117,7 +117,7 @@ export async function reportIssue(
         photoMime: photo?.mime ?? null,
       },
     });
-    await audit({ kind: "issue.report", shop, actor, ref: quoteId, detail: { issue: i.id, kind: i.kind } }, tx);
+    await audit({ kind: "issue.report", shop, actor, ref: quoteId, detail: { issue: i.id, kind: input.kind } }, tx);
     key = await enqueueMail(tx, "issue-mikado", i.id);
     return i;
   });

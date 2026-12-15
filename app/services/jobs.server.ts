@@ -16,16 +16,13 @@ export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
   const started = Date.now();
   try {
     const result = await fn();
-    await audit({
-      kind: "job.ok",
-      ref: name,
-      detail: { ms: Date.now() - started, ...(typeof result === "number" ? { count: result } : {}) },
-    });
+    const count: number | null = typeof result === "number" ? result : null;
+    await audit({ kind: "job.ok", ref: name, detail: { ms: Date.now() - started, count } });
     return { ok: true as const, result };
   } catch (e) {
     const error = e instanceof Error ? e.name : "Erreur";
     console.error(`[tâche] ${name} en échec`, e);
-    await audit({ kind: "job.failed", ref: name, detail: { error } });
+    await audit({ kind: "job.failed", ref: name });
     await sendMail({
       to: [mikadoAlertEmail()],
       subject: `Mikado Pro : tâche en échec (${JOBS[name]})`,

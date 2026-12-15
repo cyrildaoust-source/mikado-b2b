@@ -162,5 +162,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   };
 }
 
-for (const kind of ["client-accepted", "client-signed", "client-reopened"] as const)
-  registerMail(kind, (decisionId) => noticeMail(decisionId, kind));
+export function registerClientNotices() {
+  for (const kind of ["client-accepted", "client-signed", "client-reopened"] as const)
+    registerMail(kind, (decisionId) => noticeMail(decisionId, kind));
+}

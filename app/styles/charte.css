@@ -201,17 +201,14 @@ label textarea {
   font-size: 11px;
 }
 
-.cabinet-form input[readonly],
-.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
+.cabinet-form input[readonly] {
   border-color: transparent;
   background: transparent;
   padding-inline: 0;
   color: var(--ink);
   cursor: default;
 }
-.cabinet-form input[readonly]:focus,
-.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus {
-  box-shadow: none;
+.cabinet-form input[readonly]:hover {
   border-color: transparent;
 }
 
