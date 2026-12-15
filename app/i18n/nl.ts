@@ -4459,4 +4459,91 @@ export const nl: Record<string, string> = {
     "Aanmelden bij {app}",
   "dont {v1} prêt à envoyer":
     "waarvan {v1} klaar om te versturen",
+  // Lot D : bureau, compte, inscription
+  "Inviter {name} ?":
+    "{name} uitnodigen?",
+  "{email} reçoit un e-mail pour rejoindre {firm}, avec un lien valable 7 jours.":
+    "{email} krijgt een e-mail om {firm} te vervoegen, met een link die 7 dagen geldig is.",
+  "votre bureau":
+    "uw bureau",
+  "Vos collègues signent au nom du bureau.":
+    "Uw collega's tekenen in naam van het bureau.",
+  "Limiter {name} à la préparation ?":
+    "{name} beperken tot voorbereiden?",
+  "{name} prépare encore des devis, mais n’envoie plus, ne commande plus et ne contresigne plus.":
+    "{name} kan nog offertes voorbereiden, maar niet meer versturen, bestellen of medeondertekenen.",
+  "Limiter":
+    "Beperken",
+  "Autoriser {name} à engager le bureau ?":
+    "{name} toestaan het bureau te verbinden?",
+  "{name} pourra envoyer des devis, commander et contresigner au nom du bureau.":
+    "{name} kan offertes versturen, bestellen en medeondertekenen in naam van het bureau.",
+  "Autoriser":
+    "Toestaan",
+  "Renvoyer l’invitation ?":
+    "Uitnodiging opnieuw versturen?",
+  "{email} reçoit un nouveau lien, valable 7 jours. L’ancien ne fonctionne plus.":
+    "{email} krijgt een nieuwe link, 7 dagen geldig. De oude werkt niet meer.",
+  "Retirer l’accès de {name} ?":
+    "Toegang van {name} intrekken?",
+  "{name} ne peut plus se connecter. Ses devis restent dans le bureau.":
+    "{name} kan niet meer inloggen. De offertes blijven in het bureau.",
+  "Transférer les devis de {name} ?":
+    "Offertes van {name} overdragen?",
+  "Tous les devis de {name} passent à {to}, qui les suit désormais.":
+    "Alle offertes van {name} gaan naar {to}, die ze voortaan opvolgt.",
+  "Inviter":
+    "Uitnodigen",
+  "Vous êtes":
+    "U bent",
+  "{host} reçoit de Mikado Pro {REFERRAL_RATE} % de vos achats HTVA pendant {REFERRAL_MONTHS} mois. Vos prix ne changent pas.":
+    "{host} ontvangt van Mikado Pro {REFERRAL_RATE} % van uw aankopen excl. btw, gedurende {REFERRAL_MONTHS} maanden. Uw prijzen veranderen niet.",
+  "{host} voit votre nom, votre bureau et sa commission, jamais vos devis, vos clients ni vos prix.":
+    "{host} ziet uw naam, uw bureau en de commissie, nooit uw offertes, klanten of prijzen.",
+  "Sans parrain ? {lien}.":
+    "Zonder peter of meter? {lien}.",
+  "Le nom de vos devis, ou vos prénom et nom.":
+    "De naam op uw offertes, of uw voor- en achternaam.",
+  "Et ensuite ?":
+    "En daarna?",
+  "Requis pour l’acompte de vos clients.":
+    "Vereist voor het voorschot van uw klanten.",
+  "Fiche à compléter":
+    "Fiche aan te vullen",
+  "Logo retiré.":
+    "Logo verwijderd.",
+  "Conditions de vente retirées.":
+    "Verkoopvoorwaarden verwijderd.",
+  "Langue de l’outil et de vos e-mails":
+    "Taal van de tool en uw e-mails",
+  "Privé. Alerte quand votre marge passe sous ce seuil.":
+    "Privé. Melding wanneer uw marge onder deze drempel zakt.",
+  "Deux minutes, surtout des cases à cocher. Visible par Mikado Pro seulement.":
+    "Twee minuten, vooral aankruisen. Alleen zichtbaar voor Mikado Pro.",
+  "Visible par Mikado Pro seulement.{v1}":
+    "Alleen zichtbaar voor Mikado Pro.{v1}",
+  "En ouvrant votre accès, vous acceptez les {lien}, suivi compris.":
+    "Door uw toegang te openen, aanvaardt u de {lien}, opvolging inbegrepen.",
+  "Vérifiez-le, ou {lien}.":
+    "Controleer hem, of {lien}.",
+  "Documents":
+    "Documenten",
+  "Fiche enregistrée.":
+    "Fiche opgeslagen.",
+  "Logo enregistré.":
+    "Logo opgeslagen.",
+  "Réponse enregistrée.":
+    "Antwoord opgeslagen.",
+  "Alerte de marge retirée.":
+    "Margemelding verwijderd.",
+  "Accès retiré. Ses devis restent dans le bureau.":
+    "Toegang ingetrokken. De offertes blijven in het bureau.",
+  "Ce collègue peut à nouveau engager le bureau.":
+    "Deze collega kan het bureau opnieuw verbinden.",
+  "Ce collègue prépare ; il n'envoie plus, ne commande plus et ne contresigne plus.":
+    "Deze collega bereidt voor; versturen, bestellen en medeondertekenen kan niet meer.",
+  "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus.":
+    "Nieuwe uitnodiging verstuurd, 7 dagen geldig. De oude link werkt niet meer.",
+  "Conditions de vente enregistrées.":
+    "Verkoopvoorwaarden opgeslagen.",
 };

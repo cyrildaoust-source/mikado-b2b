@@ -4459,4 +4459,91 @@ export const en: Record<string, string> = {
     "Sign in to {app}",
   "dont {v1} prêt à envoyer":
     "{v1} ready to send",
+  // Lot D : bureau, compte, inscription
+  "Inviter {name} ?":
+    "Invite {name}?",
+  "{email} reçoit un e-mail pour rejoindre {firm}, avec un lien valable 7 jours.":
+    "{email} will receive an email to join {firm}, with a link valid for 7 days.",
+  "votre bureau":
+    "your practice",
+  "Vos collègues signent au nom du bureau.":
+    "Your colleagues sign on behalf of the practice.",
+  "Limiter {name} à la préparation ?":
+    "Limit {name} to preparing?",
+  "{name} prépare encore des devis, mais n’envoie plus, ne commande plus et ne contresigne plus.":
+    "{name} can still prepare quotes, but can no longer send, order or countersign.",
+  "Limiter":
+    "Limit",
+  "Autoriser {name} à engager le bureau ?":
+    "Allow {name} to commit the practice?",
+  "{name} pourra envoyer des devis, commander et contresigner au nom du bureau.":
+    "{name} will be able to send quotes, order and countersign on behalf of the practice.",
+  "Autoriser":
+    "Allow",
+  "Renvoyer l’invitation ?":
+    "Resend the invitation?",
+  "{email} reçoit un nouveau lien, valable 7 jours. L’ancien ne fonctionne plus.":
+    "{email} will receive a new link, valid for 7 days. The old one will stop working.",
+  "Retirer l’accès de {name} ?":
+    "Remove {name}'s access?",
+  "{name} ne peut plus se connecter. Ses devis restent dans le bureau.":
+    "{name} will no longer be able to sign in. Their quotes stay in the practice.",
+  "Transférer les devis de {name} ?":
+    "Transfer {name}'s quotes?",
+  "Tous les devis de {name} passent à {to}, qui les suit désormais.":
+    "All of {name}'s quotes move to {to}, who will follow them from now on.",
+  "Inviter":
+    "Invite",
+  "Vous êtes":
+    "You are",
+  "{host} reçoit de Mikado Pro {REFERRAL_RATE} % de vos achats HTVA pendant {REFERRAL_MONTHS} mois. Vos prix ne changent pas.":
+    "{host} receives {REFERRAL_RATE}% of your purchases excl. VAT from Mikado Pro for {REFERRAL_MONTHS} months. Your prices do not change.",
+  "{host} voit votre nom, votre bureau et sa commission, jamais vos devis, vos clients ni vos prix.":
+    "{host} sees your name, your practice and their commission, never your quotes, clients or prices.",
+  "Sans parrain ? {lien}.":
+    "No referrer? {lien}.",
+  "Le nom de vos devis, ou vos prénom et nom.":
+    "The name on your quotes, or your first and last name.",
+  "Et ensuite ?":
+    "What happens next?",
+  "Requis pour l’acompte de vos clients.":
+    "Required for your clients' deposit.",
+  "Fiche à compléter":
+    "Details to complete",
+  "Logo retiré.":
+    "Logo removed.",
+  "Conditions de vente retirées.":
+    "Terms of sale removed.",
+  "Langue de l’outil et de vos e-mails":
+    "Language of the tool and your emails",
+  "Privé. Alerte quand votre marge passe sous ce seuil.":
+    "Private. Alerts you when your margin falls below this threshold.",
+  "Deux minutes, surtout des cases à cocher. Visible par Mikado Pro seulement.":
+    "Two minutes, mostly tick boxes. Visible to Mikado Pro only.",
+  "Visible par Mikado Pro seulement.{v1}":
+    "Visible to Mikado Pro only.{v1}",
+  "En ouvrant votre accès, vous acceptez les {lien}, suivi compris.":
+    "By opening your access, you accept the {lien}, including usage tracking.",
+  "Vérifiez-le, ou {lien}.":
+    "Check it, or {lien}.",
+  "Documents":
+    "Documents",
+  "Fiche enregistrée.":
+    "Details saved.",
+  "Logo enregistré.":
+    "Logo saved.",
+  "Réponse enregistrée.":
+    "Answer saved.",
+  "Alerte de marge retirée.":
+    "Margin alert removed.",
+  "Accès retiré. Ses devis restent dans le bureau.":
+    "Access removed. Their quotes stay in the practice.",
+  "Ce collègue peut à nouveau engager le bureau.":
+    "This colleague can commit the practice again.",
+  "Ce collègue prépare ; il n'envoie plus, ne commande plus et ne contresigne plus.":
+    "This colleague prepares; they no longer send, order or countersign.",
+  "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus.":
+    "New invitation sent, valid for 7 days. The old link no longer works.",
+  "Conditions de vente enregistrées.":
+    "Terms of sale saved.",
 };
