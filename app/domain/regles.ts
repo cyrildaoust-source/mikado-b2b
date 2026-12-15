@@ -646,8 +646,10 @@ export function nuances(cle: string, apres: string): Surcharges {
     if (!j) continue;
     const [h, sat, l] = versHsl(j.valeur);
     const ratio = s0 > 0 ? sat / s0 : 1;
-    // Un fond teinté reste sous le blanc : sinon il se confondrait avec les cartes.
-    const clair = l > 0.85 ? Math.min(0.965, borne(l1 + (l - l0))) : borne(l1 + (l - l0));
+    // Un fond teinté garde sa clarté, sous le blanc : décalé avec la base, il
+    // foncerait sous une couleur claire et le texte d'action n'y serait plus
+    // lisible ; plus clair, il se confondrait avec les cartes.
+    const clair = l > 0.85 ? Math.min(0.965, l) : borne(l1 + (l - l0));
     out[cleJeton(n)] = versHex([(h1 + (h - h0) + 360) % 360, borne(s1 * ratio), clair]);
   }
   return out;

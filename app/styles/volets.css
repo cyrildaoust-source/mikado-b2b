@@ -1,0 +1,330 @@
+/* ================================================================== */
+/* Catalogue et devis : séparation déplaçable (Cyril, 14/12/2026)      */
+/* La largeur choisie vient du cookie (style en ligne --catalogue-w) ; */
+/* elle reste bornée ici si la fenêtre rétrécit ensuite.               */
+/* ================================================================== */
+.pane-divider {
+  display: none;
+}
+@media (min-width: 1001px) {
+  .quote-workspace {
+    --catalogue-col: clamp(var(--taille-300), var(--catalogue-w, clamp(var(--taille-340), var(--taille-33vw), var(--taille-640))), max(var(--taille-300), calc(100% - var(--taille-520))));
+    position: relative;
+    grid-template-columns: var(--catalogue-col) minmax(0, 1fr);
+  }
+  .pane-divider {
+    position: absolute;
+    z-index: var(--plan-5);
+    top: 0;
+    bottom: 0;
+    left: var(--catalogue-col);
+    display: block;
+    width: var(--taille-12);
+    margin-left: var(--espace-moins-6);
+    cursor: col-resize;
+    touch-action: none;
+  }
+  /* Le trait suit la bordure du catalogue ; la poignée au milieu dit qu'on
+     peut la prendre. */
+  .pane-divider::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--espace-5);
+    width: var(--taille-2);
+    background: transparent;
+    transition: background-color var(--duree-0-15s) ease;
+  }
+  .pane-divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: var(--espace-2);
+    width: var(--taille-8);
+    height: var(--taille-40);
+    margin-top: var(--espace-moins-20);
+    border: var(--trait-1) solid var(--line-strong);
+    border-radius: var(--radius-small);
+    background: var(--paper);
+    box-shadow: var(--shadow-control);
+  }
+  .pane-divider:focus-visible::before,
+  .quote-workspace.is-resizing .pane-divider::before {
+    background: var(--ink-3);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pane-divider:hover::before {
+      background: var(--ink-3);
+    }
+  }
+  .quote-workspace.is-resizing .pane-divider::after {
+    border-color: var(--ink-3);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pane-divider:hover::after {
+      border-color: var(--ink-3);
+    }
+  }
+  .pane-divider:focus-visible {
+    outline: none;
+  }
+  .pane-divider:focus-visible::after {
+    outline: var(--trait-2) solid var(--mikado-ring);
+    outline-offset: var(--espace-2);
+  }
+  /* Pendant le glissé : pas de texte sélectionné, le curseur reste le même
+     au-dessus des photos et des champs. */
+  .quote-workspace.is-resizing {
+    cursor: col-resize;
+    user-select: none;
+  }
+  .quote-workspace.is-resizing > * {
+    pointer-events: none;
+  }
+  .quote-workspace.is-resizing > .pane-divider {
+    pointer-events: auto;
+  }
+  /* Lâcher au-delà d'une borne : la séparation revient en douceur. */
+  .quote-workspace.is-settling {
+    transition: grid-template-columns var(--duree-0-2s) var(--mvt-tiroir);
+  }
+  .quote-workspace.is-settling > .pane-divider {
+    transition: left var(--duree-0-2s) var(--mvt-tiroir);
+  }
+  /* Les cartes suivent la largeur du volet, plus celle de la fenêtre :
+     trois par ligne dès qu'elles ont la place (règle du 08/12/2026), deux
+     dans un volet étroit, quatre ou cinq dans un volet élargi. */
+  .catalogue-pane {
+    container: catalogue / inline-size;
+  }
+}
+@media (min-width: 1001px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(auto-fill, minmax(var(--taille-120), 1fr));
+  }
+}
+@container catalogue (min-width: 480px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container catalogue (min-width: 900px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container catalogue (min-width: 1200px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Prix sous les cartes : « HTVA · prix pro à confirmer » passait sur  */
+/* la carte voisine. Le montant reste sur une ligne, sa nature passe à */
+/* la ligne dans la carte.                                             */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .quote-workspace.is-settling,
+  .quote-workspace.is-settling > .pane-divider {
+    transition: none;
+  }
+}
+
+.catalogue-row .catalogue-price {
+  max-width: 100%;
+  white-space: normal;
+}
+.catalogue-row .shown-price {
+  max-width: 100%;
+}
+.catalogue-row .shown-price-amount {
+  white-space: nowrap;
+}
+.catalogue-row .shown-price-kind {
+  text-align: right;
+  overflow-wrap: break-word;
+}
+
+/* ================================================================== */
+/* Recherche ⌘K (Cyril, 14/12/2026) : un champ en tête du menu, puis   */
+/* une fenêtre au centre de l'écran.                                    */
+/* ================================================================== */
+.pro-nav .pro-nav-links > .nav-search {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+  width: 100%;
+  height: var(--taille-32);
+  min-height: var(--taille-32);
+  margin: 0 0 var(--espace-10);
+  padding: 0 var(--espace-6) 0 var(--espace-8);
+  border: var(--trait-1) solid var(--line-strong);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--ink-3);
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-400);
+  line-height: var(--interligne-20);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-nav-links > .nav-search:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+    color: var(--ink-2);
+  }
+}
+.pro-nav .pro-nav-links > .nav-search .nav-icon {
+  width: var(--taille-16);
+  height: var(--taille-16);
+  padding: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--nombre-1-4);
+  stroke-linecap: round;
+}
+.pro-nav .nav-search .nav-label {
+  flex: 1 1 auto;
+}
+.nav-search-key,
+.command-palette kbd {
+  flex: none;
+  padding: var(--espace-1) var(--espace-5);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--ground);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--texte-11);
+  line-height: var(--interligne-16);
+}
+/* Menu réduit aux icônes : une loupe, à la taille des autres icônes. */
+.pro-app .pro-nav.is-collapsed .pro-nav-links > .nav-search {
+  justify-content: center;
+  width: var(--taille-32);
+  height: var(--taille-28);
+  min-height: var(--taille-28);
+  padding: 0;
+  border-color: transparent;
+  background: none;
+}
+
+/* La fenêtre est rendue dans le menu : elle n'en hérite ni le texte sur
+   une ligne ni la taille des libellés. */
+dialog.command-palette {
+  position: fixed;
+  white-space: normal;
+  font-size: var(--t-body);
+  font-weight: var(--graisse-400);
+  inset: var(--espace-12dvh) 0 auto;
+  width: min(var(--taille-640), calc(var(--taille-100vw) - var(--taille-32)));
+  max-height: min(var(--taille-560), var(--taille-76dvh));
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+}
+dialog.command-palette[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.command-palette::backdrop {
+  background: var(--couleur-181814-a28);
+}
+.command-palette-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--espace-10);
+  padding: 0 var(--espace-14);
+  border-bottom: var(--trait-1) solid var(--line);
+}
+.command-palette-field > svg {
+  flex: none;
+  width: var(--taille-18);
+  height: var(--taille-18);
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: var(--nombre-1-4);
+  stroke-linecap: round;
+}
+.pro-app .command-palette-field > input,
+.command-palette-field > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--taille-52);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: var(--texte-16);
+  outline: none;
+}
+/* Le champ est la fenêtre elle-même : pas de cadre de focus autour du
+   texte (la règle commune des champs de charte.css porte six sélecteurs). */
+.command-palette .command-palette-field > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.command-palette-field:focus-within {
+  border-bottom-color: var(--line-strong);
+}
+.command-palette-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--espace-6);
+}
+.command-palette-heading {
+  margin: 0;
+  padding: var(--espace-10) var(--espace-10) var(--espace-4);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: var(--graisse-500);
+}
+.command-palette-option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-12);
+  min-height: var(--taille-40);
+  padding: var(--espace-10);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.command-palette-option[aria-selected="true"] {
+  background: var(--ground);
+}
+.command-palette-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.command-palette-hint {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  text-align: right;
+  overflow-wrap: break-word;
+}
+.command-palette-empty {
+  margin: 0;
+  padding: var(--espace-24) var(--espace-10);
+  color: var(--ink-3);
+  text-align: center;
+}

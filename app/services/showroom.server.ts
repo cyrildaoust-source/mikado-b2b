@@ -1,4 +1,5 @@
 import { asLang, translator } from "../i18n/core";
+import type { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -17,6 +18,7 @@ import {
   parseVisitDay,
   readVisitItems,
   visitNumber,
+  OPEN_VISIT_STATUSES,
   type VisitItem,
   type VisitStatus,
 } from "../domain/showroom";
@@ -52,16 +54,28 @@ export async function visitItemsOf(shop: string, quoteId: number, owner: OwnerSc
   return { id: q.id, title: q.title, customer: q.customer, items };
 }
 
-export async function listVisits(who: { id: number; admin: boolean }) {
-  return db.showroomVisit.findMany({
-    where: who.admin ? {} : { userId: who.id },
+/**
+ * Visites : toutes celles à venir, et les `closedTake` passées ou annulées
+ * les plus récentes (« Voir plus », 14/12/2026).
+ */
+export async function listVisits(who: { id: number; admin: boolean }, closedTake = 26) {
+  const mine = who.admin ? {} : { userId: who.id };
+  const args = {
     orderBy: [{ day: "desc" }, { id: "desc" }],
-    take: 200,
     include: {
       quote: { select: { id: true, title: true, number: true } },
       user: { select: { name: true, email: true, firm: { select: { name: true } } } },
     },
-  });
+  } satisfies Prisma.ShowroomVisitFindManyArgs;
+  const [open, closed] = await Promise.all([
+    db.showroomVisit.findMany({ ...args, where: { ...mine, status: { in: OPEN_VISIT_STATUSES } } }),
+    db.showroomVisit.findMany({
+      ...args,
+      where: { ...mine, status: { notIn: OPEN_VISIT_STATUSES } },
+      take: closedTake,
+    }),
+  ]);
+  return { open, closed };
 }
 
 export async function requestVisit(
@@ -155,7 +169,7 @@ export async function moveVisit(
       to === "confirmed"
         ? t("Visite confirmée le {day} à {time}", { day: longDay(v.day, t.lang), time: time ?? "" })
         : to === "declined"
-          ? t("Votre visite au showroom : un autre jour à prévoir")
+          ? t("Visite au showroom : autre jour à prévoir")
           : t("Votre visite au showroom est annulée");
     const items = readVisitItems(v.items);
     const mail = renderMail({

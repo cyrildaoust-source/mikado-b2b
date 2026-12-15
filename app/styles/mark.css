@@ -1,7 +1,7 @@
 /* Page /mark : règles du design (14/12/2026). Mise en page seule : couleurs,
    tailles et rayons viennent des jetons, comme partout. */
 .mark {
-  min-height: var(--taille-100vh);
+  min-height: var(--taille-100svh);
   display: grid;
   grid-template-columns: var(--taille-220) minmax(0, 1fr);
   grid-template-areas: "tete tete" "sommaire corps" "barre barre";
@@ -74,9 +74,11 @@
   font-size: var(--t-body);
   text-decoration: none;
 }
-.mark-sommaire a:hover {
-  background: var(--surface);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .mark-sommaire a:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
 }
 .mark-sommaire a[aria-current="true"] {
   background: var(--surface);
@@ -181,8 +183,10 @@
   border-radius: var(--radius-field);
   cursor: pointer;
 }
-.mark-pastille:hover {
-  border-color: var(--ink-3);
+@media (hover: hover) and (pointer: fine) {
+  .mark-pastille:hover {
+    border-color: var(--ink-3);
+  }
 }
 .mark-pastille:focus-within {
   outline: var(--trait-2) solid var(--bouton-focus);
@@ -241,9 +245,13 @@
   font-size: var(--texte-11);
   opacity: 0;
 }
-.mark-pastille:hover .mark-crayon,
 .mark-pastille:focus-within .mark-crayon {
   opacity: var(--opacite-1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-pastille:hover .mark-crayon {
+    opacity: var(--opacite-1);
+  }
 }
 .mark-attention {
   color: var(--warn);
@@ -569,8 +577,10 @@
   font-size: var(--t-small);
   cursor: pointer;
 }
-.mark-vignette:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .mark-vignette:hover {
+    border-color: var(--line-hover);
+  }
 }
 .mark-vignette[data-choisi] {
   border-color: var(--ink);
@@ -793,9 +803,11 @@
 .mark-problemes[open] > summary::before {
   transform: rotate(var(--angle-90deg));
 }
-.mark-fichiers > summary:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .mark-fichiers > summary:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--line-hover);
+  }
 }
 .mark-fichiers .mark-rangee {
   margin-top: var(--espace-8);
@@ -831,7 +843,7 @@
   display: grid;
   gap: var(--espace-12);
   width: min(var(--taille-560), calc(var(--taille-100vw) - var(--taille-32)));
-  max-height: var(--taille-60vh);
+  max-height: var(--taille-60dvh);
   overflow: auto;
   padding: var(--espace-24);
   border: var(--trait-1) solid var(--line);

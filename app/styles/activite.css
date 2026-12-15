@@ -7,7 +7,7 @@
   gap: var(--espace-16);
 }
 .activity-page .list-header p {
-  max-width: var(--taille-64ch);
+  max-width: var(--mesure);
 }
 .activity-back {
   margin-bottom: var(--espace-8);
@@ -17,8 +17,10 @@
   color: var(--ink-2);
   text-decoration: none;
 }
-.activity-back a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .activity-back a:hover {
+    color: var(--ink);
+  }
 }
 .activity-stats {
   margin-bottom: var(--espace-16);
@@ -370,8 +372,10 @@
   color: inherit;
   text-decoration: none;
 }
-.journal-text a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .journal-text a:hover {
+    text-decoration: underline;
+  }
 }
 .journal-at {
   color: var(--ink-3);

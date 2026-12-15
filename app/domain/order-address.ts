@@ -1,6 +1,8 @@
 import { hasDeliveryAddress, type QuoteState } from "./quote";
 import { normalizePostalCode, postalCodeValid } from "./postal-address";
 import { PHONE_MESSAGE, ZIP_MESSAGE, phoneValid } from "./form-messages";
+import { KeyedError } from "../lib/keyed-error";
+import { fieldOf } from "./fields";
 
 /**
  * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
@@ -28,12 +30,12 @@ export const ORDER_ADDRESS_FIELDS = {
 } as const;
 
 /** Refus d'un champ de l'adresse, avec le nom du champ à corriger. */
-export class OrderAddressError extends Error {
+export class OrderAddressError extends KeyedError {
   constructor(
-    message: string,
+    key: string,
     readonly field: string,
   ) {
-    super(message);
+    super(key);
   }
 }
 
@@ -60,20 +62,20 @@ export function readOrderAddress(raw: Record<string, unknown>): OrderAddress {
   };
   if (!a.address1)
     throw new OrderAddressError(
-      "Indiquez la rue et le numéro de la livraison, comme Avenue Brugmann 12.",
+      "Rue et numéro, ex. Avenue Brugmann 12.",
       f.address1,
     );
   if (!a.zip) throw new OrderAddressError(ZIP_MESSAGE, f.zip);
   if (!postalCodeValid(countryCode, a.zip))
     throw new OrderAddressError(
       countryCode === "BE"
-        ? "Saisissez un code postal belge de 4 chiffres, comme 1180."
+        ? "Code postal belge à 4 chiffres, ex. 1180."
         : "Vérifiez le code postal.",
       f.zip,
     );
   if (!a.city)
     throw new OrderAddressError(
-      "Indiquez la commune de livraison, comme Uccle.",
+      "Commune, ex. Uccle.",
       f.city,
     );
   // Téléphone obligatoire : le transporteur appelle avant de livrer (14/12/2026).
@@ -92,15 +94,20 @@ export function parseOrderAddress(
 ): OrderAddress | null {
   if (!json) return null;
   try {
-    const a = JSON.parse(json) as Partial<OrderAddress>;
-    if (!a || typeof a.address1 !== "string") return null;
+    const a: unknown = JSON.parse(json);
+    const address1 = fieldOf(a, "address1");
+    if (typeof address1 !== "string") return null;
+    const str = (k: keyof OrderAddress, fallback: string) => {
+      const v = fieldOf(a, k);
+      return typeof v === "string" ? v : fallback;
+    };
     return {
-      address1: a.address1,
-      address2: a.address2 ?? "",
-      zip: a.zip ?? "",
-      city: a.city ?? "",
-      countryCode: a.countryCode ?? "BE",
-      phone: a.phone ?? "",
+      address1,
+      address2: str("address2", ""),
+      zip: str("zip", ""),
+      city: str("city", ""),
+      countryCode: str("countryCode", "BE"),
+      phone: str("phone", ""),
     };
   } catch {
     return null;

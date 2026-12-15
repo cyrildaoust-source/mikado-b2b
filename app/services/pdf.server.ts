@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import db from "../db.server";
 import { getQuote } from "./quotes.server";
+import { readCalculation } from "./shopify-api.server";
 import { quoteSchema, reference } from "../domain/quote";
 import { QuoteDocument } from "../components/QuoteDocument";
 import legacyCss from "../styles/legacy-document.css?raw";
@@ -30,11 +31,15 @@ const escapeHtml = (value: string) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-/** En-tête (numéro du devis) et pied (émetteur, page) des PDF A4 portrait. */
+/**
+ * Pied des PDF A4 portrait : numéro du devis, émetteur, page. Pas d'en-tête :
+ * le numéro est déjà en haut de la page 1 (audit du 15/12/2026).
+ */
 export function documentChrome(head: string, seller?: Seller | null, lang: Lang = "fr") {
   return {
-    headerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-8")};width:100%;margin:0 ${jeton("--espace-55")};text-align:right">${escapeHtml(head)}</div>`,
+    headerTemplate: "<span></span>",
     footerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-7")};width:100%;margin:0 ${jeton("--espace-55")};display:flex;justify-content:space-between;gap:${jeton("--espace-12")}"><span>${[
+      head,
       seller?.name || "Mikado Deco",
       sellerLines(seller).address.replace(/\s*\n\s*/g, ", "),
       ...sellerLines(seller).contact,
@@ -72,7 +77,7 @@ async function generatePdf(
       state,
       seller,
       issuedAt: r.issuedAt,
-      calculation: r.calculation ? JSON.parse(r.calculation) : null,
+      calculation: r.calculation ? readCalculation(r.calculation) : null,
       number,
       version: r.publishedNumber || version,
       demo: shop === "demo.local",

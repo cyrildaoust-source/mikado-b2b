@@ -54,33 +54,7 @@
   color: var(--ink);
 }
 
-/* ——— Onglets des pièces ——— */
-.mood-tabs button {
-  max-width: var(--taille-280);
-  min-height: var(--compact);
-  padding: 0 var(--espace-14);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ——— Colonne de photos ——— */
-.mood-palette {
-  gap: var(--espace-12);
-}
-.mood-palette-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--espace-6);
-}
-.mood-palette-actions button {
-  min-width: 0;
-  min-height: var(--control);
-  padding: 0 var(--espace-10);
-}
-.mood-palette-actions .mood-add-photo {
-  grid-column: 1 / -1;
-}
 .mood-palette-empty {
   margin: 0;
   padding: var(--espace-16) var(--espace-12);
@@ -97,6 +71,13 @@ button.mood-photo {
 }
 button.mood-photo:disabled {
   cursor: default;
+}
+/* Nom de produit saisi : il passe à la ligne dans sa carte (constat 9). */
+button.mood-photo {
+  grid-template-columns: minmax(0, 1fr);
+}
+button.mood-photo .mood-photo-name {
+  overflow-wrap: anywhere;
 }
 .mood-photo-name {
   font-size: var(--t-small);
@@ -131,63 +112,9 @@ button.mood-remove {
 }
 
 /* ——— Barre d'outils : une ligne de hauteur fixe, la planche ne saute plus ——— */
-.mood-toolbar {
-  flex-wrap: nowrap;
-  gap: var(--espace-8);
-  min-width: 0;
-}
-.mood-tools {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: var(--espace-6);
-  min-width: 0;
-  /* Place pour l'anneau de focus, sans couper les boutons */
-  margin: var(--espace-moins-4);
-  padding: var(--espace-4);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.mood-tools::-webkit-scrollbar {
-  display: none;
-}
-.mood-tools.has-more {
-  -webkit-mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-32)), transparent);
-  mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-32)), transparent);
-}
-.mood-tools > *,
-.mood-toolbar-end > * {
-  flex: none;
-}
-.mood-toolbar button,
-.mood-toolbar select,
-.mood-toolbar input[type="text"] {
-  height: var(--compact);
-  min-height: var(--compact);
-  white-space: nowrap;
-}
-.mood-toolbar select {
-  min-width: var(--taille-104);
-}
-.mood-toolbar-end {
-  flex: none;
-  gap: var(--espace-6);
-  margin-left: 0;
-}
-.mood-history {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espace-6);
-}
-.mood-icon,
-.mood-history {
+.mood-icon {
   min-width: var(--compact);
   justify-content: center;
-}
-.mood-toolbar button.mood-icon {
-  width: var(--compact);
-  padding: 0;
 }
 .mood-group,
 .mood-swatches {
@@ -200,32 +127,11 @@ button.mood-remove {
 }
 
 /* Pastilles : la cible a la taille d'un bouton, le rond reste discret */
-.mood-toolbar button.mood-swatch {
-  display: grid;
-  place-items: center;
-  width: var(--compact);
-  height: var(--compact);
-  min-height: var(--compact);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: none;
-}
-.mood-toolbar button.mood-swatch:hover:not(:disabled) {
-  background: var(--ground);
-}
 .mood-swatch > span {
   width: var(--taille-22);
   height: var(--taille-22);
   border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 var(--espace-1) var(--line-strong);
-}
-.mood-toolbar button.mood-swatch.active,
-.mood-toolbar button.mood-swatch.active:hover:not(:disabled) {
-  border: 0;
-  background: transparent;
-  box-shadow: none;
 }
 .mood-swatch.active > span {
   box-shadow:
@@ -233,16 +139,10 @@ button.mood-remove {
     0 0 0 var(--espace-2) var(--surface),
     0 0 0 var(--espace-4) var(--brass);
 }
-.mood-toolbar button.mood-swatch:focus-visible {
-  box-shadow: var(--focus);
-}
 .mood-color-field input[type="color"] {
   width: var(--control);
   height: var(--compact);
   cursor: pointer;
-}
-.mood-toolbar input.mood-color-name {
-  width: var(--taille-200);
 }
 
 /* ——— Planche ——— */
@@ -319,101 +219,12 @@ button.mood-remove {
     inset: var(--espace-11);
   }
 }
-.mood-stage > .mood-hint {
-  max-width: var(--taille-72ch);
-  line-height: var(--interligne-1-5);
-}
-
-/* Libellés d'Annuler et Rétablir sur grand écran seulement */
-@media (max-width: 1279px) {
-  .mood-btn-label {
-    position: absolute;
-    width: var(--taille-1);
-    height: var(--taille-1);
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .mood-toolbar button.mood-history {
-    width: var(--compact);
-    padding: 0;
-  }
-}
 
 /* Tablette en portrait et téléphone */
-@media (max-width: 1000px) {
-  .mood-palette-actions {
-    grid-template-columns: 1fr 1fr 2fr;
-  }
-  .mood-palette-actions .mood-add-photo {
-    grid-column: auto;
-  }
-}
 @media (max-width: 700px) {
-  .mood-tabs {
-    flex-wrap: nowrap;
-    margin: 0 calc(-1 * var(--gutter)) var(--espace-12);
-    padding: var(--espace-2) var(--gutter);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .mood-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  .mood-tabs button {
-    flex: none;
-    max-width: var(--taille-220);
-  }
-  .mood-toolbar input.mood-color-name {
-    width: var(--taille-170);
-  }
   .mood-photos li {
     flex-basis: var(--taille-128);
   }
-}
-@media (max-width: 440px) {
-  .mood-palette-actions {
-    grid-template-columns: 1fr 1fr;
-  }
-  .mood-palette-actions .mood-add-photo {
-    grid-column: 1 / -1;
-  }
-}
-
-/* En-tête : sur téléphone, le titre garde sa hauteur naturelle (la règle
-   flex 1 1 300px de l'en-tête du devis devient une hauteur en colonne) et
-   Exporter, seul bouton, garde sa largeur. */
-.quote-header.mood-header > div:first-child {
-  flex-basis: auto;
-}
-@media (max-width: 700px) {
-  .quote-header.mood-header .header-actions {
-    display: flex;
-  }
-  .quote-header.mood-header .header-actions > * {
-    width: auto;
-  }
-  .quote-header.mood-header .mood-export > div {
-    left: 0;
-    right: auto;
-  }
-}
-
-/* Onglet au nom long : coupé proprement à droite */
-.mood-tabs button {
-  min-width: 0;
-}
-.mood-tab-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mood-toolbar .mood-color-field {
-  height: var(--compact);
-  margin: 0;
-  padding: 0;
-  line-height: var(--interligne-1);
 }
 
 /* ——— Matières : onglets Photos / Matières, vignettes carrées, échantillon ——— */
@@ -477,8 +288,10 @@ button.mood-material {
   text-align: left;
   cursor: grab;
 }
-button.mood-material:hover:not(:disabled) {
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  button.mood-material:hover:not(:disabled) {
+    background: transparent;
+  }
 }
 button.mood-material img,
 .mood-material-color {
@@ -490,16 +303,12 @@ button.mood-material img,
   box-shadow: var(--ombre-9);
   background: var(--paper);
 }
-button.mood-material:hover:not(:disabled) img,
-button.mood-material:hover:not(:disabled) .mood-material-color {
-  outline: var(--trait-2) solid var(--brass);
-  outline-offset: var(--espace-1);
-}
-.mood-toolbar input.mood-material-field {
-  width: var(--taille-170);
-}
-.mood-toolbar input.mood-material-ref {
-  width: var(--taille-110);
+@media (hover: hover) and (pointer: fine) {
+  button.mood-material:hover:not(:disabled) img,
+  button.mood-material:hover:not(:disabled) .mood-material-color {
+    outline: var(--trait-2) solid var(--brass);
+    outline-offset: var(--espace-1);
+  }
 }
 @media (max-width: 1000px) {
   .mood-material-group ul {
@@ -625,60 +434,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 /* Passe du 27/11                                                      */
 /* ================================================================== */
 
-/* ——— Fil d'Ariane du mood board : une seule ligne, le nom du devis se coupe ——— */
-.mood-page .breadcrumb ol {
-  flex-wrap: nowrap;
-}
-.mood-page .breadcrumb li {
-  flex: 0 1 auto;
-}
-.mood-page .breadcrumb li:first-child,
-.mood-page .breadcrumb li:last-child {
-  flex: none;
-}
-.mood-page .breadcrumb li:nth-child(2) a {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  line-height: var(--compact);
-}
-
-/* ——— En-tête sur téléphone : Exporter à droite du titre, la planche remonte ——— */
-@media (max-width: 700px) {
-  .quote-header.mood-header {
-    flex-direction: row;
-    align-items: flex-start;
-    gap: var(--espace-12);
-    margin-bottom: var(--espace-16);
-  }
-  .quote-header.mood-header > div:first-child {
-    flex: 1 1 0;
-  }
-  .quote-header.mood-header .header-actions {
-    flex: none;
-  }
-  .quote-header.mood-header .mood-export > div {
-    left: auto;
-    right: 0;
-  }
-}
-/* Pastille d'état : le nom du projet se coupe au lieu de passer à la ligne
-   (la planche ne saute plus à chaque enregistrement). */
-.mood-header .status-line {
-  flex-wrap: nowrap;
-  min-width: 0;
-}
-.mood-header .status-line > s-badge {
-  flex: none;
-}
-.mood-header .status-line > .muted {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* ——— Messages : Réessayer et Fermer côte à côte ——— */
 .mood-message > span:first-child {
   flex: 1 1 var(--taille-200);
@@ -687,18 +442,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 .mood-message-actions {
   display: inline-flex;
   gap: var(--espace-4);
-}
-
-/* ——— Retirer : toujours visible, à côté d'Annuler et Rétablir ——— */
-.mood-toolbar button.mood-history.danger {
-  color: var(--error);
-}
-.mood-toolbar button.mood-history.danger:hover:not(:disabled) {
-  border-color: var(--error);
-  background: var(--error-bg);
-}
-.mood-toolbar-end > .danger {
-  margin-right: var(--espace-6);
 }
 
 /* ——— Étiquettes des photos : lisibles ——— */
@@ -717,15 +460,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
 }
 button.mood-material:focus-visible {
   outline-offset: var(--espace-3);
-}
-
-/* ——— Mot de confirmation quand la planche est hors de l'écran ——— */
-.mood-toast {
-  padding-left: var(--espace-16);
-}
-.mood-toast button.text-button {
-  text-decoration: underline;
-  text-underline-offset: var(--espace-3);
 }
 
 /* ================================================================== */
@@ -888,50 +622,5 @@ button.mood-material:focus-visible {
   }
   .library-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Téléphone : « Disposer » tient sans faire défiler la barre. */
-@media (max-width: 700px) {
-  .mood-long {
-    display: none;
-  }
-}
-
-/* Constat 55 : sur téléphone, une ligne pour le titre, une pour les actions ;
-   la barre d'outils passe à la ligne au lieu de cacher « Disposer ». */
-@media (max-width: 700px) {
-  .quote-header.mood-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--espace-12);
-  }
-  .quote-header.mood-header > div:first-child {
-    min-width: 0;
-    width: 100%;
-  }
-  .quote-header.mood-header .header-actions {
-    justify-content: flex-start;
-    width: 100%;
-  }
-  /* Exporter est à gauche : le menu s'ouvre vers la droite, dans l'écran. */
-  .quote-header.mood-header .mood-export > div {
-    left: 0;
-    right: auto;
-    min-width: 0;
-    width: min(var(--taille-360), calc(var(--taille-100vw) - var(--taille-32)));
-  }
-  .mood-toolbar {
-    flex-wrap: wrap;
-    row-gap: var(--espace-8);
-  }
-  .mood-tools {
-    flex-wrap: wrap;
-    row-gap: var(--espace-8);
-    overflow-x: visible;
-  }
-  .mood-tools.has-more {
-    -webkit-mask-image: none;
-    mask-image: none;
   }
 }

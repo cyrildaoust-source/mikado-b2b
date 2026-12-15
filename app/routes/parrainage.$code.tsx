@@ -3,6 +3,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import { findReferrer } from "../services/referral.server";
 import {
   handleSignup,
@@ -10,7 +11,7 @@ import {
   signupGuard,
 } from "../services/signup.server";
 import { firstName } from "../domain/dashboard";
-import { pageTitle, APP_NAME, WORDMARK } from "../domain/brand";
+import { pageTitle, APP_NAME } from "../domain/brand";
 import { signupPreview } from "../domain/link-preview";
 import { SignupPage } from "../components/signup/SignupPage";
 import { useT } from "../i18n/react";
@@ -62,11 +63,13 @@ export default function ReferralLanding() {
       <main className="auth-page">
         <LangSwitch className="lang-corner" />
         <div className="auth-card">
-          <p className="auth-brand">{WORDMARK}</p>
+          <p className="auth-brand">
+          <Logo />
+        </p>
           {/* Un code inconnu ou retiré n'est pas une invitation expirée (audit du 11/12/2026). */}
           <h1>{t("Lien de parrainage inconnu")}</h1>
           <p className="muted">
-            {tx("Ce lien ne correspond à aucun parrain actif. Vérifiez-le auprès de la personne qui vous l'a envoyé, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
+            {tx("Vérifiez-le, ou {lien}.", { lien: <a href="/inscription">{t("créez votre accès sans parrain")}</a> })}
           </p>
         </div>
       </main>

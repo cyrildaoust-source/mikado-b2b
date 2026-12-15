@@ -1,13 +1,13 @@
 import { screenIntl } from "../../i18n/core";
-import { useEffect, useState } from "react";
-import { Form, useNavigation } from "react-router";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Form, useNavigation, useSubmit } from "react-router";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import type {
   Credit,
   FilleulSummary,
   Statement,
 } from "../../services/referral.server";
 import {
-  REFERRAL_MONTHS,
   REFERRAL_RATE,
   STAGES,
   simulate,
@@ -42,7 +42,7 @@ export type ReferralData = {
 
 /** Lien, chiffres, étapes, filleuls, crédit et simulateur. */
 export function ReferralSections({ data }: { data: ReferralData }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   const count = data.filleuls.length;
   return (
     <>
@@ -50,7 +50,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         <div className="ref-hero-share">
           <h2>{t("Votre lien personnel")}</h2>
           <p className="ref-hero-text">
-            {t("Le bureau qui l'ouvre demande son accès. Dès que Mikado Pro l'accepte, il devient votre filleul.")}
+            {t("Le bureau demande son accès. Accepté, il devient votre filleul.")}
           </p>
           <ShareLink link={data.link} first={data.first} />
         </div>
@@ -86,21 +86,14 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           <span className="ref-step-n">1</span>
           <strong>{t("Partagez votre lien")}</strong>
           <span>
-            {t("Par e-mail, WhatsApp ou de vive voix, à un confrère ou une consœur.")}
+            {t("Par e-mail, WhatsApp ou de vive voix.")}
           </span>
         </li>
         <li>
           <span className="ref-step-n">2</span>
           <strong>{t("Le bureau rejoint l'outil")}</strong>
           <span>
-            {t("Il demande son accès, Mikado Pro l'ouvre. Il a ses prix pro dès le premier jour.")}
-          </span>
-        </li>
-        <li>
-          <span className="ref-step-n">3</span>
-          <strong>{tx("Vous touchez {REFERRAL_RATE} %", { REFERRAL_RATE: REFERRAL_RATE })}</strong>
-          <span>
-            {tx("Sur la marchandise HTVA de chaque devis qu'il signe pendant {REFERRAL_MONTHS} mois. À venir à la signature, acquise quand il a payé sa facture.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {t("Mikado Pro ouvre son accès, avec ses prix pro.")}
           </span>
         </li>
       </ol>
@@ -122,12 +115,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           </ul>
         ) : (
           <div className="empty-state ref-empty">
-            <p>
-              <strong>{t("Pas encore de filleul.")}</strong>
-            </p>
-            <p className="muted">
-              {t("Pensez aux bureaux avec qui vous partagez des chantiers : votre lien leur ouvre le catalogue et vos prix pro en deux minutes.")}
-            </p>
+            <p>{t("Pas encore de filleul.")}</p>
           </div>
         )}
       </section>
@@ -144,7 +132,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
             </span>
           </div>
           <p className="muted">
-            {t("Vos commissions acquises sont déduites automatiquement de votre prochaine facture Mikado Deco, une seule fois. Le crédit encore inutilisé en fin d'année vous est versé.")}
+            {t("Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.")}
           </p>
           <CreditLedger
             statements={data.statements}
@@ -176,6 +164,7 @@ export function CreditLedger({
 }) {
   const { t, tx } = useT();
   const busy = useNavigation().state !== "idle";
+  const ask = useFormConfirm();
   const moves = [
     ...statements.map((st) => ({
       key: `s${st.id}`,
@@ -220,7 +209,7 @@ export function CreditLedger({
             </strong>
             <span className={m.cancelled ? "ref-st-wait" : "ref-st-done"}>
               {m.detail}
-              {m.cancelled ? t(" · annulé par un avoir, revenu au crédit") : ""}
+              {m.cancelled ? t("· annulé par un avoir") : ""}
             </span>
           </li>
         ))}
@@ -229,14 +218,8 @@ export function CreditLedger({
         <Form
           method="post"
           className="ref-st-settle ref-payout"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                `Noter le versement de tout le crédit, ${money(credit.balance + open)} ? Le crédit passe à zéro.`,
-              )
-            )
-              e.preventDefault();
-          }}
+          ref={ask.ref}
+          onSubmit={ask.onSubmit}
         >
           <input type="hidden" name="intent" value="payout" />
           <input type="hidden" name="id" value={payout} />
@@ -250,7 +233,86 @@ export function CreditLedger({
           <button disabled={busy}>
             {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
           </button>
+          {ask.open && (
+            <ConfirmDialog
+              title={t("Noter le versement ?")}
+              confirmLabel={t("Noter le versement")}
+              busy={busy}
+              onConfirm={ask.confirm}
+              onClose={ask.close}
+            >
+              {t("Tout le crédit, {v1}, est noté comme versé : il passe à zéro. Aucun message ne part.", { v1: money(credit.balance + open) })}
+            </ConfirmDialog>
+          )}
         </Form>
+      )}
+    </>
+  );
+}
+
+/**
+ * Formulaire à confirmer (constat 1) : l'envoi ouvre la fenêtre de
+ * confirmation, qui soumet le formulaire tel qu'il est rempli.
+ */
+export function useFormConfirm() {
+  const submit = useSubmit();
+  const ref = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  return {
+    ref,
+    open,
+    onSubmit: (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      setOpen(true);
+    },
+    close: () => setOpen(false),
+    confirm: () => {
+      if (ref.current) submit(ref.current);
+      setOpen(false);
+    },
+  };
+}
+
+/** Bouton dont l'action part après confirmation, avec les données données. */
+export function ConfirmButton({
+  data,
+  label,
+  className,
+  title,
+  confirmLabel,
+  danger = false,
+  children,
+}: {
+  data: Record<string, string>;
+  label: string;
+  className?: string;
+  title: string;
+  confirmLabel: string;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  const submit = useSubmit();
+  const busy = useNavigation().state !== "idle";
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} disabled={busy} onClick={() => setOpen(true)}>
+        {label}
+      </button>
+      {open && (
+        <ConfirmDialog
+          title={title}
+          confirmLabel={confirmLabel}
+          busy={busy}
+          danger={danger}
+          onConfirm={() => {
+            submit(data, { method: "post" });
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        >
+          {children}
+        </ConfirmDialog>
       )}
     </>
   );
@@ -395,7 +457,6 @@ function Simulator() {
   return (
     <section className="ref-sim" aria-labelledby="ref-sim-title">
       <div className="ref-sim-controls">
-        <p className="ref-sim-tag">{t("Exemple, pas un relevé")}</p>
         <h2 id="ref-sim-title">{t("Et si vous parrainiez…")}</h2>
         <label className="ref-sim-range">
           <span>
@@ -440,7 +501,7 @@ function Simulator() {
           {euros(gain)}
         </p>
         <p className="muted">
-          {tx("de commission sur un an, sans rien changer à votre façon de travailler. Exemple indicatif : {REFERRAL_RATE} % de {v1} de commandes HTVA.", { REFERRAL_RATE: REFERRAL_RATE, v1: euros(n * volume * 100) })}
+          {tx("de commission sur un an. Exemple : {REFERRAL_RATE} % de {v1} HTVA.", { REFERRAL_RATE: REFERRAL_RATE, v1: euros(n * volume * 100) })}
         </p>
       </div>
     </section>

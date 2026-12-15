@@ -7,6 +7,9 @@ import type { SpecGroup } from "../../domain/specs";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
+import { BrandLink } from "../catalog/BrandLink";
+import { Link } from "react-router";
+import { categoryHref } from "../../domain/relations";
 
 type Info = {
   numericId: string;
@@ -14,6 +17,7 @@ type Info = {
   title: string;
   vendor: string;
   family: string;
+  category?: string;
   image: string;
   finish: string;
   sku: string;
@@ -97,7 +101,11 @@ export function ProductInfo({
           )}
         </div>
         <div className="product-summary-body">
-          {info?.vendor && <p className="product-summary-vendor">{info.vendor}</p>}
+          {info?.vendor && (
+            <p className="product-summary-vendor">
+              <BrandLink vendor={info.vendor} />
+            </p>
+          )}
           {/* Le titre de la fenêtre porte déjà le nom : on ne le répète que
               s'il diffère (ligne renommée, finition dans le nom). */}
           {line.name !== (info?.title || line.name) && (
@@ -119,7 +127,13 @@ export function ProductInfo({
             {info?.family && (
               <div>
                 <dt>{t("Famille")}</dt>
-                <dd>{info.family}</dd>
+                <dd>
+                  {info.vendor && info.category ? (
+                    <Link to={categoryHref(info.vendor, info.category)}>{info.family}</Link>
+                  ) : (
+                    info.family
+                  )}
+                </dd>
               </div>
             )}
             <div>
@@ -135,10 +149,10 @@ export function ProductInfo({
           </dl>
           {state === "loading" && <p className="muted">{t("Chargement de la fiche…")}</p>}
           {state === "error" && (
-            <p className="muted">{t("La fiche n’a pas pu être chargée. Réessayez dans un instant.")}</p>
+            <p className="muted">{t("Fiche non chargée. Réessayez.")}</p>
           )}
           {state === "none" && !line.variantId && (
-            <p className="muted">{t("Ligne saisie à la main : pas de fiche au catalogue.")}</p>
+            <p className="muted">{t("Ligne manuelle, sans fiche.")}</p>
           )}
           {state === "none" && line.variantId && (
             <p className="muted">{t("Ce produit n’est plus au catalogue.")}</p>

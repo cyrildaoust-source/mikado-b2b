@@ -8,10 +8,12 @@
   background: var(--bouton-danger-fond);
   color: var(--bouton-danger-texte);
 }
-.modal-actions > button.danger:hover:not(:disabled, :active) {
-  border-color: var(--bouton-danger-survol-filet);
-  background: var(--bouton-danger-survol-fond);
-  color: var(--bouton-danger-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  .modal-actions > button.danger:hover:not(:disabled, :active) {
+    border-color: var(--bouton-danger-survol-filet);
+    background: var(--bouton-danger-survol-fond);
+    color: var(--bouton-danger-survol-texte);
+  }
 }
 /* Les fenêtres courtes (archiver, corbeille, nouvelle pièce) n'ont pas
    besoin d'un pied collant ni d'un grand vide au-dessus. */
@@ -39,31 +41,12 @@ dialog .modal-head h2 {
 #historique {
   scroll-margin-top: var(--espace-80);
 }
-.timeline-row > button {
-  min-height: var(--control);
-}
 
 /* ------------------------------------------------------------------ */
 /* Total en bas : une seule bande avec le bouton Catalogue, dès que le */
 /* catalogue passe en volet (iPad vertical et téléphone).             */
-/* ------------------------------------------------------------------ */
-@media (max-width: 1000px) {
-  .quote-pane .total-bar {
-    justify-self: stretch;
-    justify-content: flex-end;
-    margin-left: var(--espace-112);
-    bottom: max(var(--espace-16), env(safe-area-inset-bottom));
-  }
-  .quote-pane .total-bar > span:first-child {
-    margin-right: auto;
-  }
-}
 
 /* ------------------------------------------------------------------ */
-/* Hors téléphone, les entrées doublées du menu restent cachées. */
-.quote-header .action-menu .menu-phone-only {
-  display: none;
-}
 
 /* Téléphone : boutons de même taille, côte à côte ou en pleine largeur */
 /* ------------------------------------------------------------------ */
@@ -91,15 +74,6 @@ dialog .modal-head h2 {
   /* Audit du 11/12/2026 : Mood board, Carnet, Présentations et « Marquer
      comme envoyé » passent dans « Autres actions » ; reste une rangée,
      Autres actions et le PDF côte à côte. */
-  .quote-header .header-actions > .header-project-link {
-    display: none;
-  }
-  .quote-header .header-actions > button.pdf-action {
-    grid-column: auto;
-  }
-  .quote-header .action-menu .menu-phone-only {
-    display: contents;
-  }
   .quote-header .action-menu > div button {
     min-height: var(--touch);
   }
@@ -146,13 +120,6 @@ dialog .modal-head h2 {
   .group-footer > details > summary {
     min-height: var(--touch);
   }
-  .group-settings {
-    max-width: none;
-  }
-  .group-settings .button-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .lot-footer > button.add-action,
   s-section > button.add-action {
     width: 100%;
@@ -172,7 +139,7 @@ dialog .modal-head h2 {
   .product-row > .product-heading {
     grid-column: 1 / 6;
   }
-  .product-row > button.icon-button {
+  .product-row > .row-menu {
     grid-column: 6;
   }
   .product-row > label {
@@ -254,19 +221,6 @@ p.email-suggestions {
   }
 }
 
-/* Historique sur téléphone : boutons en pleine largeur, de même taille */
-@media (max-width: 700px) {
-  .timeline-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .timeline-row > button,
-  .timeline > details button {
-    width: 100%;
-    white-space: normal;
-  }
-}
-
 /* Prestations : « Depuis le catalogue » a la même forme que son voisin
    « Ajouter une prestation ». */
 .section-toolbar > div > button.text-button {
@@ -276,9 +230,11 @@ p.email-suggestions {
   background: var(--surface);
   box-shadow: var(--shadow-control);
 }
-.section-toolbar > div > button.text-button:hover:not(:disabled) {
-  background: var(--paper);
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .section-toolbar > div > button.text-button:hover:not(:disabled) {
+    background: var(--paper);
+    border-color: var(--line-hover);
+  }
 }
 /* Champs d'une prestation sur téléphone : deux par rang */
 @container devis (max-width: 520px) {
@@ -296,7 +252,7 @@ p.email-suggestions {
 /* Recherche de produit ou de client : la fenêtre reste en haut pendant que
    les résultats arrivent, au lieu de sauter verticalement à chaque frappe. */
 dialog:has(> .picker-search) {
-  margin-top: max(var(--espace-16), var(--espace-8vh));
+  margin-top: max(var(--espace-16), var(--espace-8svh));
 }
 
 /* Livraison : deux formules à taux fixe (26/11/2026). */
@@ -313,9 +269,6 @@ dialog:has(> .picker-search) {
   display: flex;
   flex-direction: column;
   gap: var(--espace-16);
-}
-.summary-footnote {
-  text-align: left;
 }
 
 /* Lignes en deux rangs (iPad, catalogue ouvert) : libellés et montants
@@ -468,12 +421,6 @@ dialog:has(> .picker-search) {
   flex: none;
 }
 
-/* Sommaire des pièces : le montant reste sous le nom, même quand une
-   pièce voisine a un nom sur trois lignes. */
-.lot-summary a {
-  align-content: start;
-}
-
 /* Fin de page, catalogue en volet : le total s'aligne sur le bouton
    Catalogue au lieu de rester 80 px plus haut. */
 @media (max-width: 1000px) {
@@ -492,9 +439,8 @@ dialog:has(> .picker-search) {
 /* Catalogue en volet : les messages flottants passent au-dessus de la
    bande « Catalogue / Total », sur une seule ligne. */
 @media (max-width: 1000px) {
-  .quote-pane .quote-editor > .undo-notice {
+  body:has(.quote-pane) .app-toast {
     bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-56));
-    width: max-content;
   }
   .quote-pane .quote-editor > .error[role="alert"] {
     bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-132));
@@ -514,15 +460,6 @@ dialog:has(> .picker-search) {
 }
 .quote-editor fieldset:disabled button.icon-button {
   opacity: var(--opacite-0-4);
-}
-/* Sans bouton Catalogue (devis verrouillé), le total reprend toute la bande */
-@media (max-width: 700px) {
-  .quote-editor .total-bar {
-    margin-left: 0;
-  }
-  .quote-pane .quote-editor .total-bar {
-    margin-left: var(--espace-112);
-  }
 }
 /* « 27 devis · page 1 sur 2 » ne se coupe plus : les boutons passent dessous */
 .pagination {
@@ -580,4 +517,154 @@ dialog:has(> .picker-search) {
 .invoice-reconcile small,
 .invoice-reconcile .success {
   flex-basis: 100%;
+}
+
+/* ================================================================== */
+/* Lot G (15/12/2026) : lignes, sommaire des pièces, volet Financier.   */
+/* ================================================================== */
+
+/* Constat 5 : menu ⋯ de la ligne, à la place de la croix */
+.product-row > .row-menu {
+  justify-self: end;
+}
+/* Le chevron des volets repliables du devis ne va pas sur le menu */
+.product-row > .row-menu > summary {
+  margin: 0;
+}
+.product-row > .row-menu > summary::before,
+.product-row > .row-menu > summary::after {
+  content: none;
+}
+.row-menu .row-menu-danger {
+  color: var(--danger);
+}
+@container devis (max-width: 760px) {
+  .product-row > .row-menu {
+    grid-row: 1;
+    grid-column: 5;
+    align-self: start;
+  }
+}
+@container devis (max-width: 520px) {
+  .product-row > .row-menu {
+    grid-column: 6;
+  }
+}
+.product-row > .product-row-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--t-small);
+}
+.lot-heading > .room-fold {
+  flex: none;
+  min-width: var(--compact);
+  min-height: var(--compact);
+  padding: 0;
+  color: var(--ink-3);
+}
+/* Téléphone : le nom de la pièce garde la ligne, flèches et total passent dessous */
+@container devis (max-width: 520px) {
+  .lot-heading:has(> .room-fold) {
+    flex-wrap: wrap;
+    row-gap: var(--espace-4);
+  }
+  .lot-heading:has(> .room-fold) > :is(input, textarea) {
+    flex: 1 1 calc(100% - var(--compact) - var(--taille-16));
+    max-width: none;
+  }
+}
+.move-dialog-body {
+  display: grid;
+  gap: var(--espace-16);
+}
+.move-dialog-body select {
+  width: 100%;
+}
+
+/* Constat 17 : un seul sommaire des pièces, collant, liens d'ancre */
+.devis-sommaire {
+  position: sticky;
+  top: 0;
+  z-index: var(--plan-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-4) var(--espace-16);
+  margin-bottom: var(--espace-16);
+  padding: var(--espace-8) 0;
+  border-bottom: var(--trait-1) solid var(--line);
+  background: var(--ground);
+  font-size: var(--t-small);
+}
+/* Nom de pièce en entier, sur deux lignes au besoin (téléphone), pas de « … ». */
+.devis-sommaire > a {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .devis-sommaire > a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+}
+.devis-sommaire > .devis-sommaire-total {
+  margin-left: auto;
+  color: var(--ink);
+}
+.financier {
+  display: grid;
+  gap: var(--espace-8);
+  margin-top: var(--espace-24);
+  padding-top: var(--espace-16);
+  border-top: var(--trait-1) solid var(--line);
+}
+.financier-title {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  margin: 0;
+  font-size: var(--t-body);
+}
+.financier-lock {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+.financier-lock svg {
+  width: var(--taille-14);
+  height: var(--taille-14);
+}
+.price-view-note {
+  display: block;
+  margin-top: var(--espace-4);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+
+/* Constat 32 : ce que la reprise des choix change */
+.feedback-preview {
+  display: grid;
+  gap: var(--espace-4);
+  margin: 0 0 var(--espace-16);
+  padding-left: var(--espace-20);
+}
+
+/* Constat 15 : le calcul de la livraison, replié sous la date */
+.delivery-estimate-detail > summary {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+
+/* 300 px : un prix à sept chiffres passe à la ligne au lieu d'être coupé */
+@container devis (max-width: 360px) {
+  .product-row > .line-fixed-price > span:nth-child(2) {
+    padding-right: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
 }

@@ -33,3 +33,12 @@ test("CSV des échantillons : pas de formule Excel", () => {
   assert.match(row, /;'\+1;/);
   assert.match(row, /;'@ref;/);
 });
+
+test("un refus rédigé s'affiche tel quel, même s'il ressemble à une panne", async () => {
+  const { UserRefusal } = await import("../app/domain/refusal");
+  const refusal = new UserRefusal("La base de données de l'éditeur ne répond pas (invocation refusée).");
+  assert.equal(isTechnicalError(refusal), false);
+  assert.equal(publicMessage(refusal, "test"), refusal.message);
+  const { ReferralRefused } = await import("../app/services/referral.server");
+  assert.equal(isTechnicalError(new ReferralRefused("Code inconnu.")), false);
+});

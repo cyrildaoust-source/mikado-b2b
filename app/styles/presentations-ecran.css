@@ -24,12 +24,14 @@
   cursor: pointer;
   transition: border-color var(--duree-0-15s), box-shadow var(--duree-0-15s);
 }
-.presentation-model:hover {
-  border-color: var(--couleur-b9b4aa);
+@media (hover: hover) and (pointer: fine) {
+  .presentation-model:hover {
+    border-color: var(--couleur-b9b4aa);
+  }
 }
 .presentation-model.on {
-  border-color: var(--mikado, var(--couleur-1a3f8e));
-  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring, var(--couleur-1a3f8e-a18));
+  border-color: var(--mikado);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
 .presentation-model input {
   position: absolute;
@@ -37,7 +39,7 @@
   pointer-events: none;
 }
 .presentation-model:has(input:focus-visible) {
-  outline: var(--trait-2) solid var(--mikado, var(--couleur-1a3f8e));
+  outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
 .presentation-model strong {
@@ -48,13 +50,6 @@
   font-size: var(--texte-12);
   line-height: var(--interligne-1-4);
   color: var(--couleur-5f5d58);
-}
-.presentation-model em {
-  margin-top: auto;
-  padding-top: var(--espace-6);
-  font-style: normal;
-  font-size: var(--texte-11);
-  color: var(--couleur-8d8a83);
 }
 
 /* Maquettes de première page */
@@ -173,7 +168,7 @@
   color: var(--couleur-ffffff);
 }
 .presentation-option .segmented label:has(input:focus-visible) {
-  outline: var(--trait-2) solid var(--mikado, var(--couleur-1a3f8e));
+  outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
 .presentation-option .segmented input {
@@ -197,14 +192,11 @@
     align-items: start;
   }
   .presentation-model .presentation-thumb {
-    grid-row: span 3;
+    grid-row: span 2;
     height: var(--taille-72);
   }
   .presentation-model strong {
     margin-top: 0;
-  }
-  .presentation-model em {
-    padding-top: var(--espace-2);
   }
   .presentation-checks {
     grid-template-columns: 1fr;

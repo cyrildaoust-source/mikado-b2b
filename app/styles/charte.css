@@ -25,6 +25,50 @@
 /* ------------------------------------------------------------------ */
 /* Jetons                                                              */
 /* ------------------------------------------------------------------ */
+:root {
+  --mikado: var(--couleur-1a3f8e);
+  --mikado-hover: var(--couleur-15336f);
+  --mikado-soft: var(--couleur-eef2f9);
+  --mikado-ring: var(--couleur-1a3f8e-a18);
+  --primary: var(--mikado);
+  /* L'ancien accent laiton (focus, sélection, glisser-déposer, pastilles
+     d'information) devient le bleu Mikado : un seul accent dans l'outil. */
+  --brass: var(--mikado);
+  --brass-bg: var(--mikado-soft);
+  --danger: var(--couleur-b42318);
+  --danger-soft: var(--couleur-fdf0ee);
+  /* Couleurs d'état accordées à la palette (13/12/2026) : un seul rouge,
+     celui des suppressions, et un vert sourd qui va avec les gris chauds et
+     le bleu Mikado. Avant : un rouge framboise pour les erreurs à côté du
+     rouge brique des suppressions, et un vert vif. */
+  --error: var(--danger);
+  --error-bg: var(--danger-soft);
+  --ok: var(--couleur-2f6b4a);
+  --ok-bg: var(--couleur-e9f2ec);
+  /* Survol d'un bouton sur fond sombre (message passager). */
+  --on-dark-hover: var(--couleur-ffffff-a12);
+
+  --pill: var(--rayon-999);
+  --radius-field: var(--rayon-10);
+  --radius-card: var(--rayon-14);
+  --radius: var(--radius-field);
+  --field-radius: var(--radius-field);
+
+  --control: var(--taille-36);
+  --compact: var(--taille-30);
+  --control-pad: var(--espace-16);
+  --compact-pad: var(--espace-12);
+  --control-font: var(--texte-13);
+
+  /* Tailles de texte hors de l'échelle --t-* (15/12/2026) : mention fine,
+     texte d'appoint, grand titre des pages d'entrée. */
+  --t-tiny: var(--texte-11);
+  --t-meta: var(--texte-13);
+  --t-display: var(--texte-36);
+  --t-display-phone: var(--texte-26);
+  /* Feuille posée sur la table (carnet). */
+  --shadow-sheet: var(--ombre-3);
+}
 @media (pointer: coarse) {
   :root {
     --control: var(--touch, var(--taille-44));
@@ -51,11 +95,12 @@ button,
 }
 /* Survol : un choix sélectionné (pastille d'option, onglet, filtre) garde son
    marquage sous la souris, sinon on ne sait plus ce qu'on a choisi. */
-button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  border-color: var(--bouton-secondaire-survol-filet);
-  background: var(--bouton-secondaire-survol-fond);
-  color: var(--bouton-secondaire-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active), .button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+    border-color: var(--bouton-secondaire-survol-filet);
+    background: var(--bouton-secondaire-survol-fond);
+    color: var(--bouton-secondaire-survol-texte);
+  }
 }
 /* Couleurs des boutons : règles de /mark (app/design/composants.json). */
 button:active:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .primary, .danger, .destructive, .tertiary, .text-button, .link-button),
@@ -70,22 +115,23 @@ button.primary,
 .button.primary,
 a.button.primary,
 .pro-nav .pro-new-quote button,
-button.primary.pdf-action,
 button.primary.signup-submit {
   border-color: var(--bouton-principal-filet);
   background: var(--bouton-principal-fond);
   color: var(--bouton-principal-texte);
   font-weight: var(--graisse-500);
 }
-button.primary:hover:not(:disabled),
-.button.primary:hover,
-a.button.primary:hover,
-.pro-nav .pro-new-quote button:hover:not(:disabled),
-button.primary.pdf-action:hover:not(:disabled, :active),
-button.primary.signup-submit:hover:not(:disabled, :active) {
-  border-color: var(--bouton-principal-survol-filet);
-  background: var(--bouton-principal-survol-fond);
-  color: var(--bouton-principal-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover:not(:disabled),
+  .button.primary:hover,
+  a.button.primary:hover,
+  .pro-nav .pro-new-quote button:hover:not(:disabled),
+  button.primary.pdf-action:hover:not(:disabled, :active),
+  button.primary.signup-submit:hover:not(:disabled, :active) {
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
+  }
 }
 button.primary:active:not(:disabled),
 .button.primary:active,
@@ -106,11 +152,13 @@ button.destructive {
   background: var(--bouton-danger-fond);
   color: var(--bouton-danger-texte);
 }
-button.danger:hover:not(:disabled),
-button.destructive:hover:not(:disabled) {
-  border-color: var(--bouton-danger-survol-filet);
-  background: var(--bouton-danger-survol-fond);
-  color: var(--bouton-danger-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  button.danger:hover:not(:disabled),
+  button.destructive:hover:not(:disabled) {
+    border-color: var(--bouton-danger-survol-filet);
+    background: var(--bouton-danger-survol-fond);
+    color: var(--bouton-danger-survol-texte);
+  }
 }
 button.danger:active:not(:disabled),
 button.destructive:active:not(:disabled) {
@@ -126,11 +174,13 @@ button.tertiary,
   background: var(--bouton-tertiaire-fond);
   color: var(--bouton-tertiaire-texte);
 }
-button.tertiary:hover:not(:disabled),
-.button.tertiary:hover {
-  border-color: var(--bouton-tertiaire-survol-filet);
-  background: var(--bouton-tertiaire-survol-fond);
-  color: var(--bouton-tertiaire-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  button.tertiary:hover:not(:disabled),
+  .button.tertiary:hover {
+    border-color: var(--bouton-tertiaire-survol-filet);
+    background: var(--bouton-tertiaire-survol-fond);
+    color: var(--bouton-tertiaire-survol-texte);
+  }
 }
 button.tertiary:active:not(:disabled),
 .button.tertiary:active {
@@ -146,8 +196,7 @@ button:disabled,
 }
 
 /* Barre du haut : même hauteur que les autres commandes. */
-.pro-nav .pro-new-quote button,
-.pro-nav .price-menu > summary {
+.pro-nav .pro-new-quote button {
   min-height: var(--control);
   padding: 0 var(--control-pad);
 }
@@ -176,8 +225,7 @@ button.small,
 
 /* Lien d'action : souligné discret, même couleur que les liens. */
 button.text-button,
-.text-button,
-button.link-button {
+.text-button {
   min-height: 0;
   padding: 0;
   border: 0;
@@ -190,11 +238,13 @@ button.link-button {
   text-decoration-color: var(--bouton-en-ligne-filet);
   text-underline-offset: var(--espace-3);
 }
-button.text-button:hover:not(:disabled),
-button.link-button:hover:not(:disabled) {
-  background: var(--bouton-en-ligne-survol-fond);
-  color: var(--bouton-en-ligne-survol-texte);
-  text-decoration-color: var(--bouton-en-ligne-survol-filet);
+@media (hover: hover) and (pointer: fine) {
+  button.text-button:hover:not(:disabled),
+  button.link-button:hover:not(:disabled) {
+    background: var(--bouton-en-ligne-survol-fond);
+    color: var(--bouton-en-ligne-survol-texte);
+    text-decoration-color: var(--bouton-en-ligne-survol-filet);
+  }
 }
 button.text-button:active:not(:disabled),
 button.link-button:active:not(:disabled) {
@@ -202,13 +252,29 @@ button.link-button:active:not(:disabled) {
   color: var(--bouton-en-ligne-appuye-texte);
   text-decoration-color: var(--bouton-en-ligne-appuye-filet);
 }
+/* Constat 28 : « Compléter », « Retirer le lien »… faisaient 14 px de haut.
+   Une cible fait 24 px au moins, même dans une phrase. */
+button.text-button,
+a.text-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--taille-24);
+}
 
 /* ------------------------------------------------------------------ */
-/* Focus : un seul anneau, bleu                                         */
+/* Focus : un seul contour, bleu, pour tous les contrôles               */
 /* ------------------------------------------------------------------ */
-:where(button, a, summary, [tabindex], input[type="checkbox"], input[type="radio"]):focus-visible {
+:where(button, a, summary, [tabindex], input, select, textarea):focus-visible {
   outline: var(--trait-2) solid var(--bouton-focus);
   outline-offset: var(--espace-2);
+}
+/* Constat 28 : le champ qui prend le focus ne passe plus sous la barre du
+   haut (téléphone, tablette) ni sous la barre de sélection du catalogue. */
+html {
+  scroll-padding-top: calc(var(--nav-h, 0px) + var(--espace-16));
+}
+html:has(.catalogue-dock) {
+  scroll-padding-bottom: var(--espace-72);
 }
 
 /* ------------------------------------------------------------------ */
@@ -244,6 +310,7 @@ textarea:focus {
 .stepper input:not([type="checkbox"]):not([type="radio"]):focus {
   border: 0;
   box-shadow: none;
+  outline: none;
 }
 /* Bouton qui ouvre un calendrier : il a l'allure d'un champ. */
 .date-field-trigger {
@@ -290,10 +357,13 @@ label textarea {
   color: var(--ink);
   cursor: default;
 }
+/* Le contour de focus reste (constat 28) : seul le cadre du champ disparaît. */
 .cabinet-form input[readonly]:focus,
 .pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus {
   box-shadow: none;
   border-color: transparent;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-2);
 }
 
 /* Cases et boutons radio : bleu Mikado. */
@@ -302,6 +372,14 @@ input[type="radio"],
 input[type="range"],
 progress {
   accent-color: var(--mikado);
+}
+/* Constat 28 : case de 20 px et 2 px de marge, la cible fait 24 px (la case
+   du catalogue en faisait 18). Les interrupteurs gardent leur forme. */
+input[type="checkbox"]:not(.switch *),
+input[type="radio"] {
+  width: var(--taille-20);
+  height: var(--taille-20);
+  margin: var(--espace-2);
 }
 
 /* Choix de fichier : le bouton natif (« Choose File ») prend la pilule. */
@@ -330,19 +408,18 @@ input[type="file"]::file-selector-button {
   font-weight: var(--graisse-500);
   cursor: pointer;
 }
-input[type="file"]::file-selector-button:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  input[type="file"]::file-selector-button:hover {
+    border-color: var(--line-hover);
+  }
 }
 
 /* ------------------------------------------------------------------ */
 /* Cartes                                                              */
 /* ------------------------------------------------------------------ */
 .list-card,
-.dash-tier,
 .firm-needed,
-.lot-total,
-.coords-band,
-.ref-card {
+.coords-band {
   border-radius: var(--radius-card);
 }
 /* Une liste « à plat » (section d'accueil, tableau, liste avec barre d'outils)
@@ -383,11 +460,13 @@ input[type="file"]::file-selector-button:hover {
   background: var(--bouton-selection-fond);
   color: var(--bouton-selection-texte);
 }
-:is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]):hover {
-  border-color: var(--bouton-selection-survol-filet);
-  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-survol-filet);
-  background: var(--bouton-selection-survol-fond);
-  color: var(--bouton-selection-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  :is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]):hover {
+    border-color: var(--bouton-selection-survol-filet);
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-survol-filet);
+    background: var(--bouton-selection-survol-fond);
+    color: var(--bouton-selection-survol-texte);
+  }
 }
 .account-tabs a[aria-current="page"] {
   border-color: var(--bouton-selection-choisi-filet);
@@ -434,27 +513,30 @@ s-badge[tone="critical"] {
   text-decoration-line: underline;
   text-decoration-color: var(--bouton-lien-filet);
 }
-:is(.pro-app, .mark) :is(p, li, dd, td, small) > a:not([class]):hover {
-  background: var(--bouton-lien-survol-fond);
-  color: var(--bouton-lien-survol-texte);
-  text-decoration-color: var(--bouton-lien-survol-filet);
+@media (hover: hover) and (pointer: fine) {
+  :is(.pro-app, .mark) :is(p, li, dd, td, small) > a:not([class]):hover {
+    background: var(--bouton-lien-survol-fond);
+    color: var(--bouton-lien-survol-texte);
+    text-decoration-color: var(--bouton-lien-survol-filet);
+  }
 }
 
 /* ------------------------------------------------------------------ */
 /* Actions encore en noir dans les feuilles d'écran                    */
 /* ------------------------------------------------------------------ */
-.class-table .row-actions button.primary:not(:hover, :active),
-.cp a.cp-to-accept:not(:hover, :active),
-.cp-to-accept:not(:hover, :active) {
-  border-color: var(--bouton-principal-filet);
-  background: var(--bouton-principal-fond);
-  color: var(--bouton-principal-texte);
+@media (hover: hover) and (pointer: fine) {
+  .class-table .row-actions button.primary:not(:hover, :active), .cp a.cp-to-accept:not(:hover, :active), .cp-to-accept:not(:hover, :active) {
+    border-color: var(--bouton-principal-filet);
+    background: var(--bouton-principal-fond);
+    color: var(--bouton-principal-texte);
+  }
 }
-.class-table .row-actions button.primary:hover:not(:disabled, :active),
-.cp a.cp-to-accept:hover:not(:active) {
-  border-color: var(--bouton-principal-survol-filet);
-  background: var(--bouton-principal-survol-fond);
-  color: var(--bouton-principal-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  .class-table .row-actions button.primary:hover:not(:disabled, :active), .cp a.cp-to-accept:hover:not(:active) {
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
+  }
 }
 .class-table .row-actions button.primary:active:not(:disabled),
 .cp a.cp-to-accept:active {
@@ -467,11 +549,13 @@ s-badge[tone="critical"] {
   border-radius: var(--pill);
   font-weight: var(--graisse-500);
 }
-button.catalogue-add:hover:not(:disabled),
-.catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
-  border-color: var(--bouton-principal-filet);
-  background: var(--bouton-principal-fond);
-  color: var(--bouton-principal-texte);
+@media (hover: hover) and (pointer: fine) {
+  button.catalogue-add:hover:not(:disabled),
+  .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
+    border-color: var(--bouton-principal-filet);
+    background: var(--bouton-principal-fond);
+    color: var(--bouton-principal-texte);
+  }
 }
 .switch input[type="checkbox"]:checked {
   background: var(--primary);
@@ -525,9 +609,6 @@ button.catalogue-add:hover:not(:disabled),
 .cabinet-page > .account-tabs {
   margin: var(--espace-moins-12) 0 var(--espace-28);
 }
-.cabinet-page > .cabinet-lead {
-  margin: 0 0 var(--espace-20);
-}
 
 /* Bouton « Catalogue » du devis (iPad vertical, téléphone) : dans la page,
    en tête du devis, au lieu de flotter sur les lignes. */
@@ -542,10 +623,12 @@ button.catalogue-add:hover:not(:disabled),
     color: var(--ink);
     box-shadow: none;
   }
-  .quote-pane > .catalogue-toggle:hover:not(:disabled) {
-    border-color: var(--line-hover);
-    background: var(--surface);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    .quote-pane > .catalogue-toggle:hover:not(:disabled) {
+      border-color: var(--line-hover);
+      background: var(--surface);
+      color: var(--ink);
+    }
   }
   .quote-pane .quote-editor {
     padding-bottom: var(--espace-32);
@@ -586,8 +669,10 @@ button[data-steady],
   background: var(--surface);
   padding: 0 var(--control-pad);
 }
-.catalogue-filters .brand-picker > summary:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-filters .brand-picker > summary:hover {
+    border-color: var(--line-hover);
+  }
 }
 .catalogue-filters input[type="search"]:focus,
 .catalogue-search input[type="search"]:focus,
@@ -652,7 +737,7 @@ button.mood-photo {
 .product-row .field-label,
 .product-row > .line-amount > span:first-child {
   color: var(--ink-3);
-  font-size: var(--texte-10);
+  font-size: var(--t-small);
   font-weight: var(--graisse-500);
 }
 
@@ -738,10 +823,15 @@ button.product-photo-open {
   background: none;
   cursor: zoom-in;
 }
-button.product-photo-open:hover:not(:disabled),
 button.product-photo-open:active:not(:disabled) {
   border: 0;
   background: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.product-photo-open:hover:not(:disabled) {
+    border: 0;
+    background: none;
+  }
 }
 button.product-photo-open img {
   width: 100%;
@@ -875,86 +965,6 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* Caractéristiques : sous la photo et la fiche, sur toute la largeur. */
-.product-layout > .product-specs {
-  grid-column: 1 / -1;
-  gap: var(--espace-24);
-  margin-top: var(--espace-8);
-  padding-top: var(--espace-32);
-}
-@media (min-width: 701px) {
-  .product-layout.with-quote > .product-specs {
-    grid-column: 1 / 3;
-  }
-}
-/* Ordinateur et iPad paysage : le devis ouvert garde sa colonne à droite
-   sur la hauteur de la fiche et des caractéristiques. */
-@media (min-width: 900px) and (orientation: landscape), (min-width: 1101px) {
-  .product-layout.with-quote > .quote-panel {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-}
-.spec-dims h3,
-.spec-docs h3,
-.spec-cards .spec-group h3 {
-  margin: 0 0 var(--espace-12);
-  color: var(--ink-3);
-  font-size: var(--texte-11);
-  font-weight: var(--graisse-500);
-}
-.spec-dims dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--taille-120), 1fr));
-  gap: var(--espace-8);
-  margin: 0;
-}
-.spec-dims dl > div {
-  display: grid;
-  gap: var(--espace-2);
-  padding: var(--espace-14) var(--espace-16);
-  border-radius: var(--radius-card);
-  background: var(--field, var(--couleur-f4f4f3));
-}
-.spec-dims dt {
-  color: var(--ink-2);
-  font-size: var(--texte-12);
-}
-.spec-dims dd {
-  margin: 0;
-  font-size: var(--texte-20);
-  font-weight: var(--graisse-500);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--approche-moins-0-01em);
-}
-.spec-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--taille-280), 1fr));
-  gap: var(--espace-12);
-  align-items: start;
-}
-.spec-cards .spec-group {
-  display: block;
-  padding: var(--espace-16) var(--espace-18) var(--espace-8);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius-card);
-}
-.spec-cards .spec-group dl > div {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  padding: var(--espace-9) 0;
-}
-.spec-docs > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-8);
-}
-.spec-docs a.button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espace-4);
-  text-decoration: none;
-}
-
 /* Nom du projet : aligné sur le fil d'Ariane et les cartes (un retrait de
    -9 px datait d'un champ avec marge intérieure, retirée depuis). */
 .quote-title :is(input, textarea):not([type="checkbox"]) {
@@ -967,20 +977,6 @@ dialog.photo-viewer::backdrop {
   .product-row > .line-amount > span:first-child {
     letter-spacing: var(--approche-0-02em);
     white-space: nowrap;
-  }
-}
-
-/* Proposition en ligne sur téléphone : le texte prend toute la largeur,
-   les boutons passent dessous (le texte tenait dans une colonne de 75 px). */
-@media (max-width: 700px) {
-  .share-panel:not(:has(.share-url)) {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    padding: var(--espace-14) var(--espace-16);
-  }
-  .share-panel:not(:has(.share-url)) > .share-actions {
-    grid-area: auto;
-    justify-content: flex-start;
   }
 }
 
@@ -1005,11 +1001,12 @@ dialog.photo-viewer::backdrop {
   background: var(--bouton-danger-fond);
   color: var(--bouton-danger-texte);
 }
-.row-actions button.danger:hover:not(:disabled, :active),
-.office-actions button.danger:hover:not(:disabled, :active) {
-  border-color: var(--bouton-danger-survol-filet);
-  background: var(--bouton-danger-survol-fond);
-  color: var(--bouton-danger-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  .row-actions button.danger:hover:not(:disabled, :active), .office-actions button.danger:hover:not(:disabled, :active) {
+    border-color: var(--bouton-danger-survol-filet);
+    background: var(--bouton-danger-survol-fond);
+    color: var(--bouton-danger-survol-texte);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1043,8 +1040,10 @@ dialog.photo-viewer::backdrop {
   white-space: nowrap;
   cursor: pointer;
 }
-.catalogue-dock .dock-pick > summary:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-dock .dock-pick > summary:hover {
+    border-color: var(--line-hover);
+  }
 }
 .catalogue-dock .dock-pick[open] > summary {
   border-color: var(--ink);
@@ -1135,20 +1134,13 @@ dialog.photo-viewer::backdrop {
 .catalogue:has(.catalogue-dock) {
   padding-bottom: var(--espace-88);
 }
-.pro-app:has(.catalogue-dock) .pro-footer {
-  padding-bottom: var(--espace-88);
-}
-
-/* iPad : le message d'ajout passe avant le total. */
+/* iPad : menus du devis et de la pièce plus étroits. */
 @media (max-width: 1100px) {
   .catalogue-dock .dock-pick > summary {
     max-width: var(--taille-200);
   }
   .catalogue-dock .dock-pick-quote > summary {
     max-width: var(--taille-280);
-  }
-  .catalogue-dock:has(.dock-added) .dock-total {
-    display: none;
   }
 }
 /* Téléphone : toujours une seule rangée ; le total reste dans le menu du devis,
@@ -1206,8 +1198,7 @@ dialog.photo-viewer::backdrop {
     min-width: 0;
     max-width: none;
   }
-  .catalogue:has(.catalogue-dock),
-  .pro-app:has(.catalogue-dock) .pro-footer {
+  .catalogue:has(.catalogue-dock) {
     padding-bottom: var(--espace-80);
   }
 }
@@ -1244,32 +1235,11 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* Sommaire des pièces : le total du devis est une ligne à part, sous les
-   pièces, et non une case de plus parmi elles. */
-.lot-summary > div > .lot-total {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--espace-16);
-  row-gap: var(--espace-2);
-}
-.lot-summary > div > .lot-total > span {
-  margin-right: auto;
-}
-
 /* Devis sur téléphone : une ligne de produit tient en peu de hauteur.
    Le prix se centre sur les champs voisins, le total suit sans grand blanc,
    et les actions tiennent sur une rangée (« + alternative », « + option »,
    « Organiser »), comme dans le volet du catalogue. */
-.wide-only {
-  white-space: pre;
-}
 @container devis (max-width: 520px) {
-  .wide-only {
-    display: none;
-  }
   .quote-lot .product-row .field-label {
     letter-spacing: 0;
     white-space: nowrap;
@@ -1327,8 +1297,10 @@ dialog.photo-viewer::backdrop {
   font-weight: var(--graisse-600);
   color: var(--ink);
 }
-.lot-row textarea.lot-name.lot-name:hover {
-  border-color: var(--line);
+@media (hover: hover) and (pointer: fine) {
+  .lot-row textarea.lot-name.lot-name:hover {
+    border-color: var(--line);
+  }
 }
 /* Écran tactile : pas de survol, un filet discret dit que le nom se modifie. */
 @media (hover: none) {
@@ -1347,7 +1319,7 @@ dialog.photo-viewer::backdrop {
   margin-top: var(--espace-2);
   padding: var(--espace-1) var(--espace-8);
   border-radius: var(--rayon-999);
-  background: var(--couleur-e8edf7);
+  background: var(--mikado-soft);
   color: var(--mikado);
   font-size: var(--texte-11);
   font-weight: var(--graisse-600);
@@ -1410,8 +1382,10 @@ dialog.photo-viewer::backdrop {
   padding-left: 0;
   color: var(--ink-3);
 }
-.quote-lot .lot-parts > button.lot-add:hover:not(:disabled) {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .lot-parts > button.lot-add:hover:not(:disabled) {
+    color: var(--ink);
+  }
 }
 .quote-lot .lot-parts > button.lot-add[aria-pressed="true"] {
   color: var(--mikado);
@@ -1450,8 +1424,10 @@ dialog.photo-viewer::backdrop {
   font-size: var(--texte-12);
   color: var(--ink-3);
 }
-.quote-lot .lot-tags > button.lot-rename:hover:not(:disabled) {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .lot-tags > button.lot-rename:hover:not(:disabled) {
+    color: var(--ink);
+  }
 }
 @container devis (max-width: 520px) {
   .lot-part {
@@ -1480,7 +1456,7 @@ p.payment-between {
   margin: 0;
   padding: var(--espace-10) var(--espace-14);
   border-radius: var(--radius-field);
-  background: var(--couleur-e8edf7);
+  background: var(--mikado-soft);
   color: var(--ink);
   font-size: var(--texte-13);
   line-height: var(--interligne-1-45);
@@ -1509,11 +1485,6 @@ p.payment-between {
   font-size: var(--texte-12);
   line-height: var(--interligne-1-4);
 }
-.cp-delivery-note {
-  display: block;
-  color: var(--ink-3);
-  font-size: var(--t-small, var(--texte-12));
-}
 
 /* Produit du devis : un clic sur sa photo ou son nom ouvre sa fiche
    résumée (Cyril, 05/12/2026). Le nom garde l'aspect d'un titre. */
@@ -1539,12 +1510,14 @@ p.payment-between {
 .lot-part button.product-name-button {
   font-weight: var(--graisse-400);
 }
-.quote-lot button.product-name-button:hover:not(:disabled),
-.lot-part button.product-name-button:hover:not(:disabled) {
-  background: none;
-  color: var(--mikado);
-  text-decoration: underline;
-  text-underline-offset: var(--espace-3);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot button.product-name-button:hover:not(:disabled),
+  .lot-part button.product-name-button:hover:not(:disabled) {
+    background: none;
+    color: var(--mikado);
+    text-decoration: underline;
+    text-underline-offset: var(--espace-3);
+  }
 }
 .quote-lot button.product-thumb-button {
   flex: none;
@@ -1556,22 +1529,11 @@ p.payment-between {
   background: none;
   cursor: zoom-in;
 }
-.quote-lot button.product-thumb-button:hover:not(:disabled) {
-  background: none;
-  opacity: var(--opacite-0-85);
-}
-.quote-lot .product-details > button.product-info-open {
-  min-height: var(--taille-32);
-  padding: 0;
-  font-size: var(--texte-12);
-  color: var(--ink-3);
-  text-decoration: none;
-}
-.quote-lot .product-details > button.product-info-open::before {
-  content: "› ";
-}
-.quote-lot .product-details > button.product-info-open:hover:not(:disabled) {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot button.product-thumb-button:hover:not(:disabled) {
+    background: none;
+    opacity: var(--opacite-0-85);
+  }
 }
 
 /* Fiche résumée : photo à gauche, l'essentiel à droite, caractéristiques
@@ -1609,7 +1571,7 @@ p.payment-between {
 }
 .product-summary-vendor {
   color: var(--ink-3);
-  font-size: var(--texte-11);
+  font-size: var(--t-small);
   font-weight: var(--graisse-600);
 }
 .product-summary-name {

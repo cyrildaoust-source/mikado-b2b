@@ -1,7 +1,7 @@
 /*
  * Choix de la langue (13/12/2026) : trois petits boutons FR, NL, EN, la
- * langue courante en bleu Mikado. Dans le menu du compte, le tiroir du
- * téléphone et le bas des pages publiques.
+ * langue courante à l'encre, comme tout état actif (charte.css, constat 25).
+ * Dans le menu du compte, le tiroir du téléphone et le bas des pages publiques.
  */
 .lang-switch {
   display: inline-flex;
@@ -24,9 +24,11 @@
   letter-spacing: var(--approche-0-04em);
   cursor: pointer;
 }
-.lang-switch button:not([aria-pressed="true"]):hover {
-  background: var(--bouton-selection-survol-fond);
-  color: var(--bouton-selection-survol-texte);
+@media (hover: hover) and (pointer: fine) {
+  .lang-switch button:not([aria-pressed="true"]):hover {
+    background: var(--bouton-selection-survol-fond);
+    color: var(--bouton-selection-survol-texte);
+  }
 }
 .lang-switch button[aria-pressed="true"] {
   background: var(--bouton-selection-choisi-fond);
@@ -45,9 +47,6 @@
   padding: 0 var(--espace-16);
   font-size: var(--texte-14);
   letter-spacing: 0;
-}
-.pro-footer .lang-switch {
-  margin-left: var(--espace-4);
 }
 /* Pages publiques (connexion, inscription) : en haut à droite. */
 .lang-switch.lang-corner {

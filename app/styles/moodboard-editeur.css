@@ -67,9 +67,11 @@ body:has(.mbe) {
   font-size: var(--t-body);
   text-decoration: none;
 }
-.mbe .mbe-back:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-back:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .mbe .mbe-title {
   display: grid;
@@ -119,29 +121,16 @@ body:has(.mbe) {
   width: var(--taille-36);
   padding: 0;
 }
+/* « Enregistré » s'écrit à toutes les largeurs, jamais un point seul (constat 22). */
 .mbe .mbe-status {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: var(--espace-6);
   margin-right: var(--espace-4);
   color: var(--ink-3);
   font-size: var(--t-small);
-}
-.mbe .mbe-status-dot {
-  width: var(--taille-7);
-  height: var(--taille-7);
-  border-radius: var(--radius-pill);
-  background: var(--ok);
-}
-.mbe .mbe-status.saving .mbe-status-dot {
-  background: var(--line-hover);
+  white-space: nowrap;
 }
 .mbe .mbe-status.error {
   color: var(--error);
-}
-.mbe .mbe-status.error .mbe-status-dot {
-  background: var(--error);
 }
 .mbe .mbe-export > summary {
   list-style: none;
@@ -179,13 +168,14 @@ body:has(.mbe) {
 /* Un nom de pièce long passe sur deux lignes : en « … », le texte centré
    était coupé des deux côtés (« n côté jardin avec cheminée et bibliothèqu »,
    10/12/2026). */
-.mbe .mbe-rooms button {
+.mbe .mbe-rooms [role="tablist"] button {
   flex: none;
   max-width: var(--taille-260);
   height: auto;
   min-height: var(--taille-44);
   padding: var(--espace-4) var(--espace-12);
   line-height: var(--interligne-1-25);
+  overflow-wrap: anywhere;
   text-wrap: balance;
   border: 0;
   border-bottom: var(--trait-2) solid transparent;
@@ -195,16 +185,33 @@ body:has(.mbe) {
   color: var(--ink-2);
   font-weight: var(--graisse-400);
 }
-.mbe .mbe-rooms button:hover:not(.active) {
-  background: transparent;
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-rooms [role="tablist"] button:hover:not(.active) {
+    background: transparent;
+    color: var(--ink);
+  }
 }
-.mbe .mbe-rooms button.active,
-.mbe .mbe-rooms button.active:hover {
+.mbe .mbe-rooms [role="tablist"] button.active {
   border-bottom-color: var(--brass);
   background: transparent;
   color: var(--ink);
   font-weight: var(--graisse-500);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-rooms [role="tablist"] button.active:hover {
+    border-bottom-color: var(--brass);
+    background: transparent;
+    color: var(--ink);
+    font-weight: var(--graisse-500);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-rooms button.active:hover {
+    border-bottom-color: var(--brass);
+    background: transparent;
+    color: var(--ink);
+    font-weight: var(--graisse-500);
+  }
 }
 
 /* ——— Corps : planche et bibliothèque ——— */
@@ -260,7 +267,7 @@ body:has(.mbe) {
   box-shadow: none;
 }
 .mbe button.mbe-library-close svg {
-  transition: transform var(--duree-0-15s);
+  transition: transform var(--duree-0-15s) var(--mvt-courbe);
 }
 .mbe.mbe-library-closed button.mbe-library-close svg {
   transform: rotate(var(--angle-180deg));
@@ -288,9 +295,11 @@ body:has(.mbe) {
   color: var(--ink-3);
   transform: translateY(-50%);
 }
-.mbe button.mbe-library-edge:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-library-edge:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .mbe button.mbe-library-edge:focus-visible {
   box-shadow: var(--focus);
@@ -299,7 +308,7 @@ body:has(.mbe) {
   left: 0;
 }
 .mbe button.mbe-library-edge svg {
-  transition: transform var(--duree-0-15s);
+  transition: transform var(--duree-0-15s) var(--mvt-courbe);
 }
 .mbe.mbe-library-closed button.mbe-library-edge svg {
   transform: rotate(var(--angle-180deg));
@@ -326,7 +335,9 @@ body:has(.mbe) {
   width: 100%;
   min-height: var(--control);
 }
-.mbe .mbe-sheet-handle {
+.mbe button.mbe-sheet-size,
+.mbe .mbe-top-menu,
+.mbe .mbe-room-menu {
   display: none;
 }
 .mbe .mbe-library.replacing {
@@ -367,8 +378,10 @@ body:has(.mbe) {
   background: var(--surface);
   cursor: pointer;
 }
-.mbe .mbe-toolbar label.mbe-color-field:hover {
-  border-color: var(--ink-3);
+@media (hover: hover) and (pointer: fine) {
+  .mbe .mbe-toolbar label.mbe-color-field:hover {
+    border-color: var(--ink-3);
+  }
 }
 .mbe .mbe-toolbar label.mbe-color-field:focus-within {
   box-shadow: var(--focus);
@@ -480,9 +493,11 @@ body:has(.mbe) {
   padding: 0 var(--espace-12);
   color: var(--error);
 }
-.mbe button.mbe-remove:hover:not(:disabled) {
-  border-color: var(--error);
-  background: var(--error-bg);
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-remove:hover:not(:disabled) {
+    border-color: var(--error);
+    background: var(--error-bg);
+  }
 }
 .mbe .mbe-more > summary,
 .mbe .mbe-caption > summary {
@@ -618,14 +633,23 @@ body:has(.mbe) {
   min-width: 0;
   max-width: none;
 }
+/* Aide des gestes, à la première visite seulement (constat 15). */
 .mbe .mbe-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-4) var(--espace-12);
   margin: 0;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: var(--t-small);
   text-align: center;
 }
-.mbe-toast.mbe-toast {
-  z-index: var(--plan-40);
+.mbe button.mbe-hint-close {
+  min-height: var(--taille-28);
+  height: var(--taille-28);
+  padding: 0 var(--espace-10);
+  font-size: var(--t-small);
 }
 
 /* ——— Confirmation « Recomposer » et recadrage ——— */
@@ -755,6 +779,8 @@ body:has(.mbe) {
   outline: none;
   touch-action: pan-y;
   user-select: none;
+  /* La planche qu'on balaie sort par le bord de l'écran. */
+  overflow: clip;
 }
 .mbe-present-stage {
   display: grid;
@@ -811,8 +837,10 @@ body:has(.mbe) {
   padding: 0 var(--espace-16);
   transition: opacity var(--duree-0-3s);
 }
-.pro-app .mbe-present-view button:hover:not(:disabled) {
-  background: var(--couleur-ffffff-a10);
+@media (hover: hover) and (pointer: fine) {
+  .pro-app .mbe-present-view button:hover:not(:disabled) {
+    background: var(--couleur-ffffff-a10);
+  }
 }
 .mbe-present-view.idle .mbe-present-bar,
 .mbe-present-view.idle .mbe-present-quit {
@@ -827,8 +855,7 @@ body:has(.mbe) {
 
 /* ——— Ordinateur moyen et iPad paysage : libellés courts ——— */
 @media (max-width: 1279px) {
-  .mbe .mbe-export .mbe-label,
-  .mbe .mbe-status .mbe-label {
+  .mbe .mbe-export .mbe-label {
     position: absolute;
     width: var(--taille-1);
     height: var(--taille-1);
@@ -862,7 +889,7 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     visibility: visible;
-    height: var(--mbe-sheet, var(--taille-42svh));
+    height: var(--taille-42svh);
     border-top: var(--trait-1) solid var(--line);
     border-right: 0;
     border-radius: var(--rayon-14) var(--rayon-14) 0 0;
@@ -881,29 +908,31 @@ body:has(.mbe) {
   .mbe.mbe-library-closed button.mbe-library-close svg {
     transform: rotate(var(--angle-90deg));
   }
-  .mbe .mbe-sheet-handle {
-    display: grid;
-    place-items: center;
-    height: var(--taille-20);
-    cursor: ns-resize;
-    touch-action: none;
+  /* Deux hauteurs : mi-hauteur, la planche reste visible ; plein, la
+     bibliothèque couvre la planche le temps de chercher. */
+  .mbe button.mbe-sheet-size {
+    display: inline-flex;
+    width: var(--taille-36);
+    min-height: var(--taille-36);
+    height: var(--taille-36);
+    padding: 0;
+    border-color: transparent;
+    box-shadow: none;
   }
-  .mbe.mbe-library-closed .mbe-sheet-handle {
-    visibility: hidden;
-    height: var(--taille-8);
+  .mbe.mbe-library-closed button.mbe-sheet-size {
+    display: none;
   }
-  .mbe .mbe-sheet-handle > span {
-    width: var(--taille-40);
-    height: var(--taille-4);
-    border-radius: var(--radius-pill);
-    background: var(--line-strong);
-  }
-  .mbe .mbe-sheet-handle:focus-visible {
-    outline: none;
-    box-shadow: inset var(--focus);
+  .mbe.mbe-sheet-full .mbe-library {
+    /* Toute la zone de la planche : un enfant placé d'une grille se cale sur sa zone. */
+    grid-area: 1 / 1 / -1 / -1;
+    position: absolute;
+    z-index: var(--plan-6);
+    inset: 0;
+    height: auto;
+    border-radius: 0;
   }
   .mbe .mbe-library-head {
-    padding-top: 0;
+    padding-top: var(--espace-12);
   }
   .mbe .mbe-library-content .mood-photos {
     display: grid;
@@ -923,7 +952,6 @@ body:has(.mbe) {
     padding: 0 var(--espace-8) 0 var(--espace-4);
   }
   .mbe .mbe-back-label,
-  .mbe .mbe-project,
   .mbe .mbe-present .mbe-label,
   .mbe .mbe-remove .mbe-label {
     position: absolute;
@@ -939,8 +967,85 @@ body:has(.mbe) {
     justify-content: center;
   }
   .mbe .mbe-title {
+    flex: 1 1 auto;
     padding-left: var(--espace-4);
     border-left: 0;
+  }
+  /* Titre tronqué : le nom entier est dans l'infobulle et dans le devis. */
+  .mbe .mbe-project {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mbe .mbe-spacer {
+    display: none;
+  }
+  .mbe .mbe-export {
+    display: none;
+  }
+  .mbe .mbe-top-menu {
+    display: block;
+    flex: none;
+  }
+  .mbe .mbe-top-menu > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--taille-36);
+    min-height: var(--taille-36);
+    height: var(--taille-36);
+    padding: 0;
+  }
+  .mbe .mbe-top-menu > div {
+    right: 0;
+    left: auto;
+    width: min(var(--taille-320), calc(var(--taille-100vw) - var(--taille-24)));
+    max-height: var(--taille-70svh);
+    overflow: auto;
+  }
+  .mbe .mbe-top-menu-history {
+    display: none;
+  }
+  /* Pièces : un menu au lieu des onglets qui se recouvraient. */
+  .mbe .mbe-rooms > [role="tablist"] {
+    display: none;
+  }
+  .mbe .mbe-room-menu {
+    display: block;
+    padding: var(--espace-4) var(--espace-8);
+  }
+  .mbe .mbe-room-menu > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace-8);
+    width: 100%;
+    min-height: var(--taille-40);
+    height: auto;
+    padding: var(--espace-4) var(--espace-10);
+    text-align: left;
+    white-space: normal;
+  }
+  .mbe .mbe-room-current {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .mbe .mbe-rooms .mbe-room-menu > div {
+    right: var(--espace-8);
+    left: var(--espace-8);
+    width: auto;
+    max-height: var(--taille-60svh);
+    overflow: auto;
+  }
+  .mbe .mbe-rooms .mbe-room-menu > div button {
+    height: auto;
+    min-height: var(--taille-40);
+    overflow-wrap: anywhere;
+    text-align: left;
+    white-space: normal;
+  }
+  .mbe .mbe-rooms .mbe-room-menu > div button[aria-current="true"] {
+    font-weight: var(--graisse-500);
   }
   .mbe button.mbe-present {
     width: var(--taille-44);
@@ -1032,10 +1137,15 @@ body:has(.mbe) {
   background: var(--surface);
   box-shadow: none;
 }
-.mbe button.mbe-page.active,
-.mbe button.mbe-page.active:hover {
+.mbe button.mbe-page.active {
   border-color: var(--mikado, var(--brass));
   box-shadow: 0 0 0 var(--espace-1) var(--mikado, var(--brass));
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-page.active:hover {
+    border-color: var(--mikado, var(--brass));
+    box-shadow: 0 0 0 var(--espace-1) var(--mikado, var(--brass));
+  }
 }
 .mbe .mbe-page-thumb {
   pointer-events: none;
@@ -1125,16 +1235,22 @@ body:has(.mbe) {
   font-weight: var(--graisse-400);
   text-align: left;
 }
-.mbe button.mbe-overview-page:hover:not(:disabled) {
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-overview-page:hover:not(:disabled) {
+    background: transparent;
+  }
 }
 .mbe button.mbe-overview-page .mbe-page-thumb {
   border-radius: var(--radius);
   box-shadow: 0 0 0 var(--espace-1) var(--line);
 }
-.mbe button.mbe-overview-page:hover .mbe-page-thumb,
 .mbe button.mbe-overview-page:focus-visible .mbe-page-thumb {
   box-shadow: 0 0 0 var(--espace-2) var(--mikado, var(--brass));
+}
+@media (hover: hover) and (pointer: fine) {
+  .mbe button.mbe-overview-page:hover .mbe-page-thumb {
+    box-shadow: 0 0 0 var(--espace-2) var(--mikado, var(--brass));
+  }
 }
 @media (max-width: 700px) {
   .mbe .mbe-overview {
@@ -1173,9 +1289,25 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     /* Par défaut, la planche et ses pages restent entières au-dessus. */
-    height: var(--mbe-sheet, max(var(--taille-140), calc(var(--taille-100svh) - var(--nav-h) - var(--taille-52) - var(--taille-45) - var(--taille-130) - var(--taille-56-25vw))));
+    height: max(var(--taille-140), calc(var(--taille-100svh) - var(--nav-h) - var(--taille-52) - var(--taille-45) - var(--taille-130) - var(--taille-56-25vw)));
   }
   .mbe.mbe-library-closed .mbe-library {
     height: auto;
+  }
+}
+
+/* ——— Petit téléphone : l'historique passe dans ⋯, les « + » s'effacent ——— */
+@media (max-width: 420px) {
+  .mbe .mbe-history {
+    display: none;
+  }
+  .mbe .mbe-top-menu .mbe-top-menu-history {
+    display: contents;
+  }
+  .mbe .mbe-tools > button {
+    padding: 0 var(--espace-10);
+  }
+  .mbe .mbe-tools > button > svg {
+    display: none;
   }
 }

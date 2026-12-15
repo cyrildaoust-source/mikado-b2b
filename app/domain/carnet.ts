@@ -30,7 +30,7 @@ export type Paper = (typeof PAPERS)[number]["value"];
 /** Encres du stylo et du texte ; teintes du surligneur. */
 export const PEN_COLORS = [
   { value: jeton("--couleur-1d1d1f"), label: "Noir" },
-  { value: jeton("--couleur-1a3f8e"), label: "Bleu" },
+  { value: jeton("--mikado"), label: "Bleu" },
   { value: jeton("--couleur-b42318"), label: "Rouge" },
   { value: jeton("--couleur-2e6b3a"), label: "Vert" },
 ] as const;
@@ -38,7 +38,7 @@ export const MARKER_COLORS = [
   { value: jeton("--couleur-ffd84d"), label: "Jaune" },
   { value: jeton("--couleur-8fe3a0"), label: "Vert" },
   { value: jeton("--couleur-ff9ecb"), label: "Rose" },
-  { value: jeton("--couleur-9cc9ff"), label: "Bleu" },
+  { value: jeton("--mikado-clair"), label: "Bleu" },
 ] as const;
 /** Épaisseurs en unités de page : fin, moyen, épais. */
 export const PEN_SIZES = [3, 5, 9] as const;

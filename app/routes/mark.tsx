@@ -466,7 +466,7 @@ export default function Mark() {
                     L'outil n'applique pas {pluriel(ecartees.length, "règle enregistrée", "règles enregistrées")}
                   </strong>
                 )}{" "}
-                : le code a changé depuis. {ecartees.map((e) => e.message).join(" · ")}. Corrige
+                : le code a changé depuis. {ecartees.map((regle) => regle.message).join(" · ")}. Corrige
                 {aucune || ecartees.length > 1 ? " ces règles" : " cette règle"} puis enregistre
                 {aucune ? "." : " ; les autres règles s'appliquent normalement."}
               </div>

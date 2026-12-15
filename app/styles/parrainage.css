@@ -109,7 +109,7 @@
 /* ---------- Comment ça marche ---------- */
 .ref-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--espace-12);
   margin: 0;
   padding: 0;
@@ -266,7 +266,7 @@
 }
 .ref-empty p {
   margin: 0 0 var(--espace-4);
-  max-width: none;
+  max-width: var(--mesure);
 }
 
 /* ---------- Simulateur ---------- */
@@ -322,14 +322,21 @@
 .ref-sim .price-switch button {
   color: var(--couleur-ffffff-a80);
 }
-.ref-sim .price-switch button:hover:not(:disabled) {
-  background: var(--couleur-ffffff-a12);
-  color: var(--couleur-ffffff);
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim .price-switch button:hover:not(:disabled) {
+    background: var(--couleur-ffffff-a12);
+    color: var(--couleur-ffffff);
+  }
 }
-.ref-sim .price-switch button[aria-pressed="true"],
-.ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+.ref-sim .price-switch button[aria-pressed="true"] {
   background: var(--couleur-ffffff);
   color: var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--couleur-ffffff);
+    color: var(--ink);
+  }
 }
 .ref-sim-result {
   display: grid;
@@ -341,6 +348,7 @@
 }
 .ref-sim-dots {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--espace-6);
   margin-bottom: var(--espace-6);
 }
@@ -442,7 +450,7 @@
 
 /* ---------- Page publique du lien ---------- */
 .ref-landing {
-  min-height: var(--taille-100vh);
+  min-height: var(--taille-100svh);
   padding: var(--espace-56) var(--gutter);
   background: var(--paper);
 }
@@ -480,26 +488,6 @@
   color: var(--ink-2);
   font-size: var(--t-name);
   line-height: var(--interligne-1-6);
-}
-.ref-perks {
-  display: grid;
-  gap: var(--espace-12);
-  margin: var(--espace-8) 0 0;
-  padding: 0;
-  list-style: none;
-}
-.ref-perks li {
-  display: grid;
-  gap: var(--espace-2);
-  padding: 0 0 0 var(--espace-16);
-  border-left: var(--trait-2) solid var(--brass);
-}
-.ref-perks strong {
-  font-weight: var(--graisse-500);
-}
-.ref-perks span {
-  color: var(--ink-2);
-  line-height: var(--interligne-1-5);
 }
 .ref-landing-card {
   padding: var(--espace-28);
@@ -667,8 +655,10 @@
 .ref-teaser strong {
   font-weight: var(--graisse-500);
 }
-.ref-teaser:hover {
-  border-color: var(--brass);
+@media (hover: hover) and (pointer: fine) {
+  .ref-teaser:hover {
+    border-color: var(--brass);
+  }
 }
 
 /* Relier un compte : parrain actuel et résultat sous le formulaire */
@@ -691,4 +681,70 @@
   min-height: 0;
   margin-top: var(--espace-3);
   flex: none;
+}
+
+/* ---- Lot D (audit du 15/12/2026) : inscription, le formulaire d'abord.
+   Ordinateur : titre et présentation à gauche, formulaire à droite.
+   Téléphone : titre, formulaire, puis la présentation et la notice. */
+.ref-landing .ref-landing-inner {
+  grid-template-areas:
+    "head card"
+    "intro card";
+  grid-template-rows: auto 1fr;
+  row-gap: var(--espace-16);
+}
+.ref-landing-head {
+  grid-area: head;
+  display: grid;
+  gap: var(--espace-12);
+  padding-top: var(--espace-8);
+}
+.ref-landing-head > h1 {
+  margin: 0;
+  font-size: var(--t-display);
+  overflow-wrap: anywhere;
+}
+.ref-landing-head > .ref-landing-from {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ref-landing .ref-landing-card {
+  grid-area: card;
+}
+.ref-landing .ref-landing-intro {
+  grid-area: intro;
+  align-content: start;
+  padding-top: 0;
+}
+.signup-more {
+  margin: var(--espace-moins-4) 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-meta);
+}
+.signup-more > summary {
+  min-height: var(--taille-24);
+  cursor: pointer;
+  color: var(--mikado);
+}
+.signup-more > ul.signup-outcomes {
+  margin: var(--espace-8) 0 0;
+}
+@media (max-width: 1000px) {
+  .ref-landing .ref-landing-inner {
+    grid-template-areas:
+      "head"
+      "card"
+      "intro";
+    grid-template-rows: none;
+    row-gap: var(--espace-24);
+  }
+}
+@media (max-width: 700px) {
+  /* Le choix FR / NL / EN est en haut à droite : le titre passe dessous. */
+  .ref-landing-head {
+    padding-top: var(--espace-36);
+  }
+  .ref-landing-head > h1 {
+    font-size: var(--t-display-phone);
+  }
 }

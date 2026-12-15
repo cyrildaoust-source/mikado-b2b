@@ -5,7 +5,9 @@
  * Une session (jeton choisi par le navigateur) regroupe les frappes et le
  * choix final en une seule recherche facturée.
  */
+import { z } from "zod";
 import { parsePlaceAddress, type PlaceAddress } from "../domain/address";
+import { fieldOf } from "../domain/fields";
 
 const API = "https://places.googleapis.com/v1";
 const REGIONS = ["be", "fr", "lu", "nl", "de"];
@@ -13,7 +15,28 @@ const REGIONS = ["be", "fr", "lu", "nl", "de"];
 const key = () => (process.env.GOOGLE_MAPS_API_KEY || "").trim();
 export const placesEnabled = () => key() !== "";
 
+/**
+ * Langue des suggestions et des noms de commune : celle du client (constat 35,
+ * un client néerlandophone lit « Gent », pas « Gand »). Français par défaut.
+ */
+export const placesLanguage = (lang: unknown) =>
+  lang === "nl" || lang === "en" ? lang : "fr";
+
 export type PlaceSuggestion = { id: string; main: string; secondary: string };
+
+const label = z.object({ text: z.string() });
+/** Suggestions de Places « autocomplete » ; seuls les champs lus sont décrits. */
+const suggestionsSchema = z.array(
+  z.object({
+    placePrediction: z
+      .object({
+        placeId: z.string().default(""),
+        text: label.optional(),
+        structuredFormat: z.object({ mainText: label.optional(), secondaryText: label.optional() }).optional(),
+      })
+      .optional(),
+  }),
+);
 
 async function call(url: string, init: RequestInit, fieldMask?: string) {
   const res = await fetch(url, {
@@ -37,6 +60,7 @@ export async function suggestAddresses(
   session: string,
   /** Pays choisi dans le formulaire (code ISO) : les suggestions s'y limitent. */
   region = "",
+  lang = "fr",
 ): Promise<PlaceSuggestion[]> {
   const q = input.trim().slice(0, 150);
   if (!placesEnabled() || q.length < 3) return [];
@@ -45,21 +69,14 @@ export async function suggestAddresses(
     body: JSON.stringify({
       input: q,
       sessionToken: session,
-      languageCode: "fr",
+      languageCode: placesLanguage(lang),
       includedRegionCodes: REGIONS.includes(region) ? [region] : REGIONS,
       regionCode: REGIONS.includes(region) ? region : "be",
     }),
   });
-  type S = {
-    placePrediction?: {
-      placeId: string;
-      text?: { text: string };
-      structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
-    };
-  };
-  return ((data.suggestions ?? []) as S[])
-    .map((s) => s.placePrediction)
-    .filter((p): p is NonNullable<S["placePrediction"]> => !!p?.placeId)
+  return suggestionsSchema
+    .parse(fieldOf(data, "suggestions") ?? [])
+    .flatMap((s) => (s.placePrediction?.placeId ? [s.placePrediction] : []))
     .slice(0, 5)
     .map((p) => ({
       id: p.placeId,
@@ -68,10 +85,17 @@ export async function suggestAddresses(
     }));
 }
 
-export async function placeAddress(id: string, session: string): Promise<PlaceAddress> {
+export async function placeAddress(
+  id: string,
+  session: string,
+  lang = "fr",
+): Promise<PlaceAddress> {
   if (!placesEnabled()) throw Error("Recherche d'adresse indisponible.");
   if (!/^[\w-]{10,300}$/.test(id)) throw Error("Adresse inconnue.");
-  const qs = new URLSearchParams({ languageCode: "fr", sessionToken: session });
+  const qs = new URLSearchParams({
+    languageCode: placesLanguage(lang),
+    sessionToken: session,
+  });
   const data = await call(
     `${API}/places/${id}?${qs}`,
     { method: "GET" },
