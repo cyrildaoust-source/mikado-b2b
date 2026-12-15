@@ -61,7 +61,7 @@ button,
   background: var(--surface);
   box-shadow: none;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-500);
 }
 button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
@@ -190,7 +190,7 @@ s-badge,
   border-color: var(--ink);
   background: var(--ink);
   color: var(--couleur-ffffff);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
 }
 .pro-nav .pro-new-quote button:hover:not(:disabled) {
   background: var(--ink-hover);
@@ -310,7 +310,7 @@ s-section,
   padding-bottom: var(--espace-8);
 }
 .dash-section h2 {
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
   font-weight: var(--graisse-500);
 }
 .dash-section-head a {
@@ -1128,7 +1128,7 @@ dialog::backdrop {
 }
 .danger-card h2 {
   margin: 0;
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
   font-weight: var(--graisse-500);
 }
 .danger-card p {
@@ -1604,11 +1604,11 @@ dialog::backdrop {
   min-height: 0;
   padding: var(--espace-9) var(--espace-12);
   border: 0;
-  border-radius: var(--rayon-8);
+  border-radius: var(--pill);
   background: none;
   box-shadow: none;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-500);
   text-align: left;
 }

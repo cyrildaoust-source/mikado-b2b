@@ -789,7 +789,7 @@ body:has(.cn-editor) {
   max-height: min(var(--taille-640), calc(var(--taille-100svh) - var(--taille-32)));
   padding: var(--espace-20);
   overflow: auto;
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
@@ -831,7 +831,7 @@ body:has(.cn-editor) {
   height: auto;
   padding: var(--espace-8) var(--espace-12);
   border: 0;
-  border-radius: var(--rayon-8);
+  border-radius: var(--pill);
   background: transparent;
   box-shadow: none;
   text-align: left;

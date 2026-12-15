@@ -1079,3 +1079,16 @@
 .mark-legende > span[data-erreur] {
   box-shadow: inset var(--espace-3) 0 0 var(--danger);
 }
+
+/* Pas de bande réservée à la barre de défilement à droite de l'en-tête. */
+html:has(.mark) {
+  scrollbar-gutter: auto;
+}
+/* Les notes d'une variante s'alignent sur son titre, après le chevron. */
+.mark-bouton-corps > .mark-note {
+  padding-left: calc(var(--taille-16) + var(--espace-16));
+}
+/* « D'origine : #… · Rétablir » ne laisse pas « Rétablir » seul à la ligne. */
+.mark-retablir .text-button {
+  white-space: nowrap;
+}

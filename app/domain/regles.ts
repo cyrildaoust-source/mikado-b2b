@@ -277,12 +277,16 @@ const DERIVEES: [string, string][] = (() => {
 })();
 
 /** Style de l'aperçu en direct : toutes les valeurs en cours, dérivées comprises. */
-export function styleApercu(s: Surcharges): Record<string, string> {
+export function styleApercu(s: Surcharges, enregistrees: Surcharges = {}): Record<string, string> {
   const v: Record<string, string> = {};
   const c = couleurs(s);
   for (const j of JETONS) v[j.variable] = c.get(j.cle)!;
   for (const m of MESURES) {
-    const x = s[cleMesure(m.cle)] ?? primitiveMesure(m);
+    // Une mesure ni changée ni enregistrée suit la page : sur tablette, les
+    // commandes y passent à la taille du doigt, l'aperçu doit en faire autant.
+    const k = cleMesure(m.cle);
+    if (s[k] === undefined && enregistrees[k] === undefined) continue;
+    const x = s[k] ?? primitiveMesure(m);
     // Une primitive non changée (graisse) garde sa valeur : var() sur elle-même l'annulerait.
     if (x !== `--${m.cle}`) v[`--${m.cle}`] = valeurMesure(m, x);
   }
@@ -320,7 +324,8 @@ export function fondReel(b: Bouton, etat: string, c: Map<string, string>, s: Sur
 
 export type Constat = { cle: string; message: string };
 
-export const virgule = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");
+/** Arrondi vers le bas : 4,47 s'affiche 4,4 et ne passe jamais pour le seuil de 4,5. */
+export const virgule = (n: number) => (Math.floor(n * 10 + 1e-9) / 10).toFixed(1).replace(".", ",");
 export const nomCouleur = (cle: string) =>
   cle === TRANSPARENT ? "Aucun" : cle === HERITE ? "Couleur du texte autour" : (LIBELLES[cle]?.nom ?? cle);
 /** « Bleu Mikado » → « bleu Mikado » : seule la première lettre passe en minuscule. */
@@ -397,6 +402,32 @@ export function constats(s: Surcharges): Constat[] {
           message: `${b.nom} (${e.nom.toLowerCase()}) : texte illisible${valeurBouton(b, e.cle, "fond", s) === TRANSPARENT ? ` ${pire === "ground" ? "sur le fond de page" : "sur une carte"}` : ""}, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
         });
     }
+  // Garde-fous des tailles : doigt, lecture, hiérarchie des titres.
+  const px = (cle: string) => {
+    const m = MESURES.find((x) => x.cle === cle);
+    return m ? parseFloat(resoudre(s[cleMesure(cle)] ?? primitiveMesure(m), s)) : NaN;
+  };
+  const nomMesure = (cle: string) => MESURES.find((x) => x.cle === cle)?.nom ?? cle;
+  if (px("touch") < 44)
+    out.push({
+      cle: cleMesure("touch"),
+      message: `${nomMesure("touch")} : 44 px au moins, sinon le doigt rate sa cible`,
+    });
+  if (px("t-body") < 12)
+    out.push({ cle: cleMesure("t-body"), message: `${nomMesure("t-body")} : 12 px au moins pour rester lisible` });
+  if (px("t-small") < 11)
+    out.push({ cle: cleMesure("t-small"), message: `${nomMesure("t-small")} : 11 px au moins pour rester lisible` });
+  if (px("t-section") > px("t-title"))
+    out.push({
+      cle: cleMesure("t-section"),
+      message: `${nomMesure("t-section")} plus grand que le ${minuscule(nomMesure("t-title"))} : la hiérarchie s'inverse`,
+    });
+  const teinte = (cle: string) => nomTeinte(c.get(cle) ?? "").split(" ")[0];
+  if (c.has("danger") && teinte("mikado") === teinte("danger"))
+    out.push({
+      cle: cleJeton("mikado"),
+      message: `${nomCouleur("mikado")} se confond avec le rouge des actions qui suppriment`,
+    });
   // Un lien prend la couleur du texte autour : seul son soulignement le montre.
   const lien = BOUTONS.find((x) => x.cle === "lien");
   if (lien) {
@@ -484,7 +515,9 @@ export function lisible(v: string): string {
   if (v.startsWith("--")) {
     const brute = PAR_VARIABLE.get(v) ?? v;
     if (v.startsWith("--opacite-")) return `${Math.round(parseFloat(brute) * 100)} %`;
-    return brute.length > 24 ? v.slice(2) : brute;
+    if (brute.length > 24) return v.slice(2);
+    // « 11px » s'écrit « 11 px », comme « 30 % ».
+    return brute.replace(/(\d)(px|rem|em)\b/g, "$1 $2");
   }
   if (HEX.test(v)) return v.toLowerCase();
   return nomCouleur(v);
@@ -610,7 +643,7 @@ export const ECART = 1.1;
 export function horsRegles(feuilles: Record<string, string>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [nom, brut] of Object.entries(feuilles)) {
-    if (["regles.css", "jetons.css", "mark.css", "charte.css"].includes(nom)) continue;
+    if (["regles.css", "jetons.css", "mark.css"].includes(nom)) continue;
     const css = brut.replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (!/(^|[\s,>+~(])(button|\.button)\b/.test(m[1])) continue;
@@ -623,22 +656,43 @@ export function horsRegles(feuilles: Record<string, string>): Record<string, num
   }
   return out;
 }
+/**
+ * Tailles de texte, arrondis et ombres posés sans passer par un rôle de /mark :
+ * ce que les anciens écrans gardent en propre.
+ */
+export function mesuresHorsRegles(feuilles: Record<string, string>): { texte: number; arrondi: number; ombre: number } {
+  const out = { texte: 0, arrondi: 0, ombre: 0 };
+  const PROP = { "font-size": "texte", "border-radius": "arrondi", "box-shadow": "ombre" } as const;
+  for (const [nom, brut] of Object.entries(feuilles)) {
+    if (["regles.css", "jetons.css", "mark.css"].includes(nom)) continue;
+    const css = brut.replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const d of css.matchAll(/(?:^|[;{])\s*(font-size|border-radius|box-shadow)\s*:\s*([^;}]+)/g)) {
+      const v = d[2].trim();
+      if (/^(inherit|initial|unset|none|0|100%|50%|1em|0\.\d+em|inherit !important)$/.test(v)) continue;
+      if (/var\(--(t-|control|compact|radius-|pill|shadow-)/.test(v)) continue;
+      out[PROP[d[1] as keyof typeof PROP]]++;
+    }
+  }
+  return out;
+}
+
 /** Écran de l'outil que touche chaque feuille, dit comme Cyril le voit. */
 const ECRANS: Record<string, string> = {
-  "outil.css": "Partout : menus déroulants, icônes, listes",
-  "systeme.css": "Partout : menus déroulants, icônes, listes",
+  "outil.css": "Partout : icônes, menus déroulants, quantité − +",
+  "systeme.css": "Partout : icônes, menus déroulants, quantité − +",
+  "charte.css": "Partout : « Voir la fiche » du devis, boutons des photos",
   "studio.css": "Inscription, PDF et onglets des commandes",
-  "ecrans.css": "Catalogue, fiche produit et devis",
-  "finition-pages.css": "Barre du haut, liste des devis, Marques, Accès",
+  "ecrans.css": "Catalogue, fiche produit, devis, sélecteur de prix",
+  "finition-pages.css": "Barre du haut, liste des devis, Marques, Accès, utilisateurs",
   "finition-devis.css": "Fenêtres du devis",
-  "moodboard-editeur.css": "Moodboards",
+  "moodboard-editeur.css": "Moodboards (pièces, outils)",
   "finition-moodboard.css": "Moodboards",
   "carnet.css": "Carnets",
   "parrainage.css": "Parrainage",
-  "mouvement.css": "Photos du catalogue et boutons pendant un envoi",
-  "app.css": "Écrans d'administration",
-  "refonte.css": "Écrans d'administration",
-  "pro.css": "Écrans d'administration",
+  "mouvement.css": "Le + du catalogue, Agrandir, boutons pendant un envoi",
+  "app.css": "Écrans d'administration (boutons noirs)",
+  "refonte.css": "Écrans d'administration (boutons noirs)",
+  "pro.css": "Écrans d'administration (boutons noirs)",
 };
 /** horsRegles regroupé par écran, du plus touché au moins touché. */
 export function horsReglesParEcran(parFeuille: Record<string, number>): [string, number][] {

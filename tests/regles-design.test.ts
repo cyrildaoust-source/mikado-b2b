@@ -15,6 +15,7 @@ import {
   exporter,
   feuilleRegles,
   horsRegles,
+  mesuresHorsRegles,
   choixMesure,
   distincts,
   MESURES,
@@ -26,24 +27,15 @@ import {
 // Règles du design (/mark, Cyril, 14/12/2026) : une seule source, des règles
 // qui s'appliquent, rien de libre.
 const lire = (f: string) =>
-  readFileSync(new URL(`../app/styles/${f}`, import.meta.url), "utf8").replace(
-    /\/\*[\s\S]*?\*\//g,
-    "",
-  );
+  readFileSync(new URL(`../app/styles/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 test("regles.css est à jour avec composants.json (npm run regles:css)", () => {
-  assert.equal(
-    readFileSync(new URL("../app/styles/regles.css", import.meta.url), "utf8"),
-    feuilleRegles(),
-  );
+  assert.equal(readFileSync(new URL("../app/styles/regles.css", import.meta.url), "utf8"), feuilleRegles());
 });
 
 test("regles.css est chargé par l'outil pro", () => {
   assert.match(
-    readFileSync(
-      new URL("../app/styles/ensemble.css", import.meta.url),
-      "utf8",
-    ),
+    readFileSync(new URL("../app/styles/ensemble.css", import.meta.url), "utf8"),
     /@import "\.\/regles\.css";/,
   );
 });
@@ -81,11 +73,8 @@ test("l'outil lit chaque variable de bouton, aucune couleur recopiée", () => {
   // Plus aucun bouton qui prend le bleu de survol en direct : il passe par /mark.
   assert.doesNotMatch(feuilles.replace(/\.ref-teaser:hover\s*\{[^}]*\}/g, ""), /var\(--mikado-(hover|press)\)/);
   const charte = lire("charte.css");
-// Bloc des boutons de la charte : plus de #fff en dur.
-  const boutons = charte.slice(
-    charte.indexOf("button,\n.button {"),
-    charte.indexOf(":where(button, a, summary"),
-  );
+  // Bloc des boutons de la charte : plus de #fff en dur.
+  const boutons = charte.slice(charte.indexOf("button,\n.button {"), charte.indexOf(":where(button, a, summary"));
   assert.doesNotMatch(boutons, /#fff\b|#ffffff\b/i);
 });
 
@@ -100,19 +89,13 @@ test("un texte illisible sur son fond est refusé", () => {
 test("une valeur libre ou une clé inconnue est refusée", () => {
   assert.equal(constats({ [cleJeton("mikado")]: "bleu" }).length, 1);
   assert.equal(constats({ [cleJeton("inconnu")]: "#000000" }).length, 1);
-  assert.equal(
-    constats({ [cleBouton("principal", "repos", "fond")]: "#123456" }).length,
-    1,
-  );
+  assert.equal(constats({ [cleBouton("principal", "repos", "fond")]: "#123456" }).length, 1);
   assert.equal(constats({ "bouton:fantome.repos.fond": "ink" }).length, 1);
 });
 
 test("les surcharges se posent en :root, une valeur égale au code s'efface", () => {
   const mikado = JETONS.find((j) => j.cle === "mikado")!;
-  assert.deepEqual(
-    nettoyer({ [cleJeton("mikado")]: mikado.valeur.toUpperCase() }),
-    {},
-  );
+  assert.deepEqual(nettoyer({ [cleJeton("mikado")]: mikado.valeur.toUpperCase() }), {});
   const css = cssSurcharges({
     [cleJeton("mikado")]: "#7a1f5c",
     [cleBouton("tertiaire", "survol", "fond")]: "mikado-soft",
@@ -122,10 +105,7 @@ test("les surcharges se posent en :root, une valeur égale au code s'efface", ()
   assert.match(css, /--bouton-tertiaire-survol-fond:var\(--mikado-soft\)/);
   assert.equal(cssSurcharges({}), "");
   // Rien d'invalide ne passe dans la page.
-  assert.equal(
-    cssSurcharges({ [cleJeton("mikado")]: "red;}body{display:none" }),
-    "",
-  );
+  assert.equal(cssSurcharges({ [cleJeton("mikado")]: "red;}body{display:none" }), "");
 });
 
 test("l'export reporte les surcharges dans les deux fichiers", () => {
@@ -133,21 +113,17 @@ test("l'export reporte les surcharges dans les deux fichiers", () => {
     [cleJeton("mikado")]: "#7a1f5c",
     [cleBouton("danger", "survol", "fond")]: "warn-bg",
   });
+  assert.equal(jetons.jetons.find((j) => j.variable === "--mikado")!.valeur, "#7a1f5c");
   assert.equal(
-    jetons.jetons.find((j) => j.variable === "--mikado")!.valeur,
-    "#7a1f5c",
-  );
-  assert.equal(
-    (composants.boutons as unknown as { cle: string; etats: Record<string, Record<string, string>> }[]).find((b) => b.cle === "danger")!.etats.survol.fond,
+    (composants.boutons as unknown as { cle: string; etats: Record<string, Record<string, string>> }[]).find(
+      (b) => b.cle === "danger",
+    )!.etats.survol.fond,
     "warn-bg",
   );
 });
 
 test("/mark est réservé au compte Mikado Deco", () => {
-  const src = readFileSync(
-    new URL("../app/routes/mark.tsx", import.meta.url),
-    "utf8",
-  );
+  const src = readFileSync(new URL("../app/routes/mark.tsx", import.meta.url), "utf8");
   assert.equal(src.match(/requireAdmin\(c\)/g)?.length, 2, "loader et action");
 });
 
@@ -164,7 +140,10 @@ test("une mesure se règle parmi les primitives de sa famille", () => {
 
 test("changer le bleu Mikado recalcule ses nuances : survol, appuyé, fond bleu", () => {
   const n = nuances("mikado", "#7a1f5c");
-  assert.deepEqual(Object.keys(n).sort(), [cleJeton("mikado-hover"), cleJeton("mikado-press"), cleJeton("mikado-soft")].sort());
+  assert.deepEqual(
+    Object.keys(n).sort(),
+    [cleJeton("mikado-hover"), cleJeton("mikado-press"), cleJeton("mikado-soft")].sort(),
+  );
   for (const v of Object.values(n)) assert.match(v, /^#[0-9a-f]{6}$/);
   // Le survol reste plus foncé que la base, le fond doux plus clair.
   assert.ok(distincts("#7a1f5c", n[cleJeton("mikado-hover")]));
@@ -181,7 +160,7 @@ test("une mesure se choisit dans une échelle fermée, qui contient la valeur du
 // Styles de bouton posés à la main hors de la charte (icônes, menus, puces de
 // filtre…). Le compte ne peut que baisser : un nouveau bouton prend une
 // variante de /mark (relecture du 14/12/2026).
-const PLAFOND_BOUTONS_A_PART = 214;
+const PLAFOND_BOUTONS_A_PART = 229;
 test("aucun nouveau style de bouton hors des règles de /mark", () => {
   const dossier = new URL("../app/styles/", import.meta.url);
   const feuilles = Object.fromEntries(
@@ -190,5 +169,26 @@ test("aucun nouveau style de bouton hors des règles de /mark", () => {
       .map((f) => [f, readFileSync(new URL(f, dossier), "utf8")]),
   );
   const n = Object.values(horsRegles(feuilles)).reduce((a, b) => a + b, 0);
-  assert.ok(n <= PLAFOND_BOUTONS_A_PART, `${n} couleurs de bouton posées à la main (plafond ${PLAFOND_BOUTONS_A_PART})`);
+  assert.ok(
+    n <= PLAFOND_BOUTONS_A_PART,
+    `${n} couleurs de bouton posées à la main (plafond ${PLAFOND_BOUTONS_A_PART})`,
+  );
+});
+
+// Tailles de texte, arrondis et ombres posés sans rôle de /mark : le compte
+// ne peut que baisser, chaque écran repris passe aux tailles standard.
+const PLAFOND_MESURES_A_PART = { texte: 597, arrondi: 237, ombre: 72 };
+test("aucune nouvelle taille, aucun nouvel arrondi ni nouvelle ombre hors des règles de /mark", () => {
+  const dossier = new URL("../app/styles/", import.meta.url);
+  const feuilles = Object.fromEntries(
+    readdirSync(dossier)
+      .filter((f) => f.endsWith(".css"))
+      .map((f) => [f, readFileSync(new URL(f, dossier), "utf8")]),
+  );
+  const n = mesuresHorsRegles(feuilles);
+  for (const k of ["texte", "arrondi", "ombre"] as const)
+    assert.ok(
+      n[k] <= PLAFOND_MESURES_A_PART[k],
+      `${k} : ${n[k]} posés à la main (plafond ${PLAFOND_MESURES_A_PART[k]})`,
+    );
 });

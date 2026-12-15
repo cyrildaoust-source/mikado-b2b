@@ -809,7 +809,7 @@ details[open] > summary {
     gap: var(--espace-16);
   }
   .quote-header h1 {
-    font-size: var(--texte-22);
+    font-size: var(--t-title);
   }
   .header-actions {
     width: 100%;

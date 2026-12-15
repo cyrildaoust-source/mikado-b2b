@@ -35,6 +35,8 @@ const PAGE = `<!doctype html><html><head><style>${feuille()}</style><style>
 </style></head><body><div class="pro-app"><main>
 <button id="principal" class="primary">Créer</button>
 <a id="principal-lien" class="button primary" href="#x">Ouvrir</a>
+<button id="pdf" class="primary pdf-action">Préparer le PDF</button>
+<button id="inscription" class="primary signup-submit">Créer mon compte</button>
 <button id="secondaire">Annuler</button>
 <button id="tertiaire" class="tertiary">Filtrer</button>
 <button id="danger" class="danger">Supprimer</button>
@@ -43,6 +45,8 @@ const PAGE = `<!doctype html><html><head><style>${feuille()}</style><style>
 <button id="tableau-principal" class="primary">Ajouter</button>
 <button id="tableau-danger" class="danger">Supprimer</button>
 </form></td></tr></tbody></table>
+<div class="account-block"><p>Écris à <a id="lien" href="#l">shop</a>.</p></div>
+<table><tbody><tr><td>Voir <a id="lien-tableau" href="#t">la fiche</a></td></tr></tbody></table>
 <div class="cp"><a id="accepter" class="cp-to-accept" href="#a">Accepter</a></div>
 <div class="modal-actions"><button id="fenetre-danger" class="danger">Supprimer</button></div>
 </main></div></body></html>`;
@@ -50,6 +54,8 @@ const PAGE = `<!doctype html><html><head><style>${feuille()}</style><style>
 const CAS: [string, string][] = [
   ["principal", "principal"],
   ["principal-lien", "principal"],
+  ["pdf", "principal"],
+  ["inscription", "principal"],
   ["secondaire", "secondaire"],
   ["tertiaire", "tertiaire"],
   ["danger", "danger"],
@@ -113,6 +119,24 @@ test("chaque bouton de l'outil affiche la règle de /mark dans chaque état", as
         nodeId,
         forcedPseudoClasses: [],
       });
+    }
+    // Liens dans une phrase : soulignés de la couleur de leur règle, même sous une règle d'écran.
+    const lien = BOUTONS.find((x) => x.cle === "lien")!;
+    for (const id of ["lien", "lien-tableau"]) {
+      const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: `#${id}` });
+      for (const e of etatsDe(lien)) {
+        await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: PSEUDO[e.cle] ?? [] });
+        const vu = await page.$eval(`#${id}`, (el) => {
+          const c = getComputedStyle(el);
+          return { ligne: c.textDecorationLine, trait: c.textDecorationColor };
+        });
+        const attendu = reperes.get(varBouton("lien", e.cle, "filet"))!;
+        if (vu.ligne !== "underline" || vu.trait !== attendu)
+          ecarts.push(
+            `#${id} (lien, ${e.nom.toLowerCase()}) : ${vu.ligne} ${vu.trait} au lieu de underline ${attendu}`,
+          );
+      }
+      await cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses: [] });
     }
     assert.deepEqual(ecarts, []);
   } finally {

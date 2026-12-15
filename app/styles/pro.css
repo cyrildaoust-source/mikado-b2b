@@ -190,7 +190,7 @@
   position: sticky;
   top: var(--espace-16);
   border: var(--trait-1) solid var(--couleur-e3e0db);
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   background: var(--couleur-ffffff);
   padding: var(--espace-16);
   max-height: calc(var(--taille-100vh) - var(--taille-32));
@@ -350,7 +350,7 @@ label.inline {
 }
 .user-form h2 {
   margin: 0;
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
 }
 .user-form label + label {
   margin-top: 0;
@@ -365,7 +365,7 @@ label.inline {
 .auth-card {
   width: min(var(--taille-400), 100%);
   background: var(--couleur-ffffff);
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   padding: var(--espace-28);
   display: grid;
   gap: var(--espace-12);
@@ -376,7 +376,7 @@ label.inline {
 }
 .auth-card h1 {
   margin: 0;
-  font-size: var(--texte-22);
+  font-size: var(--t-title);
 }
 .auth-card label + label {
   margin-top: 0;

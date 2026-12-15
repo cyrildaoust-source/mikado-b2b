@@ -1,5 +1,13 @@
 import db from "../db.server";
-import { constats, cssSurcharges, horsRegles, nettoyer, type Constat, type Surcharges } from "../domain/regles";
+import {
+  constats,
+  cssSurcharges,
+  horsRegles,
+  mesuresHorsRegles,
+  nettoyer,
+  type Constat,
+  type Surcharges,
+} from "../domain/regles";
 
 // Les surcharges sont lues à chaque page (root.tsx) : gardées 30 s en mémoire
 // pour ne pas ajouter une requête à chaque chargement. Un enregistrement sur
@@ -148,6 +156,11 @@ const FEUILLES = import.meta.glob("../styles/*.css", {
 }) as Record<string, string>;
 
 /** Couleurs de bouton posées à la main hors des règles, par feuille. */
+/** Tailles, arrondis et ombres que les anciens écrans gardent en propre. */
+export function mesuresAPart() {
+  return mesuresHorsRegles(Object.fromEntries(Object.entries(FEUILLES).map(([f, t]) => [f.split("/").pop()!, t])));
+}
+
 export function boutonsAPart(): Record<string, number> {
   return horsRegles(Object.fromEntries(Object.entries(FEUILLES).map(([f, t]) => [f.split("/").pop()!, t])));
 }

@@ -79,8 +79,8 @@ button.primary:hover:not(:disabled),
 .button.primary:hover,
 a.button.primary:hover,
 .pro-nav .pro-new-quote button:hover:not(:disabled),
-button.primary.pdf-action:hover:not(:disabled),
-button.primary.signup-submit:hover:not(:disabled) {
+button.primary.pdf-action:hover:not(:disabled, :active),
+button.primary.signup-submit:hover:not(:disabled, :active) {
   border-color: var(--bouton-principal-survol-filet);
   background: var(--bouton-principal-survol-fond);
   color: var(--bouton-principal-survol-texte);
@@ -88,7 +88,9 @@ button.primary.signup-submit:hover:not(:disabled) {
 button.primary:active:not(:disabled),
 .button.primary:active,
 a.button.primary:active,
-.pro-nav .pro-new-quote button:active:not(:disabled) {
+.pro-nav .pro-new-quote button:active:not(:disabled),
+button.primary.pdf-action:active:not(:disabled),
+button.primary.signup-submit:active:not(:disabled) {
   border-color: var(--bouton-principal-appuye-filet);
   background: var(--bouton-principal-appuye-fond);
   color: var(--bouton-principal-appuye-texte);
@@ -415,13 +417,13 @@ s-badge[tone="critical"] {
 }
 
 /* Lien dans une phrase : couleurs de /mark. */
-:where(.pro-app, .mark) :where(p, li, dd, td, small) > a:where(:not([class])) {
+:is(.pro-app, .mark) :is(p, li, dd, td, small) > a:not([class]) {
   background: var(--bouton-lien-fond);
   color: var(--bouton-lien-texte);
   text-decoration-line: underline;
   text-decoration-color: var(--bouton-lien-filet);
 }
-:where(.pro-app, .mark) :where(p, li, dd, td, small) > a:where(:not([class])):hover {
+:is(.pro-app, .mark) :is(p, li, dd, td, small) > a:not([class]):hover {
   background: var(--bouton-lien-survol-fond);
   color: var(--bouton-lien-survol-texte);
   text-decoration-color: var(--bouton-lien-survol-filet);

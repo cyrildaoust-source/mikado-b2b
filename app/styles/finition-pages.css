@@ -830,7 +830,7 @@
 }
 .ref-notice h2 {
   margin: 0 0 var(--espace-6);
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
 }
 .ref-notice ul {
   margin: 0;
@@ -1848,7 +1848,7 @@ body:has(main.shared-quote, main.shared-closed) {
   gap: var(--espace-20);
   padding: var(--espace-16);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   background: var(--couleur-ffffff);
   box-shadow: var(--ombre-11);
 }

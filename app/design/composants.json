@@ -13,7 +13,7 @@
     {
       "cle": "appuye",
       "nom": "Appuyé",
-      "alias": "active pressed clic"
+      "alias": "active pressed clic actif"
     },
     {
       "cle": "actif",
@@ -23,7 +23,7 @@
     {
       "cle": "choisi",
       "nom": "Choisi",
-      "alias": "sélectionné selected active aria-current aria-pressed"
+      "alias": "sélectionné selected active aria-current aria-pressed actif sélectionné"
     },
     {
       "cle": "focus",
@@ -103,7 +103,7 @@
       "cle": "secondaire",
       "nom": "Secondaire",
       "classe": "",
-      "usage": "Toutes les autres actions. Un bouton sans classe est secondaire.",
+      "usage": "Toutes les autres actions. Tout bouton sans style particulier est secondaire.",
       "etats": {
         "repos": {
           "fond": "surface",
@@ -128,7 +128,7 @@
       "cle": "tertiaire",
       "nom": "Tertiaire",
       "classe": "tertiary",
-      "usage": "Action discrète dans une barre ou un en-tête de carte. Par défaut : pas de bordure, un fond au survol.",
+      "usage": "Action discrète, sans bordure, avec un fond au survol. Pas encore employée dans l'outil : elle servira aux barres et en-têtes de carte des nouveaux écrans.",
       "etats": {
         "repos": {
           "fond": "transparent",
@@ -179,7 +179,7 @@
       "cle": "danger",
       "nom": "Danger",
       "classe": "danger",
-      "usage": "Ce qui supprime ou annule pour de bon. Par défaut : bordure rouge, fond plein jamais.",
+      "usage": "Ce qui supprime ou annule pour de bon. D'origine : bordure et texte rouges, sans fond plein.",
       "etats": {
         "repos": {
           "fond": "surface",
@@ -343,7 +343,7 @@
     "mikado": {
       "nom": "Couleur d'action",
       "groupe": "Marque",
-      "role": "Le bleu Mikado : bouton principal, case cochée, lien d'action."
+      "role": "Le bleu Mikado : bouton principal, case cochée, information Mikado."
     },
     "mikado-hover": {
       "nom": "Action au survol",
@@ -358,7 +358,7 @@
     "sur-accent": {
       "nom": "Texte sur couleur",
       "groupe": "Marque",
-      "role": "Texte posé sur le bleu Mikado, ou sur le fond noir d'un choix sélectionné."
+      "role": "Texte posé sur le bleu Mikado et sur le fond d'un choix sélectionné."
     },
     "surface": {
       "nom": "Fond des cartes",
@@ -954,7 +954,7 @@
     },
     {
       "cle": "shadow-pill",
-      "nom": "Ombre des pastilles",
+      "nom": "Ombre des boutons flottants",
       "groupe": "Ombres",
       "famille": "Ombres",
       "apercu": "ombre",
@@ -963,7 +963,8 @@
         "--ombre-37",
         "--ombre-4",
         "--ombre-35"
-      ]
+      ],
+      "note": "Le + rond des cartes du catalogue et le choix de prix sélectionné. Les pastilles de statut n'ont pas d'ombre."
     }
   ],
   "liees": {

@@ -15,6 +15,7 @@ import { context, requireAdmin } from "../services/context.server";
 import {
   applicables,
   boutonsAPart,
+  mesuresAPart,
   empreinte,
   enregistrer,
   historique,
@@ -105,6 +106,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     ecartees,
     aucune,
     aPart: boutonsAPart(),
+    mesuresAPart: mesuresAPart(),
   };
 }
 
@@ -187,10 +189,12 @@ const DESCRIPTIONS: Record<string, string> = {
   Textes: "Les couleurs du texte. Le texte principal marque aussi ce qui est choisi : onglet, filtre, langue.",
   Bordures: "Bordures des champs, des cartes et des boutons, et filets qui séparent.",
   États: "Une couleur par message : erreur, réussite, avertissement, information.",
-  Typographie: "Une police pour tout l'outil, et une taille par rôle.",
-  "Tailles et rayons": "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments.",
+  Typographie:
+    "Une police pour tout l'outil, et une taille par rôle. Les écrans récents les suivent ; les plus anciens gardent encore leurs propres tailles (voir « Ce qui ne se règle pas ici »).",
+  "Tailles et rayons":
+    "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments. Les écrans récents les suivent ; les plus anciens gardent encore leurs propres tailles (voir « Ce qui ne se règle pas ici »).",
   Espacements: "Marges intérieures des boutons et marge de la page.",
-  Ombres: "Seuls les menus, fenêtres et pastilles flottent. Clique sur une ombre pour la choisir.",
+  Ombres: "Seuls les menus, les fenêtres et quelques boutons ronds flottent. Clique sur une ombre pour la choisir.",
 };
 
 /** Mots que la recherche comprend en plus des noms affichés. */
@@ -203,6 +207,9 @@ const SYNONYMES: Record<string, string> = {
   historique: "historique version restaurer annuler revenir",
   code: "code export fichier json claude développeur",
 };
+
+/** Même contenu, quel que soit l'ordre des clés. */
+const empreinteClient = (r: Surcharges) => JSON.stringify(Object.entries(r).sort(([a], [b]) => a.localeCompare(b)));
 
 /** Ancre d'une règle, pour aller à elle depuis la liste des problèmes. */
 const ancre = (cle: string) => `regle-${cle.replace(/[^\w-]/g, "-")}`;
@@ -217,7 +224,15 @@ const plat = (t: string) =>
 const pluriel = (n: number, sing: string, plur: string) => `${n} ${n > 1 ? plur : sing}`;
 
 export default function Mark() {
-  const { enregistrees, versions, base, ecartees, aucune, aPart } = useLoaderData<typeof loader>();
+  const {
+    enregistrees,
+    versions,
+    base,
+    ecartees,
+    aucune,
+    aPart,
+    mesuresAPart: mesuresPropres,
+  } = useLoaderData<typeof loader>();
   const resultat = useActionData<typeof action>();
   const nav = useNavigation();
   const [s, setS] = useState<Surcharges>(enregistrees);
@@ -240,7 +255,7 @@ export default function Mark() {
     for (const r of refus) m.set(r.cle, [...(m.get(r.cle) ?? []), r.message]);
     return m;
   }, [refus]);
-  const style = useMemo(() => styleApercu(s) as CSSProperties, [s]);
+  const style = useMemo(() => styleApercu(s, enregistrees) as CSSProperties, [s, enregistrees]);
 
   const cles = [...new Set([...Object.keys(s), ...Object.keys(enregistrees)])];
   const changements = cles.filter((k) => s[k] !== enregistrees[k]);
@@ -358,7 +373,8 @@ export default function Mark() {
                 <h1>Règles du design</h1>
                 <p className="mark-chapeau">
                   Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, écran et PDF des devis
-                  compris. Ce qui ne se règle pas encore ici est listé <a href="#hors">en bas de la page</a>.
+                  compris. Ce qui ne se règle pas encore ici est listé dans{" "}
+                  <a href="#hors">Ce qui ne se règle pas ici</a>.
                 </p>
                 <p className="mark-legende">
                   <span data-change>Trait bleu : valeur changée</span>
@@ -467,7 +483,8 @@ export default function Mark() {
               <Section id="boutons" titre="Boutons">
                 <p className="mark-desc">
                   Chaque case se choisit parmi les couleurs ci-dessus, jamais une couleur libre. Un texte illisible sur
-                  son fond bloque l'enregistrement.
+                  son fond bloque l'enregistrement. Un bouton « actif » a trois sens : appuyé (pendant le clic), choisi
+                  (onglet, filtre, langue) et page en cours (menu de gauche).
                 </p>
                 {boutons.map((b) => (
                   <RegleBouton
@@ -572,7 +589,7 @@ export default function Mark() {
 
             {vues.hors && (
               <Section id="hors" titre="Ce qui ne se règle pas ici">
-                <HorsReglage aPart={aPart} />
+                <HorsReglage aPart={aPart} mesures={mesuresPropres} />
               </Section>
             )}
 
@@ -592,12 +609,11 @@ export default function Mark() {
           <Form
             method="post"
             className="mark-barre"
-            aria-live="polite"
             data-vide={(!modifie && refus.length === 0 && !resultat) || undefined}
           >
             <input type="hidden" name="regles" value={JSON.stringify(s)} />
             <input type="hidden" name="base" value={base} />
-            <div className="mark-etat">
+            <div className="mark-etat" aria-live="polite">
               {refus.length > 0 ? (
                 <Problemes refus={refus} />
               ) : resultat && !resultat.ok ? (
@@ -611,11 +627,13 @@ export default function Mark() {
                 </span>
               ) : resultat?.ok ? (
                 <span className="mark-ok">
-                  Enregistré. Tout l'outil suit ces règles, sauf <a href="#hors">ce qui ne se règle pas ici</a>.
+                  Enregistré. Les couleurs s'appliquent à tout l'outil ; tailles et exceptions :{" "}
+                  <a href="#hors">ce qui ne se règle pas ici</a>.
                 </span>
               ) : (
                 <span>
-                  Tout l'outil suit ces règles, sauf <a href="#hors">ce qui ne se règle pas ici</a>.
+                  Les couleurs s'appliquent à tout l'outil ; tailles et exceptions :{" "}
+                  <a href="#hors">ce qui ne se règle pas ici</a>.
                 </span>
               )}
             </div>
@@ -1072,14 +1090,14 @@ function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSPropert
       return (
         <span className="mark-faux-lien">
           Voir le{" "}
-          <a href="#composants" tabIndex={-1} style={style} onClick={(e) => e.preventDefault()}>
+          <a href="#composants" tabIndex={-1} aria-hidden style={style} onClick={(e) => e.preventDefault()}>
             devis signé
           </a>
         </span>
       );
     default:
       return (
-        <button type="button" className={b.classe || undefined} style={style} tabIndex={-1}>
+        <button type="button" className={b.classe || undefined} style={style} tabIndex={-1} aria-hidden>
           {b.nom}
         </button>
       );
@@ -1229,7 +1247,8 @@ function RegleBouton({
         )}
         {(b.section ?? "boutons") === "boutons" && (
           <p className="mark-note">
-            Contour au clavier et désactivé : communs à tous les boutons, <a href={`#${ancre(CLE_FOCUS)}`}>réglés plus bas</a>.
+            Contour au clavier et désactivé : communs à tous les boutons,{" "}
+            <a href={`#${ancre(CLE_FOCUS)}`}>réglés plus bas</a>.
           </p>
         )}
         <div className="mark-etats">
@@ -1309,7 +1328,8 @@ function RegleBouton({
               <VraiComposant b={b} />
             </div>
             <span className="mark-note">
-              {CONSIGNE_VRAI[b.cle] ?? "Survole, clique, ou atteins-le avec Tab : c'est le bouton de l'outil."}
+              {CONSIGNE_VRAI[b.cle] ??
+                "Survole-le ou touche-le, clique, ou atteins-le avec Tab : c'est le vrai bouton de l'outil."}
             </span>
           </div>
         </div>
@@ -1336,7 +1356,7 @@ function Communs({
         <p>{COMMUNS.focus.usage}</p>
         <div className="mark-rangee mark-rangee-focus" style={apercu}>
           {variantes.map((b) => (
-            <button key={b.cle} type="button" className={`${b.classe} mark-focus`.trim()} tabIndex={-1}>
+            <button key={b.cle} type="button" className={`${b.classe} mark-focus`.trim()} tabIndex={-1} aria-hidden>
               {b.nom}
             </button>
           ))}
@@ -1344,6 +1364,7 @@ function Communs({
         <ChoixCouleur
           id={`${ancre(CLE_FOCUS)}-choix`}
           label="Couleur"
+          contexte={COMMUNS.focus.nom}
           valeur={focus(s)}
           change={s[CLE_FOCUS] !== undefined}
           propriete="filet"
@@ -1359,7 +1380,7 @@ function Communs({
         <p>{COMMUNS.desactive.usage}</p>
         <div className="mark-rangee" style={apercu}>
           {variantes.map((b) => (
-            <button key={b.cle} type="button" className={b.classe || undefined} disabled>
+            <button key={b.cle} type="button" className={b.classe || undefined} disabled aria-hidden>
               {b.nom}
             </button>
           ))}
@@ -1367,7 +1388,11 @@ function Communs({
         <label className="mark-choix" data-change={s[CLE_DESACTIVE] !== undefined || undefined}>
           <span className="mark-choix-nom">Opacité</span>
           <span aria-hidden />
-          <select value={desactive(s)} onChange={(e) => poser(CLE_DESACTIVE, e.target.value)}>
+          <select
+            aria-label={`${COMMUNS.desactive.nom} : opacité`}
+            value={desactive(s)}
+            onChange={(e) => poser(CLE_DESACTIVE, e.target.value)}
+          >
             {OPACITES_DESACTIVE.map((o) => (
               <option key={o.variable} value={o.variable}>
                 {lisible(o.variable)}
@@ -1399,7 +1424,7 @@ function DessinMesure({ m }: { m: Mesure }) {
     case "touch":
       return (
         <span className="mark-rangee">
-          <button type="button" tabIndex={-1} style={{ minHeight: v, height: v }}>
+          <button type="button" tabIndex={-1} aria-hidden style={{ minHeight: v, height: v }}>
             Créer un devis
           </button>
           <input readOnly tabIndex={-1} aria-hidden value="Villa Uccle" style={{ minHeight: v, height: v }} />
@@ -1408,10 +1433,10 @@ function DessinMesure({ m }: { m: Mesure }) {
     case "pill":
       return (
         <span className="mark-rangee">
-          <button type="button" tabIndex={-1} style={{ borderRadius: v }}>
+          <button type="button" tabIndex={-1} aria-hidden style={{ borderRadius: v }}>
             Créer un devis
           </button>
-          <button type="button" tabIndex={-1} style={{ borderRadius: v }}>
+          <button type="button" tabIndex={-1} aria-hidden style={{ borderRadius: v }}>
             Annuler
           </button>
         </span>
@@ -1427,7 +1452,7 @@ function DessinMesure({ m }: { m: Mesure }) {
     case "control-pad":
     case "compact-pad":
       return (
-        <button type="button" tabIndex={-1} style={{ paddingInline: v }}>
+        <button type="button" tabIndex={-1} aria-hidden style={{ paddingInline: v }}>
           Créer un devis
         </button>
       );
@@ -1457,8 +1482,14 @@ function LigneMesure({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: s
   const code = primitiveMesure(m);
   const v = s[cle] ?? code;
   const apercu = useApercu();
+  const messages = useContext(Messages);
   return (
-    <div id={ancre(cle)} className="mark-mesure" data-change={s[cle] !== undefined || undefined}>
+    <div
+      id={ancre(cle)}
+      className="mark-mesure"
+      data-change={s[cle] !== undefined || undefined}
+      data-erreur={messages.has(cle) || undefined}
+    >
       <div className="mark-ligne-texte">
         <strong>{m.nom}</strong>
         {m.note && <span className="mark-role">{m.note}</span>}
@@ -1476,6 +1507,7 @@ function LigneMesure({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: s
           ))}
         </select>
         {s[cle] !== undefined && <Retablir code={lisible(code)} onClick={() => poser(cle, null)} />}
+        <MessagesErreur cles={[cle]} />
       </div>
     </div>
   );
@@ -1536,20 +1568,34 @@ function Cases() {
   );
 }
 
-function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
+function HorsReglage({
+  aPart,
+  mesures,
+}: {
+  aPart: Record<string, number>;
+  mesures: { texte: number; arrondi: number; ombre: number };
+}) {
   const ecrans = horsReglesParEcran(aPart);
-  const total = ecrans.reduce((a, [, n]) => a + n, 0);
   return (
     <div className="mark-hors">
       <p className="mark-desc">
-        Ces éléments suivent l'outil tel qu'il est programmé. Pour les changer, demande-le à Claude.
+        Ces éléments suivent l'outil tel qu'il est programmé. Pour les changer, demande-le à Claude. Claude ne peut plus
+        en ajouter : une vérification automatique refuse toute nouvelle couleur ou taille posée à la main.
+      </p>
+      <h3>Tailles de texte, arrondis et ombres des anciens écrans</h3>
+      <p>
+        Les couleurs ci-dessus s'appliquent partout. Les tailles, arrondis et ombres seulement en partie : les écrans
+        faits avant cette page gardent {mesures.texte} tailles de texte, {mesures.arrondi} arrondis et {mesures.ombre}{" "}
+        ombres à eux (cartes du catalogue, compte, Marques, listes). Ils prendront les tailles standard des nouveaux
+        composants de l'outil, écran par écran.
       </p>
       <h3>Des boutons qui ne suivent pas encore ces règles</h3>
       <p>
-        <strong>{pluriel(total, "couleur de bouton posée", "couleurs de bouton posées")} à la main</strong>, sur des
-        boutons faits avant cette page : icônes (crayon, corbeille, croix), articles des menus déroulants, sélecteur de
-        prix, quantité − +, bouton qui replie le menu, Agrandir et vignettes des photos. Claude ne peut plus en ajouter
-        : une vérification automatique le refuse. Ils seront repris un à un avec les nouveaux composants de l'outil.
+        Des boutons faits avant cette page gardent des couleurs posées à la main : icônes (crayon, corbeille, croix),
+        articles des menus déroulants, sélecteur de prix, quantité − +, bouton qui replie le menu, le + du catalogue,
+        Agrandir et vignettes des photos, boutons noirs des écrans d'administration, pièces du moodboard, quelques liens
+        bleus des pages de connexion et de mot de passe. Les boutons enfoncés (un filtre ou une option qu'on active d'un
+        clic) n'ont pas encore de règle à eux.
       </p>
       <details className="mark-fichiers">
         <summary>Écran par écran</summary>
@@ -1557,7 +1603,7 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
           {ecrans.map(([e, n]) => (
             <li key={e}>
               <span>{e}</span>
-              <span>{n}</span>
+              <span>{pluriel(n, "couleur", "couleurs")}</span>
             </li>
           ))}
         </ul>
@@ -1574,8 +1620,8 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
         </li>
         <li>Un bouton désactivé garde les couleurs de son bouton ; seule sa transparence se règle.</li>
         <li>
-          Les espaces propres à chaque écran (entre deux blocs, autour d'une photo) et la taille des icônes. Les marges
-          des boutons, des champs et des cartes se règlent plus haut, dans Espacements.
+          Les espaces propres à chaque écran (entre deux blocs, autour d'une photo, dans les champs et les cartes) et la
+          taille des icônes. Seules la marge des boutons et celle de la page se règlent plus haut, dans Espacements.
         </li>
         <li>
           La vitesse des animations, et les largeurs d'écran où la mise en page passe en tablette ou en téléphone.
@@ -1612,7 +1658,8 @@ function Historique({
     (v, i) => i === 0 || JSON.stringify(v.regles) !== JSON.stringify(versions[i - 1].regles),
   );
   const vide = Object.keys(courant).length === 0;
-  const affichee = uniques.findIndex((v) => JSON.stringify(v.regles) === JSON.stringify(courant));
+  // Toute version égale à la page est « sur la page », pas seulement la première trouvée.
+  const surLaPage = (r: Surcharges) => empreinteClient(r) === empreinteClient(courant);
   const liste = tout ? uniques : uniques.slice(0, 10);
   return (
     <>
@@ -1669,8 +1716,13 @@ function Historique({
                     </li>
                   )}
                 </ul>
-                <button type="button" className="small" disabled={i === affichee} onClick={() => charger(v.regles)}>
-                  {i === affichee ? "Sur la page" : "Reprendre"}
+                <button
+                  type="button"
+                  className="small"
+                  disabled={surLaPage(v.regles)}
+                  onClick={() => charger(v.regles)}
+                >
+                  {surLaPage(v.regles) ? "Sur la page" : "Reprendre"}
                 </button>
               </li>
             );

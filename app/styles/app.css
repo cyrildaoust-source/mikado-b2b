@@ -27,7 +27,7 @@ select {
 button {
   padding: var(--espace-8) var(--espace-12);
   border: var(--trait-1) solid var(--couleur-cccccc);
-  border-radius: var(--rayon-8);
+  border-radius: var(--pill);
   background: var(--couleur-ffffff);
   color: var(--couleur-303030);
   cursor: pointer;
@@ -362,7 +362,7 @@ h3 {
 }
 dialog {
   border: var(--trait-1) solid var(--couleur-dddddd);
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   width: var(--taille-540);
   max-width: calc(100% - var(--taille-30));
   padding: var(--espace-22);
