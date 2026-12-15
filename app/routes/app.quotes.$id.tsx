@@ -80,8 +80,6 @@ import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
-import { formatList, translator } from "../i18n/core";
-import { requestLang } from "../i18n/lang.server";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -268,8 +266,6 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       if (!c.user || c.user.role !== "architect") return { error: "Complétez la fiche depuis « Mon bureau »." };
       try {
         const missing = await completeFirm(c.user.id, form);
-        // La fenêtre affiche le message tel quel : il part déjà dans la langue de l'écran.
-        const t = translator(await requestLang(request));
         return missing.length
           ? { error: "Il manque encore {missing}.", missing, firm: true }
           : { ok: "Mon bureau est complété.", firm: true };
