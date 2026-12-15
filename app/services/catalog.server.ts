@@ -24,6 +24,7 @@ import { splitPriceCategories, type PriceCategories } from "../domain/price-cate
 import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
 import { leadTimeLabel } from "../domain/lead-time";
+import { sourcedBrands } from "./lead-times.server";
 import { isSparePart, shelfOf, shelfQuery, type Shelf } from "../domain/spare-parts";
 import { KeyedError } from "../lib/keyed-error";
 
@@ -211,7 +212,8 @@ export type RawCard = {
   leadTime?: { value: string } | null;
 };
 
-export function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
+/** `sourced` : marques dont le délai de la fiche s'affiche « Délai marque » (lead-times.server). */
+export function card(p: RawCard, taxesIncluded: boolean, sourced: ReadonlySet<string>): CatalogCard {
   return {
     id: p.id,
     numericId: p.id.split("/").pop() || "",
@@ -224,7 +226,7 @@ export function card(p: RawCard, taxesIncluded: boolean): CatalogCard {
     minPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.minVariantPrice.amount, taxesIncluded) : NaN,
     maxPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded) : NaN,
     variants: p.variantsCount?.count ?? 1,
-    leadTime: leadTimeLabel(p.leadTime?.value, p.vendor),
+    leadTime: leadTimeLabel(p.leadTime?.value, p.vendor, sourced),
     sparePart: isSparePart(p),
     stock: typeof p.totalInventory === "number" ? p.totalInventory : null,
   };
@@ -269,7 +271,7 @@ export async function listCatalog(
   if (!admin) return demoList(filters, rules);
   const pieces = shelfOf(filters.rayon) === "pieces";
   filters = await withUniverse(admin, await withCategoryTypes(admin, filters));
-  const info = await shopInfo(admin);
+  const [info, sourced] = await Promise.all([shopInfo(admin), sourcedBrands()]);
   const query = (f: typeof filters) => gql<{
     products: {
       nodes: RawListed[];
@@ -333,7 +335,7 @@ export async function listCatalog(
         const stocked = filters.enStock
           ? nodes.filter((v) => (v.inventoryQuantity ?? 0) > 0).length
           : 0;
-        return listedCard(card(p, info.taxesIncluded), variant, exact || stocked === 1);
+        return listedCard(card(p, info.taxesIncluded, sourced), variant, exact || stocked === 1);
       }),
     next: data.products.pageInfo.hasNextPage
       ? data.products.pageInfo.endCursor
@@ -733,10 +735,11 @@ export async function getCatalogProduct(
   if (!productVariants.length) throw new CatalogDataError(numericId);
   const prices = productVariants.map((v) => v.price);
   let base: CatalogCard;
+  const sourced = await sourcedBrands();
   try {
-    base = card(p, info.taxesIncluded);
+    base = card(p, info.taxesIncluded, sourced);
   } catch {
-    base = card({ ...p, priceRangeV2: null }, info.taxesIncluded);
+    base = card({ ...p, priceRangeV2: null }, info.taxesIncluded, sourced);
   }
   return {
     ...base,
