@@ -284,11 +284,11 @@ export default function Account() {
             <div className="account-class-now">
               {current && <Swatch name={current.name} small />}
               <strong>{current ? current.name : t("Pas encore de statut")}</strong>
-              {current && <span>{tx("{v1} de remise", { v1: percent(current.discount) })}</span>}
+              {current && <span>{tx("{v1} de remise", { v1: percent(current.discountPercent) })}</span>}
             </div>
             {next ? (
               <p>
-                {tx("Statut {name} ({v1}) dans {v2} HTVA.", { name: next.name, v1: percent(next.discount), v2: money(d.tier.remaining) })}
+                {tx("Statut {name} ({v1}) dans {v2} HTVA.", { name: next.name, v1: percent(next.discountPercent), v2: money(d.tier.remaining) })}
               </p>
             ) : (
               <p>{t("Vous êtes à la remise la plus haute.")}</p>

@@ -37,11 +37,13 @@ test("le réglage de la page Marques remplace la liste par défaut", () => {
     [
       { vendor: "HAY", leadTime: "3 semaines" },
       { vendor: "Muuto", leadTime: "  " },
+      { vendor: "Serax", leadTime: null },
     ],
-    { HAY: "7-10 jours ouvrés", Muuto: "5-7 jours ouvrés" },
+    { HAY: "7-10 jours ouvrés", Muuto: "5-7 jours ouvrés", Serax: "7-10 jours ouvrés" },
   );
   assert.equal(u.HAY, "3 semaines");
-  assert.equal(u.Muuto, "5-7 jours ouvrés");
+  assert.equal(u.Muuto, undefined);
+  assert.equal(u.Serax, "7-10 jours ouvrés");
 });
 
 test("livraison estimée : délai le plus long, en jours ouvrés depuis aujourd'hui", () => {

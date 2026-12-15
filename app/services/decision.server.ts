@@ -12,7 +12,6 @@ import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
 import { readBilling, type BillingSnapshot } from "../domain/billing";
-import { errorFields } from "../domain/fields";
 export { readBilling, type BillingSnapshot };
 import { audit } from "./audit-log.server";
 import db, { lockQuote } from "../db.server";
@@ -36,7 +35,7 @@ import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
 import { resolveShare, shareExpiry } from "./share.server";
 import { appUrl, mikadoAlertEmail } from "./mail.server";
-import "./client-notice.server";
+import { registerClientNotices } from "./client-notice.server";
 import {
   deliver,
   deliverOnce,
@@ -53,6 +52,8 @@ import {
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
 import { getTermsPdf } from "./firm.server";
+import { isUniqueViolation } from "./errors.server";
+import { storedState } from "../domain/line-search";
 import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 async function fillQuoteAddress(
@@ -67,7 +68,7 @@ async function fillQuoteAddress(
   if (!parsed.success) return;
   const next = withOrderAddress(parsed.data, JSON.stringify(address));
   if (next !== parsed.data)
-    await tx.quote.update({ where: { id: quoteId }, data: { state: JSON.stringify(next) } });
+    await tx.quote.update({ where: { id: quoteId }, data: storedState(next) });
 }
 
 export const SIGN_HOURS = 48;
@@ -579,7 +580,7 @@ async function architectBilling(shop: string, ownerId: number, chosen: QuoteStat
   return {
     kind: "architect" as const,
     className: st?.current?.name ?? null,
-    ...proBilling(chosen, st?.current?.discount ?? 0),
+    ...proBilling(chosen, st?.current?.discountPercent ?? 0),
   };
 }
 
@@ -823,8 +824,7 @@ export async function markInvoiced(
       { timeout: 30_000 },
     )
     .catch((e) => {
-      // Deux saisies du même numéro au même moment : l'index unique tranche.
-      if (errorFields(e).code === "P2002")
+      if (isUniqueViolation(e))
         throw Error(`La facture ${number} est déjà reliée à un autre devis.`);
       throw e;
     });
@@ -1063,6 +1063,8 @@ const fullStamp = (lang: Lang, d: Date) =>
     dateStyle: "full",
     timeStyle: "short",
   });
+
+registerClientNotices();
 
 registerMail("accepted-architect", async (decisionId) => {
   const d = await db.quoteDecision.findUnique({ where: { id: decisionId } });

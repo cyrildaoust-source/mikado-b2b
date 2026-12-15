@@ -1,5 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Writable } from "node:stream";
+import { createElement, Fragment, Suspense, type ReactElement, type ReactNode } from "react";
+import { renderToPipeableStream } from "react-dom/server";
+import { DateField } from "../app/components/DateField";
+import { LangProvider } from "../app/i18n/react";
 import { codeKeys, unusedKeys } from "../app/i18n/keys";
 import { nl } from "../app/i18n/nl";
 import { en } from "../app/i18n/en";
@@ -7,6 +12,7 @@ import {
   formatMoney,
   langFromAcceptLanguage,
   translate,
+  type Lang,
 } from "../app/i18n/core";
 import {
   accessLines,
@@ -111,4 +117,73 @@ test("traduction : délais du catalogue et fenêtre de livraison", async () => {
   assert.equal(translateLead("fr", "Estimation : 5-7 jours ouvrés"), "Estimation : 5-7 jours ouvrés");
   assert.equal(deliveryWindow("2027-01-07", "2027-01-19", "nl"), "tussen 7 en 19 januari 2027");
   assert.equal(deliveryWindow("2027-01-07", "2027-01-19"), "entre le 7 et le 19 janvier 2027");
+});
+
+function suspendUntilOpened() {
+  let opened = false;
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  let reached!: () => void;
+  const suspended = new Promise<void>((r) => (reached = r));
+  const Hold = ({ children }: { children: ReactNode }) => {
+    if (!opened) {
+      reached();
+      throw held;
+    }
+    return createElement(Fragment, { children });
+  };
+  return {
+    Hold,
+    suspended,
+    open() {
+      opened = true;
+      release();
+    },
+  };
+}
+
+function renderInLang(lang: Lang, Hold: (p: { children: ReactNode }) => ReactElement) {
+  return new Promise<string>((resolve, reject) => {
+    let html = "";
+    const sink = new Writable({
+      write(chunk, _encoding, done) {
+        html += String(chunk);
+        done();
+      },
+      final(done) {
+        resolve(html);
+        done();
+      },
+    });
+    const date = createElement(DateField, {
+      label: "Date",
+      value: "2024-01-15",
+      onChange: () => {},
+    });
+    const { pipe } = renderToPipeableStream(
+      createElement(LangProvider, {
+        lang,
+        children: createElement(Suspense, {
+          fallback: null,
+          children: createElement(Hold, { children: date }),
+        }),
+      }),
+      { onAllReady: () => pipe(sink), onError: reject },
+    );
+  });
+}
+
+test("traduction : deux rendus serveur de langues différentes ne se mélangent pas", async () => {
+  const dutch = suspendUntilOpened();
+  const english = suspendUntilOpened();
+  const nlHtml = renderInLang("nl", dutch.Hold);
+  const enHtml = renderInLang("en", english.Hold);
+  await dutch.suspended;
+  await english.suspended;
+  dutch.open();
+  await new Promise((r) => setImmediate(r));
+  english.open();
+  const [nl, en] = await Promise.all([nlHtml, enHtml]);
+  assert.match(nl, /januari 2024/);
+  assert.match(en, /January 2024/);
 });

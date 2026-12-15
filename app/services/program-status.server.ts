@@ -95,10 +95,10 @@ export async function publishOfficeStatus(
   if (
     company.statut?.value === current.name &&
     company.remise &&
-    Number(company.remise.value) === current.discount
+    Number(company.remise.value) === current.discountPercent
   )
     return "unchanged";
-  const m = statusMutation(company.id, { name: current.name, discount: current.discount });
+  const m = statusMutation(company.id, { name: current.name, discount: current.discountPercent });
   const r = await gql<{ metafieldsSet: { userErrors: { message: string }[] } }>(admin, m.query, m.variables);
   if (r.metafieldsSet.userErrors.length)
     throw new ShopifyRejected(r.metafieldsSet.userErrors.map((e) => e.message).join("; "));

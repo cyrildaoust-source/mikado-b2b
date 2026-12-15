@@ -378,8 +378,8 @@ export function deliveryLabel(
 export type ArchitectClass = {
   id: number;
   name: string;
-  discount: number;
-  threshold: number;
+  discountPercent: number;
+  thresholdCentsExclVat: number;
 };
 
 export type ClassStatus = {
@@ -397,7 +397,7 @@ export type ClassStatus = {
 export function sortClasses(classes: ArchitectClass[]) {
   return [...classes].sort(
     (a, b) =>
-      a.threshold - b.threshold || a.discount - b.discount || a.id - b.id,
+      a.thresholdCentsExclVat - b.thresholdCentsExclVat || a.discountPercent - b.discountPercent || a.id - b.id,
   );
 }
 
@@ -410,7 +410,7 @@ export function classStatus(
   const sorted = sortClasses(classes);
   const reached = Math.max(volume, peak);
   const earnedIndex = sorted.reduce(
-    (best, c, i) => (c.threshold <= reached ? i : best),
+    (best, c, i) => (c.thresholdCentsExclVat <= reached ? i : best),
     -1,
   );
   const assignedIndex = sorted.findIndex((c) => c.id === assignedId);
@@ -420,12 +420,12 @@ export function classStatus(
     sorted
       .slice(index + 1)
       .find(
-        (c) => c.discount > (current?.discount ?? -1) && c.threshold > reached,
+        (c) => c.discountPercent > (current?.discountPercent ?? -1) && c.thresholdCentsExclVat > reached,
       ) || null;
-  const remaining = next ? Math.max(0, next.threshold - volume) : 0;
+  const remaining = next ? Math.max(0, next.thresholdCentsExclVat - volume) : 0;
   const progress = next
-    ? next.threshold
-      ? Math.min(1, volume / next.threshold)
+    ? next.thresholdCentsExclVat
+      ? Math.min(1, volume / next.thresholdCentsExclVat)
       : 1
     : 1;
   return {
@@ -487,13 +487,13 @@ export function loyaltyStatus(
   const status = classStatus(classes, assignedId, volume, peak);
   const c = status.current;
   let guarantee: ClassStatus["guarantee"] = null;
-  if (status.earned && c && volume < c.threshold) {
-    const last = points.filter((p) => p.volume >= c.threshold).pop();
+  if (status.earned && c && volume < c.thresholdCentsExclVat) {
+    const last = points.filter((p) => p.volume >= c.thresholdCentsExclVat).pop();
     if (last) {
       const until = days(last.at, GUARANTEE_DAYS);
       guarantee = {
         until: until.toISOString().slice(0, 10),
-        keep: c.threshold - volume,
+        keep: c.thresholdCentsExclVat - volume,
         soon: daysBetween(now, until) <= GUARANTEE_ALERT_DAYS,
       };
     }
@@ -513,12 +513,12 @@ export function loyaltyStatus(
 export function afterOrder(tier: ClassStatus, amount: number) {
   const counted = tier.welcome === "open" ? amount * 2 : amount;
   const volume = tier.volume + counted;
-  const reaches = tier.next && volume >= tier.next.threshold ? tier.next : null;
+  const reaches = tier.next && volume >= tier.next.thresholdCentsExclVat ? tier.next : null;
   return {
     counted,
     volume,
     reaches,
-    remaining: tier.next && !reaches ? tier.next.threshold - volume : 0,
+    remaining: tier.next && !reaches ? tier.next.thresholdCentsExclVat - volume : 0,
   };
 }
 

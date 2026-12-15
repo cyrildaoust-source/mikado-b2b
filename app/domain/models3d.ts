@@ -180,7 +180,7 @@ export function productModels3d(
   libraries: ReadonlyMap<string, BrandLibrary> = BRAND_LIBRARIES,
 ): Models3d | null {
   const models = ownOrLibrary(fields, vendor, libraries);
-  if (!PCON_CATALOGS.get(vendor)) return models;
+  if (!isPconVendor(vendor)) return models;
   return { ...(models ?? { files: [] }), pcon: { vendor } };
 }
 
@@ -208,34 +208,34 @@ function ownOrLibrary(
  * depuis le plan du site catalogs.pcon-solutions.com, titre de page vérifié pour
  * chacune. Le catalogue demande un compte pCon gratuit pour télécharger.
  */
-export const PCON_CATALOGS: ReadonlyMap<string, string> = new Map(
-  Object.entries({
-    "&Tradition": "https://catalogs.pcon-solutions.com/welcome/o-3c84353540d54ee3bb6efeb9a2379faf",
-    Artemide: "https://catalogs.pcon-solutions.com/welcome/o-d513a81ead6043f7b06821a19d6a2948",
-    "Audo Copenhagen": "https://catalogs.pcon-solutions.com/welcome/o-4c0501ca34944253af766639ab57c41d",
-    Blomus: "https://catalogs.pcon-solutions.com/welcome/o-48878a88be1f4a3a84d11c80a7ea17ec",
-    Ethnicraft: "https://catalogs.pcon-solutions.com/welcome/o-35da22110b4c484b840444367be476ed",
-    "Ferm Living": "https://catalogs.pcon-solutions.com/welcome/o-2dc798435d1d443387aa17dfc22206d3",
-    Fermob: "https://catalogs.pcon-solutions.com/welcome/o-0fb1d3ee3154478693c79bdb6330ce05",
-    "Fritz Hansen": "https://catalogs.pcon-solutions.com/welcome/o-0db97123784b47988b007061d8ab3767",
-    HAY: "https://catalogs.pcon-solutions.com/welcome/o-bf8afd9d7e964496a53c67145c0c5c5e",
-    Knoll: "https://catalogs.pcon-solutions.com/welcome/o-1478e27c7f444a40a1b7dc1a41ccfbd7",
-    "Linie Design": "https://catalogs.pcon-solutions.com/welcome/o-1175260515a5401fb4f0e8097f5192c7",
-    "Louis Poulsen": "https://catalogs.pcon-solutions.com/welcome/o-b1385c4b412c418fb187c98fa07f4b90",
-    Magis: "https://catalogs.pcon-solutions.com/welcome/o-410a4964d1b64ee2aff0210f78821c1d",
-    "Martinelli Luce": "https://catalogs.pcon-solutions.com/welcome/o-3a0a656316db44778f38ed791fe1bdfc",
-    Muuto: "https://catalogs.pcon-solutions.com/welcome/o-fbe5785081e14adc8a168b277e7e9dfc",
-    "Normann Copenhagen": "https://catalogs.pcon-solutions.com/welcome/o-dfcd558c53954f32a6b991bc6fd03389",
-    Softline: "https://catalogs.pcon-solutions.com/welcome/o-5a7027f8ec2144d1be11252619031048",
-    Tiptoe: "https://catalogs.pcon-solutions.com/welcome/o-ec11d537332e40f1b8105db2da202e12",
-    Treku: "https://catalogs.pcon-solutions.com/welcome/o-34e1419eff144c2dbd1d63111a384e50",
-    Verpan: "https://catalogs.pcon-solutions.com/welcome/o-c43868df8d3a48599adedd7f5790ed7d",
-    Vitra: "https://catalogs.pcon-solutions.com/welcome/o-9f334a824c894c49b7af641aeb102614",
-  }),
-);
+export const PCON_CATALOGS = {
+  "&Tradition": "https://catalogs.pcon-solutions.com/welcome/o-3c84353540d54ee3bb6efeb9a2379faf",
+  Artemide: "https://catalogs.pcon-solutions.com/welcome/o-d513a81ead6043f7b06821a19d6a2948",
+  "Audo Copenhagen": "https://catalogs.pcon-solutions.com/welcome/o-4c0501ca34944253af766639ab57c41d",
+  Blomus: "https://catalogs.pcon-solutions.com/welcome/o-48878a88be1f4a3a84d11c80a7ea17ec",
+  Ethnicraft: "https://catalogs.pcon-solutions.com/welcome/o-35da22110b4c484b840444367be476ed",
+  "Ferm Living": "https://catalogs.pcon-solutions.com/welcome/o-2dc798435d1d443387aa17dfc22206d3",
+  Fermob: "https://catalogs.pcon-solutions.com/welcome/o-0fb1d3ee3154478693c79bdb6330ce05",
+  "Fritz Hansen": "https://catalogs.pcon-solutions.com/welcome/o-0db97123784b47988b007061d8ab3767",
+  HAY: "https://catalogs.pcon-solutions.com/welcome/o-bf8afd9d7e964496a53c67145c0c5c5e",
+  Knoll: "https://catalogs.pcon-solutions.com/welcome/o-1478e27c7f444a40a1b7dc1a41ccfbd7",
+  "Linie Design": "https://catalogs.pcon-solutions.com/welcome/o-1175260515a5401fb4f0e8097f5192c7",
+  "Louis Poulsen": "https://catalogs.pcon-solutions.com/welcome/o-b1385c4b412c418fb187c98fa07f4b90",
+  Magis: "https://catalogs.pcon-solutions.com/welcome/o-410a4964d1b64ee2aff0210f78821c1d",
+  "Martinelli Luce": "https://catalogs.pcon-solutions.com/welcome/o-3a0a656316db44778f38ed791fe1bdfc",
+  Muuto: "https://catalogs.pcon-solutions.com/welcome/o-fbe5785081e14adc8a168b277e7e9dfc",
+  "Normann Copenhagen": "https://catalogs.pcon-solutions.com/welcome/o-dfcd558c53954f32a6b991bc6fd03389",
+  Softline: "https://catalogs.pcon-solutions.com/welcome/o-5a7027f8ec2144d1be11252619031048",
+  Tiptoe: "https://catalogs.pcon-solutions.com/welcome/o-ec11d537332e40f1b8105db2da202e12",
+  Treku: "https://catalogs.pcon-solutions.com/welcome/o-34e1419eff144c2dbd1d63111a384e50",
+  Verpan: "https://catalogs.pcon-solutions.com/welcome/o-c43868df8d3a48599adedd7f5790ed7d",
+  Vitra: "https://catalogs.pcon-solutions.com/welcome/o-9f334a824c894c49b7af641aeb102614",
+} as const satisfies Record<string, string>;
 
-/** Adresse pCon d'une marque, ou "" si elle n'en a pas. */
-export const pconCatalogUrl = (vendor: string) => PCON_CATALOGS.get(vendor) ?? "";
+export type PconVendor = keyof typeof PCON_CATALOGS;
+
+export const isPconVendor = (vendor: string): vendor is PconVendor =>
+  Object.hasOwn(PCON_CATALOGS, vendor);
 
 export const pconLink = (vendor: string, productId: string) =>
   `/app/pcon/${encodeURIComponent(vendor)}?p=${encodeURIComponent(productId)}`;

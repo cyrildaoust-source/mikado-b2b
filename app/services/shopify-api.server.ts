@@ -690,7 +690,7 @@ function catalogLine(v: CatalogVariant, taxesIncluded: boolean) {
     sourceIncludesTax: taxesIncluded,
     priceConfirmed: true,
     sourceVatRate: taxesIncluded && v.taxable ? 21 : null,
-    exactGross: true,
+    fromShopGrossPrice: true,
     discount: 0,
     variantId: v.id,
     image: v.image?.url || v.product.featuredMedia?.preview?.image?.url || "",

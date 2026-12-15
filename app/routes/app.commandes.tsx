@@ -8,6 +8,7 @@ import { loadOrders, type ProjectOrders } from "../services/orders.server";
 import { brandStep, type BrandOrderView } from "../domain/orders";
 import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
 import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
+import { useT } from "../i18n/react";
 import { pageTitle } from "../domain/brand";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
@@ -67,13 +68,14 @@ function byBrand(rows: Row[]) {
 }
 
 function ProjectName({ p }: { p: ProjectOrders }) {
+  const { lang } = useT();
   return (
     <div className="orders-project">
       <Link to={`/app/quotes/${p.quoteId}`}>
         {p.number} · {p.title}
       </Link>
       <small className="muted">
-        {[p.customer || null, p.owner, p.since && `depuis le ${orderDay(p.since)}`]
+        {[p.customer || null, p.owner, p.since && `depuis le ${orderDay(lang, p.since)}`]
           .filter(Boolean)
           .join(" · ")}
       </small>

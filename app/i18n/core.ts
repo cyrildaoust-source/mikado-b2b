@@ -58,13 +58,6 @@ export function translate(lang: Lang, src: string, vars?: Vars): string {
   return fill(lang, text, vars);
 }
 
-let screenLang: Lang = DEFAULT_LANG;
-export function setScreenLang(lang: Lang) {
-  screenLang = lang;
-}
-export const screenLangNow = () => screenLang;
-export const screenIntl = () => INTL[screenLang];
-
 export function translateLead(lang: Lang, s: string): string {
   if (lang === "fr" || !s) return s;
   let key: string | null = null;
@@ -124,8 +117,8 @@ export function formatStamp(lang: Lang, d: string | Date) {
   });
 }
 /** Date dans la langue de l'écran, heure de Bruxelles : « 13/12/2026 ». */
-export const screenDay = (d: string | Date) =>
-  new Date(d).toLocaleDateString(screenIntl(), { timeZone: BRUSSELS });
+export const screenDay = (lang: Lang, d: string | Date) =>
+  new Date(d).toLocaleDateString(INTL[lang], { timeZone: BRUSSELS });
 /** « 13/12/2026 ». */
 export function formatShortDate(lang: Lang, d: string | Date) {
   return new Date(d).toLocaleDateString(INTL[lang], {

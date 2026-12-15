@@ -1,4 +1,4 @@
-import { formatList, screenIntl } from "../../i18n/core";
+import { formatList, INTL, type Lang } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -29,15 +29,15 @@ import { useT } from "../../i18n/react";
 // mènent à Mes devis, la liste « À faire », puis les commandes en cours.
 
 const TZ = "Europe/Brussels";
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
+const day = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], {
     day: "numeric",
     month: "short",
     timeZone: TZ,
   });
 // Paliers de statut en euros ronds : « Chêne à 20 000 € ».
-const euros = (cents: number) =>
-  new Intl.NumberFormat(screenIntl(), {
+const euros = (lang: Lang, cents: number) =>
+  new Intl.NumberFormat(INTL[lang], {
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
@@ -167,8 +167,8 @@ function Project({ q }: { q: DashboardQuote }) {
   );
 }
 
-const longDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
+const longDate = (lang: Lang, iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(INTL[lang], {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -176,13 +176,13 @@ const longDate = (iso: string) =>
 
 /** Garantie de 12 mois et bonus de bienvenue, une ligne chacun. */
 function TierPromise({ tier }: { tier: ClassStatus }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { current, guarantee } = tier;
   return (
     <>
       {current && guarantee ? (
         <p className={guarantee.soon ? "dash-status-note dash-status-soon" : "dash-status-note"}>
-          {t("Remise garantie jusqu'au {v1}.", { v1: longDate(guarantee.until) })}
+          {t("Remise garantie jusqu'au {v1}.", { v1: longDate(lang, guarantee.until) })}
           {guarantee.soon &&
             " " + t("Encore {v1} HTVA d’ici là pour la garder.", { v1: money(guarantee.keep) })}
         </p>
@@ -194,7 +194,7 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
       ) : tier.welcome === "open" ? (
         <p className="dash-status-welcome">
           {tier.welcomeUntil
-            ? t("×2 sur votre premier devis accepté avant le {v1}.", { v1: longDate(tier.welcomeUntil) })
+            ? t("×2 sur votre premier devis accepté avant le {v1}.", { v1: longDate(lang, tier.welcomeUntil) })
             : t("×2 sur votre premier devis accepté dans les 60 jours.")}
         </p>
       ) : null}
@@ -241,7 +241,7 @@ function OrderSimulation({ tier }: { tier: ClassStatus }) {
       {r && (
         <p role="status">
           {tx("Elle compterait pour {v1}{v2}, soit {v3} sur 12 mois. {v4}", { v1: money(r.counted), v2: tier.welcome === "open" ? t(" (bonus de bienvenue)") : "", v3: money(r.volume), v4: r.reaches
-            ? t("Statut {name} atteint, {v2} de remise.", { name: r.reaches.name, v2: percent(r.reaches.discount) })
+            ? t("Statut {name} atteint, {v2} de remise.", { name: r.reaches.name, v2: percent(r.reaches.discountPercent) })
             : tier.next
               ? t("Encore {v1} pour le statut {name}.", { v1: money(r.remaining), name: tier.next.name })
               : "" })}
@@ -256,7 +256,7 @@ function OrderSimulation({ tier }: { tier: ClassStatus }) {
  * détail et le simulateur s'ouvrent dessous, au clic.
  */
 function TierCard({ tier }: { tier: ClassStatus }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const { current, next } = tier;
   return (
     <details className="dash-status">
@@ -265,13 +265,13 @@ function TierCard({ tier }: { tier: ClassStatus }) {
         <span className="dash-status-line">
           {current ? (
             <>
-              <strong>{current.name}</strong> · {percent(current.discount)}
+              <strong>{current.name}</strong> · {percent(current.discountPercent)}
             </>
           ) : (
             t("Pas encore de statut")
           )}
           {next
-            ? " · " + t("{name} à {v1}", { name: next.name, v1: euros(next.threshold) })
+            ? " · " + t("{name} à {v1}", { name: next.name, v1: euros(lang, next.thresholdCentsExclVat) })
             : " · " + t("remise la plus haute")}
           {tier.welcome === "open" && <span className="dash-status-bonus"> · ×2</span>}
         </span>
@@ -337,7 +337,7 @@ export function DashboardView({
   error?: string;
   canQuote?: boolean;
 }) {
-  const { t: tt, tx } = useT();
+  const { t: tt, tx, lang } = useT();
   const { quotes, counts } = data;
   // Commandes en cours : ce que Mes devis ne montre pas (arrivée, suivi des
   // marques). Un accord à contresigner est dans « À faire ».
@@ -354,7 +354,7 @@ export function DashboardView({
   const todayIso = new Date().toISOString().slice(0, 10);
   // Constat 27 : la date sous « Bonjour », en casse de phrase, sans surtitre.
   const today = new Date()
-    .toLocaleDateString(screenIntl(), {
+    .toLocaleDateString(INTL[lang], {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -494,7 +494,7 @@ export function DashboardView({
               <ul className="dash-todo-list">
                 {todo.slice(0, 8).map((x) => (
                   <li key={`${x.q.id}-${x.kind}`}>
-                    <time dateTime={x.date.slice(0, 10)}>{day(x.date)}</time>
+                    <time dateTime={x.date.slice(0, 10)}>{day(lang, x.date)}</time>
                     <span className="dash-todo-verb">{tt(x.verb)}</span>
                     <Link to={`/app/quotes/${x.q.id}`}>
                       <strong>{tidy(x.q.title)}</strong>
@@ -559,7 +559,7 @@ export function DashboardView({
                         </s-badge>
                         <small>
                           {q.orderName}
-                          {q.orderedAt && ` · ${day(q.orderedAt)}`}
+                          {q.orderedAt && ` · ${day(lang, q.orderedAt)}`}
                         </small>
                       </td>
                       <td data-label={tt("Délai annoncé")}>
@@ -573,9 +573,9 @@ export function DashboardView({
                           tt("Arrivée")
                         ) : q.arrival ? (
                           <>
-                            {day(q.arrival.from) === day(q.arrival.to)
-                              ? tt("Vers le {v1}", { v1: day(q.arrival.to) })
-                              : tt("Du {v1} au {v2}", { v1: day(q.arrival.from), v2: day(q.arrival.to) })}
+                            {day(lang, q.arrival.from) === day(lang, q.arrival.to)
+                              ? tt("Vers le {v1}", { v1: day(lang, q.arrival.to) })
+                              : tt("Du {v1} au {v2}", { v1: day(lang, q.arrival.from), v2: day(lang, q.arrival.to) })}
                             {q.arrival.to < todayIso ? (
                               <small className="dash-late">
                                 {tt("date passée : à confirmer avec Mikado Pro")}

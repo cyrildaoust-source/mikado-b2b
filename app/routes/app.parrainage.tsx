@@ -287,7 +287,7 @@ type AdminData = Extract<
 >;
 
 function AdminView({ data }: { data: AdminData }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const statements = useFormConfirm();
@@ -362,7 +362,7 @@ function AdminView({ data }: { data: AdminData }) {
                     {r.firm ? ` · ${r.firm}` : ""}
                   </strong>
                   <span className="muted">
-                    {tx("{lien}{v1} · le {v2}", { lien: <a href={`mailto:${r.email}`}>{r.email}</a>, v1: r.phone ? ` · ${r.phone}` : "", v2: date(r.createdAt) })}
+                    {tx("{lien}{v1} · le {v2}", { lien: <a href={`mailto:${r.email}`}>{r.email}</a>, v1: r.phone ? ` · ${r.phone}` : "", v2: date(lang, r.createdAt) })}
                   </span>
                   <span className="ref-request-from">
                     {r.referrer

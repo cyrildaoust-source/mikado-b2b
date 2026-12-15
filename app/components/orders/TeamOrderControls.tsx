@@ -1,5 +1,6 @@
 import { useFetcher } from "react-router";
 import { brandStep, type BrandOrderView, type OrderLine } from "../../domain/orders";
+import { useLang } from "../../i18n/react";
 import { orderDay } from "./order-day";
 
 // Contrôles de commande cochés par l'équipe Mikado Deco, en français
@@ -107,6 +108,7 @@ export function BrandControls({
   brand: BrandOrderView;
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  const lang = useLang();
   const b = optimistic(saved, f.formData);
   const step = brandStep(b);
   const hidden = (
@@ -141,7 +143,7 @@ export function BrandControls({
             <input type="hidden" name="step" value="arrived" />
             <input type="hidden" name="done" value="1" />
             <span className="orders-state">
-              Commandé le {orderDay(b.orderedAt!)}
+              Commandé le {orderDay(lang, b.orderedAt!)}
               {b.reference && <small>réf. {b.reference}</small>}
             </span>
             <button className="primary">Arrivé chez Mikado</button>
@@ -152,7 +154,7 @@ export function BrandControls({
       {step === "arrived" && (
         <div className="orders-row">
           <span className="orders-state is-done">
-            Arrivé le {orderDay(b.arrivedAt!)}
+            Arrivé le {orderDay(lang, b.arrivedAt!)}
             {b.reference && <small>réf. {b.reference}</small>}
           </span>
           <button type="button" className="text-button" onClick={undo}>
@@ -176,6 +178,7 @@ export function DeliveredControl({
   missing?: string[];
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  const lang = useLang();
   const deliveredAt = f.formData
     ? f.formData.get("done") === "1"
       ? new Date().toISOString()
@@ -188,7 +191,7 @@ export function DeliveredControl({
       <input type="hidden" name="done" value={deliveredAt ? "0" : "1"} />
       {deliveredAt ? (
         <div className="orders-row">
-          <span className="orders-state is-done">Livré le {orderDay(deliveredAt)}</span>
+          <span className="orders-state is-done">Livré le {orderDay(lang, deliveredAt)}</span>
           <button className="text-button">Annuler la livraison</button>
         </div>
       ) : missing.length ? (

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { money } from "../../domain/format";
 import type { QuoteState } from "../../domain/quote";
 import { feedbackChanges } from "../../domain/feedback";
@@ -8,8 +8,8 @@ import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { Modal } from "./Modal";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(screenIntl(), {
+const when = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleString(INTL[lang], {
     dateStyle: "long",
     timeStyle: "short",
     timeZone: "Europe/Brussels",
@@ -26,7 +26,7 @@ function FeedbackItem({
   disabled: boolean;
   onPreview: (fb: QuoteFeedbackView) => void;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   return (
     <article className="feedback-item">
       <div className="decision-head">
@@ -34,7 +34,7 @@ function FeedbackItem({
           {tx("{name} a envoyé ses choix et remarques{v1}", { name: fb.name, v1: fb.revision && t(" sur la version R{revision}", { revision: fb.revision }) })}
         </strong>
         <span className="muted">
-          {tx("Le {v1}{v2}", { v1: when(fb.createdAt), v2: fb.gross > 0 && t(" · {v1} TVAC selon ses choix", { v1: money(fb.gross) }) })}
+          {tx("Le {v1}{v2}", { v1: when(lang, fb.createdAt), v2: fb.gross > 0 && t(" · {v1} TVAC selon ses choix", { v1: money(fb.gross) }) })}
         </span>
       </div>
       {fb.message && (

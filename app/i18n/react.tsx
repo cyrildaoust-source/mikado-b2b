@@ -10,7 +10,6 @@ import {
   formatStamp,
   hasDictionary,
   loadDictionary,
-  setScreenLang,
   translate,
   translateValue,
   type Lang,
@@ -25,7 +24,6 @@ export function LangProvider({ lang, children }: { lang: Lang; children: ReactNo
   useEffect(() => {
     if (!ready) void loadDictionary(lang).then(() => redraw((n) => n + 1));
   }, [lang, ready]);
-  setScreenLang(lang);
   return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
 }
 

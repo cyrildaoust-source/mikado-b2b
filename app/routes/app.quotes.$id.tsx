@@ -454,7 +454,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (intent === "archive") {
       // Constat 23 (15/12/2026) : un motif facultatif ; seul « perdu » compte
       // dans les devis perdus.
-      const motive = String(form.get("motive") || "done");
+      const rawMotive = form.get("motive");
+      const motive = rawMotive === "lost" || rawMotive === "mistake" ? rawMotive : "done";
       await archiveQuote(c.shop, id, version, archiveLoss(form));
       await audit({ kind: "quote.archive", shop: c.shop, actor: c.actor, ref: id, detail: { motive } });
       return redirect(`/app/devis?archive=${id}`);

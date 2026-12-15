@@ -1,12 +1,12 @@
-import { screenIntl } from "../i18n/core";
+import { INTL, type Lang } from "../i18n/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../i18n/react";
 
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
-const formatMonth = (d: Date) =>
-  new Intl.DateTimeFormat(screenIntl(), { month: "long", year: "numeric" }).format(d);
-const formatLongDay = (d: Date) =>
-  new Intl.DateTimeFormat(screenIntl(), {
+const formatMonth = (lang: Lang, d: Date) =>
+  new Intl.DateTimeFormat(INTL[lang], { month: "long", year: "numeric" }).format(d);
+const formatLongDay = (lang: Lang, d: Date) =>
+  new Intl.DateTimeFormat(INTL[lang], {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -49,7 +49,7 @@ export function DateField({
   onChange: (value: string) => void;
   min?: string;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const selected = parseDay(value);
@@ -100,7 +100,7 @@ export function DateField({
         }}
       >
         <span id={`${id}-value`}>
-          {selected ? formatLongDay(selected) : t("Choisir une date")}
+          {selected ? formatLongDay(lang, selected) : t("Choisir une date")}
         </span>
         <svg className="icone-16" aria-hidden="true" viewBox="0 0 16 16">
           <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" />
@@ -113,7 +113,7 @@ export function DateField({
             <button type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
               ‹
             </button>
-            <strong>{formatMonth(view)}</strong>
+            <strong>{formatMonth(lang, view)}</strong>
             <button type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
               ›
             </button>
@@ -134,7 +134,7 @@ export function DateField({
                   data-outside={d.getMonth() !== view.getMonth() || undefined}
                   data-today={iso === todayIso || undefined}
                   aria-pressed={iso === value}
-                  aria-label={formatLongDay(d)}
+                  aria-label={formatLongDay(lang, d)}
                   disabled={!!min && iso < min}
                   onClick={() => pick(d)}
                 >

@@ -22,7 +22,6 @@ import {
   surcharges,
   type Version,
 } from "../services/regles.server";
-import { audit } from "../services/audit-log.server";
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { Champ } from "../components/form/Champ";
@@ -124,14 +123,8 @@ export async function action({ request }: ActionFunctionArgs) {
     };
   }
   const par = c.user?.email ?? c.actor;
-  const { refus, avant, apres } = await enregistrer(brutes, par, String(form.get("base") ?? ""));
+  const { refus } = await enregistrer(brutes, par, String(form.get("base") ?? ""));
   if (refus.length) return { ok: false, refus };
-  // Avant et après en entier : l'historique de /mark permet d'y revenir.
-  await audit({
-    kind: "design.regles",
-    actor: par,
-    detail: { avant: JSON.stringify(avant), apres: JSON.stringify(apres) },
-  });
   const aucun: Constat[] = [];
   return { ok: true, refus: aucun };
 }

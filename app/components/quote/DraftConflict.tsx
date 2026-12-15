@@ -1,22 +1,22 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { useState } from "react";
 import { draftDiff, type DraftEntry } from "../../domain/draft-store";
 import type { QuoteState } from "../../domain/quote";
 import { useT } from "../../i18n/react";
 
-const time = (iso: string | number) =>
-  new Date(iso).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
+const time = (lang: Lang, iso: string | number) =>
+  new Date(iso).toLocaleString(INTL[lang], { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
 
 export function SyncLine({ confirmedAt, pending, failed }: { confirmedAt: string | null; pending: boolean; failed: boolean }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   if (!confirmedAt) return null;
   return (
     <small className={`sync-line${failed ? " is-failed" : ""}`} role={failed ? "alert" : undefined}>
       {failed
-        ? t("Non enregistré. Dernier enregistrement : {v1}", { v1: time(confirmedAt) })
+        ? t("Non enregistré. Dernier enregistrement : {v1}", { v1: time(lang, confirmedAt) })
         : pending
-          ? t("Dernier enregistrement : {v1}", { v1: time(confirmedAt) })
-          : t("Enregistré le {v1}", { v1: time(confirmedAt) })}
+          ? t("Dernier enregistrement : {v1}", { v1: time(lang, confirmedAt) })
+          : t("Enregistré le {v1}", { v1: time(lang, confirmedAt) })}
     </small>
   );
 }
@@ -34,13 +34,13 @@ export function DraftConflict({
   onCopy: () => void;
   onIgnore: () => void;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const [open, setOpen] = useState(false);
   const diff = draftDiff(entry.state, saved);
   return (
     <div className="notice" role="alert">
       <p>
-        {tx("Saisie non enregistrée du {v1} ignorée : le devis a changé ailleurs.", { v1: time(entry.savedAt) })}
+        {tx("Saisie non enregistrée du {v1} ignorée : le devis a changé ailleurs.", { v1: time(lang, entry.savedAt) })}
       </p>
       <div className="draft-conflict-actions">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>

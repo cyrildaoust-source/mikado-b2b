@@ -1,4 +1,4 @@
-import { formatList, screenIntl } from "../../i18n/core";
+import { formatList, INTL, type Lang } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
@@ -7,8 +7,8 @@ import { Modal } from "./Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
+const day = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], {
     day: "numeric",
     month: "long",
     timeZone: "Europe/Brussels",
@@ -16,7 +16,7 @@ const day = (iso: string) =>
 
 /** État du lien client, sur une ligne, sous le titre du devis. */
 export function ShareStatus({ share }: { share: ActiveShare | null }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   if (!share) return null;
   const text = share.replaced
     ? t("Lien R{n} fermé", { n: share.publishedNumber ?? 1 })
@@ -25,9 +25,9 @@ export function ShareStatus({ share }: { share: ActiveShare | null }) {
       : [
           t("Lien R{n}", { n: share.publishedNumber ?? 1 }),
           share.mailedAt
-            ? t("envoyé le {v1}", { v1: day(share.mailedAt) })
+            ? t("envoyé le {v1}", { v1: day(lang, share.mailedAt) })
             : share.copiedAt
-              ? t("copié le {v1}", { v1: day(share.copiedAt) })
+              ? t("copié le {v1}", { v1: day(lang, share.copiedAt) })
               : t("pas encore envoyé"),
           share.views
             ? t("ouvert {views} fois", { views: share.views })
@@ -82,7 +82,7 @@ export function ShareDialog({
   onMarkSent: () => void;
   onClose: () => void;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const toast = useToast();
   const link = useFetcher<{ ok?: string; error?: string; shareUrl?: string }>();
   const mail = useFetcher<{
@@ -262,7 +262,7 @@ export function ShareDialog({
             <p>
               {tx("Lien de la R{n} actif jusqu’au {v1} · {v2}", {
                 n: live.publishedNumber ?? 1,
-                v1: day(live.expiresAt),
+                v1: day(lang, live.expiresAt),
                 v2: live.views
                   ? t("ouvert {views} fois", { views: live.views })
                   : t("pas encore ouvert"),
@@ -285,7 +285,7 @@ export function ShareDialog({
         <div className="share-dialog-body">
           <p className="muted">
             {sentAt
-              ? t("R{n} marquée envoyée le {v1}.", { n, v1: day(sentAt) })
+              ? t("R{n} marquée envoyée le {v1}.", { n, v1: day(lang, sentAt) })
               : t("Vous avez remis le PDF autrement ? Marquez la R{n} envoyée pour suivre la réponse.", { n })}
           </p>
         </div>

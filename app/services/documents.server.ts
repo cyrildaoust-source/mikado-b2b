@@ -86,7 +86,7 @@ export async function documentSource(shop: string, id: number, version: number):
 async function boardImages(quoteId: number, state: QuoteState): Promise<BoardImage[]> {
   const mood = await getMood(quoteId);
   const rooms = new Set(quoteSections(state).map((s) => s.id));
-  const pages = projectPages(mood.boards, [...rooms]).filter((b) => b.items.length && rooms.has(roomOf(b)));
+  const pages = projectPages(mood.boards, [...rooms]).filter((b) => b.itemsBackToFront.length && rooms.has(roomOf(b)));
   if (!pages.length) return [];
   const shots = await moodImages(quoteId, pages, 1);
   const { default: sharp } = await import("sharp");

@@ -16,7 +16,7 @@ const line = (price: number, qty = 1) => ({
   sourcePrice: Math.round(price * 1.21),
   sourceIncludesTax: true,
   sourceVatRate: 21,
-  exactGross: true,
+  fromShopGrossPrice: true,
 });
 
 function quote(franchise: boolean) {

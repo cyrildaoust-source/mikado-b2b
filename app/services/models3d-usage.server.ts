@@ -1,13 +1,14 @@
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { summarizeModels3dUsage, type Models3dUsage } from "../domain/models3d-usage";
+import type { PconVendor } from "../domain/models3d";
 
 export type { Models3dUsage };
 
 export async function recordPconOpen(input: {
   shop: string;
   actor: string | null;
-  vendor: string;
+  vendor: PconVendor;
   product: string;
 }) {
   const ref = /^\d{1,20}$/.test(input.product) ? input.product : null;
@@ -16,7 +17,7 @@ export async function recordPconOpen(input: {
     shop: input.shop,
     actor: input.actor,
     ref,
-    detail: { vendor: input.vendor.slice(0, 80) },
+    detail: { vendor: input.vendor },
   });
 }
 

@@ -108,8 +108,8 @@ test("fidélité : commande directe facturée, dossier archivé, avoir daté", a
   );
 
   const classes = [
-    { id: 1, name: "Base", discount: 10, threshold: 0 },
-    { id: 2, name: "Or", discount: 20, threshold: 800000 },
+    { id: 1, name: "Base", discountPercent: 10, thresholdCentsExclVat: 0 },
+    { id: 2, name: "Or", discountPercent: 20, thresholdCentsExclVat: 800000 },
   ];
   const before = loyaltyStatus(classes, null, items, null, ago(10));
   assert.equal(before.current?.name, "Or");
