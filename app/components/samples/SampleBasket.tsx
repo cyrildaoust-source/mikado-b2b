@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { BrandLink } from "../catalog/BrandLink";
 import { Link, useFetcher } from "react-router";
 import { tidy } from "../../domain/typography";
 import type { SampleItemInput } from "../../domain/samples";
@@ -67,7 +68,7 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
   if (basket.items === null) return <p className="muted" aria-busy="true">{t("Chargement…")}</p>;
   if (!items.length)
     return (
-      <p className="muted sample-basket-empty">
+      <p className="muted">
         {t("Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».")}
       </p>
     );
@@ -78,7 +79,9 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
           <li key={i.variantId}>
             {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
             <span className="sample-basket-what">
-              <small className="muted">{i.vendor}</small>
+              <small className="muted">
+                <BrandLink vendor={i.vendor} />
+              </small>
               <Link to={`/app/catalogue/${i.productId.split("/").pop()}?variante=${i.variantId.split("/").pop()}`}>
                 {tidy(i.title)}
               </Link>

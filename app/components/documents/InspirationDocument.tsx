@@ -123,7 +123,7 @@ export function InspirationDocument({
         );
       })}
       {o.prices !== "none" && (
-        <section className="deck-room deck-budget">
+        <section className="deck-room">
           <header className="deck-room-head">
             <span className="deck-room-index">{two(rooms.length + 1)}</span>
             <h2>{t("Budget du projet")}</h2>

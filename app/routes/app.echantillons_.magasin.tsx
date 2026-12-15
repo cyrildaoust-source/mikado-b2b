@@ -222,7 +222,7 @@ function SampleCard({
             aria-label={`J'ai ${r.model ? `${r.model} ` : ""}${name}`}
           />
           <span className="stock-switch-box" aria-hidden="true" />
-          <span className="stock-switch-text">Je l'ai</span>
+          <span>Je l'ai</span>
         </label>
       )}
     </li>
@@ -282,7 +282,7 @@ function AdminList({ d }: { d: AdminData }) {
   const offCount = d.list.length - held.size;
   const error = fetcher.data?.error;
   return (
-    <main className="workspace stock-page stock-admin">
+    <main className="workspace stock-page">
       <header className="list-header">
         <div>
           <h1>Mes échantillons</h1>
@@ -494,7 +494,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
     return words.every((w) => hay.includes(w));
   });
   return (
-    <main className="workspace stock-page stock-architect">
+    <main className="workspace stock-page">
       <header className="list-header">
         <div>
           <h1>Échantillons au magasin</h1>

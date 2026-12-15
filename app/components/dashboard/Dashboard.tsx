@@ -379,7 +379,7 @@ export function DashboardView({
     .replace(/^./, (c) => c.toUpperCase());
 
   return (
-    <main className="workspace dashboard">
+    <main className="workspace">
       <header className="dash-head">
         <div>
           <h1>
@@ -408,7 +408,7 @@ export function DashboardView({
         </p>
       )}
       {firmMissing.length > 0 && (
-        <p className="notice firm-notice">
+        <p className="notice">
           {tx("Il manque {v1} pour vos PDF. {lien}", { v1: formatList("fr", firmMissing), lien: <Link to="/app/cabinet">{tt("Compléter Mon bureau")}</Link> })}
         </p>
       )}
@@ -418,7 +418,7 @@ export function DashboardView({
         </p>
       )}
       {practice === "pending" && (
-        <p className="notice firm-notice">
+        <p className="notice">
           {tx("Deux minutes sur votre pratique : {lien}", { lien: <Link to="/app/pratique?bienvenue=1">{tt("Répondre")}</Link> })}
         </p>
       )}

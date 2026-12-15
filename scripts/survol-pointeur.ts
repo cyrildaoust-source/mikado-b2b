@@ -32,7 +32,7 @@ export function survolPointeur(): Plugin {
         if (!hovers(rule.selector) || insideHoverMedia(rule.parent)) return;
         // SAFETY: lu seulement si son type est "atrule" ; sinon parent n'est pas consulté.
         const parent = rule.parent as AtRule | undefined;
-        if (parent?.type === "atrule" && /keyframes$/.test(parent.name)) return;
+        if (parent?.type === "atrule" && parent.name.endsWith('keyframes')) return;
         const withHover = rule.selectors.filter(hovers);
         const rest = rule.selectors.filter((s) => !hovers(s));
         const media = new AtRule({ name: "media", params: POINTER_MEDIA });

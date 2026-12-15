@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { TEXTURE_SOURCE } from "./materials";
 import { LIBRARY_SOURCE } from "./library";
+import { jeton } from "../design/jetons";
 
 /** Photos ajoutées par l'architecte, par devis (mood board ; le carnet y en verse). */
 export const MAX_UPLOADS = 60;
@@ -18,10 +19,10 @@ export const BOARD_RATIO = 16 / 9;
 export const WHOLE_PROJECT = "projet";
 
 export const BACKGROUNDS = [
-  { value: "#ffffff", label: "Blanc" },
-  { value: "#f4f1ea", label: "Lin" },
-  { value: "#e9e3d8", label: "Sable" },
-  { value: "#2b2e31", label: "Anthracite" },
+  { value: jeton("--couleur-ffffff"), label: "Blanc" },
+  { value: jeton("--couleur-f4f1ea"), label: "Lin" },
+  { value: jeton("--couleur-e9e3d8"), label: "Sable" },
+  { value: jeton("--couleur-2b2e31"), label: "Anthracite" },
 ] as const;
 
 export const TEXT_STYLES = {
@@ -42,7 +43,7 @@ export const photoSource = z
   .max(200000)
   .refine(
     (s) =>
-      /^https:\/\/cdn\.shopify\.com\//.test(s) ||
+      s.startsWith('https://cdn.shopify.com/') ||
       /^upload:[a-z0-9]{10,40}$/.test(s) ||
       /^data:image\/svg\+xml[;,]/.test(s) ||
       TEXTURE_SOURCE.test(s) ||
@@ -84,7 +85,7 @@ export const itemSchema = z.discriminatedUnion("kind", [
     kind: z.literal("text"),
     text: z.string().max(2000),
     style: z.enum(["title", "body", "small"]).default("body"),
-    color: hex.default("#16181a"),
+    color: hex.default(jeton("--couleur-16181a")),
     align: z.enum(["left", "center", "right"]).default("left"),
   }),
   // Échantillon de matière : photo recadrée en carré, nom, éditeur, référence.
@@ -124,7 +125,7 @@ export const boardSchema = z.object({
   key: z.string().min(1).max(100),
   /** Pièce de la page, quand ce n'est pas sa première page. */
   room: z.string().min(1).max(100).optional(),
-  background: hex.default("#ffffff"),
+  background: hex.default(jeton("--couleur-ffffff")),
   // Ordre = superposition : le dernier est au premier plan.
   items: z.array(itemSchema).max(80),
 });
@@ -189,7 +190,7 @@ export function titleHeight(text: string, width: number) {
 }
 
 /** Nouvelle page vide d'une pièce, avec le titre de la pièce. */
-export function blankPage(room: string, title: string, background = "#ffffff"): Board {
+export function blankPage(room: string, title: string, background = jeton("--couleur-ffffff")): Board {
   return {
     key: pageKey(room),
     room,
@@ -205,7 +206,7 @@ export function blankPage(room: string, title: string, background = "#ffffff"): 
             h: titleHeight(title, TITLE_WIDE),
             text: title,
             style: "title",
-            color: isDark(background) ? "#ffffff" : "#16181a",
+            color: isDark(background) ? jeton("--couleur-ffffff") : jeton("--couleur-16181a"),
             align: "left",
           },
         ]
@@ -433,11 +434,11 @@ export function autoLayout(
   title: string,
   subtitle: string,
   photos: { src: string; alt: string; ratio: number }[],
-  background = "#ffffff",
+  background = jeton("--couleur-ffffff"),
   extras: BoardItem[] = [],
 ): Board {
   const dark = isDark(background);
-  const ink = dark ? "#ffffff" : "#16181a";
+  const ink = dark ? jeton("--couleur-ffffff") : jeton("--couleur-16181a");
   const sideTexts = extras.some((i) => i.kind === "text");
   const titleW = sideTexts ? TITLE_HALF : TITLE_WIDE,
     titleH = titleHeight(title, titleW),
@@ -466,7 +467,7 @@ export function autoLayout(
       h: 0.06,
       text: subtitle,
       style: "small",
-      color: dark ? "#d6d3cc" : "#5f5d58",
+      color: dark ? jeton("--couleur-d6d3cc") : jeton("--couleur-5f5d58"),
       align: "left",
     });
   // Textes ajoutés : en colonne à droite du titre, à leur taille.
@@ -581,7 +582,7 @@ export function isDark(hexColor: string) {
 
 /** Photo Shopify à la taille voulue (le CDN redimensionne). */
 export function sized(src: string, width: number) {
-  if (!/^https:\/\/cdn\.shopify\.com\//.test(src)) return src;
+  if (!src.startsWith('https://cdn.shopify.com/')) return src;
   try {
     const u = new URL(src);
     u.searchParams.set("width", String(width));

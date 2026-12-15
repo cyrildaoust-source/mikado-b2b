@@ -10,7 +10,9 @@ export type RawMetafield = {
   references?: { nodes: ({ displayName?: string | null } | null)[] } | null;
 };
 
-export type Spec = { label: string; value: string; url?: string };
+/** `key` : le métachamp d'origine (« custom.designer »), pour faire d'un
+ * designer ou d'une collection un lien vers sa page (domain/relations.ts). */
+export type Spec = { label: string; value: string; url?: string; key?: string };
 export type SpecGroup = { title: string; specs: Spec[] };
 
 const GROUPS: { title: string; keys: string[] }[] = [
@@ -185,14 +187,14 @@ export function productSpecs(fields: RawMetafield[]): SpecGroup[] {
     const key = `${m.namespace}.${m.key}`;
     if (!SHOWN_NAMESPACES.has(m.namespace) || HIDDEN.has(key)) continue;
     const spec = format(m);
-    if (spec) byKey.set(key, spec);
+    if (spec) byKey.set(key, { ...spec, key });
   }
   // Pays d'origine et fabrication disent souvent la même chose : on garde la phrase la plus complète.
   const origin = byKey.get("custom.origin"),
     country = byKey.get("custom.country_of_origin");
   if (country) {
     if (!origin || country.value.length > origin.value.length)
-      byKey.set("custom.origin", { ...country, label: "Fabrication / Origine" });
+      byKey.set("custom.origin", { ...country, label: "Fabrication / Origine", key: "custom.origin" });
     byKey.delete("custom.country_of_origin");
   }
   // Doublons mikado.* quand l'importateur a déjà posé custom.*.

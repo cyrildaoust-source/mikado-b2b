@@ -1,5 +1,5 @@
 import { errorFields } from "../domain/fields";
-import { documentSeller } from "../services/seller.server";
+import { documentSeller, ownerVatFranchise } from "../services/seller.server";
 import { archiveLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
 import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
@@ -8,7 +8,6 @@ import { quoteLeadTimes } from "../services/dashboard.server";
 import { completeFirm, FirmIssueError, firmMissing, firmQuickFields, getFirm } from "../services/firm.server";
 import { officeTeam } from "../services/office.server";
 import { audit } from "../services/audit-log.server";
-import { ownerVatFranchise } from "../services/seller.server";
 import { createAndSendShare, shareSendFailure } from "../services/share-mail.server";
 import { lockPrices } from "../domain/pro";
 import {
@@ -84,6 +83,7 @@ import { pageTitle } from "../domain/brand";
 import { publicError } from "../services/errors.server";
 import { useT } from "../i18n/react";
 import { z } from "zod";
+import { jeton } from "../design/jetons";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
@@ -305,7 +305,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       await markFeedbackAfterSave(c.shop, id, form);
       await publishQuote(c.shop, id, v, c.admin);
       // Figée depuis « Partager » : l'écran ouvre ensuite la fenêtre de partage.
-      const share = form.get("then") === "share";
+      const share = form.get("suite") === "share";
       // Constat 80 : la version est figée quoi qu'il arrive au rendu ; un PDF
       // en préparation ou en échec se reprend depuis « Télécharger ».
       try {
@@ -579,7 +579,7 @@ export default function Quote() {
           .querySelector<HTMLInputElement>('.catalogue-pane input[type="search"]')
           ?.focus({ preventScroll: true }),
       );
-    } else if (matchMedia("(max-width: 1000px)").matches) setCatalogue(false);
+    } else if (matchMedia(`(max-width: ${jeton("--rupture-1000")})`).matches) setCatalogue(false);
   };
   // Catalogue en volet (iPad vertical, téléphone) : Échap le referme, sauf
   // si une fenêtre ou un menu déroulant est ouvert par-dessus.
@@ -589,7 +589,7 @@ export default function Quote() {
       if (
         e.key !== "Escape" ||
         e.defaultPrevented ||
-        !matchMedia("(max-width: 1000px)").matches ||
+        !matchMedia(`(max-width: ${jeton("--rupture-1000")})`).matches ||
         document.querySelector("dialog[open], .catalogue-pane details[open]")
       )
         return;

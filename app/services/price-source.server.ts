@@ -108,7 +108,7 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
     if (l.parts?.length) lot.parts = l.parts.map(fix);
     return {
       ...l,
-      ...(t ?? {}),
+      ...t,
       ...lot,
     };
   };

@@ -120,7 +120,7 @@ export function OfficeTeamCard({
               </small>
             </span>
             {!m.owner && m.active && !m.canCommit && (
-              <small className="muted office-right">{t("Prépare sans engager le bureau")}</small>
+              <small className="muted">{t("Prépare sans engager le bureau")}</small>
             )}
             {editable && !m.owner && m.active && (
               <div className="office-actions">

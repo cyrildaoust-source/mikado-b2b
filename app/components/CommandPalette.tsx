@@ -248,7 +248,7 @@ function PaletteDialog({
       </div>
       <div ref={list} className="command-palette-list" id={`${base}-list`} role="listbox" aria-label={t("Résultats")}>
         {groups.map(([group, items]) => (
-          <div key={group} role="group" aria-label={group} className="command-palette-group">
+          <div key={group} role="group" aria-label={group}>
             <p className="command-palette-heading" aria-hidden="true">
               {group}
             </p>

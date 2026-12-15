@@ -12,7 +12,7 @@
   margin-block: var(--control-pad);
 }
 .voir-plus .is-loading {
-  opacity: 0.6;
+  opacity: var(--opacite-0-6);
   cursor: progress;
 }
 .voir-plus-compte {

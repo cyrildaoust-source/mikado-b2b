@@ -107,7 +107,7 @@ export default function Demandes() {
     return `?${p}`;
   };
   return (
-    <main className="workspace requests-page">
+    <main className="workspace">
       <header className="list-header">
         <h1>{t("Demandes")}</h1>
         {!admin && (

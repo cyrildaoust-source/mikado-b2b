@@ -6,7 +6,7 @@
  */
 .champ {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
   align-content: start;
   min-width: 0;
 }
@@ -15,76 +15,79 @@
   display: block;
 }
 .field-required {
-  margin-left: 6px;
-  color: var(--ink-3, #6b6b6b);
-  font-size: 11px;
-  font-weight: 400;
+  margin-left: var(--espace-6);
+  color: var(--ink-3, var(--couleur-6b6b6b));
+  font-size: var(--texte-11);
+  font-weight: var(--graisse-400);
 }
 legend > .field-required {
   vertical-align: baseline;
 }
 .champ-aide {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-3, #6b6b6b);
+  font-size: var(--texte-12);
+  line-height: var(--interligne-1-45);
+  color: var(--ink-3, var(--couleur-6b6b6b));
 }
 .champ-erreur {
   margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--danger, #b42318);
-  font-weight: 500;
+  font-size: var(--texte-12-5);
+  line-height: var(--interligne-1-45);
+  color: var(--danger, var(--couleur-b42318));
+  font-weight: var(--graisse-500);
 }
 .champ-erreur::before {
   content: "";
   display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 7px;
+  width: var(--taille-7);
+  height: var(--taille-7);
+  margin-right: var(--espace-7);
   border-radius: 50%;
   background: currentColor;
-  vertical-align: 1px;
+  vertical-align: var(--taille-1);
 }
-.champ[data-erreur] > input[aria-invalid],
+/* Le :not() des champs de charte.css est repris : sans lui, la règle de base gagne. */
+.champ[data-erreur] > input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"])[aria-invalid],
 .champ[data-erreur] > select[aria-invalid],
 .champ[data-erreur] > textarea[aria-invalid],
-.champ[data-erreur] .address-search input,
-.champ[data-erreur] .password-field input {
-  border-color: var(--danger, #b42318);
-  box-shadow: 0 0 0 1px var(--danger, #b42318);
+.champ[data-erreur] .address-search input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+.champ[data-erreur] .password-field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]) {
+  border-color: var(--bouton-champ-erreur-filet);
+  background-color: var(--bouton-champ-erreur-fond);
+  color: var(--bouton-champ-erreur-texte);
+  box-shadow: 0 0 0 var(--espace-1) var(--bouton-champ-erreur-filet);
 }
 fieldset[data-erreur] .pq-chip > span {
-  border-color: var(--danger, #b42318);
+  border-color: var(--danger, var(--couleur-b42318));
 }
 .champ-case[data-erreur] input[type="checkbox"] {
-  outline: 2px solid var(--danger, #b42318);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--danger, var(--couleur-b42318));
+  outline-offset: var(--espace-2);
 }
 .champ-case {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 .champ-case > label {
   margin: 0;
 }
 .champ-resume {
   margin: 0;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--danger-soft, #fdf0ee);
-  color: var(--danger, #b42318);
-  font-size: 12.5px;
+  padding: var(--espace-10) var(--espace-14);
+  border-radius: var(--rayon-8);
+  background: var(--danger-soft, var(--couleur-fdf0ee));
+  color: var(--danger, var(--couleur-b42318));
+  font-size: var(--texte-12-5);
 }
 .form-consigne {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--texte-12);
 }
 .pq-profession > .champ.pq-other {
-  margin: 12px 0 0;
+  margin: var(--espace-12) 0 0;
 }
 .pq-profession > .champ-erreur {
-  margin-top: 8px;
+  margin-top: var(--espace-8);
 }
 
 /* Fiche client : ce qui sert au devis, puis ce qui sert à la commande. */
@@ -95,14 +98,14 @@ fieldset[data-erreur] .pq-chip > span {
   margin: 0;
 }
 .client-etape p {
-  margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--ink-3, #6b6b6b);
+  margin: var(--espace-4) 0 0;
+  font-size: var(--texte-12);
+  color: var(--ink-3, var(--couleur-6b6b6b));
 }
 .client-commande {
-  margin-top: 8px;
-  border-top: 1px solid var(--line-strong, #e6e3dc);
-  padding-top: 14px;
+  margin-top: var(--espace-8);
+  border-top: var(--trait-1) solid var(--line-strong, var(--couleur-e6e3dc));
+  padding-top: var(--espace-14);
 }
 .client-commande > summary {
   cursor: pointer;
@@ -110,7 +113,7 @@ fieldset[data-erreur] .pq-chip > span {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 10px;
+  gap: var(--espace-4) var(--espace-10);
 }
 .client-commande > summary::-webkit-details-marker {
   display: none;
@@ -125,44 +128,44 @@ dialog form .client-commande > summary h3 {
 .client-commande > summary::before {
   content: "›";
   display: inline-block;
-  transition: transform 0.15s var(--mvt-courbe);
+  transition: transform var(--duree-0-15s) var(--mvt-courbe);
 }
 .client-commande[open] > summary::before {
-  transform: rotate(90deg);
+  transform: rotate(var(--angle-90deg));
 }
 .client-commande > summary .muted {
-  font-size: 12px;
+  font-size: var(--texte-12);
   flex-basis: 100%;
-  padding-left: 14px;
+  padding-left: var(--espace-14);
 }
 .client-commande-corps {
   display: grid;
-  gap: 14px;
-  margin-top: 14px;
+  gap: var(--espace-14);
+  margin-top: var(--espace-14);
 }
 .client-commande-corps h4 {
-  margin: 6px 0 0;
-  font-size: 13px;
-  font-weight: 500;
+  margin: var(--espace-6) 0 0;
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
 }
 .address-summary .a-la-commande {
-  color: var(--ink-3, #6b6b6b);
+  color: var(--ink-3, var(--couleur-6b6b6b));
 }
 
 /* Adresse de livraison donnée à la commande (client ou architecte). */
 .order-address {
   display: grid;
-  gap: 12px;
-  margin: 4px 0;
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--mikado-soft, #eef2f9);
+  gap: var(--espace-12);
+  margin: var(--espace-4) 0;
+  padding: var(--espace-14);
+  border-radius: var(--rayon-10);
+  background: var(--mikado-soft);
   border: 0;
   min-width: 0;
 }
 .order-address > legend {
   padding: 0;
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   float: left;
   width: 100%;
 }
@@ -175,7 +178,7 @@ dialog form .client-commande > summary h3 {
 .order-address-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--espace-12);
   align-items: start;
 }
 .order-address-grid .oa-country { grid-column: span 3; }
@@ -189,7 +192,7 @@ dialog form .client-commande > summary h3 {
 .order-address select,
 .order-address input {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--taille-44);
   box-sizing: border-box;
 }
 @media (max-width: 520px) {

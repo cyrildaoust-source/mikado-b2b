@@ -7,6 +7,7 @@
 import { rawText, type FormValue } from "./form-value";
 import { decodeJson, type JsonInput } from "./json-tree";
 import { z } from "zod";
+import { jeton } from "../design/jetons";
 
 /** Page A4 en unités de page : 1 000 de large, le reste suit. */
 export const PAGE_W = 1000;
@@ -30,16 +31,16 @@ export type Paper = (typeof PAPERS)[number]["value"];
 
 /** Encres du stylo et du texte ; teintes du surligneur. */
 export const PEN_COLORS = [
-  { value: "#1d1d1f", label: "Noir" },
-  { value: "#1a3f8e", label: "Bleu" },
-  { value: "#b42318", label: "Rouge" },
-  { value: "#2e6b3a", label: "Vert" },
+  { value: jeton("--couleur-1d1d1f"), label: "Noir" },
+  { value: jeton("--mikado"), label: "Bleu" },
+  { value: jeton("--couleur-b42318"), label: "Rouge" },
+  { value: jeton("--couleur-2e6b3a"), label: "Vert" },
 ] as const;
 export const MARKER_COLORS = [
-  { value: "#ffd84d", label: "Jaune" },
-  { value: "#8fe3a0", label: "Vert" },
-  { value: "#ff9ecb", label: "Rose" },
-  { value: "#9cc9ff", label: "Bleu" },
+  { value: jeton("--couleur-ffd84d"), label: "Jaune" },
+  { value: jeton("--couleur-8fe3a0"), label: "Vert" },
+  { value: jeton("--couleur-ff9ecb"), label: "Rose" },
+  { value: jeton("--mikado-clair"), label: "Bleu" },
 ] as const;
 /** Épaisseurs en unités de page : fin, moyen, épais. */
 export const PEN_SIZES = [3, 5, 9] as const;

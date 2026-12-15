@@ -88,7 +88,7 @@ export function DirectOrderPanel({
             <input type="hidden" name="intent" value="order-direct" />
             <input type="hidden" name="version" value={version} />
             <input type="hidden" name="seal" value={p.seal} />
-            <p className="direct-order-lead">
+            <p>
               {tx("La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.", { v1: money(p.gross) })}
             </p>
             <p className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</p>
@@ -170,7 +170,7 @@ export function DirectOrderPanel({
                 />
               </Champ>
             </div>
-            <label className="direct-order-remark">
+            <label>
               <Optional>{t("Remarque pour Mikado Pro")}</Optional>
               <textarea
                 name="remark"

@@ -8,6 +8,7 @@ import clientCss from "./styles/ensemble-client.css?url";
 import entreeCss from "./styles/ensemble-entree.css?url";
 import critiqueCss from "./styles/critique.css?inline";
 import { styleZone, type StyleZone } from "./lib/style-zone";
+import { jeton } from "./design/jetons";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
 import {
@@ -27,6 +28,7 @@ import { LangProvider } from "./i18n/react";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
+import { cssRegles } from "./services/regles.server";
 
 /** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -72,6 +74,8 @@ const VIEWPORT = "width=device-width, initial-scale=1, viewport-fit=cover, inter
 
 export async function loader({ request }: LoaderFunctionArgs) {
   return {
+    // Règles du design changées sur /mark : posées en :root après les feuilles.
+    regles: await cssRegles(),
     lang: await requestLang(request),
     // Mesure de vitesse réelle : sur Vercel seulement (script servi par Vercel).
     insights: process.env.VERCEL === "1",
@@ -107,7 +111,7 @@ export default function App() {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content={VIEWPORT} />
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content={jeton("--couleur-ffffff")} />
         <meta name="color-scheme" content="light" />
         <Meta />
         <style dangerouslySetInnerHTML={{ __html: critiqueCss }} />
@@ -121,6 +125,9 @@ export default function App() {
             <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
           ))}
         <Links />
+        {root?.regles ? (
+          <style id="regles-mark" nonce={nonce} dangerouslySetInnerHTML={{ __html: root.regles }} />
+        ) : null}
       </head>
       <body>
         <LangProvider lang={lang}>
@@ -155,7 +162,7 @@ export function ErrorBoundary() {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content={VIEWPORT} />
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content={jeton("--couleur-ffffff")} />
         <meta name="color-scheme" content="light" />
         <meta name="robots" content="noindex, nofollow" />
         <title>{missing ? t("Page introuvable") : t("Erreur")} · Mikado Pro</title>

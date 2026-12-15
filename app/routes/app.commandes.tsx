@@ -11,6 +11,7 @@ import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderC
 import { pageTitle } from "../domain/brand";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
+import { BrandLink } from "../components/catalog/BrandLink";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
 
@@ -80,7 +81,7 @@ function ProjectName({ p }: { p: ProjectOrders }) {
           .filter(Boolean)
           .join(" · ")}
       </small>
-      {p.access.length > 0 && <small className="orders-access">Accès : {p.access.join(" · ")}</small>}
+      {p.access.length > 0 && <small>Accès : {p.access.join(" · ")}</small>}
     </div>
   );
 }
@@ -104,7 +105,7 @@ export default function Orders() {
         ? deliveredPage.items
         : [];
   return (
-    <main className="workspace orders-page">
+    <main className="workspace">
       <header className="list-header">
         <div>
           <h1>Commandes</h1>
@@ -142,7 +143,7 @@ export default function Orders() {
           brands.map(([vendor, rows]) => (
             <section key={vendor} className="list-card orders-group">
               <h2>
-                {vendor} <span className="muted">· {rows.length} projet{rows.length > 1 ? "s" : ""}</span>
+                <BrandLink vendor={vendor} /> <span className="muted">· {rows.length} projet{rows.length > 1 ? "s" : ""}</span>
               </h2>
               <ul className="orders-list">
                 {rows.map(({ p, b }) => (

@@ -1,0 +1,51 @@
+/*
+ * Logo de l'outil (Cyril, 14/12/2026) : le vrai « Mikado. » de mikadodeco.be,
+ * en vecteur, suivi de « Pro » dans la police de l'outil (components/Logo.tsx).
+ * Remplace le carré « M » et le mot MIKADO PRO en capitales espacées, qui
+ * simulaient un logo. tests/logo.test.ts refuse leur retour.
+ */
+.mk-logo {
+  display: inline-flex;
+  /* Le bas du dessin (la ligne de base de « Mikado. ») se pose sur la
+     ligne de base de « Pro ». */
+  align-items: baseline;
+  gap: var(--espace-6);
+  color: var(--ink);
+  line-height: var(--interligne-1);
+  white-space: nowrap;
+}
+.mk-logo-mark {
+  display: block;
+  flex: none;
+  width: auto;
+  height: var(--taille-18);
+}
+.mk-logo-pro {
+  color: var(--ink-3);
+  font-size: var(--texte-15);
+  font-weight: var(--graisse-500);
+  letter-spacing: 0;
+}
+
+/* Barre latérale ou barre du haut : le logo garde sa taille partout. */
+.pro-app .pro-nav .pro-brand .mk-logo {
+  font-size: var(--texte-15);
+}
+/* Menu réduit aux icônes et éditeur de devis : la marque seule, centrée. */
+.pro-app .pro-nav.is-collapsed .pro-brand .mk-logo-mark,
+.pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-logo-mark {
+  height: var(--taille-12);
+}
+@media (min-width: 1181px) {
+  .pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-logo-pro {
+    display: none;
+  }
+}
+
+/* Pages de connexion, d'inscription et pages légales : un peu plus grand. */
+.auth-card .auth-brand .mk-logo-mark {
+  height: var(--taille-22);
+}
+.auth-card .auth-brand .mk-logo-pro {
+  font-size: var(--texte-17);
+}

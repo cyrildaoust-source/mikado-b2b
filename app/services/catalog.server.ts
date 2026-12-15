@@ -1,7 +1,7 @@
 import { rankBySearch } from "../domain/search-rank";
 import { createHash } from "node:crypto";
 import { DEMO_REEL } from "./demo-catalogue-reel";
-import { dashed } from "../domain/quote";
+import { dashed, cents } from "../domain/quote";
 import { memo } from "./memo.server";
 import { z } from "zod";
 import { cached } from "./read-cache.server";
@@ -18,7 +18,6 @@ import {
   type Universe,
 } from "../domain/categories";
 import db from "../db.server";
-import { cents } from "../domain/quote";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
 import { splitPriceCategories, type PriceCategories } from "../domain/price-categories";
@@ -28,6 +27,7 @@ import { leadTimeLabel } from "../domain/lead-time";
 import { sourcedBrands } from "./lead-times.server";
 import { isSparePart, shelfOf, shelfQuery, type Shelf } from "../domain/spare-parts";
 import { KeyedError } from "../lib/keyed-error";
+import { jeton } from "../design/jetons";
 
 // Catalogue pro : lecture côté serveur des fiches Shopify, actives et en brouillon
 // (gold ou non), avec les marques que Mikado Deco masque. Rien n'est publié.
@@ -629,6 +629,7 @@ export async function brandFamilies(
   }
   return ordered();
 }
+
 export async function allVendors(admin: Admin | null) {
   if (!admin) return [...new Set(demoProducts.map((p) => p.vendor))].sort(byName);
   const data = await gql<{ productVendors: { nodes: string[] } }>(
@@ -784,7 +785,7 @@ export class CatalogDataError extends KeyedError {
 const swatch = (color: string, label: string) =>
   "data:image/svg+xml;charset=utf-8," +
   encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800"><rect width="800" height="800" fill="${color}"/><text x="400" y="420" font-family="Inter,Arial" font-size="44" fill="#fff" text-anchor="middle">${label}</text></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${jeton("--taille-800")}" height="${jeton("--taille-800")}" viewBox="0 0 800 800"><rect width="800" height="800" fill="${color}"/><text x="400" y="420" font-family="Inter,Arial" font-size="44" fill="${jeton("--couleur-ffffff")}" text-anchor="middle">${label}</text></svg>`,
   );
 
 
@@ -838,7 +839,7 @@ function demo(
     models3d: productModels3d(demoSpecs(n), vendor),
     images: [
       { url: swatch(color, title), alt: title },
-      { url: swatch("#8a8577", "Détail"), alt: `${title}, détail` },
+      { url: swatch(jeton("--couleur-8a8577"), "Détail"), alt: `${title}, détail` },
     ],
     options: [{ name: "Finition", values: variants.map(([t]) => t) }],
     productVariants,
@@ -889,7 +890,7 @@ function demoSpecs(n: number): RawMetafield[] {
   ];
 }
 
-const DEMO_COLORS = ["#6b5b4b", "#4b5b6b", "#b08a3e", "#2f2f2f", "#7d6e5a", "#5a6e7d", "#9aa39a", "#3e4a3e"];
+const DEMO_COLORS = [jeton("--couleur-6b5b4b"), jeton("--couleur-4b5b6b"), jeton("--couleur-b08a3e"), jeton("--couleur-2f2f2f"), jeton("--couleur-7d6e5a"), jeton("--couleur-5a6e7d"), jeton("--couleur-9aa39a"), jeton("--couleur-3e4a3e")];
 
 /** APP_DEMO_CATALOGUE=reel : catalogue réaliste pour les contrôles d'écran. */
 const realDemo = (): CatalogProduct[] =>
@@ -898,19 +899,19 @@ const realDemo = (): CatalogProduct[] =>
   );
 
 export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE === "reel" ? realDemo() : [
-  demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", "#6b5b4b", [["Chêne naturel", 24000], ["Noyer", 27500]]),
-  demo(102, "Table Épure", "Maison Exemple", "Tables", "ACTIVE", "#4b5b6b", [["Ø 80 cm", 89000], ["Ø 120 cm", 129000]]),
-  demo(103, "Suspension Halo", "Lumière Douce", "Luminaires", "ACTIVE", "#b08a3e", [["Laiton", 42000]]),
-  demo(104, "Lampadaire Arc", "Lumière Douce", "Luminaires", "ACTIVE", "#2f2f2f", [["Noir mat", 61000], ["Blanc", 61000]]),
-  demo(105, "Fauteuil Dune", "Atelier Nord", "Fauteuils", "DRAFT", "#7d6e5a", [["Bouclé écru", 185000], ["Cuir cognac", 239000]]),
-  demo(106, "Canapé Basse", "Atelier Nord", "Canapés", "DRAFT", "#5a6e7d", [["3 places", 420000]]),
-  demo(107, "Vase Galet", "Objets Calmes", "Décoration", "ACTIVE", "#9aa39a", [["Grès", 6500]]),
-  demo(108, "Étagère Ligne", "Maison Exemple", "Rangement", "ACTIVE", "#3e4a3e", [["Frêne", 74000]]),
-  demo(109, "Élément de canapé Modulo 119 × 97 cm", "Atelier Nord", "Canapés", "ACTIVE", "#8a7f70", [["Moss 0014", 312000], ...[1, 2, 3, 4, 5, 6].map((c): [string, number] => [`Tissu catégorie ${c}`, 290000 + c * 11000])]),
+  demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", jeton("--couleur-6b5b4b"), [["Chêne naturel", 24000], ["Noyer", 27500]]),
+  demo(102, "Table Épure", "Maison Exemple", "Tables", "ACTIVE", jeton("--couleur-4b5b6b"), [["Ø 80 cm", 89000], ["Ø 120 cm", 129000]]),
+  demo(103, "Suspension Halo", "Lumière Douce", "Luminaires", "ACTIVE", jeton("--couleur-b08a3e"), [["Laiton", 42000]]),
+  demo(104, "Lampadaire Arc", "Lumière Douce", "Luminaires", "ACTIVE", jeton("--couleur-2f2f2f"), [["Noir mat", 61000], ["Blanc", 61000]]),
+  demo(105, "Fauteuil Dune", "Atelier Nord", "Fauteuils", "DRAFT", jeton("--couleur-7d6e5a"), [["Bouclé écru", 185000], ["Cuir cognac", 239000]]),
+  demo(106, "Canapé Basse", "Atelier Nord", "Canapés", "DRAFT", jeton("--couleur-5a6e7d"), [["3 places", 420000]]),
+  demo(107, "Vase Galet", "Objets Calmes", "Décoration", "ACTIVE", jeton("--couleur-9aa39a"), [["Grès", 6500]]),
+  demo(108, "Étagère Ligne", "Maison Exemple", "Rangement", "ACTIVE", jeton("--couleur-3e4a3e"), [["Frêne", 74000]]),
+  demo(109, "Élément de canapé Modulo 119 × 97 cm", "Atelier Nord", "Canapés", "ACTIVE", jeton("--couleur-8a7f70"), [["Moss 0014", 312000], ...[1, 2, 3, 4, 5, 6].map((c): [string, number] => [`Tissu catégorie ${c}`, 290000 + c * 11000])]),
   // Pièces détachées : rangées dans le catalogue à part.
-  demo(110, "Patins de chaise Noma (Lot de 4)", "Maison Exemple", "Patin de meuble", "ACTIVE", "#a89f91", [["Feutre", 1800], ["Plastique", 1200]], ["piece-de-rechange"]),
-  demo(111, "Pièce de rechange Abat-jour verre pour Suspension Halo", "Lumière Douce", "Pièce de rechange", "ACTIVE", "#c9b27a", [["Opale", 9500]], ["piece-de-rechange"]),
-  demo(112, "Visserie de table Épure", "Maison Exemple", "Vis de table", "DRAFT", "#55606b", [["Inox", 2400]], ["piece-de-rechange"]),
+  demo(110, "Patins de chaise Noma (Lot de 4)", "Maison Exemple", "Patin de meuble", "ACTIVE", jeton("--couleur-a89f91"), [["Feutre", 1800], ["Plastique", 1200]], ["piece-de-rechange"]),
+  demo(111, "Pièce de rechange Abat-jour verre pour Suspension Halo", "Lumière Douce", "Pièce de rechange", "ACTIVE", jeton("--couleur-c9b27a"), [["Opale", 9500]], ["piece-de-rechange"]),
+  demo(112, "Visserie de table Épure", "Maison Exemple", "Vis de table", "DRAFT", jeton("--couleur-55606b"), [["Inox", 2400]], ["piece-de-rechange"]),
 ];
 
 /** Fiches fictives du rayon, avant les filtres de marque, famille et recherche. */

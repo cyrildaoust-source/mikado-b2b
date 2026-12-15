@@ -591,10 +591,10 @@ export default function Cabinet() {
               autoFocus={focus === "street"}
             />
             {addressIssue && (
-              <p role="alert" className="error firm-field-issue">
+              <p role="alert" className="error">
                 {t(addressIssue.message, addressIssue.vars)}
-              </p>
-            )}
+          </p>
+        )}
             {firm.address && !firm.street && (
               <p className="muted">
                 {tx("Ancienne adresse : « {v1} ». Reportez-la ci-dessus.", { v1: firm.address.replace(/\n/g, ", ") })}
@@ -671,10 +671,10 @@ export default function Cabinet() {
               </label>
             </div>
             {bankIssue && (
-              <p role="alert" className="error firm-field-issue">
+              <p role="alert" className="error">
                 {t(bankIssue.message, bankIssue.vars)}
-              </p>
-            )}
+          </p>
+        )}
           </div>
           {!readOnly && (dirty || pending) && (
             <div className="cabinet-savebar" role="region" aria-label={t("Enregistrer")}>

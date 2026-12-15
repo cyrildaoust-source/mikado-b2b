@@ -83,7 +83,7 @@ export function PhotoViewer({
             {index + 1} / {count}
           </span>
         )}
-        {actions && <div className="photo-viewer-actions">{actions}</div>}
+        {actions && <div>{actions}</div>}
         <button type="button" onClick={onClose}>
           {t(LIBELLES.fermer)}
         </button>

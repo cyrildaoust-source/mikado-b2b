@@ -6,6 +6,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import {
   assertSameOrigin,
   completePasswordReset,
@@ -13,7 +14,7 @@ import {
   passwordProblem,
   startSession,
 } from "../services/auth.server";
-import { pageTitle, APP_NAME } from "../domain/brand";
+import { pageTitle } from "../domain/brand";
 import { ChoosePassword } from "../components/signup/ChoosePassword";
 import { useVerification } from "../components/form/Champ";
 import { langOfMatches, translate } from "../i18n/core";
@@ -59,7 +60,9 @@ export default function NouveauMotDePasse() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <div className="auth-card">
-        <p className="auth-brand">{APP_NAME}</p>
+        <p className="auth-brand">
+          <Logo />
+        </p>
         {data.valid ? (
           <Form method="post" {...check.props}>
             <h1>{t("Nouveau mot de passe")}</h1>

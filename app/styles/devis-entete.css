@@ -9,23 +9,23 @@
 }
 .quote-project-menu > summary {
   width: auto;
-  padding: 0 14px;
+  padding: 0 var(--espace-14);
 }
 .quote-project-menu > summary::after {
   content: "";
 }
 .quote-project-menu .row-menu-list {
-  min-width: 240px;
+  min-width: var(--taille-240);
 }
 .quote-project-menu-group {
   display: block;
-  margin: 6px 12px 2px;
+  margin: var(--espace-6) var(--espace-12) var(--espace-2);
   color: var(--ink-2);
   font-size: var(--t-small);
 }
 .quote-project-menu-group:empty {
-  margin: 4px 0;
-  border-top: 1px solid var(--line);
+  margin: var(--espace-4) 0;
+  border-top: var(--trait-1) solid var(--line);
 }
 .share-status {
   color: var(--ink-2);
@@ -33,22 +33,22 @@
 
 /* Fenêtre « Partager » */
 .share-dialog-recap {
-  margin: 0 0 12px;
+  margin: 0 0 var(--espace-12);
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
 .share-dialog-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: var(--espace-6);
+  margin-bottom: var(--espace-12);
 }
 .share-dialog-tab {
   display: inline-flex;
   align-items: center;
   min-height: var(--control);
-  padding: 0 14px;
-  border: 1px solid var(--line);
+  padding: 0 var(--espace-14);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-small);
   cursor: pointer;
 }
@@ -57,8 +57,8 @@
   color: var(--mikado);
 }
 .share-dialog-tab:has(input:focus-visible) {
-  outline: 2px solid var(--mikado);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-2);
 }
 .share-dialog-tab input {
   position: absolute;
@@ -67,7 +67,7 @@
 }
 .share-dialog-body {
   display: grid;
-  gap: 10px;
+  gap: var(--espace-10);
   min-width: 0;
 }
 .share-dialog-body p {
@@ -76,19 +76,19 @@
 }
 .share-dialog-body label {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 .share-dialog-preview {
   display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--line);
+  gap: var(--espace-8);
+  padding: var(--espace-12);
+  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-small);
   background: var(--ground);
 }
 .share-dialog-frame {
   width: 100%;
-  height: 360px;
+  height: var(--taille-360);
   border: 0;
   border-radius: var(--radius-small);
   background: var(--surface);
@@ -100,8 +100,8 @@
 /* Versions R1, R2… et brouillons précédents */
 .quote-versions {
   display: grid;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: var(--espace-8);
+  margin: 0 0 var(--espace-12);
   padding: 0;
   list-style: none;
 }
@@ -109,11 +109,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--espace-8) var(--espace-12);
 }
 .quote-versions > li > span {
   display: grid;
-  flex: 1 1 160px;
+  flex: 1 1 var(--taille-160);
   min-width: 0;
 }
 .quote-versions small {
@@ -121,7 +121,7 @@
 }
 .quote-versions-drafts > button {
   display: block;
-  margin-top: 6px;
+  margin-top: var(--espace-6);
   max-width: 100%;
   white-space: normal;
   text-align: left;
@@ -130,25 +130,25 @@
 /* Mon bureau, depuis la fenêtre du PDF */
 .quote-firm-form {
   display: grid;
-  gap: 12px;
+  gap: var(--espace-12);
 }
 .quote-firm-form > label {
   display: grid;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 
 /* Commande directe : section repliée sous les pièces */
 details.direct-order {
   display: block;
-  margin: 0 0 16px;
+  margin: 0 0 var(--espace-16);
   padding: 0;
 }
 details.direct-order > summary {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
-  padding: 12px 16px;
+  gap: var(--espace-4) var(--espace-8);
+  padding: var(--espace-12) var(--espace-16);
   cursor: pointer;
 }
 details.direct-order .direct-order-actions {
@@ -156,8 +156,8 @@ details.direct-order .direct-order-actions {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 0 16px 14px;
+  gap: var(--espace-8) var(--espace-16);
+  padding: 0 var(--espace-16) var(--espace-14);
 }
 details.direct-order .direct-order-actions p {
   margin: 0;

@@ -34,6 +34,7 @@ import { useT } from "../i18n/react";
 import type { Vars } from "../i18n/core";
 import { LIBELLES } from "../i18n/libelles";
 import { SignCard } from "./SignCard";
+import { jeton } from "../design/jetons";
 
 /**
  * Prix d'une ligne pour le client : TVAC pour un particulier (pas de numéro de
@@ -377,7 +378,7 @@ export function ClientProposal({
   // Sur grand écran, le récapitulatif est une colonne ouverte à droite.
   const summary = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (window.matchMedia("(min-width: 1024px)").matches && summary.current)
+    if (window.matchMedia(`(min-width: ${jeton("--rupture-1024")})`).matches && summary.current)
       summary.current.open = true;
   }, []);
   // Après l'acceptation, la confirmation est en haut de page : on y remonte,
@@ -721,7 +722,7 @@ export function ClientProposal({
                   // Téléphone : le détail se replie pour laisser voir le formulaire.
                   if (
                     summary.current &&
-                    !window.matchMedia("(min-width: 1024px)").matches
+                    !window.matchMedia(`(min-width: ${jeton("--rupture-1024")})`).matches
                   )
                     summary.current.open = false;
                   // Test complet du 14/12/2026 : un second clic sur l'ancre
@@ -747,7 +748,7 @@ export function ClientProposal({
                 setFeedbackOpen(true);
                 if (
                   summary.current &&
-                  !window.matchMedia("(min-width: 1024px)").matches
+                  !window.matchMedia(`(min-width: ${jeton("--rupture-1024")})`).matches
                 )
                   summary.current.open = false;
               }}

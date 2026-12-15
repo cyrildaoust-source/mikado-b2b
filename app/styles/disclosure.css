@@ -15,7 +15,7 @@
   align-items: center;
   /* Sur deux lignes (téléphone), l'état reste collé sous le titre. */
   align-content: center;
-  gap: 2px 0.5em;
+  gap: var(--espace-2) var(--espace-0-5em);
   margin: 0;
   padding: 0;
   /* Hauteur d'une commande compacte (tactile sur téléphone) : la zone à
@@ -24,7 +24,7 @@
   border-radius: 0;
   background: none;
   color: var(--ink-2);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -46,16 +46,16 @@
 .disclosure > summary::before {
   content: "";
   flex: none;
-  width: 5px;
-  height: 5px;
-  margin-right: 2px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(-45deg);
-  transition: transform 0.12s;
+  width: var(--taille-5);
+  height: var(--taille-5);
+  margin-right: var(--espace-2);
+  border-right: var(--trait-1-5) solid currentColor;
+  border-bottom: var(--trait-1-5) solid currentColor;
+  transform: rotate(var(--angle-moins-45deg));
+  transition: transform var(--duree-0-12s);
 }
 .disclosure[open] > summary::before {
-  transform: rotate(45deg);
+  transform: rotate(var(--angle-45deg));
 }
 .disclosure > summary::after {
   content: none;
@@ -63,8 +63,8 @@
 .disclosure-aside {
   color: var(--ink-3);
   font-size: var(--t-small);
-  font-weight: 400;
+  font-weight: var(--graisse-400);
 }
 .disclosure[open] > summary {
-  margin-bottom: 12px;
+  margin-bottom: var(--espace-12);
 }

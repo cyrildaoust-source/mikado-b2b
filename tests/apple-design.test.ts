@@ -31,7 +31,7 @@ test("apple-design : chaque surface translucide devient pleine et nette sur dema
   const contraste = bloc(apple, "@media (prefers-contrast: more)");
   assert.ok(transparence && contraste, "blocs prefers-reduced-transparency et prefers-contrast absents");
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".css") && f !== "apple-design.css")) {
-    for (const m of lire(f).matchAll(/([^{}]+)\{[^{}]*backdrop-filter:\s*(?!none)[^;]+;[^{}]*\}/g)) {
+    for (const m of lire(f).matchAll(/([^{}]+)\{[^{}]*backdrop-filter:\s*(?!\s|none)[^;]+;[^{}]*\}/g)) {
       for (const sel of m[1].split(",")) {
         const s = sel.trim();
         if (s.startsWith("@")) continue;

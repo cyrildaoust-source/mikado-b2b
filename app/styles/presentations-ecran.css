@@ -3,35 +3,35 @@
  * règles sont limitées aux classes presentation-* de la fenêtre.
  */
 .presentation-intro {
-  margin: 0 0 14px;
-  color: var(--muted, #5f5d58);
+  margin: 0 0 var(--espace-14);
+  color: var(--couleur-5f5d58);
 }
 .presentation-models {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: var(--espace-12);
+  margin-bottom: var(--espace-14);
 }
 .presentation-model {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px;
-  border: 1px solid #dedad3;
-  border-radius: var(--radius-card, 14px);
-  background: #fff;
+  gap: var(--espace-4);
+  padding: var(--espace-14);
+  border: var(--trait-1) solid var(--couleur-dedad3);
+  border-radius: var(--radius-card, var(--rayon-14));
+  background: var(--couleur-ffffff);
   cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color var(--duree-0-15s), box-shadow var(--duree-0-15s);
 }
 @media (hover: hover) and (pointer: fine) {
   .presentation-model:hover {
-    border-color: #b9b4aa;
+    border-color: var(--couleur-b9b4aa);
   }
 }
 .presentation-model.on {
-  border-color: var(--mikado, #1a3f8e);
-  box-shadow: 0 0 0 3px var(--mikado-ring, rgba(26, 63, 142, 0.18));
+  border-color: var(--mikado);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
 .presentation-model input {
   position: absolute;
@@ -39,27 +39,27 @@
   pointer-events: none;
 }
 .presentation-model:has(input:focus-visible) {
-  outline: 2px solid var(--mikado, #1a3f8e);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-2);
 }
 .presentation-model strong {
-  font-size: 14px;
-  margin-top: 8px;
+  font-size: var(--texte-14);
+  margin-top: var(--espace-8);
 }
 .presentation-model small {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--muted, #5f5d58);
+  font-size: var(--texte-12);
+  line-height: var(--interligne-1-4);
+  color: var(--couleur-5f5d58);
 }
 
 /* Maquettes de première page */
 .presentation-thumb {
   display: grid;
-  gap: 4px;
-  height: 72px;
-  padding: 8px;
-  border-radius: 8px;
-  background: #f4f2ee;
+  gap: var(--espace-4);
+  height: var(--taille-72);
+  padding: var(--espace-8);
+  border-radius: var(--rayon-8);
+  background: var(--couleur-f4f2ee);
   overflow: hidden;
 }
 .presentation-thumb i,
@@ -67,109 +67,109 @@
 .presentation-thumb em,
 .presentation-thumb u {
   display: block;
-  border-radius: 2px;
+  border-radius: var(--rayon-2);
 }
 .presentation-thumb.thumb-inspiration {
   grid-template-columns: 1.4fr 1fr;
-  grid-template-rows: 1fr 1fr 6px;
+  grid-template-rows: 1fr 1fr var(--taille-6);
 }
 .presentation-thumb.thumb-inspiration .t-photo {
-  background: linear-gradient(135deg, #cfc6b8, #a99b86);
+  background: linear-gradient(var(--angle-135deg), var(--couleur-cfc6b8), var(--couleur-a99b86));
 }
 .presentation-thumb.thumb-inspiration .t-photo:first-child {
   grid-row: span 2;
-  background: linear-gradient(135deg, #b9ad9b, #7f735f);
+  background: linear-gradient(var(--angle-135deg), var(--couleur-b9ad9b), var(--couleur-7f735f));
 }
 .presentation-thumb.thumb-inspiration b {
   grid-column: span 2;
   width: 55%;
-  background: #16181a;
+  background: var(--couleur-16181a);
 }
 .presentation-thumb.thumb-commercial,
 .presentation-thumb.thumb-fournisseur {
   grid-auto-rows: 1fr;
-  background: #fff;
-  border: 1px solid #ebe8e2;
-  padding: 10px 12px;
-  gap: 5px;
+  background: var(--couleur-ffffff);
+  border: var(--trait-1) solid var(--couleur-ebe8e2);
+  padding: var(--espace-10) var(--espace-12);
+  gap: var(--espace-5);
 }
 .presentation-thumb.thumb-commercial b,
 .presentation-thumb.thumb-fournisseur b {
   width: 45%;
-  background: #16181a;
+  background: var(--couleur-16181a);
 }
 .presentation-thumb.thumb-commercial i,
 .presentation-thumb.thumb-fournisseur i {
-  background: linear-gradient(90deg, #d9d4cb 0 12%, transparent 12% 16%, #e9e5de 16% 70%, transparent 70% 82%, #d9d4cb 82%);
+  background: linear-gradient(var(--angle-90deg), var(--couleur-d9d4cb) 0 12%, transparent 12% 16%, var(--couleur-e9e5de) 16% 70%, transparent 70% 82%, var(--couleur-d9d4cb) 82%);
 }
 .presentation-thumb.thumb-commercial u {
   width: 38%;
   justify-self: end;
-  background: #16181a;
+  background: var(--couleur-16181a);
 }
 .presentation-thumb.thumb-fournisseur em {
-  background: #ebe7df;
+  background: var(--couleur-ebe7df);
 }
 
 .presentation-options {
   border: 0;
   margin: 0;
-  padding: 16px 0 0;
-  border-top: 1px solid #ebe8e2;
+  padding: var(--espace-16) 0 0;
+  border-top: var(--trait-1) solid var(--couleur-ebe8e2);
   display: grid;
-  gap: 14px;
+  gap: var(--espace-14);
 }
 .presentation-options legend {
   padding: 0;
-  margin-bottom: 12px;
-  font-weight: 700;
-  font-size: 14px;
+  margin-bottom: var(--espace-12);
+  font-weight: var(--graisse-700);
+  font-size: var(--texte-14);
 }
 .presentation-checks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 20px;
+  gap: var(--espace-10) var(--espace-20);
 }
 .presentation-checks label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--espace-8);
+  font-size: var(--texte-13);
 }
 .presentation-checks label:has(input:disabled) {
-  color: #9a968e;
+  color: var(--couleur-9a968e);
 }
 .presentation-option {
   display: grid;
-  grid-template-columns: 170px 1fr;
+  grid-template-columns: var(--taille-170) 1fr;
   align-items: center;
-  gap: 12px;
-  font-size: 13px;
+  gap: var(--espace-12);
+  font-size: var(--texte-13);
 }
 .presentation-option .segmented {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--espace-6);
 }
 .presentation-option .segmented label {
   display: inline-flex;
   align-items: center;
-  min-height: var(--compact, 30px);
-  padding: 0 var(--compact-pad, 12px);
-  border: 1px solid #dedad3;
-  border-radius: var(--pill, 999px);
-  background: #fff;
+  min-height: var(--compact, var(--taille-30));
+  padding: 0 var(--compact-pad, var(--espace-12));
+  border: var(--trait-1) solid var(--couleur-dedad3);
+  border-radius: var(--pill, var(--rayon-999));
+  background: var(--couleur-ffffff);
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--texte-12-5);
 }
 .presentation-option .segmented label.on {
-  background: #16181a;
-  border-color: #16181a;
-  color: #fff;
+  background: var(--couleur-16181a);
+  border-color: var(--couleur-16181a);
+  color: var(--couleur-ffffff);
 }
 .presentation-option .segmented label:has(input:focus-visible) {
-  outline: 2px solid var(--mikado, #1a3f8e);
-  outline-offset: 2px;
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-2);
 }
 .presentation-option .segmented input {
   position: absolute;
@@ -178,8 +178,8 @@
 }
 .presentation-note {
   margin: 0;
-  font-size: 12px;
-  color: var(--muted, #5f5d58);
+  font-size: var(--texte-12);
+  color: var(--couleur-5f5d58);
 }
 @media (max-width: 760px) {
   .presentation-models {
@@ -187,13 +187,13 @@
   }
   .presentation-model {
     display: grid;
-    grid-template-columns: 88px 1fr;
-    column-gap: 12px;
+    grid-template-columns: var(--taille-88) 1fr;
+    column-gap: var(--espace-12);
     align-items: start;
   }
   .presentation-model .presentation-thumb {
     grid-row: span 2;
-    height: 72px;
+    height: var(--taille-72);
   }
   .presentation-model strong {
     margin-top: 0;
@@ -203,7 +203,7 @@
   }
   .presentation-option {
     grid-template-columns: 1fr;
-    gap: 6px;
+    gap: var(--espace-6);
   }
 }
 
@@ -215,8 +215,8 @@
 dialog.presentation-dialog[open] {
   display: flex;
   flex-direction: column;
-  width: min(1050px, calc(100vw - 32px));
-  height: min(var(--presentation-height, 690px), calc(100svh - 32px));
+  width: min(var(--taille-1050), calc(var(--taille-100vw) - var(--taille-32)));
+  height: min(var(--taille-690), calc(var(--taille-100svh) - var(--taille-32)));
   max-height: none;
   overflow: hidden;
 }
@@ -229,8 +229,8 @@ dialog.presentation-dialog > .modal-head {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  margin-right: -12px;
-  padding-right: 12px;
+  margin-right: var(--espace-moins-12);
+  padding-right: var(--espace-12);
 }
 dialog.presentation-dialog > .modal-actions {
   flex: none;
@@ -238,12 +238,12 @@ dialog.presentation-dialog > .modal-actions {
   margin-top: 0;
 }
 dialog.presentation-dialog .presentation-status {
-  flex: 1 1 260px;
+  flex: 1 1 var(--taille-260);
   margin-right: auto;
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: var(--muted, #5f5d58);
+  font-size: var(--texte-12-5);
+  line-height: var(--interligne-1-4);
+  color: var(--couleur-5f5d58);
 }
 dialog.presentation-dialog .presentation-status.warn {
-  color: #8a4b0f;
+  color: var(--couleur-8a4b0f);
 }

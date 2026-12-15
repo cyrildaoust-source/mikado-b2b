@@ -25,6 +25,7 @@
 //                   (sauf data-coupe-admise="raison" : barre compacte, nom entier ailleurs)
 //   chevauche       deux textes d'une même couche sont posés l'un sur l'autre
 //   mot-coupe       un mot est partagé sur deux lignes (sauf un mot plus large que sa colonne)
+//   ligne-longue    une ligne de texte dépasse la mesure du design system (--mesure)
 //   (data-apercu : page de carnet ou planche dessinée, textes posés librement,
 //   exclue des contrôles de texte)
 //   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
@@ -535,6 +536,50 @@ function inspect() {
       seenWord.add(k);
       out.push(["mot-coupe", `« ${m[0]} » est coupé sur deux lignes dans ${label(el)}`]);
     }
+  }
+
+  // 11. lignes trop longues (Cyril, 14/12/2026 : « un texte qui s'étale sur une
+  // longueur aussi grande, c'est pas responsive »). Une ligne de texte ne passe
+  // pas la mesure du design system (--mesure, en ch de sa propre police).
+  const mesure = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mesure")) || 60;
+  const seenLong = new Set();
+  const unCh = new Map();
+  const lines = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = lines.nextNode(); n; n = lines.nextNode()) {
+    const el = n.parentElement;
+    // Le texte posé sur une planche (mood board) et sa miniature est mis en page
+    // par l'architecte.
+    if (!el || n.textContent.trim().length < mesure || !visible(el) || el.closest("svg, script, style, [data-planche], .mood-board, .mbe-page-thumb")) continue;
+    // 1ch tel que le navigateur le compte pour cet élément (le « 0 » de sa police).
+    let ch = unCh.get(el);
+    if (ch === undefined) {
+      const sonde = document.createElement("span");
+      sonde.style.cssText = "display:inline-block;flex:none;width:1ch;min-width:1ch;height:0;padding:0;border:0;margin:0";
+      el.append(sonde);
+      ch = sonde.getBoundingClientRect().width || 8;
+      sonde.remove();
+      unCh.set(el, ch);
+    }
+    // Le texte coupé par son bloc (une ligne et des points de suspension) ne
+    // s'affiche que sur la largeur du bloc.
+    let boite = el;
+    while (boite.parentElement && getComputedStyle(boite).display.startsWith("inline")) boite = boite.parentElement;
+    const largeur = boite.getBoundingClientRect().width;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    // Largeur de chaque ligne : les rectangles d'un même haut forment une ligne.
+    const parLigne = new Map();
+    for (const r of range.getClientRects()) {
+      const k = Math.round(r.top);
+      parLigne.set(k, (parLigne.get(k) ?? 0) + r.width);
+    }
+    const plus = Math.min(largeur, Math.max(0, ...parLigne.values()));
+    if (plus / ch <= mesure + 2) continue;
+    const bloc = el.closest("p, li, dd, dt, td, th, label, h1, h2, h3, h4, blockquote, figcaption, div, section, small, span") ?? el;
+    const k = label(bloc);
+    if (seenLong.has(k)) continue;
+    seenLong.add(k);
+    out.push(["ligne-longue", `${label(bloc)} : ligne de ${Math.round(plus / ch)} ch, la mesure est ${mesure} ch (max-width: var(--mesure))`]);
   }
   return out;
 }

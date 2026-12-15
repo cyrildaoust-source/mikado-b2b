@@ -222,8 +222,8 @@ if (args.budgets) {
   const b = JSON.parse(readFileSync(args.budgets, "utf8")).lighthouse ?? {};
   for (const r of results) {
     const rule = {
-      ...(b[r.format]?.["*"] ?? {}),
-      ...(b[r.format]?.[r.page] ?? {}),
+      ...b[r.format]?.["*"],
+      ...b[r.format]?.[r.page],
     };
     const over = (k, label, unit) => {
       if (rule[k] !== undefined && r[k] > rule[k])

@@ -1,4 +1,5 @@
 import { Form, useActionData, useNavigation } from "react-router";
+import { Logo } from "../Logo";
 import { APP_NAME } from "../../domain/brand";
 import type { SignupResult } from "../../services/signup.server";
 import { Champ, useVerification } from "../form/Champ";
@@ -90,6 +91,9 @@ export function SignupPage({
       <LangSwitch className="lang-corner" />
       <div className="ref-landing-inner">
         <header className="ref-landing-head">
+          <p className="auth-brand">
+            <Logo />
+          </p>
           {inviter?.firm && (
             <p className="ref-landing-from">
               <span className="ref-avatar" aria-hidden="true">

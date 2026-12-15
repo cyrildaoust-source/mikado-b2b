@@ -98,7 +98,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         </li>
       </ol>
 
-      <section className="list-card ref-list" aria-labelledby="ref-list-title">
+      <section className="list-card" aria-labelledby="ref-list-title">
         <div className="ref-section-head">
           <h2 id="ref-list-title">{t("Vos filleuls")}</h2>
           {count > 0 && (
@@ -131,7 +131,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
               {money(data.credit.balance + data.open)}
             </span>
           </div>
-          <p className="muted ref-credit-help">
+          <p className="muted">
             {t("Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.")}
           </p>
           <CreditLedger
@@ -327,7 +327,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
   const message = `Bonjour, je travaille avec Mikado Pro pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
   const subject = `${first ? `${first} t'invite` : "Invitation"} sur ${APP_NAME}`;
   return (
-    <div className="ref-share">
+    <div>
       <div className="ref-link">
         <input
           readOnly

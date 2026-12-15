@@ -40,6 +40,7 @@ import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
 import { catalogSearch, parseCatalogQuery } from "../domain/catalog-query";
+import { jeton } from "../design/jetons";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -409,7 +410,7 @@ export default function Catalogue() {
     if (!el || !cursor) return;
     const io = new IntersectionObserver(
       (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
-      { rootMargin: "1200px 0px" },
+      { rootMargin: `${jeton("--taille-1200")} 0px` },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -668,7 +669,7 @@ export default function Catalogue() {
                       ref={marquerChargee}
                       src={sized(p.image, 600)}
                       srcSet={widths(p.image, [300, 450, 600])}
-                      sizes="(max-width: 820px) 46vw, 300px"
+                      sizes={`(max-width: ${jeton("--rupture-820")}) ${jeton("--taille-46vw")}, ${jeton("--taille-300")}`}
                       alt={p.imageAlt}
                       // Les premières cartes sont à l'écran dès l'arrivée :
                       // leurs photos partent tout de suite.

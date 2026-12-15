@@ -4,6 +4,8 @@
  * tests/css-zones.test.ts vérifie l'ordre : une feuille ajoutée à
  * ensemble.css s'ajoute ici, ou à la liste des exclusions du test.
  */
+/* Jetons du design system (générés depuis app/design/jetons.json), en premier. */
+@import "./jetons.css";
 @import "./document.css";
 @import "./outil.css";
 @import "./finition-pages.css";
@@ -33,6 +35,12 @@
 @import "./disclosure.css";
 /* Mobile natif : toucher, survol, encoche et champs sur téléphone et tablette (14/12/2026). */
 @import "./mobile-natif.css";
+/* Mesure du texte : 60 signes par ligne au plus (14/12/2026). */
+@import "./mesure.css";
+/* Logo « Mikado. Pro » (14/12/2026). */
+@import "./logo.css";
+/* Règles des boutons, générées depuis /mark (14/12/2026). */
+@import "./regles.css";
 /* Principes d'interface d'Apple : appui, fenêtres, matières (14/12/2026). */
 @import "./apple-design.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */

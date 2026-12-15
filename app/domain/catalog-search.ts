@@ -23,8 +23,9 @@ export function fold(s: string) {
 
 /** Singulier approximatif : « tables » → « table », « bureaux » → « bureau ». */
 export function stem(w: string) {
-  if (w.length > 4 && /aux$/.test(w)) return w.slice(0, -1);
-  if (w.length > 3 && /[sx]$/.test(w) && !/ss$/.test(w)) return w.slice(0, -1);
+  if (w.length > 4 && w.endsWith("aux")) return w.slice(0, -1);
+  if (w.length > 3 && /[sx]$/.test(w) && !w.endsWith("ss"))
+    return w.slice(0, -1);
   return w;
 }
 
@@ -116,7 +117,11 @@ function wordScore(q: string, doc: Map<string, number>) {
       let s = 0;
       if (w === a) s = 3;
       else if (a.length >= 2 && w.startsWith(a)) s = 2.4;
-      else if (weight > 1 && a.length >= 4 && distance(a, w.slice(0, a.length + 1), tolerance(a)) <= tolerance(a))
+      else if (
+        weight > 1 &&
+        a.length >= 4 &&
+        distance(a, w.slice(0, a.length + 1), tolerance(a)) <= tolerance(a)
+      )
         s = distance(a, w, tolerance(a)) <= tolerance(a) ? 1.6 : 1.2;
       s *= weight * synonym;
       if (s > best) best = s;
@@ -176,8 +181,10 @@ export function versionWords(titles: string[], min = 4) {
   return new Set(
     found.filter(
       (s) =>
-        /^Cuir /.test(s) ||
-        !found.some((o) => o !== s && s.endsWith(" " + o) && !/^Cuir /.test(s)),
+        s.startsWith("Cuir ") ||
+        !found.some(
+          (o) => o !== s && s.endsWith(" " + o) && !s.startsWith("Cuir "),
+        ),
     ),
   );
 }
@@ -198,7 +205,10 @@ export function versionsOf(titles: string[], min = 4): Map<string, Version> {
       for (let k = 1; k <= 3 && i + k <= w.length; k++) {
         const span = w.slice(i, i + k).join(" ");
         if (vocab.has(span))
-          out.push({ key: [...w.slice(0, i), "·", ...w.slice(i + k)].join(" "), span });
+          out.push({
+            key: [...w.slice(0, i), "·", ...w.slice(i + k)].join(" "),
+            span,
+          });
       }
     return out;
   };
@@ -215,12 +225,16 @@ export function versionsOf(titles: string[], min = 4): Map<string, Version> {
       const n = groups.get(c.key)!.size;
       if (n < 2) continue;
       const b = best ? groups.get(best.key)!.size : 0;
-      if (!best || n > b || (n === b && c.span.length > best.span.length)) best = c;
+      if (!best || n > b || (n === b && c.span.length > best.span.length))
+        best = c;
     }
     out.set(
       t,
       best
-        ? { model: best.key.replace(/\s*·\s*/g, " ").trim(), version: best.span }
+        ? {
+            model: best.key.replace(/\s*·\s*/g, " ").trim(),
+            version: best.span,
+          }
         : { model: t, version: "" },
     );
   }
@@ -257,7 +271,12 @@ export function groupVersions<T extends { title: string; vendor: string }>(
       g.members.push(p);
       g.versions.push(v.version);
     } else if (!g) {
-      const fresh = { lead: p, model: v.version ? v.model : p.title, members: [p], versions: v.version ? [v.version] : [] };
+      const fresh = {
+        lead: p,
+        model: v.version ? v.model : p.title,
+        members: [p],
+        versions: v.version ? [v.version] : [],
+      };
       byKey.set(key, fresh);
       out.push(fresh);
     } else {
@@ -272,10 +291,11 @@ export function groupVersions<T extends { title: string; vendor: string }>(
 /** Mot connu le plus proche de chaque mot tapé, quand la recherche ne trouve rien. */
 export function didYouMean(query: string, known: string[]): string | null {
   const dict = new Map<string, string>();
-  for (const k of known) for (const w of k.split(/[\s&,/-]+/)) {
-    const f = fold(w);
-    if (f.length >= 3 && !dict.has(f)) dict.set(f, w);
-  }
+  for (const k of known)
+    for (const w of k.split(/[\s&,/-]+/)) {
+      const f = fold(w);
+      if (f.length >= 3 && !dict.has(f)) dict.set(f, w);
+    }
   let changed = false;
   const fixed = fold(query)
     .split(" ")
@@ -303,7 +323,10 @@ export function didYouMean(query: string, known: string[]): string | null {
 /** Choix proposés sous la barre de recherche : designers, types et modèles qui répondent au début tapé. */
 export function suggestions(
   query: string,
-  pools: { kind: "designer" | "famille" | "marque" | "modèle"; values: { label: string; count: number }[] }[],
+  pools: {
+    kind: "designer" | "famille" | "marque" | "modèle";
+    values: { label: string; count: number }[];
+  }[],
   limit = 8,
 ) {
   const qs = words(query);
@@ -311,8 +334,12 @@ export function suggestions(
   const out: { kind: string; label: string; count: number; s: number }[] = [];
   for (const pool of pools)
     for (const v of pool.values) {
-      const s = score(query, docWords({ title: v.label, vendor: "", productType: "" }));
-      if (s > 0) out.push({ kind: pool.kind, label: v.label, count: v.count, s });
+      const s = score(
+        query,
+        docWords({ title: v.label, vendor: "", productType: "" }),
+      );
+      if (s > 0)
+        out.push({ kind: pool.kind, label: v.label, count: v.count, s });
     }
   return out
     .sort((a, b) => b.s - a.s || b.count - a.count)

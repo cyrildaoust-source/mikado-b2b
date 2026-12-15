@@ -24,7 +24,7 @@ export function Disclosure({
   return (
     <details className={className ? `disclosure ${className}` : "disclosure"} {...rest}>
       <summary>
-        <span className="disclosure-title">{title}</span>
+        <span>{title}</span>
         {aside != null && aside !== "" && <small className="disclosure-aside">{aside}</small>}
       </summary>
       {children}

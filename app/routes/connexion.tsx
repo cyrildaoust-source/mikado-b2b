@@ -7,6 +7,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import {
   assertSameOrigin,
   currentUser,
@@ -67,6 +68,9 @@ export default function Connexion() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <Form method="post" className="auth-card">
+        <p className="auth-brand">
+          <Logo />
+        </p>
         {/* Constat 27 : le nom de l'outil dans le titre, pas en surtitre. */}
         <h1>{t("Connexion à {app}", { app: APP_NAME })}</h1>
         <input type="hidden" name="next" value={next} />

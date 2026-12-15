@@ -134,9 +134,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
       preheader: t("Une nouvelle version vous sera envoyée."),
       title: t("La proposition est rouverte."),
       lead: t("Une nouvelle version vous sera envoyée. L’ancien lien ne permet plus de signer."),
-      blocks: [
-        ...(project ? [{ kind: "rows" as const, rows: [{ label: t("Projet"), value: project }] }] : []),
-      ],
+      blocks: (project ? [{ kind: "rows" as const, rows: [{ label: t("Projet"), value: project }] }] : []),
     }),
   };
 }

@@ -3,22 +3,22 @@
  * Reprend les variables et les champs d'outil.css.
  */
 .class-card {
-  margin-top: 20px;
+  margin-top: var(--espace-20);
 }
 .class-head {
-  padding: 20px 20px 12px;
+  padding: var(--espace-20) var(--espace-20) var(--espace-12);
 }
 .class-head h2 {
   margin: 0;
   font-size: var(--t-section);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
 .class-head p {
-  max-width: 720px;
-  margin: 6px 0 0;
+  max-width: var(--mesure);
+  margin: var(--espace-6) 0 0;
   font-size: var(--t-body);
   color: var(--ink-2);
-  line-height: 1.5;
+  line-height: var(--interligne-1-5);
 }
 .class-table {
   width: 100%;
@@ -27,22 +27,22 @@
 }
 .class-table th,
 .class-table td {
-  padding: 8px 12px;
+  padding: var(--espace-8) var(--espace-12);
   text-align: left;
   vertical-align: middle;
-  border-top: 1px solid var(--line);
+  border-top: var(--trait-1) solid var(--line);
 }
 .class-table th:first-child,
 .class-table td:first-child {
-  padding-left: 20px;
+  padding-left: var(--espace-20);
 }
 .class-table th:last-child,
 .class-table td:last-child {
-  padding-right: 20px;
+  padding-right: var(--espace-20);
 }
 .class-table th {
   font-size: var(--t-small);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
   color: var(--ink-3);
 }
 .class-table input {
@@ -56,20 +56,25 @@
 .class-table .row-actions form {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--espace-8);
   margin: 0;
 }
 .class-table .row-actions button:not(.text-button):not(.primary) {
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  color: var(--ink);
+  border-width: var(--trait-1);
+  border-style: solid;
   box-shadow: var(--shadow-control);
-  font-weight: 500;
+  font-weight: var(--graisse-500);
 }
-.class-table .row-actions button.primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface);
+/* Au repos seulement : le survol et l'appui restent ceux de la charte (/mark). */
+.class-table .row-actions button:not(.text-button, .primary, .danger, :hover, :active) {
+  border-color: var(--bouton-secondaire-filet);
+  background: var(--bouton-secondaire-fond);
+  color: var(--bouton-secondaire-texte);
+}
+.class-table .row-actions button.primary:not(:hover, :active) {
+  background: var(--bouton-principal-fond);
+  border-color: var(--bouton-principal-filet);
+  color: var(--bouton-principal-texte);
 }
 .class-table .row-actions .text-button {
   color: var(--ink-2);
@@ -82,7 +87,7 @@
 }
 .class-pick select {
   min-height: var(--control);
-  max-width: 260px;
+  max-width: var(--taille-260);
 }
 
 @media (max-width: 700px) {
@@ -97,19 +102,19 @@
     width: 100%;
   }
   .class-table tr {
-    padding: 12px 16px;
-    border-top: 1px solid var(--line);
+    padding: var(--espace-12) var(--espace-16);
+    border-top: var(--trait-1) solid var(--line);
   }
   .class-table td,
   .class-table td:first-child,
   .class-table td:last-child {
-    padding: 4px 0;
+    padding: var(--espace-4) 0;
     border: 0;
   }
   .class-table td[data-label]::before {
     content: attr(data-label);
     display: block;
-    margin-bottom: 2px;
+    margin-bottom: var(--espace-2);
     font-size: var(--t-small);
     color: var(--ink-3);
   }
@@ -127,7 +132,7 @@
 
 .class-guarantee {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--espace-4);
   font-size: var(--t-small);
   color: var(--ink-3);
 }

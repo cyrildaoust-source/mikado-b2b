@@ -3,6 +3,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
+import { Logo } from "../components/Logo";
 import { findReferrer } from "../services/referral.server";
 import {
   handleSignup,
@@ -62,7 +63,9 @@ export default function ReferralLanding() {
       <main className="auth-page">
         <LangSwitch className="lang-corner" />
         <div className="auth-card">
-          <p className="auth-brand">{APP_NAME}</p>
+          <p className="auth-brand">
+          <Logo />
+        </p>
           {/* Un code inconnu ou retiré n'est pas une invitation expirée (audit du 11/12/2026). */}
           <h1>{t("Lien de parrainage inconnu")}</h1>
           <p className="muted">

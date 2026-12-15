@@ -122,7 +122,7 @@ export function FeedbackPanel({
             <p>{t("Le devis contient déjà ses choix.")}</p>
           )}
           <div className="modal-actions">
-            <button type="button" className="secondary" onClick={() => setPreview(null)}>
+            <button type="button" onClick={() => setPreview(null)}>
               {t(LIBELLES.annuler)}
             </button>
             <button

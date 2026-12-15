@@ -28,39 +28,17 @@
  */
 
 :root {
-  --mvt-entree: 200ms;
-  --mvt-sortie: 120ms;
+  --mvt-entree: var(--duree-200ms);
+  --mvt-sortie: var(--duree-120ms);
   /* Les trois courbes du skill animate : entrer et sortir, se déplacer à
      l'écran, tiroir. Aucune autre courbe ne s'invente dans l'outil. */
-  --mvt-courbe: cubic-bezier(0.23, 1, 0.32, 1);
-  --mvt-glisse: cubic-bezier(0.77, 0, 0.175, 1);
-  --mvt-tiroir: cubic-bezier(0.32, 0.72, 0, 1);
+  --mvt-courbe: var(--courbe-5);
+  --mvt-glisse: var(--courbe-7);
+  --mvt-tiroir: var(--courbe-6);
   /* Ressort amorti : un seul léger dépassement (5 %) avant de se poser.
      Réservé à l'interrupteur, objet physique qu'on fait basculer.
      Un navigateur sans linear() retombe sur la courbe par défaut. */
-  --mvt-ressort: linear(
-    0,
-    0.088,
-    0.279,
-    0.495,
-    0.69,
-    0.842,
-    0.948,
-    1.012,
-    1.044,
-    1.054,
-    1.051,
-    1.041,
-    1.029,
-    1.018,
-    1.01,
-    1.004,
-    1,
-    0.998,
-    0.997,
-    0.997,
-    1
-  );
+  --mvt-ressort: var(--courbe-3);
 }
 
 /* ------------------------------------------------------------------ */
@@ -73,19 +51,19 @@
   transition:
     opacity var(--mvt-entree) var(--mvt-courbe),
     translate var(--mvt-entree) var(--mvt-courbe),
-    background-color 0.12s,
-    color 0.12s;
+    background-color var(--duree-0-12s),
+    color var(--duree-0-12s);
 }
 @starting-style {
   .app-toast {
     opacity: 0;
-    translate: 0 6px;
+    translate: 0 var(--espace-6);
   }
 }
 /* Sortie par le chemin de l'entrée, plus vite. */
 .app-toast[data-sortie] {
   opacity: 0;
-  translate: 0 4px;
+  translate: 0 var(--espace-4);
   transition-duration: var(--mvt-sortie);
 }
 /* Barre du catalogue, iPad et ordinateur : la bulle « … ajouté · Annuler »
@@ -95,13 +73,13 @@
 @keyframes mvt-bandeau-entree {
   from {
     opacity: 0;
-    translate: 0 6px;
+    translate: 0 var(--espace-6);
   }
 }
 @keyframes mvt-bandeau-sortie {
   to {
     opacity: 0;
-    translate: 0 4px;
+    translate: 0 var(--espace-4);
   }
 }
 @media (min-width: 701px) {
@@ -120,7 +98,7 @@
 @media (max-width: 700px) {
   .dock-status > .dock-added,
   .dock-status > .dock-added + .text-button {
-    transition: opacity 160ms var(--mvt-courbe);
+    transition: opacity var(--duree-160ms) var(--mvt-courbe);
   }
 }
 /* La sortie emporte la bulle entière, d'un coup, plus vite que l'entrée. */
@@ -136,16 +114,16 @@
 .brand-picker[open] > .brand-picker-list {
   transform-origin: top right;
   transition:
-    opacity 200ms var(--mvt-courbe),
-    translate 200ms var(--mvt-courbe),
-    scale 200ms var(--mvt-courbe);
+    opacity var(--duree-200ms) var(--mvt-courbe),
+    translate var(--duree-200ms) var(--mvt-courbe),
+    scale var(--duree-200ms) var(--mvt-courbe);
 }
 @starting-style {
   .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list {
     opacity: 0;
-    translate: 0 -4px;
-    scale: 0.97;
+    translate: 0 var(--espace-moins-4);
+    scale: var(--echelle-0-97);
   }
 }
 .brand-picker[open] > .brand-picker-list,
@@ -158,7 +136,7 @@
 }
 @starting-style {
   .catalogue-dock .action-menu[open] > div {
-    translate: 0 4px;
+    translate: 0 var(--espace-4);
   }
 }
 
@@ -178,20 +156,20 @@
 .catalogue-photo:has(> img:not([data-charge])) {
   background-color: var(--ground);
   background-image: linear-gradient(
-    100deg,
+    var(--angle-100deg),
     transparent 30%,
-    rgba(255, 255, 255, 0.55) 50%,
+    var(--couleur-ffffff-a55) 50%,
     transparent 70%
   );
   background-size: 250% 100%;
-  animation: mvt-lueur 1.4s linear infinite;
+  animation: mvt-lueur var(--duree-1-4s) linear infinite;
 }
 /* Lignes de texte en attente, limitées à leur liste (règle des noms de classe). */
 :is(.squelette-cartes, .squelette-lignes) .squelette-ligne {
   display: block;
-  height: 10px;
-  margin: 4px 0;
-  border-radius: 4px;
+  height: var(--taille-10);
+  margin: var(--espace-4) 0;
+  border-radius: var(--rayon-4);
 }
 .squelette-cartes .squelette-court {
   width: 40%;
@@ -200,7 +178,7 @@
   width: 65%;
 }
 .squelette-lignes .picker-text {
-  gap: 2px;
+  gap: var(--espace-2);
 }
 .squelette-lignes .squelette-ligne {
   width: 60%;
@@ -212,11 +190,11 @@
 @keyframes mvt-apparition {
   from {
     opacity: 0;
-    filter: blur(2px);
+    filter: blur(var(--espace-2));
   }
 }
 .squelette-suite {
-  animation: mvt-apparition 220ms var(--mvt-courbe);
+  animation: mvt-apparition var(--duree-220ms) var(--mvt-courbe);
 }
 
 /* ------------------------------------------------------------------ */
@@ -224,33 +202,24 @@
 /* ------------------------------------------------------------------ */
 @keyframes mvt-tour {
   to {
-    rotate: 360deg;
+    rotate: var(--angle-360deg);
   }
 }
 button[aria-busy="true"]:not(.text-button)::before {
   content: "";
   display: inline-block;
   flex: none;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border: 1.5px solid currentColor;
+  width: var(--taille-12);
+  height: var(--taille-12);
+  margin-right: var(--espace-8);
+  border: var(--trait-1-5) solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  vertical-align: -2px;
-  animation: mvt-tour 0.7s linear infinite;
+  vertical-align: var(--taille-moins-2);
+  animation: mvt-tour var(--duree-0-7s) linear infinite;
 }
 button[aria-busy="true"] {
   cursor: progress;
-}
-
-/* ------------------------------------------------------------------ */
-/* Acceptation par le client : la coche se dessine d'un trait           */
-/* ------------------------------------------------------------------ */
-@keyframes mvt-trait {
-  from {
-    stroke-dashoffset: var(--longueur);
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -271,7 +240,7 @@ button[aria-busy="true"] {
 .dock-total strong.is-change,
 .dock-total strong.is-change-bis {
   display: inline-block;
-  animation: mvt-pouls 300ms ease;
+  animation: mvt-pouls var(--duree-300ms) ease;
 }
 .dock-total strong.is-change-bis {
   animation-name: mvt-pouls-bis;
@@ -286,7 +255,7 @@ button[aria-busy="true"] {
   animation: none;
 }
 ::view-transition-group(fiche-photo) {
-  animation-duration: 280ms;
+  animation-duration: var(--duree-280ms);
   animation-timing-function: var(--mvt-courbe);
 }
 .product-photo img {
@@ -308,7 +277,7 @@ button.product-photo-open:has(> img[data-charge]) {
 @keyframes mvt-chiffre {
   from {
     opacity: 0;
-    translate: 0 0.45em;
+    translate: 0 var(--espace-0-45em);
   }
 }
 /* Pas de flex : le montant se copie et se lit d'un seul tenant. */
@@ -324,7 +293,7 @@ button.product-photo-open:has(> img[data-charge]) {
 .chiffres-roulants > .is-change {
   /* Décalages qui se resserrent (0, 25, 40, 50… ms, 60 au plus), posés par
      ChiffresRoulants : une vague, pas un métronome ; fini en 300 ms. */
-  animation: mvt-chiffre 240ms var(--mvt-courbe) both;
+  animation: mvt-chiffre var(--duree-240ms) var(--mvt-courbe) both;
   animation-delay: var(--delai, 0ms);
 }
 
@@ -334,12 +303,12 @@ button.product-photo-open:has(> img[data-charge]) {
 @keyframes mvt-etat {
   from {
     opacity: 0;
-    filter: blur(3px);
+    filter: blur(var(--espace-3));
   }
 }
 .status-line .etat-change {
   display: inline-block;
-  animation: mvt-etat 240ms var(--mvt-courbe);
+  animation: mvt-etat var(--duree-240ms) var(--mvt-courbe);
 }
 
 /* ------------------------------------------------------------------ */
@@ -348,28 +317,28 @@ button.product-photo-open:has(> img[data-charge]) {
 .dash-section-head > a::after {
   content: "›";
   display: inline-block;
-  margin-left: 4px;
-  transition: transform 150ms var(--mvt-courbe);
+  margin-left: var(--espace-4);
+  transition: transform var(--duree-150ms) var(--mvt-courbe);
 }
 .dash-section-head > a:focus-visible::after {
-  transform: translateX(3px);
+  transform: translateX(var(--espace-3));
 }
 @media (hover: hover) and (pointer: fine) {
   .dash-section-head > a:hover::after {
-    transform: translateX(3px);
+    transform: translateX(var(--espace-3));
   }
 }
 .ref-teaser .ref-teaser-go {
-  transition: transform 150ms var(--mvt-courbe);
+  transition: transform var(--duree-150ms) var(--mvt-courbe);
 }
 .ref-teaser:focus-visible .ref-teaser-go {
-  transform: translateX(3px);
+  transform: translateX(var(--espace-3));
 }
 /* Au doigt, un survol fantôme suit chaque toucher : souris seulement. */
 @media (hover: hover) and (pointer: fine) {
   .dash-section-head > a:hover::after,
   .ref-teaser:hover .ref-teaser-go {
-    transform: translateX(3px);
+    transform: translateX(var(--espace-3));
   }
 }
 
@@ -381,7 +350,7 @@ button.product-photo-open:has(> img[data-charge]) {
    courbe (skill choreograph) ; il revient vite à la fermeture. */
 .action-menu[open] > summary::after,
 .brand-picker[open] > summary::after {
-  transition-duration: 200ms;
+  transition-duration: var(--duree-200ms);
 }
 
 /* ------------------------------------------------------------------ */
@@ -392,11 +361,11 @@ button.product-photo-open:has(> img[data-charge]) {
 button,
 .button {
   transition:
-    background-color 0.12s,
-    border-color 0.12s,
-    box-shadow 0.12s,
-    color 0.12s,
-    scale 160ms var(--mvt-courbe);
+    background-color var(--duree-0-12s),
+    border-color var(--duree-0-12s),
+    box-shadow var(--duree-0-12s),
+    color var(--duree-0-12s),
+    scale var(--duree-160ms) var(--mvt-courbe);
 }
 :is(button, .button):active:not(
     :disabled,
@@ -405,7 +374,7 @@ button,
     [draggable="true"],
     .shared-quote *
   ) {
-  scale: 0.97;
+  scale: var(--echelle-0-97);
 }
 
 /* ------------------------------------------------------------------ */
@@ -413,18 +382,18 @@ button,
 /* et la carte cède sous le doigt.                                      */
 /* ------------------------------------------------------------------ */
 .catalogue-photo > img {
-  transition: scale 200ms ease;
+  transition: scale var(--duree-200ms) ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .catalogue-card:hover .catalogue-photo > img {
-    scale: 1.035;
+    scale: var(--echelle-1-035);
   }
 }
 .catalogue-card {
-  transition: scale 160ms var(--mvt-courbe);
+  transition: scale var(--duree-160ms) var(--mvt-courbe);
 }
 .catalogue-card:active {
-  scale: 0.985;
+  scale: var(--echelle-0-985);
 }
 
 /* ------------------------------------------------------------------ */
@@ -438,45 +407,45 @@ button.catalogue-add {
 button.catalogue-add > * {
   grid-area: 1 / 1;
   transition:
-    opacity 160ms var(--mvt-courbe),
-    scale 200ms var(--mvt-courbe),
-    rotate 200ms var(--mvt-courbe);
+    opacity var(--duree-160ms) var(--mvt-courbe),
+    scale var(--duree-200ms) var(--mvt-courbe),
+    rotate var(--duree-200ms) var(--mvt-courbe);
 }
 .catalogue-add-coche {
-  width: 18px;
-  height: 18px;
+  width: var(--taille-18);
+  height: var(--taille-18);
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: var(--nombre-2);
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
-  scale: 0.5;
+  scale: var(--echelle-0-5);
 }
 .catalogue-add-coche path {
-  stroke-dasharray: 14;
-  stroke-dashoffset: 14;
+  stroke-dasharray: var(--nombre-14);
+  stroke-dashoffset: var(--nombre-14);
 }
 button.catalogue-add.is-ajoute {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--couleur-ffffff);
 }
 @media (hover: hover) and (pointer: fine) {
   button.catalogue-add.is-ajoute:hover:not(:disabled) {
     background: var(--primary);
     border-color: var(--primary);
-    color: #fff;
+    color: var(--couleur-ffffff);
   }
 }
 .catalogue-add.is-ajoute > .catalogue-add-signe {
   opacity: 0;
-  scale: 0.5;
-  rotate: 90deg;
+  scale: var(--echelle-0-5);
+  rotate: var(--angle-90deg);
 }
 .catalogue-add.is-ajoute > .catalogue-add-coche {
-  opacity: 1;
-  scale: 1;
+  opacity: var(--opacite-1);
+  scale: var(--echelle-1);
 }
 @keyframes mvt-coche-carte {
   to {
@@ -484,7 +453,7 @@ button.catalogue-add.is-ajoute {
   }
 }
 .catalogue-add.is-ajoute > .catalogue-add-coche path {
-  animation: mvt-coche-carte 240ms 60ms var(--mvt-courbe) forwards;
+  animation: mvt-coche-carte var(--duree-240ms) var(--duree-60ms) var(--mvt-courbe) forwards;
 }
 
 /* ------------------------------------------------------------------ */
@@ -502,19 +471,19 @@ dialog:not(.cp-zoom),
 dialog:not(.photo-viewer, .cp-zoom)::backdrop {
   opacity: 0;
   transition:
-    opacity 150ms var(--mvt-courbe),
-    scale 150ms var(--mvt-courbe),
-    overlay 150ms allow-discrete,
-    display 150ms allow-discrete;
+    opacity var(--duree-150ms) var(--mvt-courbe),
+    scale var(--duree-150ms) var(--mvt-courbe),
+    overlay var(--duree-150ms) allow-discrete,
+    display var(--duree-150ms) allow-discrete;
 }
 dialog:not(.photo-viewer, .cp-zoom) {
-  scale: 0.96;
+  scale: var(--echelle-0-96);
 }
 dialog[open]:not(.cp-zoom),
 dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
-  opacity: 1;
-  scale: 1;
-  transition-duration: 250ms;
+  opacity: var(--opacite-1);
+  scale: var(--echelle-1);
+  transition-duration: var(--duree-250ms);
 }
 @starting-style {
   dialog[open]:not(.cp-zoom),
@@ -522,7 +491,7 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
     opacity: 0;
   }
   dialog[open]:not(.photo-viewer, .cp-zoom) {
-    scale: 0.96;
+    scale: var(--echelle-0-96);
   }
 }
 
@@ -535,16 +504,16 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
 .switch input[type="checkbox"]::after {
   transform-origin: left center;
   transition:
-    translate 300ms var(--mvt-ressort),
-    scale 160ms var(--mvt-courbe);
+    translate var(--duree-300ms) var(--mvt-ressort),
+    scale var(--duree-160ms) var(--mvt-courbe);
 }
 .switch input[type="checkbox"]:checked::after {
   transform: none;
   transform-origin: right center;
-  translate: 16px 0;
+  translate: var(--espace-16) 0;
 }
 .switch input[type="checkbox"]:active::after {
-  scale: 1.25 1;
+  scale: var(--echelle-1-25) var(--echelle-1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -559,16 +528,16 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   details:not(.action-menu, .brand-picker, .cp-detail)::details-content {
     block-size: 0;
     overflow: clip;
-    overflow-clip-margin: 6px;
+    overflow-clip-margin: var(--taille-6);
     opacity: 0;
     transition:
-      block-size 200ms var(--mvt-courbe),
-      opacity 200ms var(--mvt-courbe),
-      content-visibility 200ms allow-discrete;
+      block-size var(--duree-200ms) var(--mvt-courbe),
+      opacity var(--duree-200ms) var(--mvt-courbe),
+      content-visibility var(--duree-200ms) allow-discrete;
   }
   details[open]:not(.action-menu, .brand-picker, .cp-detail)::details-content {
     block-size: auto;
-    opacity: 1;
+    opacity: var(--opacite-1);
   }
 }
 
@@ -600,9 +569,9 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   dialog:not(.cp-zoom),
   dialog:not(.photo-viewer, .cp-zoom)::backdrop {
     transition:
-      opacity 150ms var(--mvt-courbe),
-      overlay 150ms allow-discrete,
-      display 150ms allow-discrete;
+      opacity var(--duree-150ms) var(--mvt-courbe),
+      overlay var(--duree-150ms) allow-discrete,
+      display var(--duree-150ms) allow-discrete;
   }
   .squelette-suite,
   .chiffres-roulants > *,
@@ -668,5 +637,5 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
 /* Connexion : e-mail et mot de passe groupés, pour se secouer ensemble. */
 .auth-card > .auth-fields {
   display: grid;
-  gap: 16px;
+  gap: var(--espace-16);
 }
