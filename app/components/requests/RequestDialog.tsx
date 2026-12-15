@@ -39,12 +39,12 @@ export function RequestDialog({
   const busy = f.state !== "idle";
   useEffect(() => {
     if (f.state === "idle" && f.data?.ok) {
-      toast(t("Demande envoyée à Mikado Deco."));
+      toast(t("Demande envoyée à Mikado Pro."));
       onClose();
     }
   }, [f.state, f.data]);
   const title =
-    offered.length === 1 ? t(offered[0].label) : t("Écrire à Mikado Deco");
+    offered.length === 1 ? t(offered[0].label) : t("Écrire à Mikado Pro");
   return (
     <Modal title={title} onClose={onClose} className="request-dialog">
       <f.Form method="post" action="/app/demandes" className="request-form">
@@ -127,7 +127,7 @@ export function RequestDialog({
           />
         </label>
         <p className="muted request-to">
-          {t("Mikado Deco vous répond dans Demandes et par e-mail.")}
+          {t("Mikado Pro vous répond dans Demandes et par e-mail.")}
         </p>
         {f.data?.error && (
           <p className="error" role="alert">
@@ -139,7 +139,7 @@ export function RequestDialog({
             {t("Annuler")}
           </button>
           <button className="primary" disabled={busy} aria-busy={busy || undefined}>
-            {busy ? t("Envoi…") : t("Envoyer à Mikado Deco")}
+            {busy ? t("Envoi…") : t("Envoyer à Mikado Pro")}
           </button>
         </div>
       </f.Form>

@@ -246,6 +246,39 @@ test("partager par e-mail : envoi refusé, le nouveau lien reste à copier", asy
   assert.equal(!again.sent && again.replaced, false);
 });
 
+// Relecture du tour 4 : la raison est dite une fois, « Copiez le lien » aussi.
+test("partager par e-mail : service d'envoi muet, un seul message lisible", async () => {
+  const { createAndSendShare, shareSendFailure } = await import("../../app/services/share-mail.server");
+  const { setMailTransport } = await import("../../app/services/mail.server");
+  const { translate } = await import("../../app/i18n/core");
+  const { q, u } = await sharedQuote();
+  const s = { ...state(), email: "client@mikadodeco.be" };
+  const v = await saveQuote(shop, q.id, 1, s);
+  await ready(q.id, v);
+  setMailTransport(async () => ({ sent: false, reason: "network" }));
+  let r;
+  try {
+    r = await createAndSendShare(shop, q.id, v, u.id, "https://pro.test", "");
+  } finally {
+    setMailTransport(null);
+  }
+  assert.equal(r.sent, false);
+  if (r.sent) return;
+  const f = shareSendFailure(r);
+  const shown = (lang: "fr" | "nl" | "en") =>
+    translate(lang, f.error, { reason: translate(lang, f.reason) });
+  assert.equal(
+    shown("fr"),
+    "Le lien est créé, mais l’e-mail n’est pas parti. Le service d'envoi n'a pas répondu. Copiez le lien ci-dessous.",
+  );
+  assert.equal(shown("fr").match(/[Cc]opiez/g)?.length, 1);
+  assert.equal(
+    shown("en"),
+    "The link has been created, but the email was not sent. The sending service did not respond. Copy the link below.",
+  );
+  assert.doesNotMatch(shown("nl"), /e-mail n|Copiez/);
+});
+
 // Relecture du 15/12/2026 : le panneau « Proposition en ligne » n'existe
 // plus ; l'e-mail à l'architecte renvoie vers « Partager ».
 test("ancien lien : l'architecte est prévenu et renvoyé vers « Partager »", async () => {

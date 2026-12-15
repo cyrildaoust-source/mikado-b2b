@@ -54,7 +54,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const read = readIssue(form);
     if ("error" in read) return { error: read.error };
     await reportIssue(c.shop, id, c.user?.id ?? null, read, form.get("photo"), c.actor);
-    return { ok: "Signalement envoyé à Mikado Deco.", reported: true };
+    return { ok: "Signalement envoyé à Mikado Pro.", reported: true };
   } catch (e) {
     if (e instanceof IssueRefused) return { error: e.message };
     throw e;

@@ -1,3 +1,4 @@
+import { shownError } from "../../lib/browser-error";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -39,10 +40,6 @@ type Step = { page: string; before: PageContent; after: PageContent };
 const STASH = (page: string) => `mikado-carnet-page:${page}`;
 const FINGER = "mikado-carnet-doigt";
 
-function errorText(e: unknown, fallback: string) {
-  if (e instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
-  return e instanceof Error && e.message ? e.message : fallback;
-}
 
 async function api(id: string, body: Record<string, unknown> | FormData) {
   const isForm = body instanceof FormData;
@@ -205,7 +202,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             timer.current = setTimeout(flush, 5000);
           } else {
             halted.current = true;
-            setStatus({ kind: status === 409 ? "conflict" : "error", text: errorText(e, "Enregistrement impossible.") });
+            setStatus({ kind: status === 409 ? "conflict" : "error", text: shownError(e, "Enregistrement impossible.") });
           }
           return;
         }
@@ -405,7 +402,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         sheets.current.get(page.id)?.scrollIntoView({ behavior: "smooth", block: "start" }),
       );
     } catch (e) {
-      setNotice(errorText(e, "Page non ajoutée."));
+      setNotice(shownError(e, "Page non ajoutée."));
     }
   };
 
@@ -425,7 +422,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       if (selection?.page === pageId) setSelection(null);
       toast(tt("Page {v1} supprimée.", { v1: index + 1 }), () => restorePage(page, index));
     } catch (e) {
-      setNotice(errorText(e, "Page non supprimée."));
+      setNotice(shownError(e, "Page non supprimée."));
     }
   };
 
@@ -439,7 +436,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       setReadAt(back.index);
       requestAnimationFrame(() => sheets.current.get(page.id)?.scrollIntoView({ behavior: "smooth", block: "start" }));
     } catch (e) {
-      setNotice(errorText(e, "Page non remise."));
+      setNotice(shownError(e, "Page non remise."));
     }
   };
 
@@ -499,7 +496,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         }
         done++;
       } catch (e) {
-        setNotice(errorText(e, "Photo non envoyée."));
+        setNotice(shownError(e, "Photo non envoyée."));
       }
     }
     setUploading("");
@@ -515,7 +512,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         const f = await uploadOne(raw);
         setFiles((all) => [...all, f]);
       } catch (e) {
-        setNotice(errorText(e, "Document non envoyé."));
+        setNotice(shownError(e, "Document non envoyé."));
       }
     }
     setUploading("");
@@ -534,11 +531,11 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           const back = await uploadOne(new File([blob], file.name, { type: file.mime }));
           setFiles((all) => [...all, back]);
         } catch (e) {
-          setNotice(errorText(e, "Document non remis."));
+          setNotice(shownError(e, "Document non remis."));
         }
       });
     } catch (e) {
-      setNotice(errorText(e, "Document non retiré."));
+      setNotice(shownError(e, "Document non retiré."));
     }
   };
 
@@ -547,7 +544,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       await api(id, { intent: "to-moodboard", file: fileId });
       setNotice("Photo ajoutée au mood board du projet.");
     } catch (e) {
-      setNotice(errorText(e, "Photo non ajoutée au mood board."));
+      setNotice(shownError(e, "Photo non ajoutée au mood board."));
     }
   };
 
@@ -557,7 +554,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     try {
       await api(id, { intent: "rename", title: value });
     } catch (e) {
-      setNotice(errorText(e, "Titre non enregistré."));
+      setNotice(shownError(e, "Titre non enregistré."));
     }
   };
 
@@ -569,7 +566,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       setPanel("");
       setNotice(q ? `Carnet rattaché à ${projectLabel(q)}.` : "Carnet détaché du projet.");
     } catch (e) {
-      setNotice(errorText(e, "Rattachement impossible."));
+      setNotice(shownError(e, "Rattachement impossible."));
     }
   };
 
@@ -584,7 +581,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       });
       navigate(quote ? `/app/quotes/${quote.id}/carnet` : "/app/carnets", { replace: true });
     } catch (e) {
-      setNotice(errorText(e, "Carnet non supprimé."));
+      setNotice(shownError(e, "Carnet non supprimé."));
     }
   };
 
@@ -603,7 +600,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const styled = tool === "pen" || tool === "marker" || tool === "text";
   const documents = files.filter((f) => f.kind === "file");
   const statusText =
-    status.kind === "saved" ? tt("Enregistré") : status.kind === "saving" ? tt("Enregistrement…") : status.text || "";
+    status.kind === "saved" ? tt("Enregistré") : status.kind === "saving" ? tt("Enregistrement…") : tt(status.text || "");
   const shownTitle = title.trim() || displayTitle("", notebook.createdAt);
   const zooms = reading ? READ_ZOOMS : ZOOMS;
   const canUndo = undo.current.some(present);
@@ -892,7 +889,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
       {(notice || uploading) && (
         <p className="cn-notice" role="status">
-          {uploading || notice}
+          {uploading || tt(notice)}
         </p>
       )}
 

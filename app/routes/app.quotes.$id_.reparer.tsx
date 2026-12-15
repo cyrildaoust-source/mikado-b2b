@@ -74,7 +74,7 @@ export default function Repair() {
             </button>
           </Form>
         ) : (
-          <p>{t("Aucune version lisible. Écrivez à Mikado Deco.")}</p>
+          <p>{t("Aucune version lisible. Écrivez à Mikado Pro.")}</p>
         )}
       </div>
     </main>

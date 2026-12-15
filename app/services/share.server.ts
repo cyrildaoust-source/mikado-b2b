@@ -35,7 +35,7 @@ export function shareExpiry(validity: string, issuedAt: Date, now = new Date()) 
   const end = endOfBrusselsDay(day);
   if (!Number.isFinite(end.getTime()) || end <= now)
     throw Error(
-      "La validité de ce devis est passée. Préparez une nouvelle version PDF : elle vaut un mois.",
+      "La validité de ce devis est passée. Figez une nouvelle version : elle vaut un mois.",
     );
   return end;
 }
@@ -71,7 +71,7 @@ export async function createShare(
       },
     });
     if (!r?.publishedNumber || !r.pdfGeneratedAt)
-      throw Error("Préparez le PDF de cette version avant de la partager.");
+      throw Error("Figez une version avant de la partager.");
     if (replace === false) {
       const live = await tx.quoteShare.findFirst({
         where: { quoteId, revokedAt: null, expiresAt: { gt: new Date() } },

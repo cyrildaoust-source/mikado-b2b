@@ -92,7 +92,9 @@ export function AddToQuote({
     }
   }, [add.state, add.data]);
   useEffect(() => {
-    if (undo.state === "idle" && undo.data?.ok) toast(t("Ajout annulé."));
+    if (undo.state !== "idle" || !undo.data) return;
+    if (undo.data.ok) toast(t("Ajout annulé."));
+    else if (undo.data.error) toast(t(undo.data.error));
   }, [undo.state, undo.data]);
   const ordered = [
     ...panels.map((p) => ({ id: p.id, title: p.title, customer: quotes.find((q) => q.id === p.id)?.customer, number: quotes.find((q) => q.id === p.id)?.number })),

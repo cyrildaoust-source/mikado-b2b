@@ -291,10 +291,10 @@ async function directOrderBasis(
     },
   });
   if (!r?.publishedNumber || !r.pdfGeneratedAt)
-    throw Error("Préparez le PDF de cette version avant de commander.");
+    throw Error("Figez cette version avant de commander.");
   if (r.debtor === "direct")
     throw Error(
-      "Cette version a été émise pour être facturée au client : préparez une nouvelle version.",
+      "Cette version a été émise pour être facturée au client : figez une nouvelle version.",
     );
   const state = quoteSchema.parse(JSON.parse(r.state));
   // Constat 67 : même échéance que le lien client. Une offre expirée ne se
@@ -303,7 +303,7 @@ async function directOrderBasis(
     shareExpiry(state.validity, r.issuedAt ?? new Date(0));
   } catch {
     throw Error(
-      "Cette version n'est plus valable : préparez une nouvelle version (prix recalculés) avant de commander.",
+      "Cette version n'est plus valable : figez une nouvelle version (prix recalculés) avant de commander.",
     );
   }
   // Constat 66 : version figée avant la vérification des prix, relue ici.

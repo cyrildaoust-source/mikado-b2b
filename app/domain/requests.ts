@@ -83,7 +83,7 @@ export function readRequest(form: FormLike): RequestInput | { error: string } {
   };
 }
 
-/** Réponse de Mikado Deco : statut et mot pour l'architecte. */
+/** Réponse de Mikado Pro : statut et mot pour l'architecte. */
 export function readAnswer(form: { get(name: string): unknown }):
   | { status: RequestStatus; answer: string }
   | { error: string } {

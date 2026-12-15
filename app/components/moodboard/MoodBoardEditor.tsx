@@ -1,3 +1,4 @@
+import { shownError } from "../../lib/browser-error";
 import {
   memo,
   useCallback,
@@ -183,12 +184,6 @@ function TrashIcon() {
 }
 const MAX_SIDE = 2000;
 
-/** Message d'erreur lisible : une coupure réseau ne s'affiche pas en anglais. */
-function errorText(e: unknown, fallback: string) {
-  if (e instanceof TypeError)
-    return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
-  return e instanceof Error && e.message ? e.message : fallback;
-}
 
 /** Nouveau fond : les textes aux couleurs par défaut restent lisibles. */
 const SWAP: Record<string, string> = {
@@ -388,7 +383,7 @@ export function MoodBoardEditor({
         setMessage({
           tone: "error",
           save: true,
-          text: errorText(e, "Enregistrement impossible."),
+          text: shownError(e, "Enregistrement impossible."),
         });
         return;
       }
@@ -1030,7 +1025,7 @@ export function MoodBoardEditor({
         else await addPhoto({ src: `upload:${u.id}`, alt: u.name }, at);
       }
     } catch (e) {
-      setMessage({ tone: "error", text: errorText(e, "Envoi impossible.") });
+      setMessage({ tone: "error", text: shownError(e, "Envoi impossible.") });
     } finally {
       setBusy(null);
     }
@@ -1102,7 +1097,7 @@ export function MoodBoardEditor({
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       setMessage({ tone: "ok", text: `${name} est téléchargé.` });
     } catch (e) {
-      setMessage({ tone: "error", text: errorText(e, "Export impossible.") });
+      setMessage({ tone: "error", text: shownError(e, "Export impossible.") });
     } finally {
       setBusy(null);
     }
@@ -1826,7 +1821,7 @@ export function MoodBoardEditor({
                 role={message.tone === "error" ? "alert" : "status"}
                 className={`mood-message mbe-message ${message.tone === "error" ? "error" : "success"}`}
               >
-                <span>{message.text}</span>
+                <span>{tt(message.text)}</span>
                 {message.tone === "error" && (
                   <span className="mood-message-actions">
                     {message.save && (

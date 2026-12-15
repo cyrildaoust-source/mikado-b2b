@@ -290,7 +290,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     y -= 10;
     selection("Sélection commandée (prix public du devis, HTVA)");
     if (r.remark) {
-      text("Remarque pour Mikado Deco", { font: bold, size: 11, gap: 2 });
+      text("Remarque pour Mikado Pro", { font: bold, size: 11, gap: 2 });
       text(r.remark, { gap: 14 });
     }
     annex();

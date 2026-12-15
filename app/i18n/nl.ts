@@ -888,8 +888,8 @@ export const nl: Record<string, string> = {
     " · {v1} excl. btw",
   "Les lignes retenues par le client. Plus bas, l’offre envoyée avant son choix.":
     "De regels die de klant koos. Verderop het aanbod van vóór zijn keuze.",
-  "Achat chez Mikado Deco au prix pro":
-    "Aankoop bij Mikado Deco tegen pro-prijs",
+  "Achat chez Mikado Pro au prix pro":
+    "Aankoop bij Mikado Pro tegen pro-prijs",
   "Fournisseur : {v1}":
     "Leverancier: {v1}",
   " · TVA {v1} · {v2} TVAC":
@@ -904,8 +904,8 @@ export const nl: Record<string, string> = {
     "Bedrag gefactureerd aan uw bureau bij medeondertekening.",
   "Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.":
     "Doel van 48 u overschreden sinds {v1}. Niets wordt gefactureerd vóór de medeondertekening.",
-  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.":
-    "Ik bevestig de bestelling zoals mijn klant ze aanvaardde en bezorg ze aan Mikado Deco voor facturatie.",
+  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Pro pour facturation.":
+    "Ik bevestig de bestelling zoals mijn klant ze aanvaardde en bezorg ze aan Mikado Pro voor facturatie.",
   "Contresignature en cours…":
     "Medeondertekening bezig…",
   "Contresigner":
@@ -914,8 +914,8 @@ export const nl: Record<string, string> = {
     "Heropenen om te herzien",
   "Contresignature de l’architecte attendue.":
     "Wacht op medeondertekening van de architect.",
-  "Transmis à Mikado Deco pour facturation.":
-    "Bezorgd aan Mikado Deco voor facturatie.",
+  "Transmis à Mikado Pro pour facturation.":
+    "Bezorgd aan Mikado Pro voor facturatie.",
   "Contresigné par {architectName} le {v1}, transmis pour facturation.":
     "Medeondertekend door {architectName} op {v1}, doorgestuurd voor facturatie.",
   "{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.":
@@ -1124,8 +1124,8 @@ export const nl: Record<string, string> = {
     "Smalle traphal, deur van 80 cm…",
   "À préciser : {v1}.":
     "Aan te vullen: {v1}.",
-  "Mikado Deco vérifie avant de fixer la date.":
-    "Mikado Deco controleert dit vóór de datum.",
+  "Mikado Pro vérifie avant de fixer la date.":
+    "Mikado Pro controleert dit vóór de datum.",
   "Modèle":
     "Model",
   "A4 paysage":
@@ -1734,8 +1734,8 @@ export const nl: Record<string, string> = {
     "Rond {v1}",
   "Du {v1} au {v2}":
     "Van {v1} tot {v2}",
-  "date passée : à confirmer avec Mikado Deco":
-    "datum verstreken: te bevestigen met Mikado Deco",
+  "date passée : à confirmer avec Mikado Pro":
+    "datum verstreken: te bevestigen met Mikado Pro",
   "estimation partielle":
     "gedeeltelijke schatting",
   "Sur demande":
@@ -2918,8 +2918,8 @@ export const nl: Record<string, string> = {
     "Winkelprijs, excl. btw",
   "Votre prix pro HTVA":
     "Uw pro-prijs excl. btw",
-  "Statut à confirmer par Mikado Deco":
-    "Status te bevestigen door Mikado Deco",
+  "Statut à confirmer par Mikado Pro":
+    "Status te bevestigen door Mikado Pro",
   "{name} · {discount} % de remise":
     "{name} · {discount} % korting",
   "Prix public TVAC":
@@ -3446,16 +3446,16 @@ export const nl: Record<string, string> = {
     "Gemeld op {day}",
   "Photo : {kind}":
     "Foto: {kind}",
-  "Réponse de Mikado Deco":
-    "Antwoord van Mikado Deco",
+  "Réponse de Mikado Pro":
+    "Antwoord van Mikado Pro",
   "Réponse à l'architecte":
     "Antwoord aan de architect",
   "Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier":
     "Bijvoorbeeld: glas besteld bij het merk, verwacht op 8 januari",
   "Enregistrer et prévenir l'architecte":
     "Opslaan en de architect verwittigen",
-  "Signalement envoyé à Mikado Deco.":
-    "Melding verzonden naar Mikado Deco.",
+  "Signalement envoyé à Mikado Pro.":
+    "Melding verzonden naar Mikado Pro.",
   "Photo illisible. Essayez une autre photo.":
     "Foto onleesbaar. Probeer een andere foto.",
   "Type de problème":
@@ -3468,14 +3468,14 @@ export const nl: Record<string, string> = {
     "Bijvoorbeeld: de hanglamp kwam aan met gebarsten glas, doos intact",
   "Photo (facultatif)":
     "Foto (optioneel)",
-  "Mikado Deco suit le signalement avec la marque et vous répond ici.":
-    "Mikado Deco volgt de melding op met het merk en antwoordt u hier.",
-  "Envoyer à Mikado Deco":
-    "Verzenden naar Mikado Deco",
-  "Demande envoyée à Mikado Deco.":
-    "Aanvraag verzonden naar Mikado Deco.",
-  "Écrire à Mikado Deco":
-    "Mikado Deco schrijven",
+  "Mikado Pro suit le signalement avec la marque et vous répond ici.":
+    "Mikado Pro volgt de melding op met het merk en antwoordt u hier.",
+  "Envoyer à Mikado Pro":
+    "Verzenden naar Mikado Pro",
+  "Demande envoyée à Mikado Pro.":
+    "Aanvraag verzonden naar Mikado Pro.",
+  "Écrire à Mikado Pro":
+    "Mikado Pro schrijven",
   "Type":
     "Soort",
   "Formats":
@@ -3486,10 +3486,10 @@ export const nl: Record<string, string> = {
     "Offerte (optioneel)",
   "Message":
     "Bericht",
-  "Mikado Deco vous répond dans Demandes et par e-mail.":
-    "Mikado Deco antwoordt u in Aanvragen en per e-mail.",
-  "Demande {sent} envoyée à Mikado Deco.":
-    "Aanvraag {sent} verzonden naar Mikado Deco.",
+  "Mikado Pro vous répond dans Demandes et par e-mail.":
+    "Mikado Pro antwoordt u in Aanvragen en per e-mail.",
+  "Demande {sent} envoyée à Mikado Pro.":
+    "Aanvraag {sent} verzonden naar Mikado Pro.",
   "Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».":
     "Geen stalen. Kies op een productfiche een afwerking en dan ‘Staal’.",
   "Retirer {title}":
@@ -3502,10 +3502,10 @@ export const nl: Record<string, string> = {
     "{n} staal aanvragen",
   "Envoyer la demande ?":
     "Aanvraag verzenden?",
-  "{n} échantillons partent chez Mikado Deco, qui vous prévient quand ils sont prêts.":
-    "De aanvraag voor {n} stalen gaat naar Mikado Deco, dat u verwittigt zodra ze klaar zijn.",
-  "{n} échantillon part chez Mikado Deco, qui vous prévient quand il est prêt.":
-    "De aanvraag voor {n} staal gaat naar Mikado Deco, dat u verwittigt zodra het klaar is.",
+  "{n} échantillons partent chez Mikado Pro, qui vous prévient quand ils sont prêts.":
+    "De aanvraag voor {n} stalen gaat naar Mikado Pro, dat u verwittigt zodra ze klaar zijn.",
+  "{n} échantillon part chez Mikado Pro, qui vous prévient quand il est prêt.":
+    "De aanvraag voor {n} staal gaat naar Mikado Pro, dat u verwittigt zodra het klaar is.",
   "Échantillons à demander":
     "Aan te vragen stalen",
   "Suivre mes demandes":
@@ -3542,14 +3542,14 @@ export const nl: Record<string, string> = {
     "Geen aanvragen. Voeg afwerkingen toe aan uw {lien}.",
   "sélection":
     "selectie",
-  "Demande {number} retirée. Mikado Deco est prévenu.":
-    "Aanvraag {number} ingetrokken. Mikado Deco is verwittigd.",
+  "Demande {number} retirée. Mikado Pro est prévenu.":
+    "Aanvraag {number} ingetrokken. Mikado Pro is verwittigd.",
   "Retirer la demande {number} ?":
     "Aanvraag {number} intrekken?",
   "Retirer la demande":
     "Aanvraag intrekken",
-  "Mikado Deco reçoit un e-mail et ne prépare rien.":
-    "Mikado Deco krijgt een e-mail en bereidt niets voor.",
+  "Mikado Pro reçoit un e-mail et ne prépare rien.":
+    "Mikado Pro krijgt een e-mail en bereidt niets voor.",
   "Délai ferme":
     "Vaste levertijd",
   "Prix ou finition":
@@ -3706,14 +3706,14 @@ export const nl: Record<string, string> = {
     "Bevestigen",
   "Envoyer":
     "Versturen",
-  "Commande à vérifier par Mikado Deco":
-    "Bestelling na te kijken door Mikado Deco",
+  "Commande à vérifier par Mikado Pro":
+    "Bestelling na te kijken door Mikado Pro",
   "Accepté par le client : à contresigner":
     "Aanvaard door de klant: mede te ondertekenen",
-  "Choix et remarques du client : préparez une nouvelle version":
-    "Keuzes en opmerkingen van de klant: maak een nieuwe versie",
-  "Validité dépassée : préparez une nouvelle version":
-    "Geldigheid verstreken: maak een nieuwe versie",
+  "Choix et remarques du client : figez une nouvelle version":
+    "Keuzes en opmerkingen van de klant: leg een nieuwe versie vast",
+  "Validité dépassée : figez une nouvelle version":
+    "Geldigheid verstreken: leg een nieuwe versie vast",
   "Dernier jour de validité":
     "Laatste geldigheidsdag",
   "Fin de validité dans {n} jours":
@@ -3752,8 +3752,8 @@ export const nl: Record<string, string> = {
     "Niets te doen.",
   "Commandes en cours":
     "Lopende bestellingen",
-  "Délai du produit le plus lent, en jours ouvrés. Mikado Deco confirme la date.":
-    "Termijn van het traagste product, in werkdagen. Mikado Deco bevestigt de datum.",
+  "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
+    "Termijn van het traagste product, in werkdagen. Mikado Pro bevestigt de datum.",
   "Aucun devis.":
     "Geen offertes.",
   "Aucun devis ouvert.":
@@ -4014,10 +4014,10 @@ export const nl: Record<string, string> = {
     "Andere acties voor het akkoord",
   "Contresigner la commande ?":
     "De bestelling medeondertekenen?",
-  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.":
-    "De bestelling gaat naar Mikado Deco, dat {v1} incl. btw aan uw bureau factureert. {client} krijgt een bevestigingsmail.",
-  "La commande part chez Mikado Deco pour facturation. {client} reçoit un e-mail de confirmation.":
-    "De bestelling gaat naar Mikado Deco voor facturatie. {client} krijgt een bevestigingsmail.",
+  "La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.":
+    "De bestelling gaat naar Mikado Pro, dat {v1} incl. btw aan uw bureau factureert. {client} krijgt een bevestigingsmail.",
+  "La commande part chez Mikado Pro pour facturation. {client} reçoit un e-mail de confirmation.":
+    "De bestelling gaat naar Mikado Pro voor facturatie. {client} krijgt een bevestigingsmail.",
   "Rouvrir le devis ?":
     "De offerte heropenen?",
   "Rouvrir le devis":
@@ -4030,8 +4030,8 @@ export const nl: Record<string, string> = {
     "U bestelt zelf, zonder handtekening van de klant.",
   "Commander la R{n} ?":
     "R{n} bestellen?",
-  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.":
-    "De bestelling gaat naar Mikado Deco, dat {v1} incl. btw aan uw bureau factureert. De klantlink wordt ingetrokken.",
+  "La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.":
+    "De bestelling gaat naar Mikado Pro, dat {v1} incl. btw aan uw bureau factureert. De klantlink wordt ingetrokken.",
   "Le PDF imprime ces mentions. Elles restent dans Mon bureau.":
     "De pdf drukt deze vermeldingen af. Ze blijven in Mijn bureau.",
   "IBAN du compte qui reçoit les acomptes":
@@ -4249,12 +4249,12 @@ export const nl: Record<string, string> = {
     "Versie vastgelegd, maar de pdf kon nog niet worden aangemaakt: probeer opnieuw via ‘Project › Exporteren’.",
   "Devis enregistré.":
     "Offerte opgeslagen.",
-  "Contresigné. Mikado Deco a reçu la commande pour facturation.":
-    "Medeondertekend. Mikado Deco heeft de bestelling ontvangen voor facturatie.",
-  "Commande transmise à Mikado Deco pour facturation.":
-    "Bestelling doorgestuurd naar Mikado Deco voor facturatie.",
-  "Devis rouvert. Le lien est retiré ; préparez une nouvelle version.":
-    "Offerte heropend. De link is ingetrokken; maak een nieuwe versie.",
+  "Contresigné. Mikado Pro a reçu la commande pour facturation.":
+    "Medeondertekend. Mikado Pro heeft de bestelling ontvangen voor facturatie.",
+  "Commande transmise à Mikado Pro pour facturation.":
+    "Bestelling doorgestuurd naar Mikado Pro voor facturatie.",
+  "Devis rouvert. Le lien est retiré ; figez une nouvelle version.":
+    "Offerte heropend. De link is ingetrokken; leg een nieuwe versie vast.",
   "Lien retiré. Le client ne peut plus ouvrir la proposition.":
     "Link ingetrokken. De klant kan het voorstel niet meer openen.",
   "Version marquée comme envoyée.":
@@ -4269,12 +4269,12 @@ export const nl: Record<string, string> = {
     "Bestelling teruggevonden.",
   "Action inconnue.":
     "Onbekende actie.",
-  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
-    "De nieuwe link is aangemaakt en de oude is gesloten, maar de e-mail is niet vertrokken: {reason} Kopieer de link hieronder.",
-  "Le lien est créé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
-    "De link is aangemaakt, maar de e-mail is niet vertrokken: {reason} Kopieer de link hieronder.",
-  "L'e-mail n'a pas pu partir. Copiez le lien et envoyez-le vous-même.":
-    "De e-mail kon niet vertrekken. Kopieer de link en verstuur hem zelf.",
+  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.":
+    "De nieuwe link is aangemaakt en de oude is gesloten, maar de e-mail is niet vertrokken. {reason} Kopieer de link hieronder.",
+  "Le lien est créé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.":
+    "De link is aangemaakt, maar de e-mail is niet vertrokken. {reason} Kopieer de link hieronder.",
+  "Le service d'envoi n'a pas répondu.":
+    "De verzenddienst heeft niet geantwoord.",
   "Lien illisible : créez un nouveau lien.":
     "Onleesbare link: maak een nieuwe link.",
   "Ce lien n'est plus actif : créez un nouveau lien.":
@@ -4420,8 +4420,8 @@ export const nl: Record<string, string> = {
     "Wijzigingen gevraagd · {ref}",
   ", version R{publishedNumber}":
     ", versie R{publishedNumber}",
-  "Aucune version lisible. Écrivez à Mikado Deco.":
-    "Geen leesbare versie. Schrijf naar Mikado Deco.",
+  "Aucune version lisible. Écrivez à Mikado Pro.":
+    "Geen leesbare versie. Schrijf naar Mikado Pro.",
   "PDF prêt : envoyez la version R{n}":
     "Pdf klaar: verstuur versie R{n}",
   "Version figée. Son PDF est disponible.":
@@ -4462,8 +4462,8 @@ export const nl: Record<string, string> = {
     "{name} heeft de uitnodiging per e-mail ontvangen.",
   "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».":
     "Uitnodiging aangemaakt, maar de e-mail is niet vertrokken. Probeer opnieuw met ‘Uitnodiging opnieuw sturen’.",
-  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco.":
-    "De e-mail is niet vertrokken. Probeer zo dadelijk opnieuw of schrijf naar Mikado Deco.",
+  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Pro.":
+    "De e-mail is niet vertrokken. Probeer zo dadelijk opnieuw of schrijf naar Mikado Pro.",
   "{n} devis transférés.":
     "{n} offertes overgedragen.",
   "{n} devis transféré.":
@@ -4478,10 +4478,10 @@ export const nl: Record<string, string> = {
     "Alleen wie het bureau aanmaakte, kan collega's uitnodigen.",
   "Complétez d'abord le nom du bureau et son numéro d'entreprise.":
     "Vul eerst de naam van het bureau en het ondernemingsnummer in.",
-  "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.":
-    "Dit adres heeft al toegang. Schrijf naar Mikado Deco om het aan uw bureau te koppelen.",
-  "Votre bureau est complet. Écrivez à Mikado Deco.":
-    "Uw bureau is volzet. Schrijf naar Mikado Deco.",
+  "Cette adresse a déjà un accès. Écrivez à Mikado Pro pour la rattacher à votre bureau.":
+    "Dit adres heeft al toegang. Schrijf naar Mikado Pro om het aan uw bureau te koppelen.",
+  "Votre bureau est complet. Écrivez à Mikado Pro.":
+    "Uw bureau is volzet. Schrijf naar Mikado Pro.",
   "Trop d'invitations aujourd'hui. Réessayez demain.":
     "Te veel uitnodigingen vandaag. Probeer morgen opnieuw.",
   "Ce collègue a déjà ouvert son accès.":
@@ -4549,8 +4549,8 @@ export const nl: Record<string, string> = {
     "Levering aan de klant",
   "Livré le {day}":
     "Geleverd op {day}",
-  "Mikado Deco vous contacte pour fixer la date.":
-    "Mikado Deco neemt contact met u op om de datum vast te leggen.",
+  "Mikado Pro vous contacte pour fixer la date.":
+    "Mikado Pro neemt contact met u op om de datum vast te leggen.",
   "Logo du bureau":
     "Logo van het bureau",
   "À commander":
@@ -4601,12 +4601,12 @@ export const nl: Record<string, string> = {
     "Deze offerte heeft al een antwoord gekregen.",
   "Ce devis a changé. Rechargez la page.":
     "Deze offerte is gewijzigd. Laad de pagina opnieuw.",
-  "Préparez le PDF de cette version avant de commander.":
-    "Maak de pdf van deze versie klaar voor u bestelt.",
-  "Cette version a été émise pour être facturée au client : préparez une nouvelle version.":
-    "Deze versie is uitgegeven om aan de klant te factureren: maak een nieuwe versie.",
-  "Cette version n'est plus valable : préparez une nouvelle version (prix recalculés) avant de commander.":
-    "Deze versie is niet meer geldig: maak een nieuwe versie (prijzen herberekend) voor u bestelt.",
+  "Figez cette version avant de commander.":
+    "Leg deze versie vast voor u bestelt.",
+  "Cette version a été émise pour être facturée au client : figez une nouvelle version.":
+    "Deze versie is uitgegeven om aan de klant te factureren: leg een nieuwe versie vast.",
+  "Cette version n'est plus valable : figez une nouvelle version (prix recalculés) avant de commander.":
+    "Deze versie is niet meer geldig: leg een nieuwe versie vast (prijzen herberekend) voor u bestelt.",
   "Ce devis a des prix à confirmer : il ne peut pas encore être commandé.":
     "Deze offerte heeft nog te bevestigen prijzen: ze kan nog niet worden besteld.",
   "Ce devis a changé ou a déjà reçu une réponse. Rechargez la page.":
@@ -4645,4 +4645,232 @@ export const nl: Record<string, string> = {
     "Deze aanvraag wordt al klaargemaakt.",
   "Catalogue indisponible pour le moment. Réessayez dans un instant.":
     "Catalogus momenteel niet beschikbaar. Probeer het zo meteen opnieuw.",
+
+  // Tour 5 R7 : erreurs du serveur et du navigateur traduites
+  "Remplissez d'abord le formulaire, puis signez.":
+    "Vul eerst het formulier in en onderteken dan.",
+  "Cette demande n'est pas valable. Recommencez depuis la proposition.":
+    "Deze aanvraag is niet geldig. Begin opnieuw vanuit het voorstel.",
+  "Le mot de passe actuel n'est pas le bon.":
+    "Het huidige wachtwoord is niet juist.",
+  "Le nouveau mot de passe est le même que l'actuel.":
+    "Het nieuwe wachtwoord is hetzelfde als het huidige.",
+  "Logo en SVG, PNG, JPEG ou WebP.":
+    "Logo in SVG, PNG, JPEG of WebP.",
+  "Ce devis n'est pas accessible.":
+    "Deze offerte is niet toegankelijk.",
+  "Un carnet garde au moins une page.":
+    "Een notitieboek houdt minstens één pagina.",
+  "Page inconnue.":
+    "Onbekende pagina.",
+  "Cette page existe déjà.":
+    "Deze pagina bestaat al.",
+  "Cette page est trop chargée : continuez sur une nouvelle page.":
+    "Deze pagina is te vol: ga verder op een nieuwe pagina.",
+  "Une photo de la page n'existe plus. Rechargez le carnet.":
+    "Een foto van de pagina bestaat niet meer. Laad het notitieboek opnieuw.",
+  "Cette page a été supprimée. Rechargez le carnet.":
+    "Deze pagina is verwijderd. Laad het notitieboek opnieuw.",
+  "Format non accepté. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, texte ou zip.":
+    "Formaat niet aanvaard. Foto's, pdf, Word, Excel, PowerPoint, DWG, DXF, SketchUp, tekst of zip.",
+  "Photo illisible.":
+    "Onleesbare foto.",
+  "Cette photo est encore sur une page : retirez-la de la page.":
+    "Deze foto staat nog op een pagina: haal ze eerst van de pagina.",
+  "Rattachez d'abord le carnet à un projet.":
+    "Koppel het notitieboek eerst aan een project.",
+  "Ce projet n'est plus accessible depuis ce carnet.":
+    "Dit project is niet meer toegankelijk vanuit dit notitieboek.",
+  "Photo introuvable.":
+    "Foto niet gevonden.",
+  "Vérifiez le passage à 21 % de cet ancien devis avant de créer une nouvelle version.":
+    "Controleer de overgang naar 21 % van deze oude offerte voor u een nieuwe versie maakt.",
+  "Vérifiez les prix avant de figer la version.":
+    "Controleer de prijzen voor u de versie vastlegt.",
+  "Les montants Shopify diffèrent du devis. Corrigez l’écart avant de figer.":
+    "De Shopify-bedragen wijken af van de offerte. Corrigeer het verschil voor u vastlegt.",
+  "Le devis a changé.":
+    "De offerte is gewijzigd.",
+  "Aucune acceptation à traiter.":
+    "Geen aanvaarding te verwerken.",
+  "Seul l'architecte du devis peut contresigner.":
+    "Alleen de architect van de offerte kan medeondertekenen.",
+  "Cette acceptation est déjà contresignée.":
+    "Deze aanvaarding is al medeondertekend.",
+  "Cette acceptation a changé. Rechargez la page.":
+    "Deze aanvaarding is gewijzigd. Laad de pagina opnieuw.",
+  "Seul l'architecte du devis peut le rouvrir.":
+    "Alleen de architect van de offerte kan ze heropenen.",
+  "Une acceptation contresignée ne se rouvre plus ici. Contactez Mikado Pro.":
+    "Een medeondertekende aanvaarding kan hier niet meer heropend worden. Neem contact op met Mikado Pro.",
+  "Ce devis vient d'être contresigné : il ne se rouvre plus. Rechargez la page.":
+    "Deze offerte is net medeondertekend: ze kan niet meer heropend worden. Laad de pagina opnieuw.",
+  "Cochez la confirmation pour signer.":
+    "Vink de bevestiging aan om te ondertekenen.",
+  "Retour introuvable.":
+    "Reactie niet gevonden.",
+  "Une photo ajoutée n'est plus disponible.":
+    "Een toegevoegde foto is niet meer beschikbaar.",
+  "Format accepté : JPEG, PNG ou WebP.":
+    "Aanvaard formaat: JPEG, PNG of WebP.",
+  "Photo trop lourde (3 Mo au plus).":
+    "Foto te groot (maximaal 3 MB).",
+  "Recherche d'adresse indisponible.":
+    "Adres zoeken niet beschikbaar.",
+  "Adresse inconnue.":
+    "Onbekend adres.",
+  "Le devis a changé. Rechargez-le avant de modifier.":
+    "De offerte is gewijzigd. Laad ze opnieuw voor u iets aanpast.",
+  "Ce devis est verrouillé par sa conversion. Dupliquez-le pour un autre projet.":
+    "Deze offerte is vergrendeld door haar omzetting. Dupliceer ze voor een ander project.",
+  "Le devis a changé. Rechargez la page.":
+    "De offerte is gewijzigd. Laad de pagina opnieuw.",
+  "Vérifiez la conversion avant archivage.":
+    "Controleer de omzetting voor u archiveert.",
+  "Restaurez le devis avant de déclarer son envoi.":
+    "Zet de offerte terug voor u ze als verzonden meldt.",
+  "Cette version est déjà transmise ou n’est pas figée.":
+    "Deze versie is al verzonden of nog niet vastgelegd.",
+  "Version introuvable.":
+    "Versie niet gevonden.",
+  "Ce devis a changé. Rechargez-le.":
+    "Deze offerte is gewijzigd. Laad ze opnieuw.",
+  "Impossible de créer le lien de parrainage.":
+    "De referentielink kon niet aangemaakt worden.",
+  "Ce lien n'est pas valable.":
+    "Deze link is niet geldig.",
+  "Votre demande est déjà partie. Le nouveau lien vous sera envoyé.":
+    "Uw aanvraag is al vertrokken. De nieuwe link wordt u bezorgd.",
+  "Le message n'a pas pu partir. Réessayez plus tard.":
+    "Het bericht kon niet vertrekken. Probeer het later opnieuw.",
+  "La validité de ce devis est passée. Figez une nouvelle version : elle vaut un mois.":
+    "Deze offerte is niet meer geldig. Leg een nieuwe versie vast: die is een maand geldig.",
+  "Un lien est déjà actif. Confirmez son remplacement : l’ancien cessera de fonctionner pour votre client.":
+    "Er is al een actieve link. Bevestig de vervanging: de oude werkt dan niet meer voor uw klant.",
+  "Shopify indisponible":
+    "Shopify niet beschikbaar",
+  "Réponse Shopify incomplète.":
+    "Onvolledig antwoord van Shopify.",
+  "Réponse Shopify incomplète":
+    "Onvolledig antwoord van Shopify",
+  "Ajoutez au moins une ligne retenue.":
+    "Voeg minstens één gekozen regel toe.",
+  "Complétez l’adresse de livraison pour calculer les taxes.":
+    "Vul het leveringsadres aan om de belastingen te berekenen.",
+  "Aucune ligne ne permet de corriger l’arrondi Shopify.":
+    "Geen enkele regel laat toe de afronding van Shopify te corrigeren.",
+  "L’ajustement d’arrondi rend un prix invalide.":
+    "De afrondingscorrectie maakt een prijs ongeldig.",
+  "Calcul Shopify incomplet":
+    "Onvolledige Shopify-berekening",
+  "La devise Shopify a changé.":
+    "De Shopify-munteenheid is gewijzigd.",
+  "Sélecteur Shopify indisponible en démonstration.":
+    "Shopify-keuzelijst niet beschikbaar in de demonstratie.",
+  "Sélection invalide.":
+    "Ongeldige selectie.",
+  "Un produit sélectionné n’est plus disponible.":
+    "Een gekozen product is niet meer beschikbaar.",
+  "Aucun fichier reçu.":
+    "Geen bestand ontvangen.",
+  "Envoi trop volumineux (4 Mo au plus).":
+    "Bestand te groot (maximaal 4 MB).",
+  "Action impossible.":
+    "Actie niet mogelijk.",
+  "Saisissez les coordonnées de votre client dans le devis.":
+    "Vul de gegevens van uw klant in de offerte in.",
+  "Produit indisponible.":
+    "Product niet beschikbaar.",
+  "Recherche Shopify indisponible. Vérifiez les autorisations puis réessayez.":
+    "Zoeken in Shopify niet beschikbaar. Controleer de machtigingen en probeer opnieuw.",
+  "Marque manquante.":
+    "Merk ontbreekt.",
+  "Logo refusé.":
+    "Logo geweigerd.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte n'a pas de vignette.":
+    "SVG, PNG, JPEG of WebP, maximaal 1 MB. Zonder logo heeft de kaart geen miniatuur.",
+  "Demande écartée. Le demandeur en est prévenu par e-mail.":
+    "Aanvraag afgewezen. De aanvrager krijgt een e-mail.",
+  "Demande écartée, sans message au demandeur.":
+    "Aanvraag afgewezen, zonder bericht aan de aanvrager.",
+  "Choisissez la date.":
+    "Kies de datum.",
+  "Aucune commission acquise à relever.":
+    "Geen verworven commissie om op te nemen.",
+  "Suivi enregistré.":
+    "Opvolging opgeslagen.",
+  "Choisissez un client avant de figer la version.":
+    "Kies een klant voor u de versie vastlegt.",
+  "Rechargez le devis avant de compléter ses photos.":
+    "Laad de offerte opnieuw voor u de foto's aanvult.",
+  "Mon bureau est complété.":
+    "Mijn bureau is aangevuld.",
+  "Aucune photo supplémentaire disponible dans Shopify.":
+    "Geen extra foto's beschikbaar in Shopify.",
+  "Aucune photo reçue.":
+    "Geen foto ontvangen.",
+  "Envoi trop volumineux.":
+    "Bestand te groot.",
+  "Planche illisible. Rechargez la page.":
+    "Onleesbare plaat. Laad de pagina opnieuw.",
+  "Devis illisible.":
+    "Onleesbare offerte.",
+  "Le catalogue ne répond pas : la vérification n’a pas pu se faire. Réessayez dans un instant.":
+    "De catalogus antwoordt niet: de controle kon niet gebeuren. Probeer het zo meteen opnieuw.",
+  "E-mail ou mot de passe incorrect.":
+    "E-mailadres of wachtwoord onjuist.",
+  "Réponse illisible du serveur.":
+    "Onleesbaar antwoord van de server.",
+  "Hors ligne : gardé sur cet appareil":
+    "Offline: bewaard op dit toestel",
+  "Enregistrement impossible.":
+    "Opslaan niet mogelijk.",
+  "Des traits pris hors ligne ont été repris de cet appareil.":
+    "Lijnen die offline getekend zijn, zijn van dit toestel overgenomen.",
+  "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.":
+    "Stylus gedetecteerd: met de vinger scrolt u nu door de pagina's. De knop ‘Vinger’ wijzigt dat.",
+  "Page non ajoutée.":
+    "Pagina niet toegevoegd.",
+  "Page non supprimée.":
+    "Pagina niet verwijderd.",
+  "Page non remise.":
+    "Pagina niet teruggezet.",
+  "Photo non envoyée.":
+    "Foto niet verzonden.",
+  "Document non envoyé.":
+    "Document niet verzonden.",
+  "Document non remis.":
+    "Document niet teruggezet.",
+  "Document non retiré.":
+    "Document niet verwijderd.",
+  "Photo ajoutée au mood board du projet.":
+    "Foto toegevoegd aan het moodboard van het project.",
+  "Photo non ajoutée au mood board.":
+    "Foto niet toegevoegd aan het moodboard.",
+  "Titre non enregistré.":
+    "Titel niet opgeslagen.",
+  "Rattachement impossible.":
+    "Koppelen niet mogelijk.",
+  "Carnet non supprimé.":
+    "Notitieboek niet verwijderd.",
+  "Photo remplacée, dans le même cadre.":
+    "Foto vervangen, in hetzelfde kader.",
+  "Envoi impossible.":
+    "Verzenden niet mogelijk.",
+  "Suppression impossible. Vérifiez votre réseau, puis réessayez.":
+    "Verwijderen niet mogelijk. Controleer uw netwerk en probeer opnieuw.",
+  "Export impossible.":
+    "Exporteren niet mogelijk.",
+  "Le réglage fiscal n’a pas pu être mis à jour.":
+    "De fiscale instelling kon niet bijgewerkt worden.",
+  "Les finitions n'ont pas pu être chargées. Réessayez.":
+    "De afwerkingen konden niet geladen worden. Probeer opnieuw.",
+  "La vérification n’a pas pu se faire. Réessayez.":
+    "De controle kon niet gebeuren. Probeer opnieuw.",
+  "Connexion interrompue : la vérification n’a pas pu se faire.":
+    "Verbinding onderbroken: de controle kon niet gebeuren.",
+  "Recherche indisponible. Réessayez.":
+    "Zoeken niet beschikbaar. Probeer opnieuw.",
+  "Connexion interrompue. Vérifiez votre réseau, puis réessayez.":
+    "Verbinding onderbroken. Controleer uw netwerk en probeer opnieuw.",
 };

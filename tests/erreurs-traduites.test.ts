@@ -1,41 +1,92 @@
 // Relecture du tour 3 (15/12/2026) : une erreur renvoyée par le serveur est
 // une clé française ; l'écran la passe à t() pour le néerlandais et l'anglais.
-// Ce test refuse dans le JSX un `{x.error}` ou `{x.data.error}` brut.
+// Relecture du tour 4 : la clé doit aussi exister dans nl.ts et en.ts, et une
+// panne du navigateur (réseau, JSON illisible) ne montre jamais son texte anglais.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { nl } from "../app/i18n/nl";
+import { en } from "../app/i18n/en";
 
-// Écrans réservés à l'équipe Mikado Deco, en français seulement.
+// Ce que seule l'équipe Mikado Deco lit, en français. Clé : un fichier, ou
+// « fichier#fonction » pour une fonction de premier niveau.
 const EQUIPE = new Map([
-  ["app/routes/app.a-facturer.tsx", "facturation, réservée à Mikado Deco"],
-  ["app/routes/app.matieres.tsx", "bibliothèque de matières, réservée à Mikado Deco"],
+  ["app/routes/app.a-facturer.tsx", "facturation, réservée à l'équipe"],
+  ["app/routes/app.matieres.tsx", "bibliothèque de matières, réservée à l'équipe"],
+  ["app/routes/app.matieres_.api.tsx", "bibliothèque de matières, réservée à l'équipe"],
+  ["app/services/library.server.ts", "ajout et import de matières, réservés à l'équipe"],
+  ["app/routes/internal.bibliotheque.ts", "import des coloris par jeton interne"],
   ["app/routes/app.echantillons_.magasin.tsx", "préparation des échantillons en boutique"],
-  ["app/routes/app.utilisateurs.tsx", "gestion des accès, réservée à Mikado Deco"],
-  ["app/routes/app.parrainage.tsx", "les erreurs brutes sont celles de la vue de l'équipe"],
-  ["app/components/orders/OrderControls.tsx", "les contrôles de commande sont ceux de l'équipe"],
+  ["app/routes/app.utilisateurs.tsx", "gestion des accès, réservée à l'équipe"],
+  ["app/routes/app.activite_.$id.tsx", "journal d'activité, réservé à l'équipe"],
+  ["app/routes/app.suivi.tsx", "suivi des commandes, coché par l'équipe"],
+  ["app/components/orders/TeamOrderControls.tsx", "contrôles de commande de l'équipe"],
+  ["app/routes/app.parrainage.tsx#AdminView", "vue de l'équipe du parrainage"],
+  ["app/services/accounting.server.ts", "import des factures, réservé à l'équipe"],
+  ["app/services/purge.server.ts", "purge lancée par l'équipe"],
+  ["app/services/decision.server.ts#cancelSignedDecision", "annulation d'une commande, à facturer"],
+  ["app/services/decision.server.ts#markInvoiced", "facturation, réservée à l'équipe"],
+  ["app/services/decision.server.ts#markPaid", "facturation, réservée à l'équipe"],
+  ["app/services/decision.server.ts#addCredit", "facturation, réservée à l'équipe"],
+  ["app/services/conversion.server.ts#previewConversion", "commande Shopify, réservée à l'équipe"],
+  ["app/services/conversion.server.ts#convertQuote", "commande Shopify, réservée à l'équipe"],
+  ["app/services/conversion.server.ts#reconcile", "commande Shopify, réservée à l'équipe"],
+  ["app/services/conversion.server.ts#verifyAndComplete", "commande Shopify, réservée à l'équipe"],
+  ["app/services/conversion.server.ts#orderFromDecision", "commande Shopify, réservée à l'équipe"],
+  ["app/services/shopify-api.server.ts#createDraft", "commande Shopify, réservée à l'équipe"],
+  ["app/services/shopify-api.server.ts#verifyCreatedDraft", "commande Shopify, réservée à l'équipe"],
+  ["app/services/supplier-orders.server.ts", "bons de commande fournisseurs, lus par l'équipe"],
   // Décisions de Cyril (07/12 et 11/12/2026) : le code du showroom reste tel quel.
   ["app/routes/app.showroom.tsx", "showroom, laissé tel quel"],
+  ["app/services/showroom.server.ts", "showroom, laissé tel quel"],
+  // Développement et configuration : jamais montrés en production.
+  ["app/services/admin-client.server.ts", "configuration Shopify manquante"],
+  ["app/services/auth.server.ts#secret", "configuration du serveur"],
+  ["app/services/context.server.ts", "garde du mode de démonstration"],
+  ["app/services/pseudonym.server.ts", "configuration du serveur"],
+  ["app/services/browser.server.ts", "rendu PDF, repris par un message traduit"],
 ]);
 
-function* files(dir: string): Generator<string> {
+function* files(dir: string, ext = /\.tsx$/): Generator<string> {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, e.name);
-    if (e.isDirectory()) yield* files(p);
-    else if (e.name.endsWith(".tsx")) yield p;
+    if (e.isDirectory()) yield* files(p, ext);
+    else if (ext.test(e.name)) yield p;
   }
 }
 
+/** Fonction de premier niveau qui contient la position `at`. */
+function owner(text: string, at: number) {
+  const before = text.slice(0, at);
+  const all = [
+    ...before.matchAll(/^(?:export )?(?:default )?(?:async )?(?:function\*? |const )([\w$]+)/gm),
+  ];
+  return all.at(-1)?.[1] ?? "";
+}
+
+const exempt = (f: string, text: string, at: number) =>
+  EQUIPE.has(f) || EQUIPE.has(`${f}#${owner(text, at)}`);
+
+const lineOf = (text: string, at: number) => text.slice(0, at).split("\n").length;
+
 const BRUT = /\{\s*[\w$]+(?:\??\.[\w$]+)*\??\.error\s*\}/g;
+// `{error}` affiché tel quel : permis seulement si la variable est déjà traduite.
+const NU = /\{\s*(error|err|erreur)\s*\}/g;
 
 test("erreurs du serveur : traduites à l'écran", () => {
   const found: string[] = [];
   for (const f of files("app")) {
-    if (EQUIPE.has(f)) continue;
     const text = readFileSync(f, "utf8");
-    for (const m of text.matchAll(BRUT)) {
-      const line = text.slice(0, m.index).split("\n").length;
-      found.push(`${f}:${line} ${m[0]}`);
+    for (const m of text.matchAll(BRUT))
+      if (!exempt(f, text, m.index)) found.push(`${f}:${lineOf(text, m.index)} ${m[0]}`);
+    for (const m of text.matchAll(NU)) {
+      if (exempt(f, text, m.index)) continue;
+      // Déjà traduite à sa déclaration : `const error = … t(…) …`.
+      if (new RegExp(`\\b(?:const|let) ${m[1]} = [^;\\n]*\\btt?\\(`).test(text)) continue;
+      // Seul un enfant JSX (`>{error}`) est un affichage.
+      if (!/>\s*$/.test(text.slice(0, m.index))) continue;
+      found.push(`${f}:${lineOf(text, m.index)} ${m[0]}`);
     }
   }
   assert.deepEqual(found, [], "Écrire {t(x.error)} : la clé doit exister dans nl.ts et en.ts.");
@@ -48,8 +99,84 @@ test("erreurs du serveur : le motif reconnaît les formes brutes", () => {
   assert.ok(brut("<p>{f.data?.error}</p>"));
   assert.ok(!brut("<p>{t(f.data.error)}</p>"));
   assert.ok(!brut("{f.data?.error && (<p>…</p>)}"));
+  const nu = (s: string) => [...s.matchAll(NU)].length > 0;
+  assert.ok(nu("<p>{error}</p>"));
+  assert.ok(!nu("<p>{t(error)}</p>"));
+  const nuJsx = (s: string) => [...s.matchAll(NU)].some((m) => />\s*$/.test(s.slice(0, m.index)));
+  assert.ok(nuJsx("<p>\n  {error}\n</p>"));
+  assert.ok(!nuJsx("function Page({ error }: Props)"));
+});
+
+/**
+ * Textes d'erreur et de confirmation du serveur : `Error("…")`, et la valeur
+ * de `error:` ou `ok:` (chaînes de premier niveau, une alternative comprise).
+ */
+function serverTexts(text: string): { key: string; at: number }[] {
+  const out: { key: string; at: number }[] = [];
+  for (const m of text.matchAll(/\bError\(\s*"((?:[^"\\\n]|\\.)*)"/g))
+    out.push({ key: JSON.parse(`"${m[1]}"`), at: m.index });
+  for (const m of text.matchAll(/\b(?:error|ok)\s*:\s*/g)) {
+    let i = m.index + m[0].length,
+      depth = 0;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (c === '"' || c === "'" || c === "`") {
+        let j = i + 1;
+        while (j < text.length && text[j] !== c) j += text[j] === "\\" ? 2 : 1;
+        const raw = text.slice(i + 1, j);
+        // Une chaîne comparée (`x === "failed"`) n'est pas un texte.
+        const compared =
+          /[=!]=\s*$/.test(text.slice(0, i)) || /^\s*(?:[=!]==?|in\b)/.test(text.slice(j + 1));
+        if (depth === 0 && !compared && !(c === "`" && raw.includes("${")))
+          out.push({ key: c === '"' ? JSON.parse(`"${raw}"`) : raw, at: m.index });
+        i = j;
+      } else if ("([{".includes(c)) depth++;
+      else if (")]}".includes(c)) {
+        if (depth === 0) break;
+        depth--;
+      } else if ((c === "," || c === ";") && depth === 0) break;
+    }
+  }
+  return out.filter((x) => /[A-Za-zÀ-ÿ]/.test(x.key));
+}
+
+test("erreurs du serveur : chaque texte a sa clé en néerlandais et en anglais", () => {
+  const missing: string[] = [];
+  for (const dir of ["app/services", "app/routes"])
+    for (const f of files(dir, /\.tsx?$/)) {
+      const text = readFileSync(f, "utf8");
+      for (const { key, at } of serverTexts(text)) {
+        if (exempt(f, text, at) || (key in nl && key in en)) continue;
+        missing.push(`${f}:${lineOf(text, at)} ${key}`);
+      }
+    }
+  assert.deepEqual(missing, [], "Ajouter la clé dans nl.ts et en.ts, ou justifier l'exception ci-dessus.");
+});
+
+test("erreurs du serveur : le relevé voit les formes courantes", () => {
+  const keys = (s: string) => serverTexts(s).map((x) => x.key);
+  assert.deepEqual(keys(`throw new Error("A.")`), ["A."]);
+  assert.deepEqual(keys(`return { error: "B.", field: "name" }`), ["B."]);
+  assert.deepEqual(keys(`return { ok: done ? "C." : "D." }`), ["C.", "D."]);
+  assert.deepEqual(keys(`return { error: publicMessage(e, "devis") }`), []);
+  assert.deepEqual(keys("return { ok: `${n} photos` }"), []);
+  assert.deepEqual(keys(`return { ok: s === "failed" ? "E." : "F." }`), ["E.", "F."]);
+});
+
+test("erreurs du navigateur : jamais le texte anglais d'une panne", () => {
+  const found: string[] = [];
+  for (const f of files("app/components")) {
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(/\b(?:e|err|error)\.message\b/g))
+      found.push(`${f}:${lineOf(text, m.index)}`);
+  }
+  assert.deepEqual(found, [], "Passer par shownError() de app/lib/browser-error.ts.");
 });
 
 test("erreurs du serveur : chaque exception existe encore", () => {
-  for (const f of EQUIPE.keys()) assert.ok(readFileSync(f, "utf8").length > 0, f);
+  for (const k of EQUIPE.keys()) {
+    const [f, fn] = k.split("#");
+    assert.ok(existsSync(f), k);
+    if (fn) assert.match(readFileSync(f, "utf8"), new RegExp(`^(?:export )?(?:async )?(?:function |const )${fn}\\b`, "m"), k);
+  }
 });

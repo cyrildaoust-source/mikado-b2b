@@ -614,7 +614,7 @@ export default function Catalogue() {
       )}
       {error && (
         <p role="alert" className="error">
-          {error}
+          {tt(error)}
         </p>
       )}
       {items.length ? (

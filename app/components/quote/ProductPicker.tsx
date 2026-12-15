@@ -105,7 +105,7 @@ export function ProductPicker({
       </p>
       {error && (
         <p role="alert" className="error">
-          {error}
+          {t(error)}
         </p>
       )}
       {busy && !items.length && <SqueletteLignes />}

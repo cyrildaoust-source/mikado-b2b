@@ -133,7 +133,7 @@ export function DecisionPanel({
         signPreview?.kind === "architect" &&
         !presenting && (
           <div className="decision-cost">
-            <strong>{t("Achat chez Mikado Deco au prix pro")}</strong>
+            <strong>{t("Achat chez Mikado Pro au prix pro")}</strong>
             <span className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</span>
             <p>
               {t("{v1} HTVA", { v1: money(signPreview.net) })}
@@ -184,7 +184,7 @@ export function DecisionPanel({
         </>
       )}
       {d.status === "signed" && d.direct && (
-        <p className="success">{t("Transmis à Mikado Deco pour facturation.")}</p>
+        <p className="success">{t("Transmis à Mikado Pro pour facturation.")}</p>
       )}
       {d.status === "signed" && !d.direct && (
         <p className="success">
@@ -243,8 +243,8 @@ export function DecisionPanel({
         >
           <p>
             {signPreview?.kind === "architect" && !presenting
-              ? t("La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.", { v1: money(signPreview.gross), client: d.clientName })
-              : t("La commande part chez Mikado Deco pour facturation. {client} reçoit un e-mail de confirmation.", { client: d.clientName })}
+              ? t("La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.", { v1: money(signPreview.gross), client: d.clientName })
+              : t("La commande part chez Mikado Pro pour facturation. {client} reçoit un e-mail de confirmation.", { client: d.clientName })}
           </p>
           <form
             ref={signForm}
@@ -282,7 +282,7 @@ export function DecisionPanel({
             <label className="decision-confirm">
               <input type="checkbox" name="confirm" required />
               <span>
-                {t("Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.")}
+                {t("Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Pro pour facturation.")}
               </span>
             </label>
           </form>

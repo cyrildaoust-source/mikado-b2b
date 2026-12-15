@@ -172,7 +172,7 @@ export function QuoteCheckDialog({
       <div className="quote-check">
         {error && (
           <p role="alert" className="error">
-            {error}
+            {t(error)}
           </p>
         )}
         {!check && !error && (

@@ -1,3 +1,4 @@
+import { shownError } from "../lib/browser-error";
 import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
 import { ShareDialog, ShareStatus, UnshareConfirm } from "./quote/SharePanel";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
@@ -721,9 +722,7 @@ export default function Editor({
       if (!r.ok || !d.items?.length) throw Error(d.error || "");
       add(d.items, target, true);
     } catch (e) {
-      setError(
-        tt((e instanceof Error && e.message) || "Ce produit n’a pas pu être ajouté. Réessayez."),
-      );
+      setError(tt(shownError(e, "Ce produit n’a pas pu être ajouté. Réessayez.")));
     }
   }
   // Ouvre le catalogue pour une alternative ou une option de ce produit,
@@ -856,7 +855,7 @@ export default function Editor({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(tt(e instanceof Error ? e.message : "PDF indisponible"));
+      setError(tt(shownError(e, "PDF indisponible")));
     } finally {
       setWorking(false);
       setPdfWait("");
@@ -2022,7 +2021,7 @@ export default function Editor({
                 setPolicy(applyMikadoPolicy(s));
                 setModal("policy");
               } catch (e) {
-                setError(tt(e instanceof Error ? e.message : String(e)));
+                setError(tt(shownError(e, "Le réglage fiscal n’a pas pu être mis à jour.")));
               }
             }}
           >

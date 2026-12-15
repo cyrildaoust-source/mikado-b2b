@@ -301,7 +301,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
       )}
       {r.answer && (
         <blockquote className="samples-note">
-          <small className="muted">{t("Réponse de Mikado Deco")}</small>
+          <small className="muted">{t("Réponse de Mikado Pro")}</small>
           {r.answer}
         </blockquote>
       )}
@@ -343,7 +343,7 @@ function Withdraw({ id, number }: { id: number; number: string }) {
   useEffect(() => {
     if (f.state !== "idle" || !f.data) return;
     setConfirm(false);
-    if (f.data.ok) toast(t("Demande {number} retirée. Mikado Deco est prévenu.", { number }));
+    if (f.data.ok) toast(t("Demande {number} retirée. Mikado Pro est prévenu.", { number }));
   }, [f.state, f.data]);
   return (
     <div className="samples-actions">
@@ -366,7 +366,7 @@ function Withdraw({ id, number }: { id: number; number: string }) {
             f.submit({ intent: "withdraw", id: String(id) }, { method: "post", action: "/app/echantillons" })
           }
         >
-          <p>{t("Mikado Deco reçoit un e-mail et ne prépare rien.")}</p>
+          <p>{t("Mikado Pro reçoit un e-mail et ne prépare rien.")}</p>
         </ConfirmDialog>
       )}
     </div>

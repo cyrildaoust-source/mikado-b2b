@@ -10,6 +10,7 @@ import { renderMail, senderOf } from "./mail-layout.server";
 import { translate } from "../i18n/core";
 import { markSent } from "./quotes.server";
 import { createShare, hashToken } from "./share.server";
+import { publicMessage } from "./errors.server";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
@@ -68,7 +69,7 @@ export async function sendShareToClient(
     ref: quoteId,
     detail: { share: share.id, sent: res.sent },
   });
-  if (!res.sent) throw Error("L'e-mail n'a pas pu partir. Copiez le lien et envoyez-le vous-même.");
+  if (!res.sent) throw Error("Le service d'envoi n'a pas répondu.");
   // Test complet du 14/12/2026 : l'écran dit « envoyé à … », pas « copié ».
   await db.quoteShare.updateMany({
     where: { id: share.id, mailedAt: null },
@@ -236,4 +237,18 @@ export async function createAndSendShare(
   } catch (error) {
     return { sent: false as const, error, url, replaced };
   }
+}
+
+/**
+ * Lien créé, e-mail refusé (relecture du tour 4, 15/12/2026) : la raison suit
+ * en une phrase à elle, sans redire « copiez le lien ». C'est une clé, que
+ * l'écran traduit avant de la placer.
+ */
+export function shareSendFailure(r: { replaced: boolean; error: unknown }) {
+  return {
+    error: r.replaced
+      ? "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous."
+      : "Le lien est créé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.",
+    reason: publicMessage(r.error, "devis"),
+  };
 }

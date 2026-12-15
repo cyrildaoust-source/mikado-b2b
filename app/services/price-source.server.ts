@@ -129,7 +129,7 @@ export async function assertFrozenPricesTrusted(admin: Admin | null, state: Quot
   const verified = await verifyCataloguePrices(admin, state);
   if (sourceFingerprint(verified) !== sourceFingerprint(state))
     throw new PriceUnverified(
-      "Les prix de cette version ne correspondent plus au catalogue. Préparez une nouvelle version avant de vous engager.",
+      "Les prix de cette version ne correspondent plus au catalogue. Figez une nouvelle version avant de vous engager.",
     );
 }
 

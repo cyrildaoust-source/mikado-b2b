@@ -50,13 +50,13 @@ function TodoText({ todo }: { todo: Todo }) {
   const { q, days = 0 } = todo;
   switch (todo.kind) {
     case "check":
-      return <>{t("Commande à vérifier par Mikado Deco")}</>;
+      return <>{t("Commande à vérifier par Mikado Pro")}</>;
     case "countersign":
       return <>{t("Accepté par le client : à contresigner")}</>;
     case "feedback":
-      return <>{t("Choix et remarques du client : préparez une nouvelle version")}</>;
+      return <>{t("Choix et remarques du client : figez une nouvelle version")}</>;
     case "expired":
-      return <>{t("Validité dépassée : préparez une nouvelle version")}</>;
+      return <>{t("Validité dépassée : figez une nouvelle version")}</>;
     case "expiring":
       return days === 0 ? (
         <>{t("Dernier jour de validité")}</>
@@ -405,7 +405,7 @@ export function DashboardView({
       )}
       {error && (
         <p role="alert" className="error">
-          {error}
+          {tt(error)}
         </p>
       )}
       {firmMissing.length > 0 && (
@@ -595,7 +595,7 @@ export function DashboardView({
                               : tt("Du {v1} au {v2}", { v1: day(q.arrival.from), v2: day(q.arrival.to) })}
                             {q.arrival.to < todayIso ? (
                               <small className="dash-late">
-                                {tt("date passée : à confirmer avec Mikado Deco")}
+                                {tt("date passée : à confirmer avec Mikado Pro")}
                               </small>
                             ) : (
                               q.leadMissing > 0 && (
@@ -632,7 +632,7 @@ export function DashboardView({
                 </tbody>
               </table>
               <p className="dash-note">
-                {tt("Délai du produit le plus lent, en jours ouvrés. Mikado Deco confirme la date.")}
+                {tt("Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.")}
               </p>
             </section>
           )}

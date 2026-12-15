@@ -9,7 +9,7 @@ import { completeFirm, FirmIssueError, firmMissing, firmQuickFields, getFirm } f
 import { officeTeam } from "../services/office.server";
 import { audit } from "../services/audit-log.server";
 import { ownerVatFranchise } from "../services/seller.server";
-import { createAndSendShare } from "../services/share-mail.server";
+import { createAndSendShare, shareSendFailure } from "../services/share-mail.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -310,7 +310,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       }
       const state = isExternal(c) ? externalState(checked) : checked;
       if (!state.client.trim())
-        throw Error("Choisissez un client avant de préparer le PDF.");
+        throw Error("Choisissez un client avant de figer la version.");
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
       await markFeedbackAfterSave(c.shop, id, form);
       await publishQuote(c.shop, id, v, c.admin);
@@ -354,7 +354,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         if (!line.image && photo) { line.image = photo; count++; }
       }
       if (count) await saveQuote(c.shop, id, version, state);
-      return { ok: count ? `${count} photo(s) ajoutée(s). Préparez un nouveau PDF pour les inclure.` : "Aucune photo supplémentaire disponible dans Shopify." };
+      return { ok: count ? `${count} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.` : "Aucune photo supplémentaire disponible dans Shopify." };
     }
     if (intent === "save") {
       const raw = String(form.get("state"));
@@ -416,7 +416,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         confirm: form.get("confirm") ?? "",
         seal: form.get("seal") ?? "",
       }, c.admin);
-      return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };
+      return { ok: "Contresigné. Mikado Pro a reçu la commande pour facturation." };
     }
     if (intent === "order-direct") {
       await orderDirect(c.shop, id, version, signer(c), Object.fromEntries(form), {
@@ -424,11 +424,11 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         agent: request.headers.get("user-agent") || "",
         admin: c.admin,
       });
-      return { ok: "Commande transmise à Mikado Deco pour facturation." };
+      return { ok: "Commande transmise à Mikado Pro pour facturation." };
     }
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));
-      return { ok: "Devis rouvert. Le lien est retiré ; préparez une nouvelle version." };
+      return { ok: "Devis rouvert. Le lien est retiré ; figez une nouvelle version." };
     }
     // Constat 2 (15/12/2026) : « Partager › E-mail » crée le lien et
     // l'envoie d'un geste ; un lien actif est remplacé (son jeton n'est pas gardé).
@@ -442,14 +442,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         form.get("message"),
       );
       if (r.sent) return { sentTo: r.to };
-      return {
-        error: r.replaced
-          ? "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous."
-          : "Le lien est créé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.",
-        // La raison est une clé : l'écran la traduit avant de la placer.
-        reason: publicMessage(r.error, "devis"),
-        shareUrl: r.url,
-      };
+      return { ...shareSendFailure(r), shareUrl: r.url };
     }
     if (intent === "share-copied") {
       await markShareCopied(c.shop, id);

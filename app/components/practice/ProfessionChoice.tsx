@@ -89,7 +89,7 @@ export function ProfessionChoice({
       />
       {error && (
         <p className="champ-erreur" id="profession-erreur">
-          {error}
+          {t(error)}
         </p>
       )}
       {value === "autre" && (

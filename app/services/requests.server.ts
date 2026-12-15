@@ -93,7 +93,7 @@ export async function createRequest(
   return r.id;
 }
 
-/** Réponse de Mikado Deco ; l'architecte la reçoit par e-mail. */
+/** Réponse de Mikado Pro ; l'architecte la reçoit par e-mail. */
 export async function answerRequest(
   shop: string,
   id: number,
@@ -130,7 +130,7 @@ export async function answerRequest(
       title: kind,
       lead: [r.product, r.detail].filter(Boolean).join(" · ") || r.message.slice(0, 120),
       blocks: [
-        ...(input.answer ? [{ kind: "quote" as const, text: input.answer, by: "Mikado Deco" }] : []),
+        ...(input.answer ? [{ kind: "quote" as const, text: input.answer, by: "Mikado Pro" }] : []),
         { kind: "button", label: t("Voir mes demandes"), href: `${appUrl()}/app/demandes#demande-r${id}` },
       ],
     }),

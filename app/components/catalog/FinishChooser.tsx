@@ -1,3 +1,4 @@
+import { shownError } from "../../lib/browser-error";
 import { dashed } from "../../domain/format";
 import { useEffect, useRef, useState } from "react";
 import { sized } from "./image";
@@ -91,10 +92,7 @@ export function FinishChooserHost() {
       })
       .catch((e) => {
         if (ctrl.signal.aborted) return;
-        setError(
-          (e instanceof Error && e.message) ||
-            "Les finitions n'ont pas pu être chargées. Réessayez.",
-        );
+        setError(shownError(e, "Les finitions n'ont pas pu être chargées. Réessayez."));
       });
     return () => ctrl.abort();
   }, [req]);
@@ -145,7 +143,7 @@ export function FinishChooserHost() {
           </header>
           {error ? (
             <p role="alert" className="error">
-              {error}
+              {t(error)}
             </p>
           ) : !data ? (
             <div className="finish-loading">

@@ -75,12 +75,12 @@ export async function publishQuote(
   const state=quoteSchema.parse(JSON.parse(q.state));
   if(state.taxPolicy !== "BE21")throw Error("Vérifiez le passage à 21 % de cet ancien devis avant de créer une nouvelle version.");
   const hasDelivery = Boolean(state.shipping.address1.trim() && state.shipping.city.trim() && state.shipping.zip.trim());
-  if (!fiscalTotals(state).complete) throw Error("Vérifiez les prix avant de préparer le PDF.");
+  if (!fiscalTotals(state).complete) throw Error("Vérifiez les prix avant de figer la version.");
   // Constat 66 : chaque prix du catalogue est relu côté serveur avant de figer.
   const verified = await verifyCataloguePrices(admin, state);
   if (sourceFingerprint(verified) !== sourceFingerprint(state))
     throw new PriceUnverified(
-      "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis préparez le PDF.",
+      "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis figez la version.",
     );
   const seller = await documentSeller(q.ownerId);
   // Régime de TVA du bureau relu au moment de figer : un devis enregistré avant
@@ -207,7 +207,7 @@ export async function convertQuote(
     JSON.stringify(fresh) !== JSON.stringify(old)
   )
     throw Error(
-      "Les montants ont changé depuis l’émission. Préparez une nouvelle version.",
+      "Les montants ont changé depuis l’émission. Figez une nouvelle version.",
     );
   await db.$transaction(async (tx) => {
     const current = await tx.quote.findFirst({

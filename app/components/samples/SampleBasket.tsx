@@ -61,7 +61,7 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
     setConfirm(false);
     if (send.data.sent) {
       form.current?.reset();
-      toast(t("Demande {sent} envoyée à Mikado Deco.", { sent: send.data.sent }));
+      toast(t("Demande {sent} envoyée à Mikado Pro.", { sent: send.data.sent }));
     }
   }, [send.state, send.data]);
   if (basket.items === null) return <p className="muted" aria-busy="true">{t("Chargement…")}</p>;
@@ -145,7 +145,7 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
       {confirm && (
         <ConfirmDialog
           title={t("Envoyer la demande ?")}
-          confirmLabel={t("Envoyer à Mikado Deco")}
+          confirmLabel={t("Envoyer à Mikado Pro")}
           busy={send.state !== "idle"}
           onClose={() => setConfirm(false)}
           onConfirm={() => {
@@ -156,8 +156,8 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
         >
           <p>
             {items.length > 1
-              ? t("{n} échantillons partent chez Mikado Deco, qui vous prévient quand ils sont prêts.", { n: items.length })
-              : t("{n} échantillon part chez Mikado Deco, qui vous prévient quand il est prêt.", { n: items.length })}
+              ? t("{n} échantillons partent chez Mikado Pro, qui vous prévient quand ils sont prêts.", { n: items.length })
+              : t("{n} échantillon part chez Mikado Pro, qui vous prévient quand il est prêt.", { n: items.length })}
           </p>
           <ul className="sample-basket-recap">
             {items.map((i) => (

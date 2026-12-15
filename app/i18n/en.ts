@@ -888,8 +888,8 @@ export const en: Record<string, string> = {
     " · {v1} excl. VAT",
   "Les lignes retenues par le client. Plus bas, l’offre envoyée avant son choix.":
     "The lines the client chose. Below, the offer sent before their choice.",
-  "Achat chez Mikado Deco au prix pro":
-    "Purchase from Mikado Deco at trade price",
+  "Achat chez Mikado Pro au prix pro":
+    "Purchase from Mikado Pro at trade price",
   "Fournisseur : {v1}":
     "Supplier: {v1}",
   " · TVA {v1} · {v2} TVAC":
@@ -904,8 +904,8 @@ export const en: Record<string, string> = {
     "Amount invoiced to your studio on countersigning.",
   "Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.":
     "48-hour target passed on {v1}. Nothing is invoiced before countersignature.",
-  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.":
-    "I confirm the order as accepted by my client and pass it to Mikado Deco for invoicing.",
+  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Pro pour facturation.":
+    "I confirm the order as accepted by my client and pass it to Mikado Pro for invoicing.",
   "Contresignature en cours…":
     "Countersigning…",
   "Contresigner":
@@ -914,8 +914,8 @@ export const en: Record<string, string> = {
     "Reopen to revise",
   "Contresignature de l’architecte attendue.":
     "Awaiting the architect’s countersignature.",
-  "Transmis à Mikado Deco pour facturation.":
-    "Passed to Mikado Deco for invoicing.",
+  "Transmis à Mikado Pro pour facturation.":
+    "Passed to Mikado Pro for invoicing.",
   "Contresigné par {architectName} le {v1}, transmis pour facturation.":
     "Countersigned by {architectName} on {v1}, sent for invoicing.",
   "{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.":
@@ -1124,8 +1124,8 @@ export const en: Record<string, string> = {
     "Narrow stairwell, 80 cm door…",
   "À préciser : {v1}.":
     "To specify: {v1}.",
-  "Mikado Deco vérifie avant de fixer la date.":
-    "Mikado Deco checks this before setting the date.",
+  "Mikado Pro vérifie avant de fixer la date.":
+    "Mikado Pro checks this before setting the date.",
   "Modèle":
     "Template",
   "A4 paysage":
@@ -1734,8 +1734,8 @@ export const en: Record<string, string> = {
     "Around {v1}",
   "Du {v1} au {v2}":
     "From {v1} to {v2}",
-  "date passée : à confirmer avec Mikado Deco":
-    "date passed: to confirm with Mikado Deco",
+  "date passée : à confirmer avec Mikado Pro":
+    "date passed: to confirm with Mikado Pro",
   "estimation partielle":
     "partial estimate",
   "Sur demande":
@@ -2918,8 +2918,8 @@ export const en: Record<string, string> = {
     "Shop price, excl. VAT",
   "Votre prix pro HTVA":
     "Your trade price excl. VAT",
-  "Statut à confirmer par Mikado Deco":
-    "Tier to be confirmed by Mikado Deco",
+  "Statut à confirmer par Mikado Pro":
+    "Tier to be confirmed by Mikado Pro",
   "{name} · {discount} % de remise":
     "{name} · {discount}% discount",
   "Prix public TVAC":
@@ -3446,16 +3446,16 @@ export const en: Record<string, string> = {
     "Reported on {day}",
   "Photo : {kind}":
     "Photo: {kind}",
-  "Réponse de Mikado Deco":
-    "Reply from Mikado Deco",
+  "Réponse de Mikado Pro":
+    "Reply from Mikado Pro",
   "Réponse à l'architecte":
     "Reply to the architect",
   "Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier":
     "For example: glass ordered from the brand, due on 8 January",
   "Enregistrer et prévenir l'architecte":
     "Save and notify the architect",
-  "Signalement envoyé à Mikado Deco.":
-    "Report sent to Mikado Deco.",
+  "Signalement envoyé à Mikado Pro.":
+    "Report sent to Mikado Pro.",
   "Photo illisible. Essayez une autre photo.":
     "Photo unreadable. Try another photo.",
   "Type de problème":
@@ -3468,14 +3468,14 @@ export const en: Record<string, string> = {
     "For example: the pendant arrived with cracked glass, box intact",
   "Photo (facultatif)":
     "Photo (optional)",
-  "Mikado Deco suit le signalement avec la marque et vous répond ici.":
-    "Mikado Deco follows up with the brand and replies to you here.",
-  "Envoyer à Mikado Deco":
-    "Send to Mikado Deco",
-  "Demande envoyée à Mikado Deco.":
-    "Request sent to Mikado Deco.",
-  "Écrire à Mikado Deco":
-    "Write to Mikado Deco",
+  "Mikado Pro suit le signalement avec la marque et vous répond ici.":
+    "Mikado Pro follows up with the brand and replies to you here.",
+  "Envoyer à Mikado Pro":
+    "Send to Mikado Pro",
+  "Demande envoyée à Mikado Pro.":
+    "Request sent to Mikado Pro.",
+  "Écrire à Mikado Pro":
+    "Write to Mikado Pro",
   "Type":
     "Type",
   "Formats":
@@ -3486,10 +3486,10 @@ export const en: Record<string, string> = {
     "Quote (optional)",
   "Message":
     "Message",
-  "Mikado Deco vous répond dans Demandes et par e-mail.":
-    "Mikado Deco replies in Requests and by email.",
-  "Demande {sent} envoyée à Mikado Deco.":
-    "Request {sent} sent to Mikado Deco.",
+  "Mikado Pro vous répond dans Demandes et par e-mail.":
+    "Mikado Pro replies in Requests and by email.",
+  "Demande {sent} envoyée à Mikado Pro.":
+    "Request {sent} sent to Mikado Pro.",
   "Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».":
     "No samples. On a product page, choose a finish, then ‘Sample’.",
   "Retirer {title}":
@@ -3502,10 +3502,10 @@ export const en: Record<string, string> = {
     "Request {n} sample",
   "Envoyer la demande ?":
     "Send the request?",
-  "{n} échantillons partent chez Mikado Deco, qui vous prévient quand ils sont prêts.":
-    "The request for {n} samples goes to Mikado Deco, who will let you know when they are ready.",
-  "{n} échantillon part chez Mikado Deco, qui vous prévient quand il est prêt.":
-    "The request for {n} sample goes to Mikado Deco, who will let you know when it is ready.",
+  "{n} échantillons partent chez Mikado Pro, qui vous prévient quand ils sont prêts.":
+    "The request for {n} samples goes to Mikado Pro, who will let you know when they are ready.",
+  "{n} échantillon part chez Mikado Pro, qui vous prévient quand il est prêt.":
+    "The request for {n} sample goes to Mikado Pro, who will let you know when it is ready.",
   "Échantillons à demander":
     "Samples to request",
   "Suivre mes demandes":
@@ -3542,14 +3542,14 @@ export const en: Record<string, string> = {
     "No requests. Add finishes to your {lien}.",
   "sélection":
     "selection",
-  "Demande {number} retirée. Mikado Deco est prévenu.":
-    "Request {number} withdrawn. Mikado Deco has been notified.",
+  "Demande {number} retirée. Mikado Pro est prévenu.":
+    "Request {number} withdrawn. Mikado Pro has been notified.",
   "Retirer la demande {number} ?":
     "Withdraw request {number}?",
   "Retirer la demande":
     "Withdraw the request",
-  "Mikado Deco reçoit un e-mail et ne prépare rien.":
-    "Mikado Deco receives an email and prepares nothing.",
+  "Mikado Pro reçoit un e-mail et ne prépare rien.":
+    "Mikado Pro receives an email and prepares nothing.",
   "Délai ferme":
     "Firm lead time",
   "Prix ou finition":
@@ -3706,14 +3706,14 @@ export const en: Record<string, string> = {
     "Confirm",
   "Envoyer":
     "Send",
-  "Commande à vérifier par Mikado Deco":
-    "Order to be checked by Mikado Deco",
+  "Commande à vérifier par Mikado Pro":
+    "Order to be checked by Mikado Pro",
   "Accepté par le client : à contresigner":
     "Accepted by the client: to countersign",
-  "Choix et remarques du client : préparez une nouvelle version":
-    "Client's choices and comments: prepare a new version",
-  "Validité dépassée : préparez une nouvelle version":
-    "Validity expired: prepare a new version",
+  "Choix et remarques du client : figez une nouvelle version":
+    "Client's choices and comments: save a new version",
+  "Validité dépassée : figez une nouvelle version":
+    "Validity expired: save a new version",
   "Dernier jour de validité":
     "Last day of validity",
   "Fin de validité dans {n} jours":
@@ -3752,8 +3752,8 @@ export const en: Record<string, string> = {
     "Nothing to do.",
   "Commandes en cours":
     "Orders in progress",
-  "Délai du produit le plus lent, en jours ouvrés. Mikado Deco confirme la date.":
-    "Lead time of the slowest product, in working days. Mikado Deco confirms the date.",
+  "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
+    "Lead time of the slowest product, in working days. Mikado Pro confirms the date.",
   "Aucun devis.":
     "No quotes.",
   "Aucun devis ouvert.":
@@ -4014,10 +4014,10 @@ export const en: Record<string, string> = {
     "More actions on the agreement",
   "Contresigner la commande ?":
     "Countersign the order?",
-  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.":
-    "The order goes to Mikado Deco, which invoices your studio {v1} incl. VAT. {client} receives a confirmation email.",
-  "La commande part chez Mikado Deco pour facturation. {client} reçoit un e-mail de confirmation.":
-    "The order goes to Mikado Deco for invoicing. {client} receives a confirmation email.",
+  "La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.":
+    "The order goes to Mikado Pro, which invoices your studio {v1} incl. VAT. {client} receives a confirmation email.",
+  "La commande part chez Mikado Pro pour facturation. {client} reçoit un e-mail de confirmation.":
+    "The order goes to Mikado Pro for invoicing. {client} receives a confirmation email.",
   "Rouvrir le devis ?":
     "Reopen the quote?",
   "Rouvrir le devis":
@@ -4030,8 +4030,8 @@ export const en: Record<string, string> = {
     "You order yourself, without the client’s signature.",
   "Commander la R{n} ?":
     "Order R{n}?",
-  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.":
-    "The order goes to Mikado Deco, which invoices your studio {v1} incl. VAT. The client link closes.",
+  "La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.":
+    "The order goes to Mikado Pro, which invoices your studio {v1} incl. VAT. The client link closes.",
   "Le PDF imprime ces mentions. Elles restent dans Mon bureau.":
     "The PDF prints these details. They stay in My studio.",
   "IBAN du compte qui reçoit les acomptes":
@@ -4249,12 +4249,12 @@ export const en: Record<string, string> = {
     "Version locked, but its PDF could not be produced for now: try again from ‘Project › Export’.",
   "Devis enregistré.":
     "Quote saved.",
-  "Contresigné. Mikado Deco a reçu la commande pour facturation.":
-    "Countersigned. Mikado Deco has received the order for invoicing.",
-  "Commande transmise à Mikado Deco pour facturation.":
-    "Order sent to Mikado Deco for invoicing.",
-  "Devis rouvert. Le lien est retiré ; préparez une nouvelle version.":
-    "Quote reopened. The link has been withdrawn; prepare a new version.",
+  "Contresigné. Mikado Pro a reçu la commande pour facturation.":
+    "Countersigned. Mikado Pro has received the order for invoicing.",
+  "Commande transmise à Mikado Pro pour facturation.":
+    "Order sent to Mikado Pro for invoicing.",
+  "Devis rouvert. Le lien est retiré ; figez une nouvelle version.":
+    "Quote reopened. The link has been withdrawn; save a new version.",
   "Lien retiré. Le client ne peut plus ouvrir la proposition.":
     "Link withdrawn. The client can no longer open the proposal.",
   "Version marquée comme envoyée.":
@@ -4269,12 +4269,12 @@ export const en: Record<string, string> = {
     "Order found.",
   "Action inconnue.":
     "Unknown action.",
-  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
-    "The new link has been created and the old one closed, but the email was not sent: {reason} Copy the link below.",
-  "Le lien est créé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
-    "The link has been created, but the email was not sent: {reason} Copy the link below.",
-  "L'e-mail n'a pas pu partir. Copiez le lien et envoyez-le vous-même.":
-    "The email could not be sent. Copy the link and send it yourself.",
+  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.":
+    "The new link has been created and the old one closed, but the email was not sent. {reason} Copy the link below.",
+  "Le lien est créé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.":
+    "The link has been created, but the email was not sent. {reason} Copy the link below.",
+  "Le service d'envoi n'a pas répondu.":
+    "The sending service did not respond.",
   "Lien illisible : créez un nouveau lien.":
     "Unreadable link: create a new link.",
   "Ce lien n'est plus actif : créez un nouveau lien.":
@@ -4420,8 +4420,8 @@ export const en: Record<string, string> = {
     "Changes requested · {ref}",
   ", version R{publishedNumber}":
     ", version R{publishedNumber}",
-  "Aucune version lisible. Écrivez à Mikado Deco.":
-    "No readable version. Write to Mikado Deco.",
+  "Aucune version lisible. Écrivez à Mikado Pro.":
+    "No readable version. Write to Mikado Pro.",
   "PDF prêt : envoyez la version R{n}":
     "PDF ready: send version R{n}",
   "Version figée. Son PDF est disponible.":
@@ -4462,8 +4462,8 @@ export const en: Record<string, string> = {
     "{name} has received the invitation by email.",
   "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».":
     "Invitation created, but the email did not go out. Try again with “Resend invitation”.",
-  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco.":
-    "The email did not go out. Try again in a moment or write to Mikado Deco.",
+  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Pro.":
+    "The email did not go out. Try again in a moment or write to Mikado Pro.",
   "{n} devis transférés.":
     "{n} quotes transferred.",
   "{n} devis transféré.":
@@ -4478,10 +4478,10 @@ export const en: Record<string, string> = {
     "Only the person who created the studio can invite colleagues.",
   "Complétez d'abord le nom du bureau et son numéro d'entreprise.":
     "First fill in the studio's name and company number.",
-  "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.":
-    "This address already has access. Write to Mikado Deco to link it to your studio.",
-  "Votre bureau est complet. Écrivez à Mikado Deco.":
-    "Your studio is full. Write to Mikado Deco.",
+  "Cette adresse a déjà un accès. Écrivez à Mikado Pro pour la rattacher à votre bureau.":
+    "This address already has access. Write to Mikado Pro to link it to your studio.",
+  "Votre bureau est complet. Écrivez à Mikado Pro.":
+    "Your studio is full. Write to Mikado Pro.",
   "Trop d'invitations aujourd'hui. Réessayez demain.":
     "Too many invitations today. Try again tomorrow.",
   "Ce collègue a déjà ouvert son accès.":
@@ -4549,8 +4549,8 @@ export const en: Record<string, string> = {
     "Delivery to the client",
   "Livré le {day}":
     "Delivered on {day}",
-  "Mikado Deco vous contacte pour fixer la date.":
-    "Mikado Deco will contact you to set the date.",
+  "Mikado Pro vous contacte pour fixer la date.":
+    "Mikado Pro will contact you to set the date.",
   "Logo du bureau":
     "Practice logo",
   "À commander":
@@ -4601,12 +4601,12 @@ export const en: Record<string, string> = {
     "This quote has already received a reply.",
   "Ce devis a changé. Rechargez la page.":
     "This quote has changed. Reload the page.",
-  "Préparez le PDF de cette version avant de commander.":
-    "Prepare this version's PDF before ordering.",
-  "Cette version a été émise pour être facturée au client : préparez une nouvelle version.":
-    "This version was issued to be invoiced to the client: prepare a new version.",
-  "Cette version n'est plus valable : préparez une nouvelle version (prix recalculés) avant de commander.":
-    "This version is no longer valid: prepare a new version (prices recalculated) before ordering.",
+  "Figez cette version avant de commander.":
+    "Save this version before ordering.",
+  "Cette version a été émise pour être facturée au client : figez une nouvelle version.":
+    "This version was issued to be invoiced to the client: save a new version.",
+  "Cette version n'est plus valable : figez une nouvelle version (prix recalculés) avant de commander.":
+    "This version is no longer valid: save a new version (prices recalculated) before ordering.",
   "Ce devis a des prix à confirmer : il ne peut pas encore être commandé.":
     "This quote has prices to confirm: it cannot be ordered yet.",
   "Ce devis a changé ou a déjà reçu une réponse. Rechargez la page.":
@@ -4645,4 +4645,232 @@ export const en: Record<string, string> = {
     "This request is already being prepared.",
   "Catalogue indisponible pour le moment. Réessayez dans un instant.":
     "Catalogue unavailable for now. Try again in a moment.",
+
+  // Tour 5 R7 : erreurs du serveur et du navigateur traduites
+  "Remplissez d'abord le formulaire, puis signez.":
+    "Fill in the form first, then sign.",
+  "Cette demande n'est pas valable. Recommencez depuis la proposition.":
+    "This request is not valid. Start again from the proposal.",
+  "Le mot de passe actuel n'est pas le bon.":
+    "The current password is incorrect.",
+  "Le nouveau mot de passe est le même que l'actuel.":
+    "The new password is the same as the current one.",
+  "Logo en SVG, PNG, JPEG ou WebP.":
+    "Logo in SVG, PNG, JPEG or WebP.",
+  "Ce devis n'est pas accessible.":
+    "This quote is not accessible.",
+  "Un carnet garde au moins une page.":
+    "A notebook keeps at least one page.",
+  "Page inconnue.":
+    "Unknown page.",
+  "Cette page existe déjà.":
+    "This page already exists.",
+  "Cette page est trop chargée : continuez sur une nouvelle page.":
+    "This page is too full: continue on a new page.",
+  "Une photo de la page n'existe plus. Rechargez le carnet.":
+    "A photo on this page no longer exists. Reload the notebook.",
+  "Cette page a été supprimée. Rechargez le carnet.":
+    "This page has been deleted. Reload the notebook.",
+  "Format non accepté. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, texte ou zip.":
+    "Format not accepted. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, text or zip.",
+  "Photo illisible.":
+    "Unreadable photo.",
+  "Cette photo est encore sur une page : retirez-la de la page.":
+    "This photo is still on a page: remove it from the page first.",
+  "Rattachez d'abord le carnet à un projet.":
+    "Link the notebook to a project first.",
+  "Ce projet n'est plus accessible depuis ce carnet.":
+    "This project can no longer be reached from this notebook.",
+  "Photo introuvable.":
+    "Photo not found.",
+  "Vérifiez le passage à 21 % de cet ancien devis avant de créer une nouvelle version.":
+    "Check this older quote's switch to 21% before creating a new version.",
+  "Vérifiez les prix avant de figer la version.":
+    "Check the prices before saving the version.",
+  "Les montants Shopify diffèrent du devis. Corrigez l’écart avant de figer.":
+    "The Shopify amounts differ from the quote. Correct the difference before saving.",
+  "Le devis a changé.":
+    "The quote has changed.",
+  "Aucune acceptation à traiter.":
+    "No acceptance to process.",
+  "Seul l'architecte du devis peut contresigner.":
+    "Only the quote's architect can countersign.",
+  "Cette acceptation est déjà contresignée.":
+    "This acceptance has already been countersigned.",
+  "Cette acceptation a changé. Rechargez la page.":
+    "This acceptance has changed. Reload the page.",
+  "Seul l'architecte du devis peut le rouvrir.":
+    "Only the quote's architect can reopen it.",
+  "Une acceptation contresignée ne se rouvre plus ici. Contactez Mikado Pro.":
+    "A countersigned acceptance can no longer be reopened here. Contact Mikado Pro.",
+  "Ce devis vient d'être contresigné : il ne se rouvre plus. Rechargez la page.":
+    "This quote has just been countersigned: it can no longer be reopened. Reload the page.",
+  "Cochez la confirmation pour signer.":
+    "Tick the confirmation to sign.",
+  "Retour introuvable.":
+    "Feedback not found.",
+  "Une photo ajoutée n'est plus disponible.":
+    "An added photo is no longer available.",
+  "Format accepté : JPEG, PNG ou WebP.":
+    "Accepted format: JPEG, PNG or WebP.",
+  "Photo trop lourde (3 Mo au plus).":
+    "Photo too large (3 MB maximum).",
+  "Recherche d'adresse indisponible.":
+    "Address search unavailable.",
+  "Adresse inconnue.":
+    "Unknown address.",
+  "Le devis a changé. Rechargez-le avant de modifier.":
+    "The quote has changed. Reload it before editing.",
+  "Ce devis est verrouillé par sa conversion. Dupliquez-le pour un autre projet.":
+    "This quote is locked by its conversion. Duplicate it for another project.",
+  "Le devis a changé. Rechargez la page.":
+    "The quote has changed. Reload the page.",
+  "Vérifiez la conversion avant archivage.":
+    "Check the conversion before archiving.",
+  "Restaurez le devis avant de déclarer son envoi.":
+    "Restore the quote before marking it as sent.",
+  "Cette version est déjà transmise ou n’est pas figée.":
+    "This version has already been sent or is not saved yet.",
+  "Version introuvable.":
+    "Version not found.",
+  "Ce devis a changé. Rechargez-le.":
+    "This quote has changed. Reload it.",
+  "Impossible de créer le lien de parrainage.":
+    "The referral link could not be created.",
+  "Ce lien n'est pas valable.":
+    "This link is not valid.",
+  "Votre demande est déjà partie. Le nouveau lien vous sera envoyé.":
+    "Your request has already been sent. The new link will be sent to you.",
+  "Le message n'a pas pu partir. Réessayez plus tard.":
+    "The message could not be sent. Try again later.",
+  "La validité de ce devis est passée. Figez une nouvelle version : elle vaut un mois.":
+    "This quote's validity has passed. Save a new version: it is valid for one month.",
+  "Un lien est déjà actif. Confirmez son remplacement : l’ancien cessera de fonctionner pour votre client.":
+    "A link is already active. Confirm its replacement: the old one will stop working for your client.",
+  "Shopify indisponible":
+    "Shopify unavailable",
+  "Réponse Shopify incomplète.":
+    "Incomplete response from Shopify.",
+  "Réponse Shopify incomplète":
+    "Incomplete response from Shopify",
+  "Ajoutez au moins une ligne retenue.":
+    "Add at least one selected line.",
+  "Complétez l’adresse de livraison pour calculer les taxes.":
+    "Complete the delivery address to calculate taxes.",
+  "Aucune ligne ne permet de corriger l’arrondi Shopify.":
+    "No line can absorb the Shopify rounding correction.",
+  "L’ajustement d’arrondi rend un prix invalide.":
+    "The rounding adjustment makes a price invalid.",
+  "Calcul Shopify incomplet":
+    "Incomplete Shopify calculation",
+  "La devise Shopify a changé.":
+    "The Shopify currency has changed.",
+  "Sélecteur Shopify indisponible en démonstration.":
+    "Shopify picker unavailable in the demo.",
+  "Sélection invalide.":
+    "Invalid selection.",
+  "Un produit sélectionné n’est plus disponible.":
+    "A selected product is no longer available.",
+  "Aucun fichier reçu.":
+    "No file received.",
+  "Envoi trop volumineux (4 Mo au plus).":
+    "Upload too large (4 MB maximum).",
+  "Action impossible.":
+    "Action not possible.",
+  "Saisissez les coordonnées de votre client dans le devis.":
+    "Enter your client's details in the quote.",
+  "Produit indisponible.":
+    "Product unavailable.",
+  "Recherche Shopify indisponible. Vérifiez les autorisations puis réessayez.":
+    "Shopify search unavailable. Check the permissions, then try again.",
+  "Marque manquante.":
+    "Brand missing.",
+  "Logo refusé.":
+    "Logo refused.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte n'a pas de vignette.":
+    "SVG, PNG, JPEG or WebP, 1 MB maximum. Without a logo, the card has no thumbnail.",
+  "Demande écartée. Le demandeur en est prévenu par e-mail.":
+    "Request declined. The applicant is notified by email.",
+  "Demande écartée, sans message au demandeur.":
+    "Request declined, with no message to the applicant.",
+  "Choisissez la date.":
+    "Choose the date.",
+  "Aucune commission acquise à relever.":
+    "No earned commission to record.",
+  "Suivi enregistré.":
+    "Follow-up saved.",
+  "Choisissez un client avant de figer la version.":
+    "Choose a client before saving the version.",
+  "Rechargez le devis avant de compléter ses photos.":
+    "Reload the quote before adding its photos.",
+  "Mon bureau est complété.":
+    "My studio is complete.",
+  "Aucune photo supplémentaire disponible dans Shopify.":
+    "No additional photos available in Shopify.",
+  "Aucune photo reçue.":
+    "No photo received.",
+  "Envoi trop volumineux.":
+    "Upload too large.",
+  "Planche illisible. Rechargez la page.":
+    "Unreadable board. Reload the page.",
+  "Devis illisible.":
+    "Unreadable quote.",
+  "Le catalogue ne répond pas : la vérification n’a pas pu se faire. Réessayez dans un instant.":
+    "The catalogue is not responding: the check could not be done. Try again in a moment.",
+  "E-mail ou mot de passe incorrect.":
+    "Incorrect email or password.",
+  "Réponse illisible du serveur.":
+    "Unreadable response from the server.",
+  "Hors ligne : gardé sur cet appareil":
+    "Offline: kept on this device",
+  "Enregistrement impossible.":
+    "Could not save.",
+  "Des traits pris hors ligne ont été repris de cet appareil.":
+    "Strokes drawn offline have been restored from this device.",
+  "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.":
+    "Stylus detected: your finger now scrolls the pages. The ‘Finger’ button changes this.",
+  "Page non ajoutée.":
+    "Page not added.",
+  "Page non supprimée.":
+    "Page not deleted.",
+  "Page non remise.":
+    "Page not restored.",
+  "Photo non envoyée.":
+    "Photo not uploaded.",
+  "Document non envoyé.":
+    "Document not uploaded.",
+  "Document non remis.":
+    "Document not restored.",
+  "Document non retiré.":
+    "Document not removed.",
+  "Photo ajoutée au mood board du projet.":
+    "Photo added to the project's mood board.",
+  "Photo non ajoutée au mood board.":
+    "Photo not added to the mood board.",
+  "Titre non enregistré.":
+    "Title not saved.",
+  "Rattachement impossible.":
+    "Could not link.",
+  "Carnet non supprimé.":
+    "Notebook not deleted.",
+  "Photo remplacée, dans le même cadre.":
+    "Photo replaced, in the same frame.",
+  "Envoi impossible.":
+    "Could not upload.",
+  "Suppression impossible. Vérifiez votre réseau, puis réessayez.":
+    "Could not delete. Check your network, then try again.",
+  "Export impossible.":
+    "Could not export.",
+  "Le réglage fiscal n’a pas pu être mis à jour.":
+    "The tax setting could not be updated.",
+  "Les finitions n'ont pas pu être chargées. Réessayez.":
+    "The finishes could not be loaded. Try again.",
+  "La vérification n’a pas pu se faire. Réessayez.":
+    "The check could not be done. Try again.",
+  "Connexion interrompue : la vérification n’a pas pu se faire.":
+    "Connection lost: the check could not be done.",
+  "Recherche indisponible. Réessayez.":
+    "Search unavailable. Try again.",
+  "Connexion interrompue. Vérifiez votre réseau, puis réessayez.":
+    "Connection lost. Check your network, then try again.",
 };
