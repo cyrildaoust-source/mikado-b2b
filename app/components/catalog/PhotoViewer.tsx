@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
@@ -8,6 +8,7 @@ type Photo = { url: string; alt?: string | null };
 
 export function PhotoViewer({
   images,
+  trigger,
   index,
   preview,
   onIndex,
@@ -16,6 +17,7 @@ export function PhotoViewer({
   actions,
 }: {
   images: Photo[];
+  trigger: HTMLButtonElement;
   index: number;
   preview?: string;
   onIndex: (i: number) => void;
@@ -25,7 +27,10 @@ export function PhotoViewer({
 }) {
   const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(false);
+  const [zoomHeight, setZoomHeight] = useState(0);
+  const enlarged = !fit && zoomHeight > 0;
   const count = images.length;
   const go = (d: number) => onIndex((index + d + count) % count);
   // La photo suit le doigt ; la suivante arrive du côté où on la tire.
@@ -33,11 +38,11 @@ export function PhotoViewer({
     index,
     count,
     wrap: true,
-    target: () => stage.current?.querySelector<HTMLElement>(":scope > img") ?? null,
+    target: () => viewport.current?.querySelector("img") ?? null,
     onStep: go,
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
     const prev = document.body.style.overflow;
@@ -46,6 +51,34 @@ export function PhotoViewer({
       document.body.style.overflow = prev;
     };
   }, []);
+
+  // Le bouton de la fiche contient la photo avec 6 % de marge. Prendre
+  // toute sa largeur agrandit la photo même sur un écran peu haut.
+  useLayoutEffect(() => {
+    const box = viewport.current;
+    const image = box?.querySelector("img");
+    if (!box || !image) return;
+    const measure = () => {
+      const original = image.naturalWidth ? image : trigger.querySelector("img");
+      const ratio = original?.naturalWidth ? Math.min(1, original.naturalHeight / original.naturalWidth) : 1;
+      const height = Math.round(Math.min(trigger.clientWidth, box.offsetWidth) * ratio);
+      setZoomHeight(height > box.clientHeight ? height : 0);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(trigger);
+    observer.observe(box);
+    image.addEventListener("load", measure);
+    return () => {
+      observer.disconnect();
+      image.removeEventListener("load", measure);
+    };
+  }, [trigger, index]);
+
+  useLayoutEffect(() => {
+    const box = viewport.current;
+    if (box && enlarged) box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+  }, [enlarged, zoomHeight, index]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -84,64 +117,79 @@ export function PhotoViewer({
           </span>
         )}
         {actions && <div>{actions}</div>}
+        {zoomHeight > 0 && (
+          <button type="button" onClick={() => setFit(!fit)}>
+            {fit ? t("Zoomer") : t("Dézoomer")}
+          </button>
+        )}
         <button type="button" onClick={() => ref.current?.close()}>
           {t(LIBELLES.fermer)}
         </button>
       </header>
       <div
-        ref={stage}
         className="photo-viewer-stage"
         onClick={(e) => {
           if (e.target === e.currentTarget) ref.current?.close();
         }}
         {...swipe}
       >
-        <img
-          key={photo.url}
-          src={full}
-          style={fallback !== full ? { backgroundImage: `url("${fallback}")` } : undefined}
-          onClick={(e) => {
-            // Le cadre occupe toute la scène. Les marges de object-fit: contain
-            // restent cliquables pour fermer la visionneuse.
-            const img = e.currentTarget;
-            if (!img.naturalWidth || !img.naturalHeight) return;
-            const r = img.getBoundingClientRect();
-            const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
-            const x = Math.abs(e.clientX - r.left - r.width / 2);
-            const y = Math.abs(e.clientY - r.top - r.height / 2);
-            if (x > img.naturalWidth * scale / 2 || y > img.naturalHeight * scale / 2)
-              ref.current?.close();
-          }}
-          onLoad={(e) => e.currentTarget.style.removeProperty("background-image")}
-          onError={(e) => {
-            const image = e.currentTarget;
+        <div
+          ref={viewport}
+          className="photo-viewer-scroll"
+          tabIndex={enlarged ? 0 : undefined}
+          role="region"
+          aria-label={t("Photos de {title}", { title })}
+        >
+          <img
+            key={photo.url}
+            src={full}
+            style={{
+              backgroundImage: fallback !== full ? `url("${fallback}")` : undefined,
+              minHeight: enlarged ? zoomHeight : undefined,
+            }}
+            onClick={(e) => {
+              // Le cadre occupe toute la scène. Les marges de object-fit: contain
+              // restent cliquables pour fermer la visionneuse.
+              const img = e.currentTarget;
+              if (!img.naturalWidth || !img.naturalHeight) return;
+              const r = img.getBoundingClientRect();
+              const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+              const x = Math.abs(e.clientX - r.left - r.width / 2);
+              const y = Math.abs(e.clientY - r.top - r.height / 2);
+              if (x > img.naturalWidth * scale / 2 || y > img.naturalHeight * scale / 2)
+                ref.current?.close();
+            }}
+            onLoad={(e) => e.currentTarget.style.removeProperty("background-image")}
+            onError={(e) => {
+              const image = e.currentTarget;
 
-            if (image.getAttribute("src") !== fallback) image.src = fallback;
-          }}
-          alt={photo.alt || title}
-          draggable={false}
-        />
-        {count > 1 && (
-          <>
-            <button
-              type="button"
-              className="photo-viewer-nav prev"
-              aria-label={t("Photo précédente")}
-              onClick={() => go(-1)}
-            >
-              <span aria-hidden="true">‹</span>
-            </button>
-            <button
-              type="button"
-              className="photo-viewer-nav next"
-              aria-label={t("Photo suivante")}
-              onClick={() => go(1)}
-            >
-              <span aria-hidden="true">›</span>
-            </button>
-          </>
-        )}
+              if (image.getAttribute("src") !== fallback) image.src = fallback;
+            }}
+            alt={photo.alt || title}
+            draggable={false}
+          />
+        </div>
       </div>
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            className="photo-viewer-nav prev"
+            aria-label={t("Photo précédente")}
+            onClick={() => go(-1)}
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button
+            type="button"
+            className="photo-viewer-nav next"
+            aria-label={t("Photo suivante")}
+            onClick={() => go(1)}
+          >
+            <span aria-hidden="true">›</span>
+          </button>
+        </>
+      )}
       {count > 1 && (
         <div className="photo-viewer-thumbs">
           {images.map((img, i) => (

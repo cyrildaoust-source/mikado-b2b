@@ -1,6 +1,63 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
+// Une image en object-fit: contain peut rétrécir alors que son cadre s’élargit.
+async function largeurPhoto(image) {
+  return image.evaluate(async (img) => {
+    await img.decode();
+    const r = img.getBoundingClientRect();
+    return Math.min(r.width, r.height * img.naturalWidth / img.naturalHeight);
+  });
+}
+
+export async function mesurePhotoPaysage(page) {
+  const ouvrir = page.locator(".product-photo-open");
+  await ouvrir.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const fiche = await largeurPhoto(ouvrir.locator("img"));
+  const bouton = await ouvrir.boundingBox();
+  const y = await page.evaluate(() => scrollY);
+  const { width, height } = page.viewportSize();
+  // Le tap sur un locator peut lui-même faire défiler la fiche avant le geste.
+  const toucherPhoto = () => page.touchscreen.tap(bouton.x + bouton.width / 2, bouton.y + bouton.height / 2);
+  await toucherPhoto();
+  const viewer = page.getByRole("dialog");
+  const image = viewer.locator(".photo-viewer-stage img");
+  const agrandie = await largeurPhoto(image);
+  if (agrandie <= fiche + 2)
+    throw new Error(`« Agrandir » en paysage passe de ${Math.round(fiche)} à ${Math.round(agrandie)} px`);
+
+  await viewer.getByRole("button", { name: /^(Dézoomer|Zoom out|Uitzoomen)$/ }).tap();
+  const entiere = await image.evaluate((img) => {
+    const r = img.getBoundingClientRect();
+    const cadre = img.closest(".photo-viewer-stage").getBoundingClientRect();
+    const h = Math.min(r.height, r.width * img.naturalHeight / img.naturalWidth);
+    const haut = r.y + (r.height - h) / 2;
+    return haut >= cadre.top - 1 && haut + h <= cadre.bottom + 1;
+  });
+  if (!entiere) throw new Error("photo encore coupée après dézoom");
+  await viewer.getByRole("button", { name: /^(Zoomer|Zoom in|Inzoomen)$/ }).tap();
+  if (Math.abs(await largeurPhoto(image) - agrandie) > 2)
+    throw new Error("taille de la photo perdue au second zoom");
+  await page.keyboard.press("Escape");
+  await viewer.waitFor({ state: "hidden" });
+  if (Math.abs(await page.evaluate(() => scrollY) - y) > 2)
+    throw new Error("la fiche a défilé sous la visionneuse");
+
+  // Au retour en portrait, le nom du produit ne doit pas chasser la photo.
+  await toucherPhoto();
+  await viewer.waitFor();
+  for (const h of [410, width]) {
+    await page.setViewportSize({ width: height, height: h });
+    const scene = await viewer.locator(".photo-viewer-stage").boundingBox();
+    if (!scene || scene.height < h / 3)
+      throw new Error(`photo masquée par les commandes après rotation (${height} × ${h})`);
+  }
+  await page.keyboard.press("Escape");
+  await viewer.waitFor({ state: "hidden" });
+  if ((await ouvrir.boundingBox()).width > (await page.locator(".product-photo").boundingBox()).width + 2)
+    throw new Error("la photo dépasse du cadre au retour en portrait");
+}
+
 // La même mire en vert puis en magenta permet de vérifier que les deux
 // images se sont effectivement succédé et de comparer leurs bords à l'écran.
 async function cadre(page, photo, grande) {
