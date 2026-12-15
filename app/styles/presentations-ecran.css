@@ -24,8 +24,10 @@
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.presentation-model:hover {
-  border-color: #b9b4aa;
+@media (hover: hover) and (pointer: fine) {
+  .presentation-model:hover {
+    border-color: #b9b4aa;
+  }
 }
 .presentation-model.on {
   border-color: var(--mikado, #1a3f8e);

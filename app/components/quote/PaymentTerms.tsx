@@ -108,6 +108,7 @@ export function PaymentTerms({
           {t("Acompte %")}
           <input
             type="number"
+            inputMode="numeric"
             min="0"
             max="100"
             step=".01"

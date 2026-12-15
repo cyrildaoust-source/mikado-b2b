@@ -51,8 +51,10 @@
   text-decoration: none;
   transition: border-color 0.15s;
 }
-.dash-stat:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .dash-stat:hover {
+    border-color: var(--line-hover);
+  }
 }
 .dash-stat span {
   font-size: var(--t-small);
@@ -106,8 +108,10 @@
   font-size: var(--t-body);
   color: var(--ink-2);
 }
-.dash-section-head a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .dash-section-head a:hover {
+    color: var(--ink);
+  }
 }
 .dash-empty,
 .dash-note {
@@ -152,9 +156,11 @@
   color: var(--ink);
   text-decoration: none;
 }
-.dash-todo-list a:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .dash-todo-list a:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .dash-todo-list strong {
   font-size: var(--t-name);
@@ -216,8 +222,10 @@ s-badge[tone="info"] {
   font-weight: 500;
   color: var(--ink);
 }
-.dash-table tbody tr:hover {
-  background: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .dash-table tbody tr:hover {
+    background: var(--paper);
+  }
 }
 .dash-table .dash-num,
 .dash-table th:last-child {
@@ -321,8 +329,10 @@ s-badge[tone="info"] {
     font-size: var(--t-small);
     color: var(--ink-3);
   }
-  .dash-table tbody tr:hover {
-    background: none;
+  @media (hover: hover) and (pointer: fine) {
+    .dash-table tbody tr:hover {
+      background: none;
+    }
   }
 }
 

@@ -55,8 +55,10 @@
   line-height: 1.2;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
-.pq-chip:hover > span {
-  border-color: var(--mikado);
+@media (hover: hover) and (pointer: fine) {
+  .pq-chip:hover > span {
+    border-color: var(--mikado);
+  }
 }
 .pq-chip > input:checked + span {
   border-color: var(--mikado);
@@ -193,8 +195,10 @@
   white-space: nowrap;
   box-shadow: none;
 }
-.cabinet-tabs > button:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .cabinet-tabs > button:hover {
+    color: var(--ink);
+  }
 }
 .cabinet-tabs > button[aria-selected="true"] {
   border-bottom-color: var(--mikado);

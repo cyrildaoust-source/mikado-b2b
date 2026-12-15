@@ -31,6 +31,8 @@
 @import "./langue.css";
 /* Bloc repliable unique : en-tête en texte, sans fond au survol (14/12/2026). */
 @import "./disclosure.css";
+/* Mobile natif : toucher, survol, encoche et champs sur téléphone et tablette (14/12/2026). */
+@import "./mobile-natif.css";
 /* Principes d'interface d'Apple : appui, fenêtres, matières (14/12/2026). */
 @import "./apple-design.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */

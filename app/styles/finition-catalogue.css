@@ -321,8 +321,10 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.catalogue > .catalogue-shelves a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue > .catalogue-shelves a:hover {
+    color: var(--ink);
+  }
 }
 .catalogue > .catalogue-shelves a[aria-current="page"] {
   background: var(--ink);
@@ -396,8 +398,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.catalogue-filters .catalogue-instock-toggle:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-filters .catalogue-instock-toggle:hover {
+    border-color: var(--line-hover);
+  }
 }
 .catalogue-filters .catalogue-instock-toggle:has(input:checked) {
   border-color: var(--ink);

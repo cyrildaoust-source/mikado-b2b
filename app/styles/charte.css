@@ -94,11 +94,13 @@ button,
 }
 /* Survol : un choix sélectionné (pastille d'option, onglet, filtre) garde son
    marquage sous la souris, sinon on ne sait plus ce qu'on a choisi. */
-button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  border-color: var(--line-hover);
-  background: var(--surface);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+  .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+    color: var(--ink);
+  }
 }
 
 /* Action principale : une seule couleur, le bleu Mikado, partout. */
@@ -112,14 +114,16 @@ button.primary.signup-submit {
   color: #fff;
   font-weight: 500;
 }
-button.primary:hover:not(:disabled),
-.button.primary:hover,
-a.button.primary:hover,
-.pro-nav .pro-new-quote button:hover:not(:disabled),
-button.primary.signup-submit:hover:not(:disabled) {
-  border-color: var(--primary-hover);
-  background: var(--primary-hover);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover:not(:disabled),
+  .button.primary:hover,
+  a.button.primary:hover,
+  .pro-nav .pro-new-quote button:hover:not(:disabled),
+  button.primary.signup-submit:hover:not(:disabled) {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
+    color: #fff;
+  }
 }
 
 /* Action qui supprime : contour rouge, jamais plein. */
@@ -129,10 +133,12 @@ button.danger,
   background: var(--surface);
   color: var(--danger);
 }
-button.danger:hover:not(:disabled) {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-  color: var(--danger);
+@media (hover: hover) and (pointer: fine) {
+  button.danger:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
 }
 
 button:disabled,
@@ -184,10 +190,12 @@ button.text-button,
   text-decoration-color: var(--line-hover);
   text-underline-offset: 3px;
 }
-button.text-button:hover:not(:disabled) {
-  background: none;
-  color: var(--ink);
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  button.text-button:hover:not(:disabled) {
+    background: none;
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
 }
 /* Constat 28 : « Compléter », « Retirer le lien »… faisaient 14 px de haut.
    Une cible fait 24 px au moins, même dans une phrase. */
@@ -344,8 +352,10 @@ input[type="file"]::file-selector-button {
   font-weight: 500;
   cursor: pointer;
 }
-input[type="file"]::file-selector-button:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  input[type="file"]::file-selector-button:hover {
+    border-color: var(--line-hover);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -401,21 +411,25 @@ input[type="file"]::file-selector-button:hover {
   background: var(--primary);
   color: #fff;
 }
-.class-table .row-actions button.primary:hover:not(:disabled),
-.cp a.cp-to-accept:hover {
-  border-color: var(--primary-hover);
-  background: var(--primary-hover);
+@media (hover: hover) and (pointer: fine) {
+  .class-table .row-actions button.primary:hover:not(:disabled),
+  .cp a.cp-to-accept:hover {
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
+  }
 }
 .cp a.cp-to-accept,
 .cp-to-accept {
   border-radius: var(--pill);
   font-weight: 500;
 }
-button.catalogue-add:hover:not(:disabled),
-.catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #fff;
+@media (hover: hover) and (pointer: fine) {
+  button.catalogue-add:hover:not(:disabled),
+  .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+  }
 }
 .switch input[type="checkbox"]:checked {
   background: var(--primary);
@@ -483,10 +497,12 @@ button.catalogue-add:hover:not(:disabled),
     color: var(--ink);
     box-shadow: none;
   }
-  .quote-pane > .catalogue-toggle:hover:not(:disabled) {
-    border-color: var(--line-hover);
-    background: var(--surface);
-    color: var(--ink);
+  @media (hover: hover) and (pointer: fine) {
+    .quote-pane > .catalogue-toggle:hover:not(:disabled) {
+      border-color: var(--line-hover);
+      background: var(--surface);
+      color: var(--ink);
+    }
   }
   .quote-pane .quote-editor {
     padding-bottom: 32px;
@@ -541,8 +557,10 @@ button[data-steady],
   background: var(--surface);
   padding: 0 var(--control-pad);
 }
-.catalogue-filters .brand-picker > summary:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-filters .brand-picker > summary:hover {
+    border-color: var(--line-hover);
+  }
 }
 .catalogue-filters input[type="search"]:focus,
 .catalogue-search input[type="search"]:focus,
@@ -693,10 +711,15 @@ button.product-photo-open {
   background: none;
   cursor: zoom-in;
 }
-button.product-photo-open:hover:not(:disabled),
 button.product-photo-open:active:not(:disabled) {
   border: 0;
   background: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  button.product-photo-open:hover:not(:disabled) {
+    border: 0;
+    background: none;
+  }
 }
 button.product-photo-open img {
   width: 100%;
@@ -935,11 +958,13 @@ dialog.photo-viewer::backdrop {
   background: var(--surface);
   color: var(--danger);
 }
-.row-actions button.danger:hover:not(:disabled),
-.office-actions button.danger:hover:not(:disabled) {
-  border-color: var(--danger);
-  background: var(--danger-soft);
-  color: var(--danger);
+@media (hover: hover) and (pointer: fine) {
+  .row-actions button.danger:hover:not(:disabled),
+  .office-actions button.danger:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -973,8 +998,10 @@ dialog.photo-viewer::backdrop {
   white-space: nowrap;
   cursor: pointer;
 }
-.catalogue-dock .dock-pick > summary:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-dock .dock-pick > summary:hover {
+    border-color: var(--line-hover);
+  }
 }
 .catalogue-dock .dock-pick[open] > summary {
   border-color: var(--ink);
@@ -1233,8 +1260,10 @@ dialog.photo-viewer::backdrop {
   font-weight: 600;
   color: var(--ink);
 }
-.lot-row textarea.lot-name.lot-name:hover {
-  border-color: var(--line);
+@media (hover: hover) and (pointer: fine) {
+  .lot-row textarea.lot-name.lot-name:hover {
+    border-color: var(--line);
+  }
 }
 /* Écran tactile : pas de survol, un filet discret dit que le nom se modifie. */
 @media (hover: none) {
@@ -1316,8 +1345,10 @@ dialog.photo-viewer::backdrop {
   padding-left: 0;
   color: var(--ink-3);
 }
-.quote-lot .lot-parts > button.lot-add:hover:not(:disabled) {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .lot-parts > button.lot-add:hover:not(:disabled) {
+    color: var(--ink);
+  }
 }
 .quote-lot .lot-parts > button.lot-add[aria-pressed="true"] {
   color: var(--mikado);
@@ -1356,8 +1387,10 @@ dialog.photo-viewer::backdrop {
   font-size: 12px;
   color: var(--ink-3);
 }
-.quote-lot .lot-tags > button.lot-rename:hover:not(:disabled) {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .lot-tags > button.lot-rename:hover:not(:disabled) {
+    color: var(--ink);
+  }
 }
 @container devis (max-width: 520px) {
   .lot-part {
@@ -1440,12 +1473,14 @@ p.payment-between {
 .lot-part button.product-name-button {
   font-weight: 400;
 }
-.quote-lot button.product-name-button:hover:not(:disabled),
-.lot-part button.product-name-button:hover:not(:disabled) {
-  background: none;
-  color: var(--mikado);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot button.product-name-button:hover:not(:disabled),
+  .lot-part button.product-name-button:hover:not(:disabled) {
+    background: none;
+    color: var(--mikado);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .quote-lot button.product-thumb-button {
   flex: none;
@@ -1457,9 +1492,11 @@ p.payment-between {
   background: none;
   cursor: zoom-in;
 }
-.quote-lot button.product-thumb-button:hover:not(:disabled) {
-  background: none;
-  opacity: 0.85;
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot button.product-thumb-button:hover:not(:disabled) {
+    background: none;
+    opacity: 0.85;
+  }
 }
 
 /* Fiche résumée : photo à gauche, l'essentiel à droite, caractéristiques

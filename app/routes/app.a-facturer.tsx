@@ -253,6 +253,8 @@ function InvoiceForm({ row }: { row: Row }) {
           <input
             name="invoiceNumber"
             required
+            autoCorrect="off"
+            spellCheck={false}
             maxLength={60}
             placeholder="F2026-0123"
             autoComplete="off"

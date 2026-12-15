@@ -15,9 +15,13 @@
     gap: 8px;
   }
   .pro-nav .pro-brand,
-  .pro-nav .pro-brand:hover,
   .pro-nav .pro-brand.active {
     margin-right: auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav .pro-brand:hover {
+      margin-right: auto;
+    }
   }
   .pro-nav-toggle {
     display: inline-flex;
@@ -692,7 +696,7 @@
 }
 .cp-zoom {
   width: min(92vw, 900px);
-  max-height: 92vh;
+  max-height: 92dvh;
   padding: 16px;
   border: 0;
   border-radius: var(--radius);
@@ -708,7 +712,7 @@
 }
 .cp-zoom img {
   width: 100%;
-  max-height: calc(92vh - 120px);
+  max-height: calc(92dvh - 120px);
   object-fit: contain;
   border-radius: var(--radius-small);
   background: var(--ground);
@@ -1006,8 +1010,10 @@
   text-decoration: none;
   font-weight: 400;
 }
-.action-menu > div > a.action-link:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > div > a.action-link:hover {
+    background: var(--ground);
+  }
 }
 @media (pointer: coarse) {
   .action-menu > div > a.action-link {
@@ -1282,9 +1288,11 @@
   font-size: 15px;
   font-weight: 500;
 }
-.stock-page .stock-tabs button:hover {
-  color: var(--ink, #0d0d0d);
-  background: none;
+@media (hover: hover) and (pointer: fine) {
+  .stock-page .stock-tabs button:hover {
+    color: var(--ink, #0d0d0d);
+    background: none;
+  }
 }
 .stock-page .stock-tabs button.is-on {
   border-bottom-color: var(--mikado, #1a3f8e);
@@ -1411,18 +1419,22 @@
   background: var(--mikado, #1a3f8e);
   color: #fff;
 }
-.stock-page .stock-card-action.is-add:hover {
-  background: var(--mikado-hover, #15336f);
+@media (hover: hover) and (pointer: fine) {
+  .stock-page .stock-card-action.is-add:hover {
+    background: var(--mikado-hover, #15336f);
+  }
 }
 .stock-page .stock-card-action.is-remove {
   border: 1px solid var(--line-strong, #c6c6c0);
   background: #fff;
   color: var(--ink-2, #3f3f3b);
 }
-.stock-page .stock-card-action.is-remove:hover {
-  border-color: var(--danger, #b42318);
-  color: var(--danger, #b42318);
-  background: #fff;
+@media (hover: hover) and (pointer: fine) {
+  .stock-page .stock-card-action.is-remove:hover {
+    border-color: var(--danger, #b42318);
+    color: var(--danger, #b42318);
+    background: #fff;
+  }
 }
 .stock-page .stock-card.is-off .stock-thumb.is-large {
   opacity: 0.8;
