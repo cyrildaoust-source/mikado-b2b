@@ -71,6 +71,8 @@ type QuoteRow = {
     clientLastName: string;
     acceptedAt: Date;
     gross: number;
+    /** HTVA : l'admin parle en HTVA (relecture du 14/12/2026, constat 76). */
+    net?: number | null;
     architectName: string | null;
     architectSignedAt: Date | null;
     invoicedAt: Date | null;
@@ -82,6 +84,10 @@ type AccountRow = { id: number; name: string; createdAt: Date; house: boolean };
 
 const euros = (cents: number) =>
   new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(cents / 100);
+
+/** Montant d'une acceptation : HTVA ; TVAC seulement pour une ancienne sans HTVA. */
+const amount = (d: { gross: number; net?: number | null }) =>
+  d.net != null ? `${euros(d.net)} HTVA` : `${euros(d.gross)} TVAC`;
 
 const times = (n: number) => (n === 2 ? "2e fois" : `${n}e fois`);
 
@@ -158,8 +164,8 @@ export function buildJournal(
         at: d.acceptedAt,
         kind: d.direct ? "direct" : "accepted",
         text: d.direct
-          ? `${who} a commandé ${of} directement (${euros(d.gross)} TVAC)`
-          : `${name} a accepté ${of} (${euros(d.gross)} TVAC)`,
+          ? `${who} a commandé ${of} directement (${amount(d)})`
+          : `${of} accepté par le client ${name} (${amount(d)})`,
       });
       if (d.architectSignedAt && !d.direct)
         add({

@@ -232,7 +232,10 @@ async function journeys(shop: string, users: Architect[]) {
       },
     }),
   ]);
-  const out = new Map<number, { journey: Journey; emptyQuotes: number; quotes: number }>();
+  // Devis créés sur la fenêtre affichée (relecture du 14/12/2026, constat 17) :
+  // le chiffre de la page suit la même période que les visites.
+  const since = Date.now() - WINDOW_DAYS * 86_400_000;
+  const out = new Map<number, { journey: Journey; emptyQuotes: number; quotes: number; recentQuotes: number }>();
   for (const u of users) {
     let opened: Date | null = null;
     for (const i of invites) if (i.userId === u.id) opened = min(opened, i.usedAt);
@@ -256,11 +259,13 @@ async function journeys(shop: string, users: Architect[]) {
       paid: null,
     };
     let emptyQuotes = 0,
-      count = 0;
+      count = 0,
+      recent = 0;
     for (const q of quotes) {
       if (q.ownerId !== u.id) continue;
       if (q.status === "deleted") continue;
       count++;
+      if (q.createdAt.getTime() >= since) recent++;
       j.quote = min(j.quote, q.createdAt);
       let pdf: Date | null = null;
       for (const r of q.revisions) pdf = min(pdf, r.issuedAt ?? r.createdAt);
@@ -285,7 +290,7 @@ async function journeys(shop: string, users: Architect[]) {
         j.delivered = min(j.delivered, q.deliveredAt);
       }
     }
-    out.set(u.id, { journey: j, emptyQuotes, quotes: count });
+    out.set(u.id, { journey: j, emptyQuotes, quotes: count, recentQuotes: recent });
   }
   return out;
 }
@@ -380,6 +385,7 @@ export async function activityOverview(shop: string, now = new Date()) {
       visits: active.reduce((n, r) => n + r.visits, 0),
       time: active.reduce((n, r) => n + r.time, 0),
       quotes: active.reduce((n, r) => n + r.quotes, 0),
+      recentQuotes: active.reduce((n, r) => n + (paths.get(r.id)?.recentQuotes ?? 0), 0),
     },
   };
 }

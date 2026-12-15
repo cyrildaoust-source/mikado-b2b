@@ -39,6 +39,13 @@ import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
+import { ChevronDownIcon } from "lucide-react";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
 // demande enregistrée, de la sélection au retour. L'architecte voit les
@@ -159,17 +166,38 @@ export default function Echantillons() {
           )}
         </div>
         <div className="samples-header-actions">
-          <Link to="/app/echantillons/magasin" className="button">
-            {admin ? t("Échantillons en main") : t("Au magasin")}
-          </Link>
-          {!admin && (
-            <Link
-              to="/app/selection"
-              className="button"
-              title={t("Sur une fiche du catalogue, ajoutez une finition à votre sélection, puis cochez « Je veux un échantillon ».")}
-            >
-              {t("Demander depuis ma sélection")}
-            </Link>
+          {admin ? (
+            <Button variant="outline" asChild>
+              <Link to="/app/echantillons/magasin">{t("Échantillons en main")}</Link>
+            </Button>
+          ) : (
+            // Un seul primaire, deux façons de demander (relecture du 14/12/2026, constat 60).
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button>
+                  {t("Nouvelle demande")}
+                  <ChevronDownIcon aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuItem asChild>
+                  <Link to="/app/selection" className="grid gap-0.5">
+                    <span>{t("Depuis ma sélection")}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("Les finitions ajoutées depuis le catalogue")}
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/app/echantillons/magasin" className="grid gap-0.5">
+                    <span>{t("Parmi les échantillons du magasin")}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("Ce que nous avons en main à Uccle")}
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </header>

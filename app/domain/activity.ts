@@ -138,24 +138,54 @@ const daysBetween = (a: Date, b: Date) =>
 
 /** Où l'architecte s'est arrêtée dans le parcours. */
 export function halt(j: Journey, now: Date): Halt {
-  const steps = journeySteps(j),
-    n = reached(j);
-  const last = n ? steps[n - 1] : null;
+  const steps = journeySteps(j);
+  // Étape franchie la plus avancée, même après un trou (compte ouvert avant
+  // le suivi) : la suivante est la prochaine encore à franchir après elle.
+  let far = -1;
+  steps.forEach((s, i) => {
+    if (s.at) far = i;
+  });
+  const last = far >= 0 ? steps[far] : null;
   return {
     last,
-    next: steps[n] ?? null,
+    next: steps.slice(far + 1).find((s) => !s.at) ?? null,
     days: last?.at ? daysBetween(last.at, now) : null,
   };
 }
 
-/** Pour chaque étape : combien d'architectes l'ont franchie (à la suite). */
+/**
+ * Architectes qui ont franchi chaque étape, même après un trou dans le
+ * parcours (relecture du 14/12/2026, constat 17) : un compte ouvert avant le
+ * suivi n'a pas de date d'ouverture, et ses devis comptaient pour zéro.
+ */
 export function funnel(journeys: Journey[]) {
-  return STEPS.map((s, i) => ({
+  return STEPS.map((s) => ({
     key: s.key,
     label: s.label,
-    count: journeys.filter((j) => reached(j) > i).length,
+    count: journeys.filter((j) => j[s.key] !== null).length,
   }));
 }
+
+/** Étapes clés de l'entonnoir de la page Activité ; les autres au clic. */
+export const KEY_STEPS: StepKey[] = ["opened", "quote", "link", "accepted", "paid"];
+
+/** « Prochaine étape : ouvrir son compte. » */
+export const NEXT_STEP: Record<StepKey, string> = {
+  invited: "créer son accès",
+  opened: "ouvrir son compte",
+  catalogue: "parcourir le catalogue",
+  quote: "créer un devis",
+  product: "ajouter un produit à un devis",
+  pdf: "figer un PDF",
+  link: "envoyer le lien au client",
+  viewed: "lien à ouvrir par le client",
+  accepted: "acceptation du client",
+  signed: "contresigner l'acceptation",
+  invoiced: "facture de Mikado Deco",
+  ordered: "commande chez la marque",
+  paid: "règlement de la facture",
+  delivered: "livraison au client",
+};
 
 // --------------------------------------------------------------------------
 // Signaux

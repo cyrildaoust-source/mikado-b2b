@@ -33,6 +33,7 @@ test("fil d'activité : du plus récent au plus ancien, chaque fait du client", 
             clientLastName: "Dubois",
             acceptedAt: at(14),
             gross: 121000,
+            net: 100000,
             architectName: "Léa Martin",
             architectSignedAt: at(15),
             invoicedAt: null,
@@ -48,7 +49,8 @@ test("fil d'activité : du plus récent au plus ancien, chaque fait du client", 
     j.map((e) => e.kind),
     ["signed", "accepted", "feedback", "reviewed", "viewed", "link", "quote", "account"],
   );
-  assert.match(j[1].text, /Claire Dubois a accepté « Projet 1 » \(1\s?210,00\s€ TVAC\)/);
+  // L'admin parle en HTVA (relecture du 14/12/2026, constat 76).
+  assert.match(j[1].text, /« Projet 1 » accepté par le client Claire Dubois \(1\s?000,00\s€ HTVA\)/);
   assert.match(j[3].text, /3e fois/);
   assert.match(j[2].text, /ses choix/);
 });

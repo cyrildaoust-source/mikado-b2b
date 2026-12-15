@@ -4297,4 +4297,22 @@ export const nl: Record<string, string> = {
     "Medeondertekening te laat",
   "Aucun devis pour “{search}”":
     "Geen offerte voor “{search}”",
+  "Commission de {REFERRAL_RATE} % pendant {REFERRAL_MONTHS} mois":
+    "{REFERRAL_RATE} % commissie gedurende {REFERRAL_MONTHS} maanden",
+  "Les commissions s'accumulent à chaque paiement. Établissez les relevés une fois par an":
+    "Commissies groeien aan bij elke betaling. Stel de overzichten één keer per jaar op",
+  "Chaque parrain reçoit le relevé des commissions payées jusqu'à cette date. Il est figé.":
+    "Elke peter krijgt het overzicht van de commissies betaald tot deze datum. Het wordt vastgezet.",
+  "Pour un bureau arrivé sans passer par le lien de son parrain":
+    "Voor een bureau dat zich aanmeldde zonder de link van zijn peter",
+  "Nouvelle demande":
+    "Nieuwe aanvraag",
+  "Depuis ma sélection":
+    "Vanuit mijn selectie",
+  "Les finitions ajoutées depuis le catalogue":
+    "Afwerkingen toegevoegd vanuit de catalogus",
+  "Parmi les échantillons du magasin":
+    "Uit de stalen in de winkel",
+  "Ce que nous avons en main à Uccle":
+    "Wat we in Ukkel in huis hebben",
 };

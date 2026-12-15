@@ -22,6 +22,7 @@ import {
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
 import { Button } from "~/components/ui/button";
+import { Modal } from "../components/quote/Modal";
 import { Input } from "~/components/ui/input";
 
 export const meta = () => [{ title: pageTitle("Matières") }];
@@ -107,6 +108,9 @@ export default function Materials() {
   const [kvadrat, setKvadrat] = useState("");
   const [loading, setLoading] = useState(false);
   const [dropping, setDropping] = useState(false);
+  // Import Kvadrat et ajout de photos : des boutons qui ouvrent une fenêtre,
+  // la bibliothèque d'abord (relecture du 14/12/2026, constat 58).
+  const [panel, setPanel] = useState<"kvadrat" | "photos" | null>(null);
 
   // Un message de réussite s'efface tout seul ; une erreur reste affichée.
   useEffect(() => {
@@ -178,6 +182,7 @@ export default function Materials() {
       if (!r.ok) throw Error((await r.text()) || "Pack d'images indisponible.");
       const n = await openZip(await r.arrayBuffer(), p.number, p.collection);
       setMaker("Kvadrat");
+      setPanel("photos");
       setMessage({
         tone: "ok",
         text: `${plural(n, "photo chargée", "photos chargées")}. Vérifiez la collection et le coloris, retirez les photos d'ambiance, puis ajoutez.`,
@@ -213,6 +218,7 @@ export default function Materials() {
     }
     setPending(failed);
     setBusy(false);
+    if (!failed.length) setPanel(null);
     setMessage(
       failed.length
         ? {
@@ -270,7 +276,15 @@ export default function Materials() {
       <header className="list-header">
         <div>
           <h1>Matières</h1>
-          <p>Visibles dans les mood boards des architectes.</p>
+          <p>Visibles dans les mood boards des architectes</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" type="button" onClick={() => setPanel("kvadrat")}>
+            Importer depuis Kvadrat
+          </Button>
+          <Button type="button" onClick={() => setPanel("photos")}>
+            Ajouter des photos
+          </Button>
         </div>
       </header>
 
@@ -288,16 +302,159 @@ export default function Materials() {
         </p>
       )}
 
-      <section className="list-card library-import" aria-labelledby="library-kvadrat-title">
-        <h2 id="library-kvadrat-title">Importer depuis Kvadrat</h2>
+      <section className="list-card" aria-labelledby="library-list-title">
+        <div className="library-list-head">
+          <h2 id="library-list-title">
+            Bibliothèque{count > 0 && <Count>{count}</Count>}
+          </h2>
+          {library.length > 0 && (
+            <Input
+              type="search"
+              aria-label="Rechercher une matière"
+              placeholder="Rechercher : Hallingdal 130"
+              value={query}
+              onFocus={needAll}
+              onChange={(e) => {
+                needAll();
+                setQuery(e.target.value);
+              }}
+            />
+          )}
+        </div>
+        {library.length === 0 ? (
+          <div className="empty-state grid justify-items-center gap-3 py-8 text-center">
+            <p>
+              <strong>Aucune matière</strong>
+              <br />
+              <span className="muted">Importez une fiche Kvadrat ou vos propres photos</span>
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="outline" type="button" onClick={() => setPanel("kvadrat")}>
+                Importer depuis Kvadrat
+              </Button>
+              <Button type="button" onClick={() => setPanel("photos")}>
+                Ajouter des photos
+              </Button>
+            </div>
+          </div>
+        ) : (
+          groups.length === 0 && !all ? (
+            // La bibliothèque entière arrive : pas encore de « aucune matière ».
+            <p className="muted" role="status">Recherche…</p>
+          ) : groups.length === 0 ? (
+            <p className="muted" role="status">
+              Aucune matière ne correspond à « {query.trim()} ».{" "}
+              <Button variant="link" type="button" onClick={() => setQuery("")}>
+                Effacer la recherche
+              </Button>
+            </p>
+          ) : groups.map((g) => (
+            <div key={g.maker} className="library-maker">
+              <div className="library-list-head">
+                <h3>
+                  {g.maker}<Count>{totalOf(g)}</Count>
+                </h3>
+                {!query.trim() && (
+                  <Button variant="link"
+                    type="button"
+                    onClick={() =>
+                      // Toutes les matières de l'éditeur, pas seulement celles affichées.
+                      void (all ? Promise.resolve(all) : loadAll())
+                        .then((list) =>
+                          remove(
+                            list.filter((m) => m.maker === g.maker).map((m) => m.id),
+                            `toutes les matières ${g.maker}`,
+                            true,
+                          ),
+                        )
+                        .catch((e) => setMessage({ tone: "error", text: errorText(e, "Retrait impossible.") }))
+                    }
+                  >
+                    Tout retirer
+                  </Button>
+                )}
+              </div>
+              <ul className="library-grid">
+                {g.items.slice(0, shown[g.maker] || LIBRARY_PAGE).map((m) => (
+                  <li key={m.id}>
+                    <img src={`/app/matieres/image/${m.id}?w=240`} alt="" loading="lazy" />
+                    {editing === m.id ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void save(m, e.currentTarget);
+                        }}
+                        onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
+                      >
+                        <Input name="maker" aria-label="Éditeur" placeholder="Éditeur" defaultValue={m.maker} />
+                        <Input
+                          name="collection"
+                          aria-label="Collection"
+                          placeholder="Collection"
+                          defaultValue={m.collection}
+                          autoFocus
+                        />
+                        <Input name="colour" aria-label="Coloris" placeholder="Coloris" defaultValue={m.colour} />
+                        <div>
+                          <Button variant="link">Enregistrer la matière</Button>
+                          <Button variant="link" type="button" onClick={() => setEditing(null)}>
+                            Annuler
+                          </Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <strong>{m.collection}</strong>
+                        <span className="muted">{m.colour || "—"}</span>
+                        <div>
+                          <Button variant="link"
+                            type="button"
+                            aria-label={`Modifier ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
+                            onClick={() => setEditing(m.id)}
+                          >
+                            Modifier
+                          </Button>
+                          <Button variant="link"
+                            type="button"
+                            aria-label={`Retirer ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
+                            onClick={() => void remove([m.id], [m.collection, m.colour].filter(Boolean).join(" "))}
+                          >
+                            Retirer
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {totalOf(g) > (shown[g.maker] || LIBRARY_PAGE) && (
+                <Button variant="link"
+                  type="button"
+                  onClick={() => {
+                    needAll();
+                    setShown((s) => ({ ...s, [g.maker]: (s[g.maker] || LIBRARY_PAGE) + LIBRARY_PAGE }));
+                  }}
+                >
+                  Afficher plus ({totalOf(g) - (shown[g.maker] || LIBRARY_PAGE)} restants)
+                </Button>
+              )}
+            </div>
+          ))
+        )}
+      </section>
+      {panel === "kvadrat" && (
+      <Modal title="Importer depuis Kvadrat" onClose={() => setPanel(null)}>
+        <p className="text-sm text-muted-foreground">
+          Les photos de la fiche arrivent dans une liste à vérifier avant l'envoi
+        </p>
         <form
-          className="library-import-row"
+          className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             void loadKvadrat();
           }}
         >
-          <label className="library-field library-field-wide">
+          <label className="grid min-w-0 flex-1 gap-2 text-sm font-medium">
             <span>Fiche Kvadrat</span>
             <Input
               value={kvadrat}
@@ -310,11 +467,13 @@ export default function Materials() {
             {loading ? "Chargement…" : "Charger les photos"}
           </Button>
         </form>
-      </section>
+      </Modal>
+      )}
 
-      <section
-        className={`list-card library-import${dropping ? " drop-over" : ""}`}
-        aria-labelledby="library-import-title"
+      {panel === "photos" && (
+      <Modal title="Ajouter des photos" onClose={() => !busy && setPanel(null)} wide={pending.length > 0}>
+      <div
+        className={`library-import grid gap-4 rounded-lg border border-dashed border-border p-4${dropping ? " drop-over" : ""}`}
         // Des fichiers déposés ici rejoignent la liste, au lieu d'ouvrir la photo à la place de la page.
         onDragOver={(e) => {
           if (!e.dataTransfer.types.includes("Files")) return;
@@ -331,9 +490,8 @@ export default function Materials() {
           if (!busy) choose([...e.dataTransfer.files]);
         }}
       >
-        <h2 id="library-import-title">Ajouter des photos</h2>
-        <p className="muted" title="Vérifiez la liste avant l'envoi. Une photo déjà présente (même éditeur, collection et coloris) est remplacée.">
-          Déposez photos, dossier ou zip. Nom de fichier : « Collection - Coloris.jpg ».
+        <p className="text-sm text-muted-foreground" title="Vérifiez la liste avant l'envoi. Une photo déjà présente (même éditeur, collection et coloris) est remplacée.">
+          Déposez photos, dossier ou zip ici. Nom de fichier : « Collection - Coloris.jpg »
         </p>
         <div className="library-import-row">
           <label className="library-field">
@@ -454,136 +612,10 @@ export default function Materials() {
             </div>
           </>
         )}
-      </section>
+      </div>
+      </Modal>
+      )}
 
-      <section className="list-card" aria-labelledby="library-list-title">
-        <div className="library-list-head">
-          <h2 id="library-list-title">
-            Bibliothèque<Count>{count}</Count>
-          </h2>
-          {library.length > 0 && (
-            <Input
-              type="search"
-              aria-label="Rechercher une matière"
-              placeholder="Rechercher : Hallingdal 130"
-              value={query}
-              onFocus={needAll}
-              onChange={(e) => {
-                needAll();
-                setQuery(e.target.value);
-              }}
-            />
-          )}
-        </div>
-        {library.length === 0 ? (
-          <p className="muted">
-            Bibliothèque vide.
-          </p>
-        ) : (
-          groups.length === 0 && !all ? (
-            // La bibliothèque entière arrive : pas encore de « aucune matière ».
-            <p className="muted" role="status">Recherche…</p>
-          ) : groups.length === 0 ? (
-            <p className="muted" role="status">
-              Aucune matière ne correspond à « {query.trim()} ».{" "}
-              <Button variant="link" type="button" onClick={() => setQuery("")}>
-                Effacer la recherche
-              </Button>
-            </p>
-          ) : groups.map((g) => (
-            <div key={g.maker} className="library-maker">
-              <div className="library-list-head">
-                <h3>
-                  {g.maker} <span className="muted">({totalOf(g)})</span>
-                </h3>
-                {!query.trim() && (
-                  <Button variant="link"
-                    type="button"
-                    onClick={() =>
-                      // Toutes les matières de l'éditeur, pas seulement celles affichées.
-                      void (all ? Promise.resolve(all) : loadAll())
-                        .then((list) =>
-                          remove(
-                            list.filter((m) => m.maker === g.maker).map((m) => m.id),
-                            `toutes les matières ${g.maker}`,
-                            true,
-                          ),
-                        )
-                        .catch((e) => setMessage({ tone: "error", text: errorText(e, "Retrait impossible.") }))
-                    }
-                  >
-                    Tout retirer
-                  </Button>
-                )}
-              </div>
-              <ul className="library-grid">
-                {g.items.slice(0, shown[g.maker] || LIBRARY_PAGE).map((m) => (
-                  <li key={m.id}>
-                    <img src={`/app/matieres/image/${m.id}?w=240`} alt="" loading="lazy" />
-                    {editing === m.id ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          void save(m, e.currentTarget);
-                        }}
-                        onKeyDown={(e) => e.key === "Escape" && setEditing(null)}
-                      >
-                        <Input name="maker" aria-label="Éditeur" placeholder="Éditeur" defaultValue={m.maker} />
-                        <Input
-                          name="collection"
-                          aria-label="Collection"
-                          placeholder="Collection"
-                          defaultValue={m.collection}
-                          autoFocus
-                        />
-                        <Input name="colour" aria-label="Coloris" placeholder="Coloris" defaultValue={m.colour} />
-                        <div>
-                          <Button variant="link">Enregistrer la matière</Button>
-                          <Button variant="link" type="button" onClick={() => setEditing(null)}>
-                            Annuler
-                          </Button>
-                        </div>
-                      </form>
-                    ) : (
-                      <>
-                        <strong>{m.collection}</strong>
-                        <span className="muted">{m.colour || "—"}</span>
-                        <div>
-                          <Button variant="link"
-                            type="button"
-                            aria-label={`Modifier ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
-                            onClick={() => setEditing(m.id)}
-                          >
-                            Modifier
-                          </Button>
-                          <Button variant="link"
-                            type="button"
-                            aria-label={`Retirer ${[m.collection, m.colour].filter(Boolean).join(" ")}`}
-                            onClick={() => void remove([m.id], [m.collection, m.colour].filter(Boolean).join(" "))}
-                          >
-                            Retirer
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {totalOf(g) > (shown[g.maker] || LIBRARY_PAGE) && (
-                <Button variant="link"
-                  type="button"
-                  onClick={() => {
-                    needAll();
-                    setShown((s) => ({ ...s, [g.maker]: (s[g.maker] || LIBRARY_PAGE) + LIBRARY_PAGE }));
-                  }}
-                >
-                  Afficher plus ({totalOf(g) - (shown[g.maker] || LIBRARY_PAGE)} restants)
-                </Button>
-              )}
-            </div>
-          ))
-        )}
-      </section>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { dateFiche } from "~/lib/dates";
-import type { Halt, JourneyStep, Signal } from "../../domain/activity";
+import { NEXT_STEP, type Halt, type JourneyStep, type Signal } from "../../domain/activity";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 
 const TZ = "Europe/Brussels";
 const DAY = 86_400_000;
@@ -18,7 +19,7 @@ export const date = (d: Date | string) => dateFiche(d);
 
 /** « aujourd'hui à 14:05 », « hier à 9:12 », « il y a 5 jours », « jamais ». */
 export function seen(d: Date | string | null | undefined, now = new Date()) {
-  if (!d) return <span className="muted">jamais</span>;
+  if (!d) return <span className="muted">Jamais</span>;
   const at = new Date(d);
   const today = dayKey(now),
     yesterday = dayKey(new Date(now.getTime() - DAY));
@@ -33,7 +34,7 @@ export function seen(d: Date | string | null | undefined, now = new Date()) {
   );
 }
 
-/** Une pastille par étape du parcours : pleine si franchie. */
+/** Une pastille par étape du parcours : pleine si franchie, infobulle par étape (constat 74). */
 export function Steps({
   steps,
   reached,
@@ -48,31 +49,36 @@ export function Steps({
       aria-label={`${reached} étapes sur ${steps.length}`}
     >
       {steps.map((s, i) => (
-        <span
-          key={s.key}
-          title={s.at ? `${s.label} · ${date(s.at)}` : s.label}
-          className={
-            i < reached ? "is-done" : s.at ? "is-skipped" : undefined
-          }
-        />
+        <Tooltip key={s.key}>
+          <TooltipTrigger asChild>
+            <span
+              className={
+                i < reached
+                  ? "is-done size-2.5 rounded-full border border-foreground bg-foreground"
+                  : s.at
+                    ? "is-skipped size-2.5 rounded-full border border-muted-foreground bg-muted-foreground/40"
+                    : "size-2.5 rounded-full border border-muted-foreground/40 bg-background"
+              }
+            />
+          </TooltipTrigger>
+          <TooltipContent>
+            {s.label}
+            {s.at ? ` · ${date(s.at)}` : " · pas encore"}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </span>
   );
 }
 
-/** « Pas encore : PDF figé · 6 jours après Produit ajouté ». */
+/** « Prochaine étape : figer un PDF · depuis 6 j ». */
 export function StepHalt({ halt }: { halt: Halt }) {
   if (!halt.next)
     return <small className="activity-halt is-done">Parcours complet</small>;
   return (
     <small className="activity-halt">
-      Pas encore : <strong>{halt.next.label}</strong>
-      {halt.last && halt.days !== null && (
-        <>
-          {" "}
-          · {halt.days === 0 ? "aujourd'hui" : `depuis ${halt.days} j`}
-        </>
-      )}
+      Prochaine étape : <strong>{NEXT_STEP[halt.next.key]}</strong>
+      {halt.last && halt.days !== null && halt.days > 0 && <> · depuis {halt.days} j</>}
     </small>
   );
 }
@@ -84,7 +90,7 @@ const TONE = {
 } as const satisfies Record<Signal["tone"], string>;
 
 export function SignalBadges({ signals }: { signals: Signal[] }) {
-  if (!signals.length) return <span className="muted">—</span>;
+  if (!signals.length) return null;
   return (
     <span className="activity-signals">
       {signals.map((s) => (

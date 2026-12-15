@@ -160,25 +160,22 @@ export default function Brands() {
   const suggestion = shown.length ? null : closest(brands.map((b) => b.vendor), q);
   return (
     <main className="workspace brands-page">
-      <header className="brands-head">
+      <header className="list-header">
         <div>
           <h1>Marques</h1>
+          {admin && <p>Masquer une marque la cache aux architectes, pas sur Shopify</p>}
         </div>
-        <label className="brands-search">
-          <span className="visually-hidden">Chercher une marque</span>
-          <Input
-            type="search"
-            placeholder="Chercher une marque"
-            value={q}
-            onChange={(e) => setQ(e.currentTarget.value)}
-          />
-        </label>
       </header>
-      {admin && (
-        <p className="muted brands-admin-note">
-          Masquer une marque la cache aux architectes, pas sur Shopify.
-        </p>
-      )}
+      {/* Recherche sous le titre, comme Devis et À facturer (constat 57). */}
+      <div className="mb-4 max-w-sm">
+        <Input
+          type="search"
+          aria-label="Rechercher une marque"
+          placeholder="Rechercher une marque"
+          value={q}
+          onChange={(e) => setQ(e.currentTarget.value)}
+        />
+      </div>
       {shown.length === 0 ? (
         <p className="muted">
           Aucune marque ne correspond à « {q} ».
@@ -194,14 +191,14 @@ export default function Brands() {
           )}
         </p>
       ) : (
-        <ul className="brands-grid">
+        <ul className="brands-grid auto-rows-fr">
           {shown.map((b) => (
             <BrandCard key={b.vendor} brand={b} admin={admin} />
           ))}
         </ul>
       )}
       {!admin && <BrandRequestForm initial={shown.length === 0 ? q : ""} />}
-      {admin && <BrandDemand rows={demand} />}
+      {admin && demand.some((r) => !r.inCatalogue || r.quoted || r.requested || r.cited) && <BrandDemand rows={demand} />}
     </main>
   );
 }
@@ -321,8 +318,8 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
   );
   return (
     <section className="list-card brand-demand" aria-labelledby="brand-demand-title">
-      <h2 id="brand-demand-title" title="Comptes Mikado Studio exclus.">
-        Marques demandées
+      <h2 id="brand-demand-title" title="Demandées dans « Une marque vous manque ? », citées dans « Ma pratique », devisées ou commandées. Comptes Mikado Studio exclus.">
+        Marques demandées par les architectes
       </h2>
       {missing.length > 0 && (
         <>
@@ -331,7 +328,11 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
         </>
       )}
       <details>
-        <summary>Au catalogue ({present.length})</summary>
+        <summary>
+          {present.length > 1
+            ? `${present.length} marques du catalogue demandées, citées ou devisées`
+            : `${present.length} marque du catalogue demandée, citée ou devisée`}
+        </summary>
         {present.length ? table(present) : <p className="dash-empty">Rien encore.</p>}
       </details>
     </section>
@@ -358,20 +359,16 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
             </span>
           )}
         </div>
-        {/* Toujours affiché : une ligne absente laissait un trou et décalait
-            les cartes voisines (Cyril, 13/12/2026). */}
-        <p className="brand-lead">
-          <span className="brand-label" title="Délai indicatif de la marque jusqu'à notre showroom, quand la pièce est en stock chez elle. Nous le confirmons sur chaque devis.">
-            Délai
-          </span>
-          {b.leadTime ? (
-            <strong>{b.leadTime}</strong>
-          ) : (
-            <span className="brand-unset" title="Non indiqué">
-              —
+        {/* Délai vide : rien (constat 55). Les cartes d'une rangée gardent la
+            même hauteur par la grille (auto-rows-fr) et le pied collé en bas. */}
+        {b.leadTime && (
+          <p className="brand-lead">
+            <span className="brand-label" title="Délai indicatif de la marque jusqu'à notre showroom, quand la pièce est en stock chez elle. Nous le confirmons sur chaque devis.">
+              Délai
             </span>
-          )}
-        </p>
+            <strong>{b.leadTime}</strong>
+          </p>
+        )}
         <BrandLinks brand={b} catalogueHref={catalogueHref} />
         {b.note && <p className="brand-note-text">{b.note}</p>}
         {admin && <BrandAdmin brand={b} />}
@@ -404,11 +401,11 @@ function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHr
       // au-dessus, et semblait ne mener à rien (Cyril, 07/12/2026).
       <span
         key="files"
-        className="brand-fact"
+        className="brand-link"
         title="Les fichiers 3D se téléchargent sur chaque fiche produit de la marque"
       >
         <Icon name="cube" />
-        Fichiers 3D sur les fiches produit
+        3D sur les fiches
       </span>,
     );
   if (lib && lib.access !== "dealer_login")
@@ -458,12 +455,21 @@ function Icon({ name }: { name: "book" | "photo" | "cube" }) {
   );
 }
 
-/** Logo de la marque, ou son nom en capitales espacées tant qu'aucun logo n'est posé. */
+/**
+ * Logo de la marque, ou son initiale sur fond neutre tant qu'aucun logo n'est
+ * posé : le nom ne s'écrit qu'une fois, sous la vignette (constat 54).
+ */
 function BrandMark({ vendor, logo }: { vendor: string; logo: string | null }) {
+  const initial = (vendor.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
   return logo ? (
     <img className="brand-logo" src={logo} alt="" loading="lazy" />
   ) : (
-    <span className="brand-wordmark">{vendor}</span>
+    <span
+      className="flex size-14 items-center justify-center rounded-full bg-muted text-xl font-medium text-muted-foreground"
+      aria-hidden="true"
+    >
+      {initial}
+    </span>
   );
 }
 
