@@ -4079,4 +4079,191 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  // Lot F : en-tête du devis et envoi
+  "Le dossier n’a pas pu être préparé. Réessayez.":
+    "The folder could not be prepared. Please try again.",
+  "Partager":
+    "Share",
+  "Documents":
+    "Documents",
+  "Versions":
+    "Versions",
+  "PDF de la R{n}":
+    "PDF of R{n}",
+  "Bordereau chantier (CSV)":
+    "Site schedule (CSV)",
+  "Bordereau interne (CSV)":
+    "Internal schedule (CSV)",
+  "Dossier complet (ZIP)":
+    "Full folder (ZIP)",
+  "Figer une nouvelle version":
+    "Save a new version",
+  "Il peut encore l’accepter sans vos modifications. Partagez la nouvelle version pour remplacer ce lien, ou retirez-le.":
+    "They can still accept it without your changes. Share the new version to replace this link, or withdraw it.",
+  "Archivé, en lecture seule.":
+    "Archived, read-only.",
+  "le brouillon":
+    "the draft",
+  "Figer la R{n}":
+    "Save R{n}",
+  "Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.":
+    "Check the client, the products and the terms. R{n} will not change again; the draft stays editable.",
+  "Partagez la nouvelle version pour l’envoyer.":
+    "Share the new version to send it.",
+  "Figer la R{n} ?":
+    "Save R{n}?",
+  "Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.":
+    "Catalogue prices are read again. The R{n} link closes: {client} can no longer accept it; send them the new version.",
+  "Les prix du catalogue sont relus et une nouvelle version est figée.":
+    "Catalogue prices are read again and a new version is saved.",
+  "figée le {v1}":
+    "saved on {v1}",
+  "envoyée le {v1}":
+    "sent on {v1}",
+  "PDF":
+    "PDF",
+  "R{n} reprise dans le brouillon.":
+    "R{n} restored to the draft.",
+  "Reprendre":
+    "Restore",
+  "Brouillons précédents":
+    "Earlier drafts",
+  "Brouillon du {v1} repris.":
+    "Draft of {v1} restored.",
+  "Reprendre le brouillon du {v1}":
+    "Restore the draft of {v1}",
+  "Diaporama plein écran, pour votre client":
+    "Full-screen slideshow for your client",
+  "Diaporama":
+    "Slideshow",
+  "Projet terminé ou rangé":
+    "Project finished or filed",
+  "Projet perdu":
+    "Project lost",
+  "Créé par erreur":
+    "Created by mistake",
+  "Le lien client se ferme : {client} ne pourra plus ouvrir la proposition. Le devis reste dans « Archivés ».":
+    "The client link closes: {client} can no longer open the proposal. The quote stays in “Archived”.",
+  "Le devis reste dans « Archivés », en lecture seule.":
+    "The quote stays in “Archived”, read-only.",
+  "Motif (facultatif)":
+    "Reason (optional)",
+  "Pourquoi ? (facultatif)":
+    "Why? (optional)",
+  "Objectif : contresigner avant le {v1}.":
+    "Target: countersign by {v1}.",
+  "Autres actions sur l’accord":
+    "More actions on the agreement",
+  "Contresigner la commande ?":
+    "Countersign the order?",
+  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.":
+    "The order goes to Mikado Deco, which invoices your studio {v1} incl. VAT. {client} receives a confirmation email.",
+  "La commande part chez Mikado Deco pour facturation. {client} reçoit un e-mail de confirmation.":
+    "The order goes to Mikado Deco for invoicing. {client} receives a confirmation email.",
+  "Rouvrir le devis ?":
+    "Reopen the quote?",
+  "Rouvrir le devis":
+    "Reopen the quote",
+  "{client} reçoit un e-mail, son accord est annulé et son lien se ferme. Vous lui enverrez la nouvelle version.":
+    "{client} receives an email, their agreement is cancelled and their link closes. You will send them the new version.",
+  "{v1} HTVA au prix pro{v2}":
+    "{v1} excl. VAT at trade price{v2}",
+  "Vous commandez vous-même, sans signature du client.":
+    "You order yourself, without the client’s signature.",
+  "Commander la R{n} ?":
+    "Order R{n}?",
+  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.":
+    "The order goes to Mikado Deco, which invoices your studio {v1} incl. VAT. The client link closes.",
+  "Le PDF imprime ces mentions. Elles restent dans Mon bureau.":
+    "The PDF prints these details. They stay in My studio.",
+  "IBAN du compte qui reçoit les acomptes":
+    "IBAN of the account that receives deposits",
+  "Ouvrir Mon bureau":
+    "Open My studio",
+  "Enregistrer et continuer":
+    "Save and continue",
+  "D’après {v1}.":
+    "Based on {v1}.",
+  "Part d’une version figée : figez le brouillon d’abord.":
+    "Uses a saved version: save the draft first.",
+  "Montants et conditions de la version figée.":
+    "Amounts and terms from the saved version.",
+  "Le devis commercial part d’une version figée.":
+    "The commercial quote uses a saved version.",
+  "Non enregistré : le PDF reprend le dernier brouillon enregistré.":
+    "Not saved: the PDF uses the last saved draft.",
+  "Figer la version":
+    "Save the version",
+  "Retiré du catalogue. Retirez-le du devis pour figer la version.":
+    "Removed from the catalogue. Remove it from the quote to save the version.",
+  "Lien R{n} fermé":
+    "R{n} link closed",
+  "Lien R{n}":
+    "R{n} link",
+  "envoyé le {v1}":
+    "sent on {v1}",
+  "pas encore envoyé":
+    "not sent yet",
+  "ouvert {views} fois":
+    "opened {views} times",
+  "Aperçu indisponible.":
+    "Preview unavailable.",
+  "Proposition envoyée à {to}.":
+    "Proposal sent to {to}.",
+  "Partager la R{n}":
+    "Share R{n}",
+  "{client} · R{n} · {amount}":
+    "{client} · R{n} · {amount}",
+  "Façon de partager":
+    "How to share",
+  "Lien":
+    "Link",
+  "PDF remis à la main":
+    "PDF handed over yourself",
+  "À : {gras}":
+    "To: {gras}",
+  "Le client n’a pas d’e-mail.":
+    "The client has no email address.",
+  "Ajouter son e-mail":
+    "Add their email",
+  "Un nouveau lien part ; celui de la R{n} se ferme.":
+    "A new link goes out; the R{n} link closes.",
+  "Votre mot (facultatif)":
+    "Your note (optional)",
+  "Aperçu de l’e-mail":
+    "Email preview",
+  "Objet : {gras}":
+    "Subject: {gras}",
+  "Copié. La R{n} est marquée envoyée.":
+    "Copied. R{n} is marked as sent.",
+  "Ce lien ne s’affiche qu’une fois.":
+    "This link is shown only once.",
+  "Lien de la R{n} actif jusqu’au {v1} · {v2}":
+    "R{n} link active until {v1} · {v2}",
+  "Un lien privé, sans compte : {client} ouvre la R{n} et peut l’accepter en ligne.":
+    "A private link, no account needed: {client} opens R{n} and can accept it online.",
+  "R{n} marquée envoyée le {v1}.":
+    "R{n} marked as sent on {v1}.",
+  "Vous avez remis le PDF autrement ? Marquez la R{n} envoyée pour suivre la réponse.":
+    "Handed over the PDF another way? Mark R{n} as sent to track the reply.",
+  "Envoyer":
+    "Send",
+  "Remplacer le lien ?":
+    "Replace the link?",
+  "{client} a ouvert ce lien {views} fois. Il se ferme : envoyez-lui le nouveau.":
+    "{client} has opened this link {views} times. It will close: send them the new one.",
+  "Le lien actuel se ferme : envoyez le nouveau à {client}.":
+    "The current link closes: send the new one to {client}.",
+  "Lien retiré.":
+    "Link withdrawn.",
+  "Retirer le lien ?":
+    "Withdraw the link?",
+  "{client} ne pourra plus ouvrir la proposition ni l’accepter.":
+    "{client} will no longer be able to open or accept the proposal.",
+  "Devis « {v1} » archivé.":
+    "Quote “{v1}” archived.",
+  "Devis restauré.":
+    "Quote restored.",
+  "Archivés":
+    "Archived",
 };
