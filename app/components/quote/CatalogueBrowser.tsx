@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { SearchX as SearchXIcon } from "lucide-react";
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
@@ -588,19 +590,19 @@ export function CatalogueBrowser({
         {busy && !items.length && <SqueletteCartes />}
         {/* Seulement une fois la recherche terminée : jamais pendant qu'elle tourne. */}
         {!busy && data && !items.length && !data.error && (
-          <div className="empty-state" role="status">
-            <h3>{tt("Aucun produit trouvé")}</h3>
-            <p>
-              {filtered
-                ? tt("Retirez un filtre ou changez de mot.")
-                : tt("Catalogue vide.")}
-            </p>
-            {filtered && (
-              <Button variant="outline" type="button" onClick={clear}>
-                {tt("Tout effacer")}
-              </Button>
-            )}
-          </div>
+          <EmptyState
+            role="status"
+            icon={<SearchXIcon />}
+            title={tt("Aucun produit trouvé")}
+            description={filtered ? tt("Retirez un filtre ou changez de mot.") : tt("Catalogue vide.")}
+            action={
+              filtered && (
+                <Button variant="outline" type="button" onClick={clear}>
+                  {tt("Tout effacer")}
+                </Button>
+              )
+            }
+          />
         )}
         {cursor && (
           <div className="catalogue-more" ref={sentinel}>

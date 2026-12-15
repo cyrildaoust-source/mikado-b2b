@@ -194,7 +194,7 @@ export function ClassesDialog({
               <ConfirmAction
                 name="delete"
                 value={String(k.id)}
-                className="inline-flex size-9 min-h-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex size-9 min-h-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground shadow-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60"
                 aria-label={`Supprimer ${k.name}`}
                 formNoValidate
                 disabled={busy}

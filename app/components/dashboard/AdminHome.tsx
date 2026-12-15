@@ -259,7 +259,7 @@ export function AdminHome({
                       </>
                     );
                     const cls =
-                      "flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 py-1.5 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
+                      "flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 py-1.5 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none";
                     return (
                       <li key={x.key} className="min-w-0">
                         {x.external ? (

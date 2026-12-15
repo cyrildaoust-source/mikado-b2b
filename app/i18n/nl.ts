@@ -1742,6 +1742,16 @@ export const nl: Record<string, string> = {
     "Alle architecten",
   "Rechercher":
     "Zoeken",
+  "Admin":
+    "Admin",
+  "1 résultat":
+    "1 resultaat",
+  "{n} résultats":
+    "{n} resultaten",
+  "Rechercher…":
+    "Zoeken…",
+  "Effacer les filtres":
+    "Filters wissen",
   "Client · architecte":
     "Klant · architect",
   "Statut · lien client":

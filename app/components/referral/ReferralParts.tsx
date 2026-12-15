@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { Users as UsersIcon } from "lucide-react";
 import { screenIntl } from "../../i18n/core";
 import { formatDate } from "~/lib/dates";
 import { useEffect, useState } from "react";
@@ -118,14 +120,11 @@ export function ReferralSections({ data }: { data: ReferralData }) {
             ))}
           </ul>
         ) : (
-          <div className="empty-state ref-empty">
-            <p>
-              <strong>{t("Pas encore de filleul.")}</strong>
-            </p>
-            <p className="muted">
-              {t("Pensez aux bureaux avec qui vous partagez des chantiers.")}
-            </p>
-          </div>
+          <EmptyState
+            icon={<UsersIcon />}
+            title={t("Pas encore de filleul.")}
+            description={t("Pensez aux bureaux avec qui vous partagez des chantiers.")}
+          />
         )}
       </section>
 

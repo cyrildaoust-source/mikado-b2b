@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { Package as PackageIcon } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Link,
@@ -475,7 +477,7 @@ export default function Orders() {
               rows.length ? (
                 <BrandList key={v.key} rows={rows} view={v.key} sort={sort} />
               ) : (
-                <p className="py-6 text-sm text-muted-foreground">{empty[v.key]}</p>
+                <EmptyState icon={<PackageIcon />} title={empty[v.key]} />
               )
             ) : (
               <>
@@ -487,7 +489,7 @@ export default function Orders() {
                 {toDeliver.length ? (
                   <ProjectList projects={toDeliver} sort={sort} delivered={v.key === "livres"} />
                 ) : (
-                  <p className="py-6 text-sm text-muted-foreground">{empty[v.key]}</p>
+                  <EmptyState icon={<PackageIcon />} title={empty[v.key]} />
                 )}
               </>
             )}

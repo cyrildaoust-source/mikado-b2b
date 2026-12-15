@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { SearchX } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { TableHead } from "~/components/ui/table";
 import {
@@ -181,19 +183,27 @@ export default function Brands() {
         onChange={(e) => setQ(e.currentTarget.value)}
       />
       {shown.length === 0 ? (
-        <p className="muted">
-          Aucune marque ne correspond à « {q} ».
-          {suggestion && (
-            <>
-              {" "}
-              Vouliez-vous dire{" "}
-              <Button variant="link" type="button" onClick={() => setQ(suggestion)}>
-                {suggestion}
-              </Button>{" "}
-              ?
-            </>
-          )}
-        </p>
+        <EmptyState
+          role="status"
+          icon={<SearchX />}
+          title={<>Aucune marque ne correspond à « {q} »</>}
+          description={
+            suggestion && (
+              <>
+                Vouliez-vous dire{" "}
+                <Button variant="link" type="button" className="h-auto p-0" onClick={() => setQ(suggestion)}>
+                  {suggestion}
+                </Button>{" "}
+                ?
+              </>
+            )
+          }
+          action={
+            <Button variant="outline" type="button" onClick={() => setQ("")}>
+              Effacer la recherche
+            </Button>
+          }
+        />
       ) : (
         <ul className="brands-grid min-[701px]:auto-rows-fr">
           {shown.map((b) => (

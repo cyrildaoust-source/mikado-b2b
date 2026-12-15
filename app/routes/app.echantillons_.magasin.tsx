@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { Package as PackageIcon, SearchX as SearchXIcon } from "lucide-react";
 import { HAY } from "../domain/hay-samples";
 import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -448,16 +450,20 @@ function AdminList({ d }: { d: AdminData }) {
         </details>
       )}
       {!shown.length && !(filter !== "off" && d.manual.length) ? (
-        <section className="list-card empty-state stock-empty">
-          <p>
-            {q
-              ? `Rien ne correspond à « ${q} ».`
-              : filter === "held"
-                ? `Aucun échantillon ${d.vendor} coché pour l'instant.`
-                : filter === "off"
-                  ? `Tout le catalogue ${d.vendor} est coché.`
-                  : `Aucun échantillon proposé pour ${d.vendor}.`}
-          </p>
+        <section className="list-card stock-empty">
+          <EmptyState
+            role="status"
+            icon={q ? <SearchXIcon /> : <PackageIcon />}
+            title={
+              q
+                ? `Rien ne correspond à « ${q} »`
+                : filter === "held"
+                  ? `Aucun échantillon ${d.vendor} coché pour l'instant`
+                  : filter === "off"
+                    ? `Tout le catalogue ${d.vendor} est coché`
+                    : `Aucun échantillon proposé pour ${d.vendor}`
+            }
+          />
         </section>
       ) : (
         sections.map((sec) => (
@@ -555,14 +561,12 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
         </Link>
       </header>
       {!rows.length ? (
-        <section className="list-card empty-state">
-          <p>
-            <strong>La liste est en préparation.</strong>
-          </p>
-          <p className="muted">
-            Écrivez à shop@mikadodeco.be pour savoir si un échantillon est au
-            magasin.
-          </p>
+        <section className="list-card">
+          <EmptyState
+            icon={<PackageIcon />}
+            title="La liste est en préparation"
+            description="Écrivez à shop@mikadodeco.be pour savoir si un échantillon est au magasin."
+          />
         </section>
       ) : (
         <>

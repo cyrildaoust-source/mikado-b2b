@@ -1,6 +1,12 @@
 /**
- * État vide de l'outil (shadcn « empty », relecture du 15/12/2026, défaut 29) :
- * un titre, une aide courte, une action. Une seule façon de dire « rien ici ».
+ * État vide de l'outil (shadcn « empty », relecture du 15/12/2026, défaut 29 ;
+ * relecture 3, défaut 31) : une icône, un titre, une aide courte, une ou deux
+ * actions, centrés. Une seule façon de dire « rien
+ * ici » : `EmptyState` pour les écrans, les briques shadcn dessous.
+ * tests/coquille.test.ts refuse la classe `empty-state` dans un écran admin.
+ *
+ *   <EmptyState icon={<SearchX />} title="Aucun devis pour « x »" description="…"
+ *     action={<Button variant="outline">Effacer les filtres</Button>} />
  */
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -98,7 +104,38 @@ function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+/** État vide prêt à l'emploi : icône, titre, aide, actions. */
+function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+  className,
+  role,
+}: {
+  icon?: React.ReactNode
+  title: React.ReactNode
+  description?: React.ReactNode
+  /** Un ou deux boutons (Button), le principal en dernier. */
+  action?: React.ReactNode
+  className?: string
+  /** « status » pour un résultat de recherche annoncé aux lecteurs d'écran. */
+  role?: string
+}) {
+  return (
+    <Empty role={role} className={className}>
+      <EmptyHeader>
+        {icon && <EmptyMedia variant="icon">{icon}</EmptyMedia>}
+        <EmptyTitle>{title}</EmptyTitle>
+        {description && <EmptyDescription>{description}</EmptyDescription>}
+      </EmptyHeader>
+      {action && <EmptyContent className="flex-row flex-wrap justify-center gap-2">{action}</EmptyContent>}
+    </Empty>
+  )
+}
+
 export {
+  EmptyState,
   Empty,
   EmptyHeader,
   EmptyTitle,

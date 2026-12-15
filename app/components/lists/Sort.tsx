@@ -124,7 +124,7 @@ function SortControl({
       preventScrollReset
       title={sortLabel({ key: column, label, kind }, next.dir, t)}
       className={cn(
-        "-mx-1 inline-flex min-h-6 items-center gap-1 rounded-sm px-1 text-inherit no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "-mx-1 inline-flex min-h-6 items-center gap-1 rounded-sm px-1 text-inherit no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60",
         align === "right" && "justify-end",
         active && "text-foreground",
       )}

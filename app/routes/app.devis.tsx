@@ -1,4 +1,6 @@
 import { SearchField } from "~/components/ui/search-field";
+import { EmptyState } from "~/components/ui/empty";
+import { FileText, SearchX } from "lucide-react";
 import { formatDate } from "~/lib/dates";
 import { DateListe } from "~/components/DateListe";
 import { StatusBadge, statusOf } from "~/components/StatusBadge";
@@ -576,51 +578,77 @@ function EmptyList({
   const { t, tx } = useT();
   const { pathname: base, search: query } = useLocation();
   if (search) {
-    // Effacer la recherche garde la vue, les filtres et le tri.
+    // Relecture 3, défaut 31 (Eventbrite) : les filtres restent au-dessus ;
+    // « Effacer la recherche » garde la vue, les filtres et le tri,
+    // « Effacer les filtres » ne garde que la vue et le tri.
     const next = new URLSearchParams(query);
     next.delete("q");
     next.delete("page");
     const rest = next.toString();
+    const bare = new URLSearchParams();
+    for (const k of ["status", "tri"]) {
+      const v = next.get(k);
+      if (v) bare.set(k, v);
+    }
+    const filtered = [...next.keys()].some((k) => k !== "status" && k !== "tri");
     return (
-      <div className="empty-state">
-        <h2>{tx("Aucun devis pour « {search} »", { search })}</h2>
-        <p>{t("Essayez un client ou une référence.")}</p>
-        <Button variant="outline" asChild>
-          <Link to={rest ? `${base}?${rest}` : base} replace preventScrollReset>
-            {t("Effacer la recherche")}
-          </Link>
-        </Button>
-      </div>
+      <EmptyState
+        role="status"
+        icon={<SearchX />}
+        title={tx("Aucun devis pour « {search} »", { search })}
+        description={t("Essayez un client ou une référence.")}
+        action={
+          <>
+            {filtered && (
+              <Button variant="outline" asChild>
+                <Link to={bare.toString() ? `${base}?${bare}` : base} replace preventScrollReset>
+                  {t("Effacer les filtres")}
+                </Link>
+              </Button>
+            )}
+            <Button variant="outline" asChild>
+              <Link to={rest ? `${base}?${rest}` : base} replace preventScrollReset>
+                {t("Effacer la recherche")}
+              </Link>
+            </Button>
+          </>
+        }
+      />
     );
   }
   if (filter !== "all") {
     const [title, text] = EMPTY[filter] || ["Aucun devis", ""];
     return (
-      <div className="empty-state">
-        <h2>{title}</h2>
-        {text && <p>{text}</p>}
-        <Link className="button" to={base}>
-          {t("Voir tous les devis")}
-        </Link>
-      </div>
+      <EmptyState
+        icon={<FileText />}
+        title={title}
+        description={text || undefined}
+        action={
+          <Button variant="outline" asChild>
+            <Link to={base}>{t("Voir tous les devis")}</Link>
+          </Button>
+        }
+      />
     );
   }
   if (!canQuote)
     return (
-      <div className="empty-state">
-        <h2>{t("Aucun devis pour l'instant")}</h2>
-        <p>{t("Les devis des architectes s’afficheront ici.")}</p>
-      </div>
+      <EmptyState
+        icon={<FileText />}
+        title={t("Aucun devis pour l'instant")}
+        description={t("Les devis des architectes s’afficheront ici.")}
+      />
     );
   return (
-    <div className="empty-state">
-      <h2>{t("Votre premier projet commence ici")}</h2>
-      <p>
-        {t("Votre premier devis s’affichera ici.")}
-      </p>
-      <Form method="post">
-        <Button>{t("Créer un devis")}</Button>
-      </Form>
-    </div>
+    <EmptyState
+      icon={<FileText />}
+      title={t("Votre premier projet commence ici")}
+      description={t("Votre premier devis s’affichera ici.")}
+      action={
+        <Form method="post">
+          <Button>{t("Créer un devis")}</Button>
+        </Form>
+      }
+    />
   );
 }

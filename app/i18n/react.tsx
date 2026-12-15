@@ -1,6 +1,7 @@
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   DEFAULT_LANG,
+  dropDoubleDot,
   formatList,
   formatLongDate,
   formatMoney,
@@ -46,19 +47,31 @@ export function richTranslate(
 ): ReactNode {
   const text = translate(lang, src);
   const parts = text.split(/\{(\w+)\}/g);
-  return parts.map((p, i) =>
-    i % 2 === 0 ? (
-      p
-    ) : (
-      <Fragment key={i}>
-        {p in vars
-          ? typeof vars[p] === "string"
-            ? translateValue(lang, vars[p] as string)
-            : vars[p]
-          : `{${p}}`}
-      </Fragment>
-    ),
-  );
+  // Dernier texte écrit, pour ne pas doubler le point après « 23 nov. ».
+  let last = "";
+  return parts.map((p, i) => {
+    if (i % 2 === 0) {
+      const kept = dropDoubleDot(last, p);
+      if (kept) last = kept;
+      return kept;
+    }
+    const v = p in vars ? (typeof vars[p] === "string" ? translateValue(lang, vars[p] as string) : vars[p]) : `{${p}}`;
+    // Un nœud vide (false, "", null) ne change pas le dernier texte ; un
+    // nœud React compte pour son texte s'il est une chaîne, sinon il l'efface.
+    if (typeof v === "string" || typeof v === "number") {
+      if (String(v)) last = String(v);
+    } else if (v !== null && v !== undefined && v !== false && v !== true) last = textOf(v);
+    return <Fragment key={i}>{v}</Fragment>;
+  });
+}
+
+/** Texte d'un nœud React simple (élément dont les enfants sont du texte). */
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (node && typeof node === "object" && "props" in node)
+    return textOf((node as { props: { children?: ReactNode } }).props.children);
+  return "";
 }
 
 export function tools(lang: Lang) {

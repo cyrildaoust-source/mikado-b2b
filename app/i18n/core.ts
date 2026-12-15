@@ -44,15 +44,30 @@ export function translateValue(lang: Lang, v: string): string {
   return lang === "fr" ? v : (DICTIONARIES[lang][v] ?? v);
 }
 
+/**
+ * Une valeur qui finit par un point d'abréviation (« 23 nov. ») suivie du
+ * point de la phrase donne « 23 nov.. » : le point de la phrase tombe
+ * (relecture 3, défaut 9). Les points de suspension restent.
+ */
+export function dropDoubleDot(value: string, rest: string): string {
+  return /[^.]\.$/.test(value) && /^\.(?!\.)/.test(rest) ? rest.slice(1) : rest;
+}
+
 function fill(lang: Lang, text: string, vars?: Vars) {
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (all, k: string) =>
-    k in vars
-      ? typeof vars[k] === "string"
-        ? translateValue(lang, vars[k] as string)
-        : String(vars[k])
-      : all,
-  );
+  const parts = text.split(/\{(\w+)\}/g);
+  let out = parts[0];
+  for (let i = 1; i < parts.length; i += 2) {
+    const k = parts[i];
+    const v =
+      k in vars
+        ? typeof vars[k] === "string"
+          ? translateValue(lang, vars[k] as string)
+          : String(vars[k])
+        : `{${k}}`;
+    out += v + dropDoubleDot(out + v, parts[i + 1]);
+  }
+  return out;
 }
 
 /** Texte français `src` dans la langue `lang`, variables remplies. */

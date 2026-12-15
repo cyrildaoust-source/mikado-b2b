@@ -198,7 +198,7 @@ textarea:focus-visible {
 }
 input::placeholder,
 textarea::placeholder {
-  color: var(--ink-3);
+  color: var(--ink-placeholder, var(--ink-3));
 }
 input:disabled,
 select:disabled,

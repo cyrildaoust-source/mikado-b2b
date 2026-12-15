@@ -1742,6 +1742,16 @@ export const en: Record<string, string> = {
     "All architects",
   "Rechercher":
     "Search",
+  "Admin":
+    "Admin",
+  "1 résultat":
+    "1 result",
+  "{n} résultats":
+    "{n} results",
+  "Rechercher…":
+    "Search…",
+  "Effacer les filtres":
+    "Clear filters",
   "Client · architecte":
     "Client · architect",
   "Statut · lien client":

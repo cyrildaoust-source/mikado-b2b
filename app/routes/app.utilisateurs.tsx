@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { Users as UsersIcon } from "lucide-react";
 import { dateFiche } from "~/lib/dates";
 import { formatDate } from "~/lib/dates";
 import { professionLabel } from "../domain/practice";
@@ -559,12 +561,15 @@ export default function Users() {
             </TableBody>
           </Table>
         ) : (
-          <div className="empty-state">
-            <h2>Aucun accès</h2>
-            <Button type="button" onClick={() => setInviting(true)}>
-              Inviter
-            </Button>
-          </div>
+          <EmptyState
+            icon={<UsersIcon />}
+            title="Aucun accès"
+            action={
+              <Button type="button" onClick={() => setInviting(true)}>
+                Inviter
+              </Button>
+            }
+          />
         )}
       </div>
       {/* Le seul tableau des paliers : Réglages y renvoie (défaut 24). */}

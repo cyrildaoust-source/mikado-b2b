@@ -23,8 +23,8 @@ import {
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
-import { SwatchBookIcon } from "lucide-react";
+import { EmptyState, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { SearchXIcon, SwatchBookIcon } from "lucide-react";
 import { SearchField } from "~/components/ui/search-field";
 import { Modal } from "../components/quote/Modal";
 import { Input } from "~/components/ui/input";
@@ -351,12 +351,16 @@ export default function Materials() {
             // La bibliothèque entière arrive : pas encore de « aucune matière ».
             <p className="muted" role="status">Recherche…</p>
           ) : groups.length === 0 ? (
-            <p className="muted" role="status">
-              Aucune matière ne correspond à « {query.trim()} ».{" "}
-              <Button variant="link" type="button" onClick={() => setQuery("")}>
-                Effacer la recherche
-              </Button>
-            </p>
+            <EmptyState
+              role="status"
+              icon={<SearchXIcon />}
+              title={<>Aucune matière ne correspond à « {query.trim()} »</>}
+              action={
+                <Button variant="outline" type="button" onClick={() => setQuery("")}>
+                  Effacer la recherche
+                </Button>
+              }
+            />
           ) : groups.map((g) => (
             <div key={g.maker} className="library-maker">
               <div className="library-list-head">

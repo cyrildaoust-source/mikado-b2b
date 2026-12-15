@@ -98,15 +98,14 @@
   }
 }
 
-/* Sommaire des pièces : un nom très long tient sur deux lignes, le nom entier
-   reste dans l'infobulle (constat 20). */
+/* Sommaire des pièces : un nom très long tient sur une ligne et finit par
+   « … » collé au mot, le nom entier reste dans l'infobulle (constat 20 ;
+   relecture 3, défaut 29 : la coupe sur deux lignes laissait « cheminée … »). */
 .lot-summary > div > a:not(.lot-total) > span {
-  display: -webkit-box;
+  display: block;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* ------------------------------------------------------------------ */

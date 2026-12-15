@@ -82,3 +82,13 @@ input[inputmode="numeric"],
 [class*="-amount"] {
   font-variant-numeric: tabular-nums;
 }
+
+/* Fenêtre, tiroir ou palette ouverts (Radix pose data-scroll-locked sur
+   body) : la gouttière réservée à la barre de défilement disparaît, le voile
+   couvre toute la fenêtre au lieu de laisser une bande claire à droite
+   (relecture 3, défaut 4). Radix décale déjà body de la largeur de la barre
+   (margin-right) : la page derrière ne bouge pas. */
+html:has(> body[data-scroll-locked]) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}

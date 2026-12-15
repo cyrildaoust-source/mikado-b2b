@@ -22,7 +22,7 @@ export function InfoTip({ children, label, className }: { children: React.ReactN
           aria-label={label ?? t("Explication")}
           onClick={() => setOpen((o) => !o)}
           className={cn(
-            "relative inline-grid size-5 place-items-center rounded-full align-middle text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 after:absolute after:-inset-1 after:content-[''] pointer-coarse:after:-inset-3",
+            "relative inline-grid size-5 place-items-center rounded-full align-middle text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60 after:absolute after:-inset-1 after:content-[''] pointer-coarse:after:-inset-3",
             className,
           )}
         >

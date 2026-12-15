@@ -16,6 +16,15 @@
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
+/* Relecture 3, défaut 23 : la fiche devis prend la même échelle. Son titre
+   est un champ (brouillon) ou un texte (envoyé) dans h1.quote-title. */
+.pro-app main .quote-header h1.quote-title.quote-title,
+.pro-app main .quote-header h1.quote-title.quote-title :is(.quote-title-fixed, input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
 .pro-app main.workspace h2:not(.paper h2, [data-slot] h2, [data-slot]) {
   font-size: 0.9375rem;
   font-weight: 600;

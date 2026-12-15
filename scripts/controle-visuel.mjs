@@ -4,6 +4,7 @@
 //   npm run controle:visuel -- [--base http://localhost:3001] [--admin http://localhost:3000]
 //                              [--pages /app,/app/devis] [--formats ordi,ipad,tel]
 //                              [--devis <id>] [--partage <jeton de page client>]
+//                              [--devis-admin 22,20,3] (fiches devis vues par l'admin)
 //                              [--langue nl-BE] (langue du navigateur, fr-BE par défaut)
 //
 // Défauts relevés (une ligne par défaut, code de sortie 1 s'il y en a) :
@@ -17,6 +18,9 @@
 //                   l'icône de l'une est plus haut ou plus bas que chez l'autre
 //   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
 //   champ-style     des champs à remplir d'une même page n'ont pas le même fond
+//   deborde-boite   un montant sort de sa carte ou un libellé de son bouton
+//                   (scrollWidth > clientWidth, texte hors de la boîte de contenu)
+//   ponctuation     point doublé (« 23 nov.. ») ou points de suspension « ... »
 //   texte-deborde   le libellé d'un bouton dépasse du bouton et passe sur ses voisins
 //   hors-ecran      un bouton, un lien ou un champ sort de l'écran sur le côté, même
 //                   quand la page masque ce qui dépasse (barre du haut coupée à 1280 px)
@@ -59,6 +63,8 @@ const FORMATS = {
   // Les cinq largeurs demandées par Cyril (10/12/2026) : petit téléphone, grand écran.
   "tel-320": { ...devices["iPhone SE"], viewport: { width: 320, height: 568 } },
   "grand-ecran": { viewport: { width: 1920, height: 1080 } },
+  // Relecture 3 : les montants et les boutons à 300 px (défauts 2 et 3).
+  "tel-300": { ...devices["iPhone SE"], viewport: { width: 300, height: 640 } },
 };
 
 const PAGES_ARCHI = [
@@ -97,7 +103,7 @@ const ATTENDUS = {
 };
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
 const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
-const PAGES_ADMIN = ["/app", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
+const PAGES_ADMIN = ["/app", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/catalogue", "/app/echantillons", "/app/reglages", ...(args["devis-admin"] ? args["devis-admin"].split(",").map((id) => `/app/quotes/${id}`) : [])];
 
 const only = args.pages ? args.pages.split(",") : null;
 const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
@@ -215,6 +221,71 @@ function inspect() {
     const boxed = cs.borderTopWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor);
     if (!boxed) continue;
     if (e.scrollWidth > e.clientWidth + 2) out.push(["texte-deborde", `${label(e)} : libellé plus large que le bouton de ${e.scrollWidth - e.clientWidth}px`]);
+  }
+
+  // 2 ter. montants et boutons plus larges que leur boîte (relecture 3, défauts
+  // 2 et 3 : « 24 939,50 € » hors de sa carte KPI, « Télécharger le PDF » plus
+  // large que son bouton à 300 px). La page ne déborde pas : seule la boîte
+  // déborde, ce que debord-page ne voit pas. On compare scrollWidth et
+  // clientWidth, puis le texte avec la boîte de contenu (padding retiré) et,
+  // pour un montant, avec la carte qui le porte.
+  const MONTANT = /\d[\d\s  .,]*\s?€|€\s?\d/;
+  const contentBox = (e) => {
+    const cs = getComputedStyle(e);
+    const b = e.getBoundingClientRect();
+    return { l: b.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft), r: b.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) };
+  };
+  const textSpan = (e) => {
+    let l = Infinity, r = -Infinity;
+    for (const { r: t } of textRects(e)) { l = Math.min(l, t.left); r = Math.max(r, t.right); }
+    return r > l ? { l, r } : null;
+  };
+  const card = (e) => {
+    for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+      const pc = getComputedStyle(p);
+      if (pc.borderRightWidth !== "0px" || !/rgba\(0, 0, 0, 0\)|transparent/.test(pc.backgroundColor)) return p;
+    }
+    return null;
+  };
+  for (const e of document.querySelectorAll("button, a.button, [data-slot=button], [role=button]")) {
+    if (!visible(e)) continue;
+    const cs = getComputedStyle(e);
+    if (cs.textOverflow === "ellipsis" || cs.webkitLineClamp !== "none") continue;
+    if (e.querySelector("[class*=truncate], [class*=line-clamp]")) continue;
+    const span = textSpan(e);
+    const box = contentBox(e);
+    if (!span) continue;
+    // Une zone de clic agrandie (::after en absolu) élargit scrollWidth sans
+    // que rien ne déborde : seul le texte compte alors.
+    const hit = ["::before", "::after"].some((x) => getComputedStyle(e, x).position === "absolute");
+    const over = Math.max(hit ? 0 : e.scrollWidth - e.clientWidth, span.r - box.r, box.l - span.l);
+    if (over > 1.5) out.push(["deborde-boite", `${label(e)} : libellé plus large que le bouton de ${Math.round(over)}px`]);
+  }
+  for (const e of document.querySelectorAll("body *")) {
+    if (e.children.length || !MONTANT.test(e.textContent || "") || (e.textContent || "").length > 40) continue;
+    if (!visible(e) || e.closest("button, a.button, [data-slot=button]")) continue;
+    const cs = getComputedStyle(e);
+    if (cs.textOverflow === "ellipsis" || cs.webkitLineClamp !== "none") continue;
+    const span = textSpan(e);
+    if (!span) continue;
+    const box = card(e);
+    const lim = box ? contentBox(box) : { l: 0, r: vw };
+    const over = Math.max(e.scrollWidth - e.clientWidth, span.r - lim.r, lim.l - span.l);
+    if (over > 1.5) out.push(["deborde-boite", `montant ${label(e)} sort de ${box ? label(box).slice(0, 50) : "l'écran"} de ${Math.round(over)}px`]);
+  }
+
+  // 2 quater. ponctuation (relecture 3, défauts 9 et 29) : « 23 nov.. », « cheminée ... ».
+  {
+    const seenText = new Set();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const p = n.parentElement;
+      if (!p || p.closest("script, style, textarea, input, code, pre") || !visible(p)) continue;
+      const txt = (p.innerText || "").replace(/\s+/g, " ");
+      if (seenText.has(txt)) continue;
+      const m = /[^.]\.\.(?!\.)|\s\.\.\./.exec(txt);
+      if (m) { seenText.add(txt); out.push(["ponctuation", `${label(p)} : « ${txt.slice(Math.max(0, m.index - 20), m.index + 6)} »`]); }
+    }
   }
 
   // 3. commandes recouvertes (testé au centre, dans la zone visible)

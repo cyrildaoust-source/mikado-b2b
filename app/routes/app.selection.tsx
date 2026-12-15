@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { Heart as HeartIcon } from "lucide-react";
 import { DateInput } from "~/components/ui/date-input";
 import { tidy } from "../domain/typography";
 import { useEffect, useState } from "react";
@@ -75,13 +77,12 @@ export default function Selection() {
         )}
       </header>
       {items.length === 0 ? (
-        <section className="list-card empty-state">
-          <p>
-            <strong>{t("Votre sélection est vide.")}</strong>
-          </p>
-          <p className="muted">
-            {tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ».", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link> })}
-          </p>
+        <section className="list-card">
+          <EmptyState
+            icon={<HeartIcon />}
+            title={t("Votre sélection est vide.")}
+            description={tx("Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ».", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link> })}
+          />
         </section>
       ) : (
         <>

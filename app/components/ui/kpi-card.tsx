@@ -2,7 +2,10 @@
  * Carte de chiffre clé, unique dans l'outil (relecture 2, défaut 7 ; Mobbin W1
  * Whop, Stripe) : Accueil, À facturer, Activité, Parrainage. Libellé 14 px
  * atténué, valeur 24 px graisse 600, écart en pastille avec la même période
- * de comparaison partout, courbe facultative. Pas de courbe sous un zéro ni
+ * de comparaison partout, courbe facultative. Libellé sur deux lignes au
+ * plus, jamais coupé au milieu ; une colonne sous 360 px, où deux cartes ne
+ * laissent pas la place d'un montant, valeur en 20 px sous 480 px
+ * (relecture 3, défauts 2 et 10). Pas de courbe sous un zéro ni
  * pour une série plate à zéro. tests/systeme.test.ts refuse une seconde
  * variante (`dash-stat`, `ref-stat`, `admin-kpi` dans un écran).
  *
@@ -30,7 +33,7 @@ export function KpiGrid({ children, className, label }: { children: ReactNode; c
     <div
       role={label ? "group" : undefined}
       aria-label={label}
-      className={cn("grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]", className)}
+      className={cn("grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]", className)}
     >
       {children}
     </div>
@@ -77,12 +80,12 @@ export function KpiCard({
   const body = (
     <>
       <span className="flex min-w-0 items-baseline justify-between gap-2 text-sm text-muted-foreground">
-        <span className="truncate" title={label}>
+        <span className="line-clamp-2 min-w-0" title={label}>
           {label}
         </span>
         {count !== undefined && <span className="tabular-nums">{count}</span>}
       </span>
-      <strong className={cn("text-2xl leading-tight font-semibold tabular-nums", zero && "text-muted-foreground", alert && foot === undefined && "text-(--warn)")}>
+      <strong className={cn("min-w-0 text-2xl leading-tight font-semibold tabular-nums [overflow-wrap:anywhere] max-[479px]:text-xl", zero && "text-muted-foreground", alert && foot === undefined && "text-(--warn)")}>
         {value}
       </strong>
       {delta && (
@@ -133,7 +136,7 @@ export function KpiCard({
       title={title}
       className={cn(
         box,
-        "no-underline transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "no-underline transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/60",
         current && "border-primary ring-1 ring-primary",
       )}
     >

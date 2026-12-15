@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { FileText as FileTextIcon } from "lucide-react";
 import { dateFiche } from "~/lib/dates";
 import { TableHead } from "~/components/ui/table";
 import { screenIntl } from "../../i18n/core";
@@ -533,17 +535,16 @@ export function DashboardView({
       {!quotes.length ? (
         <>
           <div className="list-card">
-            <div className="empty-state">
-              <h2>{tt("Votre premier projet commence ici")}</h2>
-              <p>
-                {tt("Vos devis s’afficheront ici.")}
-              </p>
-              <Form method="post" action="/app/devis">
-                <Button disabled={creating}>
-                  {tt("Créer un devis")}
-                </Button>
-              </Form>
-            </div>
+            <EmptyState
+              icon={<FileTextIcon />}
+              title={tt("Votre premier projet commence ici")}
+              description={tt("Vos devis s’afficheront ici.")}
+              action={
+                <Form method="post" action="/app/devis">
+                  <Button disabled={creating}>{tt("Créer un devis")}</Button>
+                </Form>
+              }
+            />
           </div>
           <OpenIssuesSection issues={issues} />
           {supplier && <SupplierOrdersSection block={supplier} />}

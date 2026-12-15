@@ -38,7 +38,7 @@ export function ChoiceSheet({
 }) {
   const [open, setOpen] = React.useState(false);
   const row =
-    "flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 text-left text-sm font-normal text-foreground no-underline hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
+    "flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 text-left text-sm font-normal text-foreground no-underline hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none";
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>

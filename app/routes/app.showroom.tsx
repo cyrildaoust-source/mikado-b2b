@@ -1,3 +1,5 @@
+import { EmptyState } from "~/components/ui/empty";
+import { Calendar as CalendarIcon } from "lucide-react";
 import { DateInput } from "~/components/ui/date-input";
 import { tidy } from "../domain/typography";
 import {
@@ -267,10 +269,8 @@ export default function Showroom() {
         </section>
       )}
       {admin && !visits.length && (
-        <section className="list-card empty-state">
-          <p>
-            <strong>{t("Aucune visite demandée pour l'instant.")}</strong>
-          </p>
+        <section className="list-card">
+          <EmptyState icon={<CalendarIcon />} title={t("Aucune visite demandée pour l'instant.")} />
         </section>
       )}
     </main>
