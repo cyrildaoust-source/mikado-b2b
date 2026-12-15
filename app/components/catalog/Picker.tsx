@@ -2,19 +2,6 @@ import { useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
 
-/** Menu déroulant à choix multiples, avec recherche au-delà de huit choix.
- * Chaque case s'applique tout de suite ; le menu se ferme au clic dehors
- * ou avec Échap (voir useMenus dans app.tsx).
- *
- * Recherche (Cyril, 08/12/2026) : à l'ouverture, le curseur est dans le
- * champ sur ordinateur ; sur écran tactile, pas de clavier imposé. Le champ
- * porte à droite une croix qui efface le texte tapé, puis, champ vide,
- * « Effacer (n) » qui décoche tout. Ce bouton remplace l'ancien pied
- * « Tout désélectionner ».
- *
- * Catégories (10/12/2026) : la recherche ignore accents et majuscules et
- * passe aussi par les mots de chaque catégorie (`keywords`) : « abat-jour »
- * trouve « Accessoires de luminaires », avec le mot trouvé sous le nom. */
 export function Picker({
   name,
   all,
@@ -26,8 +13,6 @@ export function Picker({
   name: string;
   all: string;
   plural: string;
-  /** `group` : intertitre posé avant le premier choix de chaque groupe
-   * (« Sièges », « Luminaires »…), masqué pendant une recherche. */
   options: { value: string; count: number; group?: string; keywords?: string[] }[];
   selected: string[];
   onChange: (form: HTMLFormElement) => void;
@@ -127,7 +112,6 @@ export function Picker({
             />
             <span>
               {o.value}
-              {/* Trouvée par un autre mot (« abat-jour ») : il s'affiche dessous. */}
               {f && keywordMatch(o.value, o.keywords, find) ? (
                 <em className="picker-hint">{keywordMatch(o.value, o.keywords, find)}</em>
               ) : null}

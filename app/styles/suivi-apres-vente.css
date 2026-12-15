@@ -1,7 +1,3 @@
-/*
- * Étude de marché prescripteurs (14/12/2026) : problème à la livraison sous
- * le suivi de commande, motif d'un devis perdu dans la fenêtre d'archivage.
- */
 .issues-panel {
   display: grid;
   gap: var(--espace-10);
@@ -125,7 +121,6 @@
   }
 }
 
-/* Archiver un devis : motif s'il n'a pas abouti. */
 .loss-reasons {
   display: grid;
   gap: var(--espace-6);
@@ -149,7 +144,6 @@
   margin: var(--espace-6) 0 0;
 }
 
-/* Test de la variante : client et architecte ne voient pas la même offre. */
 .notice.offer-drift {
   display: grid;
   gap: var(--espace-6);
@@ -161,7 +155,6 @@
   margin: 0;
 }
 
-/* Activité : derniers devis perdus. */
 .loss-table td small {
   display: block;
   color: var(--ink-2);

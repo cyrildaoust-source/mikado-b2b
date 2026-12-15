@@ -21,12 +21,6 @@ import { CATEGORY_NAMES, categoryOfProduct, universeOfCategory } from "../domain
 import { isSparePart, shelfOf } from "../domain/spare-parts";
 import { didYouMean, groupVersions, search } from "../domain/catalog-search";
 
-// Parcours d'une marque : toutes ses fiches visibles sont lues une fois (titre,
-// type, designer, étiquettes, stock), puis la recherche tolérante, les filtres
-// (rayon, univers, catégorie, stock, designer) et le regroupement des versions
-// se font ici. Seules les cartes de la page affichée demandent photo et prix à
-// Shopify. Rien ne change dans Shopify.
-
 export type IndexItem = {
   id: string;
   title: string;
@@ -35,22 +29,18 @@ export type IndexItem = {
   designer: string;
   tags: string[];
   status: string;
-  /** Prix public HTVA le plus bas, en centimes. */
   minPrice: number;
-  /** Stock total au magasin, toutes finitions. */
   stock: number;
 };
 
 export type BrowseCard = CatalogVariantCard & {
-  /** Plusieurs fiches du même modèle (une par tissu, par exemple) sous une carte. */
   group?: { model: string; count: number; versions: string[] };
 };
 
-const INDEX_PAGES = 15; // 3 000 fiches par marque au plus
+const INDEX_PAGES = 15;
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
-/** Fiches visibles d'une marque, les deux rayons, gardées dix minutes. */
 async function vendorIndex(admin: Admin | null, vendor: string): Promise<IndexItem[]> {
   const rules = await brandRules();
   if (!admin)
@@ -129,7 +119,6 @@ const counted = (values: string[]) => {
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "fr"));
 };
 
-/** Cartes complètes (photo, prix, finition présentée) des fiches d'une page. */
 async function cardsFor(
   admin: Admin | null,
   ids: string[],
@@ -161,7 +150,6 @@ async function cardsFor(
       nodes(ids: $ids) { ... on Product { ${cardFields}
         variants(first: $variants) { nodes { id title sku inventoryQuantity } } } }
     }`,
-    // En stock : toutes les finitions, pour présenter celle qui est au magasin.
     { ids, variants: enStock ? 100 : 1 },
   );
   for (const p of data.nodes) {
@@ -180,14 +168,8 @@ export type BrowseFilters = CatalogFilters & {
   after?: string;
 };
 
-/**
- * Catalogue d'une ou plusieurs marques : recherche tolérante, catégories et
- * designers avec leur nombre de modèles, une carte par modèle. `model` montre les
- * versions d'un seul modèle (« Fauteuil Bascule Highback » : ses neuf tissus).
- */
 export async function browseBrands(admin: Admin | null, filters: BrowseFilters) {
   const all = await brandIndex(admin, filters.vendors);
-  // Les versions se reconnaissent sur toute la marque, les deux rayons compris.
   const titles = new Map<string, string[]>();
   for (const p of all) {
     if (!titles.has(p.vendor)) titles.set(p.vendor, []);
@@ -201,7 +183,6 @@ export async function browseBrands(admin: Admin | null, filters: BrowseFilters) 
   const q = (filters.q || "").trim();
   const types = chosenTypes(filters);
   const designers = filters.designers || [];
-  // Recherche d'abord : catégories et designers comptent les modèles qui répondent.
   const found = q ? search(shelf, q) : shelf;
   const hint =
     q && !found.length
@@ -213,8 +194,6 @@ export async function browseBrands(admin: Admin | null, filters: BrowseFilters) 
     !types.length || types.includes(categoryOfProduct(p)) || types.includes(p.productType);
   const byDesigner = (p: IndexItem) => !designers.length || designers.includes(p.designer);
   const groupsOf = (list: IndexItem[]) => groupVersions(list, titles);
-  // Catégories : selon la recherche et les designers choisis ; designers : selon
-  // la recherche et les catégories.
   const categoryCounts = new Map<string, number>();
   for (const g of groupsOf(found.filter(byDesigner))) {
     const name = categoryOfProduct(g.lead);
@@ -229,7 +208,6 @@ export async function browseBrands(admin: Admin | null, filters: BrowseFilters) 
   let model: { title: string; count: number } | null = null;
   if (filters.model) {
     const g = groups.find((x) => x.model === filters.model);
-    // Les versions du modèle, une carte chacune, avec leur nom de tissu.
     groups = g
       ? g.members.map((m, i) => ({ lead: m, model: m.title, members: [m], versions: [g.versions[i]] }))
       : [];
@@ -274,7 +252,6 @@ export async function browseBrands(admin: Admin | null, filters: BrowseFilters) 
   };
 }
 
-/** Recherche sans marque choisie : un mot sans résultat reçoit la correction la plus proche. */
 export async function globalHint(admin: Admin | null, q: string, known: string[]) {
   if (!q.trim()) return null;
   const extra = !admin
@@ -283,7 +260,6 @@ export async function globalHint(admin: Admin | null, q: string, known: string[]
   return didYouMean(q, [...known, ...extra]);
 }
 
-/** Étiquettes de la boutique (designers, modèles, matières en « isamu-noguchi »), gardées six heures. */
 function shopTags(admin: Admin) {
   return memo("shop-tags", 6 * 3600000, async () => {
     const out: string[] = [];

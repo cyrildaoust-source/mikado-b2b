@@ -86,10 +86,7 @@ type Props = {
   sections: BoardSection[];
   mood: MoodState;
   uploads: Upload[];
-  /** Bibliothèque de matières de Mikado Deco (tissus en magasin). */
-  /** Début de la bibliothèque (premières matières de chaque éditeur) et matières déjà posées. */
   library?: LibraryEntry[];
-  /** Nombre de matières par éditeur, toute la bibliothèque comprise. */
   libraryTotals?: Record<string, number>;
 };
 type Gesture = {
@@ -102,7 +99,6 @@ type Gesture = {
   moved: boolean;
   wasSelected: boolean;
   snapshot: Board[];
-  /** Seuil avant de déplacer : 8 px au doigt, 4 à la souris. */
   slop: number;
   /** Élément à l'écran : le geste écrit sur lui, sans rendu React. */
   el: HTMLElement | null;
@@ -132,7 +128,6 @@ const ALIGNS = [
   { value: "right", label: "Aligner à droite" },
 ] as const;
 
-/** Petites icônes au trait, à la couleur du texte. */
 function AlignIcon({ align }: { align: "left" | "center" | "right" }) {
   const widths = [14, 9, 14, 7];
   return (
@@ -229,8 +224,6 @@ export function MoodBoardEditor({
   libraryTotals,
 }: Props) {
   const { t: tt, tx } = useT();
-  // La bibliothèque entière (des milliers de coloris) n'est lue que si l'on
-  // cherche : la page s'ouvre avec le début de chaque éditeur.
   const [libraryAll, setLibraryAll] = useState<LibraryEntry[] | null>(null);
   const libraryAsked = useRef(false);
   const loadLibrary = useCallback(() => {
@@ -240,14 +233,11 @@ export function MoodBoardEditor({
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((rows) => setLibraryAll(libraryRowsSchema.parse(rows).map(fromLibraryRow)))
       .catch(() => {
-        // Échec : la prochaine recherche réessaie.
         libraryAsked.current = false;
       });
   }, []);
   const library = libraryAll ?? libraryHead;
   const [boards, setBoards] = useState<Board[]>(mood.boards);
-  // Pièce ouverte (onglet) et page ouverte dans cette pièce. « Tout le
-  // projet » montre les pages de toutes les pièces, sans planche à éditer.
   const firstRoom = sections.find((s) => s.key !== WHOLE_PROJECT)?.key || "";
   const [key, setKey] = useState(firstRoom);
   const [page, setPage] = useState(firstRoom);
@@ -272,7 +262,6 @@ export function MoodBoardEditor({
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
-  // Colonne de gauche : photos des produits, ou matières (finitions, textures, échantillons).
   const [shelf, setShelf] = useState<"photos" | "matieres">("photos");
   const materialInput = useRef<HTMLInputElement>(null);
   const [libraryQuery, setLibraryQuery] = useState("");
@@ -290,7 +279,6 @@ export function MoodBoardEditor({
   const [presenting, setPresenting] = useState(false);
   const [confirmRecompose, setConfirmRecompose] = useState(false);
   const [cropping, setCropping] = useState<string | null>(null);
-  // Remplacement : la prochaine photo ou matière choisie prend la place de cet élément.
   const [replacing, setReplacing] = useState<string | null>(null);
   const libraryRef = useRef<HTMLElement>(null);
 
@@ -304,12 +292,9 @@ export function MoodBoardEditor({
   const item = board.items.find((i) => i.id === selected) || null;
   const toolsKind = item?.kind || "board";
 
-  // Préférences d'affichage gardées sur l'appareil.
   useEffect(() => {
     try {
       const open = localStorage.getItem("mood-library");
-      // Ouverte d'office sur ordinateur (souris) et en panneau bas ; repliée
-      // sur iPad paysage, où la planche manque de largeur.
       setLibraryOpen(
         open
           ? open === "1"
@@ -317,7 +302,6 @@ export function MoodBoardEditor({
       );
       setHintSeen(localStorage.getItem("mood-aide-vue") === "1");
     } catch {
-      /* stockage indisponible : réglages par défaut */
     }
   }, []);
   const closeHint = () => {
@@ -334,7 +318,6 @@ export function MoodBoardEditor({
     try {
       localStorage.setItem("mood-library", open ? "1" : "0");
     } catch {
-      /* rien */
     }
   };
   // Remplacement en cours : il s'arrête si l'élément n'est plus choisi.
@@ -342,7 +325,6 @@ export function MoodBoardEditor({
     if (replacing && selected !== replacing) setReplacing(null);
   }, [selected, replacing]);
 
-  // Un message de réussite s'efface tout seul ; une erreur reste affichée.
   useEffect(() => {
     if (message?.tone !== "ok") return;
     const t = setTimeout(() => setMessage(null), 6000);
@@ -354,13 +336,11 @@ export function MoodBoardEditor({
     [id],
   );
 
-  // Vignettes des pages : photos plus petites.
   const thumbResolve = useCallback(
     (src: string) => boardImagePath(id, src, 240) ?? sized(src, 300),
     [id],
   );
 
-  // ——— Enregistrement : une seule requête à la fois, la dernière planche gagne.
   const latest = useRef(boards);
   const dirty = useRef(false);
   const inflight = useRef<Promise<void> | null>(null);
@@ -391,7 +371,6 @@ export function MoodBoardEditor({
       }
     }
     setStatus("saved");
-    // L'enregistrement a repris : l'erreur affichée n'a plus lieu d'être.
     setMessage((m) => (m?.save ? null : m));
   }, [id]);
   const flush = useCallback(async () => {
@@ -420,7 +399,6 @@ export function MoodBoardEditor({
     return () => removeEventListener("beforeunload", warn);
   }, []);
 
-  /** Change les planches : avec historique (annuler) et enregistrement. */
   const commit = useCallback(
     (next: Board[], snapshot?: Board[]) => {
       setPast((p) => [...p.slice(-49), snapshot || latest.current]);
@@ -430,8 +408,6 @@ export function MoodBoardEditor({
     },
     [scheduleSave],
   );
-  // Toujours sur les planches à jour : plusieurs photos importées d'un coup
-  // s'ajoutent l'une après l'autre au lieu de se remplacer.
   const updateBoard = (fn: (b: Board) => Board) => {
     const cur = latest.current;
     const exists = cur.some((b) => b.key === page);
@@ -476,7 +452,6 @@ export function MoodBoardEditor({
     scheduleSave(next);
   };
 
-  // ——— Proportions des photos, mesurées une fois.
   const measure = useCallback(
     (src: string) =>
       new Promise<number>((done) => {
@@ -513,7 +488,6 @@ export function MoodBoardEditor({
       background = jeton("--couleur-ffffff"),
       current: BoardItem[] = [],
     ) => {
-      // Produits retenus et options d'abord ; à défaut, les photos d'ambiance.
       let pick = s.photos.filter(
         (p) => p.tag === "produit" || p.tag === "option",
       );
@@ -527,8 +501,6 @@ export function MoodBoardEditor({
       );
       const title = s.key === WHOLE_PROJECT ? project : s.title,
         subtitle = s.key === WHOLE_PROJECT ? client : project;
-      // Ce que l'architecte a ajouté reste : tout sauf les photos des produits
-      // et le titre, que la mise en page refait.
       const auto = new Set(pick.map((p) => p.src));
       const extras = current.filter((i) =>
         i.kind === "photo"
@@ -544,7 +516,6 @@ export function MoodBoardEditor({
     [measure, project, client],
   );
 
-  // Première visite : chaque pièce reçoit sa planche disposée automatiquement.
   useEffect(() => {
     const missing = sections.filter(
       (s) =>
@@ -566,20 +537,15 @@ export function MoodBoardEditor({
     return () => {
       alive = false;
     };
-    // Une seule fois, à l'ouverture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ——— Ajouts
   const place = (w: number, h: number, at?: { x: number; y: number }) => {
     if (at) return { x: at.x - w / 2, y: at.y - h / 2 };
-    // Une place libre, sinon celle qui recouvre le moins.
     return freeSpot(board.items, w, h);
   };
   const addItem = (made: BoardItem, free = false) => {
     const it = keepInside(made);
-    // Ajouts rapides (photos, matières mesurées avant d'entrer) : la place
-    // libre se cherche sur la planche à jour, pas sur celle d'avant.
     updateBoard((b) => {
       const at = free ? freeSpot(b.items, it.w, it.h) : null;
       return { ...b, items: [...b.items, at ? { ...it, ...at } : it] };
@@ -591,7 +557,6 @@ export function MoodBoardEditor({
       toast(section ? tt("Ajouté à la planche « {title} ».", { title: section.title }) : tt("Ajouté à la planche."));
     return it;
   };
-  /** Remplace la photo d'un cadre : place et taille gardées. */
   const replaceWith = async (
     itemId: string,
     next: {
@@ -666,7 +631,6 @@ export function MoodBoardEditor({
       ...place(0.08, 0.08 * BOARD_RATIO),
     });
 
-  /** Échantillon de matière : photo carrée, nom, éditeur, référence. */
   const addMaterial = async (
     m: { src: string; name: string; maker?: string; reference?: string },
     at?: { x: number; y: number },
@@ -700,8 +664,6 @@ export function MoodBoardEditor({
       !at,
     );
   };
-  /** Finition Shopify : sa photo d'échantillon, sinon sa couleur. */
-  // Étagère de la bibliothèque : rappels stables, pour qu'elle ne se redessine pas à chaque geste.
   const addFinishRef = useRef<(f: PaletteItem) => void>(() => {});
   const onLibraryAdd = useCallback(
     (f: PaletteItem) => addFinishRef.current(f),
@@ -757,7 +719,6 @@ export function MoodBoardEditor({
     if (!item) return;
     addItem({ ...item, id: newId(), x: item.x + 0.02, y: item.y + 0.03 });
   };
-  /** Recomposer depuis le devis : après confirmation, et « Annuler » reste proposé. */
   const recompose = async () => {
     setConfirmRecompose(false);
     if (!section) return;
@@ -772,8 +733,6 @@ export function MoodBoardEditor({
   };
   const cropItem = board.items.find((i) => i.id === cropping);
 
-  // ——— Pages d'une pièce
-  /** Insère une page juste après la page ouverte, et l'ouvre. */
   const insertPage = (made: Board) => {
     const cur = latest.current;
     const at = cur.findIndex((b) => b.key === page);
@@ -793,7 +752,6 @@ export function MoodBoardEditor({
     if (pages.length < 2) return;
     const at = pages.findIndex((b) => b.key === page);
     const rest = latest.current.filter((b) => b.key !== page);
-    // La première page porte la clé de la pièce : la suivante la reprend.
     const next: Board[] =
       page === key
         ? rest.map((b) => {
@@ -808,7 +766,6 @@ export function MoodBoardEditor({
     setEditing(null);
     toast(tt("Page supprimée."), () => undoLatest.current());
   };
-  // Une page disparue (annuler, suppression) : retour à la première de la pièce.
   useEffect(() => {
     if (overview || boards.some((b) => b.key === page)) return;
     const first = roomPages(boards, key)[0];
@@ -928,7 +885,6 @@ export function MoodBoardEditor({
     if (!g.moved && g.wasSelected && g.item.kind === "text") setEditing(g.id);
   };
 
-  // Clavier : flèches, Suppr, Annuler.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // SAFETY: le pointerdown vient d'un élément de la planche.
@@ -970,7 +926,6 @@ export function MoodBoardEditor({
     return () => removeEventListener("keydown", onKey);
   });
 
-  // ——— Photos glissées depuis la colonne (ordinateur) ou des fichiers déposés
   const boardPoint = (e: React.DragEvent) => {
     const r = boardRef.current!.getBoundingClientRect();
     return {
@@ -997,7 +952,6 @@ export function MoodBoardEditor({
     if (e.dataTransfer.files.length) void upload([...e.dataTransfer.files], at);
   };
 
-  // ——— Photos ajoutées par l'architecte
   async function shrink(file: File): Promise<File> {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -1079,7 +1033,6 @@ export function MoodBoardEditor({
     }
     const src = `upload:${u.id}`;
     setUploads((cur) => cur.filter((x) => x.id !== u.id));
-    // Le serveur a déjà retiré la photo des planches.
     const next = boards.map((b) => ({
       ...b,
       items: b.items.filter(
@@ -1093,7 +1046,6 @@ export function MoodBoardEditor({
     setFuture([]);
   }
 
-  // ——— Exports
   async function download(
     format: "pptx" | "pdf" | "png" | "docx",
     only?: string,
@@ -1219,12 +1171,10 @@ export function MoodBoardEditor({
         ? tt("Non enregistré")
         : tt("Enregistré");
   const nonEmpty = boards.some((b) => b.items.length);
-  // Première ouverture : la planche de la pièce se dispose encore.
   const preparing =
     !!section && !overview && !boards.some((b) => b.key === page);
   const exporting = busy && busy !== "upload";
   const quoteLink = `/app/quotes/${id}`;
-  // Menus « ⋯ » et « Exporter » : un choix les referme.
   const closeMenus = () =>
     document
       .querySelectorAll<HTMLDetailsElement>(".mbe details[open]")
@@ -1238,7 +1188,6 @@ export function MoodBoardEditor({
     setReplacing(item.id);
     setShelf(item.kind === "material" ? "matieres" : "photos");
     toggleLibrary(true);
-    // Panneau bas (tablette, téléphone) : la bibliothèque vient à l'écran.
     requestAnimationFrame(() =>
       libraryRef.current?.scrollIntoView({
         block: "nearest",
@@ -1246,7 +1195,6 @@ export function MoodBoardEditor({
       }),
     );
   };
-  // Toutes les pages non vides, pièce après pièce.
   const roomTitle = (room: string) =>
     sections.find((s) => s.key === room)?.title || "";
   const presentable = projectPages(
@@ -1325,7 +1273,6 @@ export function MoodBoardEditor({
       <button type="button" onClick={act(duplicate)}>
         {tt("Dupliquer")}
       </button>
-      {/* Constat 20 : taille et position par pas, sans geste fin. */}
       <button
         type="button"
         onClick={() => replaceItem(stepSize(item, 1 / 1.1))}
@@ -2389,10 +2336,6 @@ export function MoodBoardEditor({
   );
 }
 
-/**
- * « Tout le projet » (Cyril, 09/12/2026) : toutes les pages faites dans les
- * pièces, pièce après pièce. Un clic ouvre la page dans sa pièce.
- */
 function ProjectOverview({
   rooms,
   boards,
@@ -2517,7 +2460,6 @@ const SwapIcon = () => (
   </Icon>
 );
 
-/** Bibliothèque Mikado : tissus en magasin, par éditeur, avec recherche. */
 const LibraryShelf = memo(function LibraryShelf({
   library,
   totals,
@@ -2529,9 +2471,7 @@ const LibraryShelf = memo(function LibraryShelf({
   disabled,
 }: {
   library: LibraryEntry[];
-  /** Nombre réel par éditeur tant que `library` n'en porte que le début. */
   totals?: Record<string, number>;
-  /** Demande la bibliothèque entière : appelé dès qu'on cherche. */
   onNeedAll: () => void;
   query: string;
   onQuery: (q: string) => void;
@@ -2540,7 +2480,6 @@ const LibraryShelf = memo(function LibraryShelf({
   disabled?: boolean;
 }) {
   const { t, tx } = useT();
-  // 18 000 coloris : le tri ne se refait que si la recherche change.
   const groups = useMemo(
     () =>
       groupLibrary(
@@ -2548,7 +2487,6 @@ const LibraryShelf = memo(function LibraryShelf({
       ),
     [library, query],
   );
-  // Recherche lancée sur le seul début de la bibliothèque : résultat provisoire.
   const partial = !!totals && !!query.trim();
   return (
     <div className="mood-library">
@@ -2565,8 +2503,6 @@ const LibraryShelf = memo(function LibraryShelf({
           }}
         />
       </label>
-      {/* Tant que la bibliothèque entière arrive, une recherche sans résultat
-          dans le début ne dit pas encore « aucune ». */}
       {groups.length === 0 && !partial && (
         <p className="muted mood-hint">{t("Aucune matière ne correspond.")}</p>
       )}
@@ -2601,7 +2537,6 @@ const LibraryShelf = memo(function LibraryShelf({
   );
 });
 
-/** Groupe de matières dans la colonne : vignettes carrées, toucher ou glisser. */
 function MaterialGroup({
   label,
   items,
@@ -2647,7 +2582,6 @@ function MaterialGroup({
                     alt=""
                     loading="lazy"
                     onError={(e) => {
-                      // Texture indisponible : la vignette disparaît.
                       (
                         // SAFETY: closest("li") renvoie un élément HTML de la liste ou null.
                         e.currentTarget.closest("li") as HTMLElement | null

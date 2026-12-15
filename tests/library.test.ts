@@ -64,7 +64,6 @@ test("étagère : le début de chaque éditeur, le compte réel et l'envoi compa
   const { head, totals } = libraryHead(all);
   assert.deepEqual(totals, { Dedar: 1, Kvadrat: LIBRARY_SHOWN + 14 });
   assert.equal(head.length, LIBRARY_SHOWN + 1);
-  // Le début est celui que l'étagère affiche : mêmes matières, même ordre.
   assert.deepEqual(
     head.map((m) => m.id),
     groupLibrary(all).flatMap((g) => g.items.slice(0, LIBRARY_SHOWN).map((m) => m.id)),

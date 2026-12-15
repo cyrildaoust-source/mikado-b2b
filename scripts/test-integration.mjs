@@ -1,5 +1,3 @@
-// Tests d'intégration sur une base Postgres jetable : un schéma neuf par exécution,
-// supprimé à la fin. TEST_DATABASE_URL pointe vers une base de test, jamais la production.
 import { randomBytes } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";

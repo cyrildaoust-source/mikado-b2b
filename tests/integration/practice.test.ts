@@ -16,8 +16,6 @@ import {
 } from "../../app/services/practice.server";
 import { EMPTY_PRACTICE } from "../../app/domain/practice";
 
-// Profession à l'inscription et questionnaire de pratique (Cyril, 13/12/2026).
-
 const mail = () => `p-${Date.now()}-${Math.random()}@test.be`;
 function vat() {
   const head = String(Math.floor(Math.random() * 9e7) + 1e6).padStart(8, "0");
@@ -47,14 +45,11 @@ test("accès ouvert tout seul : profession et site repris, Instagram dans la pra
   const { practice } = await getPractice(user.id);
   assert.equal(practice.profession, "architecte-interieur");
   assert.equal(practice.instagram, "@atelier.b");
-  // Un compte Instagram ne devient pas le site imprimé sur les propositions.
   assert.equal((await db.firmProfile.findUnique({ where: { userId: user.id } }))?.website, "");
-  // Questionnaire pas encore rempli : il s'ouvre au premier accès.
   assert.equal(await practicePending(user), true);
 });
 
 test("demande vérifiée à la main : la profession suit, l'équipe la voit", async () => {
-  // Numéro déjà connu : la demande attend Mikado Deco.
   const owner = await db.user.create({ data: { email: mail(), name: "Owner", role: "architect" } });
   const number = vat();
   await db.firmProfile.create({ data: { userId: owner.id, name: "Studio H", vat: number } });
@@ -79,7 +74,6 @@ test("demande vérifiée à la main : la profession suit, l'équipe la voit", as
   assert.equal(req.web, "www.studio-h.be");
   const { user } = await inviteFromRequest(req.id);
   assert.equal((await getPractice(user.id)).practice.professionOther, "Scénographe");
-  // Il rejoint le bureau existant, sans fiche à lui.
   assert.equal(user.officeId, owner.id);
 });
 
@@ -94,7 +88,6 @@ test("questionnaire : rempli ou remis à plus tard, il ne s'ouvre plus de lui-m�
   assert.deepEqual((await getPractice(a.id)).practice.styles, ["japandi"]);
   await skipPractice(b.id);
   assert.equal(await practicePending(b), false);
-  // Effacé avec le compte.
   await db.user.delete({ where: { id: a.id } });
   assert.equal(await db.practiceProfile.count({ where: { userId: a.id } }), 0);
 });

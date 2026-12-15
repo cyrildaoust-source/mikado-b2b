@@ -22,14 +22,9 @@ import { KeyedError } from "../lib/keyed-error";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 
-/** Fiche du bureau : l'identité que verra le client sur la proposition. */
 export const firmSchema = z
   .object({
     name: text(150),
-    /**
-     * Adresse imprimée. Recalculée depuis les champs ci-dessous dès qu'ils sont
-     * remplis ; seule l'inscription (ou une ancienne fiche) l'envoie telle quelle.
-     */
     address: text(500),
     street: text(200),
     box: text(20),
@@ -51,7 +46,6 @@ export const firmSchema = z
       .trim()
       .default("")
       .refine((v) => !v || LEGAL_FORMS.some(([c]) => c === v), "Forme juridique inconnue."),
-    // « RPM Bruxelles » ou « Bruxelles » : on garde le tribunal seul.
     rpm: text(60).transform((v) => v.replace(/^RPM\s*/i, "")),
     iban: z.string().max(42).default("").transform(normalizeIban),
     bic: z
@@ -63,7 +57,6 @@ export const firmSchema = z
     phone: z.string().trim().max(40),
     email: z.union([z.literal(""), z.string().trim().email("Indiquez une adresse e-mail valable.").max(250)]),
     website: z.string().trim().max(250),
-    // Conditions de vente du bureau, montrées à son client à l'accord.
     salesTermsUrl: z
       .string()
       .trim()
@@ -82,12 +75,9 @@ export const firmSchema = z
 export type FirmInput = z.infer<typeof firmSchema>;
 export type Firm = FirmInput & {
   hasLogo: boolean;
-  /** Nom du PDF des conditions de vente, vide s'il n'y en a pas. */
   salesTermsPdfName?: string;
-  /** Faux quand le numéro d'entreprise n'a pas de TVA active (indépendant en franchise). */
   vatActive: boolean;
   version: number;
-  /** Prénom et nom de la personne qui a créé le bureau : le nom d'un indépendant. */
   person: string;
 };
 export const LOGO_MAX = 1_000_000;
@@ -141,10 +131,6 @@ function readFirm(ownerId: number) {
   });
 }
 
-/**
- * Fiche du bureau d'un compte : la sienne, ou celle de la personne qui a créé
- * le bureau qu'il a rejoint (Cyril, 03/12/2026).
- */
 export async function getFirm(userId: number): Promise<Firm> {
   const ownerId = await officeOwnerId(userId);
   const [owner, f] = await Promise.all([
@@ -154,8 +140,6 @@ export async function getFirm(userId: number): Promise<Firm> {
   const person = owner?.name ?? "";
   if (!f) return { ...empty, hasLogo: false, vatActive: true, version: 0, person };
   const { logoMime, updatedAt, ...rest } = f;
-  // Fiche d'avant les champs (ou venue de l'inscription) : l'adresse libre est
-  // découpée pour l'affichage, et enregistrée en champs à la sauvegarde.
   const parsed = !rest.street && rest.address ? parseLegacyAddress(rest.address) : null;
   return {
     ...rest,
@@ -172,15 +156,6 @@ type Required = Pick<Firm, "name" | "address" | "vat" | "legalForm"> & {
   person?: string;
 };
 
-/**
- * Champs requis pour qu'une proposition porte le nom du bureau (Cyril,
- * 02/12/2026) : nom, adresse, numéro d'entreprise et forme juridique. Le
- * tribunal du RPM n'est plus demandé (Cyril, 05/12/2026) ; une valeur déjà
- * saisie reste imprimée. L'IBAN est requis depuis le 14/12/2026 : le client y
- * verse l'acompte (virement avec QR code). Le reste est facultatif. Un indépendant
- * n'a pas besoin d'un nom de bureau : son propre nom en tient lieu (Cyril,
- * 05/12/2026).
- */
 function missingChecks(f: Required) {
   const ownName = f.legalForm === INDIVIDUAL && Boolean(f.person?.trim());
   return [
@@ -188,19 +163,16 @@ function missingChecks(f: Required) {
     ["legalForm", "la forme juridique", !f.legalForm],
     ["vat", "le numéro d'entreprise", !f.vat],
     ["address", "l'adresse", !f.address],
-    // Le client verse l'acompte sur ce compte (Cyril, 14/12/2026).
     ["iban", "l'IBAN du compte qui reçoit les acomptes", !f.iban?.trim()],
   ] as const;
 }
 
-/** Champs manquants pour qu'une proposition puisse porter le nom du bureau. */
 export function firmMissing(f: Required) {
   return missingChecks(f)
     .filter(([, , miss]) => miss)
     .map(([, label]) => label);
 }
 
-/** Les mêmes, par nom de champ du formulaire « Mon bureau ». */
 export function firmMissingFields(f: Required) {
   return missingChecks(f)
     .filter(([, , miss]) => miss)
@@ -263,7 +235,6 @@ export class FirmIssueError extends KeyedError {
   }
 }
 
-/** Champ du formulaire « Mon bureau » visé par un problème de fiche. */
 export type FirmField = "iban" | "bic" | "street" | "postalCode" | "city";
 
 /**
@@ -279,7 +250,6 @@ export function firmIssue(
   if (!bicValid(f.bic)) return { field: "bic", message: "BIC : 8 ou 11 caractères, par exemple GEBABEBB." };
   if (f.street || f.postalCode || f.city) {
     if (!f.street) return { field: "street", message: "Indiquez la rue et le numéro." };
-    // « s/n » (sans numéro) : lieu-dit, château, ferme (audit du 11/12/2026).
     if (!/\d/.test(f.street) && !/(^|[\s,])s\/n\b/i.test(f.street))
       return {
         field: "street",
@@ -302,7 +272,6 @@ export function firmIssue(
   return null;
 }
 
-/** Contrôle d'une fiche avant l'enregistrement ; renvoie le premier problème. */
 export function firmProblem(f: FirmInput): string | null {
   const issue = firmIssue(f);
   return issue ? translate("fr", issue.message, issue.vars) : null;
@@ -314,19 +283,10 @@ export function storedFirmIssue(f: Received) {
   return parsed.success ? firmIssue(parsed.data) : null;
 }
 
-/**
- * Retour vers un devis après « Mon bureau » (Cyril, 03/12/2026) : seul un
- * chemin de devis de l'outil est suivi, jamais une adresse extérieure.
- */
 export function quoteReturn(raw: string | null | undefined) {
   return raw && /^\/app\/quotes\/\d+$/.test(raw) ? raw : null;
 }
 
-/**
- * Identité figée (Cyril, 03/12/2026) : une fois remplis, le nom du cabinet et
- * le numéro de TVA ne changent plus depuis la fiche de l'architecte, pour que
- * tout reste nominatif. Mikado Deco les corrige depuis « Accès ».
- */
 export const IDENTITY_FIELDS = ["name", "vat"] as const;
 
 export function lockedFields(f: Pick<Firm, "name" | "vat">) {
@@ -352,7 +312,6 @@ export async function saveFirm(
       where: { userId },
       select: { name: true, vat: true },
     });
-    // Ce qui est déjà rempli reste tel quel, quoi que le formulaire envoie.
     for (const k of IDENTITY_FIELDS) if (now?.[k]) data[k] = now[k];
   }
   await db.firmProfile.upsert({
@@ -373,7 +332,6 @@ export async function saveLogo(userId: number, file: File | null) {
   }
   if (file.size > LOGO_MAX) throw Error("Logo de 1 Mo au plus.");
   const logo = Buffer.from(await file.arrayBuffer());
-  // Le type vient du contenu, pas du nom ni de ce que déclare le navigateur.
   const logoMime = sniffImage(logo);
   if (!logoMime) throw Error("Logo en PNG, JPEG ou WebP.");
   await db.firmProfile.upsert({
@@ -385,10 +343,6 @@ export async function saveLogo(userId: number, file: File | null) {
 
 export const TERMS_PDF_MAX = 3_000_000;
 
-/**
- * Conditions générales de vente du bureau en PDF (Cyril, 14/12/2026). Le
- * contenu doit être un PDF qui s'ouvre ; null retire le fichier.
- */
 export async function saveTermsPdf(userId: number, file: File | null) {
   userId = await officeOwnerId(userId);
   if (!file) {
@@ -416,7 +370,6 @@ export async function saveTermsPdf(userId: number, file: File | null) {
   });
 }
 
-/** PDF des conditions de vente du bureau, s'il y en a un. */
 export async function getTermsPdf(userId: number) {
   const f = await db.firmProfile.findUnique({
     where: { userId: await officeOwnerId(userId) },

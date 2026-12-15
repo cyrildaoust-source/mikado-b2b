@@ -51,16 +51,10 @@ import type { Vars } from "../i18n/core";
 import { settledOutcome, type Pending } from "../lib/fetcher-outcome";
 import { tabKeyTarget } from "../lib/tabs";
 
-/** Mention « facultatif » à côté d'un libellé. */
-
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Mon bureau")) },
 ];
 
-/**
- * Compte dont on lit la fiche : l'architecte connecté, ou pour Mikado Deco
- * l'architecte choisi dans « Accès » (?compte=).
- */
 async function target(request: Request, c: Context) {
   if (!c.user) throw redirect("/app");
   if (c.user.role !== "admin")
@@ -88,11 +82,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Compte Mikado Studio : toute l'équipe de la boutique voit déjà tous ses
   // devis (houseTeam), inviter un collègue ne sert à rien (Cyril, 07/12/2026).
   const house = Boolean(account?.house);
-  // Figés pour l'architecte une fois remplis ; Mikado Deco garde la main.
-  // Un collègue lit la fiche du bureau sans la modifier.
   const readOnly = t.own && !team.isOwner;
   const locked = t.own ? lockedFields(firm) : [];
-  // Venu d'un devis dont le PDF attend la fiche : on y revient une fois remplie.
   const back = t.own ? quoteReturn(new URL(request.url).searchParams.get("retour")) : null;
   const quote = back
     ? await db.quote.findFirst({
@@ -104,8 +95,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     firm,
     missing: firmMissing(firm),
     missingFields: firmMissingFields(firm),
-    // Problème déjà présent dans la fiche (adresse sans numéro, IBAN faux) :
-    // dit dès l'ouverture, pas seulement au refus (audit du 11/12/2026).
     issue: t.own && !readOnly ? storedFirmIssue(firm) : null,
     who: t,
     locked,
@@ -122,7 +111,6 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   const intent = String(form.get("intent"));
   try {
-    // Équipe du bureau : la personne qui l'a créé invite et retire.
     if (intent === "invite") {
       if (!t.own) return { error: "Invitez depuis le compte de l'architecte." };
       const r = await inviteColleague(t.id, {
@@ -189,7 +177,6 @@ export async function action({ request }: ActionFunctionArgs) {
         country: form.get("country") ?? "BE",
         vat: form.get("vat") ?? "",
         legalForm: form.get("legalForm") ?? "",
-        // Champ retiré de la fiche (Cyril, 05/12/2026) : on garde la valeur saisie avant.
         rpm: form.get("rpm") ?? (await getFirm(t.id)).rpm,
         iban: form.get("iban") ?? "",
         bic: form.get("bic") ?? "",
@@ -205,7 +192,6 @@ export async function action({ request }: ActionFunctionArgs) {
         ? { lockIdentity: true }
         : { vatActive: form.get("vatActive") === "on" },
     );
-    // Fiche complète et venue d'un devis : retour au devis, PDF à préparer.
     const back = t.own ? quoteReturn(String(form.get("retour") || "")) : null;
     if (back && !firmMissing(await getFirm(t.id)).length)
       return redirect(`${back}?pdf=1`);
@@ -338,7 +324,6 @@ export default function Cabinet() {
   const addressIssue = issue && ["street", "postalCode", "city"].includes(issue.field) ? issue : null;
   const bankIssue = issue && (issue.field === "iban" || issue.field === "bic") ? issue : null;
   const [legalForm, setLegalForm] = useState(firm.legalForm);
-  // Un indépendant signe de son nom : le nom commercial est facultatif.
   const individual = legalForm === INDIVIDUAL;
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
   // SAFETY: missingFields est la liste des champs manquants du loader.

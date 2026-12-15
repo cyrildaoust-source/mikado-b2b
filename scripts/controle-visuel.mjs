@@ -77,11 +77,9 @@ const FORMATS = {
   ordi: { viewport: { width: 1440, height: 900 } },
   ipad: { ...devices["iPad Mini"], viewport: { width: 820, height: 1180 } },
   "ipad-paysage": { ...devices["iPad Mini landscape"], viewport: { width: 1180, height: 820 } },
-  // Portables 13 pouces et petits écrans : la barre du haut y manquait de place.
   portable: { viewport: { width: 1280, height: 800 } },
   "petit-ordi": { viewport: { width: 1024, height: 768 } },
   tel: devices["iPhone 13"],
-  // Les cinq largeurs demandées par Cyril (10/12/2026) : petit téléphone, grand écran.
   "tel-320": { ...devices["iPhone SE"], viewport: { width: 320, height: 568 } },
   "grand-ecran": { viewport: { width: 1920, height: 1080 } },
 };
@@ -98,24 +96,19 @@ const PAGES_ARCHI = [
   "/app/marques",
   "/app/selection",
   "/app/echantillons",
-  // /app/showroom : masqué le 11/12/2026 (SHOWROOM_ENABLED), à remettre avec lui.
   "/app/parrainage",
   "/app/cabinet",
   "/app/compte",
 ];
-// Pages publiques : connexion, mot de passe oublié (et lien expiré), inscription, page client d'un devis partagé (--partage <jeton>).
 const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-passe/lien-expire", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
-// États à ouvrir en plus de la page telle qu'elle arrive : [page, formats, clic].
 const ETATS = [
   ["/app", ["tel", "tel-320", "ipad"], ".pro-nav-toggle"],
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > summary"],
   ["/app/catalogue", null, ".dock-pick-room > summary"],
-  // Prix affichés : le menu déroulant du catalogue et de la fiche.
   ["/app/catalogue", null, ".price-view-menu > summary"],
   ["/app/catalogue/:fiche", null, ".price-view-menu > summary"],
 ];
-// Vues dont le contenu est vérifié : la page attendue, pas une autre.
 const ATTENDUS = {
   "/nouveau-mot-de-passe/lien-expire": /expir|verlopen|niet meer geldig/i,
   "/connexion": /connexion|mot de passe|aanmelden|wachtwoord|sign in|password/i,
@@ -129,12 +122,9 @@ const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
 const targets = [];
 if (args.base !== "-") targets.push(["archi", args.base ?? "http://localhost:3001", PAGES_ARCHI]);
 if (args.admin && args.admin !== "-") targets.push(["admin", args.admin, PAGES_ADMIN]);
-// Pages publiques : un serveur de démo renvoie vers /app, ce qui est signalé.
-// « --public - » les exclut explicitement ; --public <url> vise un serveur sans démo.
 if (args.public !== "-") targets.push(["public", args.public ?? targets[0]?.[1] ?? "http://localhost:3001", PAGES_PUBLIQUES]);
 if (args.ajouter) targets[0][2] = [...targets[0][2], ...args.ajouter.split(",")];
 
-// Tout ce qui suit tourne dans la page.
 function inspect() {
   const out = [];
   const vw = document.documentElement.clientWidth;
@@ -144,7 +134,6 @@ function inspect() {
     const cls = [...e.classList].slice(0, 2).join(".");
     return `${e.tagName.toLowerCase()}${cls ? "." + cls : ""}${t ? ` « ${t.slice(0, 40)} »` : ""}`;
   };
-  // Fenêtre modale ouverte : le reste de la page est inerte, on ne contrôle qu'elle.
   const modal = [...document.querySelectorAll("dialog[open]")].find((d) => d.matches(":modal"));
   const visible = (e) => {
     if (modal && !modal.contains(e)) return false;
@@ -172,7 +161,6 @@ function inspect() {
     return rects;
   };
 
-  // 1. coins arrondis qui coupent, textes qui dépassent d'un cadre masqué
   for (const e of document.querySelectorAll("body *")) {
     if (!visible(e)) continue;
     const cs = getComputedStyle(e);
@@ -196,13 +184,11 @@ function inspect() {
       let p = node, inner = false;
       while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v !== "visible")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
       if (inner) continue;
-      // texte hors du cadre (horizontalement : c'est une coupure)
       const tol = 1.5;
       if ((cs.overflowX === "hidden" || cs.overflowX === "clip") && (r.left < box.l - tol || r.right > box.r + tol) && r.right > box.l && r.left < box.r) {
         out.push(["texte-coupe", `${label(node)} dépasse de ${label(e)}`]);
         reported = true; continue;
       }
-      // coin arrondi : le coin du texte tombe hors de l'arc
       const corners = [
         ["tl", box.l, box.t, r.left, r.top, 1, 1],
         ["tr", box.r, box.t, r.right, r.top, -1, 1],
@@ -212,11 +198,9 @@ function inspect() {
       for (const [k, cx, cy, tx, ty, sx, sy] of corners) {
         const rad = radius[k];
         if (!rad || rad < 3) continue;
-        // centre de l'arc
         const ox = cx + sx * rad, oy = cy + sy * rad;
         const inSquare = (tx - cx) * sx < rad && (ty - cy) * sy < rad && (tx - cx) * sx > -tol && (ty - cy) * sy > -tol;
         if (!inSquare) continue;
-        // point du texte le plus engagé dans le coin, resserré de la marge interne des glyphes
         const px = tx + sx * 1, py = ty + sy * Math.min(3, r.height * 0.2);
         if ((px - ox) * sx >= 0 || (py - oy) * sy >= 0) continue;
         if (Math.hypot(px - ox, py - oy) > rad + 0.5) {
@@ -228,7 +212,6 @@ function inspect() {
     }
   }
 
-  // 2. textes coupés dans un bouton, une étiquette, une cellule
   for (const e of document.querySelectorAll("button, a, label, summary, th, td, h1, h2, h3, h4, .pill, .badge, [class*='status']")) {
     if (!visible(e)) continue;
     const cs = getComputedStyle(e);
@@ -237,8 +220,6 @@ function inspect() {
     if (e.scrollWidth > e.clientWidth + 2) out.push(["texte-coupe", `${label(e)} : ${e.scrollWidth - e.clientWidth}px de texte masqué`]);
   }
 
-  // 2 bis. libellé plus large que son bouton, sans masque : il déborde sur les
-  // voisins (« Nouveau lien » et « Passer en compte… » superposés sur Accès).
   for (const e of document.querySelectorAll("button, a.button, summary")) {
     if (!visible(e)) continue;
     const cs = getComputedStyle(e);
@@ -248,7 +229,6 @@ function inspect() {
     if (e.scrollWidth > e.clientWidth + 2) out.push(["texte-deborde", `${label(e)} : libellé plus large que le bouton de ${e.scrollWidth - e.clientWidth}px`]);
   }
 
-  // 3. commandes recouvertes (testé au centre, dans la zone visible)
   for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, summary")) {
     if (!visible(e)) continue;
     const cs = getComputedStyle(e);
@@ -257,8 +237,6 @@ function inspect() {
     const x = Math.min(Math.max(r.left + r.width / 2, 0), vw - 1), y = r.top + r.height / 2;
     if (y < 0 || y > vh || r.right < 0 || r.left > vw) continue;
     if (["checkbox", "radio", "file", "range"].includes(e.type) && cs.opacity !== "1") continue;
-    // hors de la partie visible d'une zone qui défile (bande de côté, volet en hauteur) :
-    // on la fait défiler pour l'atteindre
     let offStrip = false;
     for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
       const cs2 = getComputedStyle(sc);
@@ -273,23 +251,13 @@ function inspect() {
     if (!top || e.contains(top) || top.contains(e)) continue;
     if (top.tagName === "LABEL" && (top.control === e || top.contains(e))) continue;
     if (e.labels && [...e.labels].some((l) => l.contains(top))) continue;
-    // Un menu déroulant ouvert passe par-dessus la page : c'est son rôle.
     const menu = top.closest("details[open]");
     if (menu && !menu.contains(e) && getComputedStyle(top).position !== "static") continue;
     if (menu && !menu.contains(e) && [...menu.querySelectorAll(":scope > :not(summary)")].some((p) => p.contains(top) && ["absolute", "fixed"].includes(getComputedStyle(p).position))) continue;
-    // Un bandeau collant (menu, barre du bas) passe au-dessus du contenu qui défile :
-    // ce n'est un défaut que si le défilement ne peut plus dégager la commande.
     const pinned = (() => { for (let p = top; p; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === "fixed" || pos === "sticky") return p; } return null; })();
-    // Un panneau collant étroit (le volet « Devis ouvert » de la fiche) suit le
-    // défilement : il recouvre toujours la même commande. Seuls les bandeaux qui
-    // occupent presque toute la largeur sont excusés (PR 91, fiche produit), et
-    // le pied collant d'un volet qui défile lui-même (le volet les dégage).
-    // Une barre basse posée au bord de l'écran (barre du catalogue, centrée et
-    // moins large que la page à 1920 px) compte aussi comme bandeau.
     const pr0 = pinned?.getBoundingClientRect();
     const band = pinned && (pr0.width >= vw * 0.6 || (pr0.height < vh * 0.3 && (pr0.top < 24 || pr0.bottom > vh - 24)));
     if (pinned && !pinned.contains(e)) {
-      // tout conteneur qui défile entre la commande et la page peut la dégager
       const scrollers = [];
       for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
         const o = getComputedStyle(sc).overflowY;
@@ -304,10 +272,6 @@ function inspect() {
     out.push(["recouvert", `${label(e)} est caché par ${label(top)}`]);
   }
 
-  // 3 bis. un seul style de champ à remplir : même fond (celui du champ ou de
-  // l'enveloppe qui le porte, comme le − 1 + d'une quantité). Les recherches
-  // (pilules), les valeurs figées et les titres modifiables sur place (nom du
-  // projet, d'une pièce) sont à part.
   const fields = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=search]), select, textarea")]
     .filter((e) => visible(e) && !e.readOnly && !e.disabled && !e.closest("h1, h2, h3, h4, .lot-heading, .lot-row .product-name, .catalogue-filters, .list-toolbar, .catalog-filters, .catalogue-search, .brands-search"));
   const fill = (e) => {
@@ -329,20 +293,18 @@ function inspect() {
       out.push(["champ-style", `${label(e)}${e.name ? ` (${e.name})` : ""} n'a pas le fond des autres champs`]);
   }
 
-  // 3 ter. commandes qui sortent de l'écran sur le côté. La page peut masquer ce
-  // qui dépasse (overflow-x: clip) : le défilement horizontal ne le voit pas.
   for (const e of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, summary")) {
     if (!visible(e)) continue;
     const r = e.getBoundingClientRect();
     if (r.right <= vw + 1 && r.left >= -1) continue;
-    if (r.right <= 0 || r.left >= vw) continue; // posé hors écran exprès (champ piège, lien d'évitement)
+    if (r.right <= 0 || r.left >= vw) continue;
     let scroller = false;
     for (let sc = e.parentElement; sc && sc !== document.body; sc = sc.parentElement) {
       const o = getComputedStyle(sc).overflowX;
       if ((o === "auto" || o === "scroll") && sc.scrollWidth > sc.clientWidth + 1) { scroller = true; break; }
     }
     if (scroller) continue;
-    if (getComputedStyle(e).position === "fixed" && (r.right < 0 || r.left > vw)) continue; // volet replié hors écran
+    if (getComputedStyle(e).position === "fixed" && (r.right < 0 || r.left > vw)) continue;
     out.push(["hors-ecran", `${label(e)} sort de l'écran (${Math.round(r.left)}–${Math.round(r.right)} px pour ${vw} px)`]);
   }
 
@@ -368,7 +330,6 @@ function inspect() {
     ]);
   }
 
-  // 5. boutons d'une même rangée de hauteurs différentes
   const btns = [...document.querySelectorAll("button, a.button, label.button, summary")].filter((e) => {
     if (!visible(e)) return false;
     const cs = getComputedStyle(e);
@@ -393,7 +354,6 @@ function inspect() {
       out.push(["hauteurs", list.map(([e, h]) => `${label(e)} ${h}px`).join(" / ")]);
     }
   }
-  // 6. libellé décentré en hauteur dans un bouton à cadre ou à fond
   for (const e of btns) {
     const r = e.getBoundingClientRect();
     if (r.height > 64) continue;
@@ -406,12 +366,6 @@ function inspect() {
     if (Math.abs(gap) > 4) out.push(["decentre", `${label(e)} : libellé ${gap > 0 ? "trop bas" : "trop haut"} de ${Math.round(Math.abs(gap) / 2)}px`]);
   }
 
-  // 7. contenus décalés sur une rangée : deux commandes dont les cadres sont
-  // centrés sur la même ligne, mais dont le contenu visible (texte, icône) ne
-  // l'est pas. Le logo du menu et l'icône du panneau avaient la même boîte,
-  // mais une marge intérieure basse remontait le logo de 8 px (Cyril,
-  // 08/12/2026) : ni « hauteurs » ni « decentre » ne le voyaient, le logo
-  // n'ayant ni cadre ni fond.
   const inner = (e) => {
     const parts = textRects(e).filter(({ node }) => !node.closest("svg")).map(({ r }) => r);
     for (const g of e.querySelectorAll("svg, img")) if (visible(g) && !g.closest("[data-apercu]")) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
@@ -429,10 +383,9 @@ function inspect() {
     const a = ctrls[i], b = ctrls[j];
     if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
     if (Math.abs(a.mid - b.mid) > 1 || Math.abs(a.r.height - b.r.height) > 16) continue;
-    if (a.r.right > b.r.left && b.r.right > a.r.left) continue; // pas côte à côte
+    if (a.r.right > b.r.left && b.r.right > a.r.left) continue;
     const d = Math.abs(a.c - b.c);
     if (d <= 2) continue;
-    // Seul celui dont le contenu s'écarte du centre de sa boîte est en cause.
     const off = [a, b].filter((x) => Math.abs(x.c - x.mid) > 2);
     for (const x of off) {
       if (seenRow.has(x.e)) continue;
@@ -441,10 +394,6 @@ function inspect() {
     }
   }
 
-  // 8. noms coupés par des points de suspension. Le nom du devis tronqué dans le
-  // sélecteur du catalogue (Cyril, 10/12/2026) passait : un texte qui finit en
-  // « … » était tenu pour voulu. Un nom, une adresse, un montant se lisent en
-  // entier ; seul un élément marqué data-coupe-admise="raison" peut couper.
   for (const e of document.querySelectorAll("body *")) {
     if (!visible(e) || e.closest("[data-coupe-admise], [data-apercu]")) continue;
     const cs = getComputedStyle(e);
@@ -464,10 +413,6 @@ function inspect() {
     if (cut) out.push(["tronque", `${label(e)} : texte coupé par des points de suspension (« ${(e.textContent || "").trim().replace(/\s+/g, " ").slice(0, 70)} »)`]);
   }
 
-  // 9. textes qui se chevauchent : deux textes de blocs différents posés l'un
-  // sur l'autre (un titre long qui passe sous un total, une étiquette sur un prix).
-  // Un texte masqué par son cadre (points de suspension, défilement) ne compte
-  // que pour sa partie visible : on rogne chaque rectangle aux cadres qui masquent.
   const clipRect = (r, node) => {
     let { left, top, right, bottom } = r;
     for (let p = node; p && p !== document.body; p = p.parentElement) {
@@ -483,11 +428,8 @@ function inspect() {
     .map(({ r, node }) => ({ r: clipRect(r, node), node }))
     .filter(({ r, node }) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < vh && !node.closest("svg, [data-coupe-admise]"));
   const seenOver = new Set();
-  // Un bandeau collant passe au-dessus de ce qui défile dessous : c'est voulu,
-  // seuls deux textes d'une même couche comptent.
   const layer = new Map();
   const layerOf = (e) => {
-    // Couche : bandeau collant, ou panneau posé par-dessus (menu ouvert, info-bulle).
     const over = (p) => { const c = getComputedStyle(p); return ["fixed", "sticky"].includes(c.position) || (c.position === "absolute" && c.zIndex !== "auto") || p.matches("dialog[open], [popover]"); };
     if (!layer.has(e)) { let p = e; while (p && !over(p)) p = p.parentElement; layer.set(e, p); }
     return layer.get(e);
@@ -499,9 +441,7 @@ function inspect() {
     if (layerOf(a.node) !== layerOf(b.node)) continue;
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
     const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-    // Recouvrement net : au moins un tiers de la hauteur de ligne et 4 px de large.
     if (w < 4 || h < Math.min(a.r.height, b.r.height) / 3) continue;
-    // Les deux sont-ils vraiment visibles à cet endroit (pas l'un caché sous un fond) ?
     const x = Math.max(a.r.left, b.r.left) + w / 2, y = Math.max(a.r.top, b.r.top) + h / 2;
     const top = document.elementFromPoint(x, y);
     if (!top || !(a.node.contains(top) || top.contains(a.node) || b.node.contains(top) || top.contains(b.node))) continue;
@@ -511,8 +451,6 @@ function inspect() {
     out.push(["chevauche", `${label(a.node)} passe sur ${label(b.node)}`]);
   }
 
-  // 10. mots coupés en fin de ligne (« Ouvrir le de/vis ») : colonne trop étroite
-  // ou césure forcée. Un mot sur deux lignes sans trait d'union est un défaut.
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const seenWord = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -584,11 +522,8 @@ function inspect() {
   return out;
 }
 
-// Choix sélectionnés : pastille d'option, onglet, filtre, lien de la page en cours.
 const CHOISIS = '[aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"], button.active, a.active, .is-active, label:has(> input:checked)';
 
-// Sous la souris, un choix sélectionné doit rester lisible comme sélectionné :
-// son fond et son texte ne virent pas (noir qui passe au blanc, par exemple).
 async function survolChoisis(page) {
   const out = [];
   await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
@@ -609,7 +544,6 @@ async function survolChoisis(page) {
     const lum = (c) => {
       const m = c.match(/[\d.]+/g)?.map(Number) || [0, 0, 0, 0];
       const a = m.length > 3 ? m[3] : 1;
-      // Un fond transparent compte comme le blanc de la page.
       const [r, g, b] = m.slice(0, 3).map((v) => (v * a + 255 * (1 - a)) / 255);
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
@@ -643,10 +577,7 @@ async function scrollSteps(page) {
 
 const browser = await chromium.launch();
 
-// Premier devis de la liste, sauf --devis <id> ; sans devis, ses pages sont sautées.
 let devis = args.devis;
-// Fiches du catalogue de démo (fictif ou réaliste, APP_DEMO_CATALOGUE=reel) :
-// la première sert de fiche contrôlée, les sept premières de devis de départ.
 let fiches = [];
 if (targets[0]?.[0] === "archi") {
   const p = await browser.newPage();
@@ -665,9 +596,6 @@ if (!devis && targets[0]?.[0] === "archi") {
   await p.goto(targets[0][1] + "/app/devis", { waitUntil: "networkidle" }).catch(() => null);
   const href = await p.locator('a[href^="/app/quotes/"]').first().getAttribute("href").catch(() => null);
   devis = href?.match(/\/app\/quotes\/(\d+)/)?.[1];
-  // Base de démo vide : un devis de sept lignes est créé depuis le catalogue, pour
-  // contrôler aussi le devis, la planche et la fiche produit avec le volet « Devis
-  // ouvert » (sans devis, le recouvrement de la PR 91 passait inaperçu).
   if (!devis && !args["sans-devis"]) {
     for (const id of fiches.slice(0, 7)) {
       await p.goto(`${targets[0][1]}/app/catalogue/${id}`, { waitUntil: "networkidle" }).catch(() => null);

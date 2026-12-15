@@ -17,7 +17,6 @@ export class IdentityPending extends KeyedError {
   }
 }
 
-/** Le compte (ou le bureau qu'il a rejoint) est-il vérifié ? */
 export async function identityVerified(userId: number) {
   const u = await db.user.findUnique({
     where: { id: userId },
@@ -37,7 +36,6 @@ export async function requireVerifiedIdentity(userId: number | null | undefined)
   if (!(await identityVerified(userId))) throw new IdentityPending();
 }
 
-/** Mikado Deco confirme le rattachement après un contact indépendant. */
 export async function confirmIdentity(userId: number, actor: string | null) {
   const done = await db.user.updateMany({
     where: { id: userId, identityVerifiedAt: null },

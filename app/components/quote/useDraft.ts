@@ -14,10 +14,6 @@ import {
   type DraftEntry,
 } from "../../domain/draft-store";
 
-// Constat 59 : la copie vit sur l'appareil (localStorage), une par onglet,
-// pour qu'un enregistrement dans un onglet n'efface pas la saisie d'un
-// autre. Une erreur de stockage se dit ; une copie dépassée se compare et
-// se récupère dans un nouveau devis, sans écraser la version enregistrée.
 function storage(): Storage | null {
   try {
     return typeof window === "undefined" ? null : window.localStorage;
@@ -26,7 +22,6 @@ function storage(): Storage | null {
   }
 }
 
-/** Identifiant de l'onglet, gardé au rechargement (sessionStorage). */
 function tabId() {
   try {
     let t = window.sessionStorage.getItem("mikado-tab");
@@ -59,16 +54,8 @@ export function useDraft(
   // Compte des modifications : « Annuler » sait si le devis a bougé depuis un geste.
   const revision = useRef(0);
   const own = useRef<string | null>(null);
-  // Version sur laquelle la saisie en cours a commencé. Une relecture de la
-  // page (autre onglet, collègue) peut avancer `version` sous une saisie
-  // non enregistrée : l'enregistrement part alors de cette base et le
-  // serveur le refuse au lieu d'écraser l'autre modification.
   const start = useRef<number | null>(null);
   const baseVersion = start.current ?? version;
-  // Premier passage seulement : la copie de cet onglet est une saisie à
-  // récupérer. Ensuite, chaque enregistrement automatique avance la version
-  // pendant que la saisie continue ; sa propre copie n'est pas une saisie
-  // perdue (faux « Une saisie non enregistrée est disponible », 07/12/2026).
   const scanned = useRef<string | null>(null);
   useEffect(() => {
     if (!base) return;
@@ -83,7 +70,6 @@ export function useDraft(
       const kind = classify(entry, version, current);
       if (kind === "recovery") return setRecovery({ ...entry, key });
       if (kind === "conflict") return setConflict({ ...entry, key });
-      // Copie identique à l'enregistré, ou d'une version plus récente : sans objet.
       removeEntry(store, key);
     }
   }, [base, version]);
@@ -115,7 +101,6 @@ export function useDraft(
     recovery: recovery?.state ?? null,
     conflict,
     storageError,
-    /** Dernier enregistrement confirmé par le serveur (ISO). */
     lastSync,
     restore: () => {
       if (recovery) {
@@ -130,7 +115,6 @@ export function useDraft(
       setConflict(null);
     },
     baseVersion,
-    /** Enregistrement confirmé pendant que la saisie continuait. */
     rebase: (v: number) => {
       start.current = v;
       setLastSync(new Date().toISOString());

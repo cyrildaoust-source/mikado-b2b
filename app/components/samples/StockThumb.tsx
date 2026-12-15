@@ -1,9 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Petite photo d'un échantillon de tissu ou de tapis (13/12/2026). Sans photo
- * connue, une pastille neutre garde l'alignement de la liste.
- */
 export function StockThumb({ src, large = false }: { src: string; large?: boolean }) {
   const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLImageElement>(null);

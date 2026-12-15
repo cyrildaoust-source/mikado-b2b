@@ -1,9 +1,3 @@
-# Contrôle visuel sur chaque PR (Cyril, 10/12/2026 : « des micro-erreurs comme ça,
-# j'en vois beaucoup »). Ouvre chaque écran de l'outil pro sur téléphone (320 et
-# 390 px), iPad (820 et 1180 px), ordinateur (1024, 1280, 1440 et 1920 px), avec
-# une base de démo aux noms longs, et refuse la PR s'il trouve un nom coupé par
-# « … », un texte qui en chevauche un autre, un mot coupé, un bouton recouvert ou
-# hors de l'écran. Le rapport est joint à l'exécution (« controle-visuel »).
 name: Contrôle visuel
 
 on:
@@ -42,10 +36,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Tests
         run: npm test
-      # Tests d'intégration sur la même base jetable, dans un schéma à part
-      # supprimé à la fin (audit du 12/12/2026 : accès, liens client, factures).
       - name: Tests d'intégration
-        # pdftotext (poppler) relit le PDF signé dans decision.test.ts.
         run: sudo apt-get install -y --no-install-recommends poppler-utils && npm run test:integration
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/mikado_controle

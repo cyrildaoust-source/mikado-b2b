@@ -2,7 +2,6 @@ import type { LoaderFunctionArgs } from "react-router";
 import { context } from "../services/context.server";
 import { getTermsPdf } from "../services/firm.server";
 
-/** Conditions de vente du bureau : son architecte, ou Mikado Deco avec ?compte=. */
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw new Response("Introuvable", { status: 404 });

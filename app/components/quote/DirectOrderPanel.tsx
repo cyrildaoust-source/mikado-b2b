@@ -27,9 +27,7 @@ export function DirectOrderPanel({
   deliveryTo = "",
   leadText = "",
 }: {
-  /** Adresse de livraison du devis, sur une ligne ; vide si à retirer. */
   deliveryTo?: string;
-  /** Délai estimé, le même texte que celui du client. */
   leadText?: string;
   version: number;
   preview: DirectOrderPreview;
@@ -46,7 +44,6 @@ export function DirectOrderPanel({
   const form = useRef<HTMLFormElement | null>(null);
   const busy = f.state !== "idle";
   const name = splitName(signerName);
-  // Constat 28 : montant réellement payable, TVA comprise, au prorata du total.
   const depositGross = p.net ? Math.round((p.deposit.amount * p.gross) / p.net) : 0;
   // Commande passée : la fenêtre se ferme, la page montre la commande.
   useEffect(() => {

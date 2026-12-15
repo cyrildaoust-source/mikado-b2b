@@ -82,10 +82,6 @@ const definitions = (state: QuoteState) => {
   return [];
 };
 
-/**
- * Allocate HTVA, TVA and TVAC by milestone. The final milestone absorbs the
- * residual cents so all milestones reconcile exactly with the quote.
- */
 export function billingMilestones(state: QuoteState): BillingMilestone[] {
   const totals = fiscalTotals(state);
   if (!totals.complete || state.taxPolicy !== "BE21")

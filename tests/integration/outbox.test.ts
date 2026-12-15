@@ -13,8 +13,6 @@ import { MAX_ATTEMPTS, retryOutbox } from "../../app/services/outbox.server";
 import { applyMailEvent, verifyResendSignature } from "../../app/services/mail-events.server";
 import { sendMail, setMailTransport, type Mail } from "../../app/services/mail.server";
 
-// Audit, constats 90, 91 et 93 : file d'envoi, preuve de remise, objets et
-// journaux sans donnée client. Données fictives, transport simulé.
 const shop = `outbox-${Date.now()}.local`;
 const CLIENT = "Gaëlle Reconnaissable";
 const REMARK = "Remarque-secrète-42";
@@ -68,7 +66,6 @@ test("transport coupé après l'accord : la décision reste, un seul avis part �
     const mine = outbox.filter((m) => m.idempotencyKey === `accepted-architect-${d.id}`);
     assert.equal(mine.length, 1, "un seul avis");
     assert.deepEqual(mine[0].to, [u.email], "au bon destinataire");
-    // Constat 93 : objet = action et référence ; ni client, ni projet, ni remarque.
     assert.match(mine[0].subject, /^Acceptation à contresigner · /);
     for (const secret of [CLIENT, "Gaëlle", "Villa", REMARK, "Bureau Discret"])
       assert.ok(!mine[0].subject.includes(secret), `objet sans « ${secret} »`);

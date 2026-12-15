@@ -2,16 +2,10 @@ import { screenIntl } from "../i18n/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../i18n/react";
 
-// Calendrier dans la DA du studio (Cyril, 02/12/2026) : remplace le
-// sélecteur natif du navigateur pour la validité du devis. Valeur au format
-// AAAA-MM-JJ, comme l'ancien champ.
-
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
-// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
 const MONTH = {
   format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), { month: "long", year: "numeric" }).format(d),
 };
-// Format relu à chaque appel : la langue de l'écran peut changer (13/12/2026).
 const LONG = {
   format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
   weekday: "long",
@@ -33,7 +27,6 @@ export function parseDay(value: string) {
 const addDays = (d: Date, n: number) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
-/** Les jours affichés pour un mois : semaines complètes, lundi en tête. */
 export function monthGrid(year: number, month: number) {
   const first = new Date(year, month, 1);
   const start = addDays(first, -((first.getDay() + 6) % 7));
@@ -56,7 +49,6 @@ export function DateField({
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** Premier jour possible (AAAA-MM-JJ). */
   min?: string;
 }) {
   const { t, tx } = useT();

@@ -1,10 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/**
- * Communes d'un code postal belge (liste bpost, sans Google). `unknown` ne
- * vaut vrai qu'une fois la réponse arrivée : un code en cours de frappe n'est
- * pas signalé. `onCities` reçoit la liste à chaque nouveau code.
- */
 export function usePostalCities(
   country: string,
   postalCode: string,

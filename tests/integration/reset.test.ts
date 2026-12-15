@@ -7,7 +7,6 @@ import { backupPro, resetPro } from "../../app/services/purge.server";
 
 const shop = `reset-${Date.now()}.myshopify.com`;
 
-// Repartir de zéro (Cyril, 05/12/2026) : seul le compte de l'équipe reste.
 test("repartir de zéro : devis et accès effacés, l'équipe reste", async () => {
   const admin = await db.user.create({
     data: { email: `admin-${Date.now()}@local`, name: "Équipe", role: "admin" },
@@ -29,7 +28,6 @@ test("repartir de zéro : devis et accès effacés, l'équipe reste", async () =
 
   const frozen = (await db.referralStatement.count()) + (await db.referralCreditUse.count());
   if (frozen) {
-    // Relevés de parrainage d'un autre test : la base les garde, rien ne part.
     await assert.rejects(() => resetPro(shop), /parrainage/);
     assert.equal(await db.user.count({ where: { id: owner.id } }), 1);
     return;

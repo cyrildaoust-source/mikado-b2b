@@ -1,13 +1,3 @@
-// Recherche et regroupement du catalogue pro, sans appel à Shopify.
-//
-// Une architecte se souvient rarement du nom exact d'un produit : elle tape le
-// designer (« noguchi »), le type (« table basse »), un mot anglais (« coffee
-// table ») ou une faute (« nogushi »). Et une marque comme Vitra encode une fiche
-// par tissu : 9 fiches « Fauteuil Bascule Highback <tissu> » repoussent les
-// tables à plusieurs écrans. Ce module trouve malgré les fautes et range les
-// versions d'un même modèle sous une seule carte. Rien ne change dans Shopify.
-
-/** Minuscules, sans accents ni ponctuation : « Œuvre — Prouvé » → « oeuvre prouve ». */
 export function fold(s: string) {
   return s
     .toLowerCase()
@@ -21,7 +11,6 @@ export function fold(s: string) {
     .trim();
 }
 
-/** Singulier approximatif : « tables » → « table », « bureaux » → « bureau ». */
 export function stem(w: string) {
   if (w.length > 4 && w.endsWith("aux")) return w.slice(0, -1);
   if (w.length > 3 && /[sx]$/.test(w) && !w.endsWith("ss"))
@@ -33,7 +22,6 @@ export function words(s: string) {
   return fold(s).split(" ").filter(Boolean).map(stem);
 }
 
-/** Distance d'édition (insertion, suppression, substitution, interversion), arrêtée au-delà de `max`. */
 export function distance(a: string, b: string, max = 2) {
   if (Math.abs(a.length - b.length) > max) return max + 1;
   const prev2: number[] = [];
@@ -56,7 +44,6 @@ export function distance(a: string, b: string, max = 2) {
   return prev[b.length];
 }
 
-/** Fautes tolérées selon la longueur du mot tapé : aucune sous 4 lettres. */
 const tolerance = (w: string) => (w.length < 4 ? 0 : w.length < 7 ? 1 : 2);
 
 /** Mots courants des architectes, en anglais ou en raccourci, et le mot du catalogue. */
@@ -94,7 +81,6 @@ export type SearchDoc = {
   tags?: string[];
 };
 
-/** Mots d'une fiche, avec leur poids : le titre et le designer comptent plus que les étiquettes. */
 export function docWords(d: SearchDoc) {
   const out = new Map<string, number>();
   const add = (s: string, weight: number) =>
@@ -107,7 +93,6 @@ export function docWords(d: SearchDoc) {
   return out;
 }
 
-/** Note d'un mot tapé contre les mots d'une fiche : 0 s'il n'y est pas. */
 function wordScore(q: string, doc: Map<string, number>) {
   let best = 0;
   const alternatives = [q, ...(SYNONYMS.get(q) || [])];
@@ -130,7 +115,6 @@ function wordScore(q: string, doc: Map<string, number>) {
   return best;
 }
 
-/** Note d'une fiche pour une recherche : 0 si un mot tapé n'y est pas, même avec une faute. */
 export function score(query: string, doc: Map<string, number>) {
   const qs = words(query);
   if (!qs.length) return 1;
@@ -143,7 +127,6 @@ export function score(query: string, doc: Map<string, number>) {
   return total;
 }
 
-/** Fiches qui répondent à la recherche, les plus proches d'abord, sinon l'ordre reçu. */
 export function search<T extends SearchDoc>(items: T[], query: string): T[] {
   if (!words(query).length) return items;
   return items
@@ -155,15 +138,8 @@ export function search<T extends SearchDoc>(items: T[], query: string): T[] {
     .map((x) => x.item);
 }
 
-// ——— Versions d'un même modèle ———
+const keepsDigits = (span: string) => /^\p{L}+ \d$/u.test(span);
 
-const keepsDigits = (span: string) => /^\p{L}+ \d$/u.test(span); // « Iroko 2 », « Cosy 2 »
-
-/**
- * Matières qui reviennent en fin de titre d'au moins `min` modèles d'une marque :
- * chez Vitra, Cento, Credo, Dumet, Hola, Cuir Premium F… Un nom de modèle n'y
- * entre pas : il termine le titre d'un seul modèle à la fois.
- */
 export function versionWords(titles: string[], min = 4) {
   const ends = new Map<string, Set<string>>();
   for (const t of titles) {
@@ -191,11 +167,6 @@ export function versionWords(titles: string[], min = 4) {
 
 export type Version = { model: string; version: string };
 
-/**
- * Modèle et version de chaque titre : « Fauteuil Bascule Highback Credo & Ottoman »
- * → modèle « Fauteuil Bascule Highback & Ottoman », version « Credo ». Un titre
- * sans matière partagée avec un autre du même modèle reste seul.
- */
 export function versionsOf(titles: string[], min = 4): Map<string, Version> {
   const vocab = versionWords(titles, min);
   const spans = (t: string) => {
@@ -242,15 +213,12 @@ export function versionsOf(titles: string[], min = 4): Map<string, Version> {
 }
 
 export type Grouped<T> = {
-  /** Fiche montrée sur la carte : la première du modèle dans l'ordre reçu. */
   lead: T;
   model: string;
-  /** Toutes les fiches du modèle, la première comprise. */
   members: T[];
   versions: string[];
 };
 
-/** Une carte par modèle d'une même marque, dans l'ordre de la première fiche de chacun. */
 export function groupVersions<T extends { title: string; vendor: string }>(
   items: T[],
   allTitlesByVendor: Map<string, string[]>,
@@ -286,9 +254,6 @@ export function groupVersions<T extends { title: string; vendor: string }>(
   return out;
 }
 
-// ——— « Vouliez-vous dire » ———
-
-/** Mot connu le plus proche de chaque mot tapé, quand la recherche ne trouve rien. */
 export function didYouMean(query: string, known: string[]): string | null {
   const dict = new Map<string, string>();
   for (const k of known)
@@ -320,7 +285,6 @@ export function didYouMean(query: string, known: string[]): string | null {
   return changed ? fixed.join(" ") : null;
 }
 
-/** Choix proposés sous la barre de recherche : designers, types et modèles qui répondent au début tapé. */
 export function suggestions(
   query: string,
   pools: {

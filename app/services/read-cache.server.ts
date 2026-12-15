@@ -29,7 +29,6 @@ export function cached<T>(
         const kept = schema.safeParse(JSON.parse(row.value));
         if (kept.success) return kept.data;
       } catch {
-        /* valeur illisible : relue ci-dessous */
       }
     }
     return refresh(key, load);
@@ -38,7 +37,6 @@ export function cached<T>(
 
 const running = new Map<string, Promise<unknown>>();
 
-/** Relit la valeur de force et la garde en base (tâche planifiée). */
 export function recache<T>(key: string, load: () => Promise<T>): Promise<T> {
   return refresh(key, load);
 }

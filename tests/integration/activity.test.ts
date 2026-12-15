@@ -37,7 +37,6 @@ test("signaux : visites, durée, pages et sortie", async () => {
   const u = await db.user.create({
     data: { email: mail(), name: "Ada Suivi", role: "architect" },
   });
-  // Un battement sans visite ouverte n'en crée pas.
   assert.equal(
     await recordPing(u.id, { kind: "beat", path: "/app" }, IPHONE, at(0)),
     null,
@@ -46,7 +45,6 @@ test("signaux : visites, durée, pages et sortie", async () => {
   await recordPing(u.id, { kind: "page", path: "/app/catalogue" }, IPHONE, at(1));
   await recordPing(u.id, { kind: "beat", path: "/app/catalogue" }, IPHONE, at(12));
   await recordPing(u.id, { kind: "error", path: "/app/quotes/9", detail: "404" }, IPHONE, at(13));
-  // 45 minutes plus tard : nouvelle visite.
   await recordPing(u.id, { kind: "page", path: "/app/devis" }, IPHONE, at(58));
   const visits = await db.proVisit.findMany({
     where: { userId: u.id },
@@ -106,7 +104,6 @@ test("vue d'ensemble : parcours tiré des devis, signaux, fiche", async () => {
   const view = await activityOverview(shop, now);
   const row = view.rows.find((r) => r.id === u.id)!;
   assert.equal(row.quotes, 2);
-  // Accès, compte, catalogue, devis, produit, PDF : six étapes ; pas de lien.
   assert.equal(row.reached, 6);
   assert.equal(row.halt.next?.key, "link");
   assert.equal(row.visits, 1);

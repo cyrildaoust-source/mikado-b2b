@@ -24,16 +24,6 @@ import { formatLongDate, translator } from "../i18n/core";
 import { renderMail } from "./mail-layout.server";
 import { UserRefusal } from "../domain/refusal";
 
-// Commandes par marque (Cyril, 02/12/2026) : un projet entre dans la liste
-// quand l'architecte a contresigné l'acceptation du client, ou quand Mikado
-// Deco a créé la commande Shopify. Les lignes viennent de la version acceptée,
-// avec les choix du client.
-
-/**
- * Constat 76 : les projets non livrés sont tous chargés, quel que soit leur
- * âge ; seuls les projets livrés sont limités aux plus récents, et leur total
- * est compté à part.
- */
 export const DELIVERED_SHOWN = 100;
 
 const vendorQuery = `query Vendors($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id product { vendor } } } }`;
@@ -45,16 +35,13 @@ export type ProjectOrders = {
   title: string;
   customer: string;
   owner: string | null;
-  /** Contresignature ou commande Shopify : début de la commande. */
   since: string | null;
   deliveredAt: string | null;
-  /** Constat 37 : accès au lieu de livraison, lu dans la version acceptée. */
   access: string[];
   brands: BrandOrderView[];
   progress: ReturnType<typeof projectProgress>;
 };
 
-/** Marques des lignes enregistrées avant que le devis ne garde la marque. */
 async function vendors(admin: Admin | null, ids: string[]) {
   const map = new Map<string, string>();
   if (!admin || !ids.length) return map;
@@ -173,7 +160,6 @@ async function finish(
   const projects = parsed.map(({ q, d, lines, access }): ProjectOrders => {
     const grouped = linesByBrand(lines, vendorOf);
     const saved = new Map(q.brandOrders.map((b) => [b.vendor, b]));
-    // Une marque cochée puis retirée du devis reste visible : la commande existe.
     const names = [
       ...grouped.keys(),
       ...[...saved.keys()].filter((v) => !grouped.has(v)),
@@ -221,10 +207,6 @@ export type BrandAction = "ordered" | "arrived";
 export const isBrandAction = (v: string): v is BrandAction =>
   v === "ordered" || v === "arrived";
 
-/**
- * Coche ou décoche une étape chez une marque. Décocher « commandé » efface
- * aussi l'arrivée ; cocher « arrivé » vaut commande passée.
- */
 export async function setBrandStep(
   shop: string,
   quoteId: number,
@@ -266,12 +248,6 @@ export async function setBrandStep(
 
 export class DeliveryRefused extends UserRefusal {}
 
-/**
- * Livré au client : coché par Mikado Deco pour tout le projet. Constat 72 :
- * le serveur relit les arrivages au moment de la validation ; si une marque
- * n'est pas entièrement arrivée, la livraison exige un motif. Chaque pose et
- * chaque retrait sont journalisés, la dérogation avec son motif.
- */
 export async function setDelivered(
   shop: string,
   quoteId: number,
@@ -320,10 +296,6 @@ export async function setDelivered(
   return true;
 }
 
-/**
- * Constat 36 : quantité reçue d'une ligne. Toute la marque reçue vaut arrivée ;
- * une réception corrigée à la baisse retire l'arrivée.
- */
 export async function setReceived(
   shop: string,
   quoteId: number,
@@ -354,10 +326,6 @@ export async function setReceived(
   return true;
 }
 
-/**
- * Constat 36 : arrivée annoncée par la marque, puis date révisée. Une date
- * révisée plus tardive exige une cause et prévient l'architecte (file d'envoi).
- */
 export async function setSchedule(
   shop: string,
   quoteId: number,

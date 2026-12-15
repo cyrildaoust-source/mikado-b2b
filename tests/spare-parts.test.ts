@@ -22,9 +22,7 @@ test("les groupes vendus comme des produits restent au catalogue", () => {
   assert.equal(isSparePart({ vendor: "Vitra", productType: "Housse de coussin", tags }), false);
   assert.equal(isSparePart({ vendor: "RS Barcelona", productType: "Queue de billard", tags }), false);
   assert.equal(isSparePart({ vendor: "HKliving", productType: "Abat-jour", tags }), false);
-  // Un abat-jour diffuseur de Fritz Hansen reste une pièce.
   assert.equal(isSparePart({ vendor: "Fritz Hansen", productType: "Abat-jour", tags: ["piece-detachee"] }), true);
-  // Un coussin de rechange Fatboy (type Coussin) reste une pièce : seules ses housses sont exclues.
   assert.equal(isSparePart({ vendor: "Fatboy", productType: "Coussin", tags }), true);
 });
 

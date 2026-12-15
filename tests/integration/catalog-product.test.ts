@@ -2,9 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CatalogDataError, getCatalogProduct } from "../../app/services/catalog.server";
 
-// Audit, constat 06 : fiche à 16 finitions sur une grille 9 × 2 incomplète,
-// fichiers 3D et références de métaobjets tronquées. Données synthétiques
-// reprenant la structure de la fiche ; aucun appel à Shopify.
 const colors = ["Noir", "Bleu", "Vert", "Rouge", "Brun", "Argent", "Anthracite", "Olive", "Blanc"];
 const ropes = ["Corde noire", "Corde naturelle"];
 const gap = new Set(["Olive|Corde noire", "Blanc|Corde noire"]);

@@ -48,7 +48,6 @@ export function PriceViewMenu({
   ];
   const chosen = choices.find((c) => c.value === current) ?? choices[0];
   const send = (fields: Record<string, string>, action: string) => {
-    // Le choix fait, le menu se referme.
     if (menu.current) menu.current.open = false;
     submit(
       { ...fields, next: pathname + search },

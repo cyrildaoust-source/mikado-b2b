@@ -12,7 +12,6 @@ import { ProjectMargin } from "./Margin";
 import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
   const { t, tx } = useT();
-  // Bureau en franchise : montants au client TVAC, sans TVA séparée.
   const s = franchiseView(real);
   const f = fiscalTotals(s),
     breakdown = costBreakdown(s),

@@ -1,7 +1,3 @@
-/*
- * Fenêtre « Présentations PDF » de l'éditeur de devis (10/12/2026). Toutes les
- * règles sont limitées aux classes presentation-* de la fenêtre.
- */
 .presentation-intro {
   margin: 0 0 var(--espace-14);
   color: var(--couleur-5f5d58);
@@ -52,7 +48,6 @@
   color: var(--couleur-5f5d58);
 }
 
-/* Maquettes de première page */
 .presentation-thumb {
   display: grid;
   gap: var(--espace-4);
@@ -207,11 +202,6 @@
   }
 }
 
-/*
- * Taille fixe (Cyril, 10/12/2026) : changer de modèle ou de réglage ne fait
- * jamais bouger la fenêtre. L'en-tête et les boutons restent en place, seul le
- * milieu défile quand l'écran est trop petit.
- */
 dialog.presentation-dialog[open] {
   display: flex;
   flex-direction: column;

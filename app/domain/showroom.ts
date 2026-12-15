@@ -78,10 +78,8 @@ export function canMoveVisit(from: string, to: string) {
 export const isVisitStatus = (s: unknown): s is VisitStatus =>
   isOneOf(VISIT_STATUSES, s);
 
-/** L'architecte annule sa visite tant qu'elle n'a pas eu lieu. */
 export const canCancelVisit = (status: string) => status === "requested" || status === "confirmed";
 
-/** Produit à sortir pour la visite, figé à la demande. */
 export type VisitItem = {
   room: string;
   vendor: string;
@@ -110,10 +108,8 @@ export function readVisitItems(json: string): VisitItem[] {
   return (listOf(decodeJson(json)) ?? []).map((x) => visitItemSchema.parse(x));
 }
 
-/** Numéro lisible : « VIS-0007 ». */
 export const visitNumber = (id: number) => `VIS-${String(id).padStart(4, "0")}`;
 
-/** Jour en toutes lettres, heure de Bruxelles : « mardi 15 décembre 2026 ». */
 export const longDay = (d: Date | string, lang: "fr" | "nl" | "en" = "fr") =>
   new Date(d).toLocaleDateString(lang === "fr" ? "fr-BE" : lang === "nl" ? "nl-BE" : "en-GB", {
     timeZone: "Europe/Brussels",

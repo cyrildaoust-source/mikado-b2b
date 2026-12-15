@@ -10,7 +10,6 @@ import { decodeJson, listOf, objectOf } from "../domain/json-tree";
 const oneLine = (v: string, max: number) => v.replace(/[\r\n\t]/g, " ").slice(0, max);
 
 export async function action({ request }: ActionFunctionArgs) {
-  // Corps annoncé trop gros : refusé sans le lire.
   if (Number(request.headers.get("content-length") || 0) > 8000)
     return new Response(null, { status: 413 });
   const text = (await request.text()).slice(0, 8000);

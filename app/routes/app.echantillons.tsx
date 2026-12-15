@@ -49,10 +49,6 @@ import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 import { BrandLink } from "../components/catalog/BrandLink";
 
-// Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
-// demande enregistrée, de la sélection au retour. L'architecte voit les
-// siennes ; Mikado Deco les voit toutes et les fait avancer.
-
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Échantillons")) },
 ];
@@ -62,8 +58,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!c.user) throw redirect("/app");
   const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
-  // Préchauffage : les listes à cocher se lisent pendant que Mikado Deco
-  // regarde cette page, et « Échantillons en main » s'ouvre ensuite d'un coup.
   if (admin && c.admin) void warmSamples(c.admin).catch(() => {});
   // Terminées : 25 par tranche, « Voir plus » (14/12/2026).
   const done = voirPlus(request.url, "terminees");

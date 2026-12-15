@@ -30,12 +30,10 @@ import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
 import { cssRegles } from "./services/regles.server";
 
-/** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
 export const meta = () => [
   { title: pageTitle() },
-  // Outil privé : aucune page n'a à apparaître dans un moteur de recherche.
   { name: "robots", content: "noindex, nofollow" },
 ];
 
@@ -77,15 +75,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // Règles du design changées sur /mark : posées en :root après les feuilles.
     regles: await cssRegles(),
     lang: await requestLang(request),
-    // Mesure de vitesse réelle : sur Vercel seulement (script servi par Vercel).
     insights: process.env.VERCEL === "1",
   };
 }
 
-/**
- * Langue de la page : celle d'une page qui impose la sienne (la proposition
- * d'un client, dans la langue choisie par le bureau), sinon celle du visiteur.
- */
 function usePageLang(): Lang {
   const root = useRouteLoaderData<typeof loader>("root");
   const matches = useMatches();
@@ -146,11 +139,6 @@ export default function App() {
   );
 }
 
-/**
- * Erreur hors de /app (adresse inconnue, lien mal copié) : une page sobre en
- * français, aux couleurs de l'outil. Sans elle, le visiteur voyait la page
- * anglaise de React Router (« Unhandled Thrown Response! », audit 27/11).
- */
 export function ErrorBoundary() {
   const error = useRouteError();
   const status = isRouteErrorResponse(error) ? error.status : 500;

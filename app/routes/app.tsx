@@ -89,10 +89,6 @@ export default function App() {
   );
 }
 
-/**
- * Constat 13 : barre du mode présentation, à la place de la navigation. La
- * sortie demande une case cochée : un clic de passage ne suffit pas.
- */
 function PresentationBar() {
   const { pathname } = useLocation();
   const { t } = useT();
@@ -125,8 +121,6 @@ function PresentationBar() {
 }
 
 let lastSignal = { key: "", at: 0 };
-/** Envoie un signal du suivi d'usage ; un échec est ignoré. Le même signal
- * répété dans la seconde (effet rejoué par React) n'est envoyé qu'une fois. */
 function signal(body: {
   kind: "page" | "beat" | "error";
   path: string;
@@ -145,11 +139,6 @@ function signal(body: {
   }).catch(() => {});
 }
 
-/**
- * Suivi d'usage (conditions d'utilisation, /conditions) : chaque page ouverte,
- * puis un signal par minute tant que l'onglet est visible. Le retour sur un
- * onglet resté caché compte comme une page ouverte.
- */
 function useActivity(enabled: boolean) {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -172,10 +161,6 @@ function useActivity(enabled: boolean) {
   }, [enabled]);
 }
 
-/** Compte connecté, en bas de la colonne (comme dans Shopify) : le nom, et
- * un menu qui s'ouvre vers le haut pour se déconnecter. « Mon compte » est
- * une page du menu ; les prix affichés ont leur menu déroulant là où les
- * prix se lisent (Cyril, 07/12/2026). */
 function AccountMenu({
   user,
   demo,
@@ -185,16 +170,10 @@ function AccountMenu({
 }: {
   user: NavUser;
   demo: boolean;
-  /** L'architecte a une page « Mon compte » : la pastille y mène. */
   account: boolean;
   active: boolean;
-  /** Appelé quand le menu s'ouvre : la barre réduite aux icônes se déplie
-   * (Cyril, 08/12/2026). */
   onOpen?: () => void;
 }) {
-  // Le menu se referme dès qu'on choisit une entrée, et à chaque changement
-  // de page ; Échap et le clic en dehors passent par useMenus (Cyril,
-  // 08/12/2026).
   const menu = useRef<HTMLDetailsElement>(null);
   const { pathname, search } = useLocation();
   const { t } = useT();
@@ -211,7 +190,6 @@ function AccountMenu({
     </>
   );
   const cls = `account-link${active ? " active" : ""}`;
-  // Démonstration : pas de déconnexion, la pastille mène au compte.
   if (demo)
     return (
       <div className="account-menu account-static">
@@ -259,11 +237,6 @@ function AccountMenu({
 
 type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
 
-/**
- * Passage entre l'administration et le compte architecte de Mikado Deco
- * (Cyril, 12/12/2026) : la seule entrée qui distingue ce compte d'une
- * architecte, dans le menu du compte.
- */
 function SwitchView({ user }: { user: NavUser }) {
   const { t } = useT();
   if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
@@ -274,14 +247,6 @@ function SwitchView({ user }: { user: NavUser }) {
   );
 }
 
-/** Barre du haut. Sur téléphone, les liens passent dans un panneau qui
- * s'ouvre sous la barre, par-dessus la page : Échap, un clic en dehors ou
- * un changement de page le referment. */
-/**
- * Éléments à neutraliser pendant que le menu est ouvert : tout ce qui
- * entoure la barre jusqu'au corps de page, et dans la barre tout ce qui ne
- * contient pas un élément gardé (les liens du menu, le bouton « Fermer »).
- */
 function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   const kept = keep.filter((k): k is HTMLElement => !!k);
   const out: HTMLElement[] = [];
@@ -301,10 +266,6 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   return out;
 }
 
-// Sous-menu d'une rubrique (Cyril, 09/12/2026) : à l'ouverture de la
-// rubrique, ses sous-pages se déplient en glissant sous elle, comme dans
-// l'admin Shopify. Pas d'animation au chargement de la page : seulement quand
-// la rubrique s'ouvre d'un clic.
 let navReady = false;
 function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": string }) {
   const [animate, setAnimate] = useState(() => navReady);
@@ -312,7 +273,6 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
     <div
       className={`nav-sub${animate ? " nav-sub-opening" : ""}`}
       role="group"
-      // Dépliée : plus de masque, le contour de focus des liens reste entier.
       onAnimationEnd={(e) => e.target === e.currentTarget && setAnimate(false)}
       {...rest}
     >
@@ -321,16 +281,8 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
   );
 }
 
-/** Pages du menu jamais chargées d'avance : la première note chaque
- * consultation au journal, la seconde pèse plusieurs mégaoctets. */
 const NO_PREFETCH = /^\/app\/(parrainage|matieres)(\/|\?|$)/;
 
-/**
- * Menu : la page visée se charge dès que le pointeur ou le doigt se pose sur
- * son lien, sans attendre le clic. Au clic, elle est déjà là. Les balises de
- * préchargement vont dans l'en-tête du document, pas dans le menu : sa mise
- * en page ne bouge pas.
- */
 function useNavPrefetch() {
   const [page, setPage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -340,7 +292,6 @@ function useNavPrefetch() {
     const href = a?.getAttribute("href") ?? "";
     if (!href.startsWith("/app") || NO_PREFETCH.test(href)) return;
     clearTimeout(timer.current);
-    // Un survol de passage ne charge rien : le pointeur doit s'arrêter.
     timer.current = setTimeout(() => setPage(href), delay);
   };
   return {
@@ -371,9 +322,6 @@ function ProNav({
   const { pathname, search } = useLocation();
   const { t } = useT();
   const admin = user?.role === "admin";
-  // Grand écran : barre latérale sombre comme l'admin Shopify (Cyril,
-  // 07/12/2026), ouverte ou réduite aux icônes d'un clic (logo ou bouton du
-  // haut), choix gardé ; tablette et téléphone : tiroir « Menu ».
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     try {
@@ -386,11 +334,6 @@ function ProNav({
       localStorage.setItem("mikado-menu", next ? "icones" : "ouvert");
     } catch {}
   };
-  // Section ouverte : ses sous-pages s'affichent dessous, comme dans Shopify.
-  // Dès le clic, sans attendre la page : la rubrique visée s'ouvre et prend le
-  // fond de la rubrique choisie pendant le chargement (Cyril, 09/12/2026).
-  // Un envoi de formulaire (création, enregistrement) ne compte pas : seule une
-  // page ouverte d'un lien.
   const moving = useNavigation();
   const going =
     moving.location &&
@@ -401,19 +344,15 @@ function ProNav({
   const here = going ? going.pathname : pathname;
   const within = (...roots: string[]) =>
     roots.some((r) => here === r || here.startsWith(`${r}/`));
-  // Rayon des pièces détachées : une sous-page du catalogue dans le menu.
   const hereSearch = going ? going.search : search;
   const inPieces =
     here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
-  // Mobilier, Luminaires et Objets sont des onglets du catalogue, pas du menu
-  // (Cyril, 11/12/2026) : le lien Catalogue reste actif sur ces pages.
   const inShelf = inPieces;
   const toggle = useRef<HTMLElement>(null);
   useEffect(() => {
     navReady = true;
   }, []);
   useEffect(() => setOpen(false), [pathname, search]);
-  // Menu ouvert : la page derrière ne défile pas.
   useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
@@ -423,7 +362,6 @@ function ProNav({
       root.style.overflow = before;
     };
   }, [open]);
-  // Un seul devis par clic : le bouton attend la réponse du serveur.
   const nav = useNavigation();
   const creating =
     nav.state !== "idle" &&
@@ -439,9 +377,6 @@ function ProNav({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
-  // Constat 52 : menu ouvert, le focus va au premier lien et la page
-  // derrière (et le reste de la barre, sauf « Fermer ») sort du parcours au
-  // clavier. À la fermeture, le focus revient sur le bouton.
   const navRef = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -580,8 +515,6 @@ function ProNav({
           </svg>
           <span className="nav-label">{admin ? t("Devis") : t("Mes devis")}</span>
         </NavLink>
-        {/* Carnets libres (Cyril, 10/12/2026) : des notes prises à la volée,
-            rattachées à un projet plus tard, ou jamais. */}
         {canQuote && (
           <NavLink
             to="/app/carnets"
@@ -595,7 +528,6 @@ function ProNav({
             <span className="nav-label">{t("Carnets")}</span>
           </NavLink>
         )}
-        {/* Visite au showroom d'Uccle depuis un devis (11/12/2026). */}
         {canQuote && SHOWROOM_ENABLED && (
           <NavLink to="/app/showroom" title={t("Showroom")} className={() => (within("/app/showroom") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -630,8 +562,6 @@ function ProNav({
             )}
           </>
         )}
-        {/* Le compte Mikado Deco retrouve le catalogue, en consultation
-            (Cyril, 13/12/2026). */}
         {(canQuote || admin) && (
           <NavLink
             to="/app/catalogue"
@@ -655,9 +585,6 @@ function ProNav({
         )}
         {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
           <NavSub aria-label={t("Catalogue")}>
-            {/* Ordre voulu par Cyril (11/12/2026) : Marques, Sélection, puis les
-                pièces détachées plus bas. Mobilier, Luminaires et Objets sont des
-                onglets du catalogue ; « En stock » est une case de ses filtres. */}
             <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>{t("Marques")}</NavLink>
             {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>{t("Sélection")}</NavLink>}
             {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>{t("Échantillons")}</NavLink>}
@@ -714,9 +641,6 @@ function ProNav({
             </NavLink>
           </>
         )}
-        {/* Le parrainage quitte « Mon compte » pour sa propre entrée (Cyril,
-            09/12/2026), sur tous les comptes architectes, comptes de la
-            boutique compris (Cyril, 10/12/2026). */}
         {user && !admin && (
           <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
             <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -811,8 +735,6 @@ function ProNav({
   );
 }
 
-/** Menus déroulants (details) : un seul ouvert à la fois, fermés par Échap
- * (le focus revient sur le menu) ou par un clic en dehors. */
 function useMenus() {
   useEffect(() => {
     const menus = () =>
@@ -837,12 +759,9 @@ function useMenus() {
       const d = e.target as HTMLDetailsElement;
       if (!d.open || !d.matches?.(".action-menu, .brand-picker")) return;
       menus().forEach((m) => m !== d && (m.open = false));
-      // Le menu reste dans l'écran : il s'ouvre du côté où il a la place.
       const pop = d.querySelector<HTMLElement>(":scope > div");
       if (!pop) return;
       pop.classList.remove("flip");
-      // Bornes : l'écran, ou le volet qui défile et rognerait le menu
-      // (catalogue à côté du devis).
       let left = 8,
         right = window.innerWidth - 8;
       for (let el = d.parentElement; el && el !== document.body; el = el.parentElement) {
@@ -871,14 +790,11 @@ export function ErrorBoundary() {
   return <ErrorPage error={error} />;
 }
 
-/** Page d'erreur dans le cadre de l'outil : la barre du haut reste là quand
- * elle peut s'afficher, et deux chemins ramènent au travail. */
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
   const { t } = useT();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const track = !!app?.track;
-  // Suivi : une page d'erreur montre où l'architecte a buté.
   useEffect(() => {
     if (track)
       signal({

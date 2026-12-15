@@ -18,35 +18,23 @@ export const GROUPINGS = ["brand", "room"] as const;
 export type Grouping = (typeof GROUPINGS)[number];
 
 export type DocumentOptions = {
-  /** Page de couverture. */
   cover: boolean;
-  /** Photos des produits. */
   images: ImageSize;
-  /** Descriptions Shopify des produits du catalogue. */
   descriptions: boolean;
-  /** Références (SKU). */
   references: boolean;
-  /** Sous-totaux et sommaire par pièce (prix par ligne seulement). */
   subtotals: boolean;
-  /** Ce que le document dit des prix. */
   prices: PriceDetail;
-  /** Alternatives et options non retenues. */
   alternatives: boolean;
-  /** Planches du mood board, pièce par pièce. */
   moodboard: boolean;
-  /** Fiche fournisseur : classement par marque ou par pièce. */
   groupBy: Grouping;
 };
 export type OptionKey = keyof DocumentOptions;
 
 type Model = {
   title: string;
-  /** Une phrase, sous le titre, dans la fenêtre de choix. */
   summary: string;
-  /** Nom de fichier : « D2026-014 inspiration R2.pdf ». */
   file: string;
   landscape: boolean;
-  /** Réglages proposés, dans l'ordre de la fenêtre. */
   options: OptionKey[];
   images: ImageSize[];
   prices: PriceDetail[];
@@ -131,7 +119,6 @@ export function isDocumentKind(v: unknown): v is DocumentKind {
 
 const BOOLEAN_KEYS = ["cover", "descriptions", "references", "subtotals", "alternatives", "moodboard"] as const;
 
-/** Réglages lus dans l'adresse ; une valeur inconnue ou non proposée garde le défaut du modèle. */
 export function readOptions(kind: DocumentKind, params: URLSearchParams): DocumentOptions {
   const m = DOCUMENT_MODELS[kind];
   const o: DocumentOptions = { ...m.defaults };
@@ -148,7 +135,6 @@ export function readOptions(kind: DocumentKind, params: URLSearchParams): Docume
   return o;
 }
 
-/** Réglages en paramètres d'adresse : seuls ceux qui diffèrent du défaut. */
 export function optionsQuery(kind: DocumentKind, o: DocumentOptions): string {
   const m = DOCUMENT_MODELS[kind];
   const p = new URLSearchParams();
@@ -160,14 +146,12 @@ export function optionsQuery(kind: DocumentKind, o: DocumentOptions): string {
   return p.toString();
 }
 
-/** Le devis commercial aux réglages d'origine est le PDF figé de la révision. */
 export function isFrozenLayout(kind: DocumentKind, o: DocumentOptions) {
   if (kind !== "commercial") return false;
   const d = DOCUMENT_MODELS.commercial.defaults;
   return DOCUMENT_MODELS.commercial.options.every((k) => o[k] === d[k]);
 }
 
-/** Les sous-totaux n'ont de sens qu'avec le prix de chaque produit. */
 export function showsSubtotals(o: DocumentOptions) {
   return o.prices === "lines" ? o.subtotals : o.prices === "rooms";
 }
@@ -178,10 +162,6 @@ const ENTITIES: ReadonlyMap<string, string> = new Map(Object.entries({
   laquo: "«", raquo: "»", ndash: "–", mdash: "—", deg: "°", times: "×",
 }));
 
-/**
- * Description Shopify en texte : balises retirées, paragraphes gardés, coupée
- * au dernier mot entier avant `max` caractères.
- */
 export function plainText(html: string, max = 420): string {
   const text = html
     .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
@@ -200,7 +180,6 @@ export function plainText(html: string, max = 420): string {
   return `${cut.slice(0, at > max * 0.6 ? at : max).trim()}…`;
 }
 
-/** Photo admise dans un document : CDN Shopify ou image intégrée (démo, mood board). */
 export function documentImage(src: string | undefined | null): string {
   if (!src) return "";
   if (/^data:image\/(png|jpeg|webp|svg\+xml)[;,]/.test(src)) return src;
@@ -216,14 +195,11 @@ export type RoomProduct = {
   line: Line;
   produit: string;
   finition: string;
-  /** Options retenues rattachées au produit. */
   options: Line[];
-  /** Montant du produit et de ses options retenues, HTVA. */
   total: number;
 };
 export type Room = { id: string; title: string; products: RoomProduct[]; total: number };
 
-/** Pièces et produits retenus (choix du client ou proposition de base), avec leur budget HTVA. */
 export function retainedRooms(s: QuoteState): Room[] {
   return quoteSections(s).map((section) => {
     const products = section.groups.flatMap((g) => {
@@ -251,17 +227,11 @@ export type SupplierRow = {
   dimensions: string;
   image: string;
   detail: string;
-  /** Lot : le nom du lot dont l'article fait partie. */
   lot?: string;
   option?: boolean;
 };
 export type SupplierGroup = { title: string; rows: SupplierRow[]; units: number };
 
-/**
- * Articles à commander : produit retenu par groupe, lots dépliés en articles
- * (un lot n'est pas une référence fournisseur), options cochées. Sans prix, sans
- * livraison ni prestation.
- */
 export function supplierRows(s: QuoteState): SupplierRow[] {
   const rows: SupplierRow[] = [];
   const row = (piece: string, l: Omit<Line, "parts">, extra: Partial<SupplierRow> = {}): SupplierRow => ({
@@ -289,7 +259,6 @@ export function supplierRows(s: QuoteState): SupplierRow[] {
 
 const WITHOUT_BRAND = "Sans marque";
 
-/** Articles par marque (ordre alphabétique, « Sans marque » à la fin) ou par pièce (ordre du devis). */
 export function supplierGroups(s: QuoteState, by: Grouping): SupplierGroup[] {
   const map = new Map<string, SupplierRow[]>();
   for (const r of supplierRows(s)) {
@@ -308,7 +277,6 @@ export function supplierGroups(s: QuoteState, by: Grouping): SupplierGroup[] {
   return groups;
 }
 
-/** Jusqu'à `n` photos différentes des produits retenus, pour la couverture. */
 export function coverPhotos(s: QuoteState, n = 3): string[] {
   const out: string[] = [];
   for (const room of retainedRooms(s))
@@ -320,7 +288,6 @@ export function coverPhotos(s: QuoteState, n = 3): string[] {
   return out;
 }
 
-/** « D2026-014 inspiration R2 » : nom de fichier sans caractère interdit. */
 export function documentFileName(number: string, kind: DocumentKind, version: string) {
   return `${number} ${DOCUMENT_MODELS[kind].file} ${version}`.replace(/[\\/:*?"<>|]+/g, "-").trim();
 }

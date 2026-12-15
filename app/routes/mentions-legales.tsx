@@ -4,10 +4,6 @@ import { pageTitle, APP_NAME } from "../domain/brand";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { companyIdentity } from "../services/company.server";
 
-/**
- * Mentions légales, page publique sans session (audit, constat 02) : qui
- * édite l'outil et fournit les commandes, comment le joindre.
- */
 export const meta = () => [
   { title: pageTitle("Mentions légales") },
   { name: "robots", content: "noindex, nofollow" },

@@ -1,6 +1,4 @@
 /**
- * Mentions légales du bureau sur ses propositions (Cyril, 02/12 et 04/12/2026).
- *
  * Toute entreprise belge indique sur ses documents son numéro d'entreprise et
  * sa domiciliation (Code de droit économique, art. III.25). Une société y
  * ajoute sa forme juridique, « RPM » et le tribunal de l'entreprise de son
@@ -9,7 +7,6 @@
  * remplis (Cyril, 02/12/2026).
  */
 
-/** Personne physique : un indépendant, sans forme juridique ni RPM. */
 export const INDIVIDUAL = "PP";
 
 export const LEGAL_FORMS: [code: string, label: string][] = [
@@ -42,10 +39,8 @@ export function ibanProblem(iban: string): string | null {
 export const normalizeIban = (raw: string) =>
   raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-/** « BE68539007547034 » → « BE68 5390 0754 7034 ». */
 export const formatIban = (iban: string) => iban.replace(/(.{4})(?=.)/g, "$1 ");
 
-/** BIC : 8 ou 11 caractères. */
 export const bicValid = (bic: string) =>
   !bic || /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bic);
 
@@ -58,11 +53,6 @@ export type LegalInput = {
   orderNumber: string;
 };
 
-/**
- * Nom imprimé : la dénomination suivie de la forme juridique (« Atelier A SRL »).
- * Un indépendant sans nom commercial signe de son nom, prénom et nom (Cyril,
- * 05/12/2026).
- */
 export function displayName(
   f: Pick<LegalInput, "name" | "legalForm">,
   person = "",
@@ -75,10 +65,6 @@ export function displayName(
     : `${name} ${f.legalForm}`;
 }
 
-/**
- * Mentions sous le numéro d'entreprise : RPM, compte, Ordre. Un indépendant qui
- * signe d'un nom commercial y ajoute son propre nom.
- */
 export function legalLines(f: LegalInput, person = ""): string[] {
   const who = person.trim();
   const own =

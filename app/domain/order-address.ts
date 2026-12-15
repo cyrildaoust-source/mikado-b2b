@@ -6,12 +6,6 @@ import { decodeJson, type Json } from "./json-tree";
 import type { FormFields, FormValue } from "./form-value";
 import { KeyedError } from "../lib/keyed-error";
 
-/**
- * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
- * se prépare et s'envoie sans elle ; le client la donne en acceptant en
- * ligne, l'architecte en commandant directement. Elle est gardée sur la
- * décision, la révision figée (PDF) ne change pas.
- */
 export type OrderAddress = {
   address1: string;
   address2: string;
@@ -21,7 +15,6 @@ export type OrderAddress = {
   phone: string;
 };
 
-/** Noms des champs du formulaire de commande. */
 export const ORDER_ADDRESS_FIELDS = {
   address1: "shipAddress1",
   address2: "shipAddress2",
@@ -80,7 +73,6 @@ export function readOrderAddress(raw: FormFields): OrderAddress {
       "Commune, ex. Uccle.",
       f.city,
     );
-  // Téléphone obligatoire : le transporteur appelle avant de livrer (14/12/2026).
   if (!a.phone)
     throw new OrderAddressError(
       "Indiquez un numéro de téléphone.",
@@ -110,11 +102,6 @@ export function parseOrderAddress(
   return parsed.success ? parsed.data : null;
 }
 
-/**
- * La révision telle qu'elle se livre : l'adresse donnée à la commande
- * remplace l'adresse vide du devis (et la facturation, si elle suit la
- * livraison). Une révision qui avait déjà son adresse la garde.
- */
 export function withOrderAddress<
   T extends Pick<QuoteState, "shipping" | "billing" | "billingSame" | "phone">,
 >(state: T, json: string | null | undefined): T {
@@ -136,7 +123,6 @@ export function withOrderAddress<
   };
 }
 
-/** L'adresse sous les noms du formulaire, pour la relire plus tard. */
 export function orderAddressFields(a: OrderAddress) {
   const f = ORDER_ADDRESS_FIELDS;
   return {

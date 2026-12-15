@@ -3,10 +3,6 @@ import { PROFESSIONS, type Choice } from "../../domain/practice";
 import { Champ } from "../form/Champ";
 import { useT } from "../../i18n/react";
 
-/**
- * Choix en pastilles (cases ou boutons radio cachés). Contrôlé avec
- * `selected`/`onPick` (un seul choix), libre avec `isChecked`.
- */
 export function ChoiceChips({
   name,
   choices,
@@ -18,7 +14,6 @@ export function ChoiceChips({
   requiredMessage,
   describedBy,
 }: {
-  /** Message montré près des pastilles si rien n'est choisi. */
   requiredMessage?: string;
   describedBy?: string;
   name: string;
@@ -52,10 +47,6 @@ export function ChoiceChips({
   );
 }
 
-/**
- * « Vous êtes » (Cyril, 13/12/2026) : quatre choix en pastilles, « Autre »
- * ouvre un champ pour préciser. Partagé avec « Ma pratique ».
- */
 export function ProfessionChoice({
   initial = "",
   initialOther = "",
@@ -63,7 +54,6 @@ export function ProfessionChoice({
 }: {
   initial?: string;
   initialOther?: string;
-  /** Erreurs par champ (profession, professionOther), affichées sous le choix. */
   errors?: Record<string, string>;
 }) {
   const { t } = useT();

@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderMail } from "../app/services/mail-layout.server";
 
-// Audit, constats 94, 95 et 96 : gabarit des e-mails.
 const c = { preheader: "p", meta: ["MD-2026-0001 · révision R2"], title: "Titre", blocks: [] };
 
 test("largeur fluide hors Outlook Windows, 600 px au plus", () => {

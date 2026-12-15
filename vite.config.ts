@@ -4,11 +4,6 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import { fileURLToPath } from "node:url";
 import { survolPointeur } from "./scripts/survol-pointeur";
 
-/**
- * Traductions (14/12/2026) : le navigateur reçoit des dictionnaires vides,
- * remplis à la demande pour la langue de l'écran ; le serveur garde les deux,
- * chargés d'emblée. Voir app/i18n/dictionaries.browser.ts.
- */
 const browserDictionaries = fileURLToPath(new URL("./app/i18n/dictionaries.browser.ts", import.meta.url));
 function dictionariesForBrowser(): Plugin {
   return {
@@ -64,7 +59,6 @@ export default defineConfig({
     port: Number(process.env.PORT || 3000),
     hmr: process.env.APP_DEMO_MODE === "true" ? {protocol:"ws",host:"127.0.0.1"} : hmrConfig,
     fs: {
-      // See https://vitejs.dev/config/server-options.html#server-fs-allow for more information
       allow: ["app", "node_modules"],
     },
   },

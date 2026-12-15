@@ -57,7 +57,6 @@ export function BrandLines({
   );
 }
 
-/** Dates annoncée et révisée, et cause du retard (constat 36). */
 export function BrandSchedule({ brand }: { brand: BrandOrderView }) {
   const { t } = useT();
   if (!brand.expectedAt && !brand.revisedAt) return null;

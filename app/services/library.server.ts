@@ -16,17 +16,10 @@ const clean = (s: FormValue | JsonInput, max: number) => String(s ?? "").replace
 /** Produit importé, pour le journal : collection et remplacement s'il y en a. */
 type ImportEntry = { product: string; collection?: string; imported: number; replaced?: true };
 
-/** Toute la bibliothèque, sans les photos (servies à part). */
 export async function listLibrary(): Promise<LibraryEntry[]> {
   return db.libraryMaterial.findMany({ select, orderBy: [{ maker: "asc" }, { collection: "asc" }, { colour: "asc" }] });
 }
 
-/**
- * Étagère du mood board : la bibliothèque triée, gardée une minute. Chaque
- * ouverture d'une planche relisait et envoyait les 18 000 coloris ; elle ne
- * reçoit plus que le début de chaque éditeur et les matières déjà posées.
- * Une matière ajoutée ou retirée par Mikado Deco apparaît dans la minute.
- */
 export function libraryShelf() {
   return memo("library-shelf", 60_000, async () => {
     const all = await listLibrary();
@@ -48,11 +41,9 @@ export async function addLibrary(input: { maker: FormValue; collection: FormValu
   if (!MIMES.includes(f.type)) throw Error("Format accepté : JPEG, PNG ou WebP.");
   if (f.size > LIBRARY_MAX_BYTES) throw Error("Photo trop lourde.");
   const bytes = new Uint8Array(await f.arrayBuffer());
-  // Le type vient des octets, pas de ce que le navigateur annonce.
   const mime = sniffImage(bytes);
   const size = mime && MIMES.includes(mime) ? imageSize(bytes, mime) : null;
   if (!mime || !size) throw Error("Photo illisible.");
-  // Même éditeur, collection et coloris : la nouvelle photo remplace l'ancienne.
   const same = await db.libraryMaterial.findFirst({
     where: { maker: { equals: maker, mode: "insensitive" }, collection: { equals: collection, mode: "insensitive" }, colour: { equals: colour, mode: "insensitive" } },
     select: { id: true },
@@ -74,7 +65,6 @@ export async function updateLibrary(id: string, input: { maker: FormValue; colle
   });
 }
 
-/** Retire une matière. Les planches qui l'utilisent la gardent dans leur dernier export. */
 export async function deleteLibrary(ids: string[]) {
   await db.libraryMaterial.deleteMany({ where: { id: { in: ids } } });
 }
@@ -82,7 +72,6 @@ export async function deleteLibrary(ids: string[]) {
 const DEDAR_REMOTE = /^https:\/\/cdn\.dedar\.com\/bc-(?:swatch|variant)-\d+-[a-f0-9]+\.(?:jpe?g|png|webp)$/i;
 const REMOTE = { test: (u: string) => DEDAR_REMOTE.test(u) || RUBELLI_IMAGE.test(u) || DG_IMAGE.test(u) || ELITIS_IMAGE.test(u) };
 
-/** Photo d'une matière : copie en base, ou vignette lue chez l'éditeur en 800 px. */
 export async function getLibraryImage(id: string): Promise<{ mime: string; data: Uint8Array } | null> {
   const row = await db.libraryMaterial.findUnique({ where: { id }, select: { mime: true, data: true, remote: true } });
   if (!row) return null;
@@ -90,14 +79,9 @@ export async function getLibraryImage(id: string): Promise<{ mime: string; data:
   return row.remote ? remoteImage(row.remote) : null;
 }
 
-/** Largeurs servies : vignette de l'étagère, planche à l'écran, export. */
 export const LIBRARY_WIDTHS = [240, 800, 1600] as const;
 const sizedCache = new Map<string, { mime: string; data: Uint8Array }>();
 
-/**
- * Photo réduite à la largeur demandée (JPEG). Une photo d'éditeur peut faire
- * 2 400 px et 350 Ko : posée telle quelle sur la planche, elle fait ramer le navigateur.
- */
 export async function getLibraryImageSized(id: string, width: number) {
   const key = `${id}:${width}`;
   const hit = sizedCache.get(key);
@@ -114,7 +98,6 @@ export async function getLibraryImageSized(id: string, width: number) {
       .toBuffer();
     out = { mime: "image/jpeg", data: new Uint8Array(data) };
   } catch {
-    // Photo illisible pour la réduction : servie telle quelle.
   }
   if (sizedCache.size > 400) /* SAFETY: la taille du cache dépasse 400, il a donc une première clé. */ sizedCache.delete(sizedCache.keys().next().value as string);
   sizedCache.set(key, out);
@@ -138,26 +121,21 @@ async function remoteImage(url: string) {
   }
 }
 
-/** Coloris dont la photo reste chez l'éditeur (une ligne, aucune copie de l'image). */
 export async function addRemoteLibrary(input: { maker: string; collection: string; colour: string; remote: string; previous?: string }) {
   const maker = clean(input.maker, 80),
     collection = clean(input.collection, 120),
     colour = clean(input.colour, 60);
   if (!maker || !collection || !REMOTE.test(input.remote)) throw Error("Coloris invalide.");
-  // Une vignette de l'éditeur n'entre qu'une fois, même si deux fiches portent le même nom.
-  // L'ancienne adresse (vignette 150 px) est reprise en place : les planches gardent la matière.
   const same = await db.libraryMaterial.findFirst({
     where: { remote: { in: [input.remote, ...(input.previous ? [input.previous] : [])] } },
     select: { id: true },
   });
-  // Dimensions inconnues (0) : l'éditeur de planche mesure la photo à l'affichage.
   const data = { maker, collection, colour, mime: "image/jpeg", data: null, remote: input.remote, width: 0, height: 0 };
   return same
     ? db.libraryMaterial.update({ where: { id: same.id }, data, select })
     : db.libraryMaterial.create({ data, select });
 }
 
-/** Même chose pour une collection entière : une lecture, une création groupée, les seules mises à jour utiles. */
 export async function addRemoteLibraryBatch(maker: string, rows: { collection: string; colour: string; remote: string }[]) {
   const m = clean(maker, 80);
   const wanted = new Map<string, { collection: string; colour: string }>();
@@ -193,8 +171,6 @@ export async function existingLibrary(ids: string[]) {
   const rows = await db.libraryMaterial.findMany({ where: { id: { in: ids } }, select: { id: true } });
   return new Set(rows.map((r) => r.id));
 }
-
-// ——— Import des packs d'images Kvadrat (accord de Cyril, partenaire, 26/11/2026) ———
 
 const KVADRAT_PACK = "https://kvadrat-downloadcenter.azurewebsites.net/api/downloadcenter/downloadimages/";
 
@@ -242,11 +218,8 @@ export async function importKvadratProduct(product: string, collection: string, 
   return report;
 }
 
-// ——— Import des coloris Dedar (fiches publiques de dedar.com) ———
-
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Plusieurs fiches Dedar à la suite, une page par seconde au plus. */
 export async function importDedarBatch(from: number, count: number) {
   const slugs = await dedarSlugs();
   const part = slugs.slice(from, from + count);
@@ -272,10 +245,6 @@ export async function dedarSlugs() {
   return dedarProductSlugs(await r.text());
 }
 
-/**
- * Coloris d'une fiche Dedar : une requête pour la page. Les vignettes restent
- * sur cdn.dedar.com et sont lues à l'affichage (getLibraryImage).
- */
 export async function importDedarProduct(slug: string, dry = false) {
   const { DEDAR_SITE, dedarAllSwatches, dedarCollection, dedarPayloadTrace } = await import("../domain/dedar");
   const r = await fetch(`${DEDAR_SITE}/products/${slug}/`, { headers: UA, signal: AbortSignal.timeout(30_000) });
@@ -287,7 +256,6 @@ export async function importDedarProduct(slug: string, dry = false) {
   if (/-wall(-|$)/.test(slug) && !/wall/i.test(collection)) collection += " Wall";
   const report = { product: slug, collection, swatches: swatches.length, imported: 0, skipped: new Array<string>(), sample: swatches.slice(0, 5) };
   if (dry) {
-    // Diagnostic : vignettes présentes ailleurs que dans les balises img (données de la page).
     const ids = [...new Set(html.match(/bc-swatch-\d+-[a-f0-9]+/g) || [])];
     const known = new Set(swatches.map((s) => s.src.match(/bc-swatch-\d+-[a-f0-9]+/)?.[0]));
     const other = ids.find((id) => !known.has(id));
@@ -297,7 +265,6 @@ export async function importDedarProduct(slug: string, dry = false) {
     } catch (e) {
       trace = String(e);
     }
-    // Contrôle : la première vignette se lit comme à l'affichage.
     const probe = swatches[0] ? await remoteImage(swatches[0].image || swatches[0].src) : null;
     const size = probe ? imageSize(probe.data, probe.mime) : null;
     return { ...report, probe: probe ? { mime: probe.mime, bytes: probe.data.length, size } : null, colourNames: swatches.slice(0, 5).map((s) => s.tint || null), colours: swatches.map((s) => s.colour), allSwatchIds: ids.length, missing: other || null, trace };
@@ -314,9 +281,6 @@ export async function importDedarProduct(slug: string, dry = false) {
   return report;
 }
 
-// ——— Import des coloris Rubelli (fiches publiques de rubelli.com) ———
-
-/** Une fiche Rubelli : une requête pour la page, les photos restent sur cdn.rubelli.com. */
 export async function importRubelliProduct(slug: string, dry = false) {
   const { RUBELLI_SITE, rubelliColours, rubelliReplaced } = await import("../domain/rubelli");
   const r = await fetch(`${RUBELLI_SITE}/en/${slug}`, { headers: UA, signal: AbortSignal.timeout(30_000) });
@@ -340,7 +304,6 @@ export async function importRubelliProduct(slug: string, dry = false) {
   return report;
 }
 
-/** Une page de la liste « textiles » (12 fiches), une page par seconde au plus. */
 export async function importRubelliPage(page: number, dry = false) {
   const { RUBELLI_SITE, rubelliListing } = await import("../domain/rubelli");
   const r = await fetch(`${RUBELLI_SITE}/en/textiles?p=${page}`, { headers: UA, signal: AbortSignal.timeout(30_000) });
@@ -368,9 +331,6 @@ export async function importRubelliPage(page: number, dry = false) {
   return { page, products: slugs.length, imported, done };
 }
 
-// ——— Import Designers Guild (catalogue public de designersguild.com) ———
-
-/** Une page catalogue (tissus ou papiers peints), une seule requête ; `count` coloris à partir de `from`. */
 export async function importDesignersGuild(kind: DgKind, from: number, count: number, dry = false) {
   const { DG_SITE, dgCards, dgColours } = await import("../domain/designersguild");
   const r = await fetch(`${DG_SITE}/${kind}`, { headers: UA, signal: AbortSignal.timeout(60_000) });
@@ -393,7 +353,6 @@ export async function importDesignersGuild(kind: DgKind, from: number, count: nu
   return report;
 }
 
-/** Collections Élitis n° from à from+count-1, chacune lue page par page dans l'API. */
 export async function importElitis(from: number, count: number, dry = false) {
   const { ELITIS_API, elitisCollections, elitisColours } = await import("../domain/elitis");
   const get = async (path: string) => {
@@ -419,7 +378,6 @@ export async function importElitis(from: number, count: number, dry = false) {
     const probe = colours[0] ? await remoteImage(colours[0].image) : null;
     return { ...report, collections: part, first: c && { ...c, count: colours.length, sample: colours.slice(0, 6) }, probe: probe ? { mime: probe.mime, bytes: probe.data.length, size: imageSize(probe.data, probe.mime) } : null };
   }
-  // Quatre collections à la fois, une écriture groupée par collection.
   for (let i = 0; i < part.length; i += 4) {
     await Promise.all(
       part.slice(i, i + 4).map(async (c) => {
@@ -435,7 +393,6 @@ export async function importElitis(from: number, count: number, dry = false) {
   return report;
 }
 
-/** Collections Élitis encore absentes de la bibliothèque, par leur numéro dans la liste. */
 export async function elitisMissing() {
   const { ELITIS_API, elitisCollections } = await import("../domain/elitis");
   const r = await fetch(`${ELITIS_API}/shop-api/taxons`, { headers: { ...UA, Accept: "application/json" }, signal: AbortSignal.timeout(60_000) });

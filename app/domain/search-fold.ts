@@ -19,7 +19,6 @@ export function matches(name: string, query: string) {
   return !q || fold(name).includes(q);
 }
 
-/** Distance d'édition, une inversion de deux lettres comptant pour une. */
 function distance(a: string, b: string) {
   const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) =>
     Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)),
@@ -34,14 +33,12 @@ function distance(a: string, b: string) {
   return d[a.length][b.length];
 }
 
-/** Nom le plus proche quand rien ne correspond (faute de frappe), ou null. */
 export function closest(names: string[], query: string) {
   const q = fold(query);
   if (q.length < 3) return null;
   let best: { name: string; d: number } | null = null;
   for (const name of names) {
     const f = fold(name);
-    // Compare au début du nom, à la longueur de la saisie.
     const d = Math.min(distance(q, f.slice(0, q.length)), distance(q, f));
     if (!best || d < best.d) best = { name, d };
   }

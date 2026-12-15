@@ -2,7 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { rankBySearch } from "../app/domain/search-rank";
 
-// Test complet du 14/12/2026 : le titre et la catégorie passent devant.
 test("recherche : les tables avant les tabourets, le nom exact en tête", () => {
   const items = [
     { title: "Tabouret Bar Stool", productType: "Tabourets" },
@@ -17,6 +16,5 @@ test("recherche : les tables avant les tabourets, le nom exact en tête", () => 
   const tables = names("tables");
   assert.ok(tables.indexOf("Tabouret Bar Stool") > tables.indexOf("Palissade Cone Table"));
   assert.equal(tables.at(-1), "Tabouret Bar Stool");
-  // Sans recherche : l'ordre reçu.
   assert.deepEqual(rankBySearch(items, ""), items);
 });

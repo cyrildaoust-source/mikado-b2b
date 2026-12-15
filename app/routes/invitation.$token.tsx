@@ -51,8 +51,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (problem) return { error: problem, field: "password" };
   try {
     const userId = await acceptInvite(String(params.token), password);
-    // Premier accès d'un architecte : le questionnaire de pratique d'abord,
-    // qu'il peut remettre à plus tard (Cyril, 13/12/2026).
     const user = await db.user.findUnique({
       where: { id: userId },
       select: { id: true, role: true, house: true },

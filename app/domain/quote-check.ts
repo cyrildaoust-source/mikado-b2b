@@ -10,19 +10,6 @@ import {
   type QuoteState,
 } from "./quote";
 
-/**
- * Vérification du devis (Cyril, 10/12/2026) : ce qui a changé au catalogue
- * depuis que les produits sont entrés dans le devis. Le serveur relit les
- * variantes (`catalogueSnapshot`, price-source.server.ts) ; tout le reste se
- * calcule ici, sur l'état que l'éditeur a sous les yeux, pour que le
- * récapitulatif suive la saisie sans nouvel appel.
- *
- * Rien ne change sans le vendeur : il choisit, ligne par ligne, le nouveau
- * prix ou le prix annoncé au client (une remise client compense la hausse),
- * et pour un article qui n'est plus au catalogue, le retirer ou le remplacer.
- */
-
-/** Prix du catalogue relu pour une variante ; null : plus au catalogue. */
 export type Fresh = {
   sourcePrice: number;
   sourceIncludesTax: boolean;
@@ -32,43 +19,32 @@ export type Snapshot = Record<string, Fresh | null>;
 
 export type CheckRole = "retenu" | "alternative" | "option" | "option-non-cochee";
 export type CheckItem = {
-  /** Identifiant de la ligne (le produit d'un lot a le sien). */
   id: string;
-  /** Produit du devis (groupe) auquel la ligne appartient, ou son parent pour une option. */
   groupId: string | null;
   name: string;
   image: string;
   sku: string;
   room: string;
   role: CheckRole;
-  /** Lot qui contient ce produit. */
   lot: string | null;
-  /** La ligne entre au total du devis (produit retenu, option cochée). */
   counted: boolean;
   qty: number;
   status: "ok" | "price" | "gone";
-  /** Prix unitaire public HTVA, avant et après. */
   before: number;
   after: number | null;
-  /** Prix saisi à la main (Mikado Deco) : il reste, seul le prix source suit. */
   manual: boolean;
-  /** Écart HTVA de la ligne, quantité et remise client comprises. */
   delta: number;
-  /** Hausse qu'une remise client peut compenser (ligne simple, comptée). */
   canAbsorb: boolean;
-  /** Remise client qui garde le total de la ligne, en %. */
   absorbDiscount: number | null;
 };
 export type QuoteCheck = {
   items: CheckItem[];
   counts: { ok: number; price: number; gone: number };
-  /** Total HTVA du devis aujourd'hui et avec les nouveaux prix. */
   totalBefore: number;
   totalAfter: number;
   impact: number;
 };
 
-/** Clé de catalogue d'une ligne : la variante Shopify, ou en démo sa référence. */
 export function catalogueKey(
   l: Pick<Line, "variantId" | "sku">,
   demoSkus?: Set<string>,
@@ -78,7 +54,6 @@ export function catalogueKey(
   return null;
 }
 
-/** Toutes les clés de catalogue d'un devis, produits des lots compris. */
 export function catalogueKeys(s: QuoteState, demoSkus?: Set<string>): string[] {
   const keys = new Set<string>();
   for (const l of allLines(s)) {
@@ -99,11 +74,9 @@ const sameSource = (l: Line, f: Fresh) =>
   l.sourceIncludesTax === f.sourceIncludesTax &&
   (l.sourceVatRate ?? null) === (f.sourceVatRate ?? null);
 
-/** Le prix de la ligne suit le catalogue (pas de prix négocié saisi à la main). */
 const followsCatalogue = (l: Line) =>
   l.sourcePrice === null || l.price === publicUnitPrice(l);
 
-/** Ligne au prix du catalogue relu. Un prix saisi à la main reste tel quel. */
 export function reprice<L extends Line>(l: L, f: Fresh): L {
   const next = { ...l, ...f };
   return followsCatalogue(l)
@@ -111,12 +84,10 @@ export function reprice<L extends Line>(l: L, f: Fresh): L {
     : next;
 }
 
-/** Remise client qui ramène le total de la ligne repricée à son total d'avant. */
 function absorbing(before: Line, after: Line): number | null {
   const was = lineTotal(before);
   const full = lineTotal({ ...after, discount: 0 });
   if (full <= was || full <= 0) return null;
-  // Deux décimales : la remise de la ligne se saisit au centième.
   const d = Math.ceil((1 - was / full) * 10000) / 100;
   return d > 0 && d < 100 ? d : null;
 }
@@ -142,7 +113,6 @@ export function checkQuote(
     },
   ) => {
     const key = catalogueKey(l, demoSkus);
-    // Ligne saisie à la main, ou ajoutée depuis la dernière lecture : rien à dire.
     if (!key || !(key in snapshot)) return;
     const f = snapshot[key];
     const before = publicUnitPrice(l);
@@ -231,15 +201,8 @@ export function checkQuote(
   };
 }
 
-/** Choix du vendeur pour une ligne signalée. Sans choix : nouveau prix, article gardé. */
 export type CheckChoice = "update" | "absorb" | "remove" | "keep";
 
-/**
- * Applique la vérification : nouveaux prix, sauf « absorb » (nouveau prix et
- * remise client qui garde le total) ; « remove » retire l'article. Un article
- * qui n'est plus au catalogue et sans choix reste tel quel : la préparation du
- * PDF le refusera avec son nom.
- */
 export function applyCheck(
   s: QuoteState,
   snapshot: Snapshot,
@@ -271,7 +234,6 @@ export function applyCheck(
   return repriceExtras(next);
 }
 
-/** Phrase courte du bilan, pour le bandeau et le message de fin. */
 export function checkSummary(c: Pick<QuoteCheck, "counts">) {
   const parts: string[] = [];
   if (c.counts.price)

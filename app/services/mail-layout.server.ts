@@ -14,17 +14,11 @@ import { jeton } from "../design/jetons";
 export type MailRow = { label: string; value: string; strong?: boolean; muted?: boolean };
 
 export type MailBlock =
-  /** Paragraphe courant. */
   | { kind: "text"; text: string }
-  /** Message d'une personne (client, architecte), sous un filet bleu. */
   | { kind: "quote"; text: string; by?: string | null }
-  /** Tableau en lignes fines : libellé à gauche, valeur à droite. */
   | { kind: "rows"; rows: MailRow[] }
-  /** Liste courte (changements, points à vérifier). */
   | { kind: "list"; items: string[] }
-  /** Action principale : un seul bouton par e-mail. */
   | { kind: "button"; label: string; href: string }
-  /** Petite note sous le bouton. */
   | { kind: "note"; text: string }
   /** Code à recopier (signature) : gros chiffres, groupés « 246 810 ». */
   | { kind: "code"; code: string };
@@ -33,9 +27,7 @@ export type MailBlock =
 export type MailSender = { name: string; email?: string; logo?: string };
 
 export type MailContent = {
-  /** Langue du message (attribut lang du HTML) ; le français par défaut. */
   lang?: "fr" | "nl" | "en";
-  /** Texte d'aperçu affiché par la boîte de réception après l'objet. */
   preheader: string;
   /** Référence du devis, en petit dans le pied. */
   meta?: (string | null | undefined)[];
@@ -103,7 +95,6 @@ const html = (s: string) =>
 const pad = `padding-left:${jeton("--espace-44")};padding-right:${jeton("--espace-44")};`;
 
 function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
-  // Une liste suivie d'un tableau forme un seul ensemble de lignes fines.
   const joined = b.kind === "list" && next?.kind === "rows";
   const follows = b.kind === "rows" && prev?.kind === "list";
   switch (b.kind) {
@@ -178,7 +169,6 @@ ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
 </td></tr></table></body></html>`;
 }
 
-/** Même contenu en texte brut, pour les boîtes qui n'affichent pas le HTML. */
 export function renderMailText(c: MailContent): string {
   const meta = (c.meta ?? []).filter((m): m is string => Boolean(m));
   const out: string[] = [c.title, ""];

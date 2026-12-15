@@ -6,10 +6,6 @@ import { useSwipePager } from "../gestures";
 
 type Photo = { url: string; alt?: string | null };
 
-/**
- * Photos en grand (Cyril, 04/12/2026) : plein écran, flèches, Échap,
- * balayage au doigt. Le fond clique pour fermer.
- */
 export function PhotoViewer({
   images,
   index,
@@ -23,7 +19,6 @@ export function PhotoViewer({
   onIndex: (i: number) => void;
   onClose: () => void;
   title: string;
-  /** Boutons en plus de « Fermer » (carnet : télécharger, mood board). */
   actions?: ReactNode;
 }) {
   const { t } = useT();

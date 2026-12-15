@@ -1,8 +1,3 @@
-// Constat 11 : délai affiché sur une fiche, avec sa source. Le délai de la
-// fiche (métachamp) d'abord ; à défaut, le délai habituel de la marque comme
-// estimation de secours, daté quand Mikado Deco l'a réglé ; sinon « À
-// confirmer ». Fonction pure.
-
 export type LeadInfo =
   | { kind: "product"; text: string }
   | { kind: "brand"; text: string; vendor: string; setOn: string | null }

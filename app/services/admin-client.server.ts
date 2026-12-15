@@ -3,8 +3,6 @@ import { z } from "zod";
 
 const tokenSchema = z.object({ access_token: z.string(), expires_in: z.number() });
 
-// Accès serveur à l'API Admin pour une app du Dev Dashboard installée sur la
-// boutique de la même organisation (client credentials grant, jeton de 24 h).
 const API_VERSION = "2026-07";
 let cached: { token: string; expires: number } | null = null;
 let pending: Promise<string> | null = null;
@@ -36,7 +34,6 @@ async function fetchToken(): Promise<string> {
   const body = tokenSchema.parse(await r.json());
   cached = {
     token: body.access_token,
-    // Renouveler une heure avant l'expiration annoncée.
     expires: Date.now() + Math.max(60, body.expires_in - 3600) * 1000,
   };
   return cached.token;
@@ -63,7 +60,6 @@ export function standaloneAdmin(version: string = API_VERSION): Admin {
             query,
             variables: options?.variables || {},
           }),
-          // Constat 79 : la connexion est coupée au-delà du délai maximal.
           signal: AbortSignal.timeout(
             shopifyTimeout(/^\s*mutation\b/.test(query)) + 1000,
           ),

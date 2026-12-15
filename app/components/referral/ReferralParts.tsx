@@ -17,9 +17,6 @@ import { money } from "../../domain/format";
 import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
 
-// Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
-// 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
-
 const TZ = "Europe/Brussels";
 export const date = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -40,7 +37,6 @@ export type ReferralData = {
   credit: Credit;
 };
 
-/** Lien, chiffres, étapes, filleuls, crédit et simulateur. */
 export function ReferralSections({ data }: { data: ReferralData }) {
   const { t } = useT();
   const count = data.filleuls.length;
@@ -54,7 +50,6 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           </p>
           <ShareLink link={data.link} first={data.first} />
         </div>
-        {/* Constat 44 : d'abord ce qui est disponible, puis à venir, déduit et versé. */}
         <dl className="ref-hero-stats">
           <div className="ref-stat ref-stat-main">
             <dt>{t("Crédit disponible")}</dt>
@@ -147,10 +142,6 @@ export function ReferralSections({ data }: { data: ReferralData }) {
   );
 }
 
-/**
- * Crédit du parrain, mouvement par mouvement : relevés figés (+), crédit déduit
- * d'une facture ou versé (−). Le solde est la somme.
- */
 export function CreditLedger({
   statements,
   credit,
@@ -186,7 +177,6 @@ export function CreditLedger({
       cancelled: Boolean(u.cancelledAt),
     })),
   ]
-    // Le plus récent en haut ; à la même seconde, la déduction suit son relevé.
     .sort((a, b) => b.at.localeCompare(a.at) || (a.key < b.key ? 1 : -1));
   return (
     <>
@@ -448,7 +438,6 @@ const euros = (cents: number) =>
 
 const VOLUMES = [20000, 50000, 100000, 200000];
 
-/** « Et si… » : ce que rapporteraient n cabinets sur un an. */
 function Simulator() {
   const { t, tx } = useT();
   const [n, setN] = useState(3);

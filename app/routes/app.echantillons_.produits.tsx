@@ -2,10 +2,6 @@ import type { LoaderFunctionArgs } from "react-router";
 import { context } from "../services/context.server";
 import { sampleProductCounts } from "../services/sample-stock.server";
 
-// Nombre de produits du catalogue par échantillon (14/12/2026), pour le lien
-// « Voir les produits » de « Mes échantillons ». Demandé par une famille au
-// moment où elle s'ouvre ; rien n'est écrit sur Shopify.
-
 const MAX = 120;
 
 export async function loader({ request }: LoaderFunctionArgs) {

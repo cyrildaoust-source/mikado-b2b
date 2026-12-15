@@ -5,7 +5,6 @@ import { JOB_LATE_MS, jobsHealth, runJob } from "../../app/services/jobs.server"
 import { pdfSelfCheck } from "../../app/services/browser.server";
 import { setMailTransport, type Mail } from "../../app/services/mail.server";
 
-// Audit, constat 83 : tâches isolées, datées, alerte indépendante par tâche.
 test("échec des rappels puis du PDF : alertes séparées, la purge tourne quand même", async () => {
   const mails: Mail[] = [];
   setMailTransport(async (m) => (mails.push(m), { sent: true as const, id: "t" }));
@@ -35,11 +34,9 @@ test("échec des rappels puis du PDF : alertes séparées, la purge tourne quand
     assert.equal(by.reminders.failing, true);
     assert.equal(by.pdf.failing, true);
 
-    // Le lendemain sans nouveau passage : la purge est en retard.
     const later = await jobsHealth(new Date(Date.now() + JOB_LATE_MS + 60_000));
     assert.equal(later.jobs.find((j) => j.name === "purge")!.late, true);
 
-    // Rappels et PDF repartent : plus d'échec signalé.
     await runJob("reminders", async () => 0);
     await runJob("pdf", async () => 1);
     await runJob("receipts", async () => 0);

@@ -9,9 +9,9 @@ test("calendrier : lit et écrit une date AAAA-MM-JJ", () => {
 });
 
 test("calendrier : semaines complètes, lundi en tête", () => {
-  const days = monthGrid(2026, 11); // décembre 2026 commence un mardi
+  const days = monthGrid(2026, 11);
   assert.equal(isoDay(days[0]), "2026-11-30");
   assert.equal(days.length % 7, 0);
   assert.equal(isoDay(days[days.length - 1]), "2027-01-03");
-  assert.ok(monthGrid(2027, 7).length <= 42); // août 2027
+  assert.ok(monthGrid(2027, 7).length <= 42);
 });

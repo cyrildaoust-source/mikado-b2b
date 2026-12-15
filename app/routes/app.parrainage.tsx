@@ -50,14 +50,10 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 const origin = (request: Request) => new URL(request.url).origin;
 
-/** Une architecte voit sa page ; Mikado Deco voit les demandes et tous les parrains,
- * ou la page d'une architecte avec ?compte=. */
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw redirect("/app");
   const admin = c.user.role === "admin";
-  // Le parrainage a sa propre entrée dans le menu, pour tous les comptes
-  // architectes (Cyril, 09 et 10/12/2026).
   const asked = Number(new URL(request.url).searchParams.get("compte"));
   if (!admin || (Number.isInteger(asked) && asked > 0)) {
     const id = admin ? asked : c.user.id;
@@ -68,7 +64,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     if (!u || (admin && u.role === "admin"))
       throw new Response("Architecte introuvable", { status: 404 });
     const full = await referralOverview(c.shop, u.id);
-    // Constat 41 : le navigateur du parrain ne reçoit que le résumé.
     const overview = admin ? full : referralForReferrer(full);
     if (!admin)
       await audit({
@@ -107,8 +102,6 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     if (intent === "invite") {
       const { user, token, mailed } = await inviteFromRequest(id);
-      // Constat 89 : le lien part au demandeur ; il ne s'affiche ici que si
-      // l'e-mail n'a pas pu partir.
       return mailed
         ? { ok: `Accès créé pour ${user.name}. Le lien du mot de passe lui est parti par e-mail.` }
         : {
@@ -126,7 +119,6 @@ export async function action({ request }: ActionFunctionArgs) {
       const until = String(form.get("until") || "");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(until))
         return { error: "Choisissez la date." };
-      // Fin de journée à Bruxelles : tout ce qui est payé ce jour-là compte.
       const made = await createStatements(
         c.shop,
         new Date(Math.min(Date.parse(`${until}T22:59:59Z`), Date.now())),
@@ -165,7 +157,6 @@ export async function action({ request }: ActionFunctionArgs) {
                 : "Parrain retiré.",
         };
       } catch (e) {
-        // Le message reste à côté du formulaire, pas en haut de la page.
         if (e instanceof ReferralRefused) return { linkError: e.message };
         throw e;
       }
@@ -177,11 +168,6 @@ export async function action({ request }: ActionFunctionArgs) {
   return { error: "Action inconnue." };
 }
 
-/**
- * Relier un compte existant (Cyril, 03/12/2026) : le filleul ne figure pas
- * parmi les parrains possibles, le parrain actuel est déjà choisi, et le
- * résultat s'affiche à côté du formulaire.
- */
 function LinkForm({
   architects,
   busy,

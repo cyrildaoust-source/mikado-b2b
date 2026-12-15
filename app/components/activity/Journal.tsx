@@ -4,7 +4,6 @@ import { date, hour } from "./Activity";
 
 const day = (d: Date) => d.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
 
-/** « aujourd'hui, 14:05 », « hier, 09:12 », sinon « 3 déc. 2026, 17:40 ». */
 function when(raw: Date | string, now = new Date()) {
   const at = new Date(raw);
   const k = day(at);
@@ -21,7 +20,6 @@ type Entry = {
   quoteId: number | null;
 };
 
-/** Fil d'activité : un fait par ligne, la date à droite, le devis d'un clic. */
 export function Journal({ entries, empty }: { entries: Entry[]; empty: string }) {
   if (!entries.length) return <p className="dash-empty">{empty}</p>;
   return (
@@ -41,7 +39,6 @@ export function Journal({ entries, empty }: { entries: Entry[]; empty: string })
   );
 }
 
-/** Lien client d'un devis : créé le, ouvert ou non, combien de fois. */
 export function LinkCell({ link }: { link: (Omit<LinkState, "sentAt" | "lastViewedAt"> & { sentAt: Date | string; lastViewedAt: Date | string | null }) | null }) {
   if (!link) return <span className="muted">Pas de lien</span>;
   const sent = new Date(link.sentAt).toLocaleDateString("fr-BE");
@@ -68,7 +65,6 @@ export function LinkCell({ link }: { link: (Omit<LinkState, "sentAt" | "lastView
   );
 }
 
-/** Une ligne sous le statut d'un devis, dans « Devis » : l'état du lien client. */
 export function LinkLine({ link }: { link: { views: number; revoked: boolean; lastViewedAt: Date | string | null; sentAt: Date | string } | null }) {
   if (!link) return null;
   const d = (x: Date | string) => new Date(x).toLocaleDateString("fr-BE");

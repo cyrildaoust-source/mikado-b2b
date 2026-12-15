@@ -10,21 +10,9 @@ import { firstName } from "../domain/dashboard";
 import { asLang, translate } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
 
-/**
- * Bureau partagé (Cyril, 03/12/2026). La personne qui crée le bureau en tient
- * la fiche (nom, adresse, numéro d'entreprise, logo) et invite ses collègues.
- * Un collègue invité porte `officeId` = l'identifiant de cette personne : il
- * signe ses devis au nom du bureau, et le chiffre de tout le bureau fait le
- * statut de chacun. Une autre structure, à un autre numéro, vient par le
- * parrainage.
- */
-
-/** Plus de collègues que cela : Mikado Deco s'en occupe. */
 export const OFFICE_MAX = 25;
-/** Invitations par bureau sur 24 heures. */
 export const OFFICE_INVITES_PER_DAY = 10;
 
-/** Identifiant de la personne qui tient le bureau de ce compte. */
 export async function officeOwnerId(userId: number) {
   const u = await db.user.findUnique({
     where: { id: userId },
@@ -33,7 +21,6 @@ export async function officeOwnerId(userId: number) {
   return u?.officeId ?? userId;
 }
 
-/** Tous les comptes du bureau, la personne qui l'a créé d'abord. */
 export async function officeMemberIds(userId: number) {
   const owner = await officeOwnerId(userId);
   const colleagues = await db.user.findMany({
@@ -44,7 +31,6 @@ export async function officeMemberIds(userId: number) {
   return [owner, ...colleagues.map((c) => c.id)];
 }
 
-/** Rattachement de chaque compte à son bureau, pour les listes de Mikado Deco. */
 export async function officeMap() {
   const rows = await db.user.findMany({
     where: { officeId: { not: null } },
@@ -72,7 +58,6 @@ export async function officeTeam(userId: number) {
   return {
     ownerId: owner,
     isOwner: owner === userId,
-    // La personne qui a créé le bureau d'abord, puis les collègues par ancienneté.
     members: [
       ...users.filter((u) => u.id === owner),
       ...users.filter((u) => u.id !== owner),
@@ -96,7 +81,6 @@ const colleagueSchema = z.object({
   email: z.string().trim().email("Indiquez une adresse e-mail valable.").max(250),
 });
 
-/** Seule la personne qui a créé le bureau invite et retire ses collègues. */
 async function ownerOnly(userId: number) {
   const u = await db.user.findUnique({
     where: { id: userId },
@@ -149,7 +133,6 @@ export async function inviteColleague(userId: number, raw: FormFields) {
   if (recent >= OFFICE_INVITES_PER_DAY)
     throw new OfficeRefused("Trop d'invitations aujourd'hui. Réessayez demain.");
   const colleague = await db.user.create({
-    // Le collègue ouvre l'application dans la langue de son bureau (13/12/2026).
     data: { name, email, role: "architect", officeId: owner.id, locale: owner.locale },
   });
   const mail = await sendColleagueInvite(owner, { id: colleague.id, email, firstName: input.firstName });
@@ -162,12 +145,10 @@ export async function inviteColleague(userId: number, raw: FormFields) {
     ].join("\n"),
     idempotencyKey: `office-invite-alert-${colleague.id}`,
   }).catch((e) => console.error("[bureau] alerte", e));
-  // Constat 63 : le lien ne part qu'au collègue, jamais à l'écran de l'invitant.
   return { mailed: mail.sent, name };
 }
 
 type Owner = Awaited<ReturnType<typeof ownerOnly>>;
-/** L'invitation, envoyée à l'adresse du collègue seulement. */
 async function sendColleagueInvite(
   owner: Owner,
   colleague: { id: number; email: string; firstName: string },
@@ -195,7 +176,6 @@ async function sendColleagueInvite(
   });
 }
 
-/** Nouveau lien pour un collègue qui n'a pas encore choisi son mot de passe. */
 export async function reinviteColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const c = await db.user.findFirst({
@@ -203,16 +183,10 @@ export async function reinviteColleague(userId: number, colleagueId: number) {
     select: { id: true, email: true, name: true },
   });
   if (!c) throw new OfficeRefused("Ce collègue a déjà ouvert son accès.");
-  // Nouveau lien envoyé au collègue ; l'ancien est fermé par createInvite.
   const mail = await sendColleagueInvite(owner, { id: c.id, email: c.email, firstName: firstName(c.name) });
   return { mailed: mail.sent };
 }
 
-/**
- * Retire un collègue du bureau : son accès est coupé, ses devis restent.
- * Mikado Deco peut le rouvrir depuis « Accès ».
- */
-/** Constat 03 : la personne qui a créé le bureau règle le droit d'engager. */
 export async function setColleagueCommit(userId: number, colleagueId: number, canCommit: boolean) {
   const owner = await ownerOnly(userId);
   const done = await db.user.updateMany({
@@ -223,11 +197,6 @@ export async function setColleagueCommit(userId: number, colleagueId: number, ca
   await audit({ kind: "office.commit", actor: String(owner.id), ref: colleagueId, detail: { canCommit } });
 }
 
-/**
- * Constat 03 : reprise des dossiers (congés, départ). Les devis d'un membre
- * passent à un autre membre actif du bureau ; les signatures déjà posées
- * gardent leur auteur.
- */
 export async function transferQuotes(userId: number, fromId: number, toId: number) {
   const owner = await ownerOnly(userId);
   if (fromId === toId) throw new OfficeRefused("Choisissez un autre membre du bureau.");
@@ -248,7 +217,6 @@ export async function removeColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const done = await db.user.updateMany({
     where: { id: colleagueId, officeId: owner.id, active: true },
-    // Les sessions ouvertes tombent : rouvrir le compte ne les ranime pas.
     data: { active: false, sessionVersion: { increment: 1 } },
   });
   if (!done.count) throw new OfficeRefused("Ce collègue n'est plus dans le bureau.");

@@ -3,11 +3,6 @@ import { context } from "../services/context.server";
 import { getFile, whoOf } from "../services/carnets.server";
 import { contentDisposition, opensInline } from "../domain/notebook";
 
-/**
- * Photo ou document d'un carnet, pour qui voit le carnet. Photo et PDF
- * s'ouvrent dans l'onglet ; le reste se télécharge. « ?telecharger » force
- * le téléchargement.
- */
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const f = await getFile(whoOf(c), String(params.id), String(params.fileId));

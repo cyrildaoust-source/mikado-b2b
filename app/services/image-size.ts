@@ -1,4 +1,3 @@
-/** Largeur et hauteur lues dans l'en-tête d'une photo JPEG, PNG ou WebP. */
 export function imageSize(b: Uint8Array, mime: string) {
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
   try {

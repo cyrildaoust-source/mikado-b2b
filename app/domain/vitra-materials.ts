@@ -44,14 +44,12 @@ const SAME: [RegExp, string][] = [
   [/^acier inoxydable$/, "acier inoxydable poli"],
 ];
 
-/** Même écriture des deux côtés : « Nero » et « noir », « Light lavender » et « lavande claire ». */
 const unify = (s: string) => {
   let out = s.replace(/\s*\/\s*/g, "/").replace(/[’']/g, "'").replace(/\s+/g, " ").trim();
   for (const [re, to] of SAME) out = out.replace(re, to);
   return out;
 };
 
-/** Clés d'un coloris Vitra : complet, sans sa finition, réduit à « essence teinte » pour le bois. */
 export function colourKeys(desc: string) {
   const s = norm(desc)
     .replace(/^[\d\s/]+(?=[a-z(])/, "")
@@ -134,8 +132,6 @@ export function vitraSwatch(rows: readonly VitraMaterial[], model: string, finis
   const materials = finishMaterials(group, fabrics);
   const whole = find(materials, finish);
   if (whole) return whole;
-  // « HPL blanc », « Linoléum jade », « Basic dark, mélaminé blanc » : la
-  // matière nommée en tête d'un morceau, puis chaque morceau seul.
   const parts = finish.split(/,\s*/).filter(Boolean);
   const names = [...lib.keys()].sort((a, b) => b.length - a.length);
   for (const part of parts) {

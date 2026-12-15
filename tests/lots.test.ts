@@ -31,7 +31,6 @@ const line = (id: string, price: number, extra: Partial<Line> = {}) =>
     ...extra,
   });
 
-/** Lampadaires 200 + 60 cm en lot, un 260 cm en alternative (exemple de Cyril). */
 function lamps(): QuoteState {
   let s = quoteSchema.parse({
     ...emptyQuote(),
@@ -87,7 +86,6 @@ test("la quantité et la remise du lot valent pour chacun de ses produits", () =
     ],
   );
   assert.equal(totals(s).total, Math.round(83000 * 2 * 0.9) + Math.round(51000 * 2 * 0.9));
-  // L'alternative suit la quantité du lot (quantités liées).
   assert.equal(s.groups[0].items[1].qty, 2);
 });
 

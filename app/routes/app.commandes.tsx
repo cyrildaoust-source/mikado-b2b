@@ -15,10 +15,6 @@ import { BrandLink } from "../components/catalog/BrandLink";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
 
-// Commandes par marque (Cyril, 02/12/2026) : ce qui reste à commander chez
-// chaque marque, ce qui est en route, ce qui est arrivé et reste à livrer.
-// Shopify garde la confirmation de commande et le stock.
-
 const VIEWS = [
   { key: "a-commander", label: "À commander" },
   { key: "en-route", label: "En route" },
@@ -93,7 +89,6 @@ export default function Orders() {
     "a-commander": rowsFor(projects, "a-commander").length,
     "en-route": rowsFor(projects, "en-route").length,
     "a-livrer": projects.filter((p) => !p.deliveredAt && p.progress.step === "arrived").length,
-    // Constat 76 : compté sur l'ensemble, même si seuls les plus récents s'affichent.
     livres: deliveredTotal,
   };
   const base = project ? `?projet=${project}&` : "?";

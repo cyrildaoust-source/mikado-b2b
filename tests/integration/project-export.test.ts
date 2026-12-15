@@ -11,7 +11,6 @@ import { createShare } from "../../app/services/share.server";
 import { acceptProposal } from "../../app/services/decision.server";
 import { exportProject } from "../../app/services/project-export.server";
 
-// Audit, constat 04 : un projet complet s'exporte avec versions et décisions.
 const shop = `export-${Date.now()}.local`;
 
 test("export : PDF des versions, PDF signé, tableur en euros sans IP", async () => {

@@ -1,12 +1,3 @@
-/*
- * Base visuelle commune de l'outil pro, chargée après toutes les autres.
- *
- * Elle reprend la rigueur des tableaux de bord de référence relevés sur
- * Mobbin : colonne de navigation à gauche, page blanche, texte de 14 px,
- * titres francs, filets fins, commandes basses, pastilles d'état sobres,
- * tableaux sans cadre. Les feuilles d'écran gardent leur mise en page ;
- * celle-ci règle les couleurs, la typographie et les composants partagés.
- */
 @import "@fontsource/inter/700.css";
 
 /* ------------------------------------------------------------------ */
@@ -18,9 +9,6 @@
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Typographie                                                         */
-/* ------------------------------------------------------------------ */
 body {
   line-height: var(--interligne-1-43);
   color: var(--ink);
@@ -59,9 +47,6 @@ a {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Commandes                                                           */
-/* ------------------------------------------------------------------ */
 button,
 .button {
   font-weight: var(--graisse-600);
@@ -76,9 +61,6 @@ select {
   font-weight: var(--graisse-500);
 }
 
-/* ------------------------------------------------------------------ */
-/* Navigation : colonne à gauche sur ordinateur                        */
-/* ------------------------------------------------------------------ */
 .nav-icon {
   display: none;
   width: var(--taille-16);
@@ -190,9 +172,6 @@ select {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Pages                                                               */
-/* ------------------------------------------------------------------ */
 .workspace {
   max-width: var(--taille-1280);
   padding-top: var(--espace-32);
@@ -213,9 +192,6 @@ select {
   font-weight: var(--graisse-500);
 }
 
-/* ------------------------------------------------------------------ */
-/* Pastilles d'état : petites, rectangulaires, une teinte par sens      */
-/* ------------------------------------------------------------------ */
 s-badge,
 .badge {
   display: inline-flex;
@@ -250,9 +226,6 @@ s-badge[tone="critical"] {
   color: var(--error);
 }
 
-/* ------------------------------------------------------------------ */
-/* Listes et tableaux : pas de cadre, des filets, des lignes basses    */
-/* ------------------------------------------------------------------ */
 .list-card {
   border-radius: var(--rayon-8);
   box-shadow: var(--shadow-control);
@@ -336,9 +309,6 @@ s-badge[tone="critical"] {
   font-size: var(--texte-13);
 }
 
-/* ------------------------------------------------------------------ */
-/* Décalages liés à la barre du haut                                   */
-/* ------------------------------------------------------------------ */
 .quote-workspace {
   height: calc(var(--taille-100svh) - var(--nav-h));
 }
@@ -357,9 +327,6 @@ s-badge[tone="warning"] {
   padding-block: var(--espace-8);
 }
 
-/* ------------------------------------------------------------------ */
-/* Accueil                                                             */
-/* ------------------------------------------------------------------ */
 .dash-head {
   align-items: center;
   margin-bottom: var(--espace-20);
@@ -473,9 +440,6 @@ s-badge[tone="warning"] {
   font-weight: var(--graisse-600);
 }
 
-/* ------------------------------------------------------------------ */
-/* Catalogue                                                           */
-/* ------------------------------------------------------------------ */
 .catalogue-head {
   align-items: baseline;
   justify-content: flex-start;
@@ -492,7 +456,6 @@ s-badge[tone="warning"] {
 .catalogue-grid {
   gap: var(--espace-32) var(--espace-20);
 }
-/* Vignette : fond gris uni, le blanc des packshots s'y fond. */
 .catalogue-photo,
 .product-photo {
   border: 0;
@@ -526,7 +489,6 @@ s-badge[tone="warning"] {
   font-size: var(--texte-14);
   font-weight: var(--graisse-500);
 }
-/* La barre du bas se centre sur la page, pas sur la fenêtre. */
 .catalogue-dock {
   left: calc(50% + var(--side) / 2);
   width: min(var(--taille-920), calc(var(--taille-100vw) - var(--side) - var(--taille-64)));
@@ -565,10 +527,6 @@ s-badge[tone="warning"] {
   box-shadow: inset 0 0 0 var(--espace-1) var(--ink);
 }
 
-/* ------------------------------------------------------------------ */
-/* Éditeur de devis : la colonne de navigation se réduit à ses icônes  */
-/* pour laisser la largeur au catalogue et au devis.                   */
-/* ------------------------------------------------------------------ */
 @media (min-width: 1181px) {
   .pro-app:has(.quote-workspace) {
     --side: var(--taille-56);
@@ -602,9 +560,6 @@ s-badge[tone="warning"] {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Éditeur de devis                                                    */
-/* ------------------------------------------------------------------ */
 .quote-header {
   align-items: flex-start;
   margin-bottom: var(--espace-16);
@@ -628,7 +583,6 @@ s-section[heading]::before {
   font-weight: var(--graisse-600);
   margin-bottom: var(--espace-12);
 }
-/* Le bloc des pièces n'est plus une carte qui contient des cartes. */
 s-section:has(> .section-toolbar) {
   padding: 0;
   border: 0;
@@ -673,9 +627,6 @@ input[type="radio"] {
   accent-color: var(--ink);
 }
 
-/* ------------------------------------------------------------------ */
-/* Page client de la proposition                                       */
-/* ------------------------------------------------------------------ */
 .cp a.cp-to-accept {
   display: flex;
   align-items: center;
@@ -702,8 +653,6 @@ input[type="radio"] {
 .list-card:has(> table) table td:last-child {
   padding-right: 0;
 }
-/* Chiffres de l'accueil : des filets entre les cases, quel que soit le
- * nombre de colonnes. */
 .dash-stats {
   gap: var(--espace-1);
   background: var(--line);

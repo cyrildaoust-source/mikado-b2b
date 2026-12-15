@@ -6,11 +6,6 @@ import {
   type QuoteState,
 } from "./quote";
 
-/**
- * Choix du client sur une proposition en ligne : une alternative par produit,
- * et les options cochées ou non. Les prestations et la livraison ne se
- * décochent pas : l'architecte les a retenues.
- */
 export type Choices = {
   groups: Record<string, string>;
   options: Record<string, boolean>;
@@ -47,20 +42,10 @@ export function initialChoices(s: QuoteState): Choices {
   };
 }
 
-/**
- * Proposition telle que le client l'a composée, recalculée comme le devis
- * (livraison en % de la marchandise retenue). Un identifiant inconnu est
- * ignoré : le serveur refera ce calcul sur la révision figée, jamais sur un
- * total envoyé par le navigateur.
- */
 export function applyChoices(raw: QuoteState, choices: Partial<Choices>): QuoteState {
   return selectChoices(clientView(raw), choices);
 }
 
-/**
- * Mêmes choix posés sur le devis de l'architecte, remises comprises : il
- * reprend ainsi la composition envoyée par son client sans accepter.
- */
 export function selectChoices(s: QuoteState, choices: Partial<Choices>): QuoteState {
   const allowed = new Set(choosableOptions(s).map((e) => e.id));
   return repriceExtras({
@@ -79,18 +64,11 @@ export function selectChoices(s: QuoteState, choices: Partial<Choices>): QuoteSt
   });
 }
 
-/** Lignes d'un produit pour l'affichage : alternatives puis options. */
 export function productBlock(s: QuoteState, groupId: string) {
   const g = s.groups.find((x) => x.id === groupId)!;
   return { group: g, options: optionsOf(s, groupId).filter((e) => !e.deliveryFee) };
 }
 
-/** Ce que le client a changé par rapport à la proposition, en phrases courtes. */
-/**
- * La proposition laissait-elle un choix au client (alternative ou option) ?
- * Sans choix, « il garde la composition proposée » ne veut rien dire
- * (test complet du 14/12/2026).
- */
 export function hasChoices(s: QuoteState) {
   return s.groups.some((g) => g.items.length > 1) || choosableOptions(s).length > 0;
 }

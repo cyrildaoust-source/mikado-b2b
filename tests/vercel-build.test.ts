@@ -5,8 +5,6 @@ import { mkdtempSync, writeFileSync, chmodSync, readFileSync, existsSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// Audit, constat 82 : le script de build Vercel, lancé avec un faux npx qui
-// note les commandes. Aucune base, aucun réseau.
 function run(env: Record<string, string>, failBuild = false) {
   const dir = mkdtempSync(join(tmpdir(), "vercel-build-"));
   const log = join(dir, "log");

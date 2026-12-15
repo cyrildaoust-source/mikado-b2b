@@ -17,14 +17,6 @@ import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 
-/**
- * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
- * qui a changé au catalogue depuis que les articles sont entrés dans le devis.
- * Les prix sont relus à l'ouverture du devis ; le bandeau ne paraît que s'il y
- * a quelque chose à décider. La fenêtre montre les articles à jour, les prix
- * modifiés, les articles qui ne sont plus au catalogue et l'effet sur le total
- * HTVA ; le vendeur choisit pour chaque ligne, puis applique en un geste.
- */
 type Payload = { snapshot?: Snapshot; checkedAt?: string; error?: string };
 const payloadSchema = z.object({
   snapshot: z
@@ -38,9 +30,6 @@ const payloadSchema = z.object({
 }) satisfies z.ZodType<Payload>;
 
 export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boolean) {
-  // Une lecture simple, hors des chargements de la page : un enregistrement
-  // du devis ne relit pas le catalogue. Lecture à l'ouverture, puis sur
-  // « Relire le catalogue » ou « Vérifier le devis ».
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(false);
   const [tick, setTick] = useState(0);
@@ -89,7 +78,6 @@ export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boole
 }
 export type QuoteCheckState = ReturnType<typeof useQuoteCheck>;
 
-/** Bandeau au-dessus du devis : seulement quand un prix ou un article a changé. */
 export function QuoteCheckBanner({
   check,
   onOpen,
@@ -139,12 +127,9 @@ export function QuoteCheckDialog({
 }: {
   state: QuoteState;
   checker: QuoteCheckState;
-  /** Devis en lecture seule : la fenêtre montre, sans rien appliquer. */
   locked: boolean;
-  /** Une version figée existe : appliquer prépare la suivante. */
   frozen: boolean;
   onApply: (next: QuoteState, summary: string) => void;
-  /** Remplacer un article retiré : le catalogue s'ouvre en mode alternative. */
   onReplace?: (item: CheckItem) => void;
   onClose: () => void;
 }) {
@@ -156,7 +141,6 @@ export function QuoteCheckDialog({
   const changed = check?.items.filter((i) => i.status === "price") ?? [];
   const gone = check?.items.filter((i) => i.status === "gone") ?? [];
   const ok = check?.items.filter((i) => i.status === "ok") ?? [];
-  // Total après les choix du vendeur (remise qui garde le prix, retrait).
   const after = useMemo(
     () =>
       snapshot && check

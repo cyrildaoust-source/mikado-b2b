@@ -26,7 +26,6 @@ export function readEntry(store: Store | null, key: string): DraftEntry | null {
   return p.success ? p.data : null;
 }
 
-/** false quand l'appareil refuse la copie (stockage plein, navigation privée). */
 export function writeEntry(store: Store | null, key: string, entry: DraftEntry): boolean {
   if (!store) return false;
   try {
@@ -43,7 +42,6 @@ export function removeEntry(store: Store | null, key: string) {
   } catch {}
 }
 
-/** Copies d'un même devis, un onglet chacune (« base:onglet »), la plus récente d'abord. */
 export function entriesFor(store: Store | null, base: string): { key: string; entry: DraftEntry }[] {
   if (!store) return [];
   const out: { key: string; entry: DraftEntry }[] = [];
@@ -58,7 +56,6 @@ export function entriesFor(store: Store | null, base: string): { key: string; en
   return out.sort((a, b) => b.entry.savedAt - a.entry.savedAt);
 }
 
-/** Retire les copies expirées ou illisibles de l'outil ; rend leur nombre. */
 export function sweep(store: Store | null, now = Date.now()): number {
   if (!store) return 0;
   const gone: string[] = [];
@@ -76,10 +73,6 @@ export function sweep(store: Store | null, now = Date.now()): number {
   return gone.length;
 }
 
-/**
- * recovery : même version que le serveur, saisie différente, à restaurer.
- * conflict : la copie part d'une version que le serveur a dépassée.
- */
 export function classify(e: DraftEntry | null, version: number, current: QuoteState) {
   if (!e) return "none" as const;
   if (JSON.stringify(e.state) === JSON.stringify(current)) return "none" as const;
@@ -87,7 +80,6 @@ export function classify(e: DraftEntry | null, version: number, current: QuoteSt
   return e.version < version ? ("conflict" as const) : ("none" as const);
 }
 
-/** Différences lisibles entre la copie locale et le devis enregistré. */
 export function draftDiff(local: QuoteState, saved: QuoteState): string[] {
   const out: string[] = [];
   for (const [k, label] of [["project", "Projet"], ["client", "Client"], ["note", "Note"]] as const) {

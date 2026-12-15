@@ -18,7 +18,6 @@ export type Supplier = {
   companyNumber: string;
   vat: string;
 };
-/** « MIKADO M-O-A SRL (Mikado Deco), BCE … » : qui facture l'achat au prix pro. */
 export const supplierLine = (s: Supplier | null) =>
   s
     ? `${s.legalName} (Mikado Deco) · ${s.vat ? `TVA ${s.vat}` : `BCE ${s.companyNumber}`}`
@@ -44,7 +43,6 @@ export function DecisionPanel({
   canSign,
   drift = false,
 }: {
-  /** Le devis a changé après l'envoi de la révision acceptée (offer-drift.ts). */
   drift?: boolean;
   decision: CurrentDecision;
   signPreview?: SignPreview | null;
@@ -55,10 +53,7 @@ export function DecisionPanel({
   const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string; vars?: Vars }>();
   const busy = f.state !== "idle";
-  // Constat 13 : devant le client, aucun montant au prix pro.
   const presenting = usePresentation();
-  // Le bouton déclenché dit ce qui se passe ; prénom, nom et case restent
-  // remplis si la requête échoue, pour réessayer tel quel.
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   // Constat 1 (15/12/2026) : contresigner et rouvrir passent par une fenêtre
   // qui dit ce qui part et à qui.
@@ -99,7 +94,6 @@ export function DecisionPanel({
       {d.remark && (
         <blockquote className="decision-remark">{d.remark}</blockquote>
       )}
-      {/* Constat 32 : la vente finale, distincte de l'offre initiale. */}
       {d.lines.length > 0 && (
         <details className="decision-lines" open={d.status === "accepted"}>
           <summary>

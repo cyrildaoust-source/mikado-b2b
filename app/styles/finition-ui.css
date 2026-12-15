@@ -43,7 +43,6 @@ main .empty-state:not(.ref-empty):not(.drop-over) p strong {
 main .empty-state:not(.ref-empty):not(.drop-over) > :is(.button, form, a.button) {
   margin-top: var(--espace-8);
 }
-/* Dans le volet catalogue du devis, l'état vide reste léger. */
 main .catalogue-pane .empty-state {
   padding: var(--espace-16);
 }
@@ -82,11 +81,6 @@ main .catalogue-pane .empty-state {
   font-weight: var(--graisse-500);
 }
 
-/* ------------------------------------------------------------------ */
-/* 4. Marques : couverture sans logo moins haute                       */
-/* ------------------------------------------------------------------ */
-/* Sans logo, chaque marque occupait un cadre blanc de 240 px. La vignette
-   passe en 3:1 (120 px à 1440) ; les logos tiennent dans leurs 48 px. */
 @media (min-width: 701px) {
   .brand-card .brand-cover {
     aspect-ratio: 3 / 1;
@@ -94,12 +88,6 @@ main .catalogue-pane .empty-state {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* 5. Parrainage : chiffres sous le lien                               */
-/* ------------------------------------------------------------------ */
-/* La carte « Votre lien personnel » prenait la hauteur des quatre chiffres
-   et laissait 150 px vides sous les boutons. Le lien en haut, les chiffres
-   en une rangée dessous. */
 @media (min-width: 701px) {
   .ref-hero {
     grid-template-columns: minmax(0, 1fr);
@@ -127,13 +115,6 @@ main .catalogue-pane .empty-state {
   max-width: var(--taille-760);
 }
 
-/* ------------------------------------------------------------------ */
-/* 7. Catalogue sur téléphone                                          */
-/* ------------------------------------------------------------------ */
-/* « Pièces détachées » passait sur deux lignes dans la barre d'onglets : la
-   barre défile de côté, chaque onglet à la largeur de son nom, avec un fondu
-   à droite. « En stock » rejoint la recherche au lieu d'être seul sur sa
-   ligne. */
 @media (max-width: 700px) {
   .catalogue > .catalogue-shelves {
     overflow-x: auto;
@@ -176,12 +157,6 @@ main .catalogue-pane .empty-state {
 /* 8. Devis sur téléphone : bande des pièces                           */
 /* ------------------------------------------------------------------ */
 
-/* ------------------------------------------------------------------ */
-/* 9. Hauteurs de commande                                             */
-/* ------------------------------------------------------------------ */
-/* Sur ordinateur : 32, 35 et 44 px en plus des 36 et 30 px de la charte.
-   Finitions de la fiche, « Ajouter au devis », connexion et inscription
-   prennent la hauteur de commande (44 px au doigt, via --control). */
 .product-values button {
   min-height: var(--control);
 }
@@ -197,21 +172,11 @@ form.ref-form .signup-submit {
   height: auto;
 }
 
-/* ------------------------------------------------------------------ */
-/* 10. Carnets : en-tête comme les autres pages                        */
-/* ------------------------------------------------------------------ */
-/* Titre à 28 px du haut au lieu de 24, et bouton centré verticalement : il
-   s'aligne sur le titre, comme « Créer un devis » à l'accueil. */
 .cn-head {
   align-items: flex-start;
   margin-top: 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* 11. À facturer : choix du fichier                                   */
-/* ------------------------------------------------------------------ */
-/* Le seul bouton gris du système dans l'outil : il prend l'allure des
-   boutons de la charte. */
 input[type="file"]::file-selector-button {
   min-height: var(--compact);
   margin-right: var(--espace-12);
@@ -245,8 +210,6 @@ input[type="file"]::file-selector-button {
   font-weight: var(--graisse-600);
 }
 
-/* iPad : « En stock » passait seul sur une deuxième ligne ; la recherche
-   cède la place et les quatre filtres tiennent sur une ligne. */
 @media (min-width: 701px) and (max-width: 1100px) {
   form.catalogue-filters {
     flex-wrap: nowrap;

@@ -21,11 +21,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     u = new URL(request.url),
     q = (u.searchParams.get("q") || "").slice(0, 150),
     after = u.searchParams.get("after") || undefined;
-  // Constat 13 : en mode présentation, aucune suggestion d'autres clients.
   if (u.searchParams.get("kind") === "customers" && presentation(request))
     return Response.json({ items: [], next: null });
   if (u.searchParams.get("kind") === "customers" && isExternal(c))
-    // Les clients de la boutique restent privés : l'architecte saisit les siens.
     return Response.json(
       {
         items: [],
@@ -35,9 +33,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
       { headers: { "Cache-Control": "no-store" } },
     );
   if (u.searchParams.get("kind") === "family") {
-    // Famille d'un produit déjà au devis (lignes ajoutées avant qu'on l'enregistre),
-    // et le produit lui-même : « Alternative » propose d'abord ses autres
-    // finitions (Cyril, 08/12/2026, la Plia laquée puis la Plia en rotin).
     const variant = u.searchParams.get("variante") || "",
       sku = (u.searchParams.get("sku") || "").slice(0, 150);
     let family = "",
@@ -67,8 +62,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     );
   }
   if (u.searchParams.get("kind") === "info") {
-    // Fiche résumée d'un produit du devis (Cyril, 05/12/2026) : photo, marque,
-    // finition, prix, caractéristiques et lien vers la fiche complète.
     const variant = u.searchParams.get("variante") || "",
       sku = (u.searchParams.get("sku") || "").slice(0, 150);
     try {
@@ -100,7 +93,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
             sku: v?.sku || "",
             description: product.description,
             specs: product.specs,
-            // Lien Shopify pour Mikado Deco, qui n'a pas la fiche du catalogue pro.
             adminUrl: c.admin
               ? `https://admin.shopify.com/store/${c.shop.replace(/\.myshopify\.com$/, "")}/products/${product.numericId}`
               : "",
@@ -116,7 +108,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }
   }
   if (u.searchParams.get("kind") === "product") {
-    // Finitions d'un produit, pour les choisir au moment de l'ajout.
     let product;
     try {
       product = await getCatalogProduct(
@@ -145,8 +136,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     );
   }
   if (u.searchParams.get("kind") === "line") {
-    // Une carte du catalogue glissée dans le devis : même ligne que l'ajout
-    // rapide, avec les mêmes règles de visibilité des marques.
     try {
       const product = await getCatalogProduct(
         c.admin,
@@ -197,8 +186,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 }
 
-/** Produit (identifiant numérique) d'une variante du devis, ou d'une
- * référence en démonstration. Vide si on ne le retrouve pas. */
 async function productOfVariant(
   admin: Awaited<ReturnType<typeof context>>["admin"],
   variant: string,

@@ -36,9 +36,6 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Marques")) },
 ];
 
-// Page « Marques » (Cyril, 03/12/2026) : les architectes y trouvent catalogues,
-// mediabox, bibliothèque 3D et délai habituel de chaque marque ; Cyril règle sur
-// la même page ce qui est montré, marque par marque.
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const admin = !c.user || c.user.role === "admin";
@@ -67,7 +64,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   ).catch((): Awaited<ReturnType<typeof brandCovers>> => ({}));
   return {
     admin,
-    // Marques demandées par les architectes (14/12/2026), pour Mikado Deco.
     demand: admin ? await brandDemandView(c.shop, names).catch(() => []) : [],
     brands: names.map((vendor) => {
       const row = rows.find((r) => r.vendor === vendor);
@@ -78,7 +74,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
         logo: row?.logoMime
           ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
           : null,
-        // Formulaire de Cyril : valeurs actuelles et valeurs relevées par défaut.
         edit: admin
           ? {
               leadTime: row?.leadTime ?? usualLeadTimes[vendor] ?? "",
@@ -235,11 +230,6 @@ function BrandRequestForm({ initial }: { initial: string }) {
 
 type DemandRow = ReturnType<typeof useLoaderData<typeof loader>>["demand"][number];
 
-/**
- * Marques demandées (Mikado Deco, 14/12/2026) : chaque marque comptée une fois
- * par projet, demandée, citée, devisée et commandée. Les marques absentes du
- * catalogue d'abord.
- */
 function BrandDemand({ rows }: { rows: DemandRow[] }) {
   const missing = rows.filter((r) => !r.inCatalogue);
   const present = rows.filter((r) => r.inCatalogue && (r.quoted || r.requested || r.cited));
@@ -353,9 +343,6 @@ function BrandLinks({ brand: b }: { brand: BrandPage; catalogueHref: string }) {
     );
   if (b.productFiles)
     items.push(
-      // Une information, pas un lien : les fichiers sont sur chaque fiche
-      // produit. Le lien menait au catalogue de la marque, comme le nom
-      // au-dessus, et semblait ne mener à rien (Cyril, 07/12/2026).
       <span
         key="files"
         className="brand-fact"
@@ -415,7 +402,6 @@ function BrandMark({ logo }: { logo: string }) {
   return <img className="brand-logo" src={logo} alt="" loading="lazy" />;
 }
 
-/** Réglages de Cyril : visibilité en un clic, fiche de la marque dans une fenêtre. */
 function BrandAdmin({ brand: b }: { brand: Brand }) {
   const toggle = useFetcher<typeof action>();
   const edit = useFetcher<typeof action>();

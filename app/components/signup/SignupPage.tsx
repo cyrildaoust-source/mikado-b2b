@@ -22,9 +22,7 @@ type Discount = { from: number | null; max: number } | null;
 
 const pct = (n: number) => `${String(n).replace(".", ",")} %`;
 
-/** Trois lignes, pas de prose (Cyril, 03/12/2026). */
 function perks(discount: Discount) {
-  // Le taux de départ seulement, pas de plafond affiché (Cyril, 03/12/2026).
   const price =
     discount?.from != null
       ? ["{rate} de remise dès l'inscription", pct(discount.from)]
@@ -75,12 +73,10 @@ export function SignupPage({
   const { t, tx } = useT();
   const result = useActionData<SignupResult>();
   const refused = result && "error" in result ? result : null;
-  // Erreur d'un champ : sous ce champ. Sans champ (quota, lien) : près du bouton.
   const check = useVerification(refused?.field ? refused : null);
   const errors = check.erreurs;
   const general = refused && !refused.field ? refused.error : "";
   const kept = refused?.values ?? {};
-  // Refus général : le message se secoue brièvement, à chaque essai.
   const refusal = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (general) secouer(refusal.current);
@@ -114,7 +110,6 @@ export function SignupPage({
               <span className="ref-done-mark" aria-hidden="true">
                 ✓
               </span>
-              {/* Constat 64 : même écran pour toutes les issues ; la suite part par e-mail. */}
               <h2 id="ref-form-title">{t("Demande reçue")}</h2>
               <p>
                 {t("La suite arrive par e-mail. Voyez aussi les indésirables.")}

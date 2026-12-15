@@ -40,7 +40,6 @@ export type IssueView = {
   author: string;
 };
 
-/** Signalements d'un devis, du plus récent au plus ancien, sans les photos. */
 export async function quoteIssues(quoteId: number): Promise<IssueView[]> {
   const rows = await db.deliveryIssue.findMany({
     where: { quoteId },
@@ -80,7 +79,6 @@ export async function quoteIssues(quoteId: number): Promise<IssueView[]> {
   }));
 }
 
-/** Le projet est-il commandé (contresigné, facturé ou commande Shopify) ? */
 export async function isOrdered(quoteId: number) {
   const q = await db.quote.findUnique({
     where: { id: quoteId },
@@ -174,7 +172,6 @@ export async function issuePhoto(quoteId: number, issueId: number) {
   return i?.photo && i.photoMime ? { data: i.photo, mime: i.photoMime } : null;
 }
 
-/** Signalements ouverts ou en cours, pour l'accueil de Mikado Deco. */
 export async function openIssues(shop: string) {
   const rows = await db.deliveryIssue.findMany({
     where: { status: { not: "resolved" }, quote: { shop } },
@@ -206,7 +203,6 @@ export async function openIssues(shop: string) {
 
 const ref = (q: { id: number; number: string | null }) => q.number || `devis n° ${q.id}`;
 
-/** Alerte à Mikado Deco : un problème vient d'être signalé. */
 registerMail("issue-mikado", async (issueId) => {
   const i = await db.deliveryIssue.findUnique({
     where: { id: issueId },
@@ -245,7 +241,6 @@ registerMail("issue-mikado", async (issueId) => {
   };
 });
 
-/** À l'architecte : Mikado Deco a répondu ou changé le statut. */
 registerMail("issue-architect", async (logId) => {
   const log = await db.auditLog.findUnique({ where: { id: logId } });
   const i = log?.ref

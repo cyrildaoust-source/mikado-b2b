@@ -4,12 +4,6 @@ import type { Board, BoardItem } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
 import { useSwipePager } from "../gestures";
 
-/*
- * Mode Présenter (audit du 09/12/2026) : les planches en diaporama, en plein
- * écran, sans aucune commande d'édition ni information commerciale. Flèches,
- * glisser du doigt ou boutons pour passer d'une pièce à l'autre ; Échap ou
- * « Quitter » pour revenir à l'éditeur. Rien ne peut bouger sur la planche.
- */
 export function Presenter({
   slides,
   start,
@@ -19,7 +13,6 @@ export function Presenter({
   slides: { key: string; title: string; board: Board }[];
   start: number;
   resolve: (src: string, item: BoardItem) => string;
-  /** Pièce montrée en dernier : l'éditeur la rouvre. */
   onClose: (lastKey?: string) => void;
 }) {
   const { t: tt } = useT();
@@ -39,8 +32,6 @@ export function Presenter({
     onStep: go,
   });
 
-  // Plein écran du navigateur quand il est permis (iPad Safari : la vue
-  // remplit déjà la fenêtre). Quitter le plein écran referme la présentation.
   useEffect(() => {
     const el = root.current;
     el?.focus();
@@ -63,7 +54,6 @@ export function Presenter({
   const closeRef = useRef(close);
   closeRef.current = close;
 
-  // Commandes discrètes : elles s'effacent après trois secondes sans geste.
   useEffect(() => {
     if (idle) return;
     const t = setTimeout(() => setIdle(true), 3000);

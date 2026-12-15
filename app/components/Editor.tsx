@@ -138,12 +138,9 @@ type Target = {
   section?: string;
   sectionTitle?: string;
   extra?: boolean;
-  /** Option rattachée à ce groupe (produit du devis). */
   parent?: string;
-  /** Produits ajoutés à ce lot. */
   lot?: string;
 };
-/** Brouillon de la fiche client : noms retrouvés, facturation pré-remplie. */
 function draftFrom(s: QuoteState): QuoteState {
   return {
     ...s,
@@ -203,40 +200,30 @@ export default function Editor({
   leadTimes = { labels: {}, leads: {}, delivery: null },
   canQuote = true,
 }: {
-  /** Le compte peut créer des devis (le compte Mikado Deco, non). */
   canQuote?: boolean;
-  /** Délai par variante Shopify (référence en démo) : libellé, délai lu, livraison estimée. */
   leadTimes?: QuoteLeads;
-  /** En-tête de l'aperçu du PDF : l'émetteur du devis, sans le logo en base64. */
   previewSeller?: {
     seller: Omit<Seller, "logo">;
     logoSrc: string | null;
   } | null;
   decision?: CurrentDecision | null;
-  /** Coût pro de la sélection finale, montré avant la contresignature. */
   signPreview?: SignPreview | null;
-  /** Fournisseur des achats au prix pro : dénomination et numéro. */
   supplier?: Supplier | null;
   feedbacks?: QuoteFeedbackView[];
   orders?: ProjectOrders | null;
   ordersEditable?: boolean;
-  /** Problèmes à la livraison signalés sur ce projet (14/12/2026). */
   issues?: IssueView[];
   signerName?: string;
   canSign?: boolean;
-  /** Commande directe ouverte : montant que Mikado Deco facturera. */
   directOrder?: DirectOrderPreview | null;
-  /** Champs de « Mon bureau » qui manquent au PDF de l'architecte. */
   firmMissing?: string[];
   /** Les mêmes, par nom de champ, quand l'architecte peut les remplir ici. */
   firmFields?: string[];
   firmAddress?: { street: string; box: string; postalCode: string; city: string; country: string } | null;
   q: RecordQuote;
-  /** Lien en ligne actif du devis, sans son jeton. */
   share?: ActiveShare | null;
   demo: boolean;
   admin?: boolean;
-  /** Espace devis : produit dont on cherche une alternative dans le catalogue. */
   catalogueTarget?: CatalogueTarget | null;
   onCatalogueTarget?: (target: CatalogueTarget | null) => void;
   shop: string;
@@ -260,7 +247,6 @@ export default function Editor({
   handled: WeakSet<object>;
 }) {
   const { t: tt, tx, parts } = useT();
-  // Constat 13 : en mode présentation, ni commande directe ni prix pro.
   const presenting = usePresentation();
   const draft = useDraft(
       q.state,
@@ -269,7 +255,6 @@ export default function Editor({
       String(q.updatedAt),
     ),
     { state: s, dirty, change } = draft;
-  // Livraison estimée : recalculée à chaque choix de produit (Cyril, 11/12/2026).
   const delivery = quoteDelivery(s, leadTimes.leads, new Date());
   // Constat 59 : saisie récupérée dans ce nouveau devis, la copie locale de
   // l'ancien n'a plus lieu d'être.
@@ -280,7 +265,6 @@ export default function Editor({
       removeEntry(window.localStorage, key);
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
-  // Fiche résumée d'un produit du devis, ouverte d'un clic sur le produit.
   const [infoLine, setInfoLine] = useState<Line | null>(null);
   const submit = useSubmit(),
     navigation = useNavigation(),
@@ -312,11 +296,8 @@ export default function Editor({
     [zipBusy, setZipBusy] = useState(false),
     // Page ouverte après « Quitter » : la liste des devis ou le mood board.
     [leaveTo, setLeaveTo] = useState("/app"),
-    // Glisser-déposer : produit (avec ses alternatives) ou alternative seule.
     [dragging, setDragging] = useState<DragSource | null>(null),
     [dropAt, setDropAt] = useState<string | null>(null),
-    // Outil pro : coordonnées en bandeau replié d'office (Cyril, 06/12/2026) :
-    // le devis commence par ses produits ; le bandeau dit « Client à compléter ».
     [coordsOpen, setCoordsOpen] = useState(false);
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const toast = useToast();
@@ -338,12 +319,9 @@ export default function Editor({
   const [moving, setMoving] = useState<string | null>(null);
   // Fiche client : erreurs posées sous les champs (Cyril, 13/12/2026).
   const clientCheck = useVerification();
-  // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
   const [shareNext, setShareNext] = useState(false);
   const busy = navigation.state !== "idle" || working,
-    // Création de la version PDF : les étapes du serveur, dans l'ordre
-    // (relecture des prix, version figée, rendu), au lieu d'une attente muette.
     preparing =
       navigation.state === "submitting" &&
       navigation.formData?.get("intent") === "prepare",
@@ -351,8 +329,6 @@ export default function Editor({
     locked = legacy || !quoteEditable(q),
     sections = quoteSections(s, { empty: true });
   const prepareStep = useEtapes(preparing, PREPARE_STEPS, 1800);
-  // Vérification du devis (Cyril, 10/12/2026) : prix du catalogue relus à
-  // l'ouverture d'un devis modifiable ; le bandeau dit ce qui a changé.
   const checker = useQuoteCheck(q.id, s, !locked);
   const [checkNote, setCheckNote] = useState("");
   useEffect(() => {
@@ -368,7 +344,6 @@ export default function Editor({
     nextNumber = Math.max(0, ...q.revisions.map((r) => r.publishedNumber ?? 0)) + 1,
     ready = Boolean(current?.pdfGeneratedAt),
     fiscal = fiscalTotals(s),
-    // Test de la variante (14/12/2026) : client et architecte ne voient pas la même offre.
     olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
     drift = !!decision && decision.offer !== offerFingerprint(s);
   useEffect(() => {
@@ -388,7 +363,6 @@ export default function Editor({
       toast(tt(result.ok, result.vars), () => submit(undo, { method: "post" }));
     }
   }, [result]);
-  // Hors Shopify, chaque modification s'enregistre seule, sans bouton.
   const autosave = useFetcher<{
       ok?: string | false;
       error?: string;
@@ -438,7 +412,6 @@ export default function Editor({
   useEffect(() => {
     if (autosave.state !== "idle" || !autosave.data) return;
     if (autosave.data.error && (autosave.data.retry || autosave.data.offline)) {
-      // Panne passagère ou réseau coupé : on réessaie seul, la saisie reste.
       autoFailed.current = autoSent.current;
       setError(
         tt(
@@ -600,7 +573,6 @@ export default function Editor({
       setPicker(null);
       return;
     }
-    // La même variante ne se propose pas deux fois pour un même produit.
     const owner = target.group || target.parent;
     if (owner) {
       const g = s.groups.find((x) => x.id === owner);
@@ -685,13 +657,11 @@ export default function Editor({
     else change(next);
     setPicker(null);
   }
-  // Catalogue à gauche du devis : une carte glissée ou ajoutée par +.
   async function addCard(card: CatalogueCard, target: Target) {
     if (locked) return;
     setError("");
     let variant = card.id;
     if ((card.variants || 1) > 1) {
-      // Plusieurs finitions : on choisit, sans celles déjà proposées pour ce produit.
       const owner = target.lot ? undefined : target.group || target.parent;
       const g = owner ? s.groups.find((x) => x.id === owner) : undefined;
       const chosen = await chooseFinish({
@@ -728,8 +698,6 @@ export default function Editor({
       setError(tt(shown.text, shown.vars));
     }
   }
-  // Ouvre le catalogue pour une alternative ou une option de ce produit,
-  // filtré sur sa famille, sans les variantes déjà proposées.
   function aim(g: QuoteState["groups"][number], mode: CatalogueTarget["mode"]) {
     if (!onCatalogueTarget) return;
     const base = g.items[0],
@@ -743,8 +711,6 @@ export default function Editor({
         ),
       };
     onCatalogueTarget(target);
-    // Famille et produit d'origine : le bandeau propose ses autres finitions
-    // avant les autres produits (Cyril, 08/12/2026).
     if (!base.variantId && !base.sku) return;
     const url = new URL("/app/catalog", location.origin);
     url.searchParams.set("kind", "family");
@@ -760,7 +726,6 @@ export default function Editor({
       })
       .catch(() => {});
   }
-  // Lot : le catalogue ajoute les produits du lot, un par +, jusqu'à « Terminé ».
   function aimLot(lot: Line) {
     if (!onCatalogueTarget) {
       void pick({ kind: "products", lot: lot.id });
@@ -775,7 +740,6 @@ export default function Editor({
       ),
     });
   }
-  // Fait un lot du produit, puis ouvre le catalogue pour le compléter.
   function startLot(item: Line) {
     const id = crypto.randomUUID();
     const next = makeLot(s, item.id, id);
@@ -783,8 +747,6 @@ export default function Editor({
     const lot = next.groups.flatMap((g) => g.items).find((i) => i.id === id);
     if (lot) aimLot(lot);
   }
-  // Outil pro : « Ajouter un produit » ouvre le catalogue du devis sur la pièce,
-  // pas une fenêtre de choix (Cyril, 04/12/2026). Sans pièce : la dernière.
   function aimRoom(
     section?: { id: string; title: string },
     quiet = false,
@@ -802,8 +764,6 @@ export default function Editor({
     });
     return true;
   }
-  // Lot visé dans le catalogue : son nom suit le devis (renommé, ou nommé
-  // d'après ses produits), sinon le bandeau gardait l'ancien nom.
   const targetLotName =
     catalogueTarget?.mode === "lot"
       ? s.groups
@@ -897,7 +857,6 @@ export default function Editor({
           e.stopPropagation();
           catalogueDrag.current = null;
           setDropAt(null);
-          // Une pièce visée reste ouverte : on y glisse plusieurs produits.
           if (catalogueTarget && catalogueTarget.mode !== "room")
             onCatalogueTarget?.(null);
           void addCard(
@@ -965,7 +924,6 @@ export default function Editor({
     }
     setModal("pdf");
   }
-  // Retour de « Mon bureau » une fois la fiche remplie : le PDF s'ouvre.
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("pdf") !== "1") return;
@@ -1422,8 +1380,6 @@ export default function Editor({
         <p className="muted">
           {tt("Pose, menuiserie, peinture…")}
         </p>
-        {/* Prestations saisies librement, à vos prix : plus de
-                    catalogue ici (Cyril, 03/12/2026). */}
         <div>
           <button onClick={() => setCustom({ kind: "products", extra: true })}>
             {tt("Ajouter une prestation")}
@@ -1717,7 +1673,6 @@ export default function Editor({
   }
   // Conditions essentielles : ouvre « Client et conditions » sur le premier champ qui manque.
   const completeEssentials = () => {
-    // Les conditions s'ouvrent sur le premier champ qui manque (06/12/2026).
     setCoordsOpen(true);
     requestAnimationFrame(() => {
       const band = document.querySelector<HTMLElement>(".coords-band");
@@ -1766,7 +1721,6 @@ export default function Editor({
           </h1>
           <div className="status-line">
             <s-badge tone={ready && !dirty ? "success" : "info"}>
-              {/* Le nouvel état arrive par un bref flou (option 3, 13/12/2026). */}
               <span key={statusLabel} className={statusChanged ? "etat-change" : undefined}>
                 {statusLabel}
               </span>
@@ -1879,8 +1833,6 @@ export default function Editor({
           </RowMenu>
         </div>
       </header>
-      {/* Le résultat d'une action s'affiche sous les boutons qui l'ont lancée,
-          plus sous trois cartes (audit du 11/12/2026). */}
       {(error || result?.error) && (
         <p role="alert" className="error">
           {error || (result?.error && tt(result.error, result.vars))}
@@ -1946,10 +1898,6 @@ export default function Editor({
           onApply={applyFeedback}
         />
       )}
-      {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
-          à faire ici, donc rien à l'écran (Cyril, 02/12/2026). */}
-      {/* Test de la variante (14/12/2026) : un lien ouvert sur une révision
-          plus ancienne reste acceptable tant que le PDF suivant n'est pas prêt. */}
       {olderLink && share && (
         <div className="notice offer-drift" role="status">
           <strong>
@@ -1975,7 +1923,6 @@ export default function Editor({
           <button onClick={draft.ignore}>{tt("Ignorer la saisie")}</button>
         </div>
       )}
-      {/* Constat 59 : saisie locale partie d'une version que le devis a dépassée. */}
       {draft.conflict && (
         <DraftConflict
           entry={draft.conflict}
@@ -2175,13 +2122,9 @@ export default function Editor({
           <form
             {...clientCheck.props}
             onSubmit={(e) => {
-              // Champs refusés : message sous chacun, rien n'est perdu.
               clientCheck.props.onSubmit(e);
               if (e.defaultPrevented) return;
               e.preventDefault();
-              // La livraison se saisit d'abord ; « facturation identique »
-              // copie la livraison vers la facturation (Cyril, 03/12/2026) :
-              // tout le monde ne veut pas une facture au nom d'une société.
               const d = withClientNames({
                 ...clientDraft,
                 billing: clientDraft.billingSame
@@ -2209,9 +2152,6 @@ export default function Editor({
             }}
           >
             <fieldset className="unframed" disabled={locked}>
-              {/* Chaque information au moment où elle sert (Cyril,
-                  13/12/2026) : le nom suffit pour le devis ; l'adresse de
-                  livraison se donne à la commande. */}
               <div className="client-etape">
                 <h3>{tt("Pour le devis")}</h3>
                 <p>{tt("Seul le nom est obligatoire.")}</p>
@@ -2294,7 +2234,6 @@ export default function Editor({
                     }
                   />
                 </Champ>
-                {/* Langue du client (13/12/2026) : sa page, son PDF et ses e-mails. */}
                 <Champ
                   label={tt("Langue du client")}
                   aide={tt("Langue de la proposition, du PDF et des e-mails.")}
@@ -2413,8 +2352,6 @@ export default function Editor({
                 discount: 0,
                 vatRate: 21,
                 requiresShipping: data.get("shipping") === "on",
-                // Marque hors catalogue (14/12/2026) : Mikado Deco compte les
-                // marques qui manquent aux architectes.
                 vendor: String(data.get("vendor") ?? "").trim() || undefined,
               });
               add([line], custom);
@@ -2486,7 +2423,6 @@ export default function Editor({
                 true,
                 quoteSections(next, { empty: true }).map((x) => ({ id: x.id, title: x.title })),
               );
-              // La nouvelle pièce, vide, vient à l'écran ; on y ajoute des produits quand on veut.
               requestAnimationFrame(() =>
                 document
                   .getElementById(`lot-${id}`)
@@ -2553,13 +2489,11 @@ export default function Editor({
               {tt("Ajoutez le nom du client pour voir l’aperçu.")}
             </p>
           )}
-          {/* L'adresse se donne à la commande (Cyril, 13/12/2026). */}
           {s.client.trim() && needsDeliveryAddress(s) && (
             <p className="muted">
               {tt("Adresse de livraison : à donner par le client en acceptant, ou par vous en commandant.")}
             </p>
           )}
-          {/* Audit architecte du 12/12/2026 : dit avant de figer, pas après. */}
           {s.client.trim() && missingEssentials(s).length > 0 && (
             <p className="notice">
               {tx("Il manque {v1} : accord de principe seulement.", { v1: formatList("fr", missingEssentials(s)) })}{" "}

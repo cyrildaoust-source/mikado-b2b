@@ -1,20 +1,3 @@
-/**
- * Catégories du catalogue pro (Cyril, 10/12/2026 : « on garde seulement les
- * catégories enfants du site web Mikado »).
- *
- * Shopify range chaque fiche dans un type de produit (« Chaise de bar »,
- * « Cuillère à moka »…) : plus de 700 types, trop pour un menu. Le catalogue
- * pro montre à la place les sous-catégories du menu « Mobilier » de
- * mikadodeco.be, plus cinq catégories pour ce que le site ne range nulle part.
- *
- * Les types listés ci-dessous sont ceux des collections du site (règles
- * « Type de produit égal à », relevées le 10/12/2026). Les autres types
- * passent par REGLES, dans l'ordre ; ce qui ne correspond à rien va dans
- * « Autres ». Une fiche au type vague (« Accessoire », « Mobilier ») se
- * range d'après son titre (categoryOfProduct). Rien n'est écrit dans Shopify : le type de chaque fiche reste
- * le même, seul le regroupement change dans l'outil.
- */
-
 export const CATEGORY_GROUPS: { group: string; categories: { name: string; types: string[] }[] }[] = [
   {
     group: "Sièges",
@@ -101,12 +84,6 @@ export const CATEGORY_GROUPS: { group: string; categories: { name: string; types
 
 export const OTHER_CATEGORY = "Autres";
 
-/**
- * Trois univers du catalogue (Cyril, 11/12/2026) : le mobilier (sièges, tables,
- * meubles de rangement, parasols), les luminaires (toutes les lampes et leurs
- * accessoires, abat-jour compris) et les objets (décoration, arts de la table,
- * petits rangements, linge, accessoires). Le reste est un objet, « Autres » compris.
- */
 export type Universe = "mobilier" | "luminaires" | "objets";
 
 export const UNIVERSES: Universe[] = ["mobilier", "luminaires", "objets"];
@@ -132,7 +109,6 @@ export const LUMINAIRES_CATEGORIES = CATEGORY_GROUPS.find((g) => g.group === "Lu
   (c) => c.name,
 );
 
-/** Catégories d'un univers défini par sa liste (le mobilier, les luminaires). */
 export const UNIVERSE_CATEGORIES = { mobilier: MOBILIER_CATEGORIES, luminaires: LUMINAIRES_CATEGORIES };
 
 export const UNIVERSE_LABELS: Record<Universe, string> = {
@@ -141,18 +117,15 @@ export const UNIVERSE_LABELS: Record<Universe, string> = {
   objets: "Objets",
 };
 
-/** Valeur du paramètre d'adresse `univers`, ou undefined (tout le catalogue). */
 export const universeOf = (v: string | null | undefined): Universe | undefined =>
   UNIVERSES.find((u) => u === v);
 
-/** Univers d'une catégorie. */
 export function universeOfCategory(name: string): Universe {
   if (MOBILIER_CATEGORIES.includes(name)) return "mobilier";
   if (LUMINAIRES_CATEGORIES.includes(name)) return "luminaires";
   return "objets";
 }
 
-/** Minuscules, sans accents, apostrophe droite : « Cuillère à œuf » → « cuillere a oeuf ». */
 export function foldType(type: string) {
   return type
     .normalize("NFD")
@@ -163,7 +136,6 @@ export function foldType(type: string) {
     .trim();
 }
 
-/** Types hors collections du site : premier motif qui correspond, sur le type replié. */
 const REGLES: [RegExp, string][] = [
   [/echantillon|nuancier/, "Échantillons & nuanciers"],
   [/entretoise de luminaire|abat-jour|ampoule|pied de lampe|rosace|rail d'eclairage|spot|kit led|multiprise|socle lumineux|cordon|cable/, "Accessoires de luminaires"],
@@ -218,13 +190,11 @@ const EXACT = new Map<string, string>(
 
 const EXACT_BY_LENGTH = [...EXACT].sort((a, b) => b[0].length - a[0].length);
 
-/** Toutes les catégories, dans l'ordre du menu du site, « Autres » en dernier. */
 export const CATEGORY_NAMES = [
   ...CATEGORY_GROUPS.flatMap((g) => g.categories.map((c) => c.name)),
   OTHER_CATEGORY,
 ];
 
-/** Catégorie d'un type de produit Shopify. Un type vide n'a pas de catégorie. */
 export function categoryOf(type: string): string {
   const folded = foldType(type || "");
   if (!folded) return "";
@@ -234,13 +204,8 @@ export function categoryOf(type: string): string {
   return OTHER_CATEGORY;
 }
 
-/** Titre d'une fiche au type vague : pièces détachées d'abord, puis les
- * mêmes règles que les types. « Accessoire Type 75 jeu de ressorts »
- * (Anglepoise) va aux accessoires de luminaires, « Butées de chaise Bistro »
- * (Fermob) aux pièces de mobilier, « Photophore Molly » aux bougeoirs. */
 const REGLES_TITRE: [RegExp, string][] = [
   [/echantillon|nuancier/, "Échantillons & nuanciers"],
-  // Modules d'étagère (Stacked de Muuto) : des meubles, pas des caisses.
   [/^module\b.*\bstacked\b/, "Étagères et bibliothèques"],
   [/organisateur de tiroir|boite a outils/, "Paniers et corbeilles"],
   [/parfum|bougie|bobeche|photophore|meche/, "Bougeoirs, bougies & photophores"],
@@ -264,20 +229,14 @@ const REGLES_TITRE: [RegExp, string][] = [
 
 const VAGUE = new Set(["accessoire", "accessoires", "mobilier", "divers", "autre", "autres"]);
 
-/** Types qui mélangent des objets et des meubles : la fiche se range d'après son
- * titre. « Caisse de rangement » couvre les caisses HAY mais aussi les modules
- * de l'étagère Stacked de Muuto (Cyril, 11/12/2026). */
 const READ_TITLE = new Set(["caisse de rangement"]);
 
-/** Catégorie d'une fiche : son type d'abord ; un type vague ou inconnu se
- * lit dans le titre. Ce qui reste sans catégorie va dans « Autres ». */
 export function categoryOfProduct(p: { productType: string; title?: string }): string {
   const byType = categoryOf(p.productType);
   if (byType && byType !== OTHER_CATEGORY && !READ_TITLE.has(foldType(p.productType || "")))
     return byType;
   if (!p.title) return byType;
   const title = foldType(p.title).replace(/^accessoires?\s+/, "");
-  // Titre qui commence par un type connu : « Bonbonnière 02 », « Vase Suspendu ».
   const start = EXACT_BY_LENGTH.find(([t]) => title === t || title.startsWith(`${t} `));
   if (start) return start[1];
   for (const [rule, name] of REGLES_TITRE) if (rule.test(title)) return name;
@@ -285,7 +244,6 @@ export function categoryOfProduct(p: { productType: string; title?: string }): s
   return byType;
 }
 
-/** Un type qui ne dit rien de la fiche : il faut lire son titre. */
 export function isVagueType(type: string) {
   const folded = foldType(type || "");
   return (
@@ -298,9 +256,6 @@ export function isCategory(name: string) {
   return CATEGORY_NAMES.includes(name);
 }
 
-/** Les types de produit d'une liste qui tombent dans les catégories choisies.
- * Une valeur qui n'est pas une catégorie (ancien lien « famille=Chaise de
- * bar ») reste un type de produit tel quel. */
 export function typesOfCategories(chosen: string[], allTypes: string[]) {
   const names = new Set(chosen.filter(isCategory));
   const types = new Set(chosen.filter((c) => !isCategory(c)));
@@ -308,7 +263,6 @@ export function typesOfCategories(chosen: string[], allTypes: string[]) {
   return [...types];
 }
 
-/** Catégories présentes, avec leur nombre de fiches, dans l'ordre du menu. */
 export function categoryCounts(typeCounts: { type: string; count: number }[]) {
   const counts = new Map<string, number>();
   for (const { type, count } of typeCounts) {
@@ -321,7 +275,6 @@ export function categoryCounts(typeCounts: { type: string; count: number }[]) {
   });
 }
 
-/** Groupe du menu (« Sièges », « Luminaires »…) d'une catégorie. */
 export function groupOf(name: string) {
   return CATEGORY_GROUPS.find((g) => g.categories.some((c) => c.name === name))?.group ?? "";
 }
@@ -369,8 +322,6 @@ const SYNONYMES: ReadonlyMap<string, string[]> = new Map(Object.entries({
   "Échantillons & nuanciers": ["échantillon", "nuancier", "tissu", "finition", "couleur"],
 }));
 
-/** Texte de recherche de chaque catégorie : son nom, ses synonymes et tous
- * les types de produit qu'elle regroupe (« cuillère à moka » → Couverts). */
 export function categoryKeywords(allTypes: string[]): Record<string, string[]> {
   const out: Record<string, Set<string>> = {};
   const add = (name: string, word: string) => (out[name] ||= new Set()).add(word.toLowerCase());
@@ -386,8 +337,6 @@ export function categoryKeywords(allTypes: string[]): Record<string, string[]> {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
 }
 
-/** Le mot de la catégorie qui répond à la recherche, ou "" si c'est le nom
- * lui-même (ou rien). Comparaison sans accents ni majuscules. */
 export function keywordMatch(name: string, keywords: string[] | undefined, find: string) {
   const f = foldType(find);
   if (!f || foldType(name).includes(f)) return "";

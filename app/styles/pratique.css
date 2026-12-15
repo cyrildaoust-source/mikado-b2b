@@ -1,9 +1,3 @@
-/*
- * Profession à l'inscription et questionnaire « Ma pratique » (13/12/2026).
- * Préfixe pq- : rien ici ne touche un autre écran.
- */
-
-/* Choix en pastilles : la case est cachée, la pastille se remplit en bleu. */
 .pq-profession,
 .pq-question {
   min-width: 0;
@@ -74,7 +68,6 @@
   margin: var(--espace-12) 0 0;
 }
 
-/* Page « Ma pratique ». */
 .pq-page > * {
   max-width: var(--taille-760);
 }
@@ -103,7 +96,6 @@
   }
 }
 
-/* Premier accès : un en-tête d'accueil à la place des onglets. */
 .pq-welcome-head {
   margin: var(--espace-8) 0 var(--espace-24);
 }
@@ -116,7 +108,6 @@
   max-width: var(--taille-60ch);
 }
 
-/* Vue de l'équipe : les réponses en liste. */
 .pq-summary {
   display: grid;
   gap: var(--espace-14);
@@ -152,7 +143,6 @@
     padding: var(--espace-20) var(--espace-16);
   }
 }
-/* Dans le formulaire d'inscription, « Vous êtes » se lit comme les autres libellés. */
 .ref-form .pq-profession > legend {
   color: inherit;
   font-size: inherit;

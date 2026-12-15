@@ -27,11 +27,6 @@ type Rect = { x: number; y: number; w: number; h: number };
 
 const drawing = (t: Tool) => t === "pen" || t === "marker" || t === "eraser";
 
-/**
- * Une page qu'on touche. Le stylet dessine toujours ; le doigt dessine si
- * « Doigt » est actif (deux doigts font alors défiler), sinon il fait défiler
- * la page. La souris dessine.
- */
 export function SheetEditor({
   page,
   tool,
@@ -81,15 +76,12 @@ export function SheetEditor({
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const penDown = useRef(false);
 
-  /** Point de l'écran en unités de page. */
   const at = (clientX: number, clientY: number) => {
     const r = sheet.current!.getBoundingClientRect();
     return { x: ((clientX - r.left) / r.width) * PAGE_W, y: ((clientY - r.top) / r.height) * PAGE_H };
   };
-  /** Rayon de toucher : 12 px à l'écran, quelle que soit la taille de la page. */
   const reach = (px = 12) => (px / (sheet.current?.getBoundingClientRect().width || PAGE_W)) * PAGE_W;
 
-  /** Cadre d'un élément en unités de page (le texte se mesure à l'écran). */
   const rectOf = (item: Item): Rect | null => {
     if (item.t === "ink") return inkBounds(item);
     if (item.t === "photo") return { x: item.x, y: item.y, w: item.w, h: item.h };
@@ -106,7 +98,6 @@ export function SheetEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, content]);
 
-  /** Élément sous le doigt : l'encre d'abord (elle est dessus), puis textes et photos. */
   const hitTest = (x: number, y: number) => {
     const items = content.items;
     for (let i = items.length - 1; i >= 0; i--) {
@@ -141,7 +132,6 @@ export function SheetEditor({
     };
   }, []);
 
-  // Un texte se termine une fois, même si le clavier et le toucher le signalent tous deux.
   const lastText = useRef("");
   const commitText = (t: TextItem | null) => {
     if (!t) return;
@@ -161,7 +151,6 @@ export function SheetEditor({
     onCommit(page.id, { ...contentRef.current, items });
   };
 
-  // Changer d'outil termine le texte en cours.
   useEffect(() => {
     if (tool !== "text" && tool !== "select" && editing) {
       commitText(editing);
@@ -196,13 +185,12 @@ export function SheetEditor({
       touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (finger && drawing(tool)) {
         if (touches.current.size >= 2) {
-          // Deux doigts : le trait commencé s'annule, la page défile.
           cancelLive();
           startPan();
           sheet.current?.setPointerCapture(e.pointerId);
           return;
         }
-      } else if (drawing(tool)) return; // le doigt fait défiler
+      } else if (drawing(tool)) return;
     }
     const fingerDraws = e.pointerType !== "touch" || finger;
     if ((tool === "pen" || tool === "marker") && fingerDraws) {
@@ -234,7 +222,6 @@ export function SheetEditor({
       return;
     }
     if (tool === "select" && e.pointerType !== "touch") {
-      // Souris et stylet : on attrape l'élément et on le déplace d'un geste.
       const hit = hitTest(p.x, p.y);
       if (hit) {
         onSelect({ page: page.id, item: hit.id });
@@ -377,7 +364,6 @@ export function SheetEditor({
     cancelLive();
   };
 
-  /** Un toucher sans glisser : choisir un élément, ou écrire. */
   const tap = (x: number, y: number) => {
     const hit = hitTest(x, y);
     if (tool === "text") {
@@ -405,7 +391,6 @@ export function SheetEditor({
     }
   };
 
-  /** Le cadre de sélection se déplace au doigt comme à la souris. */
   const grab = (kind: "move" | "resize") => (e: React.PointerEvent) => {
     if (!selected) return;
     e.stopPropagation();

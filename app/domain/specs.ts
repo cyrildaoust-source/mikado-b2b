@@ -1,6 +1,3 @@
-// Caractéristiques d'une fiche : les métachamps Shopify posés par l'importateur
-// (custom.*), et les attributs de la taxonomie Shopify (shopify.*) déjà traduits.
-
 export type RawMetafield = {
   namespace: string;
   key: string;
@@ -117,10 +114,8 @@ const GROUPS: { title: string; keys: string[] }[] = [
   },
 ];
 
-/** Champs internes ou redondants : jamais montrés. */
 const HIDDEN = new Set([
   "custom.search_facts",
-  // Modèles 3D : bloc à part sur la fiche (domain/models3d.ts).
   "custom.models_3d",
   "shopify.color-pattern",
   "mikado.legacy_sales_qty_total",
@@ -129,7 +124,6 @@ const HIDDEN = new Set([
   "mikado.split_media",
   "mikado.split_media_chain",
   "mikado.lead_time",
-  // Délai de la marque : affiché sous le prix (domain/lead-time.ts).
   "custom.lead_time",
   "mikado.purchase_mode",
   "mikado.hover_image",
@@ -161,7 +155,6 @@ function format(m: RawMetafield): Spec | null {
     return { label: name, value: raw === "true" ? "Oui" : "Non" };
   if (m.type === "json" || m.type.includes("reference")) return null;
   if (m.type.startsWith("number")) {
-    // « Largeur (cm) » : l'unité passe après la valeur.
     const unit = /^(.*?)\s*\(([^)]{1,6})\)$/.exec(name);
     return unit
       ? { label: unit[1], value: `${number(raw)} ${unit[2]}` }
@@ -175,7 +168,6 @@ function format(m: RawMetafield): Spec | null {
       if (Array.isArray(list))
         return { label: name, value: list.map(String).join(", ") };
     } catch {
-      /* valeur brute ci-dessous */
     }
   }
   return { label: name, value: raw };
@@ -189,7 +181,6 @@ export function productSpecs(fields: RawMetafield[]): SpecGroup[] {
     const spec = format(m);
     if (spec) byKey.set(key, { ...spec, key });
   }
-  // Pays d'origine et fabrication disent souvent la même chose : on garde la phrase la plus complète.
   const origin = byKey.get("custom.origin"),
     country = byKey.get("custom.country_of_origin");
   if (country) {
@@ -197,7 +188,6 @@ export function productSpecs(fields: RawMetafield[]): SpecGroup[] {
       byKey.set("custom.origin", { ...country, label: "Fabrication / Origine", key: "custom.origin" });
     byKey.delete("custom.country_of_origin");
   }
-  // Doublons mikado.* quand l'importateur a déjà posé custom.*.
   if (byKey.has("custom.material")) byKey.delete("mikado.materials");
   if (byKey.has("custom.designer")) byKey.delete("mikado.designer");
   if (byKey.has("custom.year")) byKey.delete("custom.year_designed");
@@ -215,7 +205,6 @@ export function productSpecs(fields: RawMetafield[]): SpecGroup[] {
   const rest = [...byKey].flatMap(([k, s]) => (!used.has(k) && !documents.keys.includes(k) ? [s] : []));
   if (rest.length) groups.push({ title: "Autres caractéristiques", specs: rest });
   take(documents);
-  // Une même valeur sous deux libellés identiques ne s'affiche qu'une fois.
   for (const g of groups) {
     const seen = new Set<string>();
     g.specs = g.specs.filter((s) => {

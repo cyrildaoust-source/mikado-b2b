@@ -7,7 +7,6 @@ export type Crumb = {
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 };
 
-/** Fil d'Ariane de l'outil pro : la dernière étape est la page ouverte. */
 export function Breadcrumb({ items }: { items: Crumb[] }) {
   const { t } = useT();
   return (

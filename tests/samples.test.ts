@@ -28,7 +28,7 @@ test("échantillons : les finitions de la sélection sont relues champ par champ
   const got = parseSampleItems(
     JSON.stringify([
       item(1),
-      item(1), // doublon
+      item(1),
       item(2, { image: "https://ailleurs.example/x.jpg", title: "  Re  wool  " }),
       item(3, { variantId: "javascript:alert(1)" }),
       item(4, { title: "" }),

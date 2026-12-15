@@ -38,7 +38,6 @@
   outline: var(--trait-2) solid var(--bouton-focus);
   outline-offset: var(--espace-1);
 }
-/* Mon compte : réglage « Langue », noms complets, plus grand. */
 .lang-switch.lang-switch-full {
   margin: var(--espace-4) 0 var(--espace-10);
 }
@@ -55,7 +54,6 @@
   right: var(--espace-16);
   z-index: var(--plan-2);
 }
-/* Mention sous une case juridique : le document reste en français. */
 .cp-lang-note {
   color: var(--ink-3);
 }
