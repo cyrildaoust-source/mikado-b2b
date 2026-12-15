@@ -2,6 +2,7 @@ import { hasDeliveryAddress, type QuoteState } from "./quote";
 import { normalizePostalCode, postalCodeValid } from "./postal-address";
 import { PHONE_MESSAGE, ZIP_MESSAGE, phoneValid } from "./form-messages";
 import { KeyedError } from "../lib/keyed-error";
+import { fieldOf } from "./fields";
 
 /**
  * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
@@ -93,15 +94,20 @@ export function parseOrderAddress(
 ): OrderAddress | null {
   if (!json) return null;
   try {
-    const a = JSON.parse(json) as Partial<OrderAddress>;
-    if (!a || typeof a.address1 !== "string") return null;
+    const a: unknown = JSON.parse(json);
+    const address1 = fieldOf(a, "address1");
+    if (typeof address1 !== "string") return null;
+    const str = (k: keyof OrderAddress, fallback: string) => {
+      const v = fieldOf(a, k);
+      return typeof v === "string" ? v : fallback;
+    };
     return {
-      address1: a.address1,
-      address2: a.address2 ?? "",
-      zip: a.zip ?? "",
-      city: a.city ?? "",
-      countryCode: a.countryCode ?? "BE",
-      phone: a.phone ?? "",
+      address1,
+      address2: str("address2", ""),
+      zip: str("zip", ""),
+      city: str("city", ""),
+      countryCode: str("countryCode", "BE"),
+      phone: str("phone", ""),
     };
   } catch {
     return null;

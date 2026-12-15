@@ -13,6 +13,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
+import { z } from "zod";
 import { BoardView } from "./BoardView";
 import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
@@ -27,7 +28,7 @@ import {
   libraryLabel,
   matchLibrary,
   type LibraryEntry,
-  type LibraryRow,
+  libraryRowsSchema,
 } from "../../domain/library";
 import {
   BACKGROUNDS,
@@ -59,7 +60,6 @@ import {
   type Crop,
   type MoodState,
   type PaletteItem,
-  type TextStyle,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
@@ -70,8 +70,10 @@ import {
   SNAP_BACK,
   prefersReducedMotion,
 } from "../gestures";
+import { isKeyOf } from "../../domain/one-of";
 
-type Upload = { id: string; name: string; width: number; height: number };
+const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
+type Upload = z.infer<typeof uploadSchema>;
 type Props = {
   id: number;
   number: string;
@@ -236,8 +238,8 @@ export function MoodBoardEditor({
     if (libraryAsked.current) return;
     libraryAsked.current = true;
     fetch("/app/matieres/liste", { credentials: "same-origin" })
-      .then((r) => (r.ok ? (r.json() as Promise<LibraryRow[]>) : Promise.reject()))
-      .then((rows) => setLibraryAll(rows.map(fromLibraryRow)))
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((rows) => setLibraryAll(libraryRowsSchema.parse(rows).map(fromLibraryRow)))
       .catch(() => {
         // Échec : la prochaine recherche réessaie.
         libraryAsked.current = false;
@@ -1678,11 +1680,10 @@ export function MoodBoardEditor({
                     <select
                       aria-label={tt("Style du texte")}
                       value={item.style}
-                      onChange={(e) =>
-                        updateItem(item.id, {
-                          style: e.target.value as TextStyle,
-                        })
-                      }
+                      onChange={(e) => {
+                        const style = e.target.value;
+                        if (isKeyOf(TEXT_STYLES, style)) updateItem(item.id, { style });
+                      }}
                     >
                       {Object.entries(TEXT_STYLES).map(([k, v]) => (
                         <option key={k} value={k}>

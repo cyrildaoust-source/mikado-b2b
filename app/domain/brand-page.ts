@@ -12,6 +12,8 @@
 // garde la valeur par défaut, une chaîne vide la retire.
 
 import { BRAND_LIBRARIES, type BrandLibrary, type ModelAccess } from "./models3d";
+import { isOneOf } from "./one-of";
+import { fieldOf } from "./fields";
 
 export type Catalogue = { label: string; url: string };
 
@@ -102,14 +104,14 @@ export function parseCatalogues(raw: string | null | undefined): Catalogue[] {
   if (!Array.isArray(data)) return [];
   const out: Catalogue[] = [];
   for (const c of data) {
-    const url = httpsUrl((c as { url?: unknown })?.url);
+    const url = httpsUrl(fieldOf(c, "url"));
     if (!url || out.some((x) => x.url === url)) continue;
-    out.push({ url, label: clean((c as { label?: unknown })?.label, 80) || "Catalogue" });
+    out.push({ url, label: clean(fieldOf(c, "label"), 80) || "Catalogue" });
   }
   return out.slice(0, 12);
 }
 
-const ACCESS = new Set<ModelAccess>(["public", "free_account", "dealer_login"]);
+const ACCESS: readonly ModelAccess[] = ["public", "free_account", "dealer_login"];
 
 /** Bibliothèque 3D d'une marque : celle de Cyril, sinon celle relevée. */
 export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLibrary | null {
@@ -117,9 +119,7 @@ export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLi
   if (!row || row.library3d == null) return fallback;
   const url = httpsUrl(row.library3d);
   if (!url) return null;
-  const access = ACCESS.has(row.library3dAccess as ModelAccess)
-    ? (row.library3dAccess as ModelAccess)
-    : "public";
+  const access = isOneOf(ACCESS, row.library3dAccess) ? row.library3dAccess : "public";
   const formats = (row.library3dFormats ?? fallback?.formats.join(", ") ?? "")
     .split(/[,;]/)
     .map((f) => f.trim().toUpperCase())
@@ -203,7 +203,7 @@ export function readBrandForm(
       mediabox: same(mediabox, httpsUrl(DEFAULT_MEDIABOXES[vendor] || "")),
       leadTime: same(clean(get("leadTime"), 60), usualLead),
       library3d: libSame ? null : library3d,
-      library3dAccess: libSame || !library3d ? null : ACCESS.has(access as ModelAccess) ? access : "public",
+      library3dAccess: libSame || !library3d ? null : isOneOf(ACCESS, access) ? access : "public",
       library3dFormats: libSame || !library3d ? null : formats,
       note: clean(get("note"), 280) || null,
     },

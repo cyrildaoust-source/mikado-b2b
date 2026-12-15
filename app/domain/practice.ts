@@ -5,6 +5,7 @@
 // l'affichage côté équipe s'en servent tous.
 
 import { KeyedError } from "../lib/keyed-error";
+import { keysOf } from "./one-of";
 
 export type Choice = readonly [code: string, label: string];
 
@@ -267,7 +268,7 @@ export function readPractice(
 
 /** Questions répondues, sur le total : « 6 sur 9 ». La profession compte. */
 export function practiceProgress(p: Practice) {
-  const keys = Object.keys(PRACTICE_QUESTIONS) as PracticeKey[];
+  const keys = keysOf(PRACTICE_QUESTIONS);
   const answered = keys.filter((k) => {
     const v = p[k];
     return Array.isArray(v) ? v.length > 0 : Boolean(v);
@@ -283,7 +284,7 @@ export function practiceSummary(p: Practice): { label: string; value: string }[]
   const rows: { label: string; value: string }[] = [];
   if (p.profession)
     rows.push({ label: "Profession", value: professionLabel(p.profession, p.professionOther) });
-  for (const k of Object.keys(PRACTICE_QUESTIONS) as PracticeKey[]) {
+  for (const k of keysOf(PRACTICE_QUESTIONS)) {
     const q = PRACTICE_QUESTIONS[k];
     const v = p[k];
     const list = (Array.isArray(v) ? v : v ? [v] : [])

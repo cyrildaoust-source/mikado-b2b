@@ -1,4 +1,5 @@
 import { APP_NAME } from "../domain/brand";
+import { fieldOf } from "../domain/fields";
 
 /**
  * Envoi d'e-mails par Resend (validé par Cyril le 26/11/2026). Sans clé
@@ -138,12 +139,12 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
     // Constat 91 : envoyé seulement quand Resend l'a accepté ET a rendu son
     // identifiant. Une réponse 200 sans identifiant n'est pas une preuve : le
     // message est retenté, la clé d'idempotence évite un doublon.
-    const body = (await r.json().catch(() => null)) as { id?: unknown } | null;
-    if (typeof body?.id !== "string" || !body.id) {
+    const id = fieldOf(await r.json().catch(() => null), "id");
+    if (typeof id !== "string" || !id) {
       console.error(`[mail] Resend sans identifiant : ${label(mail)}`);
       return { sent: false as const, reason: "no-id" };
     }
-    return { sent: true as const, id: body.id };
+    return { sent: true as const, id };
   } catch (e) {
     console.error(`[mail] échec : ${label(mail)} (${e instanceof Error ? e.name : "erreur"})`);
     return { sent: false as const, reason: "network" };

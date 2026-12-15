@@ -2,6 +2,7 @@ import { clientLeadText, type DeliveryEstimate } from "../domain/lead-time";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Form, useLocation, useNavigation } from "react-router";
 import {
+  chosen as chosenItem,
   fiscalTotals,
   FRANCHISE_NOTICE,
   franchiseView,
@@ -491,7 +492,7 @@ export function ClientProposal({
               {section.title}
             </h2>
             {section.groups.map((g) => {
-              const chosen = g.items.find((i) => i.id === g.selected)!;
+              const chosen = chosenItem(g);
               const opts = optionsOf(s, g.id).filter((e) => !e.deliveryFee);
               return (
                 <article key={g.id} className="cp-product">

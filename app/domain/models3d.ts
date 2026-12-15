@@ -10,6 +10,7 @@
 // Aucune adresse n'est devinée : une marque sans source vérifiée n'a pas d'entrée.
 
 import type { RawMetafield } from "./specs";
+import { fieldOf } from "./fields";
 
 export type ModelFile = { format: string; url: string };
 export type ModelAccess = "public" | "free_account" | "dealer_login";
@@ -127,21 +128,19 @@ export function parseModels3d(raw: string | null | undefined): Omit<Models3d, "l
   } catch {
     return { files: [] };
   }
-  const obj = (Array.isArray(data) ? { files: data } : data) as {
-    files?: unknown;
-    page?: unknown;
-  } | null;
+  const obj: unknown = Array.isArray(data) ? { files: data } : data;
   if (!obj || typeof obj !== "object") return { files: [] };
+  const list = fieldOf(obj, "files");
   const seen = new Set<string>();
   const files: ModelFile[] = [];
-  for (const f of Array.isArray(obj.files) ? obj.files : []) {
-    const url = httpsUrl((f as { url?: unknown })?.url);
-    const format = String((f as { format?: unknown })?.format ?? "").trim();
+  for (const f of Array.isArray(list) ? list : []) {
+    const url = httpsUrl(fieldOf(f, "url"));
+    const format = String(fieldOf(f, "format") ?? "").trim();
     if (!url || !FORMAT.test(format) || seen.has(url)) continue;
     seen.add(url);
     files.push({ format: format.toUpperCase(), url });
   }
-  const page = httpsUrl(obj.page);
+  const page = httpsUrl(fieldOf(obj, "page"));
   return page ? { files, page } : { files };
 }
 

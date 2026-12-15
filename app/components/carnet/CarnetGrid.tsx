@@ -4,6 +4,7 @@ import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet";
 import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
 import { useT } from "../../i18n/react";
+import { fieldOf } from "../../domain/fields";
 
 export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
 
@@ -64,7 +65,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const done = useRef(false);
 
   // Titre affiché : celui qui part au serveur, puis celui du chargeur.
-  const pending = fetcher.state !== "idle" && fetcher.json ? String((fetcher.json as { title?: unknown }).title ?? "") : null;
+  const pending = fetcher.state !== "idle" && fetcher.json ? String(fieldOf(fetcher.json, "title") ?? "") : null;
   const failed = fetcher.state === "idle" && fetcher.data?.error;
   const title = displayTitle(pending ?? n.title, n.createdAt);
 

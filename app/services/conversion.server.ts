@@ -14,8 +14,8 @@ import {
   verifyCreatedDraft,
   recoverDraft,
   definiteRejection,
+  readCalculation,
   type Admin,
-  type Calculation,
 } from "./shopify-api.server";
 const blocked = ["creating", "uncertain", "complete"];
 export function conversionTag(id: string) {
@@ -200,11 +200,12 @@ export async function convertQuote(
     `${q.number || reference(id, q.createdAt)} / R${publication.publishedNumber}`,
     tag,
   );
-  const old = JSON.parse(publication.calculation) as Calculation;
+  const old = readCalculation(publication.calculation);
+  // Comparé au texte enregistré, écrit par JSON.stringify : le schéma, lui, réordonne les clés.
   if (
     !fresh.matches ||
     old.demo ||
-    JSON.stringify(fresh) !== JSON.stringify(old)
+    JSON.stringify(fresh) !== publication.calculation
   )
     throw Error(
       "Les montants ont changé depuis l’émission. Figez une nouvelle version.",
@@ -297,7 +298,7 @@ async function verifyAndComplete(
       admin,
       d.id,
       quoteSchema.parse(JSON.parse(q.state)),
-      JSON.parse(r.calculation),
+      readCalculation(r.calculation),
     );
     return await complete(id, verified);
   } catch (error) {

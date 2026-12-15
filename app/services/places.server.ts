@@ -5,7 +5,9 @@
  * Une session (jeton choisi par le navigateur) regroupe les frappes et le
  * choix final en une seule recherche facturée.
  */
+import { z } from "zod";
 import { parsePlaceAddress, type PlaceAddress } from "../domain/address";
+import { fieldOf } from "../domain/fields";
 
 const API = "https://places.googleapis.com/v1";
 const REGIONS = ["be", "fr", "lu", "nl", "de"];
@@ -21,6 +23,20 @@ export const placesLanguage = (lang: unknown) =>
   lang === "nl" || lang === "en" ? lang : "fr";
 
 export type PlaceSuggestion = { id: string; main: string; secondary: string };
+
+const label = z.object({ text: z.string() });
+/** Suggestions de Places « autocomplete » ; seuls les champs lus sont décrits. */
+const suggestionsSchema = z.array(
+  z.object({
+    placePrediction: z
+      .object({
+        placeId: z.string().default(""),
+        text: label.optional(),
+        structuredFormat: z.object({ mainText: label.optional(), secondaryText: label.optional() }).optional(),
+      })
+      .optional(),
+  }),
+);
 
 async function call(url: string, init: RequestInit, fieldMask?: string) {
   const res = await fetch(url, {
@@ -58,16 +74,9 @@ export async function suggestAddresses(
       regionCode: REGIONS.includes(region) ? region : "be",
     }),
   });
-  type S = {
-    placePrediction?: {
-      placeId: string;
-      text?: { text: string };
-      structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
-    };
-  };
-  return ((data.suggestions ?? []) as S[])
-    .map((s) => s.placePrediction)
-    .filter((p): p is NonNullable<S["placePrediction"]> => !!p?.placeId)
+  return suggestionsSchema
+    .parse(fieldOf(data, "suggestions") ?? [])
+    .flatMap((s) => (s.placePrediction?.placeId ? [s.placePrediction] : []))
     .slice(0, 5)
     .map((p) => ({
       id: p.placeId,

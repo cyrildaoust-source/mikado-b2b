@@ -35,6 +35,7 @@ import { useT } from "../i18n/react";
 import { LIBELLES } from "../i18n/libelles";
 import { CommandPalette } from "../components/CommandPalette";
 import { useSwipeToClose } from "../components/gestures";
+import { fieldOf } from "../domain/fields";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -71,7 +72,7 @@ export default function App() {
   // Éditeur (mood board) : la page prend toute la place à côté du menu,
   // sans pied de page.
   const editor = useMatches().some(
-    (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
+    (m) => !!fieldOf(m.handle, "editor"),
   );
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>

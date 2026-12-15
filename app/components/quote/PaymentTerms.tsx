@@ -3,6 +3,7 @@ import type { DeliveryEstimate } from "../../domain/lead-time";
 import { DeliveryEstimateNote } from "./DeliveryEstimate";
 import {
   type QuoteState,
+  PAYMENT_MODES,
   paymentText,
   setDeliveryFee,
   DELIVERY_OPTIONS,
@@ -13,6 +14,7 @@ import {
   accessSchema,
   type DeliveryAccess,
 } from "../../domain/quote";
+import { isOneOf } from "../../domain/one-of";
 import { useT } from "../../i18n/react";
 import { Disclosure } from "../Disclosure";
 const longDay = (iso: string) => {
@@ -47,9 +49,8 @@ export function PaymentTerms({
       ? `deposit${s.depositPercent}`
       : s.payment;
   function choose(value: string) {
-    const payment = value.startsWith("deposit")
-      ? "deposit"
-      : (value as QuoteState["payment"]);
+    const payment = value.startsWith("deposit") ? "deposit" : value;
+    if (!isOneOf(PAYMENT_MODES, payment)) return;
     const depositPercent =
       value === "deposit30"
         ? 30
@@ -255,7 +256,7 @@ function AccessFields({
         <select
           value={a.lift}
           onChange={(e) =>
-            set({ lift: e.target.value as DeliveryAccess["lift"] })
+            set({ lift: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.lift })
           }
         >
           {KNOWS.map((o) => (
@@ -270,7 +271,7 @@ function AccessFields({
         <select
           value={a.hoist}
           onChange={(e) =>
-            set({ hoist: e.target.value as DeliveryAccess["hoist"] })
+            set({ hoist: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.hoist })
           }
         >
           {KNOWS.map((o) => (

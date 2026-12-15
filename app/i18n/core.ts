@@ -10,6 +10,8 @@
  */
 import { DICTIONARIES } from "./dictionaries";
 import { elide } from "./elision";
+import { isOneOf } from "../domain/one-of";
+import { fieldOf } from "../domain/fields";
 export { hasDictionary, loadDictionary } from "./dictionaries";
 
 export const LANGS = ["fr", "nl", "en"] as const;
@@ -32,7 +34,7 @@ const MONEY_INTL: Record<Lang, string> = { fr: "fr-BE", nl: "nl-BE", en: "en-IE"
 export { DICTIONARIES };
 
 export function isLang(v: unknown): v is Lang {
-  return typeof v === "string" && (LANGS as readonly string[]).includes(v);
+  return isOneOf(LANGS, v);
 }
 export function asLang(v: unknown, fallback: Lang = DEFAULT_LANG): Lang {
   return isLang(v) ? v : fallback;
@@ -47,13 +49,11 @@ export function translateValue(lang: Lang, v: string): string {
 
 function fill(lang: Lang, text: string, vars?: Vars) {
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (all, k: string) =>
-    k in vars
-      ? typeof vars[k] === "string"
-        ? translateValue(lang, vars[k] as string)
-        : String(vars[k])
-      : all,
-  );
+  return text.replace(/\{(\w+)\}/g, (all, k: string) => {
+    if (!(k in vars)) return all;
+    const v = vars[k];
+    return typeof v === "string" ? translateValue(lang, v) : String(v);
+  });
 }
 
 /** Texte français `src` dans la langue `lang`, variables remplies. */
@@ -178,9 +178,10 @@ export function langOfMatches(
 ): Lang {
   let lang: Lang = DEFAULT_LANG;
   for (const m of matches ?? []) {
-    const d = m?.data as { lang?: unknown; docLang?: unknown } | undefined;
-    if (m?.id === "root" && isLang(d?.lang)) lang = d.lang;
-    if (isLang(d?.docLang)) lang = d.docLang;
+    const rootLang = fieldOf(m?.data, "lang");
+    const docLang = fieldOf(m?.data, "docLang");
+    if (m?.id === "root" && isLang(rootLang)) lang = rootLang;
+    if (isLang(docLang)) lang = docLang;
   }
   return lang;
 }

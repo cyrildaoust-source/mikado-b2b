@@ -6,6 +6,7 @@ import { fiscalTotals, quoteSchema } from "../domain/quote";
 import {
   applyChoices,
   choiceChanges,
+  choicesSchema,
   hasChoices,
   type Choices,
 } from "../domain/proposal";
@@ -21,11 +22,6 @@ import { withFullName } from "../domain/person";
 
 /** Au-delà, le lien n'enregistre plus de retour : l'architecte est déjà prévenu. */
 export const FEEDBACK_LIMIT = 20;
-
-const choicesSchema = z.object({
-  groups: z.record(z.string().max(100), z.string().max(100)).default({}),
-  options: z.record(z.string().max(100), z.boolean()).default({}),
-});
 
 export const feedbackSchema = z.object({
   name: z
@@ -117,7 +113,7 @@ registerMail("feedback-architect", async (id) => {
   const changes = revState
     ? choiceChanges(
         revState,
-        JSON.parse(fb.choices),
+        readChoices(fb.choices),
       )
     : [];
   const q = fb.quote;
@@ -214,7 +210,7 @@ export async function quoteFeedbacks(quoteId: number) {
       if (rev) {
         const st = quoteSchema.parse(JSON.parse(rev.state));
         choosable = hasChoices(st);
-        changes = choiceChanges(st, JSON.parse(f.choices) as Choices);
+        changes = choiceChanges(st, readChoices(f.choices));
       }
     } catch {
       changes = [];

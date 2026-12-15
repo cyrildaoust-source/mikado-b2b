@@ -9,6 +9,9 @@ export type Customer = {
   email: string;
   address: QuoteState["shipping"];
 };
+/** Choix rendu par la fenêtre : un client, ou des produits cochés. */
+export type PickerChoice = { kind: "customer"; customer: Customer } | { kind: "lines"; lines: Line[] };
+
 /**
  * Fenêtre de recherche : clients Shopify du devis, et produits quand
  * l'éditeur n'a pas le catalogue à côté (devis ouvert par l'équipe Mikado
@@ -21,7 +24,7 @@ export function ProductPicker({
 }: {
   kind: "products" | "customers";
   onClose: () => void;
-  onSelect: (items: (Line | Customer)[]) => void;
+  onSelect: (choice: PickerChoice) => void;
 }) {
   const { t } = useT();
   const [search, setSearch] = useState(""),
@@ -143,7 +146,7 @@ export function ProductPicker({
                 <button
                   type="button"
                   className="picker-item"
-                  onClick={() => onSelect([i])}
+                  onClick={() => onSelect({ kind: "customer", customer: i })}
                 >
                   <span className="picker-initials" aria-hidden="true">
                     {initials(i.address.company || i.name)}
@@ -189,7 +192,7 @@ export function ProductPicker({
           <button
             className="primary"
             disabled={!selected.length || busy}
-            onClick={() => onSelect(selected)}
+            onClick={() => onSelect({ kind: "lines", lines: selected })}
           >
             {t("Ajouter")}
           </button>

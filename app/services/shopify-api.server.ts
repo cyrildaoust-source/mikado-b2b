@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { memo } from "./memo.server";
 import { operations } from "./operations";
 import {
@@ -424,6 +425,23 @@ export type Calculation = {
   roundingAdjustment?: number;
   checkedAt?: string;
 };
+const calculationSchema = z.object({
+  total: z.number(),
+  tax: z.number(),
+  subtotal: z.number(),
+  taxesIncluded: z.boolean(),
+  currency: z.string(),
+  localTotal: z.number(),
+  demo: z.boolean(),
+  taxLines: z.array(z.object({ rate: z.number(), amount: z.number() })),
+  difference: z.number(),
+  matches: z.boolean(),
+  roundingAdjustment: z.number().optional(),
+  checkedAt: z.string().optional(),
+}) satisfies z.ZodType<Calculation>;
+
+/** Calcul Shopify figé avec une version publiée (colonne `calculation`). */
+export const readCalculation = (raw: string): Calculation => calculationSchema.parse(JSON.parse(raw));
 export async function calculate(
   admin: Admin | null,
   s: QuoteState,

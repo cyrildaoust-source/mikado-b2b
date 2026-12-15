@@ -1,7 +1,9 @@
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
+import type { Vars } from "../../i18n/core";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
+import { z } from "zod";
 import {
   MARKER_COLORS,
   MARKER_SIZES,
@@ -27,6 +29,17 @@ import { useT } from "../../i18n/react";
 import { useDialogFocus } from "../useDialogFocus";
 import { LIBELLES } from "../../i18n/libelles";
 
+/** Fichier renvoyé par l'API après un envoi. */
+const fileSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  mime: z.string(),
+  name: z.string(),
+  size: z.number(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+}) satisfies z.ZodType<NotebookFileView>;
+
 /**
  * Carnet libre (Cyril, 10/12/2026) : pages blanches, stylo, surligneur,
  * gomme, texte et photos. Chaque page s'enregistre seule, peu après le
@@ -43,6 +56,17 @@ const STASH = (page: string) => `mikado-carnet-page:${page}`;
 const FINGER = "mikado-carnet-doigt";
 
 
+/** Refus de l'API des carnets, avec son statut HTTP. */
+class ApiError extends KeyedError {
+  constructor(
+    key: string,
+    vars: Vars | undefined,
+    readonly status: number,
+  ) {
+    super(key, vars);
+  }
+}
+
 async function api(id: string, body: Record<string, unknown> | FormData) {
   const isForm = body instanceof FormData;
   const res = await fetch(`/app/carnets/${id}/api`, {
@@ -53,9 +77,7 @@ async function api(id: string, body: Record<string, unknown> | FormData) {
   });
   const data = await res.json().catch(() => ({ error: "Réponse illisible du serveur." }));
   if (!res.ok || data.error) {
-    const err = new KeyedError(data.error || "Action impossible.", data.vars) as KeyedError & { status?: number };
-    err.status = res.status;
-    throw err;
+    throw new ApiError(data.error || "Action impossible.", data.vars, res.status);
   }
   return data;
 }
@@ -181,7 +203,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     saving.current = true;
     try {
       while (dirty.current.size) {
-        const pageId = dirty.current.values().next().value as string;
+        const [pageId] = dirty.current;
         dirty.current.delete(pageId);
         const page = pagesRef.current.find((p) => p.id === pageId);
         if (!page) continue;
@@ -197,7 +219,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           }
         } catch (e) {
           dirty.current.add(pageId);
-          const status = (e as { status?: number }).status;
+          const status = e instanceof ApiError ? e.status : undefined;
           if (e instanceof TypeError || !status || status >= 500) {
             setStatus({ kind: "offline", text: "Hors ligne : gardé sur cet appareil" });
             clearTimeout(timer.current);
@@ -471,7 +493,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     const body = new FormData();
     body.set("intent", "upload");
     body.set("file", file);
-    return (await api(id, body)).file as NotebookFileView;
+    return fileSchema.parse((await api(id, body)).file);
   };
 
   const addPhotos = async (list: FileList | null) => {

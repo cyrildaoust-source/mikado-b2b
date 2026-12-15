@@ -43,14 +43,13 @@ const clean = (v: unknown, max: number) =>
 export function readIssue(form: { get(name: string): unknown }):
   | { kind: IssueKind; product: string; description: string }
   | { error: string } {
-  const kind = String(form.get("kind") ?? "");
-  if (!ISSUE_KINDS.some((k) => k.key === kind))
-    return { error: "Choisissez le type de problème." };
+  const kind = ISSUE_KINDS.find((k) => k.key === String(form.get("kind") ?? ""))?.key;
+  if (!kind) return { error: "Choisissez le type de problème." };
   const description = clean(form.get("description"), ISSUE_TEXT_MAX);
   if (description.length < 5)
     return { error: "Décrivez le problème en quelques mots." };
   return {
-    kind: kind as IssueKind,
+    kind,
     product: clean(form.get("product"), ISSUE_PRODUCT_MAX).replace(/\s+/g, " "),
     description,
   };
@@ -60,11 +59,10 @@ export function readIssue(form: { get(name: string): unknown }):
 export function readIssueUpdate(form: { get(name: string): unknown }):
   | { status: IssueStatus; response: string }
   | { error: string } {
-  const status = String(form.get("status") ?? "");
-  if (!ISSUE_STATUSES.some((s) => s.key === status))
-    return { error: "Statut inconnu." };
+  const status = ISSUE_STATUSES.find((s) => s.key === String(form.get("status") ?? ""))?.key;
+  if (!status) return { error: "Statut inconnu." };
   return {
-    status: status as IssueStatus,
+    status,
     response: clean(form.get("response"), ISSUE_TEXT_MAX),
   };
 }

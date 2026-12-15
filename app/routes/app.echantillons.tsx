@@ -145,15 +145,15 @@ export async function action({ request }: ActionFunctionArgs) {
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
-const OPEN = OPEN_SAMPLE_STATUSES;
+const OPEN: readonly string[] = OPEN_SAMPLE_STATUSES;
 
 export default function Echantillons() {
   const { t, tx } = useT();
   const { admin, created, requests, inStore, closedPage } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
-  const open = requests.filter((r) => OPEN.includes(r.status as SampleStatus));
-  const closed = requests.filter((r) => !OPEN.includes(r.status as SampleStatus));
+  const open = requests.filter((r) => OPEN.includes(r.status));
+  const closed = requests.filter((r) => !OPEN.includes(r.status));
   const toPrepare = requests.filter((r) => r.status === "requested").length;
   const done = useSearchParams()[0].get("onglet") === "terminees";
   return (
@@ -248,7 +248,7 @@ type Row = ReturnType<typeof useLoaderData<typeof loader>>["requests"][number];
 
 function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) {
   const { t } = useT();
-  const status = r.status as SampleStatus;
+  const status = r.status;
   const steps: [string, string | null][] = [
     ["Demandée", r.createdAt],
     [r.delivery === "envoi" ? "Envoyée" : "Prête au magasin", r.delivery === "envoi" ? r.sentAt ?? r.readyAt : r.readyAt ?? r.sentAt],
@@ -265,7 +265,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           {r.who && <span className="muted">{r.who}</span>}
         </div>
         <span className={`samples-status is-${status}${r.overdue ? " is-overdue" : ""}`}>
-          {r.overdue ? t("À rendre") : STATUS_LABELS[status] ?? status}
+          {r.overdue ? t("À rendre") : isStatus(status) ? STATUS_LABELS[status] : status}
         </span>
       </header>
       {status !== "cancelled" && (

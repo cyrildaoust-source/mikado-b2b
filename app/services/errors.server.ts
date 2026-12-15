@@ -1,5 +1,6 @@
 import type { Vars } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
+import { errorText } from "../domain/fields";
 
 /**
  * Message d'erreur montré à l'écran (audit du 12/12/2026). Les refus voulus
@@ -27,16 +28,16 @@ const BUG_NAMES = new Set([
 export function isTechnicalError(e: unknown): boolean {
   if (!(e instanceof Error)) return true;
   if (e.name.startsWith("PrismaClient") || BUG_NAMES.has(e.name)) return true;
-  const code = (e as { code?: unknown }).code;
-  if (typeof code === "string" && /^(P\d{4}|E[A-Z]+)$/.test(code)) return true;
+  if (/^(P\d{4}|E[A-Z]+)$/.test(errorText(e, "code"))) return true;
   return /prisma|invocation|database server|ECONN|ETIMEDOUT|\n\s+at /i.test(e.message);
 }
 
 /** Texte à montrer ; la panne technique est journalisée sans son contenu. */
 export function publicMessage(e: unknown, where: string, fallback = TECHNICAL_MESSAGE) {
-  if (!isTechnicalError(e)) return (e as Error).message;
-  const err = e as { name?: unknown; code?: unknown } | null;
-  console.error(`[${where}] ${String(err?.name ?? typeof e)}${err?.code ? ` ${String(err.code)}` : ""}`);
+  if (e instanceof Error && !isTechnicalError(e)) return e.message;
+  const name = errorText(e, "name") || typeof e;
+  const code = errorText(e, "code");
+  console.error(`[${where}] ${name}${code ? ` ${code}` : ""}`);
   return fallback;
 }
 

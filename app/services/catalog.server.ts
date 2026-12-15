@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed } from "../domain/quote";
 import { memo } from "./memo.server";
+import { z } from "zod";
 import { cached } from "./read-cache.server";
 import {
   CATEGORY_NAMES,
@@ -957,6 +958,13 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
 }
 
 export type BrandCover = { image: string; imageAlt: string; count: number };
+const brandCoversSchema = z.record(
+  z.string(),
+  z.object({ image: z.string(), imageAlt: z.string(), count: z.number() }),
+) satisfies z.ZodType<Record<string, BrandCover>>;
+
+/** Liste des marques gardée en base par `cached`. */
+export const vendorListSchema = z.array(z.string());
 
 /** Photo et nombre de fiches visibles de chaque marque, pour la page « Marques ».
  * Une requête Shopify par groupe de 20 marques, gardée une heure. */
@@ -1000,7 +1008,7 @@ export async function brandCovers(
     string,
     { nodes: { title: string; featuredMedia: RawCard["featuredMedia"] }[] } | { count: number }
   >;
-  return cached(key, 3600000, async () => {
+  return cached(key, 3600000, brandCoversSchema, async () => {
     const out: Record<string, BrandCover> = {};
     const results = await Promise.all(chunks.map((c) => gql<Res>(admin, c.query)));
     chunks.forEach(({ vendors: chunk }, k) => {
