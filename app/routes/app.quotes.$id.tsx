@@ -4,7 +4,6 @@ import { archiveLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
 import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
-import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
 import { completeFirm, FirmIssueError, firmMissing, firmQuickFields, getFirm } from "../services/firm.server";
 import { officeTeam } from "../services/office.server";
@@ -61,6 +60,7 @@ import { PaneDivider } from "../components/quote/PaneDivider";
 import { readCatalogueWidth } from "../domain/catalogue-width";
 import { useFetchers } from "react-router";
 import {
+  canSign as canSignQuote,
   currentDecision,
   directOrderPreview,
   orderDirect,
@@ -137,7 +137,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     quoteFeedbacks(full.id),
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
     loadOrders(c.shop, c.admin, { quoteId: full.id }).catch(() => null),
-    canSignQuote(full.ownerId, c),
+    canSignQuote(full.ownerId, signer(c)),
     // Fiche « Mon bureau » incomplète : la fenêtre du PDF demande ce qui manque.
     c.user?.role === "architect" && full.ownerId ? getFirm(full.ownerId) : null,
     // Seule la personne qui a créé le bureau complète sa fiche depuis le devis.
@@ -211,22 +211,6 @@ export const shouldRevalidate = skipRevalidateWhenOffline;
 /** Qui signe : l'utilisateur connecté, ou l'admin Shopify / la démo (null). */
 const signer = (c: Awaited<ReturnType<typeof context>>) =>
   c.user ? { id: c.user.id, role: c.user.role, name: c.user.name } : null;
-
-/** L'architecte signe ses devis ; Mikado Deco signe seulement les siens. */
-async function canSignQuote(
-  ownerId: number | null,
-  c: Awaited<ReturnType<typeof context>>,
-) {
-  if (!ownerId) return !c.user || c.user.role === "admin";
-  const owner = await db.user.findUnique({
-    where: { id: ownerId },
-    select: { role: true, house: true },
-  });
-  // Comptes boutique : l'équipe partage ses devis, chacun contresigne (Cyril, 06/12/2026).
-  if (owner?.role === "architect")
-    return c.user?.id === ownerId || (owner.house && Boolean(c.user?.team?.includes(ownerId)));
-  return !c.user || c.user.role === "admin";
-}
 
 /**
  * Devis d'un compte externe : prix catalogue verrouillés, et jamais de lien

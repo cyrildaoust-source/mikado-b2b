@@ -30,6 +30,7 @@ import {
 } from "../domain/order-address";
 import { applyChoices, choicesSchema, initialChoices, readChoices } from "../domain/proposal";
 import { quoteSchema } from "../domain/quote";
+import type { QuoteState } from "../domain/quote";
 import { proBilling } from "../domain/pro";
 import { acceptedLines } from "../domain/acceptance-pdf";
 import { architectStatus } from "./classes.server";
@@ -52,6 +53,7 @@ import {
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
 import { getTermsPdf } from "./firm.server";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 /**
  * Adresse donnée à la commande (13/12/2026) : reportée dans le devis de
@@ -321,12 +323,7 @@ async function directOrderBasis(
     throw Error(
       "Ce devis a des prix à confirmer : il ne peut pas encore être commandé.",
     );
-  const st = await architectStatus(shop, userId);
-  const billing = {
-    kind: "architect" as const,
-    className: st?.current?.name ?? null,
-    ...proBilling(chosen, st?.current?.discount ?? 0),
-  };
+  const billing = await architectBilling(shop, userId, chosen);
   return {
     revisionId: r.id,
     publishedNumber: r.publishedNumber,
@@ -481,7 +478,7 @@ export async function orderDirect(
 /** Dernière décision non rouverte d'un devis, pour l'écran du devis. */
 export async function currentDecision(quoteId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, status: { notIn: ["reopened", "cancelled"] } },
+    where: { quoteId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
     include: { revision: { select: { state: true, publishedNumber: true } } },
   });
@@ -541,7 +538,7 @@ export type CurrentDecision = NonNullable<
 /** Décision du client derrière un lien, pour la page client. */
 export async function decisionForShare(shareId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { shareId, status: { notIn: ["reopened", "cancelled"] } },
+    where: { shareId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
     select: {
       id: true,
@@ -570,11 +567,11 @@ export async function decisionForShare(shareId: number) {
     : null;
 }
 
-type Actor = { id: number; role: string; name: string } | null;
+export type Actor = { id: number; role: string; name: string } | null;
 
 async function loadForActor(shop: string, quoteId: number, actor: Actor) {
   const d = await db.quoteDecision.findFirst({
-    where: { quoteId, status: { notIn: ["reopened", "cancelled"] }, quote: { shop } },
+    where: { quoteId, status: LIVE_DECISION_STATUS, quote: { shop } },
     orderBy: { acceptedAt: "desc" },
     include: {
       quote: {
@@ -590,29 +587,59 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
   });
   if (!d) throw Error("Aucune acceptation à traiter.");
   const ownedByArchitect = d.quote.owner?.role === "architect";
-  // La signature de l'architecte est la sienne : Mikado Deco ne signe que ses propres devis.
   // Compte boutique de Mikado Deco : il signe ses devis, facturés au client.
   const house = !!d.quote.owner?.house;
-  // Comptes boutique : l'équipe partage ses devis, chacun contresigne (Cyril, 06/12/2026).
-  const teammate =
-    house && actor && actor.id !== d.quote.ownerId
-      ? Boolean(
-          await db.user.findFirst({
-            where: { id: actor.id, role: "architect", house: true, active: true },
-            select: { id: true },
-          }),
-        )
-      : false;
-  const allowed = ownedByArchitect
-    ? actor?.id === d.quote.ownerId || teammate
-    : actor === null || actor.role === "admin";
+  const allowed = await signAllowed(d.quote.ownerId, d.quote.owner, actor);
   return { d, allowed, ownedByArchitect, house };
+}
+
+/**
+ * Qui contresigne un devis. La signature de l'architecte est la sienne :
+ * Mikado Deco (admin, ou l'admin Shopify et la démo, actor null) ne signe que
+ * ses propres devis. Comptes boutique : l'équipe partage ses devis, chacun
+ * contresigne (Cyril, 06/12/2026). L'éditeur affiche le bouton selon cette
+ * même règle (avant le 14/12/2026, il en avait une copie qui lisait l'équipe
+ * du bureau au lieu du compte boutique actif).
+ */
+async function signAllowed(
+  ownerId: number | null,
+  owner: { role: string; house: boolean } | null | undefined,
+  actor: Actor,
+) {
+  if (owner?.role !== "architect") return actor === null || actor.role === "admin";
+  if (actor?.id === ownerId) return true;
+  if (!owner.house || !actor) return false;
+  return Boolean(
+    await db.user.findFirst({
+      where: { id: actor.id, role: "architect", house: true, active: true },
+      select: { id: true },
+    }),
+  );
+}
+
+/** Le bouton « Contresigner » de l'éditeur : la règle de signAllowed. */
+export async function canSign(ownerId: number | null, actor: Actor) {
+  const owner = ownerId
+    ? await db.user.findUnique({ where: { id: ownerId }, select: { role: true, house: true } })
+    : null;
+  return signAllowed(ownerId, owner, actor);
+}
+
+/** Facture au bureau : coût pro de la sélection, à la remise de la classe de l'architecte. */
+async function architectBilling(shop: string, ownerId: number, chosen: QuoteState) {
+  const st = await architectStatus(shop, ownerId);
+  return {
+    kind: "architect" as const,
+    className: st?.current?.name ?? null,
+    ...proBilling(chosen, st?.current?.discount ?? 0),
+  };
 }
 
 /**
  * Montant que Mikado Deco facturera à la contresignature, calculé sur le
  * choix final du client (constat 33) : même calcul que l'écriture.
  */
+
 type SigningBilling =
   | ({
       kind: "architect";
@@ -626,6 +653,7 @@ async function signingBilling(
   ownedByArchitect: boolean,
   house: boolean,
 ): Promise<SigningBilling> {
+  // Même lecture validée que la commande directe (avant le 14/12/2026 : JSON brut).
   const chosen = applyChoices(
     JSON.parse(d.revision.state),
     readChoices(d.choices),
@@ -634,12 +662,7 @@ async function signingBilling(
     ? d.revision.debtor === "architect"
     : ownedByArchitect && !house;
   if (billsArchitect && d.quote.ownerId) {
-    const st = await architectStatus(shop, d.quote.ownerId);
-    const b = {
-      kind: "architect" as const,
-      className: st?.current?.name ?? null,
-      ...proBilling(chosen, st?.current?.discount ?? 0),
-    };
+    const b = await architectBilling(shop, d.quote.ownerId, chosen);
     return { ...b, deposit: proDepositFor(b.net) };
   }
   return { kind: "direct", net: d.net, gross: d.gross };

@@ -1,5 +1,5 @@
 import { rawText, type FormValue } from "../domain/form-value";
-import { screenIntl } from "../i18n/core";
+import { screenDay } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
@@ -521,8 +521,6 @@ function SampleButton({ item }: { item: SampleItemInput }) {
   );
 }
 
-const dayFr = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 /** Constat 11 : le délai et d'où il vient ; sinon « À confirmer », avec une demande. */
 function LeadLine({ lead, onAsk }: { lead: LeadInfo; onAsk?: () => void }) {
@@ -536,7 +534,7 @@ function LeadLine({ lead, onAsk }: { lead: LeadInfo; onAsk?: () => void }) {
     return <p className="product-lead">{lead.text}</p>;
   if (lead.kind === "brand")
     return (
-      <p className="product-lead" title={lead.setOn ? t("Estimation de la marque, notée le {v1}", { v1: dayFr(lead.setOn) }) : undefined}>
+      <p className="product-lead" title={lead.setOn ? t("Estimation de la marque, notée le {v1}", { v1: screenDay(lead.setOn) }) : undefined}>
         {tx("Délai : {text} (estimation) {lien}", { text: lead.text, lien: ask ?? "" })}
       </p>
     );

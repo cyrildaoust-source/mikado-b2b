@@ -1,6 +1,7 @@
 import { errorFields } from "../domain/fields";
 import type { Vars } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
+import { UserRefusal } from "../domain/refusal";
 
 /**
  * Message d'erreur montré à l'écran (audit du 12/12/2026). Les refus voulus
@@ -26,6 +27,7 @@ const BUG_NAMES = new Set([
 
 /** Panne technique, par opposition à un refus rédigé pour l'utilisateur. */
 export function isTechnicalError(cause: unknown): boolean {
+  if (cause instanceof UserRefusal) return false;
   if (!(cause instanceof Error)) return true;
   if (cause.name.startsWith("PrismaClient") || BUG_NAMES.has(cause.name)) return true;
   if (/^(P\d{4}|E[A-Z]+)$/.test(errorFields(cause).code)) return true;

@@ -18,7 +18,7 @@ import {
   readCalculation,
   type Admin,
 } from "./shopify-api.server";
-const blocked = ["creating", "uncertain", "complete"];
+import { conversionLocks, conversionPending } from "../domain/quote-status";
 export function conversionTag(id: string) {
   return `mikado-${id}`;
 }
@@ -38,7 +38,7 @@ export async function previewConversion(
     });
     if (
       !current ||
-      (current.conversion && blocked.includes(current.conversion.status))
+      conversionLocks(current.conversion)
     )
       throw Error("Devis modifié ou conversion en cours.");
     return tx.conversion.upsert({
@@ -119,7 +119,7 @@ export async function publishQuote(
     });
     if (
       !current ||
-      (current.conversion && blocked.includes(current.conversion.status)) ||
+      conversionLocks(current.conversion) ||
       (calculation && (current.conversion?.status !== "preview" ||
       current.conversion.preview !== JSON.stringify(calculation)))
     )
@@ -264,7 +264,7 @@ export async function convertQuote(
 export async function reconcile(shop: string, id: number, admin: Admin | null) {
   if (!admin) throw Error("Shopify non connecté.");
   const q = await getQuote(shop, id);
-  if (!q.conversion || !["creating", "uncertain"].includes(q.conversion.status))
+  if (!q.conversion || !conversionPending(q.conversion))
     throw Error("Aucune conversion à vérifier.");
   const results = await recoverDraft(
     admin,

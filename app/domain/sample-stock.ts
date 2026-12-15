@@ -2,6 +2,7 @@ import { csvCell } from "./site-sheet";
 import { isOneOf } from "./one-of";
 import { lineText, rawText, type FormFields, type FormValue } from "./form-value";
 import { decodeJson, listOf, objectOf, type Json } from "./json-tree";
+import { HAY } from "./hay-samples";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
  * marque par marque. La liste se remplit depuis le catalogue : pour un tapis
@@ -451,4 +452,63 @@ export function byFamily<R extends { group: string; model: string; kind: string 
     const groups = [...family];
     return [{ family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups }];
   });
+}
+
+/**
+ * Marques de la page « Au magasin » : celles du catalogue, plus Kvadrat (ses
+ * tissus sont sur les fiches des autres marques) et HAY (sa liste
+ * d'échantillons existe sans fiche en ligne). Marques prioritaires d'abord
+ * (Linie Design, Vitra, Kvadrat), puis l'ordre alphabétique.
+ */
+export function stockVendors(catalogue: string[]) {
+  const vendors = [
+    ...catalogue,
+    ...[KVADRAT, HAY].filter((x) => !catalogue.some((v) => norm(v) === norm(x))),
+  ];
+  const rank = (v: string) => {
+    const i = PRIORITY_VENDORS.findIndex((p) => norm(p) === norm(v));
+    return i < 0 ? PRIORITY_VENDORS.length : i;
+  };
+  return vendors.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, "fr"));
+}
+
+/**
+ * Propositions d'une marque croisées avec ce que le magasin a : chaque
+ * proposition dit si elle est au magasin (`held`), et les échantillons
+ * ajoutés à la main, hors propositions, forment `manual`.
+ */
+export function mergeStock<
+  P extends { model: string; finish: string },
+  S extends {
+    id: number;
+    key: string;
+    model: string;
+    finish: string;
+    kind: string;
+    reference: string;
+    note: string;
+  },
+>(proposals: P[], stock: S[]) {
+  const held = new Map(stock.map((r) => [r.key, r]));
+  const shown = new Set(proposals.map((p) => stockKey(p.model, p.finish)));
+  return {
+    list: proposals.map((p) => {
+      const h = held.get(stockKey(p.model, p.finish));
+      return { ...p, held: !!h, reference: h?.reference ?? "", note: h?.note ?? "" };
+    }),
+    manual: stock.flatMap((r) =>
+      shown.has(r.key)
+        ? []
+        : [
+            {
+              id: r.id,
+              model: r.model,
+              finish: r.finish,
+              kind: parseKind(r.kind),
+              reference: r.reference,
+              note: r.note,
+            },
+          ],
+    ),
+  };
 }

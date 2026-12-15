@@ -153,6 +153,9 @@ export function formatStamp(lang: Lang, d: string | Date) {
     timeZone: BRUSSELS,
   });
 }
+/** Date dans la langue de l'écran, heure de Bruxelles : « 13/12/2026 ». */
+export const screenDay = (d: string | Date) =>
+  new Date(d).toLocaleDateString(screenIntl(), { timeZone: BRUSSELS });
 /** « 13/12/2026 ». */
 export function formatShortDate(lang: Lang, d: string | Date) {
   return new Date(d).toLocaleDateString(INTL[lang], {

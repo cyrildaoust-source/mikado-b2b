@@ -605,3 +605,28 @@ export function fileName(...parts: string[]) {
       .slice(0, 120) || "mood-board"
   );
 }
+
+/**
+ * Photo ajoutée par l'architecte (`upload:<id>`) ou matière de la
+ * bibliothèque (`library:<id>`) : l'identifiant derrière le préfixe. Null pour
+ * une adresse (CDN Shopify, texture, SVG de démonstration).
+ */
+export function sourceRef(src: string): { kind: "upload" | "library"; id: string } | null {
+  if (src.startsWith("upload:")) return { kind: "upload", id: src.slice("upload:".length) };
+  if (src.startsWith("library:")) return { kind: "library", id: src.slice("library:".length) };
+  return null;
+}
+
+/** Identifiant d'une photo ajoutée par l'architecte, sinon null. */
+export const uploadId = (src: string) => (src.startsWith("upload:") ? src.slice("upload:".length) : null);
+
+/** Identifiant d'une matière de la bibliothèque, sinon null. */
+export const libraryId = (src: string) => (src.startsWith("library:") ? src.slice("library:".length) : null);
+
+/** Image d'une photo ajoutée ou d'une matière, servie par l'outil ; null pour une adresse. */
+export function boardImagePath(quoteId: number, src: string, libraryWidth: number) {
+  const ref = sourceRef(src);
+  if (ref?.kind === "upload") return `/app/quotes/${quoteId}/moodboard/image/${ref.id}`;
+  if (ref?.kind === "library") return `/app/matieres/image/${ref.id}?w=${libraryWidth}`;
+  return null;
+}

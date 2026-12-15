@@ -22,6 +22,7 @@ import { quoteRecipient } from "./recipient.server";
 import { appUrl, mikadoAlertEmail } from "./mail.server";
 import { formatLongDate, translator } from "../i18n/core";
 import { renderMail } from "./mail-layout.server";
+import { UserRefusal } from "../domain/refusal";
 
 // Commandes par marque (Cyril, 02/12/2026) : un projet entre dans la liste
 // quand l'architecte a contresigné l'acceptation du client, ou quand Mikado
@@ -263,7 +264,7 @@ export async function setBrandStep(
   return true;
 }
 
-export class DeliveryRefused extends Error {}
+export class DeliveryRefused extends UserRefusal {}
 
 /**
  * Livré au client : coché par Mikado Deco pour tout le projet. Constat 72 :

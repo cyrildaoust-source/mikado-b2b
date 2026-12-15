@@ -16,7 +16,13 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import db from "../db.server";
-import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/context.server";
+import {
+  canCreateQuotes,
+  context,
+  isMikadoDesk,
+  ownerScope,
+  ownerWhere,
+} from "../services/context.server";
 import { pageTitle } from "../domain/brand";
 import { sized } from "../components/catalog/image";
 import {
@@ -52,14 +58,11 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Visite au showroom")) },
 ];
 
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
-
 export async function loader({ request }: LoaderFunctionArgs) {
   if (!SHOWROOM_ENABLED) throw redirect("/app");
   const c = await context(request);
   if (!c.user) throw redirect("/app");
-  const admin = isAdmin(c);
+  const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   const u = new URL(request.url);
   const quoteId = Number(u.searchParams.get("devis"));
@@ -135,7 +138,7 @@ export async function action({ request }: ActionFunctionArgs) {
     return r.ok ? { ok: true } : data({ error: r.error }, { status: 409 });
   }
   if (intent === "move") {
-    if (!isAdmin(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
+    if (!isMikadoDesk(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
     const to = form.get("to");
     if (!isVisitStatus(to)) return data({ error: "État inconnu." }, { status: 400 });
     const r = await moveVisit(id, to, { time: form.get("time"), answer: form.get("answer") });
