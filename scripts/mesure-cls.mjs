@@ -50,9 +50,9 @@ const args = Object.fromEntries(
 const base = args.base ?? "http://localhost:3001";
 const out = args.sortie ?? "/tmp/cls";
 mkdirSync(out, { recursive: true });
-// 320 : petit téléphone ; 1180 : iPad en paysage, catalogue à côté du devis ;
-// 1200 : juste au-dessus du passage à la barre latérale (1181 px).
-const WIDTHS = (args.largeurs ?? "320,390,820,1180,1200,1440").split(",").map(Number);
+// 320 : petit téléphone ; 1100 et 1180 : tablette en paysage, catalogue à
+// côté du devis, juste sous le passage à la barre latérale (1181 px).
+const WIDTHS = (args.largeurs ?? "320,390,820,1100,1180,1440").split(",").map(Number);
 const SEUIL = 0.01;
 // Au chargement, un bloc qui se déplace de plus de 8 px est un défaut même si
 // le score reste sous le seuil (un petit bloc qui descend de 44 px pèse peu).
@@ -453,6 +453,23 @@ for (const w of WIDTHS) {
       .goto(base + fill(raw), { waitUntil: "load" })
       .catch(() => null);
     await settle(page);
+    // Devis « ouvert » : sur tablette et téléphone, le catalogue est un volet
+    // à ouvrir ; il l'est ici pour que ses listes soient mesurées.
+    if (raw.includes(":ouvert")) {
+      const dans = await page
+        .evaluate(() => {
+          const f = document.querySelector(".catalogue-pane .catalogue-filters");
+          const r = f?.getBoundingClientRect();
+          return !!r && r.left >= 0 && r.right <= innerWidth && r.width > 0;
+        })
+        .catch(() => false);
+      const bouton = page.locator("button.catalogue-toggle");
+      if (!dans && (await bouton.isVisible().catch(() => false))) {
+        await bouton.click().catch(() => null);
+        await page.waitForTimeout(600);
+        await take(page);
+      }
+    }
     return res?.status() ?? 0;
   };
 
@@ -504,6 +521,31 @@ for (const w of WIDTHS) {
       w,
       kind: "navigation",
       what: `${from} → ${to}`,
+      cls: sum(s, true),
+      top: top(s),
+    });
+  }
+  // Rayons du catalogue (onglets sous le titre) : le titre change de
+  // longueur, rien d'autre ne doit bouger.
+  await open("/app/catalogue");
+  await take(page);
+  for (const label of ["Luminaires", "Pièces détachées", "Mobilier", "Tout"]) {
+    const tab = page
+      .locator(".catalogue-shelves a", { hasText: label })
+      .first();
+    if (!(await tab.count())) continue;
+    const from = new URL(page.url());
+    const href = await tab.getAttribute("href");
+    await tab.click().catch(() => null);
+    await page
+      .waitForURL((u) => u.pathname + u.search === href)
+      .catch(() => null);
+    await settle(page);
+    const s = await take(page);
+    note({
+      w,
+      kind: "navigation",
+      what: `${from.pathname + from.search} → ${href}`,
       cls: sum(s, true),
       top: top(s),
     });
@@ -646,6 +688,63 @@ for (const w of WIDTHS) {
       top: top(s),
       unusable: reduit ? "" : "menu pas réduit (témoin ignoré)",
     });
+  }
+  await ctx.close();
+}
+// 7. Marge du haut (Cyril : « au-dessus de mes pages, y a pas de padding ») :
+// le titre de chaque page, et celui du catalogue à côté du devis, a au moins
+// 28 px d'air sous la barre du haut (téléphone, tablette) ou sous le bord du
+// panneau blanc (ordinateur).
+for (const w of [390, 1440]) {
+  const ctx = await browser.newContext({
+    viewport: { width: w, height: 900 },
+    isMobile: w < 1024,
+    hasTouch: w < 1024,
+  });
+  const page = await ctx.newPage();
+  for (const raw of pages) {
+    await page.goto(base + fill(raw), { waitUntil: "load" }).catch(() => null);
+    await settle(page, 300);
+    const air = await page
+      .evaluate(() => {
+        const bar = document.querySelector(".pro-nav");
+        const sticky =
+          bar &&
+          /sticky|fixed/.test(getComputedStyle(bar).position) &&
+          bar.offsetWidth >= innerWidth / 2;
+        const out = [];
+        for (const h of document.querySelectorAll(
+          "main h1, .catalogue-pane .pane-head h2",
+        )) {
+          const r = h.getBoundingClientRect();
+          if (!r.width) continue;
+          // Le cadre au-dessus du titre : barre collée, sinon le panneau ou
+          // le volet qui le contient.
+          const box = h.closest(".catalogue-pane, .mbe, main");
+          const haut = sticky
+            ? bar.getBoundingClientRect().bottom
+            : box.getBoundingClientRect().top;
+          const pad = h.closest(".mbe")
+            ? parseFloat(getComputedStyle(h.closest(".mbe-top")).paddingTop)
+            : Math.round(r.top - haut);
+          out.push([h.textContent.trim().slice(0, 30), pad, !!h.closest(".mbe")]);
+        }
+        return out;
+      })
+      .catch(() => []);
+    for (const [titre, pad, mbe] of air) {
+      // Mood board : barre d'outils pleine largeur ; on demande seulement
+      // que son texte ne touche pas le bord (8 px).
+      const min = mbe ? 8 : 28;
+      note({
+        w,
+        kind: "marge",
+        what: `${raw} · « ${titre} » à ${pad}px du haut`,
+        cls: 0,
+        top: [],
+        unusable: pad < min ? `titre à ${pad}px du haut (moins de ${min})` : "",
+      });
+    }
   }
   await ctx.close();
 }

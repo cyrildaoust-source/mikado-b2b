@@ -2,8 +2,8 @@
  * Sans sauts (Cyril, 14/12/2026) : « à chaque fois que je bouge des pages, il
  * y a des trucs qui bougent ». Ce qui est à l'écran ne bouge plus tout seul :
  * ni au chargement, ni en changeant de page, ni en ouvrant puis refermant une
- * liste. Mesuré par scripts/mesure-cls.mjs (la photo de la fiche se contrôle à
- * l'œil : elle change de taille sans déplacer son cadre). Chargée juste avant
+ * liste. Mesuré par scripts/mesure-cls.mjs, photo de la fiche comprise.
+ * Chargée juste avant
  * mouvement.css, qui garde le dernier mot pour « réduire les animations ».
  */
 
@@ -54,7 +54,8 @@
   transform-origin: bottom right;
   animation-name: mvt-menu-haut;
 }
-.action-menu[open] > div.menu-up.flip {
+.action-menu[open] > div.menu-up.flip,
+.brand-picker[open] > .brand-picker-list.menu-up.flip {
   transform-origin: bottom left;
 }
 
@@ -259,7 +260,8 @@ html.menus-places
   line-height: inherit;
 }
 
-/* Liste grisée (designers sans marque choisie) : à sa place, sans s'ouvrir. */
+/* Liste grisée (designers sans marque choisie, catégories du catalogue du
+   devis sans choix possible) : à sa place, sans s'ouvrir. */
 .brand-picker.is-disabled > summary {
   cursor: default;
   opacity: 0.45;
@@ -304,6 +306,7 @@ html.menus-places
   }
   .catalogue .catalogue-filters > .catalogue-reset {
     flex: none;
+    margin-left: auto;
     box-sizing: border-box;
     width: 8.5em;
     padding: 0;
@@ -311,16 +314,70 @@ html.menus-places
   }
 }
 
-/* Téléphone, en-tête du catalogue : « Prix affichés : » est dit aux
-   lecteurs d'écran mais pas écrit ; le menu des prix tient à côté du titre (sa largeur, gardée pour
-   le libellé le plus long, le faisait passer dessous). */
-@media (max-width: 480px) {
-  .catalogue-head .price-view-menu > summary > .price-view-kicker {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+/* Téléphone, en-tête du catalogue : le titre sur sa ligne, le menu des prix
+   sur la suivante, quel que soit le rayon. Avant, le menu tenait à côté de
+   « Catalogue » mais passait dessous pour « Pièces détachées » : changer de
+   rayon faisait descendre les onglets qu'on venait de toucher. */
+@media (max-width: 700px) {
+  .catalogue-head {
+    flex-wrap: wrap;
+  }
+  .catalogue-head > .price-view {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+/* Mood board : la barre du haut grandit avec le nom du projet (écrit en
+   entier, sur deux lignes au besoin) au lieu de le coller au bord. */
+.pro-app .mbe .mbe-top {
+  height: auto;
+  min-height: 56px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* Catalogue du devis : son titre à la hauteur de celui du devis (à côté), ou
+   avec le même air que les pages (volet du téléphone et de la tablette). */
+.pro-app .catalogue-pane > .pane-head {
+  padding-top: 32px;
+}
+@media (min-width: 1181px) {
+  .pro-app .catalogue-pane > .pane-head {
+    padding-top: 40px;
+  }
+}
+
+/* Catalogue du devis : recherche sur sa ligne, listes à parts égales dessous,
+   à toutes les largeurs. Sur tablette, la règle des filtres du catalogue
+   (une seule ligne, listes à leur largeur) s'appliquait aussi ici : la
+   recherche était écrasée et une marque choisie, coupée (« &Tradi… »). */
+.catalogue-pane form.catalogue-filters {
+  flex-wrap: wrap;
+}
+.catalogue-pane form.catalogue-filters > .catalogue-search {
+  flex: 1 1 100%;
+}
+.catalogue-pane form.catalogue-filters > .brand-picker {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .catalogue-pane form.catalogue-filters > .brand-picker {
+    flex-basis: 100%;
+  }
+}
+
+/* Petit téléphone : recherche et « En stock » sur la même ligne. Avant, à
+   320 px, « En stock » passait sur la ligne suivante, et « Pièces
+   détachées », qui n'a pas cette case, avait une ligne de filtres de moins :
+   changer de rayon décalait tout de 52 px. */
+@media (max-width: 700px) {
+  .catalogue form.catalogue-filters > input[type="search"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .catalogue form.catalogue-filters > .catalogue-instock-toggle {
+    flex: none;
   }
 }

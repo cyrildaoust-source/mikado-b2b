@@ -871,7 +871,11 @@ function useMenus(enabled: boolean) {
         pop.classList.add("menu-up");
         room = above;
       }
-      if (height > room) pop.style.maxHeight = `${Math.max(room, 0)}px`;
+      // Toujours bornée : une liste qui grandit une fois ouverte (bouton
+      // « Effacer » de la recherche) défile en elle-même au lieu de sortir.
+      // Sans dépasser la hauteur que la feuille de style lui donne déjà.
+      const css = parseFloat(getComputedStyle(pop).maxHeight);
+      pop.style.maxHeight = `${Math.max(Math.min(room, Number.isNaN(css) ? Infinity : css), 0)}px`;
       pop.style.animationName = "";
       pop.classList.add("menu-placed");
     };

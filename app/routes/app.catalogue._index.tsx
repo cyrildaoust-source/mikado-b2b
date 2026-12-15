@@ -366,9 +366,18 @@ export default function Catalogue() {
         const keep = Math.ceil(window.innerHeight - main.getBoundingClientRect().top);
         main.style.minHeight = `${Math.max(keep, parseFloat(main.style.minHeight) || 0)}px`;
       }
+      filtering.current = true;
       submit(form, { replace: true, preventScrollReset: true });
     }, delay);
   };
+  // Autre rayon, autre page de résultats, « Tout effacer » : la hauteur gardée
+  // pendant les filtres n'a plus lieu d'être, la page reprend la sienne.
+  const filtering = useRef(false);
+  const where = useLocation();
+  useEffect(() => {
+    if (!filtering.current) document.querySelector<HTMLElement>("main")?.style.removeProperty("min-height");
+    filtering.current = false;
+  }, [where.pathname, where.search]);
   // « Tout effacer » : sa place est gardée même sans filtre, cocher le premier
   // filtre ne pousse plus la liste ouverte ni les produits (Cyril, 14/12/2026).
   // Grand écran : dans l'en-tête, à gauche des prix ; téléphone : sous les
@@ -465,6 +474,8 @@ export default function Catalogue() {
   // Rangées complètes : tant qu'il reste des produits, la dernière rangée
   // incomplète attend la page suivante.
   const grid = useRef<HTMLUListElement>(null);
+  // Rayon affiché : la grille est recréée quand il change (voir sa clé).
+  const shelf = pieces ? "pieces" : univers || "tout";
   const [cols, setCols] = useState(1);
   useEffect(() => {
     const el = grid.current;
@@ -477,7 +488,7 @@ export default function Catalogue() {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [items.length > 0]);
+  }, [items.length > 0, shelf]);
   const shown = useMemo(() => {
     const all = [...items, ...extra.items];
     if (!cursor || all.length < cols) return all;
@@ -550,23 +561,24 @@ export default function Catalogue() {
             apply(form);
           }}
         />
-        {/* Une marque choisie : la liste des catégories reste, même avec une
-            seule catégorie, pour que la ligne des filtres ne se resserre pas. */}
-        {(familyList.length > 1 || (filters.vendors.length > 0 && familyList.length > 0) || filters.types.length > 0) && (
-          <Picker
-            name="famille"
-            all="Toutes les catégories"
-            plural="catégories"
-            options={familyList.map((f) => ({
-              value: f.type,
-              count: f.count,
-              group: groupOf(f.type),
-              keywords: facets.keywords?.[f.type],
-            }))}
-            selected={filters.types}
-            onChange={(form) => apply(form)}
-          />
-        )}
+        {/* La liste des catégories est toujours là, grisée tant qu'elle n'a
+            rien à proposer : changer de rayon ou de marque ne fait plus
+            apparaître ni disparaître une ligne de filtres (15/12/2026). */}
+        <Picker
+          name="famille"
+          all="Toutes les catégories"
+          plural="catégories"
+          options={familyList.map((f) => ({
+            value: f.type,
+            count: f.count,
+            group: groupOf(f.type),
+            keywords: facets.keywords?.[f.type],
+          }))}
+          selected={filters.types}
+          onChange={(form) => apply(form)}
+          disabled={!(familyList.length > 1 || (filters.vendors.length > 0 && familyList.length > 0) || filters.types.length > 0)}
+          hint={tt("Pas de catégorie à choisir")}
+        />
         {/* Les designers dépendent de la marque. Sans choix possible, la
             liste reste à sa place, grisée : elle n'apparaît plus d'un coup en
             faisant passer les filtres sur deux lignes (15/12/2026). */}
@@ -650,6 +662,10 @@ export default function Catalogue() {
       )}
       {items.length ? (
         <ul
+          // Un autre rayon : une autre grille. Sans cette clé, une carte déjà
+          // présente plus bas (une suspension dans « Tout ») remontait à sa
+          // nouvelle place et le navigateur comptait un saut (15/12/2026).
+          key={shelf}
           className={`catalogue-grid${openQuote ? " can-drag" : ""}`}
           aria-busy={busy}
           ref={grid}
