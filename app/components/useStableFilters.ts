@@ -1,5 +1,8 @@
-import { useEffect, useRef } from "react";
-import { useNavigation, useSubmit } from "react-router";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLocation, useNavigation, useSubmit } from "react-router";
+
+// Hauteur des listes quittées, limitée aux dernières entrées de cet onglet.
+const saved = new Map<string, { width: number; height: string }>();
 
 /** preventScrollReset ne peut pas conserver la position si les résultats
  * deviennent plus courts que la partie de la page déjà parcourue. */
@@ -10,6 +13,22 @@ export function useStableFilters(shelf = "") {
   const height = useRef(0);
   const submit = useSubmit();
   const destination = useNavigation().location;
+  const { key } = useLocation();
+
+  // Le retour de fiche doit retrouver la hauteur avant que ScrollRestoration
+  // ne rétablisse le défilement, y compris pour un seul résultat.
+  useLayoutEffect(() => {
+    const main = page.current;
+    const previous = saved.get(key);
+    saved.delete(key);
+    if (main && previous?.width === window.innerWidth)
+      main.style.minHeight = previous.height;
+    return () => {
+      if (!main?.style.minHeight) return;
+      saved.set(key, { width: window.innerWidth, height: main.style.minHeight });
+      if (saved.size > 32) saved.delete(saved.keys().next().value!);
+    };
+  }, [key]);
 
   // Un clic vers la fiche ou un autre rayon pendant la frappe doit
   // l'emporter sur la recherche encore en attente.

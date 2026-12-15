@@ -338,11 +338,10 @@ function ProNav({
     // Ancien réglage gardé dans le navigateur : repris une fois, en témoin.
     try {
       const old = localStorage.getItem("mikado-menu");
-      if (old && !document.cookie.includes("mikado-menu=")) {
-        remember(old === "icones");
-        setCollapsed(old === "icones");
-      }
-      localStorage.removeItem("mikado-menu");
+      // Le serveur en tiendra compte dès la prochaine ouverture, sans
+      // modifier la largeur de la page que l'on vient de peindre.
+      if (old && !document.cookie.includes("mikado-menu=")) remember(old === "icones");
+      if (document.cookie.includes("mikado-menu=")) localStorage.removeItem("mikado-menu");
     } catch {}
   }, []);
   const collapse = (next: boolean) => {

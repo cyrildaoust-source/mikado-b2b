@@ -7,6 +7,17 @@
   }
 }
 
+/* Si la recherche termine pendant un long défilement, garder la première
+   ligne à portée dans la hauteur réservée, même avec zéro résultat. */
+.workspace.catalogue > :is(.empty-state, .catalogue-grid) {
+  position: sticky;
+  top: var(--espace-80);
+}
+.workspace.devis-page > .list-card {
+  position: sticky;
+  top: 0;
+}
+
 .action-menu > div,
 .brand-picker > .brand-picker-list {
   overflow-y: auto;

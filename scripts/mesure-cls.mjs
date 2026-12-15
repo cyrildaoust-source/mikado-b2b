@@ -879,9 +879,19 @@ for (let i = 0; i < WIDTHS.length; i += 2)
   const ctx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   });
-  await ctx.addCookies([{ name: "mikado-menu", value: "icones", url: base }]);
   await ctx.addInitScript(INIT);
   const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    if (!document.cookie.includes("mikado-menu=")) localStorage.setItem("mikado-menu", "icones");
+  });
+  await page.goto(base + "/app/catalogue", { waitUntil: "networkidle" });
+  const first = await take(page);
+  note({
+    w: 1440, kind: "menu-reduit", what: "migration du réglage des icônes au premier affichage",
+    cls: sum(first, true), moved: moved(first, true), top: top(first),
+    unusable: (await ctx.cookies()).some((c) => c.name === "mikado-menu" && c.value === "icones")
+      ? "" : "préférence des icônes perdue",
+  });
   for (const raw of ["/app", "/app/catalogue"]) {
     await page.goto(base + raw, { waitUntil: "load" }).catch(() => null);
     await settle(page, 1200);
@@ -1243,7 +1253,62 @@ await parcours(1440, 900, "/app/catalogue", "catalogue · passer des prix aux ma
   const brands = page.locator(".brand-picker").first();
   await brands.locator("summary").click();
   await brands.locator(".brand-picker-list").waitFor();
+  await page.keyboard.press("Escape");
+  await page.locator(".price-view-menu summary").click();
+  const search = page.locator('.catalogue-filters input[name="q"]');
+  const box = await search.boundingBox();
+  await page.mouse.click(box.x + 30, box.y + box.height / 2);
+  if (!(await search.evaluate((e) => e === document.activeElement)))
+    throw new Error("recherche inaccessible au premier clic à côté des prix");
 });
+for (const w of [375, 1440]) {
+  await parcours(w, w === 375 ? 667 : 800, "/app/catalogue", "catalogue · retour de fiche après filtrage", async (page, row) => {
+    await page.evaluate((y) => window.scrollTo(0, y), w === 375 ? 265 : 177);
+    const brands = page.locator(".brand-picker").first();
+    await brands.locator("summary").click();
+    await brands.locator('input[value="Flos" i]').check();
+    await page.waitForURL((u) => u.searchParams.has("marque"));
+    await page.keyboard.press("Escape");
+    const result = page.locator(".catalogue-grid .catalogue-photo").first();
+    await page.waitForFunction(() => document.querySelectorAll(".catalogue-item").length === 1);
+    const y = await scrollY(page);
+    const before = await result.boundingBox();
+    if (y < 100 || !before) throw new Error("position de départ non reproduite");
+    await result.click();
+    await page.locator(".product-photo-open").waitFor();
+    await page.goBack();
+    await page.waitForURL((u) => u.pathname === "/app/catalogue" && u.searchParams.has("marque"));
+    await page.waitForFunction(() => document.querySelectorAll(".catalogue-item").length === 1);
+    await page.waitForTimeout(400);
+    const after = await result.boundingBox();
+    if (!after || Math.abs(after.y - before.y) > 2) throw new Error("carte déplacée au retour de fiche");
+    row.scroll = (await scrollY(page)) - y;
+  });
+}
+for (const term of ["xxyz", "EV8H"]) {
+  await parcours(1440, 900, "/app/catalogue", `catalogue · recherche « ${term} » avec défilement rapide`, async (page, row) => {
+    await page.route(/\.data(\?|$)/, async (route) => {
+      await new Promise((ok) => setTimeout(ok, 800));
+      await route.continue().catch(() => null);
+    });
+    const search = page.locator('.catalogue-filters input[name="q"]');
+    await search.fill(term);
+    await search.press("Enter");
+    await page.mouse.move(650, 540);
+    await page.mouse.wheel(0, 1250);
+    await page.waitForFunction(() => window.scrollY > 1200);
+    const y = await scrollY(page);
+    await page.waitForURL((u) => u.searchParams.get("q") === term);
+    const result = term === "xxyz"
+      ? page.locator(".catalogue .empty-state h2")
+      : page.locator(".catalogue-grid .catalogue-item").filter({ hasText: term }).locator(".catalogue-photo");
+    if (term === "EV8H") await page.waitForFunction(() => document.querySelectorAll(".catalogue-item").length === 1);
+    const box = await result.boundingBox();
+    if (!box || box.y < 0 || box.y + box.height > 820)
+      throw new Error(`résultat hors écran après défilement (y=${box?.y})`);
+    row.scroll = (await scrollY(page)) - y;
+  });
+}
 await parcours(1440, 900, "/app/catalogue", "catalogue · sortir de la liste par tabulation", async (page) => {
   const picker = page.locator('.brand-picker:has(input[name="famille"])');
   await picker.locator("summary").click();

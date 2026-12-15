@@ -183,7 +183,7 @@ export default function Quotes() {
   const busy =
     navigation.state === "loading" && navigation.location?.pathname === base;
   return (
-    <main ref={page} className="workspace">
+    <main ref={page} className="workspace devis-page">
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>

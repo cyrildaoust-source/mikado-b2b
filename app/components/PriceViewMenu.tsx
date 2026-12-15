@@ -39,8 +39,12 @@ export function PriceViewMenu({
     const cover = () => {
       const box = panel.getBoundingClientRect();
       for (const control of controls) {
-        const rect = control.getBoundingClientRect();
-        control.inert = rect.left < box.right && rect.right > box.left &&
+        const target = control.querySelector(':scope > input[type="checkbox"]') ?? control;
+        const rect = target.getBoundingClientRect();
+        // Une bande de 24 px suffit pour atteindre une cible (WCAG 2.5.8).
+        const visible = Math.max(box.left - rect.left, rect.right - box.right,
+          box.top - rect.top, rect.bottom - box.bottom);
+        control.inert = visible < 24 && rect.left < box.right && rect.right > box.left &&
           rect.top < box.bottom && rect.bottom > box.top;
       }
     };
