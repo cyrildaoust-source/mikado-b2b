@@ -726,7 +726,7 @@
 }
 .ref-notice h2 {
   margin: 0 0 var(--espace-6);
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
 }
 .ref-notice ul {
   margin: 0;
@@ -786,7 +786,7 @@
 }
 .samples-page .samples-section {
   margin: var(--espace-24) 0 var(--espace-12);
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
 }
 .samples-page .samples-list {
   display: grid;

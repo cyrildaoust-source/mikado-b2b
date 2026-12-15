@@ -23,7 +23,6 @@
   --couleur-2e6b3a: #2e6b3a;
   --couleur-2f2f2f: #2f2f2f;
   --couleur-2f6b4a: #2f6b4a;
-  --couleur-3e3d3a: #3e3d3a;
   --couleur-3e4a3e: #3e4a3e;
   --couleur-3e4247: #3e4247;
   --couleur-3f3f3b: #3f3f3b;
@@ -63,11 +62,9 @@
   --couleur-462d14-a16: rgba(70, 45, 20, 0.16);
   --couleur-1640a6: #1640a6;
   --couleur-2355e8: #2355e8;
-  --couleur-2355e8-a22: rgba(35, 85, 232, 0.22);
   --couleur-10327f: #10327f;
   --couleur-11161f: #11161f;
   --couleur-15336f: #15336f;
-  --couleur-15379e: #15379e;
   --couleur-16181a: #16181a;
   --couleur-16181a-a3: rgba(22, 24, 26, 0.03);
   --couleur-16181a-a8: rgba(22, 24, 26, 0.08);
@@ -87,7 +84,6 @@
   --couleur-181814-a48: rgba(24, 24, 20, 0.48);
   --couleur-181814-a56: rgba(24, 24, 20, 0.56);
   --couleur-217005: #217005;
-  --couleur-444444: #444444;
   --couleur-505058-a12: rgba(80, 80, 88, 0.12);
   --couleur-505058-a22: rgba(80, 80, 88, 0.22);
   --couleur-555555: #555555;
@@ -143,7 +139,6 @@
   --couleur-ddd5c6-2: rgb(221, 213, 198);
   --couleur-dddddd: #dddddd;
   --couleur-dedad3: #dedad3;
-  --couleur-dedede: #dedede;
   --couleur-dfe5ee: #dfe5ee;
   --couleur-e3e3e3: #e3e3e3;
   --couleur-e4d9c6: #e4d9c6;
@@ -169,7 +164,6 @@
   --couleur-ebe8e2: #ebe8e2;
   --couleur-ebeef1: #ebeef1;
   --couleur-ecece8: #ecece8;
-  --couleur-ececec: #ececec;
   --couleur-eee9df: #eee9df;
   --couleur-eee9df-2: rgb(238, 233, 223);
   --couleur-eef2f9: #eef2f9;
@@ -740,7 +734,6 @@
   --plan-70: 70;
   --plan-100: 100;
   /* Nombres */
-  --nombre-0-92: 0.92;
   --nombre-1: 1;
   --nombre-1-3: 1.3;
   --nombre-1-4: 1.4;
@@ -809,7 +802,7 @@
   --field-radius: var(--radius-field);
   /* Ombres et focus */
   --field-shadow: none;
-  --focus: 0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--brass);
+  --focus: 0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--bouton-focus);
   /* Texte */
   --font: var(--police-7);
   /* Fonds */
@@ -830,9 +823,8 @@
   /* Marque */
   --mikado: var(--couleur-2355e8);
   --mikado-hover: var(--couleur-1b45c9);
-  --mikado-ring: var(--couleur-2355e8-a22);
+  --mikado-ring: color-mix(in srgb, var(--bouton-focus) 18%, transparent);
   --mikado-soft: var(--couleur-e8eefd);
-  --mikado-actif: var(--couleur-15379e);
   --mikado-clair: var(--couleur-b9ccff);
   /* Mouvement */
   --mvt-courbe: var(--courbe-4);
@@ -892,4 +884,38 @@
   /* Couleurs */
   --couleur-4a4d52: #4a4d52;
   --couleur-e6e6e4: #e6e6e4;
+  --couleur-6f6c66: #6f6c66;
+  --couleur-f8ddd8: #f8ddd8;
+  --couleur-d2d2cd: #d2d2cd;
+  --couleur-e1e1dd: #e1e1dd;
+  --couleur-0a2560: #0a2560;
+  /* États */
+  --danger-press: var(--couleur-f8ddd8);
+  /* Fonds */
+  --nav-survol: var(--couleur-e1e1dd);
+  --nav-actif: var(--couleur-d2d2cd);
+  /* Filets */
+  --ok-line: var(--couleur-c6e8b9);
+  --warn-line: var(--couleur-f5dcb0);
+  --danger-line: var(--couleur-f7c6d2);
+  /* Marque */
+  --mikado-press: var(--couleur-0a2560);
+  --sur-accent: var(--couleur-ffffff);
+  /* Devis */
+  --doc-encre: var(--couleur-111111);
+  --doc-encre-2: var(--couleur-555555);
+  --doc-encre-3: var(--couleur-666666);
+  --doc-pale: var(--couleur-999999);
+  --doc-trait: var(--couleur-cccccc);
+  --doc-trait-clair: var(--couleur-dddddd);
+  --pres-encre: var(--couleur-16181a);
+  --pres-encre-2: var(--couleur-5f5d58);
+  --pres-pale: var(--couleur-6f6c66);
+  --pres-trait: var(--couleur-dcd8d0);
+  --pres-fond-photo: var(--couleur-f4f2ee);
+  --doc-fond: var(--couleur-ffffff);
+  /* Dimensions */
+  --taille-72ch: 72ch;
+  /* Couleurs */
+  --couleur-000000-a33: #00000055;
 }

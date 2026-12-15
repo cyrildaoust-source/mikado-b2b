@@ -665,7 +665,7 @@ s-section details > summary {
   color: var(--ink-2);
 }
 button.add-action {
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-500);
 }
 input[type="checkbox"],

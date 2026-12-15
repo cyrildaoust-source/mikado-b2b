@@ -78,7 +78,7 @@ main .catalogue-pane .empty-state {
 }
 .account-block > h2 {
   color: var(--ink);
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
   font-weight: var(--graisse-500);
 }
 
@@ -221,7 +221,7 @@ input[type="file"]::file-selector-button {
   background: var(--surface, var(--couleur-ffffff));
   color: var(--ink);
   font: inherit;
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-500);
   cursor: pointer;
 }

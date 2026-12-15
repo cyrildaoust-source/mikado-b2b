@@ -39,6 +39,8 @@
 @import "./mesure.css";
 /* Logo « Mikado. Pro » (14/12/2026). */
 @import "./logo.css";
+/* Règles des boutons, générées depuis /mark (14/12/2026). */
+@import "./regles.css";
 /* Principes d'interface d'Apple : appui, fenêtres, matières (14/12/2026). */
 @import "./apple-design.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */

@@ -28,6 +28,7 @@ import { LangProvider } from "./i18n/react";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
+import { cssRegles } from "./services/regles.server";
 import { fieldOf } from "./domain/fields";
 
 /** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
@@ -74,6 +75,8 @@ const VIEWPORT = "width=device-width, initial-scale=1, viewport-fit=cover, inter
 
 export async function loader({ request }: LoaderFunctionArgs) {
   return {
+    // Règles du design changées sur /mark : posées en :root après les feuilles.
+    regles: await cssRegles(),
     lang: await requestLang(request),
     // Mesure de vitesse réelle : sur Vercel seulement (script servi par Vercel).
     insights: process.env.VERCEL === "1",
@@ -123,6 +126,9 @@ export default function App() {
             <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
           ))}
         <Links />
+        {root?.regles ? (
+          <style id="regles-mark" nonce={nonce} dangerouslySetInnerHTML={{ __html: root.regles }} />
+        ) : null}
       </head>
       <body>
         <LangProvider lang={lang}>

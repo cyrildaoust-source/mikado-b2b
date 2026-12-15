@@ -483,7 +483,7 @@ button.mood-material:focus-visible {
   opacity: 0;
 }
 .library-pick:focus-within {
-  outline: var(--trait-2) solid var(--brass);
+  outline: var(--trait-2) solid var(--focus);
   outline-offset: var(--espace-2);
 }
 .library-pick:has(input:disabled) {

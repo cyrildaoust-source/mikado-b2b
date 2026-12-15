@@ -19,6 +19,7 @@
     "controle:visuel": "node scripts/controle-visuel.mjs",
     "controle:visuel:complet": "bash scripts/controle-visuel-complet.sh",
     "demo:noms-longs": "tsx scripts/demo-donnees-longues.ts",
+    "regles:css": "tsx scripts/regles-css.ts",
     "vitesse": "bash scripts/mesure-vitesse-complet.sh",
     "poids:js": "node scripts/poids-js.mjs",
     "format": "prettier --write app tests scripts",

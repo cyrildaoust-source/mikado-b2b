@@ -4,7 +4,8 @@
  * jamais chargée dans l'outil. Le devis commercial garde document.css.
  *
  * Ton des documents d'un bureau d'architecture : encre, papier légèrement
- * chaud derrière les photos, filets fins. Pas de bleu Mikado : le document
+ * chaud derrière les photos, filets fins. Couleurs réglables sur /mark,
+ * groupe « Devis et PDF » (--pres-*). Pas de bleu Mikado : le document
  * porte l'identité de l'émetteur (bureau ou Mikado Deco).
  */
 @font-face {
@@ -17,13 +18,6 @@
   src: url(/fonts/inter-700.woff2) format("woff2");
   font-weight: 700;
 }
-:root {
-  --ink: var(--couleur-16181a);
-  --soft: var(--couleur-5f5d58);
-  --faint: var(--couleur-8d8a83);
-  --rule: var(--couleur-dcd8d0);
-  --paper: var(--couleur-f4f2ee);
-}
 * {
   box-sizing: border-box;
 }
@@ -31,8 +25,8 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--couleur-ffffff);
-  color: var(--ink);
+  background: var(--doc-fond);
+  color: var(--pres-encre);
   font-family: var(--police-3);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -53,7 +47,7 @@ img {
   white-space: pre-line;
 }
 .muted {
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 
 /* ------------------------------------------------------------------ */
@@ -62,7 +56,7 @@ img {
 .cover {
   display: grid;
   overflow: hidden;
-  background: var(--couleur-ffffff);
+  background: var(--doc-fond);
 }
 .cover-portrait {
   width: var(--taille-210mm);
@@ -87,7 +81,7 @@ img {
 }
 /* Photos de produit : entières, sur fond blanc, séparées par un filet. */
 .cover-photos {
-  background: var(--rule);
+  background: var(--pres-trait);
 }
 .cover-photos img,
 .cover-blank {
@@ -95,10 +89,10 @@ img {
   height: 100%;
   object-fit: contain;
   padding: var(--espace-8mm);
-  background: var(--couleur-ffffff);
+  background: var(--doc-fond);
 }
 .cover-blank {
-  background: var(--paper);
+  background: var(--pres-fond-photo);
 }
 .cover-photos-hero img {
   object-fit: cover;
@@ -182,7 +176,7 @@ img {
 .cover-place {
   margin-top: var(--espace-3mm);
   font-size: var(--texte-11pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .cover-landscape .cover-place {
   margin-top: var(--espace-1-5mm);
@@ -194,7 +188,7 @@ img {
   justify-content: start;
   gap: var(--espace-4mm) var(--espace-8mm);
   padding-top: var(--espace-5mm);
-  border-top: var(--trait-0-3mm) solid var(--ink);
+  border-top: var(--trait-0-3mm) solid var(--pres-encre);
   font-size: var(--texte-9pt);
 }
 .cover-landscape .cover-meta {
@@ -207,7 +201,7 @@ img {
 }
 .cover-meta dt {
   font-size: var(--texte-7pt);
-  color: var(--faint);
+  color: var(--pres-pale);
   margin-bottom: var(--espace-1mm);
 }
 .cover-meta dd {
@@ -219,7 +213,7 @@ img {
   flex-direction: column;
   gap: var(--espace-1mm);
   font-size: var(--texte-7-5pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .cover-landscape .cover-seller {
   grid-area: seller;
@@ -230,7 +224,7 @@ img {
   display: none;
 }
 .cover-seller strong {
-  color: var(--ink);
+  color: var(--pres-encre);
   font-size: var(--texte-8pt);
 }
 
@@ -250,13 +244,13 @@ img {
   gap: var(--espace-5mm);
   padding-bottom: var(--espace-3-5mm);
   margin-bottom: var(--espace-5mm);
-  border-bottom: var(--trait-0-3mm) solid var(--ink);
+  border-bottom: var(--trait-0-3mm) solid var(--pres-encre);
   break-after: avoid;
 }
 .deck-room-index {
   font-size: var(--texte-10pt);
   letter-spacing: var(--approche-0-12em);
-  color: var(--faint);
+  color: var(--pres-pale);
 }
 .deck-room-head h2 {
   font-size: var(--texte-21pt);
@@ -272,7 +266,7 @@ img {
 }
 .deck-room-budget small {
   font-size: var(--texte-7-5pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
   letter-spacing: var(--approche-0-06em);
 }
 .deck-room-budget small:first-child {
@@ -287,7 +281,7 @@ img {
   aspect-ratio: 16 / 9;
   max-height: var(--taille-148mm);
   break-inside: avoid;
-  background: var(--paper);
+  background: var(--pres-fond-photo);
 }
 .deck-board img {
   width: 100%;
@@ -345,7 +339,7 @@ img {
    n'applique pas les modes de fusion à l'impression). */
 .deck-product-photo {
   aspect-ratio: 4 / 3;
-  background: var(--couleur-ffffff);
+  background: var(--doc-fond);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -361,7 +355,7 @@ img {
 }
 .deck-product-photo span {
   font-size: var(--texte-8pt);
-  color: var(--faint);
+  color: var(--pres-pale);
 }
 .deck-product-text {
   padding-top: var(--espace-3mm);
@@ -372,7 +366,7 @@ img {
 }
 .deck-product-brand {
   font-size: var(--texte-7pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .deck-product h3 {
   font-size: var(--texte-11pt);
@@ -383,19 +377,19 @@ img {
   font-size: var(--texte-9pt);
 }
 .deck-product-finish {
-  color: var(--soft);
+  color: var(--pres-encre-2);
   overflow-wrap: anywhere;
 }
 .deck-product-parts,
 .deck-product-option {
   font-size: var(--texte-8pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .deck-product-description {
   margin-top: var(--espace-1mm);
   font-size: var(--texte-8pt);
   line-height: var(--interligne-1-45);
-  color: var(--couleur-3e3d3a);
+  color: var(--pres-encre-2);
   white-space: pre-line;
   display: -webkit-box;
   -webkit-line-clamp: 5;
@@ -410,7 +404,7 @@ img {
   margin-top: auto;
   padding-top: var(--espace-1-5mm);
   font-size: var(--texte-7-5pt);
-  color: var(--faint);
+  color: var(--pres-pale);
   overflow-wrap: anywhere;
 }
 .deck-product-ref + .deck-product-foot {
@@ -424,11 +418,11 @@ img {
   gap: var(--espace-3mm);
   align-items: baseline;
   font-size: var(--texte-8pt);
-  color: var(--soft);
-  border-top: var(--trait-0-2mm) solid var(--rule);
+  color: var(--pres-encre-2);
+  border-top: var(--trait-0-2mm) solid var(--pres-trait);
 }
 .deck-product-foot strong {
-  color: var(--ink);
+  color: var(--pres-encre);
   font-size: var(--texte-9pt);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -447,7 +441,7 @@ img {
 .deck-budget-table th,
 .deck-budget-table td {
   padding: var(--espace-3-2mm) 0;
-  border-bottom: var(--trait-0-2mm) solid var(--rule);
+  border-bottom: var(--trait-0-2mm) solid var(--pres-trait);
   text-align: left;
   font-weight: var(--graisse-400);
   vertical-align: baseline;
@@ -456,7 +450,7 @@ img {
   font-weight: var(--graisse-700);
 }
 .deck-budget-table td:nth-child(2) {
-  color: var(--soft);
+  color: var(--pres-encre-2);
   font-size: var(--texte-8-5pt);
   padding-left: var(--espace-4mm);
   padding-right: var(--espace-4mm);
@@ -467,7 +461,7 @@ img {
   font-variant-numeric: tabular-nums;
 }
 .deck-budget-total {
-  background: var(--paper);
+  background: var(--pres-fond-photo);
   padding: var(--espace-7mm) var(--espace-8mm);
   display: flex;
   flex-direction: column;
@@ -482,14 +476,14 @@ img {
 }
 .deck-budget-total .deck-budget-gross {
   padding-top: var(--espace-3mm);
-  border-top: var(--trait-0-3mm) solid var(--ink);
+  border-top: var(--trait-0-3mm) solid var(--pres-encre);
   font-size: var(--texte-13pt);
 }
 .deck-budget-total small {
   margin-top: var(--espace-3mm);
   font-size: var(--texte-7-5pt);
   line-height: var(--interligne-1-5);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 
 /* ------------------------------------------------------------------ */
@@ -504,7 +498,7 @@ img {
   justify-content: space-between;
   gap: var(--espace-10mm);
   padding-bottom: var(--espace-5mm);
-  border-bottom: var(--trait-0-4mm) solid var(--ink);
+  border-bottom: var(--trait-0-4mm) solid var(--pres-encre);
 }
 .sheet-logo {
   max-width: var(--taille-45mm);
@@ -525,7 +519,7 @@ img {
 .sheet-project {
   margin-top: var(--espace-1-5mm);
   font-size: var(--texte-11pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .sheet-head dl {
   display: grid;
@@ -537,7 +531,7 @@ img {
 .sheet-head dt,
 .sheet-info h3 {
   font-size: var(--texte-6-5pt);
-  color: var(--faint);
+  color: var(--pres-pale);
   font-weight: var(--graisse-400);
 }
 .sheet-head dd {
@@ -548,7 +542,7 @@ img {
   grid-template-columns: 1fr 1fr 1fr;
   gap: var(--espace-8mm);
   padding: var(--espace-5mm) 0;
-  border-bottom: var(--trait-0-2mm) solid var(--rule);
+  border-bottom: var(--trait-0-2mm) solid var(--pres-trait);
 }
 .sheet-info h3 {
   margin-bottom: var(--espace-1-2mm);
@@ -563,12 +557,12 @@ img {
   display: block;
   margin-top: var(--espace-1mm);
   font-size: var(--texte-7pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .sheet-count {
   margin: var(--espace-5mm) 0 var(--espace-2mm);
   font-size: var(--texte-8pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .sheet-group {
   margin-top: var(--espace-6mm);
@@ -579,14 +573,14 @@ img {
   align-items: baseline;
   gap: var(--espace-4mm);
   padding: var(--espace-2-5mm) var(--espace-3mm);
-  background: var(--paper);
+  background: var(--pres-fond-photo);
   font-size: var(--texte-11pt);
   break-after: avoid;
 }
 .sheet-group h2 small {
   font-size: var(--texte-7-5pt);
   font-weight: var(--graisse-400);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .sheet table {
   width: 100%;
@@ -597,16 +591,16 @@ img {
 }
 .sheet th {
   font-size: var(--texte-6-5pt);
-  color: var(--faint);
+  color: var(--pres-pale);
   font-weight: var(--graisse-400);
   text-align: left;
   padding: var(--espace-2-5mm) var(--espace-2mm) var(--espace-1-5mm);
-  border-bottom: var(--trait-0-2mm) solid var(--ink);
+  border-bottom: var(--trait-0-2mm) solid var(--pres-encre);
 }
 .sheet td {
   padding: var(--espace-2-5mm) var(--espace-2mm);
   vertical-align: top;
-  border-bottom: var(--trait-0-2mm) solid var(--rule);
+  border-bottom: var(--trait-0-2mm) solid var(--pres-trait);
 }
 .sheet tr {
   break-inside: avoid;
@@ -623,14 +617,14 @@ img {
   display: block;
   margin-top: var(--espace-1mm);
   font-size: var(--texte-7-5pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .sheet-description {
   white-space: pre-line;
 }
 .sheet .c-pos {
   width: var(--taille-9mm);
-  color: var(--faint);
+  color: var(--pres-pale);
   padding-left: var(--espace-3mm);
 }
 .sheet .c-img {
@@ -669,12 +663,12 @@ img {
   display: inline-block;
   width: var(--taille-3-6mm);
   height: var(--taille-3-6mm);
-  border: var(--trait-0-25mm) solid var(--soft);
+  border: var(--trait-0-25mm) solid var(--pres-encre-2);
   border-radius: var(--rayon-0-6mm);
 }
 .sheet-empty {
   margin: var(--espace-10mm) 0;
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }
 .sheet-notes {
   margin-top: var(--espace-9mm);
@@ -686,10 +680,10 @@ img {
 .sheet-lines span {
   display: block;
   height: var(--taille-8mm);
-  border-bottom: var(--trait-0-2mm) solid var(--rule);
+  border-bottom: var(--trait-0-2mm) solid var(--pres-trait);
 }
 .sheet-notes p {
   margin-top: var(--espace-4mm);
   font-size: var(--texte-7-5pt);
-  color: var(--soft);
+  color: var(--pres-encre-2);
 }

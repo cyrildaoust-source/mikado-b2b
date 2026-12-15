@@ -115,12 +115,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-3e3d3a",
-      "valeur": "#3e3d3a",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-3e4a3e",
       "valeur": "#3e4a3e",
       "groupe": "Couleurs",
@@ -355,12 +349,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-2355e8-a22",
-      "valeur": "rgba(35, 85, 232, 0.22)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-10327f",
       "valeur": "#10327f",
       "groupe": "Couleurs",
@@ -375,12 +363,6 @@
     {
       "variable": "--couleur-15336f",
       "valeur": "#15336f",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-15379e",
-      "valeur": "#15379e",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -495,12 +477,6 @@
     {
       "variable": "--couleur-217005",
       "valeur": "#217005",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-444444",
-      "valeur": "#444444",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -835,12 +811,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-dedede",
-      "valeur": "#dedede",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-dfe5ee",
       "valeur": "#dfe5ee",
       "groupe": "Couleurs",
@@ -987,12 +957,6 @@
     {
       "variable": "--couleur-ecece8",
       "valeur": "#ecece8",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-ececec",
-      "valeur": "#ececec",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -4315,12 +4279,6 @@
       "role": ""
     },
     {
-      "variable": "--nombre-0-92",
-      "valeur": "0.92",
-      "groupe": "Nombres",
-      "role": ""
-    },
-    {
       "variable": "--nombre-1",
       "valeur": "1",
       "groupe": "Nombres",
@@ -4670,9 +4628,9 @@
     },
     {
       "variable": "--focus",
-      "valeur": "0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--brass)",
+      "valeur": "0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--bouton-focus)",
       "groupe": "Ombres et focus",
-      "role": "Anneau de focus au clavier"
+      "role": "Anneau de focus posé en ombre : la couleur de /mark"
     },
     {
       "variable": "--font",
@@ -4754,21 +4712,15 @@
     },
     {
       "variable": "--mikado-ring",
-      "valeur": "var(--couleur-2355e8-a22)",
+      "valeur": "color-mix(in srgb, var(--bouton-focus) 18%, transparent)",
       "groupe": "Marque",
-      "role": ""
+      "role": "Halo des champs en cours de saisie : la couleur de l'anneau de focus, à 18 %"
     },
     {
       "variable": "--mikado-soft",
       "valeur": "var(--couleur-e8eefd)",
       "groupe": "Marque",
       "role": "Fond bleu léger (pastille, survol)"
-    },
-    {
-      "variable": "--mikado-actif",
-      "valeur": "var(--couleur-15379e)",
-      "groupe": "Marque",
-      "role": "Bleu Mikado à l'appui (bouton enfoncé), encre de signature"
     },
     {
       "variable": "--mikado-clair",
@@ -5001,6 +4953,168 @@
     {
       "variable": "--couleur-e6e6e4",
       "valeur": "#e6e6e4",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-6f6c66",
+      "valeur": "#6f6c66",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-f8ddd8",
+      "valeur": "#f8ddd8",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-d2d2cd",
+      "valeur": "#d2d2cd",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-e1e1dd",
+      "valeur": "#e1e1dd",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-0a2560",
+      "valeur": "#0a2560",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--danger-press",
+      "valeur": "var(--couleur-f8ddd8)",
+      "groupe": "États",
+      "role": "Fond rouge au moment du clic"
+    },
+    {
+      "variable": "--nav-survol",
+      "valeur": "var(--couleur-e1e1dd)",
+      "groupe": "Fonds",
+      "role": "Menu de gauche : rubrique sous la souris"
+    },
+    {
+      "variable": "--nav-actif",
+      "valeur": "var(--couleur-d2d2cd)",
+      "groupe": "Fonds",
+      "role": "Menu de gauche : rubrique de la page en cours"
+    },
+    {
+      "variable": "--ok-line",
+      "valeur": "var(--couleur-c6e8b9)",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille verte"
+    },
+    {
+      "variable": "--warn-line",
+      "valeur": "var(--couleur-f5dcb0)",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille orange"
+    },
+    {
+      "variable": "--danger-line",
+      "valeur": "var(--couleur-f7c6d2)",
+      "groupe": "Filets",
+      "role": "Bordure d'une pastille rouge"
+    },
+    {
+      "variable": "--mikado-press",
+      "valeur": "var(--couleur-0a2560)",
+      "groupe": "Marque",
+      "role": "Bleu Mikado au moment du clic"
+    },
+    {
+      "variable": "--sur-accent",
+      "valeur": "var(--couleur-ffffff)",
+      "groupe": "Marque",
+      "role": "Texte posé sur le bleu Mikado ou sur l'encre"
+    },
+    {
+      "variable": "--doc-encre",
+      "valeur": "var(--couleur-111111)",
+      "groupe": "Devis",
+      "role": "Texte du devis et de son PDF"
+    },
+    {
+      "variable": "--doc-encre-2",
+      "valeur": "var(--couleur-555555)",
+      "groupe": "Devis",
+      "role": "Texte secondaire du devis"
+    },
+    {
+      "variable": "--doc-encre-3",
+      "valeur": "var(--couleur-666666)",
+      "groupe": "Devis",
+      "role": "Notes et libellés du devis"
+    },
+    {
+      "variable": "--doc-pale",
+      "valeur": "var(--couleur-999999)",
+      "groupe": "Devis",
+      "role": "Indications très discrètes du devis"
+    },
+    {
+      "variable": "--doc-trait",
+      "valeur": "var(--couleur-cccccc)",
+      "groupe": "Devis",
+      "role": "Filets entre les lignes du devis"
+    },
+    {
+      "variable": "--doc-trait-clair",
+      "valeur": "var(--couleur-dddddd)",
+      "groupe": "Devis",
+      "role": "Cadres et filets légers du devis"
+    },
+    {
+      "variable": "--pres-encre",
+      "valeur": "var(--couleur-16181a)",
+      "groupe": "Devis",
+      "role": "Texte des présentations PDF"
+    },
+    {
+      "variable": "--pres-encre-2",
+      "valeur": "var(--couleur-5f5d58)",
+      "groupe": "Devis",
+      "role": "Texte secondaire des présentations PDF"
+    },
+    {
+      "variable": "--pres-pale",
+      "valeur": "var(--couleur-6f6c66)",
+      "groupe": "Devis",
+      "role": "Références, en-têtes et libellés des présentations PDF"
+    },
+    {
+      "variable": "--pres-trait",
+      "valeur": "var(--couleur-dcd8d0)",
+      "groupe": "Devis",
+      "role": "Filets des présentations PDF"
+    },
+    {
+      "variable": "--pres-fond-photo",
+      "valeur": "var(--couleur-f4f2ee)",
+      "groupe": "Devis",
+      "role": "Fond derrière les photos des présentations PDF"
+    },
+    {
+      "variable": "--doc-fond",
+      "valeur": "var(--couleur-ffffff)",
+      "groupe": "Devis",
+      "role": "Fond du devis et de ses PDF"
+    },
+    {
+      "variable": "--taille-72ch",
+      "valeur": "72ch",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
+      "variable": "--couleur-000000-a33",
+      "valeur": "#00000055",
       "groupe": "Couleurs",
       "role": ""
     }

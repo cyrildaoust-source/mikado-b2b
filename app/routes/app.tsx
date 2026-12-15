@@ -699,6 +699,14 @@ function ProNav({
               </svg>
               <span className="nav-label">{tt("Parrainage")}</span>
             </NavLink>
+            {/* Règles du design : couleurs et boutons de tout l'outil (14/12/2026). */}
+            <NavLink to="/mark" title={t("Règles du design")}>
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6" />
+                <path d="M8 2v12M2 8h6" />
+              </svg>
+              <span className="nav-label">{t("Règles du design")}</span>
+            </NavLink>
           </>
         )}
         {/* Le parrainage quitte « Mon compte » pour sa propre entrée (Cyril,

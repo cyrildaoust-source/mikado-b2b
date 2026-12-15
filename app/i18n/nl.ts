@@ -4981,4 +4981,6 @@ export const nl: Record<string, string> = {
     "Over het product",
   "par {designer}":
     "door {designer}",
+  "Règles du design":
+    "Ontwerpregels",
 };

@@ -4981,4 +4981,6 @@ export const en: Record<string, string> = {
     "About the product",
   "par {designer}":
     "by {designer}",
+  "Règles du design":
+    "Design rules",
 };

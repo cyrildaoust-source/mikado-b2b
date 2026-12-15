@@ -14,6 +14,7 @@ import { getQuote } from "./quotes.server";
 import { documentSeller } from "./seller.server";
 import { launchBrowser } from "./browser.server";
 import { documentChrome, documentCss } from "./pdf.server";
+import { cssRegles } from "./regles.server";
 import { getMood, moodImages } from "./moodboard.server";
 import { quoteSchema, quoteSections, reference, type QuoteState } from "../domain/quote";
 import type { Seller } from "../domain/seller";
@@ -170,6 +171,8 @@ export async function renderDocument(
   // fournisseur : langue du bureau qui la télécharge (13/12/2026).
   const lang: Lang = kind === "fournisseur" ? (opts.supplierLang ?? "fr") : (src.state.language ?? "fr");
   const versionLabel = versionIn(src, lang);
+  // Les couleurs réglées sur /mark, comme pour le PDF du devis (pdf.server.ts).
+  const regles = await cssRegles();
   const model = DOCUMENT_MODELS[kind];
   const landscape = model.landscape;
   const boards =
@@ -177,7 +180,7 @@ export async function renderDocument(
   const cover = o.cover
     ? {
         html: html(
-          PRESENTATIONS_CSS,
+          PRESENTATIONS_CSS + regles,
           createElement(DocumentCover, {
             state: src.state,
             // « Devis » seul se traduit au pluriel (menu) : la couverture prend la clé au singulier.
@@ -206,7 +209,7 @@ export async function renderDocument(
   if (kind === "commercial") {
     body = {
       html: html(
-        documentCss,
+        documentCss + regles,
         createElement(QuoteDocument, {
           state: src.state,
           seller: src.seller ?? undefined,
@@ -228,7 +231,7 @@ export async function renderDocument(
   } else if (kind === "inspiration") {
     body = {
       html: html(
-        PRESENTATIONS_CSS,
+        PRESENTATIONS_CSS + regles,
         createElement(InspirationDocument, {
           state: src.state,
           options: o,
@@ -250,7 +253,7 @@ export async function renderDocument(
   } else {
     body = {
       html: html(
-        PRESENTATIONS_CSS,
+        PRESENTATIONS_CSS + regles,
         createElement(SupplierDocument, {
           state: src.state,
           options: o,

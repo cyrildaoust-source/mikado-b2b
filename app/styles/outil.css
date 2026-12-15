@@ -178,7 +178,7 @@ fieldset.unframed {
 }
 /* Repère clavier en contour : aucune ombre de bouton ou de champ ne le masque. */
 :focus-visible {
-  outline: var(--trait-2) solid var(--brass);
+  outline: var(--trait-2) solid var(--focus);
   outline-offset: var(--espace-2);
 }
 
@@ -206,7 +206,7 @@ textarea {
   min-height: var(--control);
   margin: var(--espace-6) 0 0;
   padding: 0 var(--espace-12);
-  border: var(--trait-1) solid var(--field-border, var(--line-strong));
+  border: var(--trait-1) solid var(--bouton-champ-filet);
   border-radius: var(--field-radius, var(--radius));
   background: var(--field-bg, var(--surface));
   box-shadow: var(--field-shadow, inset 0 var(--espace-1) var(--espace-1) var(--couleur-16181a-a3));
@@ -395,12 +395,11 @@ button,
     box-shadow var(--duree-0-12s),
     color var(--duree-0-12s);
 }
-@media (hover: hover) and (pointer: fine) {
-  button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-  .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-    background: var(--paper);
-    border-color: var(--line-hover);
-  }
+@media (hover: hover) and (pointer: fine){
+button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active), .button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+  background: var(--paper);
+  border-color: var(--line-hover);
+}
 }
 button:active:not(:disabled) {
   background: var(--ground);
@@ -587,7 +586,7 @@ details > summary::-webkit-details-marker {
 .action-menu > div button.danger {
   position: relative;
   margin-top: var(--espace-9);
-  color: var(--error);
+  color: var(--bouton-danger-texte);
 }
 .action-menu > div button.danger::before {
   content: "";
@@ -597,10 +596,11 @@ details > summary::-webkit-details-marker {
   top: var(--espace-moins-5);
   border-top: var(--trait-1) solid var(--line);
 }
-@media (hover: hover) and (pointer: fine) {
-  .action-menu > div button.danger:hover:not(:disabled) {
-    background: var(--error-bg);
-  }
+@media (hover: hover) and (pointer: fine){
+.action-menu > div button.danger:hover:not(:disabled) {
+  background: var(--bouton-danger-survol-fond);
+  color: var(--bouton-danger-survol-texte);
+}
 }
 /* Marques et Familles : largeur fixe, le libellé change sans rien pousser */
 .brand-picker > summary {
@@ -1470,11 +1470,11 @@ body:has(.catalogue-dock) .app-toast {
   box-shadow: none;
   font-weight: var(--graisse-400);
 }
-@media (hover: hover) and (pointer: fine) {
-  .product-values button:hover:not(:disabled, [aria-pressed="true"]) {
-    border-color: var(--line-hover);
-    background: var(--surface);
-  }
+@media (hover: hover) and (pointer: fine){
+.product-values button:hover:not(:disabled, :active, [aria-pressed="true"]) {
+  border-color: var(--line-hover);
+  background: var(--surface);
+}
 }
 .product-values button[aria-pressed="true"] {
   border-color: var(--ink);
@@ -1599,8 +1599,10 @@ body:has(.catalogue-dock) .app-toast {
 }
 .quote-title :is(input, textarea):not([type="checkbox"]):focus,
 .lot-heading :is(input, textarea):not([type="checkbox"]):focus {
-  border-color: var(--ink);
-  background: var(--surface);
+  /* Le titre en cours de saisie prend le focus des champs de /mark, anneau compris. */
+  border-color: var(--bouton-champ-focus-filet);
+  background: var(--bouton-champ-focus-fond);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
 .status-line {
   display: flex;
@@ -2334,10 +2336,10 @@ dialog > p {
   box-shadow: none;
   font-weight: var(--graisse-400);
 }
-@media (hover: hover) and (pointer: fine) {
-  .row-actions button:hover:not(:disabled) {
-    background: var(--ground);
-  }
+@media (hover: hover) and (pointer: fine){
+.row-actions button:hover:not(:disabled, :active) {
+  background: var(--ground);
+}
 }
 .user-form {
   display: grid;
@@ -4357,7 +4359,7 @@ label.cp-line {
   }
 }
 .price-switch button:focus-visible {
-  outline: var(--trait-2) solid var(--brass);
+  outline: var(--trait-2) solid var(--focus);
   outline-offset: var(--espace-1);
 }
 .pro-nav-account .price-switch {

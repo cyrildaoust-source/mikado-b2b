@@ -31,7 +31,6 @@
   --mikado-soft: var(--couleur-eef2f9);
   --mikado-ring: var(--couleur-1a3f8e-a18);
   --primary: var(--mikado);
-  --primary-hover: var(--mikado-hover);
   /* L'ancien accent laiton (focus, sélection, glisser-déposer, pastilles
      d'information) devient le bleu Mikado : un seul accent dans l'outil. */
   --brass: var(--mikado);
@@ -74,6 +73,8 @@
   :root {
     --control: var(--touch, var(--taille-44));
     --compact: var(--touch, var(--taille-44));
+    /* Plancher des hauteurs réglées dans /mark (regles.ts, plancher). */
+    --plancher-doigt: var(--touch, var(--taille-44));
   }
 }
 
@@ -84,10 +85,10 @@ button,
 .button {
   min-height: var(--control);
   padding: 0 var(--control-pad);
-  border: var(--trait-1) solid var(--line-strong);
+  border: var(--trait-1) solid var(--bouton-secondaire-filet);
   border-radius: var(--pill);
-  background: var(--surface);
-  color: var(--ink);
+  background: var(--bouton-secondaire-fond);
+  color: var(--bouton-secondaire-texte);
   font-size: var(--control-font);
   font-weight: var(--graisse-500);
   box-shadow: none;
@@ -95,12 +96,18 @@ button,
 /* Survol : un choix sélectionné (pastille d'option, onglet, filtre) garde son
    marquage sous la souris, sinon on ne sait plus ce qu'on a choisi. */
 @media (hover: hover) and (pointer: fine) {
-  button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-  .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-    border-color: var(--line-hover);
-    background: var(--surface);
-    color: var(--ink);
+  button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active), .button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+    border-color: var(--bouton-secondaire-survol-filet);
+    background: var(--bouton-secondaire-survol-fond);
+    color: var(--bouton-secondaire-survol-texte);
   }
+}
+/* Couleurs des boutons : règles de /mark (app/design/composants.json). */
+button:active:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .primary, .danger, .destructive, .tertiary, .text-button, .link-button),
+.button:active:not(.primary, .danger, .tertiary) {
+  border-color: var(--bouton-secondaire-appuye-filet);
+  background: var(--bouton-secondaire-appuye-fond);
+  color: var(--bouton-secondaire-appuye-texte);
 }
 
 /* Action principale : une seule couleur, le bleu Mikado, partout. */
@@ -109,9 +116,9 @@ button.primary,
 a.button.primary,
 .pro-nav .pro-new-quote button,
 button.primary.signup-submit {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
   font-weight: var(--graisse-500);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -119,31 +126,72 @@ button.primary.signup-submit {
   .button.primary:hover,
   a.button.primary:hover,
   .pro-nav .pro-new-quote button:hover:not(:disabled),
-  button.primary.signup-submit:hover:not(:disabled) {
-    border-color: var(--primary-hover);
-    background: var(--primary-hover);
-    color: var(--couleur-ffffff);
+  button.primary.pdf-action:hover:not(:disabled, :active),
+  button.primary.signup-submit:hover:not(:disabled, :active) {
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
   }
+}
+button.primary:active:not(:disabled),
+.button.primary:active,
+a.button.primary:active,
+.pro-nav .pro-new-quote button:active:not(:disabled),
+button.primary.pdf-action:active:not(:disabled),
+button.primary.signup-submit:active:not(:disabled) {
+  border-color: var(--bouton-principal-appuye-filet);
+  background: var(--bouton-principal-appuye-fond);
+  color: var(--bouton-principal-appuye-texte);
 }
 
 /* Action qui supprime : contour rouge, jamais plein. */
 button.danger,
-.button.danger {
-  border-color: var(--danger);
-  background: var(--surface);
-  color: var(--danger);
+.button.danger,
+button.destructive {
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 @media (hover: hover) and (pointer: fine) {
-  button.danger:hover:not(:disabled) {
-    border-color: var(--danger);
-    background: var(--danger-soft);
-    color: var(--danger);
+  button.danger:hover:not(:disabled),
+  button.destructive:hover:not(:disabled) {
+    border-color: var(--bouton-danger-survol-filet);
+    background: var(--bouton-danger-survol-fond);
+    color: var(--bouton-danger-survol-texte);
   }
+}
+button.danger:active:not(:disabled),
+button.destructive:active:not(:disabled) {
+  border-color: var(--bouton-danger-appuye-filet);
+  background: var(--bouton-danger-appuye-fond);
+  color: var(--bouton-danger-appuye-texte);
+}
+
+/* Action discrète (tertiaire) : ni cadre ni fond, un fond au survol. */
+button.tertiary,
+.button.tertiary {
+  border-color: var(--bouton-tertiaire-filet);
+  background: var(--bouton-tertiaire-fond);
+  color: var(--bouton-tertiaire-texte);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.tertiary:hover:not(:disabled),
+  .button.tertiary:hover {
+    border-color: var(--bouton-tertiaire-survol-filet);
+    background: var(--bouton-tertiaire-survol-fond);
+    color: var(--bouton-tertiaire-survol-texte);
+  }
+}
+button.tertiary:active:not(:disabled),
+.button.tertiary:active {
+  border-color: var(--bouton-tertiaire-appuye-filet);
+  background: var(--bouton-tertiaire-appuye-fond);
+  color: var(--bouton-tertiaire-appuye-texte);
 }
 
 button:disabled,
 .button[aria-disabled="true"] {
-  opacity: var(--opacite-0-45);
+  opacity: var(--bouton-desactive-opacite);
   cursor: not-allowed;
 }
 
@@ -182,20 +230,27 @@ button.text-button,
   padding: 0;
   border: 0;
   border-radius: 0;
-  background: none;
-  color: var(--ink-2);
+  background: var(--bouton-en-ligne-fond);
+  color: var(--bouton-en-ligne-texte);
   font-size: inherit;
   font-weight: var(--graisse-500);
   text-decoration: underline;
-  text-decoration-color: var(--line-hover);
+  text-decoration-color: var(--bouton-en-ligne-filet);
   text-underline-offset: var(--espace-3);
 }
 @media (hover: hover) and (pointer: fine) {
-  button.text-button:hover:not(:disabled) {
-    background: none;
-    color: var(--ink);
-    text-decoration-color: currentColor;
+  button.text-button:hover:not(:disabled),
+  button.link-button:hover:not(:disabled) {
+    background: var(--bouton-en-ligne-survol-fond);
+    color: var(--bouton-en-ligne-survol-texte);
+    text-decoration-color: var(--bouton-en-ligne-survol-filet);
   }
+}
+button.text-button:active:not(:disabled),
+button.link-button:active:not(:disabled) {
+  background: var(--bouton-en-ligne-appuye-fond);
+  color: var(--bouton-en-ligne-appuye-texte);
+  text-decoration-color: var(--bouton-en-ligne-appuye-filet);
 }
 /* Constat 28 : « Compléter », « Retirer le lien »… faisaient 14 px de haut.
    Une cible fait 24 px au moins, même dans une phrase. */
@@ -210,7 +265,7 @@ a.text-button {
 /* Focus : un seul contour, bleu, pour tous les contrôles               */
 /* ------------------------------------------------------------------ */
 :where(button, a, summary, [tabindex], input, select, textarea):focus-visible {
-  outline: var(--trait-2) solid var(--mikado);
+  outline: var(--trait-2) solid var(--bouton-focus);
   outline-offset: var(--espace-2);
 }
 /* Constat 28 : le champ qui prend le focus ne passe plus sous la barre du
@@ -229,15 +284,17 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="r
 select,
 textarea {
   border-radius: var(--radius-field);
+  background-color: var(--bouton-champ-fond);
+  color: var(--bouton-champ-texte);
 }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus,
 select:focus,
 textarea:focus {
-  border-color: var(--mikado);
-  background-color: var(--surface);
-  box-shadow: none;
-  outline: var(--trait-2) solid var(--mikado);
-  outline-offset: var(--espace-2);
+  border-color: var(--bouton-champ-focus-filet);
+  background-color: var(--bouton-champ-focus-fond);
+  color: var(--bouton-champ-focus-texte);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
+  outline: none;
 }
 /* Quantité − 1 + : un champ comme les autres, fond gris sans filet. */
 .stepper {
@@ -246,10 +303,9 @@ textarea:focus {
   background: var(--field, var(--couleur-f4f4f3));
 }
 .stepper:focus-within {
-  border-color: var(--mikado);
-  background: var(--surface);
-  outline: var(--trait-2) solid var(--mikado);
-  outline-offset: var(--espace-2);
+  border-color: var(--bouton-champ-focus-filet);
+  background: var(--bouton-champ-focus-fond);
+  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
 .stepper input:not([type="checkbox"]):not([type="radio"]):focus {
   border: 0;
@@ -396,27 +452,97 @@ input[type="file"]::file-selector-button {
 /* ------------------------------------------------------------------ */
 /* Onglets et sélection : l'encre dit où l'on est                      */
 /* ------------------------------------------------------------------ */
+/* Onglets et étagères : le choix et les autres suivent /mark. */
+:is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]) {
+  border-color: var(--bouton-selection-filet);
+  /* Onglets sans bordure : le filet de /mark se pose en trait intérieur. */
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-filet);
+  background: var(--bouton-selection-fond);
+  color: var(--bouton-selection-texte);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.account-tabs, .catalogue-shelves, .orders-tabs) a:not([aria-current="page"]):hover {
+    border-color: var(--bouton-selection-survol-filet);
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-survol-filet);
+    background: var(--bouton-selection-survol-fond);
+    color: var(--bouton-selection-survol-texte);
+  }
+}
 .account-tabs a[aria-current="page"] {
-  background: var(--ink);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-selection-choisi-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-selection-choisi-filet);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
+}
+/* Pastilles de statut : leurs couleurs viennent de /mark. */
+s-badge,
+.badge,
+.dash-badge,
+s-badge[tone="info"] {
+  border-color: var(--bouton-pastille-neutre-filet);
+  /* Le filet de /mark, sans changer la taille de la pastille. */
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-neutre-filet);
+  background: var(--bouton-pastille-neutre-fond);
+  color: var(--bouton-pastille-neutre-texte);
+}
+s-badge[tone="success"],
+.badge.ok {
+  border-color: var(--bouton-pastille-succes-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-succes-filet);
+  background: var(--bouton-pastille-succes-fond);
+  color: var(--bouton-pastille-succes-texte);
+}
+s-badge[tone="warning"],
+s-badge[tone="caution"] {
+  border-color: var(--bouton-pastille-attention-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-attention-filet);
+  background: var(--bouton-pastille-attention-fond);
+  color: var(--bouton-pastille-attention-texte);
+}
+s-badge[tone="critical"] {
+  border-color: var(--bouton-pastille-critique-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-critique-filet);
+  background: var(--bouton-pastille-critique-fond);
+  color: var(--bouton-pastille-critique-texte);
+}
+
+/* Lien dans une phrase : couleurs de /mark. */
+:is(.pro-app, .mark) :is(p, li, dd, td, small) > a:not([class]) {
+  background: var(--bouton-lien-fond);
+  color: var(--bouton-lien-texte);
+  text-decoration-line: underline;
+  text-decoration-color: var(--bouton-lien-filet);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.pro-app, .mark) :is(p, li, dd, td, small) > a:not([class]):hover {
+    background: var(--bouton-lien-survol-fond);
+    color: var(--bouton-lien-survol-texte);
+    text-decoration-color: var(--bouton-lien-survol-filet);
+  }
 }
 
 /* ------------------------------------------------------------------ */
 /* Actions encore en noir dans les feuilles d'écran                    */
 /* ------------------------------------------------------------------ */
-.class-table .row-actions button.primary,
-.cp a.cp-to-accept,
-.cp-to-accept {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--couleur-ffffff);
+@media (hover: hover) and (pointer: fine) {
+  .class-table .row-actions button.primary:not(:hover, :active), .cp a.cp-to-accept:not(:hover, :active), .cp-to-accept:not(:hover, :active) {
+    border-color: var(--bouton-principal-filet);
+    background: var(--bouton-principal-fond);
+    color: var(--bouton-principal-texte);
+  }
 }
 @media (hover: hover) and (pointer: fine) {
-  .class-table .row-actions button.primary:hover:not(:disabled),
-  .cp a.cp-to-accept:hover {
-    border-color: var(--primary-hover);
-    background: var(--primary-hover);
+  .class-table .row-actions button.primary:hover:not(:disabled, :active), .cp a.cp-to-accept:hover:not(:active) {
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
   }
+}
+.class-table .row-actions button.primary:active:not(:disabled),
+.cp a.cp-to-accept:active {
+  border-color: var(--bouton-principal-appuye-filet);
+  background: var(--bouton-principal-appuye-fond);
+  color: var(--bouton-principal-appuye-texte);
 }
 .cp a.cp-to-accept,
 .cp-to-accept {
@@ -426,9 +552,9 @@ input[type="file"]::file-selector-button {
 @media (hover: hover) and (pointer: fine) {
   button.catalogue-add:hover:not(:disabled),
   .catalogue-pane button.catalogue-add.as-alternative:hover:not(:disabled) {
-    border-color: var(--primary);
-    background: var(--primary);
-    color: var(--couleur-ffffff);
+    border-color: var(--bouton-principal-filet);
+    background: var(--bouton-principal-fond);
+    color: var(--bouton-principal-texte);
   }
 }
 .switch input[type="checkbox"]:checked {
@@ -513,20 +639,6 @@ input[type="file"]::file-selector-button {
 /* Audit du 04/12/2026 (« il reste énormément de problèmes d'UI »)      */
 /* ------------------------------------------------------------------ */
 
-/* Appui : le bouton garde sa couleur, plus foncée, sans flash noir ni
-   gris (outil.css posait #000 sur le bleu). */
-button:active:not(:disabled),
-.button:active {
-  background: var(--paper);
-  border-color: var(--line-hover);
-}
-button.primary:active:not(:disabled),
-.button.primary:active,
-.pro-nav .pro-new-quote button:active:not(:disabled) {
-  border-color: var(--mikado-actif);
-  background: var(--mikado-actif);
-  color: var(--couleur-ffffff);
-}
 /* Un bouton dont le libellé change pendant l'envoi garde sa largeur
    (app/lib/steady-buttons.ts) : le texte se centre dans la place prise. */
 button[data-steady],
@@ -684,7 +796,7 @@ label.button.button:has(> input[type="file"]) {
   cursor: pointer;
 }
 label.button:has(> input[type="file"]:focus-visible) {
-  outline: var(--trait-2) solid var(--mikado);
+  outline: var(--trait-2) solid var(--bouton-focus);
   outline-offset: var(--espace-2);
 }
 label.button.is-busy:has(> input[type="file"]) {
@@ -885,16 +997,15 @@ dialog.photo-viewer::backdrop {
 .row-actions button.danger,
 .user-table .row-actions button.danger[value="toggle"],
 .office-actions button.danger {
-  border-color: var(--danger);
-  background: var(--surface);
-  color: var(--danger);
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 @media (hover: hover) and (pointer: fine) {
-  .row-actions button.danger:hover:not(:disabled),
-  .office-actions button.danger:hover:not(:disabled) {
-    border-color: var(--danger);
-    background: var(--danger-soft);
-    color: var(--danger);
+  .row-actions button.danger:hover:not(:disabled, :active), .office-actions button.danger:hover:not(:disabled, :active) {
+    border-color: var(--bouton-danger-survol-filet);
+    background: var(--bouton-danger-survol-fond);
+    color: var(--bouton-danger-survol-texte);
   }
 }
 

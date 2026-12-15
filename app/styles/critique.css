@@ -481,7 +481,7 @@ dialog::backdrop { background: var(--couleur-ffffff-a60); backdrop-filter: blur(
 .auth-signup a { color: var(--mikado); font-weight: var(--graisse-500); }
 .auth-terms { margin: 0px; font-size: var(--t-small); color: var(--ink-3); }
 .auth-terms a { color: inherit; }
-:root { --mikado: var(--couleur-1a3f8e); --mikado-hover: var(--couleur-15336f); --mikado-soft: var(--couleur-eef2f9); --mikado-ring: var(--couleur-1a3f8e-a18); --primary: var(--mikado); --primary-hover: var(--mikado-hover); --brass: var(--mikado); --brass-bg: var(--mikado-soft); --danger: var(--couleur-b42318); --danger-soft: var(--couleur-fdf0ee); --error: var(--danger); --error-bg: var(--danger-soft); --ok: var(--couleur-2f6b4a); --ok-bg: var(--couleur-e9f2ec); --pill: var(--rayon-999); --radius-field: var(--rayon-10); --radius-card: var(--rayon-14); --radius: var(--radius-field); --field-radius: var(--radius-field); --control: var(--taille-36); --compact: var(--taille-30); --control-pad: var(--espace-16); --compact-pad: var(--espace-12); --control-font: var(--texte-13); --t-tiny: var(--texte-11); --t-meta: var(--texte-13); --t-display: var(--texte-36); --t-display-phone: var(--texte-26); --shadow-sheet: var(--ombre-3); }
+:root { --mikado: var(--couleur-1a3f8e); --mikado-hover: var(--couleur-15336f); --mikado-soft: var(--couleur-eef2f9); --mikado-ring: var(--couleur-1a3f8e-a18); --primary: var(--mikado); --brass: var(--mikado); --brass-bg: var(--mikado-soft); --danger: var(--couleur-b42318); --danger-soft: var(--couleur-fdf0ee); --error: var(--danger); --error-bg: var(--danger-soft); --ok: var(--couleur-2f6b4a); --ok-bg: var(--couleur-e9f2ec); --pill: var(--rayon-999); --radius-field: var(--rayon-10); --radius-card: var(--rayon-14); --radius: var(--radius-field); --field-radius: var(--radius-field); --control: var(--taille-36); --compact: var(--taille-30); --control-pad: var(--espace-16); --compact-pad: var(--espace-12); --control-font: var(--texte-13); --t-tiny: var(--texte-11); --t-meta: var(--texte-13); --t-display: var(--texte-36); --t-display-phone: var(--texte-26); --shadow-sheet: var(--ombre-3); }
 @media (pointer: coarse) {
 :root { --control: var(--touch, var(--taille-44)); --compact: var(--touch, var(--taille-44)); }
 }
@@ -509,7 +509,7 @@ input[type="checkbox"]:not(.switch *), input[type="radio"] { width: var(--taille
 .list-card, .firm-needed, .coords-band { border-radius: var(--radius-card); }
 .list-card:is(.dash-section, :has(> table), :has(> .list-toolbar)) { border-radius: 0px; overflow: visible; }
 button:active:not(:disabled), .button:active { background: var(--paper); border-color: var(--line-hover); }
-button.primary:active:not(:disabled), .button.primary:active, .pro-nav .pro-new-quote button:active:not(:disabled) { border-color: var(--mikado-hover); background: var(--mikado-hover); color: var(--couleur-ffffff-2); }
+button.primary:active:not(:disabled), .button.primary:active, .pro-nav .pro-new-quote button:active:not(:disabled) { border-color: var(--bouton-principal-appuye-filet); background: var(--bouton-principal-appuye-fond); color: var(--bouton-principal-appuye-texte); }
 .pro-nav .pro-nav-toggle { min-height: var(--control); padding: 0 var(--control-pad); border-color: var(--line-strong); border-radius: var(--pill); }
 .password-field { position: relative; display: block; }
 .password-field > input { width: 100%; padding-right: var(--espace-84); }

@@ -456,8 +456,8 @@
     min-height: var(--taille-30);
     padding: 0 var(--espace-8);
     gap: var(--espace-4);
-    border-radius: var(--rayon-8);
-    font-size: var(--texte-13);
+    border-radius: var(--pill);
+    font-size: var(--control-font);
     font-weight: var(--graisse-500);
   }
   .pro-app .pro-nav.pro-nav .pro-new-quote button::before {
@@ -496,12 +496,14 @@
     padding: 0 var(--espace-8);
     gap: var(--espace-4);
     border-radius: var(--rayon-8);
-    background: none;
-    color: var(--ink);
+    border-color: var(--bouton-navigation-filet);
+    background: var(--bouton-navigation-fond);
+    color: var(--bouton-navigation-texte);
     font-size: var(--texte-13);
     font-weight: var(--graisse-500);
     line-height: var(--interligne-20);
-    box-shadow: none;
+    /* Bordure de /mark en trait intérieur : la rubrique garde sa taille. */
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-filet);
   }
   .pro-app .pro-nav.pro-nav .nav-sub {
     display: flex;
@@ -518,12 +520,12 @@
     margin: 0;
     padding: 0 var(--espace-8) 0 var(--espace-32);
     border-radius: var(--rayon-8);
-    background: none;
+    background: var(--bouton-navigation-fond);
     color: var(--ink-2);
     font-size: var(--texte-13);
     font-weight: var(--graisse-450);
     line-height: var(--interligne-20);
-    box-shadow: none;
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-filet);
   }
   .pro-app .pro-nav.pro-nav .nav-section {
     display: block;
@@ -782,11 +784,11 @@
   min-height: var(--taille-48);
   padding: var(--espace-7) var(--espace-12);
   border: 0;
-  border-radius: var(--rayon-8);
+  border-radius: var(--pill);
   background: none;
   box-shadow: none;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-500);
   line-height: var(--interligne-1-3);
   text-align: left;
@@ -1062,11 +1064,10 @@ html:has(dialog.photo-viewer[open]) {
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
    les autres boutons bleus, au lieu de passer en blanc. */
 @media (hover: hover) and (pointer: fine) {
-  .pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
-  .pro-app button.primary:hover:not(:disabled, .active, .is-active) {
-    border-color: var(--mikado-hover);
-    background: var(--mikado-hover);
-    color: var(--couleur-ffffff);
+  .pro-app a.button.primary:hover:not(:active, .active, .is-active, [aria-current="page"]), .pro-app button.primary:hover:not(:active, :disabled, .active, .is-active) {
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
   }
 }
 /* Accueil : les sous-titres des compteurs passent à la ligne au lieu d'être
@@ -1128,7 +1129,7 @@ html:has(dialog.photo-viewer[open]) {
 @media (min-width: 701px) {
   .product-add select {
     min-height: var(--taille-44);
-    border-radius: var(--rayon-8);
+    border-radius: var(--radius-field);
   }
   .product-add .qty,
   .product-add .stepper {
@@ -1174,9 +1175,12 @@ html:has(dialog.photo-viewer[open]) {
 }
 /* Accès, statuts : « Supprimer » en rouge comme les autres actions qui
    suppriment. */
-.class-table .row-actions button.danger:not(.text-button):not(.primary) {
-  border-color: var(--danger);
-  color: var(--danger);
+@media (hover: hover) and (pointer: fine) {
+  .class-table .row-actions button.danger:not(.text-button, .primary, :hover, :active) {
+    border-color: var(--bouton-danger-filet);
+    background: var(--bouton-danger-fond);
+    color: var(--bouton-danger-texte);
+  }
 }
 /* Activité : le fil et le parcours partent du même bord que les titres ;
    les en-têtes « Visites » et « Temps » au-dessus de leurs chiffres. */
@@ -1620,7 +1624,7 @@ button.mood-photo:not(:disabled) {
   .product-add-row button.primary {
     padding-inline: var(--espace-8);
     white-space: nowrap;
-    font-size: var(--texte-13);
+    font-size: var(--control-font);
   }
 }
 /* Sélection : « Prix affichés » et « Imprimer » sur la même ligne. */
@@ -1685,7 +1689,7 @@ ul.signup-outcomes {
 }
 /* Boutons d'ajout du devis : une seule taille de texte. */
 button.add-action {
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
 }
 /* Marques : mêmes gouttières dans la fenêtre « Modifier », et liens de la
    carte à la hauteur de « Modifier » au doigt. */
@@ -1865,7 +1869,7 @@ button.catalogue-sheet {
 .pro-app main textarea,
 .pro-app .quote-pane input[type="search"],
 .pro-app .quote-pane select {
-  border: var(--trait-1) solid var(--line-strong);
+  border: var(--trait-1) solid var(--bouton-champ-filet);
 }
 /* Les titres qui s'écrivent en place (projet, pièce) restent sans cadre au
    repos. */
@@ -2003,21 +2007,22 @@ label > .field-hint,
   color: var(--ink-2);
 }
 .ref-hero.ref-hero .ref-link button {
-  border-color: var(--mikado);
-  background: var(--mikado);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
 @media (hover: hover) and (pointer: fine) {
   .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
-    border-color: var(--mikado);
-    background: var(--mikado);
-    color: var(--couleur-ffffff);
+    border-color: var(--bouton-principal-filet);
+    background: var(--bouton-principal-fond);
+    color: var(--bouton-principal-texte);
   }
 }
 @media (hover: hover) and (pointer: fine) {
   .ref-hero.ref-hero .ref-link button:hover:not(:disabled) {
-    border-color: var(--mikado-hover);
-    background: var(--mikado-hover);
+    border-color: var(--bouton-principal-survol-filet);
+    background: var(--bouton-principal-survol-fond);
+    color: var(--bouton-principal-survol-texte);
   }
 }
 .ref-hero.ref-hero .ref-share-buttons .button,
@@ -2166,7 +2171,10 @@ label > .field-hint,
    l'éclaircissent plus (Cyril, 09/12/2026). Le survol est un ton plus foncé
    que la colonne, la rubrique choisie deux tons, sans cadre blanc. */
 .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link {
-  background: var(--couleur-181814-a5);
+  border-color: var(--bouton-navigation-survol-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-survol-filet);
+  background: var(--bouton-navigation-survol-fond);
+  color: var(--bouton-navigation-survol-texte);
 }
 @media (hover: hover) and (pointer: fine) {
   .pro-app .pro-nav.pro-nav .nav-collapse:hover,
@@ -2175,15 +2183,20 @@ label > .field-hint,
   .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover,
   .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
   .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover {
-    background: var(--couleur-181814-a5);
+    border-color: var(--bouton-navigation-survol-filet);
+    box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-survol-filet);
+    background: var(--bouton-navigation-survol-fond);
+    color: var(--bouton-navigation-survol-texte);
   }
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
 .pro-app .pro-nav.pro-nav .nav-sub a.active,
 .pro-app .pro-nav.pro-nav .account-menu > .account-link.active,
 .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active {
-  background: var(--couleur-181814-a9);
-  box-shadow: none;
+  border-color: var(--bouton-navigation-actif-filet);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-actif-filet);
+  background: var(--bouton-navigation-actif-fond);
+  color: var(--bouton-navigation-actif-texte);
 }
 
 /* Sous-menu qui s'ouvre d'un clic sur sa rubrique : il se déplie en glissant

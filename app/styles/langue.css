@@ -17,21 +17,26 @@
   padding: 0 var(--espace-8);
   border: 0;
   border-radius: var(--pill);
-  background: none;
-  color: var(--ink-3);
+  background: var(--bouton-selection-fond);
+  color: var(--bouton-selection-texte);
   font-size: var(--texte-12);
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-0-04em);
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
-  .lang-switch button:hover {
-    color: var(--ink);
+  .lang-switch button:not([aria-pressed="true"]):hover {
+    background: var(--bouton-selection-survol-fond);
+    color: var(--bouton-selection-survol-texte);
   }
 }
 .lang-switch button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
+}
+.lang-switch button:focus-visible {
+  outline: var(--trait-2) solid var(--bouton-focus);
+  outline-offset: var(--espace-1);
 }
 /* Mon compte : réglage « Langue », noms complets, plus grand. */
 .lang-switch.lang-switch-full {

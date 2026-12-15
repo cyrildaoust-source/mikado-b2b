@@ -61,12 +61,11 @@ button,
   background: var(--surface);
   box-shadow: none;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-500);
 }
 @media (hover: hover) and (pointer: fine) {
-  button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-  .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+  button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active), .button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
     border-color: var(--line-hover);
     background: var(--surface);
   }
@@ -178,7 +177,7 @@ s-badge,
   border-color: var(--ink);
   background: var(--ink);
   color: var(--couleur-ffffff);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
 }
 @media (hover: hover) and (pointer: fine) {
   .pro-nav .pro-new-quote button:hover:not(:disabled) {
@@ -284,7 +283,7 @@ s-section,
   padding-bottom: var(--espace-8);
 }
 .dash-section h2 {
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
   font-weight: var(--graisse-500);
 }
 .dash-section-head a {
@@ -421,10 +420,10 @@ s-section,
   font-weight: var(--graisse-400);
 }
 .product-values button[aria-pressed="true"] {
-  border-color: var(--ink);
+  border-color: var(--bouton-selection-choisi-filet);
   box-shadow: none;
-  background: var(--ink);
-  color: var(--couleur-ffffff);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
 }
 .quote-title :is(input, textarea):not([type="checkbox"]) {
   padding-inline: 0;
@@ -695,9 +694,9 @@ dialog::backdrop {
   font-variant-numeric: tabular-nums;
 }
 .orders-tabs a[aria-current="page"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-selection-choisi-filet);
+  background: var(--bouton-selection-choisi-fond);
+  color: var(--bouton-selection-choisi-texte);
 }
 .orders-tabs a[aria-current="page"] span {
   color: var(--couleur-ffffff-a70);
@@ -1035,7 +1034,7 @@ dialog::backdrop {
 }
 .danger-card h2 {
   margin: 0;
-  font-size: var(--texte-15);
+  font-size: var(--t-section);
   font-weight: var(--graisse-500);
 }
 .danger-card p {
@@ -1055,8 +1054,9 @@ dialog::backdrop {
   color: var(--ink-2);
 }
 .danger-form button.danger {
-  border-color: var(--couleur-b42318);
-  color: var(--couleur-b42318);
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1959,15 +1959,21 @@ dialog::backdrop {
     center / var(--taille-16) no-repeat;
 }
 button.primary.signup-submit {
-  background: var(--mikado);
-  border-color: var(--mikado);
-  color: var(--couleur-ffffff);
+  border-color: var(--bouton-principal-filet);
+  background: var(--bouton-principal-fond);
+  color: var(--bouton-principal-texte);
 }
 @media (hover: hover) and (pointer: fine) {
   button.primary.signup-submit:hover:not(:disabled) {
-    background: var(--mikado-hover);
-    border-color: var(--mikado-hover);
+    background: var(--bouton-principal-survol-fond);
+    border-color: var(--bouton-principal-survol-filet);
+    color: var(--bouton-principal-survol-texte);
   }
+}
+.signup-login {
+  margin: var(--espace-4) 0 0;
+  text-align: center;
+  font-size: var(--texte-13-5);
 }
 .auth-signup {
   margin: var(--espace-4) 0 0;

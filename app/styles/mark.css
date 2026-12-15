@@ -1,0 +1,1171 @@
+/* Page /mark : règles du design (14/12/2026). Mise en page seule : couleurs,
+   tailles et rayons viennent des jetons, comme partout. */
+.mark {
+  min-height: var(--taille-100svh);
+  display: grid;
+  grid-template-columns: var(--taille-220) minmax(0, 1fr);
+  grid-template-areas: "tete tete" "sommaire corps" "barre barre";
+  grid-template-rows: auto 1fr auto;
+  background: var(--ground);
+  color: var(--ink);
+}
+.mark code {
+  font-family: inherit;
+}
+.mark h3 {
+  margin: 0;
+  font-size: var(--t-name);
+  font-weight: var(--graisse-600);
+}
+
+/* En-tête */
+.mark-tete {
+  grid-area: tete;
+  padding: var(--espace-20) var(--espace-40) var(--espace-24);
+  border-bottom: var(--trait-1) solid var(--line);
+  background: var(--surface);
+}
+.mark-retour {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+}
+.mark-tete-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--espace-16) var(--espace-32);
+}
+.mark-tete h1 {
+  margin: var(--espace-4) 0 var(--espace-8);
+  font-size: var(--t-title);
+  font-weight: var(--graisse-600);
+}
+.mark-chapeau {
+  max-width: var(--taille-64ch);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+}
+.mark-recherche {
+  flex: 0 1 var(--taille-320);
+}
+.mark-recherche input {
+  width: 100%;
+}
+
+/* Sommaire */
+.mark-sommaire {
+  grid-area: sommaire;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: grid;
+  gap: var(--espace-2);
+  padding: var(--espace-32) var(--espace-16);
+}
+.mark-sommaire a {
+  padding: var(--espace-8) var(--espace-12);
+  border-radius: var(--pill);
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-sommaire a:hover {
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+.mark-sommaire a[aria-current="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: inset var(--espace-2) 0 0 var(--mikado);
+}
+
+/* Corps et sections */
+.mark-corps {
+  grid-area: corps;
+  display: grid;
+  gap: var(--espace-32);
+  min-width: 0;
+  padding: var(--espace-32) var(--espace-40) var(--espace-120) 0;
+}
+.mark-section {
+  display: grid;
+  gap: var(--espace-16);
+  min-width: 0;
+  padding: var(--espace-32);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  scroll-margin-top: var(--espace-24);
+}
+.mark-section > h2 {
+  margin: 0;
+  font-size: var(--t-title);
+  font-weight: var(--graisse-600);
+}
+.mark-desc,
+.mark-role,
+.mark-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.mark-desc {
+  font-size: var(--t-body);
+}
+.mark-tech {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.mark-refus {
+  color: var(--danger);
+  font-size: var(--t-small);
+}
+.mark-ok {
+  color: var(--ok);
+}
+.mark-rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-8);
+}
+.mark-groupe {
+  display: grid;
+  gap: var(--espace-8);
+  padding-top: var(--espace-16);
+  border-top: var(--trait-1) solid var(--line);
+}
+.mark-groupe:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Couleurs : une ligne par couleur */
+.mark-lignes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--taille-420), 1fr));
+  gap: var(--espace-8);
+  margin-top: var(--espace-4);
+}
+.mark-ligne {
+  display: grid;
+  /* Colonnes fixes : les carrés « Aa » et les codes s'alignent d'une ligne à l'autre. */
+  grid-template-columns: var(--taille-44) minmax(0, 1fr) var(--taille-64) var(--taille-140);
+  align-items: center;
+  gap: var(--espace-12);
+  padding: var(--espace-10) var(--espace-12);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+  scroll-margin-top: var(--espace-80);
+}
+.mark-ligne[data-change] {
+  border-color: var(--line-hover);
+  box-shadow: inset var(--espace-3) 0 0 var(--mikado);
+}
+.mark-ligne[data-erreur],
+.mark-mesure[data-erreur],
+.mark-commun[data-erreur] {
+  border-color: var(--danger);
+  box-shadow: inset var(--espace-3) 0 0 var(--danger);
+}
+.mark-pastille {
+  position: relative;
+  width: var(--taille-44);
+  height: var(--taille-44);
+  border: var(--trait-1) solid var(--line-strong);
+  border-radius: var(--radius-field);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-pastille:hover {
+    border-color: var(--ink-3);
+  }
+}
+.mark-pastille:focus-within {
+  outline: var(--trait-2) solid var(--bouton-focus);
+  outline-offset: var(--espace-2);
+}
+.mark-ligne-texte {
+  display: grid;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+.mark-echantillon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--taille-36);
+  height: var(--taille-36);
+  border-radius: var(--radius-field);
+  font-weight: var(--graisse-600);
+}
+.mark .mark-ligne .mark-hex {
+  width: var(--taille-92);
+  min-width: 0;
+  max-width: var(--taille-92);
+  min-height: var(--compact);
+  padding-inline: var(--espace-8);
+  font-size: var(--t-small);
+}
+.mark .mark-hex[aria-invalid] {
+  border-color: var(--danger);
+}
+.mark-valeur {
+  display: grid;
+  justify-items: start;
+  gap: var(--espace-4);
+}
+.mark-retablir {
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.mark .mark-retablir .text-button {
+  min-height: 0;
+  padding: 0;
+  font-size: var(--t-small);
+}
+.mark-crayon {
+  position: absolute;
+  right: var(--espace-moins-2);
+  bottom: var(--espace-moins-2);
+  display: grid;
+  place-items: center;
+  width: var(--taille-18);
+  height: var(--taille-18);
+  border: var(--trait-1) solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--texte-11);
+  opacity: 0;
+}
+.mark-pastille:focus-within .mark-crayon {
+  opacity: var(--opacite-1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-pastille:hover .mark-crayon {
+    opacity: var(--opacite-1);
+  }
+}
+.mark-attention {
+  color: var(--warn);
+  font-size: var(--t-small);
+}
+.mark-bandeau {
+  padding: var(--espace-12) var(--espace-16);
+  border: var(--trait-1) solid var(--warn-line);
+  border-radius: var(--radius-field);
+  background: var(--warn-bg);
+  color: var(--ink);
+  font-size: var(--t-body);
+}
+.mark-vide {
+  padding: var(--espace-16) 0;
+}
+.mark-recalcul {
+  font-size: var(--t-body);
+}
+
+/* Boutons : un pli par variante */
+.mark-bouton {
+  border-top: var(--trait-1) solid var(--line);
+  scroll-margin-top: var(--espace-80);
+}
+.mark-bouton > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-16);
+  padding: var(--espace-12) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.mark-bouton > summary::-webkit-details-marker {
+  display: none;
+}
+.mark-bouton > summary::before {
+  content: "›";
+  flex: none;
+  width: var(--taille-16);
+  color: var(--ink-3);
+  font-size: var(--texte-18);
+}
+.mark-bouton[open] > summary::before {
+  transform: rotate(var(--angle-90deg));
+}
+.mark-bouton-titre {
+  display: grid;
+  flex: 1;
+  gap: var(--espace-2);
+  min-width: 0;
+}
+.mark-bouton-resume {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-12);
+}
+/* Le champ du résumé garde sa largeur : sinon le titre passe un mot par ligne sur téléphone. */
+.mark .mark-bouton-resume .mark-faux-champ {
+  width: var(--taille-120);
+}
+.mark-bouton-resume > .mark-scene-fond {
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+.mark-bouton-corps {
+  display: grid;
+  gap: var(--espace-12);
+  padding-bottom: var(--espace-24);
+}
+.mark-etats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--espace-8);
+}
+.mark-etat-case[data-change] {
+  border-color: var(--line-hover);
+}
+.mark-etat-case {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-8);
+  min-width: 0;
+  padding: var(--espace-12);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+}
+.mark-vrai {
+  border-style: dashed;
+}
+.mark-etat-nom {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  font-weight: var(--graisse-600);
+}
+.mark-scene {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+}
+.mark-scene-fond {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--espace-6);
+  min-height: var(--taille-80);
+  margin: 0;
+  padding: var(--espace-8);
+  background: var(--surface);
+}
+.mark-scene-fond > figcaption {
+  color: var(--ink-3);
+  font-size: var(--texte-11);
+}
+.mark .mark-faux-champ {
+  width: 100%;
+  min-width: 0;
+  border: var(--trait-1) solid transparent;
+  pointer-events: none;
+}
+.mark-faux-lien {
+  font-size: var(--t-body);
+}
+.mark-vrais-champs {
+  display: grid;
+  gap: var(--espace-8);
+}
+.mark-phrase {
+  margin: 0;
+  font-size: var(--t-body);
+}
+.mark-scene-fond[data-retrait] {
+  background: var(--ground);
+}
+.mark-scene-fond > button {
+  max-width: 100%;
+}
+.mark-faux-onglet {
+  /* Même mesure qu'un onglet de Mon compte ; le filet en trait intérieur, comme lui. */
+  display: inline-flex;
+  align-items: center;
+  padding: var(--espace-8) var(--espace-16);
+  border-radius: var(--radius-pill);
+  font-size: var(--texte-14);
+}
+.mark-choix {
+  display: grid;
+  grid-template-columns: var(--taille-12) minmax(0, 1fr);
+  grid-template-areas: "nom nom" "point liste";
+  align-items: center;
+  gap: var(--espace-2) var(--espace-8);
+  font-size: var(--t-small);
+  scroll-margin-top: var(--espace-80);
+}
+.mark-choix > .mark-choix-nom {
+  grid-area: nom;
+}
+.mark-choix > .mark-point,
+.mark-choix > span[aria-hidden] {
+  grid-area: point;
+}
+.mark-choix > select {
+  grid-area: liste;
+}
+.mark-choix-nom {
+  color: var(--ink-2);
+}
+.mark-point {
+  width: var(--taille-12);
+  height: var(--taille-12);
+  border: var(--trait-1) solid var(--line-strong);
+  border-radius: 50%;
+}
+.mark-point[data-vide] {
+  background: repeating-linear-gradient(
+    var(--angle-45deg),
+    var(--surface) 0 var(--taille-2),
+    var(--line-strong) var(--taille-2) var(--taille-3)
+  );
+}
+.mark .mark-choix select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--compact);
+  font-size: var(--t-small);
+}
+.mark .mark-choix[data-change] select {
+  border-color: var(--mikado);
+}
+.mark .mark-choix[data-erreur] select {
+  border-color: var(--danger);
+}
+.mark-communs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-16);
+  padding-top: var(--espace-24);
+  border-top: var(--trait-1) solid var(--line);
+}
+.mark-commun {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-12);
+  padding: var(--espace-16);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+  scroll-margin-top: var(--espace-80);
+}
+.mark-commun > p {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+}
+.mark-commun .mark-choix {
+  max-width: var(--taille-320);
+}
+.mark-focus {
+  outline: var(--trait-2) solid var(--bouton-focus);
+  outline-offset: var(--espace-2);
+}
+
+/* Mesures : typographie, tailles, espacements, ombres */
+.mark-mesures {
+  display: grid;
+  gap: var(--espace-8);
+}
+.mark-mesure {
+  display: grid;
+  grid-template-columns: minmax(0, var(--taille-240)) minmax(0, 1fr) var(--taille-220);
+  align-items: center;
+  gap: var(--espace-16);
+  padding: var(--espace-12);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+  scroll-margin-top: var(--espace-80);
+}
+.mark-mesure[data-change] {
+  border-color: var(--line-hover);
+  box-shadow: inset var(--espace-3) 0 0 var(--mikado);
+}
+.mark-mesure select {
+  width: 100%;
+  min-height: var(--compact);
+  font-size: var(--t-small);
+}
+.mark-dessin {
+  display: flex;
+  align-items: center;
+  min-height: var(--taille-72);
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--espace-12);
+  border-radius: var(--radius-field);
+  background: var(--ground);
+}
+.mark-dessin > .mark-rangee {
+  flex-wrap: nowrap;
+}
+.mark-dessin input {
+  width: var(--taille-140);
+  pointer-events: none;
+}
+.mark-carte {
+  display: grid;
+  place-items: center;
+  width: var(--taille-120);
+  height: var(--taille-48);
+  border: var(--trait-1) solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.mark-gouttiere {
+  display: flex;
+  width: 100%;
+  height: var(--taille-40);
+  border: var(--trait-1) solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.mark-gouttiere > span:first-child {
+  flex: none;
+  background: var(--mikado-soft);
+}
+.mark-gouttiere > span:last-child {
+  align-self: center;
+}
+.mark-ombres {
+  display: grid;
+  gap: var(--espace-12);
+  margin: 0;
+  padding: var(--espace-12);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+  scroll-margin-top: var(--espace-80);
+}
+.mark-ombres[data-change] {
+  border-color: var(--line-hover);
+  box-shadow: inset var(--espace-3) 0 0 var(--mikado);
+}
+.mark-ombres > legend {
+  padding: 0 var(--espace-4);
+  font-weight: var(--graisse-600);
+}
+.mark-vignettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--taille-140), 1fr));
+  gap: var(--espace-12);
+}
+.mark-vignette {
+  display: grid;
+  justify-items: center;
+  gap: var(--espace-10);
+  padding: var(--espace-20) var(--espace-8) var(--espace-10);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+  background: var(--ground);
+  font-size: var(--t-small);
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-vignette:hover {
+    border-color: var(--line-hover);
+  }
+}
+.mark-vignette[data-choisi] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 var(--trait-1) var(--ink);
+  font-weight: var(--graisse-600);
+}
+.mark-vignette:focus-within {
+  outline: var(--trait-2) solid var(--bouton-focus);
+  outline-offset: var(--espace-2);
+}
+.mark-vignette-forme {
+  width: var(--taille-72);
+  height: var(--taille-44);
+  border-radius: var(--radius-field);
+  background: var(--surface);
+}
+.mark-fixes {
+  display: grid;
+  gap: var(--espace-10);
+  margin: 0;
+  padding-left: var(--espace-20);
+  font-size: var(--t-body);
+}
+.mark-fixes > li > span {
+  display: block;
+}
+.mark-compte .text-button {
+  min-height: 0;
+  padding: 0;
+}
+.mark-h3 {
+  font-size: var(--t-name);
+  font-weight: var(--graisse-600);
+}
+.mark-faux-nav {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--taille-28);
+  padding: 0 var(--espace-8);
+  border-radius: var(--rayon-8);
+  font-size: var(--texte-13);
+  font-weight: var(--graisse-500);
+}
+.mark-vrai-zone {
+  min-width: 0;
+}
+.mark-vrai-zone .account-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.mark-rangee-focus {
+  gap: var(--espace-12);
+  padding: var(--espace-4);
+}
+.mark-barre[data-vide] {
+  display: none;
+}
+.mark-version-diff .mark-avant,
+.mark-version-diff .mark-apres {
+  font-weight: var(--graisse-400);
+}
+.mark-dessin[data-apercu="texte"] > span {
+  line-height: var(--interligne-1-3);
+}
+.mark-forme {
+  display: block;
+  width: var(--taille-120);
+  height: var(--taille-40);
+  border: var(--trait-1) solid var(--line-hover);
+  background: var(--mikado-soft);
+}
+.mark-dessin[data-apercu="marge"] .mark-forme {
+  height: var(--taille-24);
+  border: 0;
+  background: var(--mikado);
+}
+.mark-dessin[data-apercu="ombre"] {
+  background: var(--ground);
+}
+.mark-dessin[data-apercu="ombre"] .mark-forme {
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--surface);
+}
+
+/* Champs et pastilles */
+.mark-composants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-32);
+}
+.mark-bloc {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-12);
+}
+.mark-bloc > h3:not(:first-child) {
+  margin-top: var(--espace-8);
+}
+
+/* Lisibilité */
+.mark-paires {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--taille-200), 1fr));
+  gap: var(--espace-8);
+}
+.mark-paire {
+  display: grid;
+  gap: var(--espace-2);
+  padding: var(--espace-12);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-field);
+}
+.mark-paire span {
+  font-size: var(--t-small);
+}
+.mark-paire[data-erreur] {
+  outline: var(--trait-2) solid var(--danger);
+}
+.mark-ratio {
+  font-weight: var(--graisse-600);
+}
+
+/* Historique et code */
+.mark-versions {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mark-version-qui {
+  display: grid;
+  justify-items: start;
+  gap: var(--espace-2);
+}
+.mark-version-diff {
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.mark-versions > li {
+  display: grid;
+  grid-template-columns: var(--taille-220) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espace-16);
+  padding: var(--espace-10) 0;
+  border-top: var(--trait-1) solid var(--line);
+}
+.mark-code {
+  display: grid;
+  gap: var(--espace-16);
+}
+.mark-code > p {
+  margin: 0;
+  max-width: var(--taille-72ch);
+}
+.mark-diff {
+  display: grid;
+  gap: var(--espace-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+}
+.mark-apres {
+  font-weight: var(--graisse-600);
+}
+.mark-avant,
+.mark-apres {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-6);
+}
+.mark-diff li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--espace-8);
+  padding: var(--espace-6) 0;
+  border-top: var(--trait-1) solid var(--line);
+}
+.mark-avant {
+  color: var(--ink-3);
+  text-decoration: line-through;
+}
+/* Volets repliés : un chevron et une cible de 44 px, comme les boutons. */
+.mark-fichiers > summary,
+.mark-problemes > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  min-height: var(--touch);
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: var(--graisse-500);
+  cursor: pointer;
+  list-style: none;
+}
+.mark-fichiers > summary::-webkit-details-marker,
+.mark-problemes > summary::-webkit-details-marker {
+  display: none;
+}
+.mark-fichiers > summary::before,
+.mark-problemes > summary::before {
+  content: "›";
+  flex: none;
+  width: var(--taille-16);
+  color: var(--ink-3);
+  font-size: var(--texte-18);
+}
+.mark-problemes > summary {
+  color: var(--danger);
+}
+.mark-fichiers[open] > summary::before,
+.mark-problemes[open] > summary::before {
+  transform: rotate(var(--angle-90deg));
+}
+@media (hover: hover) and (pointer: fine) {
+  .mark-fichiers > summary:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--line-hover);
+  }
+}
+.mark-fichiers .mark-rangee {
+  margin-top: var(--espace-8);
+}
+
+/* Barre d'enregistrement */
+.mark-barre {
+  grid-area: barre;
+  position: sticky;
+  bottom: 0;
+  z-index: var(--plan-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espace-8);
+  padding: var(--espace-12) var(--espace-40);
+  border-top: var(--trait-1) solid var(--line);
+  background: var(--surface);
+}
+.mark-etat {
+  flex: 1 1 var(--taille-320);
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+}
+.mark-problemes ul {
+  margin: var(--espace-8) 0 0;
+  padding-left: var(--espace-20);
+  font-size: var(--t-small);
+}
+.mark-fenetre {
+  display: grid;
+  gap: var(--espace-12);
+  width: min(var(--taille-560), calc(var(--taille-100vw) - var(--taille-32)));
+  max-height: var(--taille-60dvh);
+  overflow: auto;
+  padding: var(--espace-24);
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+.mark-fenetre:not([open]) {
+  display: none;
+}
+.mark-fenetre::backdrop {
+  background: var(--couleur-000000-a33);
+}
+.mark-fenetre h2 {
+  margin: 0;
+  font-size: var(--t-title);
+}
+.mark-fenetre-actions {
+  justify-content: flex-end;
+  padding-top: var(--espace-8);
+}
+
+/* Tablette et téléphone */
+@media (max-width: 1100px) {
+  .mark {
+    grid-template-columns: var(--taille-180) minmax(0, 1fr);
+  }
+  .mark-sommaire {
+    padding-inline: var(--espace-8);
+  }
+  .mark-corps {
+    padding-right: var(--espace-20);
+  }
+  .mark-section {
+    padding: var(--espace-24);
+  }
+  .mark-etats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mark-mesure {
+    grid-template-columns: minmax(0, 1fr) var(--taille-200);
+  }
+  .mark-mesure .mark-dessin {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (pointer: coarse) {
+  /* Au doigt : le crayon se voit sans survol, les menus et codes en 16 px (Safari ne zoome plus), le sommaire à 44 px. */
+  .mark-crayon {
+    opacity: var(--opacite-1);
+  }
+  .mark select,
+  .mark input:not([type="checkbox"], [type="radio"], [type="color"]) {
+    font-size: var(--texte-16);
+  }
+  .mark-sommaire a {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+  }
+  .mark select,
+  .mark .mark-ligne .mark-hex,
+  .mark .mark-recherche input,
+  .mark .mark-mesure select {
+    min-height: var(--touch);
+  }
+  .mark .mark-retablir .text-button,
+  .mark .mark-compte .text-button {
+    min-height: var(--touch);
+  }
+  /* Liens dans le texte : la zone de toucher grandit sans bouger les lignes. */
+  .mark :where(p, li, span) > a {
+    padding-block: var(--espace-14);
+  }
+  /* Liste des problèmes : lignes serrées, chaque lien prend sa propre ligne de 44 px. */
+  .mark .mark-problemes li > a {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding-block: 0;
+  }
+}
+@media (max-width: 760px) {
+  .mark.mark {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "tete" "sommaire" "corps" "barre";
+  }
+  .mark-tete {
+    padding: var(--espace-12) var(--espace-16) var(--espace-16);
+  }
+  .mark-tete h1 {
+    font-size: var(--texte-24);
+  }
+  .mark-recherche {
+    flex-basis: 100%;
+  }
+  .mark-sommaire {
+    z-index: var(--plan-3);
+    display: flex;
+    gap: var(--espace-4);
+    overflow-x: auto;
+    padding: var(--espace-8) var(--espace-16);
+    border-bottom: var(--trait-1) solid var(--line);
+    background: var(--ground);
+    scrollbar-width: none;
+  }
+  .mark-sommaire a {
+    flex: none;
+    white-space: nowrap;
+  }
+  .mark-sommaire a[aria-current="true"] {
+    box-shadow: inset 0 var(--espace-moins-2) 0 var(--mikado);
+  }
+  .mark-corps {
+    gap: var(--espace-16);
+    padding: var(--espace-16) var(--espace-12) var(--espace-120);
+  }
+  .mark-section {
+    padding: var(--espace-20) var(--espace-16);
+    scroll-margin-top: var(--espace-64);
+  }
+  .mark-section > h2 {
+    font-size: var(--texte-20);
+  }
+  .mark-lignes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mark-ligne {
+    grid-template-columns: var(--taille-44) minmax(0, 1fr) var(--taille-64);
+  }
+  .mark-ligne .mark-valeur {
+    grid-column: 2 / -1;
+  }
+  .mark-ligne .mark-echantillon {
+    display: none;
+  }
+
+  /* Un état à la fois : on glisse de l'un à l'autre. */
+  .mark-etats {
+    grid-template-columns: none;
+    grid-auto-columns: 86%;
+    grid-auto-flow: column;
+    overflow-x: auto;
+    padding-bottom: var(--espace-8);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  .mark-etats > .mark-etat-case {
+    scroll-snap-align: start;
+  }
+  .mark-bouton[data-fond="carte"] .mark-scene-fond[data-retrait],
+  .mark-bouton[data-fond="page"] .mark-scene > .mark-scene-fond:not([data-retrait]) {
+    display: none;
+  }
+  .mark-scene {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mark-barre {
+    gap: var(--espace-6);
+    padding: var(--espace-8) var(--espace-12);
+  }
+  .mark-barre .mark-etat {
+    flex-basis: 100%;
+    font-size: var(--t-small);
+  }
+  .mark-barre > button {
+    flex: 1;
+  }
+  .mark-communs,
+  .mark-composants {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mark-mesure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mark-versions > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mark-version-diff {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .mark-barre {
+    padding: var(--espace-12) var(--espace-16);
+  }
+  /* Le résumé garde son aperçu ; les compteurs passent sous le titre. */
+  .mark-bouton > summary {
+    flex-wrap: wrap;
+  }
+}
+
+/* Échantillon « Aa » d'un fond teinté, avec son contraste écrit */
+.mark-echantillon-bloc {
+  display: grid;
+  justify-items: center;
+  gap: var(--espace-2);
+  font-size: var(--texte-11);
+}
+.mark-bandeau[data-grave] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+}
+.mark-hors {
+  display: grid;
+  gap: var(--espace-12);
+}
+.mark-hors > p,
+.mark-hors > ul,
+.mark-hors > details {
+  margin: 0;
+  max-width: var(--taille-72ch);
+  font-size: var(--t-body);
+}
+.mark-hors > h3 {
+  margin-top: var(--espace-8);
+}
+/* Le vrai menu de gauche, sorti de sa colonne */
+.mark .mark-faux-app.pro-app {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  isolation: auto;
+}
+.mark .mark-faux-app.pro-app::before,
+.mark .mark-faux-app.pro-app::after {
+  display: none;
+}
+.mark .mark-faux-app .pro-nav.pro-nav {
+  position: static;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  padding: var(--espace-8);
+  border-radius: var(--radius-field);
+  background: var(--ground);
+}
+.mark-vignette {
+  overflow: visible;
+}
+.mark-vignettes {
+  padding: var(--espace-4);
+}
+
+/* Problèmes d'une couleur : sous sa ligne, sur toute la largeur. */
+.mark-ligne-erreurs {
+  display: grid;
+  grid-column: 2 / -1;
+  gap: var(--espace-2);
+}
+.mark-ligne-erreurs:empty {
+  display: none;
+}
+
+/* Légende des traits de gauche, sous le chapeau. */
+.mark-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-6) var(--espace-16);
+  margin: var(--espace-8) 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.mark-legende > span {
+  padding-left: var(--espace-8);
+  box-shadow: inset var(--espace-3) 0 0 var(--mikado);
+}
+.mark-legende > span[data-erreur] {
+  box-shadow: inset var(--espace-3) 0 0 var(--danger);
+}
+
+/* Pas de bande réservée à la barre de défilement à droite de l'en-tête. */
+html:has(.mark) {
+  scrollbar-gutter: auto;
+}
+/* Les notes d'une variante s'alignent sur son titre, après le chevron. */
+.mark-bouton-corps > .mark-note {
+  padding-left: calc(var(--taille-16) + var(--espace-16));
+}
+/* « D'origine : #… · Rétablir » ne laisse pas « Rétablir » seul à la ligne. */
+.mark-retablir .text-button {
+  white-space: nowrap;
+}
+
+/* Réglages recopiés dans le code : un bandeau neutre avec son bouton. */
+.mark-bandeau-ok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-8);
+}
+
+/* Sur téléphone seulement : les états défilent de côté, on le dit. */
+.mark-glisse {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mark-glisse {
+    display: block;
+    margin: 0;
+  }
+}
+
+/* Un choix sans pastille de couleur (opacité) : la liste s'aligne sur son libellé. */
+.mark-choix.mark-choix-seul {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "nom" "liste";
+}
+/* Les vrais onglets passent à la ligne plutôt que d'être coupés. */
+.mark-vrai-zone .account-tabs {
+  flex-wrap: wrap;
+  width: auto;
+}
+/* Contour au clavier : un peu d'air autour du bouton en ligne, comme dans l'outil. */
+.mark-rangee-focus > .link-button,
+.mark-rangee-focus > .text-button {
+  padding-inline: var(--espace-4);
+}
+
+/* « Autre choix » sur une ligne, comme un vrai onglet. */
+.mark-faux-onglet {
+  white-space: nowrap;
+}
