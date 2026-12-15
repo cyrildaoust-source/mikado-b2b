@@ -18,7 +18,7 @@
    Les seuils suivent les colonnes de .catalogue-grid dans outil.css. */
 /* Au retour de fiche après rotation, préserver la rangée déjà consultée
    jusqu'à ce que le produit marqué ne soit plus le dernier. */
-.catalogue-grid:has(+ .catalogue-more):not(:has(> [data-reprise]:last-child)) {
+.catalogue-results > .catalogue-grid:has(+ .catalogue-more):not(:has(> [data-reprise]:last-child)) {
   @media (max-width: 700px) {
     & > .catalogue-item:nth-child(2n+3):last-child {
       display: none;

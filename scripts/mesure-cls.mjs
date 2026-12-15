@@ -1465,6 +1465,40 @@ if (args.pagination) {
       }
     }, args.pagination);
   }
+  if (ouvert) await parcours(360, 740, "/app/quotes/:ouvert", "devis · rotation pendant le chargement de la suite", async (page, row) => {
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    await page.route((url) => url.searchParams.get("apres") === "8", async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    const pane = page.locator(".catalogue-pane");
+    const cards = pane.locator(".catalogue-item");
+    const card = cards.nth(7);
+    const position = () => card.evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      if (!r.height || r.top >= innerHeight || r.bottom < 64)
+        throw new Error("dernière carte du volet perdue pendant la rotation");
+      return r.top;
+    });
+    let y;
+    try {
+      await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+      await card.waitFor();
+      await pane.locator(".pane-scroll").evaluate((s) => s.scrollTo(0, s.scrollHeight));
+      await pane.locator(".catalogue-more button:disabled").waitFor();
+      await page.waitForTimeout(300);
+      await position();
+      await page.setViewportSize({ width: 740, height: 360 });
+      await page.waitForTimeout(300);
+      y = await position();
+    } finally {
+      release();
+    }
+    await cards.nth(8).waitFor();
+    await settle(page, 200);
+    row.moved = Math.abs((await position()) - y);
+  }, args.pagination);
   if (ouvert) await parcours(1440, 900, "/app", "devis · page précédente reçue après une recherche vide", async (page) => {
     let release;
     const gate = new Promise((ok) => { release = ok; });
