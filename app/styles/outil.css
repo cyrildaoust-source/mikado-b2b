@@ -1492,8 +1492,6 @@ button.catalogue-add:hover:not(:disabled) {
 }
 .product-vendor {
   font-size: var(--t-small);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 .product-info h1 {
@@ -1633,8 +1631,6 @@ button.catalogue-add:hover:not(:disabled) {
   margin: 0;
   font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 .spec-group dl {
@@ -1711,8 +1707,6 @@ button.catalogue-add:hover:not(:disabled) {
   margin: 0;
   font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink-3);
 }
 .quote-panel-room {
@@ -2852,8 +2846,6 @@ dialog > p {
 }
 .drop-panel h3 {
   font-size: var(--t-small);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--ink-2);
 }
 .drop-hint {

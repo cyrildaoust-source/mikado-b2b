@@ -610,10 +610,8 @@ button.mood-photo {
 .product-row .field-label,
 .product-row > .line-amount > span:first-child {
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* Téléphone : quantité, prix et remise se partagent la rangée à parts
@@ -860,10 +858,8 @@ dialog.photo-viewer::backdrop {
 .spec-cards .spec-group h3 {
   margin: 0 0 12px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .spec-dims dl {
   display: grid;
@@ -1571,10 +1567,8 @@ p.payment-between {
 }
 .product-summary-vendor {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .product-summary-name {
   font-size: 18px;

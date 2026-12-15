@@ -2727,10 +2727,8 @@ label > .field-hint,
 .brand-picker-list .picker-group {
   margin: 10px 8px 2px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .brand-picker-list .picker-find + .picker-group {
   margin-top: 4px;
