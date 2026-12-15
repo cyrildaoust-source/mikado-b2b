@@ -93,7 +93,13 @@ import { LotRow } from "./quote/LotRow";
 import { Financier } from "./quote/QuoteSummary";
 import { LIBELLES } from "../i18n/libelles";
 import { quoteIssues, type QuoteIssue } from "../domain/quote";
-import { undoFeedbackChoices, withFeedbackChoices } from "../domain/feedback";
+import {
+  feedbackMarkFields,
+  pendingFeedbackMark,
+  undoFeedbackChoices,
+  withFeedbackChoices,
+  type FeedbackMark,
+} from "../domain/feedback";
 import { ProductInfo } from "./quote/ProductInfo";
 import { QuoteSummary } from "./quote/QuoteSummary";
 import { PaymentTerms } from "./quote/PaymentTerms";
@@ -363,6 +369,7 @@ export default function Editor({
     if (result?.ok === "Devis enregistré." || result?.frozen) {
       draft.saved();
       setModal(null);
+      feedbackMark.current = pendingFeedbackMark(feedbackMark.current, feedbackSent.current, true);
     }
     if (!result || handled.has(result)) return;
     handled.add(result);
@@ -384,6 +391,9 @@ export default function Editor({
       offline?: boolean;
     }>(),
     autoSaving = autosave.state !== "idle",
+    // Retour du client repris : marqué par l'enregistrement qui porte ses choix.
+    feedbackMark = useRef<FeedbackMark | null>(null),
+    feedbackSent = useRef<FeedbackMark | null>(null),
     autoSent = useRef<QuoteState | null>(null),
     autoFailed = useRef<QuoteState | null>(null),
     auto = !locked,
@@ -406,11 +416,13 @@ export default function Editor({
       }
       setLineErrors({});
       autoSent.current = s;
+      feedbackSent.current = feedbackMark.current;
       autosave.submit(
         {
           intent: "save",
           version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
+          ...feedbackMarkFields(feedbackMark.current),
         },
         { method: "post" },
       );
@@ -423,9 +435,11 @@ export default function Editor({
       // Panne passagère ou réseau coupé : on réessaie seul, la saisie reste.
       autoFailed.current = autoSent.current;
       setError(
-        autosave.data.offline
-          ? "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient."
-          : autosave.data.error,
+        tt(
+          autosave.data.offline
+            ? "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient."
+            : autosave.data.error,
+        ),
       );
       const t = setTimeout(() => {
         autoFailed.current = null;
@@ -435,8 +449,11 @@ export default function Editor({
     }
     if (autosave.data.error) {
       autoFailed.current = autoSent.current;
-      setError(autosave.data.error);
-    } else if (autoSent.current === s) {
+      setError(tt(autosave.data.error));
+      return;
+    }
+    feedbackMark.current = pendingFeedbackMark(feedbackMark.current, feedbackSent.current, true);
+    if (autoSent.current === s) {
       draft.saved();
       setError("");
     } else if (typeof autosave.data.version === "number") {
@@ -481,8 +498,8 @@ export default function Editor({
     if (dirty && !["save", "prepare"].includes(intent)) {
       setError(
         auto
-          ? "Enregistrement en cours, réessayez dans un instant."
-          : "Enregistrez vos modifications avant cette action.",
+          ? tt("Enregistrement en cours, réessayez dans un instant.")
+          : tt("Enregistrez vos modifications avant cette action."),
       );
       return;
     }
@@ -492,11 +509,13 @@ export default function Editor({
         reject(quoteIssues(s, parsed.error.issues));
         return;
       }
+      feedbackSent.current = feedbackMark.current;
       submit(
         {
           intent,
           version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
+          ...feedbackMarkFields(feedbackMark.current),
           ...extra,
         },
         { method: "post" },
@@ -523,23 +542,19 @@ export default function Editor({
     });
   }
   // Constat 32 : les choix du client se posent sur le brouillon actuel ; le
-  // retour est marqué « repris ».
-  const feedbackMark = useFetcher();
+  // retour est marqué « repris » par l'enregistrement qui les contient.
   function applyFeedback(fb: QuoteFeedbackView) {
     const before = s,
       applied = withFeedbackChoices(s, fb.choices);
-    const mark = (on: boolean) =>
-      feedbackMark.submit(
-        { intent: "feedback-applied", feedback: String(fb.id), applied: on ? "1" : "0", version: String(q.version) },
-        { method: "post" },
-      );
+    feedbackMark.current = { feedback: fb.id, applied: true };
     undoable(
       tt("Choix de {name} repris dans le devis.", { name: fb.name }),
       applied,
       (current) => undoFeedbackChoices(current, before, applied),
-      () => mark(false),
+      () => {
+        feedbackMark.current = { feedback: fb.id, applied: false };
+      },
     );
-    mark(true);
   }
   // Constat 5 : « Supprimer » part tout de suite ; « Annuler » remet la ligne.
   function remove(id: string, name: string) {
@@ -572,7 +587,7 @@ export default function Editor({
         )
       ) {
         setError(
-          `Ce produit est déjà dans le lot « ${lot.name} ». Changez sa quantité dans le lot.`,
+          tt("Ce produit est déjà dans le lot « {name} ». Changez sa quantité dans le lot.", { name: lot.name }),
         );
         return;
       }
@@ -597,14 +612,16 @@ export default function Editor({
         )
       ) {
         setError(
-          `Cette variante est déjà proposée pour « ${g?.items[0].name || "ce produit"} ». Choisissez une autre finition ou un autre produit.`,
+          g
+            ? tt("Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.", { name: g.items[0].name })
+            : tt("Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit."),
         );
         return;
       }
     }
     if (lines.some((i) => !i.taxable)) {
       setError(
-        "Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %.",
+        tt("Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %."),
       );
       return;
     }
@@ -684,12 +701,12 @@ export default function Editor({
             )
           : [],
         action: target.lot
-          ? "Ajouter au lot"
+          ? tt("Ajouter au lot")
           : target.extra
-            ? "Ajouter en option"
+            ? tt("Ajouter en option")
             : target.group
-              ? "Proposer en alternative"
-              : "Ajouter au devis",
+              ? tt("Proposer en alternative")
+              : tt("Ajouter au devis"),
       });
       if (!chosen) return;
       variant = chosen;
@@ -705,8 +722,7 @@ export default function Editor({
       add(d.items, target, true);
     } catch (e) {
       setError(
-        (e instanceof Error && e.message) ||
-          "Ce produit n’a pas pu être ajouté. Réessayez.",
+        tt((e instanceof Error && e.message) || "Ce produit n’a pas pu être ajouté. Réessayez."),
       );
     }
   }
@@ -840,7 +856,7 @@ export default function Editor({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "PDF indisponible");
+      setError(tt(e instanceof Error ? e.message : "PDF indisponible"));
     } finally {
       setWorking(false);
       setPdfWait("");
@@ -1875,7 +1891,7 @@ export default function Editor({
       )}
       {pdfWait && (
         <p role="status" className="notice">
-          {pdfWait}
+          {tt(pdfWait)}
         </p>
       )}
       {!locked && (
@@ -2005,7 +2021,7 @@ export default function Editor({
                 setPolicy(applyMikadoPolicy(s));
                 setModal("policy");
               } catch (e) {
-                setError(String(e));
+                setError(tt(e instanceof Error ? e.message : String(e)));
               }
             }}
           >

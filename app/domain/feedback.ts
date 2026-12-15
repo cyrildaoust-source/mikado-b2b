@@ -56,3 +56,29 @@ export function undoFeedbackChoices(current: QuoteState, before: QuoteState, app
     ),
   });
 }
+
+/** Retour du client à marquer « repris » (ou à démarquer après « Annuler »). */
+export type FeedbackMark = { feedback: number; applied: boolean };
+
+/**
+ * Le marqueur part avec l'enregistrement du brouillon qui contient les choix
+ * (relecture du 15/12/2026) : marqué avant, un onglet fermé ou un
+ * enregistrement refusé laissait un retour « repris » sans ses choix.
+ */
+export function feedbackMarkFields(mark: FeedbackMark | null): Record<string, string> {
+  return mark ? { feedback: String(mark.feedback), applied: mark.applied ? "1" : "0" } : {};
+}
+
+export function readFeedbackMark(form: { get(name: string): unknown }): FeedbackMark | null {
+  const id = Number(form.get("feedback"));
+  return Number.isInteger(id) && id > 0 ? { feedback: id, applied: form.get("applied") === "1" } : null;
+}
+
+/** Marqueur encore à envoyer après la réponse d'un enregistrement. */
+export function pendingFeedbackMark(
+  pending: FeedbackMark | null,
+  sent: FeedbackMark | null,
+  saved: boolean,
+): FeedbackMark | null {
+  return saved && pending === sent ? null : pending;
+}

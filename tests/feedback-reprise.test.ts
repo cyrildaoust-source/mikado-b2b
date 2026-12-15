@@ -39,3 +39,20 @@ test("constat 32 : la comparaison se fait avec le brouillon, pas avec la version
   // Un identifiant disparu du brouillon est ignoré.
   assert.deepEqual(feedbackChanges(s, { groups: { canape: "x", autre: "y" }, options: { z: true } }), []);
 });
+
+test("relecture du 15/12/2026 : le retour n'est marqué repris qu'avec l'enregistrement de ses choix", async () => {
+  const { feedbackMarkFields, readFeedbackMark, pendingFeedbackMark } = await import("../app/domain/feedback");
+  const mark = { feedback: 12, applied: true };
+  const form = new FormData();
+  for (const [k, v] of Object.entries({ intent: "save", ...feedbackMarkFields(mark) })) form.set(k, v);
+  assert.deepEqual(readFeedbackMark(form), mark);
+  assert.equal(readFeedbackMark(new FormData()), null, "un enregistrement ordinaire ne marque rien");
+  assert.deepEqual(feedbackMarkFields(null), {});
+  // Enregistrement refusé ou coupé : le marqueur repart avec le suivant.
+  assert.equal(pendingFeedbackMark(mark, mark, false), mark);
+  // Enregistré : plus rien à marquer.
+  assert.equal(pendingFeedbackMark(mark, mark, true), null);
+  // « Annuler » pendant l'envoi : le démarquage reste à envoyer.
+  const undo = { feedback: 12, applied: false };
+  assert.equal(pendingFeedbackMark(undo, mark, true), undo);
+});

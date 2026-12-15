@@ -2072,8 +2072,6 @@ export const nl: Record<string, string> = {
     "{length} product",
   "Vide":
     "Leeg",
-  "{title} ajouté{v2}":
-    "{title} toegevoegd{v2}",
   "Choisissez le devis en cours pour y ajouter des produits.":
     "Kies de lopende offerte om producten toe te voegen.",
   "le devis":
@@ -4386,4 +4384,51 @@ export const nl: Record<string, string> = {
     "de BIC",
   "À corriger aussi : {v1}, voir sous le champ.":
     "Ook te verbeteren: {v1}, zie onder het veld.",
+  // Tour 3 R4
+  "Enregistrement en cours, réessayez dans un instant.":
+    "Opslaan bezig, probeer het zo opnieuw.",
+  "Enregistrez vos modifications avant cette action.":
+    "Sla uw wijzigingen op vóór deze actie.",
+  "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient.":
+    "De verbinding is onderbroken. Uw invoer blijft op dit toestel bewaard en wordt opnieuw opgeslagen zodra de verbinding terug is.",
+  "Le serveur a mis trop de temps à répondre. Votre saisie est gardée sur cet appareil et se réenregistre dans un instant.":
+    "De server deed er te lang over om te antwoorden. Uw invoer blijft op dit toestel bewaard en wordt zo opnieuw opgeslagen.",
+  "Ce produit est déjà dans le lot « {name} ». Changez sa quantité dans le lot.":
+    "Dit product zit al in de set ‘{name}’. Wijzig de hoeveelheid in de set.",
+  "Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.":
+    "Deze variant wordt al voorgesteld voor ‘{name}’. Kies een andere afwerking of een ander product.",
+  "Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.":
+    "Deze variant wordt al voorgesteld voor dit product. Kies een andere afwerking of een ander product.",
+  "Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %.":
+    "Een Shopify-artikel is zonder btw ingesteld. Corrigeer de btw in Shopify voor u het aan de offerte aan 21 % toevoegt.",
+  "Ce produit n’a pas pu être ajouté. Réessayez.":
+    "Dit product kon niet worden toegevoegd. Probeer opnieuw.",
+  "PDF indisponible":
+    "Pdf niet beschikbaar",
+  "Le PDF est en préparation…":
+    "De pdf wordt voorbereid…",
+  "Le PDF est toujours en préparation. Réessayez dans une minute.":
+    "De pdf wordt nog voorbereid. Probeer het over een minuut opnieuw.",
+  "Cette version a été transmise au client : elle reste envoyée.":
+    "Deze versie is aan de klant bezorgd: ze blijft verzonden.",
+  "Ajout impossible. Rechargez la page et réessayez.":
+    "Toevoegen niet mogelijk. Herlaad de pagina en probeer opnieuw.",
+  "Le compte Mikado Deco consulte le catalogue sans devis.":
+    "Het Mikado Deco-account bekijkt de catalogus zonder offerte.",
+  "Shopify n'a pas répondu. Réessayez dans un instant.":
+    "Shopify antwoordde niet. Probeer het zo opnieuw.",
+  "Ce produit n'est plus au catalogue.":
+    "Dit product staat niet meer in de catalogus.",
+  "Le compte Mikado Deco ne crée pas de devis.":
+    "Het Mikado Deco-account maakt geen offertes aan.",
+  "dans {room}":
+    "in {room}",
+  "Ajouter {where}":
+    "{where} toevoegen",
+  "en alternative à {name}":
+    "als alternatief voor {name}",
+  "au devis":
+    "aan de offerte",
+  "en option":
+    "als optie",
 };

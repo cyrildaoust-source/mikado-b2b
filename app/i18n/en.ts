@@ -2072,8 +2072,6 @@ export const en: Record<string, string> = {
     "{length} product",
   "Vide":
     "Empty",
-  "{title} ajouté{v2}":
-    "{title} added{v2}",
   "Choisissez le devis en cours pour y ajouter des produits.":
     "Pick the current quote to add products to it.",
   "le devis":
@@ -4386,4 +4384,51 @@ export const en: Record<string, string> = {
     "the BIC",
   "À corriger aussi : {v1}, voir sous le champ.":
     "Also to correct: {v1}, see below the field.",
+  // Tour 3 R4
+  "Enregistrement en cours, réessayez dans un instant.":
+    "Saving, try again in a moment.",
+  "Enregistrez vos modifications avant cette action.":
+    "Save your changes before this action.",
+  "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient.":
+    "The connection was interrupted. Your changes are kept on this device and will be saved again once the connection is back.",
+  "Le serveur a mis trop de temps à répondre. Votre saisie est gardée sur cet appareil et se réenregistre dans un instant.":
+    "The server took too long to respond. Your changes are kept on this device and will be saved again in a moment.",
+  "Ce produit est déjà dans le lot « {name} ». Changez sa quantité dans le lot.":
+    "This product is already in the bundle ‘{name}’. Change its quantity in the bundle.",
+  "Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.":
+    "This variant is already offered for ‘{name}’. Choose another finish or another product.",
+  "Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.":
+    "This variant is already offered for this product. Choose another finish or another product.",
+  "Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %.":
+    "A Shopify item is set up without tax. Correct its tax setting in Shopify before adding it to the quote at 21%.",
+  "Ce produit n’a pas pu être ajouté. Réessayez.":
+    "This product could not be added. Try again.",
+  "PDF indisponible":
+    "PDF unavailable",
+  "Le PDF est en préparation…":
+    "The PDF is being prepared…",
+  "Le PDF est toujours en préparation. Réessayez dans une minute.":
+    "The PDF is still being prepared. Try again in a minute.",
+  "Cette version a été transmise au client : elle reste envoyée.":
+    "This version has reached the client: it stays sent.",
+  "Ajout impossible. Rechargez la page et réessayez.":
+    "Could not add. Reload the page and try again.",
+  "Le compte Mikado Deco consulte le catalogue sans devis.":
+    "The Mikado Deco account browses the catalogue without a quote.",
+  "Shopify n'a pas répondu. Réessayez dans un instant.":
+    "Shopify did not respond. Try again in a moment.",
+  "Ce produit n'est plus au catalogue.":
+    "This product is no longer in the catalogue.",
+  "Le compte Mikado Deco ne crée pas de devis.":
+    "The Mikado Deco account does not create quotes.",
+  "dans {room}":
+    "in {room}",
+  "Ajouter {where}":
+    "Add {where}",
+  "en alternative à {name}":
+    "as an alternative to {name}",
+  "au devis":
+    "to the quote",
+  "en option":
+    "as an option",
 };

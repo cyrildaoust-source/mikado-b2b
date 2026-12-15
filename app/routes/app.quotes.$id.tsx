@@ -75,6 +75,7 @@ import {
   revokeShares,
 } from "../services/share.server";
 import { markFeedbackApplied, quoteFeedbacks } from "../services/feedback.server";
+import { readFeedbackMark } from "../domain/feedback";
 import { loadOrders } from "../services/orders.server";
 import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
@@ -232,6 +233,17 @@ function externalState<S extends Parameters<typeof lockPrices>[0] & { customerId
   return { ...lockPrices(s), customerId: null };
 }
 
+/** Retour du client repris : marqué une fois ses choix enregistrés (Editor.tsx). */
+async function markFeedbackAfterSave(shop: string, id: number, form: FormData) {
+  const mark = readFeedbackMark(form);
+  if (!mark) return;
+  // Le brouillon est enregistré : un retour introuvable ne doit pas faire
+  // croire à l'architecte que sa saisie est perdue.
+  await markFeedbackApplied(shop, id, mark.feedback, mark.applied).catch((e) =>
+    console.error(`[devis] retour ${mark.feedback} :`, e),
+  );
+}
+
 export async function action(args: ActionFunctionArgs) {
   try {
     return await quoteAction(args);
@@ -300,6 +312,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       if (!state.client.trim())
         throw Error("Choisissez un client avant de préparer le PDF.");
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
+      await markFeedbackAfterSave(c.shop, id, form);
       await publishQuote(c.shop, id, v, c.admin);
       // Figée depuis « Partager » : l'écran ouvre ensuite la fenêtre de partage.
       const share = form.get("then") === "share";
@@ -356,11 +369,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         version,
         isExternal(c) ? externalState(parsed) : parsed,
       );
+      await markFeedbackAfterSave(c.shop, id, form);
       return { ok: "Devis enregistré.", version: saved };
-    }
-    if (intent === "feedback-applied") {
-      await markFeedbackApplied(c.shop, id, Number(form.get("feedback")), form.get("applied") === "1");
-      return { feedback: true };
     }
     // Constat 59 : saisie locale partie d'une version dépassée, gardée dans
     // un nouveau devis au lieu d'écraser celui-ci.

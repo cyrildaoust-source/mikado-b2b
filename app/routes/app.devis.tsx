@@ -160,7 +160,7 @@ export default function Quotes() {
     result = useActionData<typeof action>();
   // Devis qui vient d'être archivé : message « Annuler » 10 s, puis
   // l'adresse perd ?archive pour qu'un rechargement ne le répète pas.
-  const restorer = useFetcher<{ ok?: string; error?: string }>();
+  const restorer = useFetcher<{ ok?: string; error?: string; vars?: Record<string, string> }>();
   const toast = useToast();
   useEffect(() => {
     if (!archived) return;
@@ -176,7 +176,7 @@ export default function Quotes() {
   }, [archived?.id]);
   useEffect(() => {
     if (restorer.state !== "idle" || !restorer.data) return;
-    toast(restorer.data.error ?? t("Devis restauré."));
+    toast(restorer.data.error ? t(restorer.data.error, restorer.data.vars) : t("Devis restauré."));
   }, [restorer.state, restorer.data]);
   // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
   const submit = useSubmit();
