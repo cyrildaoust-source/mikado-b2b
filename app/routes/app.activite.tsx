@@ -10,7 +10,7 @@ import { TableHead } from "~/components/ui/table";
 import { context, requireAdmin } from "../services/context.server";
 import { activityOverview } from "../services/activity.server";
 import { KEY_STEPS, WINDOW_DAYS, duration } from "../domain/activity";
-import { Steps, StepHalt, SignalBadges, seen } from "../components/activity/Activity";
+import { JourneyBar, StepHalt, SignalBadges, seen } from "../components/activity/Activity";
 import { pageTitle } from "../domain/brand";
 import { adminJournal } from "../services/journal.server";
 import { JOURNAL_DAYS, type JournalKind } from "../domain/journal";
@@ -377,7 +377,7 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
               <td className="p-2 text-right tabular-nums">{r.visits}</td>
               {showTime && <td className="p-2 text-right whitespace-nowrap tabular-nums">{r.time ? duration(r.time) : "—"}</td>}
               <td className="grid gap-1 p-2">
-                <Steps steps={r.steps} reached={r.reached} />
+                <JourneyBar steps={r.steps} />
                 <StepHalt halt={r.halt} />
               </td>
               {showSignals && (
@@ -412,7 +412,7 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
               </div>
             </dl>
             <div className="grid gap-1">
-              <Steps steps={r.steps} reached={r.reached} />
+              <JourneyBar steps={r.steps} />
               <StepHalt halt={r.halt} />
             </div>
             <SignalBadges signals={r.signals} />

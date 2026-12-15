@@ -998,6 +998,9 @@ export async function invoiceQueue(shop: string, search = "") {
             { invoiceNumber: { contains: term, mode: "insensitive" } },
             { quote: { number: { contains: term, mode: "insensitive" } } },
             { quote: { title: { contains: term, mode: "insensitive" } } },
+            // Le client final (société ou personne) se cherche aussi (relecture 4, défaut 7).
+            { quote: { customer: { contains: term, mode: "insensitive" } } },
+            { clientLastName: { contains: term, mode: "insensitive" } },
             {
               quote: {
                 owner: { name: { contains: term, mode: "insensitive" } },
@@ -1033,6 +1036,7 @@ export async function invoiceQueue(shop: string, search = "") {
           id: true,
           number: true,
           title: true,
+          customer: true,
           ownerId: true,
           owner: {
             select: {
@@ -1085,7 +1089,13 @@ export async function invoiceQueue(shop: string, search = "") {
       "Mikado Pro",
     /** Adresse de l'architecte, pour « Relancer l'architecte » (relecture 2, défaut 16). */
     ownerEmail: d.quote.owner?.email ?? null,
+    /** Personne qui a accepté le devis en ligne. */
     client: `${d.clientFirstName} ${d.clientLastName}`,
+    /**
+     * Client final : la société ou la personne du devis, celle qui paie le
+     * prix public ; à défaut, la personne qui a accepté (relecture 4, défaut 7).
+     */
+    customer: d.quote.customer?.trim() || `${d.clientFirstName} ${d.clientLastName}`,
     direct: d.direct,
     status: d.status,
     late: d.status === "accepted" && d.deadline <= now,

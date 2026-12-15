@@ -492,3 +492,12 @@ fieldset:disabled .quote-lot .line-lead {
     justify-content: flex-start;
   }
 }
+
+/* Relecture 4, défaut 15 : sous 700 px, les titres Quantité, Prix et Remise
+   se calent à droite, comme leurs chiffres ; le « — » de la remise tombe
+   sous « Remise % ». */
+@media (max-width: 700px) {
+  .quote-lot .product-row.is-fixed > .line-fixed-price > .field-label {
+    text-align: right;
+  }
+}

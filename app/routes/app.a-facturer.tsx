@@ -278,6 +278,30 @@ function dateOf(r: Row) {
   return r.architectSignedAt ?? r.acceptedAt;
 }
 const invoiceNumberOf = (r: Row) => r.odoo?.number ?? r.invoiceNumber ?? null;
+/** Ce qui reste dû HTVA : le solde après avoirs et crédit, ou le montant facturé. */
+const dueOf = (r: Row) => r.balance?.due ?? amountOf(r);
+/**
+ * Ce que Mikado Deco encaisse, TVAC (relecture 4, défaut 17) : le TVAC figé à la
+ * contresignature ; après un avoir ou un crédit de parrainage, la même TVA
+ * appliquée au solde HTVA. Null si la facture n'a pas de TVAC connu.
+ */
+function grossDueOf(r: Row) {
+  const gross = grossOf(r);
+  const net = r.billing?.net ?? r.clientNet;
+  if (gross === null || net <= 0) return null;
+  const due = dueOf(r);
+  return due === net ? gross : Math.round((due * gross) / net);
+}
+/**
+ * Échéance relative (W2 Midday, relecture 4) : « dans 17 j », « aujourd'hui »,
+ * « en retard de 3 j » ; proche sous 7 jours.
+ */
+function dueIn(dueDate: string, today: string) {
+  const days = Math.round((Date.parse(dueDate.slice(0, 10)) - Date.parse(today)) / 86400_000);
+  if (days < 0) return { text: `en retard de ${-days} j`, tone: "late" as const };
+  if (days === 0) return { text: "échéance aujourd'hui", tone: "soon" as const };
+  return { text: `dans ${days} j`, tone: days <= 7 ? ("soon" as const) : ("ok" as const) };
+}
 const overdue = (r: Row, today: string) => r.status === "invoiced" && !r.paidAt && !!r.dueDate && r.dueDate.slice(0, 10) < today;
 
 /**
@@ -388,8 +412,9 @@ function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
 /** Client · HTVA · TVAC · acompte : ce que la modale Facturer rappelle (défaut 49). */
 function recap(row: Row): [ReactNode, ReactNode, boolean?][] {
   const items: [ReactNode, ReactNode, boolean?][] = [
-    ["Client", <span className="block text-right font-sans [overflow-wrap:anywhere]">{row.client}</span>],
-    ["Facturé à", <span className="block text-right [overflow-wrap:anywhere]">{row.billing?.kind === "direct" ? row.client : row.firm}</span>],
+    // « Client » : toujours le client final (relecture 4, défaut 7) ; l'architecte par son bureau.
+    ["Client", <span className="block text-right font-sans [overflow-wrap:anywhere]">{row.customer}</span>],
+    ["Facturé à", <span className="block text-right [overflow-wrap:anywhere]">{row.billing?.kind === "direct" ? row.customer : row.firm}</span>],
   ];
   const net = amountOf(row);
   // Facture à l'architecte (une ancienne facture n'a pas de `kind`) : le prix public en rappel.
@@ -399,8 +424,9 @@ function recap(row: Row): [ReactNode, ReactNode, boolean?][] {
   items.push([BILLED, money(net - row.referralCredit), true]);
   const gross = grossOf(row);
   if (gross !== null) items.push(["À facturer TVAC", money(gross)]);
+  // L'acompte pro se calcule sur le HTVA (domain/pro-deposit.ts) : sa base est dite.
   if (row.deposit && row.balance?.deposit != null)
-    items.push([`Acompte ${row.deposit.percent} %`, money(row.balance.deposit)]);
+    items.push([`Acompte ${row.deposit.percent} % HTVA`, money(row.balance.deposit)]);
   return items;
 }
 
@@ -430,7 +456,7 @@ function InvoiceDialog({ row, number, today, onDone, onClose }: { row: Row; numb
             Annuler
           </Button>
           <Button disabled={f.state !== "idle"}>
-            {f.state !== "idle" ? "Enregistrement…" : "Marquer facturé"}
+            {f.state !== "idle" ? "Enregistrement…" : "Facturer"}
           </Button>
         </div>
       </f.Form>
@@ -505,7 +531,7 @@ function InvoiceManyDialog({
             Annuler
           </Button>
           <Button disabled={f.state !== "idle"}>
-            {f.state !== "idle" ? "Enregistrement…" : odoo ? "Créer les brouillons" : `Marquer ${rows.length} facturées`}
+            {f.state !== "idle" ? "Enregistrement…" : odoo ? "Créer les brouillons" : `Facturer ${rows.length} commandes`}
           </Button>
         </div>
       </f.Form>
@@ -516,12 +542,20 @@ function InvoiceManyDialog({
 function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; onDone: Done; onClose: () => void }) {
   const f = useDone(onDone, onClose);
   const number = invoiceNumberOf(row);
+  const gross = grossDueOf(row);
+  // Le montant encaissé est TVAC ; le HTVA en second (relecture 4, défaut 17).
   return (
     <Modal title={`Paiement de ${row.number}`} onClose={onClose}>
       <Facts
         items={[
           ["Facture", number ? <InvoiceNumber number={number} full /> : "sans n° comptable"],
-          ["À encaisser HTVA", money(row.balance?.due ?? amountOf(row)), true],
+          ["Payé par", <span className="block [overflow-wrap:anywhere]">{row.billing?.kind === "direct" ? row.customer : row.firm}</span>],
+          ...(gross !== null
+            ? ([
+                ["À encaisser TVAC", money(gross), true],
+                ["dont HTVA", <span className="text-muted-foreground">{money(dueOf(row))}</span>],
+              ] as [ReactNode, ReactNode, boolean?][])
+            : ([["À encaisser HTVA", money(dueOf(row)), true]] as [ReactNode, ReactNode, boolean?][])),
         ]}
       />
       <p className="text-sm text-muted-foreground">La commission de parrainage devient acquise</p>
@@ -662,11 +696,11 @@ function breakdown(row: Row) {
         row.status === "invoiced" ? "Crédit parrainage déduit" : row.creditReserved ? "Crédit parrainage réservé" : "Crédit parrainage à déduire",
         `−${money(x.referral)}`,
       ]);
-    lines.push([row.paidAt ? "Solde réglé" : "Solde", money(x.due), true]);
+    lines.push([row.paidAt ? "Solde réglé HTVA" : "Solde HTVA", money(x.due), true]);
   }
   if (row.deposit && x && x.deposit !== null && row.status === "signed")
     lines.push([
-      `Acompte ${row.deposit.percent} %${row.deposit.small ? " (petit projet)" : ""}`,
+      `Acompte ${row.deposit.percent} % HTVA${row.deposit.small ? " (petit projet)" : ""}`,
       money(x.deposit),
     ]);
   return lines;
@@ -677,7 +711,11 @@ function Status({ r, today }: { r: Row; today: string }) {
   if (r.status === "accepted")
     return r.late ? (
       <span className="lt-status">
-        <StatusBadge status="late">Contresignature en retard</StatusBadge>
+        {/* Libellé court sur mobile : il laisse sa place au montant (relecture 4, défaut 1). */}
+        <StatusBadge status="late" title="Contresignature en retard">
+          <span className="max-sm:hidden">Contresignature en retard</span>
+          <span className="sm:hidden">En retard</span>
+        </StatusBadge>
         <small>depuis le {shortDay(r.deadline)}</small>
       </span>
     ) : (
@@ -702,20 +740,38 @@ function Status({ r, today }: { r: Row; today: string }) {
 }
 
 /**
- * Colonne « Facture » (relecture 2, défaut 13) : n° et échéance sur une ligne,
- * « FAC/2026/0441 · éch. 1 janv. », ou la date du paiement.
+ * Colonne « Facture » (relecture 4, W2 Midday) : n°, puis l'échéance et
+ * l'échéance relative dessous (« dans 17 j »), ou la date du paiement.
  */
 function InvoiceCell({ r, today, full = false }: { r: Row; today: string; full?: boolean }) {
   if (r.status !== "invoiced") return null;
   const number = invoiceNumberOf(r);
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
+    // Trois lignes au même x d'une facture à l'autre : n°, échéance, échéance relative.
+    <span className="grid min-w-0 justify-items-start gap-0.5 text-xs text-muted-foreground tabular-nums">
       {number ? <InvoiceNumber number={number} full={full} /> : <span>sans n° comptable</span>}
       {r.paidAt ? (
         <span className="whitespace-nowrap">payé le {shortDay(r.paidAt)}</span>
       ) : r.dueDate ? (
         <span className={cn("whitespace-nowrap", overdue(r, today) && "font-medium text-(--warn)")}>éch. {shortDay(r.dueDate)}</span>
       ) : null}
+      {!r.paidAt && r.dueDate && <DueIn due={r.dueDate} today={today} />}
+    </span>
+  );
+}
+
+/** « dans 17 j » sous l'échéance : orange en retard, appuyé sous 7 jours. */
+function DueIn({ due, today }: { due: string; today: string }) {
+  const d = dueIn(due, today);
+  return (
+    <span
+      className={cn(
+        "whitespace-nowrap",
+        d.tone === "late" && "font-medium text-(--warn)",
+        d.tone === "soon" && "font-medium text-foreground",
+      )}
+    >
+      {d.text}
     </span>
   );
 }
@@ -817,7 +873,7 @@ function Timeline({ r, today }: { r: Row; today: string }) {
     {
       label: "Payé",
       at: r.paidAt,
-      note: !r.paidAt && r.dueDate ? `Échéance le ${day(r.dueDate)}` : undefined,
+      note: !r.paidAt && r.dueDate ? `Échéance le ${day(r.dueDate)} · ${dueIn(r.dueDate, today).text}` : undefined,
       warn: overdue(r, today),
     },
   ];
@@ -866,7 +922,8 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
                 <h3 id="detail-parties" className="text-sm font-medium">Parties</h3>
                 <Facts
                   items={[
-                    ["Client", <span className="block [overflow-wrap:anywhere]">{r.client}</span>],
+                    ["Client", <span className="block [overflow-wrap:anywhere]">{r.customer}</span>],
+                    ...(r.customer !== r.client ? [["Accepté par", <span className="block [overflow-wrap:anywhere]">{r.client}</span>] as [ReactNode, ReactNode]] : []),
                     ...(r.direct ? [] : [["Architecte", <span className="block [overflow-wrap:anywhere]">{r.firm}</span>] as [ReactNode, ReactNode]]),
                     ...(number ? [["N° de facture", <InvoiceNumber number={number} full />] as [ReactNode, ReactNode]] : []),
                   ]}
@@ -983,22 +1040,41 @@ function GroupRows({
           <TableCell
             className="max-w-0 align-top whitespace-normal max-sm:col-span-2 max-sm:row-start-1 max-sm:max-w-none max-sm:p-0"
           >
-            {/* Titre sur deux lignes au plus (M8) ; sur mobile, toute la carte ouvre le détail. */}
-            <Button
-              type="button"
-              variant="link"
-              className="block h-auto max-w-full p-0 text-left font-medium whitespace-normal text-foreground max-sm:static max-sm:after:absolute max-sm:after:inset-0 max-sm:after:content-['']"
-              title={`${r.number} · ${r.project}`}
-              aria-haspopup="dialog"
-              onClick={() => open({ kind: "detail", row: r })}
-            >
-              <span className="line-clamp-2">
-                <span className="whitespace-nowrap">{r.number}</span> · {r.project}
-              </span>
-            </Button>
-            <span className="block truncate text-xs text-muted-foreground" title={r.firm}>
-              {r.firm}
-            </span>
+            {/* Sur mobile, la case est à gauche du titre qu'elle coche (relecture 4, défaut 16). */}
+            <div className="flex min-w-0 items-start gap-3">
+              {selectable && (
+                <Checkbox
+                  className="relative z-[1] mt-0.5 after:absolute after:-inset-3 after:content-[''] sm:hidden"
+                  checked={checked}
+                  onCheckedChange={(v) => toggle([r.id], v === true)}
+                  aria-label={`Sélectionner ${r.number}`}
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                {/* Titre sur deux lignes au plus (M8) ; sur mobile, toute la carte ouvre le détail. */}
+                <Button
+                  type="button"
+                  variant="link"
+                  className="block h-auto max-w-full p-0 text-left font-medium whitespace-normal text-foreground max-sm:static max-sm:after:absolute max-sm:after:inset-0 max-sm:after:content-['']"
+                  title={`${r.number} · ${r.project}`}
+                  aria-haspopup="dialog"
+                  onClick={() => open({ kind: "detail", row: r })}
+                >
+                  <span className="line-clamp-2">
+                    <span className="whitespace-nowrap">{r.number}</span> · {r.project}
+                  </span>
+                </Button>
+                {/* Client final, puis l'architecte nommé comme tel (relecture 4, défaut 7). */}
+                <span className="block truncate text-xs text-muted-foreground" title={r.customer}>
+                  {r.customer}
+                </span>
+                {!r.direct && (
+                  <span className="block truncate text-xs text-muted-foreground" title={r.firm}>
+                    Architecte : {r.firm}
+                  </span>
+                )}
+              </div>
+            </div>
           </TableCell>
           <TableCell className="align-top text-muted-foreground tabular-nums max-sm:hidden">{shortDay(dateOf(r))}</TableCell>
           <TableCell className="w-36 align-top text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0">
@@ -1020,8 +1096,14 @@ function GroupRows({
               </span>
             )}
           </TableCell>
-          <TableCell className="w-44 align-top whitespace-normal max-sm:col-start-1 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0 max-sm:[&_small]:hidden">
+          <TableCell className="w-44 align-top whitespace-normal max-sm:col-start-1 max-sm:row-start-2 max-sm:w-auto max-sm:min-w-0 max-sm:self-center max-sm:p-0 max-sm:[&_small]:hidden">
             <Status r={r} today={today} />
+            {/* Mobile : l'échéance relative sous le badge (W2 Midday). */}
+            {r.status === "invoiced" && !r.paidAt && r.dueDate && (
+              <span className="mt-1 flex text-xs text-muted-foreground sm:hidden">
+                <DueIn due={r.dueDate} today={today} />
+              </span>
+            )}
             {/* Sans la colonne Facture (moins de 1280 px), la ligne de facture passe sous le badge. */}
             <span className="mt-1 block xl:hidden max-sm:hidden">
               <InvoiceCell r={r} today={today} />
@@ -1037,14 +1119,6 @@ function GroupRows({
           <TableCell className="pr-0 align-top max-sm:relative max-sm:z-[1] max-sm:col-span-2 max-sm:row-start-3 max-sm:w-auto max-sm:p-0 max-sm:pt-1">
             {/* Actions alignées sur la première ligne du titre (défaut 13). */}
             <div className="-my-1.5 flex items-center justify-end gap-1 max-sm:my-0 max-sm:justify-start">
-              {selectable && (
-                <Checkbox
-                  className="relative mr-2 after:absolute after:-inset-3.5 after:content-[''] sm:hidden"
-                  checked={checked}
-                  onCheckedChange={(v) => toggle([r.id], v === true)}
-                  aria-label={`Sélectionner ${r.number}`}
-                />
-              )}
               <MainAction r={r} open={open} odoo={odoo} />
               <RowMenu r={r} open={open} odoo={odoo} />
             </div>
@@ -1170,7 +1244,8 @@ export default function ToInvoice() {
                 <>
                   {/* La base du montant, toujours nommée (relecture 3, défaut 1). */}
                   <span className="block font-normal text-muted-foreground">
-                    {f.key === "accepted" ? PUBLIC : f.key === "invoiced" ? "Facturé HTVA" : BILLED}
+                    {/* La base seule : le titre de la carte dit déjà l'étape (relecture 4, défaut 16). */}
+                    {f.key === "accepted" ? PUBLIC : "HTVA"}
                   </span>
                   {late > 0 &&
                     (f.key === "accepted"
@@ -1193,7 +1268,7 @@ export default function ToInvoice() {
             defaultValue={q}
             aria-label="Rechercher une facture"
             placeholder="Rechercher un devis, un client…"
-            title="N° de facture, devis, projet ou bureau"
+            title="N° de facture, devis, projet, client ou bureau"
           />
         </Form>
         {filter && (

@@ -1,3 +1,4 @@
+import { InfoTip } from "~/components/ui/info-tip";
 import { EmptyState } from "~/components/ui/empty";
 import { SearchX } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -286,6 +287,9 @@ function BrandRequestForm({ initial }: { initial: string }) {
   );
 }
 
+/** Marges des en-têtes de « Marques demandées » : celles des cellules (12 px, 0 aux bords). */
+const DEMAND_HEAD = "px-3 first:pl-0 last:pr-0";
+
 type DemandRow = ReturnType<typeof useLoaderData<typeof loader>>["demand"][number];
 
 /**
@@ -300,17 +304,24 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
     <table className="dash-table brand-demand-table">
       <thead>
         <tr>
-          <TableHead>Marque</TableHead>
-          <TableHead className="dash-num" title="« Une marque vous manque ? », en nombre de personnes">
+          {/* Mêmes marges que les cellules : en-têtes et valeurs au même x
+              (relecture 4, défaut 8). */}
+          <TableHead className={DEMAND_HEAD}>Marque</TableHead>
+          <TableHead className={`dash-num ${DEMAND_HEAD}`} title="« Une marque vous manque ? », en nombre de personnes">
             Demandée
           </TableHead>
-          <TableHead className="dash-num" title="Marques prescrites de « Ma pratique », en nombre de personnes">
+          <TableHead className={`dash-num ${DEMAND_HEAD}`} title="Marques prescrites de « Ma pratique », en nombre de personnes">
             Citée
           </TableHead>
-          <TableHead className="dash-num" title="Présente dans un devis, ligne libre comprise, en nombre de projets">
-            Devisée
+          <TableHead className={`dash-num ${DEMAND_HEAD}`}>
+            <span className="inline-flex items-center gap-1">
+              <InfoTip label="Devisée : explication">
+                Présente dans un devis, en nombre de projets. « En ligne libre » : saisie à la main, sans produit du catalogue
+              </InfoTip>
+              Devisée
+            </span>
           </TableHead>
-          <TableHead className="dash-num" title="Retenue dans un devis accepté ou commandé, en nombre de projets">
+          <TableHead className={`dash-num ${DEMAND_HEAD}`} title="Retenue dans un devis accepté ou commandé, en nombre de projets">
             Commandée
           </TableHead>
         </tr>

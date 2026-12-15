@@ -353,6 +353,10 @@ export default function Editor({
     ownerEmail: owner?.email,
     decision,
   });
+  // Menu « Documents » ; le PDF y passe dès qu'il n'est plus l'action
+  // principale (relecture 4, défaut 14).
+  const docsMenu = !embedded && q.status !== "deleted";
+  const pdfInDocs = docsMenu && primary !== "prepare";
   // Prix pro et marges : repliés pour le compte Mikado Deco, un seul total
   // par ligne ; « Voir les marges » les montre, et le choix reste sur cet
   // appareil. L'architecte les voit toujours (relecture 3, 15/12/2026).
@@ -1777,8 +1781,9 @@ export default function Editor({
         <div className="header-actions">
           {/* Défaut 30 : Mood board, Carnet et Présentations sous un seul
               menu « Documents », une fois dans la page (plus de copie pour
-              téléphone). */}
-          {!embedded && q.status !== "deleted" && (
+              téléphone). Le PDF secondaire y entre aussi (relecture 4,
+              défaut 14) : un seul bouton pour les documents. */}
+          {docsMenu && (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="header-documents">
@@ -1787,6 +1792,21 @@ export default function Editor({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-48">
+                {pdfInDocs && (
+                  <>
+                    <DropdownMenuItem
+                      disabled={busy}
+                      onSelect={ready && !dirty ? () => download(q.version) : prepare}
+                    >
+                      {working
+                        ? tt("Préparation…")
+                        : ready && !dirty
+                          ? tt("Télécharger le PDF")
+                          : tt("Préparer le PDF")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 {(["moodboard", "carnet"] as const).map((k) => {
                   const to = `/app/quotes/${q.id}/${k}`;
                   return (
@@ -1831,7 +1851,7 @@ export default function Editor({
             <DropdownMenuContent align="end" className="min-w-60">
               {/* Défaut 3 (relecture 3) : sous 400 px, le PDF secondaire passe
                   dans ce menu ; restent Documents et l'action principale. */}
-              {primary !== "prepare" && (
+              {primary !== "prepare" && !pdfInDocs && (
                 <>
                   <DropdownMenuItem
                     className="min-[400px]:hidden"
@@ -1926,6 +1946,7 @@ export default function Editor({
           {/* Le PDF passe en secondaire dès qu'une autre action fait avancer
               le dossier (défaut 30) ; PDF prêt, « Créer le lien » est la
               seule action bleue de l'écran (audit du 11/12/2026). */}
+          {!pdfInDocs && (
           <Button
             variant={primary === "prepare" ? "default" : "outline"}
             className={primary === "prepare" ? "pdf-action" : "pdf-action max-[399px]:hidden"}
@@ -1941,6 +1962,7 @@ export default function Editor({
                 ? tt("Télécharger le PDF")
                 : tt("Préparer le PDF")}
           </Button>
+          )}
           {primary === "remind" && owner && (
             <Button asChild>
               <a

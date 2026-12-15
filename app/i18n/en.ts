@@ -1736,6 +1736,8 @@ export const en: Record<string, string> = {
     "Archive",
   "Corbeille":
     "Bin",
+  "Architecte : {nom}":
+    "Architect: {nom}",
   "Architecte":
     "Architect",
   "Tous les architectes":
