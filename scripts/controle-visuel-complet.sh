@@ -21,11 +21,12 @@ npx prisma migrate deploy
 npx tsx scripts/demo-donnees-longues.ts --email "$EMAIL"
 npx react-router build
 
+# Sans npx : le kill de fin vise le serveur lui-même (npx le laissait tourner).
 PORT=$ARCHI SHOPIFY_APP_URL=http://localhost:$ARCHI APP_MODE=standalone APP_DEMO_AS="$EMAIL" \
-  npx react-router-serve ./build/server/index.js > "/tmp/controle-$ARCHI.log" 2>&1 &
+  ./node_modules/.bin/react-router-serve ./build/server/index.js > "/tmp/controle-$ARCHI.log" 2>&1 &
 archi=$!
 PORT=$ADMIN SHOPIFY_APP_URL=http://localhost:$ADMIN \
-  npx react-router-serve ./build/server/index.js > "/tmp/controle-$ADMIN.log" 2>&1 &
+  ./node_modules/.bin/react-router-serve ./build/server/index.js > "/tmp/controle-$ADMIN.log" 2>&1 &
 admin=$!
 trap 'kill $archi $admin 2>/dev/null || true' EXIT
 for port in "$ARCHI" "$ADMIN"; do
