@@ -1371,6 +1371,43 @@ await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture a
 });
 // La même démo avec des pages de huit cartes force le défilement infini.
 if (args.pagination) {
+  for (const w of [1090, 1450]) {
+    await parcours(w, 700, "/app", "catalogue · lecture avant le chargement du script", async (page, row) => {
+      let start, append;
+      const scripts = new Promise((ok) => { start = ok; });
+      const next = new Promise((ok) => { append = ok; });
+      await page.route(/\.js(?:\?|$)/, async (route) => {
+        await scripts;
+        await route.continue().catch(() => null);
+      });
+      await page.route((url) => url.searchParams.has("apres"), async (route) => {
+        await next;
+        await route.continue().catch(() => null);
+      });
+      try {
+        await page.goto(args.pagination + "/app/catalogue", { waitUntil: "commit" });
+        const more = page.locator(".catalogue-more");
+        await more.waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForTimeout(300);
+        const y = await scrollY(page);
+        const card = page.locator(".catalogue-card").nth(4);
+        const before = await card.boundingBox();
+        start();
+        await more.locator("button:disabled").waitFor();
+        await page.waitForTimeout(300);
+        row.scroll = await scrollY(page) - y;
+        const after = await card.boundingBox();
+        if (!before || !after || y < 50 || before.y > 700 || before.y + before.height < 0)
+          throw new Error("carte non visible en bas de page");
+        row.moved = Math.abs(after.y - before.y);
+      } finally {
+        start();
+        append();
+      }
+    }, args.pagination);
+  }
   if (ouvert) await parcours(1440, 900, "/app", "devis · page précédente reçue après une recherche vide", async (page) => {
     let release;
     const gate = new Promise((ok) => { release = ok; });
@@ -1400,7 +1437,7 @@ if (args.pagination) {
     const cards = page.locator(".catalogue-card");
     while (await cards.count() < 30) {
       const n = await cards.count();
-      await cards.last().scrollIntoViewIfNeeded();
+      await page.locator(".catalogue-card:visible").last().scrollIntoViewIfNeeded();
       await page.waitForFunction((count) => document.querySelectorAll(".catalogue-card").length > count, n);
     }
     await page.evaluate(() => scrollTo(0, 0));
@@ -1460,7 +1497,7 @@ if (args.pagination) {
     let before, y;
     try {
       for (let count = await cards.count(); count < 32; count = await cards.count()) {
-        await cards.last().scrollIntoViewIfNeeded();
+        await page.locator(".catalogue-card:visible").last().scrollIntoViewIfNeeded();
         await page.waitForFunction((n) => document.querySelectorAll(".catalogue-card").length > n, count);
       }
       await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -1490,7 +1527,7 @@ if (args.pagination) {
       async function openCard(index) {
         await cards.first().waitFor();
         for (let count = await cards.count(); count < 30; count = await cards.count()) {
-          await cards.last().scrollIntoViewIfNeeded();
+          await page.locator(".catalogue-card:visible").last().scrollIntoViewIfNeeded();
           await page.waitForFunction((n) => document.querySelectorAll(".catalogue-card").length > n, count);
         }
         const paged = await page.evaluate(() => performance.getEntriesByType("resource")
@@ -1530,7 +1567,7 @@ if (args.pagination) {
     const cards = page.locator(".catalogue-card");
     while (await cards.count() < 30) {
       const n = await cards.count();
-      await cards.last().scrollIntoViewIfNeeded();
+      await page.locator(".catalogue-card:visible").last().scrollIntoViewIfNeeded();
       await page.waitForFunction((count) => document.querySelectorAll(".catalogue-card").length > count, n);
     }
     const card = cards.nth(20);

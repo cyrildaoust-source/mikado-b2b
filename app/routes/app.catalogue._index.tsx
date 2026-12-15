@@ -452,25 +452,7 @@ export default function Catalogue() {
     io.observe(el);
     return () => io.disconnect();
   });
-  const grid = useRef<HTMLUListElement>(null);
-  const [cols, setCols] = useState(1);
-  useEffect(() => {
-    const el = grid.current;
-    if (!el) return;
-    const measure = () =>
-      setCols(
-        getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length || 1,
-      );
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [items.length > 0, shelf]);
-  const shown = useMemo(() => {
-    const all = extra ? [...items, ...extra.items] : items;
-    if (!cursor || all.length < cols) return all;
-    return all.slice(0, all.length - (all.length % cols));
-  }, [items, extra, cursor, cols]);
+  const shown = extra ? [...items, ...extra.items] : items;
   return (
     <main ref={page} className="workspace catalogue">
       <header className="catalogue-head">
@@ -639,7 +621,6 @@ export default function Catalogue() {
           <ul
             className={`catalogue-grid${openQuote ? " can-drag" : ""}`}
             aria-busy={busy}
-            ref={grid}
           >
             {shown.map((p, rank) => (
               <li
