@@ -48,10 +48,18 @@ npm run build              # react-router build, ~10 s
 
 ## 2. Lancer (`verif.sh lancer`)
 
-Prérequis : Postgres local joignable en `postgres:postgres@127.0.0.1:5432`. Dans un
-conteneur Ubuntu : `sudo service postgresql start` puis, une fois,
-`sudo -u postgres psql -c "alter user postgres password 'postgres'"`. Chromium de
-Playwright installé (`npx playwright install chromium` si `chromium.launch()` échoue).
+Prérequis : les binaires Postgres (sur Mac, `brew install postgresql@16` ou Postgres.app ;
+le PATH n'a pas besoin de les connaître) et le Chromium de Playwright
+(`npx playwright install chromium`). `lancer` vérifie les deux et dit quoi installer.
+
+Postgres : le banc crée **son propre serveur jetable** (`initdb` dans
+`/tmp/mikado-verif/<run>/pg`, port 54329, aucun mot de passe), qu'`arreter` éteint et
+efface. Le Postgres de la machine n'est ni lu ni touché. Deux exceptions :
+- `VERIF_PG=postgresql://<utilisateur>:<mot de passe>@127.0.0.1:5432` force un serveur
+  existant ; le banc y crée puis supprime la base `mikado_verif_<run>` ;
+- en root (conteneur cloud), `initdb` refuse de tourner : le banc prend
+  `postgres:postgres@127.0.0.1:5432`. Dans un conteneur Ubuntu : `sudo service postgresql start`
+  puis, une fois, `sudo -u postgres psql -c "alter user postgres password 'postgres'"`.
 
 ```sh
 $S/verif.sh lancer                 # ~15 s après npm ci
@@ -71,7 +79,7 @@ Prêt veut dire : `/health` répond `{"status":"ok"}` (la base répond) et `/app
 sur les deux ports. Le script attend jusqu'à 90 s et affiche la fin du journal sinon.
 
 Variables : `VERIF_RUN` (nom, défaut `verif`), `VERIF_PORT_ARCHI`, `VERIF_PORT_ADMIN`,
-`VERIF_PG`, `VERIF_PREUVES`. `--sans-build` garde `build/` s'il existe ; ne l'utilise
+`VERIF_PORT_PG`, `VERIF_PG`, `VERIF_PREUVES`. `--sans-build` garde `build/` s'il existe ; ne l'utilise
 que si tu n'as rien changé dans `app/` depuis la dernière construction.
 
 **Isolation.** Deux bancs peuvent tourner côte à côte avec un autre `VERIF_RUN` et
@@ -89,8 +97,8 @@ reproduit la CI.
 Lecture seule. À lancer avant chaque parcours et dès que quelque chose cloche.
 
 ```
-OK archi : pid 4660, http://localhost:3201, base mikado_verif_verif
-OK admin : pid 4661, http://localhost:3200, base mikado_verif_verif
+OK archi : pid 1508, http://localhost:3201, base mikado_verif_mac (Postgres du banc, port 54329)
+OK admin : pid 1509, http://localhost:3200, base mikado_verif_mac (Postgres du banc, port 54329)
 OK architecte : l'outil est vu par demo-long@local
 OK construction : a51576f e69de29bb2d1 (commit, empreinte des modifications)
 ```
@@ -155,20 +163,25 @@ Dans `$VERIF_PREUVES` (défaut `/tmp/mikado-preuves/<run>`), jamais effacé par 
 $S/verif.sh arreter
 ```
 
-Tue les deux pid enregistrés (jamais par nom de processus), supprime la base
-`mikado_verif_<run>` et `/tmp/mikado-verif/<run>`, garde `$VERIF_PREUVES` et en donne le
+Tue les deux pid enregistrés (jamais par nom de processus), arrête le Postgres du banc
+(ou supprime la base `mikado_verif_<run>` sur un serveur existant), efface
+`/tmp/mikado-verif/<run>`, garde `$VERIF_PREUVES` et en donne le
 nombre de fichiers. À lancer aussi après un essai raté, avant de relancer. Un serveur
 supplémentaire que tu as lancé toi-même (connexion réelle) s'arrête par son propre pid.
 
 ## Où cette skill a été prouvée
 
-Le 14/12/2026, dans un conteneur Linux du cloud (Ubuntu 24.04, Node 22.23, Postgres 16
-démarré par `service postgresql start`, Chromium de Playwright préinstallé) :
-`lancer`, `docteur`, `parcours/catalogue-ajout.mjs`, `arreter`, preuves relues après
-l'arrêt. Les fiches `devis-pdf-lien.md`, `connexion.md` et `admin-suivi.md` ont été
-suivies pas à pas le même jour. Pas encore essayé sur le Mac de Cyril : un Postgres
-local avec l'utilisateur `postgres:postgres` (Postgres.app ou Homebrew) et
-`npx playwright install chromium` y restent à vérifier.
+Dans un conteneur Linux du cloud (Ubuntu 24.04, Node 22.23, Postgres 16, Chromium de
+Playwright préinstallé), séquence `lancer`, `docteur`, `parcours/catalogue-ajout.mjs`,
+`arreter`, avec les preuves relues après l'arrêt :
+- 14/12/2026, en root, sur le Postgres du système ;
+- 15/12/2026, en utilisateur ordinaire, Postgres du système **arrêté**, `initdb` hors du
+  PATH : le banc a trouvé les binaires, créé, utilisé puis effacé son propre serveur.
+  C'est la situation du Mac.
+
+Les fiches `devis-pdf-lien.md`, `connexion.md` et `admin-suivi.md` ont été suivies pas à
+pas le 14/12/2026. Ce qui reste propre au Mac et n'a pas tourné ici : les chemins Homebrew
+et Postgres.app de `pg_bin`, et `npx playwright install chromium`.
 
 ## Carte des fonctions
 
