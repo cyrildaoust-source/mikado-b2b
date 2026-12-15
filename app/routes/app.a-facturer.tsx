@@ -283,8 +283,8 @@ const canRemind = (r: Row) =>
 const remindHref = (r: Row) =>
   `mailto:${r.ownerEmail}?subject=${encodeURIComponent(`Contresignature du devis ${r.number}`)}`;
 const remindCopy = (r: Row) => ({
-  title: `Relancer ${r.firm} ?`,
-  description: `Votre messagerie s'ouvre sur un e-mail à ${r.ownerEmail}, objet « Contresignature du devis ${r.number} ».`,
+  title: `Relancer l'architecte de ${r.number} ?`,
+  description: `Votre messagerie s'ouvre sur un e-mail à ${r.firm} (${r.ownerEmail}).`,
   confirmLabel: "Écrire l'e-mail",
 });
 function remind(r: Row) {
@@ -863,8 +863,8 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
             <SheetHeader className="gap-1 border-b pr-12">
               <SheetTitle className="whitespace-nowrap">{r.number}</SheetTitle>
               <SheetDescription>{r.project}</SheetDescription>
-              <div className="mt-3 flex items-end justify-between gap-3">
-                <p className="text-2xl font-semibold tabular-nums">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <p className="text-2xl font-semibold whitespace-nowrap tabular-nums">
                   {money(amountOf(r))} <span className="text-sm font-normal text-muted-foreground">HTVA</span>
                 </p>
                 <Status r={r} today={today} />

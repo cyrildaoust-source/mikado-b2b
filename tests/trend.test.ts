@@ -3,6 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  DAY,
+  KPI_PERIODS,
+  readKpiPeriod,
   levelByWeek,
   monthStart,
   sparkPoints,
@@ -89,4 +92,24 @@ test("glossaire : plus de « Projets », « Accès », « Aujourd'hui » ni « S
     for (const word of ['"Projets"', '"Accès"', '"Aujourd\'hui"', '"Showroom"'])
       assert.ok(!code.includes(word), `${f} : ${word}`);
   }
+});
+
+// Relecture 2, défaut 7 : période des chiffres de l'accueil (7, 30 ou 90 jours).
+test("période des chiffres : 7, 30 ou 90 jours, 30 par défaut", () => {
+  assert.equal(readKpiPeriod("7"), 7);
+  assert.equal(readKpiPeriod("90"), 90);
+  assert.equal(readKpiPeriod("365"), 30);
+  assert.equal(readKpiPeriod(null), 30);
+});
+
+test("période des chiffres : un point par jour, la courbe couvre la période", () => {
+  const { points, step } = KPI_PERIODS[7];
+  const ends = weekEnds(now, points, step);
+  assert.equal(ends.length, 7);
+  assert.equal(ends[6].getTime(), now.getTime());
+  assert.equal(now.getTime() - ends[0].getTime(), 6 * DAY);
+  const flow = sumByWeek([{ at: daysAgo(0.5), value: 3 }, { at: daysAgo(3.5) }, { at: daysAgo(10) }], now, points, step);
+  assert.deepEqual(flow, [0, 0, 0, 1, 0, 0, 3]);
+  const stock = levelByWeek([{ from: daysAgo(2.5), to: null }], now, points, step);
+  assert.deepEqual(stock, [0, 0, 0, 0, 1, 1, 1]);
 });
