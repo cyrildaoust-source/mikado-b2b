@@ -60,25 +60,25 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
         { label: t("Communication"), value: transfer.reference },
       ]
     : [];
-  const base = {
-    to: [to],
-    ...(seller?.email ? { replyTo: seller.email } : {}),
-    // Au nom du bureau, pas de « Mikado Pro » (audit du 12/12/2026).
-    ...(seller?.kind === "firm" ? { fromName: seller.name } : {}),
-  };
+  const base: Pick<Mail, "to" | "replyTo" | "fromName"> = { to: [to] };
+  if (seller?.email) base.replyTo = seller.email;
+  // Au nom du bureau, pas de « Mikado Pro » (audit du 12/12/2026).
+  if (seller?.kind === "firm") base.fromName = seller.name;
   const common = { sender: senderOf(seller), lang, meta: [d.quote.number] };
   const subject = (s: string) => `${s}${d.quote.number ? ` · ${d.quote.number}` : ""}`;
   if (kind === "client-accepted") {
     const pdf = await clientSignedPdf(d.quote, d.revision);
+    const signed: Pick<Mail, "attachments"> = {};
+    if (pdf) signed.attachments = [{ filename: pdf.name, content: pdf.bytes }];
     return {
       ...base,
       subject: subject(t("Votre accord est enregistré")),
-      ...(pdf ? { attachments: [{ filename: pdf.name, content: pdf.bytes }] } : {}),
+      ...signed,
       ...renderMail({
         ...common,
         preheader: t("Prochaine étape : la confirmation de la commande."),
         title: t("Votre accord est enregistré."),
-        ...(pdf ? { lead: t("L’exemplaire signé est joint en PDF.") } : {}),
+        lead: pdf ? t("L’exemplaire signé est joint en PDF.") : undefined,
         blocks: [
           { kind: "rows", rows },
           ...(transfer

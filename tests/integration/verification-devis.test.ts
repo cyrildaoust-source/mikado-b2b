@@ -69,9 +69,9 @@ const form = {
 };
 
 /** Accord du client dont la transaction s'arrête, verrou du devis pris, le temps que `during` démarre. */
-async function acceptWhile(token: string, during: () => Promise<unknown>) {
+async function acceptWhile<T>(token: string, during: () => Promise<T>): Promise<void> {
   const { share, input, f } = await checkAcceptance(token, form);
-  let other: Promise<unknown> = Promise.resolve();
+  let other: Promise<{ ok: boolean }> = Promise.resolve({ ok: true });
   await recordAcceptance(share, input, f, {}, {
     claim: async () => {
       other = during().then(
@@ -82,7 +82,7 @@ async function acceptWhile(token: string, during: () => Promise<unknown>) {
       return { email: CLIENT_EMAIL, requestedAt: new Date() };
     },
   });
-  return other;
+  await other;
 }
 
 test("NoSignatureOnReplacedLink : un nouveau lien pendant la signature ne remplace pas la proposition signée", async () => {

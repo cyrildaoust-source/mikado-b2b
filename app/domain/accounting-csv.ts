@@ -56,15 +56,13 @@ function splitLine(line: string, sep: string) {
       if (c === '"' && line[i + 1] === '"') {
         cur += '"';
         i++;
-      }
-      else if (c === '"') quoted = false;
+      } else if (c === '"') quoted = false;
       else cur += c;
     } else if (c === '"') quoted = true;
     else if (c === sep) {
       out.push(cur);
       cur = "";
-    }
-    else cur += c;
+    } else cur += c;
   }
   out.push(cur);
   return out.map((v) => v.trim());

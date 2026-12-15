@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { elide } from "./elision";
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -40,11 +41,14 @@ export function useLang(): Lang {
  * Texte traduit avec des éléments React à la place des variables :
  * `tx("J'accepte les {lien} de {nom}.", { lien: <a>…</a>, nom })`.
  */
+const textSchema = z.string();
+
 /** Variable d'un texte riche : un texte connu est traduit, le reste passe tel quel. */
 function fillPart(lang: Lang, key: string, vars: Record<string, ReactNode>): ReactNode {
   if (!(key in vars)) return `{${key}}`;
   const v = vars[key];
-  return typeof v === "string" ? translateValue(lang, v) : v;
+  const text = textSchema.safeParse(v);
+  return text.success ? translateValue(lang, text.data) : v;
 }
 
 export function richTranslate(

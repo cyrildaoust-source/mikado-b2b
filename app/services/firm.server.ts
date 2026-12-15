@@ -1,3 +1,4 @@
+import { rawText, type FormValue, type Received } from "../domain/form-value";
 import { z } from "zod";
 import db from "../db.server";
 import { officeOwnerId } from "./office.server";
@@ -215,14 +216,15 @@ export const FIRM_QUICK_FIELDS = ["name", "legalForm", "vat", "street", "box", "
  */
 export function withFirmFields(
   firm: Omit<FirmInput, "address"> & { address?: string },
-  form: { get(name: string): unknown },
+  form: { get(name: string): FormValue },
 ) {
-  const out: Record<string, unknown> = { ...firm };
-  for (const k of FIRM_QUICK_FIELDS) {
-    const v = form.get(k);
-    if (typeof v === "string") out[k] = v;
-  }
-  return out;
+  const typed = Object.fromEntries(
+    FIRM_QUICK_FIELDS.flatMap((k) => {
+      const v = rawText(form.get(k));
+      return v === null ? [] : [[k, v]];
+    }),
+  );
+  return { ...firm, ...typed };
 }
 
 /**
@@ -243,7 +245,7 @@ export function firmQuickFields(f: Firm) {
  * Enregistre les champs manquants depuis un devis, avec la validation de
  * « Mon bureau » ; seule la personne qui a créé le bureau modifie sa fiche.
  */
-export async function completeFirm(userId: number, form: { get(name: string): unknown }) {
+export async function completeFirm(userId: number, form: { get(name: string): FormValue }) {
   if ((await officeOwnerId(userId)) !== userId)
     throw Error("Seule la personne qui a créé le bureau modifie sa fiche.");
   await saveFirm(userId, withFirmFields(await getFirm(userId), form), { lockIdentity: true });
@@ -307,7 +309,7 @@ export function firmProblem(f: FirmInput): string | null {
 }
 
 /** Le problème d'une fiche déjà enregistrée, avant toute saisie. */
-export function storedFirmIssue(f: unknown) {
+export function storedFirmIssue(f: Received) {
   const parsed = firmSchema.safeParse(f);
   return parsed.success ? firmIssue(parsed.data) : null;
 }
@@ -333,7 +335,7 @@ export function lockedFields(f: Pick<Firm, "name" | "vat">) {
 
 export async function saveFirm(
   userId: number,
-  raw: unknown,
+  raw: Received,
   {
     lockIdentity = false,
     vatActive,
@@ -442,7 +444,7 @@ export async function getLogo(userId: number) {
 }
 
 /** Constat 14 : seuil d'alerte de marge du bureau, privé, en %. null : aucun. */
-export async function saveMarginAlert(userId: number, raw: unknown) {
+export async function saveMarginAlert(userId: number, raw: FormValue) {
   userId = await officeOwnerId(userId);
   const text = String(raw ?? "").trim().replace(",", ".");
   const value = text === "" ? null : Number(text);

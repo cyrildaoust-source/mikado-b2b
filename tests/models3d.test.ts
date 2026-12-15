@@ -18,9 +18,9 @@ const field = (value: string): RawMetafield => ({
   value,
   definition: { name: "Modèles 3D" },
 });
-const libraries = {
-  HAY: { url: "https://hay.example/3d", access: "public" as const, formats: ["DWG"] },
-};
+const libraries = new Map([
+  ["HAY", { url: "https://hay.example/3d", access: "public" as const, formats: ["DWG"] }],
+]);
 
 test("fichiers du métachamp : https seulement, formats en capitales, doublons retirés", () => {
   const m = parseModels3d(
@@ -76,8 +76,8 @@ test("la page Muuto de la médiathèque garde son fragment", () => {
 });
 
 test("Serax a une bibliothèque 3D, Fermob passe par pCon", () => {
-  assert.equal(BRAND_LIBRARIES.Serax.url, "https://media.serax.com/");
-  assert.equal(BRAND_LIBRARIES.Fermob, undefined);
+  assert.equal(BRAND_LIBRARIES.get("Serax")?.url, "https://media.serax.com/");
+  assert.equal(BRAND_LIBRARIES.get("Fermob"), undefined);
   assert.deepEqual(productModels3d([], "Fermob"), { files: [], pcon: { vendor: "Fermob" } });
 });
 
@@ -123,10 +123,10 @@ test("pCon : bouton pour une marque qui a un catalogue, à côté de sa biblioth
 });
 
 test("pCon : chaque adresse est une page de marque de pCon.catalog", () => {
-  for (const [vendor, url] of Object.entries(PCON_CATALOGS)) {
+  for (const [vendor, url] of PCON_CATALOGS) {
     assert.match(url, /^https:\/\/catalogs\.pcon-solutions\.com\/welcome\/o-[0-9a-f]{32}$/, vendor);
   }
-  assert.ok(PCON_CATALOGS.HAY && PCON_CATALOGS.Fermob);
+  assert.ok(PCON_CATALOGS.get("HAY") && PCON_CATALOGS.get("Fermob"));
 });
 
 test("pCon : le lien passe par l'outil pour compter l'ouverture", () => {

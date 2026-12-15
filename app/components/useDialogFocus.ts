@@ -19,7 +19,8 @@ export function useDialogFocus(
   useEffect(() => {
     const box = ref.current;
     if (!box) return;
-    const opener = document.activeElement as HTMLElement | null;
+    const focused = document.activeElement;
+    const opener = focused instanceof HTMLElement ? focused : null;
     (
       (initial && box.querySelector<HTMLElement>(initial)) ||
       box.querySelector<HTMLElement>(FOCUSABLE)

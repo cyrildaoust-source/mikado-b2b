@@ -1,4 +1,4 @@
-import { cents, type QuoteState } from "../domain/quote";
+import { cents, type LotParts, type QuoteState } from "../domain/quote";
 import { demoProducts } from "./catalog.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
 import { catalogueKeys, type Snapshot } from "../domain/quote-check";
@@ -75,8 +75,9 @@ async function lookup(admin: Admin | null, keys: string[]): Promise<Map<string, 
 export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin | null, state: S): Promise<S> {
   const demo = !admin;
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
+  // SAFETY: les lignes du devis ont les champs de AnyLine.
   const lines = [...state.groups.flatMap((g) => g.items), ...state.extras].flatMap((l) => all(l as AnyLine));
-  const keys = [...new Set(lines.map((l) => catalogueKey(l, demo)).filter((k): k is string => !!k))];
+  const keys = [...new Set(lines.flatMap((l) => catalogueKey(l, demo) || []))];
   let trusted: Map<string, Trusted>;
   try {
     trusted = await lookup(admin, keys);
@@ -103,10 +104,12 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
   const fix = <L extends AnyLine>(l: L): L => {
     const k = catalogueKey(l, demo);
     const t = k ? trusted.get(k) : undefined;
+    const lot: LotParts<AnyLine> = {};
+    if (l.parts?.length) lot.parts = l.parts.map(fix);
     return {
       ...l,
       ...t,
-      ...(l.parts?.length ? { parts: l.parts.map(fix) } : {}),
+      ...lot,
     };
   };
   return {
@@ -121,7 +124,7 @@ export function sourceFingerprint(state: QuoteState) {
   const all = (l: AnyLine): AnyLine[] => [l, ...(l.parts ?? []).flatMap(all)];
   return JSON.stringify(
     [...state.groups.flatMap((g) => g.items), ...state.extras]
-      .flatMap((l) => all(l as AnyLine))
+      .flatMap((l) => all(/* SAFETY: les lignes du devis ont les champs de AnyLine. */ l as AnyLine))
       .map((l) => [l.variantId, l.sku ?? "", l.sourcePrice, l.sourceIncludesTax, l.sourceVatRate]),
   );
 }

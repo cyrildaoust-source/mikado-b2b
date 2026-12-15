@@ -65,6 +65,7 @@ import {
   WHOLE_PROJECT,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { isKeyOf } from "../../domain/one-of";
 import { LIBELLES } from "../../i18n/libelles";
 import {
   ELASTIC,
@@ -73,7 +74,6 @@ import {
   SNAP_BACK,
   prefersReducedMotion,
 } from "../gestures";
-import { isKeyOf } from "../../domain/one-of";
 import { jeton } from "../../design/jetons";
 
 const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
@@ -119,12 +119,13 @@ const TAGS: Record<PaletteItem["tag"], string> = {
   finition: "Finition",
 };
 const INKS = [jeton("--couleur-16181a"), jeton("--couleur-5f5d58"), jeton("--couleur-8a6a3d"), jeton("--couleur-ffffff")];
-const INK_NAMES: Record<string, string> = {
-  [jeton("--couleur-16181a")]: "noir",
-  [jeton("--couleur-5f5d58")]: "gris",
-  [jeton("--couleur-8a6a3d")]: "laiton",
-  [jeton("--couleur-ffffff")]: "blanc",
-};
+const INK_NAMES: ReadonlyMap<string, string> = new Map([
+  [jeton("--couleur-16181a"), "noir"],
+  [jeton("--couleur-5f5d58"), "gris"],
+  [jeton("--couleur-8a6a3d"), "laiton"],
+  [jeton("--couleur-ffffff"), "blanc"],
+]);
+const inkName = (c: string) => INK_NAMES.get(c) ?? "";
 const ALIGNS = [
   { value: "left", label: "Aligner à gauche" },
   { value: "center", label: "Centrer" },
@@ -199,19 +200,19 @@ const MAX_SIDE = 2000;
 
 
 /** Nouveau fond : les textes aux couleurs par défaut restent lisibles. */
-const SWAP: Record<string, string> = {
-  [jeton("--couleur-16181a")]: jeton("--couleur-ffffff"),
-  [jeton("--couleur-ffffff")]: jeton("--couleur-16181a"),
-  [jeton("--couleur-5f5d58")]: jeton("--couleur-d6d3cc"),
-  [jeton("--couleur-d6d3cc")]: jeton("--couleur-5f5d58"),
-};
+const SWAP: ReadonlyMap<string, string> = new Map([
+  [jeton("--couleur-16181a"), jeton("--couleur-ffffff")],
+  [jeton("--couleur-ffffff"), jeton("--couleur-16181a")],
+  [jeton("--couleur-5f5d58"), jeton("--couleur-d6d3cc")],
+  [jeton("--couleur-d6d3cc"), jeton("--couleur-5f5d58")],
+]);
 function withBackground(b: Board, background: string): Board {
   if (isDark(b.background) === isDark(background)) return { ...b, background };
   return {
     ...b,
     background,
     items: b.items.map((i) =>
-      i.kind === "text" && SWAP[i.color] ? { ...i, color: SWAP[i.color] } : i,
+      i.kind === "text" && SWAP.get(i.color) ? { ...i, color: SWAP.get(i.color) ?? i.color } : i,
     ),
   };
 }
@@ -448,6 +449,7 @@ export function MoodBoardEditor({
     updateBoard((b) => ({
       ...b,
       items: b.items.map((i) =>
+        // SAFETY: le patch d'un élément ne change jamais son kind, donc le type de l'élément.
         i.id === itemId ? ({ ...i, ...patch } as BoardItem) : i,
       ),
     }));
@@ -670,14 +672,15 @@ export function MoodBoardEditor({
     at?: { x: number; y: number },
     fromLibrary = false,
   ) => {
-    if (replacing)
-      return replaceWith(replacing, {
-        src: m.src,
-        alt: m.name,
-        ...(fromLibrary
-          ? { name: m.name, maker: m.maker, reference: m.reference }
-          : {}),
-      });
+    if (replacing) {
+      const next: Parameters<typeof replaceWith>[1] = { src: m.src, alt: m.name };
+      if (fromLibrary) {
+        next.name = m.name;
+        next.maker = m.maker;
+        next.reference = m.reference;
+      }
+      return replaceWith(replacing, next);
+    }
     const ratio = await measure(m.src);
     const w = 0.12,
       h = w * BOARD_RATIO;
@@ -759,11 +762,11 @@ export function MoodBoardEditor({
     setConfirmRecompose(false);
     if (!section) return;
     const made = await layoutFor(section, board.background, board.items);
-    updateBoard((b) => ({
-      ...made,
-      key: b.key,
-      ...(b.room ? { room: b.room } : {}),
-    }));
+    updateBoard((b) => {
+      const next: Board = { ...made, key: b.key };
+      if (b.room) next.room = b.room;
+      return next;
+    });
     setSelected(null);
     toast(tt("Planche « {title} » recomposée depuis le devis.", { title: section.title }), () => undoLatest.current());
   };
@@ -825,8 +828,8 @@ export function MoodBoardEditor({
     if (e.button !== 0) return;
     e.stopPropagation();
     const rect = boardRef.current!.getBoundingClientRect();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    const el = (e.currentTarget as HTMLElement).closest<HTMLElement>(".mood-item");
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const el = e.currentTarget.closest<HTMLElement>(".mood-item");
     // Rattrapé pendant son retour au bord : il repart d'où il est, sans saut.
     const shown = el ? currentXY(el) : { x: 0, y: 0 };
     if (el && mode === "move" && (shown.x || shown.y)) {
@@ -928,6 +931,7 @@ export function MoodBoardEditor({
   // Clavier : flèches, Suppr, Annuler.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // SAFETY: le pointerdown vient d'un élément de la planche.
       const target = e.target as HTMLElement;
       const typing = target.closest(
         "input, textarea, select, [contenteditable]",
@@ -950,13 +954,13 @@ export function MoodBoardEditor({
         return;
       }
       const step = e.shiftKey ? 0.05 : 0.005;
-      const moves: Record<string, [number, number]> = {
+      const moves: ReadonlyMap<string, [number, number]> = new Map(Object.entries({
         ArrowLeft: [-step, 0],
         ArrowRight: [step, 0],
         ArrowUp: [0, -step * BOARD_RATIO],
         ArrowDown: [0, step * BOARD_RATIO],
-      };
-      const m = moves[e.key];
+      }));
+      const m = moves.get(e.key);
       if (!m) return;
       e.preventDefault();
       const moved = keepInside({ ...item, x: item.x + m[0], y: item.y + m[1] });
@@ -980,6 +984,7 @@ export function MoodBoardEditor({
     const at = boardPoint(e);
     const material = e.dataTransfer.getData("application/x-mood-material");
     if (material) {
+      // SAFETY: ce glisser-déposer est émis par la palette avec un PaletteItem en JSON.
       const f = JSON.parse(material) as PaletteItem;
       addFinish(f, at);
       return;
@@ -1039,7 +1044,7 @@ export function MoodBoardEditor({
         const json = await r.json().catch(() => ({}));
         if (!r.ok || !json.upload)
           throw new KeyedError(json.error || "Envoi impossible.", json.vars);
-        const u = json.upload as Upload;
+        const u = uploadSchema.parse(json.upload);
         ratios.current.set(`upload:${u.id}`, u.width / u.height);
         setUploads((cur) => [...cur, u]);
         if (asMaterial)
@@ -1180,6 +1185,7 @@ export function MoodBoardEditor({
             onBlur={() => setEditing(null)}
             onKeyDown={(e) =>
               e.key === "Escape" &&
+              // SAFETY: l'événement vient de ce textarea.
               (e.currentTarget as HTMLTextAreaElement).blur()
             }
             onFocus={(e) => e.currentTarget.select()}
@@ -1710,8 +1716,8 @@ export function MoodBoardEditor({
                           key={c}
                           type="button"
                           className={`mood-swatch${item.color === c ? " active" : ""}`}
-                          aria-label={tt("Texte {v1}", { v1: INK_NAMES[c] })}
-                          title={INK_NAMES[c]}
+                          aria-label={tt("Texte {v1}", { v1: inkName(c) })}
+                          title={inkName(c)}
                           aria-pressed={item.color === c}
                           onClick={() => updateItem(item.id, { color: c })}
                         >
@@ -1793,8 +1799,8 @@ export function MoodBoardEditor({
                                 style={{ background: c }}
                                 aria-hidden="true"
                               />
-                              {INK_NAMES[c][0].toUpperCase() +
-                                INK_NAMES[c].slice(1)}
+                              {inkName(c).charAt(0).toUpperCase() +
+                                inkName(c).slice(1)}
                             </button>
                           ))}
                         </>
@@ -1880,7 +1886,7 @@ export function MoodBoardEditor({
                 onPointerDown={(e) => {
                   if (
                     e.target === e.currentTarget ||
-                    (e.target as HTMLElement).hasAttribute("data-planche")
+                    (e.target instanceof Element && e.target.hasAttribute("data-planche"))
                   ) {
                     setSelected(null);
                     setEditing(null);
@@ -2643,6 +2649,7 @@ function MaterialGroup({
                     onError={(e) => {
                       // Texture indisponible : la vignette disparaît.
                       (
+                        // SAFETY: closest("li") renvoie un élément HTML de la liste ou null.
                         e.currentTarget.closest("li") as HTMLElement | null
                       )?.setAttribute("hidden", "");
                     }}

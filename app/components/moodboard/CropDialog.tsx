@@ -58,6 +58,7 @@ export function CropDialog({
   const down = (e: ReactPointerEvent, mode: Drag["mode"]) => {
     e.stopPropagation();
     e.preventDefault();
+    // SAFETY: currentTarget est la zone de recadrage, un élément HTML.
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { mode, x: e.clientX, y: e.clientY, start: c, rect: area.current!.getBoundingClientRect() };
   };
@@ -99,6 +100,7 @@ export function CropDialog({
           <div
             ref={area}
             className="mbe-crop-area"
+            // SAFETY: propriété personnalisée CSS (--r), absente du type CSSProperties.
             style={{ aspectRatio: String(source), "--r": source } as CSSProperties}
             onPointerMove={move}
             onPointerUp={up}

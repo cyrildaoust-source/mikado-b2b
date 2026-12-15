@@ -3,6 +3,7 @@ import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
 import { reference } from "../domain/quote";
 import { isKeyOf } from "../domain/one-of";
+import { errorFields } from "../domain/fields";
 import { fileName, projectPages, roomOf } from "../domain/moodboard";
 import {
   boardSections,
@@ -67,7 +68,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   } catch (e) {
     // Le texte d'une panne du rendu (Chromium, PowerPoint) est anglais :
     // l'écran reçoit une clé fixe, jamais la page d'erreur du serveur.
-    console.error("[moodboard.export]", e instanceof Error ? e.name : typeof e);
+    console.error("[moodboard.export]", errorFields(e).name || "valeur levée hors Error");
     return Response.json({ error: "Export impossible." }, { status: 500 });
   }
   return new Response(new Uint8Array(bytes), {

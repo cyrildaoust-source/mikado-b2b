@@ -1,5 +1,5 @@
 import { APP_NAME } from "../domain/brand";
-import { fieldOf } from "../domain/fields";
+import { z } from "zod";
 
 /**
  * Envoi d'e-mails par Resend (validé par Cyril le 26/11/2026). Sans clé
@@ -90,6 +90,20 @@ export const mailEnabled = () =>
 /** Ce que les journaux disent d'un message : son étiquette, jamais son objet. */
 const label = (mail: Mail) => mail.tag || mail.idempotencyKey || "message sans étiquette";
 
+/** Corps envoyé à Resend. */
+type ResendPayload = {
+  from: string;
+  to: string[];
+  subject: string;
+  text: string;
+  html?: string;
+  reply_to?: string;
+  attachments?: { filename: string; content: string; content_id?: string }[];
+};
+
+/** Réponse de Resend : l'identifiant du message accepté, "" s'il manque. */
+const resendReply = z.object({ id: z.string().catch("") }).catch({ id: "" });
+
 export async function sendMail(mail: Mail): Promise<MailResult> {
   const to = mail.to.map((t) => t.trim()).filter(Boolean);
   if (!to.length) return { sent: false as const, reason: "no-recipient" };
@@ -100,36 +114,30 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
     return { sent: false as const, reason: "disabled" };
   }
   try {
+    const headers = new Headers({
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    });
+    if (mail.idempotencyKey) headers.set("Idempotency-Key", mail.idempotencyKey);
+    const payload: ResendPayload = { from: fromHeader(mail.fromName), to, subject: mail.subject, text: mail.text };
+    if (mail.html) payload.html = mail.html;
+    if (mail.replyTo) payload.reply_to = mail.replyTo;
+    const attachments = [
+      ...(mail.attachments ?? []).map((a) => ({
+        filename: a.filename,
+        content: a.content.toString("base64"),
+      })),
+      ...(mail.inline ?? []).map((a) => ({
+        filename: a.filename,
+        content: a.content.toString("base64"),
+        content_id: a.contentId,
+      })),
+    ];
+    if (attachments.length) payload.attachments = attachments;
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-        ...(mail.idempotencyKey ? { "Idempotency-Key": mail.idempotencyKey } : {}),
-      },
-      body: JSON.stringify({
-        from: fromHeader(mail.fromName),
-        to,
-        subject: mail.subject,
-        text: mail.text,
-        ...(mail.html ? { html: mail.html } : {}),
-        ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
-        ...(mail.attachments?.length || mail.inline?.length
-          ? {
-              attachments: [
-                ...(mail.attachments ?? []).map((a) => ({
-                  filename: a.filename,
-                  content: a.content.toString("base64"),
-                })),
-                ...(mail.inline ?? []).map((a) => ({
-                  filename: a.filename,
-                  content: a.content.toString("base64"),
-                  content_id: a.contentId,
-                })),
-              ],
-            }
-          : {}),
-      }),
+      headers,
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) {
@@ -139,8 +147,8 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
     // Constat 91 : envoyé seulement quand Resend l'a accepté ET a rendu son
     // identifiant. Une réponse 200 sans identifiant n'est pas une preuve : le
     // message est retenté, la clé d'idempotence évite un doublon.
-    const id = fieldOf(await r.json().catch(() => null), "id");
-    if (typeof id !== "string" || !id) {
+    const { id } = resendReply.parse(await r.json().catch(() => null));
+    if (!id) {
       console.error(`[mail] Resend sans identifiant : ${label(mail)}`);
       return { sent: false as const, reason: "no-id" };
     }

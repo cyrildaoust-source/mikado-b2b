@@ -41,6 +41,9 @@ const esc = (v: string) =>
   v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Réponse d'image servie au navigateur de rendu à la place du CDN (essais hors réseau). */
+/** Document à rendre : sa page HTML et les réglages du PDF. */
+type RenderBody = { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] };
+
 export type Fulfill = (url: string) => Promise<{ body: Buffer; contentType: string } | null>;
 
 export type DocumentSource = {
@@ -113,7 +116,7 @@ const html = (css: string, body: ReactElement, page: string, lang: Lang = "fr") 
 
 /** Pied de la présentation inspiration : projet et émetteur à gauche, page à droite. */
 function deckChrome(src: DocumentSource) {
-  const left = [src.state.project, src.seller?.name || "Mikado Deco"].filter(Boolean).map(esc).join(" · ");
+  const left = [src.state.project, src.seller?.name || "Mikado Deco"].flatMap((part) => (part ? [esc(part)] : [])).join(" · ");
   return {
     headerTemplate: "<span></span>",
     footerTemplate: `<div style="font-family:${jeton("--police-9")};font-size:${jeton("--texte-7")};color:${jeton("--couleur-8d8a83")};width:100%;margin:0 ${jeton("--espace-16mm")};display:flex;justify-content:space-between;gap:${jeton("--espace-12")};letter-spacing:${jeton("--approche-0-04em")}"><span>${left}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
@@ -205,7 +208,7 @@ export async function renderDocument(
         pdf: { format: "A4", landscape, margin: { top: "0", right: "0", bottom: "0", left: "0" } },
       }
     : null;
-  let body: { html: string; pdf: Parameters<import("playwright").Page["pdf"]>[0] };
+  let body: RenderBody;
   if (kind === "commercial") {
     body = {
       html: html(

@@ -4,6 +4,8 @@
  * rattache plus tard à un devis, ou jamais. Règles communes au navigateur et
  * au serveur.
  */
+import { rawText, type FormValue } from "./form-value";
+import { decodeJson, type JsonInput } from "./json-tree";
 import { z } from "zod";
 import { jeton } from "../design/jetons";
 
@@ -106,19 +108,11 @@ export function readPage(raw: string): PageContent {
 }
 
 /** Page envoyée par le navigateur : refusée si elle n'est pas conforme. */
-export function parsePage(raw: unknown): PageContent {
-  const value = typeof raw === "string" ? safeJson(raw) : raw;
-  const parsed = pageSchema.safeParse(value);
+export function parsePage(raw: FormValue | JsonInput): PageContent {
+  const text = rawText(raw);
+  const parsed = pageSchema.safeParse(text === null ? raw : decodeJson(text));
   if (!parsed.success) throw Error("Page illisible : rechargez le carnet.");
   return parsed.data;
-}
-
-function safeJson(raw: string) {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
 }
 
 /** Photos posées sur une page. */
@@ -140,7 +134,7 @@ export function displayTitle(title: string, createdAt: Date | string) {
   return `Note du ${d}`;
 }
 
-export const cleanTitle = (t: unknown) =>
+export const cleanTitle = (t: FormValue | JsonInput) =>
   String(t ?? "")
     .replace(/\s+/g, " ")
     .trim()
@@ -162,7 +156,7 @@ export function updatedLabel(date: Date | string, now: Date) {
     timeZone: zone,
     day: "numeric",
     month: "long",
-    ...(day(d).slice(0, 4) === day(now).slice(0, 4) ? {} : { year: "numeric" }),
+    year: day(d).slice(0, 4) === day(now).slice(0, 4) ? undefined : "numeric",
   }).format(d);
 }
 

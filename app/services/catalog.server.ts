@@ -88,7 +88,7 @@ const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
 /** Requête de recherche Shopify qui limite le catalogue à ce que Mikado Deco ouvre aux pros. */
 export function visibilityQuery(rules: BrandRule[], status = "status") {
-  const hidden = rules.filter((r) => !r.visible).map((r) => r.vendor);
+  const hidden = rules.flatMap((r) => (r.visible ? [] : [r.vendor]));
   return `((${[`(${status}:active OR ${status}:draft)`, ...hidden.map((v) => `-vendor:${quoted(v)}`)].join(" AND ")}))`;
 }
 
@@ -229,7 +229,7 @@ export function card(p: RawCard, taxesIncluded: boolean, sourced: ReadonlySet<st
     variants: p.variantsCount?.count ?? 1,
     leadTime: leadTimeLabel(p.leadTime?.value, p.vendor, sourced),
     sparePart: isSparePart(p),
-    stock: typeof p.totalInventory === "number" ? p.totalInventory : null,
+    stock: p.totalInventory ?? null,
   };
 }
 
@@ -249,12 +249,14 @@ export function stockedFirst<V extends { inventoryQuantity?: number | null }>(va
   return i > 0 ? [variants[i], ...variants.slice(0, i), ...variants.slice(i + 1)] : variants;
 }
 
+export type SearchedVariant<V> = { variant: V; exact: boolean };
+
 /** Variante dont la référence est exactement celle cherchée : la carte la
  * présélectionne (audit du 07/12/2026). Sinon la première. */
 export function searchedVariant<V extends { sku?: string | null }>(
   variants: V[],
   q?: string,
-): { variant: V; exact: boolean } {
+): SearchedVariant<V> {
   const ref = (q || "").trim().toLowerCase();
   const hit = ref
     ? variants.find((v) => (v.sku || "").trim().toLowerCase() === ref)
@@ -423,7 +425,7 @@ export async function catalogFacets(admin: Admin | null) {
       keywords: categoryKeywords(demoProducts.map((p) => p.productType)),
     };
   const [data, types] = await Promise.all([shopVendors(admin), allProductTypes(admin)]);
-  const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
+  const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
   return {
     vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
     // Catégories du site (Cyril, 10/12/2026), pas les 700 types Shopify.
@@ -450,7 +452,7 @@ function shopVendors(admin: Admin) {
 export async function visibleVendors(admin: Admin | null): Promise<string[]> {
   if (!admin) return (await catalogFacets(admin)).vendors;
   const [rules, data] = await Promise.all([brandRules(), shopVendors(admin)]);
-  const hidden = new Set(rules.filter((r) => !r.visible).map((r) => r.vendor));
+  const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
   return data.productVendors.nodes.filter((v) => v && !hidden.has(v));
 }
 
@@ -458,7 +460,7 @@ export async function visibleVendors(admin: Admin | null): Promise<string[]> {
  * les fiches au type vague rangées d'après leur titre. */
 async function presentCategories(admin: Admin, types: string[]) {
   const names = new Set(
-    categoryCounts(types.filter((t) => !isVagueType(t)).map((type) => ({ type, count: 0 }))).map(
+    categoryCounts(types.flatMap((type) => (isVagueType(type) ? [] : [{ type, count: 0 }]))).map(
       (c) => c.type,
     ),
   );
@@ -791,11 +793,11 @@ const swatch = (color: string, label: string) =>
  * « Atelier Nord » joue une marque sans délai publié : rien ne s'affiche. */
 const DEMO_LEAD = ["3-4 semaines", "7-10 jours ouvrés", null];
 /** Stocks fictifs : quelques fiches au magasin, comme dans la boutique. */
-const DEMO_STOCK: Record<number, number> = {
-  101: 4, 103: 1, 107: 12, 108: 2, 110: 6,
+const DEMO_STOCK: ReadonlyMap<number, number> = new Map([
+  [101, 4], [103, 1], [107, 12], [108, 2], [110, 6],
   // Catalogue réaliste (APP_DEMO_CATALOGUE=reel).
-  204: 1, 206: 3, 211: 8, 214: 6, 226: 2, 234: 1,
-};
+  [204, 1], [206, 3], [211, 8], [214, 6], [226, 2], [234, 1],
+]);
 const DEMO_SOURCED = new Set(["Maison Exemple", "Lumière Douce", "Objets Calmes"]);
 
 function demo(
@@ -831,7 +833,7 @@ function demo(
     variants: productVariants.length,
     leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
     sparePart: isSparePart({ title, vendor, productType, tags }),
-    stock: DEMO_STOCK[n] ?? 0,
+    stock: DEMO_STOCK.get(n) ?? 0,
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
     ...specsAndCategories(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),
@@ -948,6 +950,7 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
     end = start + CATALOG_PAGE;
   return {
     items: all.slice(start, end),
+    // SAFETY: le curseur suivant est une chaîne, ou null en fin de liste.
     next: end < all.length ? String(end) : (null as string | null),
   };
 }
@@ -1009,12 +1012,14 @@ export async function brandCovers(
     chunks.forEach(({ vendors: chunk }, k) => {
       const data = results[k];
       chunk.forEach((v, j) => {
+        // SAFETY: alias p<j> de la requête GraphQL construite juste au-dessus.
         const first = (data[`p${j}`] as { nodes?: { title: string; featuredMedia: RawCard["featuredMedia"] }[] })
           ?.nodes?.[0];
         const image = first?.featuredMedia?.preview?.image;
         out[v] = {
           image: image?.url || "",
           imageAlt: image?.altText || first?.title || v,
+          // SAFETY: alias c<j> de la requête GraphQL construite juste au-dessus.
           count: (data[`c${j}`] as { count?: number })?.count ?? 0,
         };
       });

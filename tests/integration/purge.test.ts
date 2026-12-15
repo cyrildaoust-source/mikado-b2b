@@ -11,6 +11,7 @@ test("vider les devis : tout part, la numérotation repart à 0001", async () =>
   const q = await createQuote(shop, { ...emptyQuote(), project: "À vider" });
   const rev = await db.revision.findFirstOrThrow({ where: { quoteId: q.id } });
   await db.quoteDecision.create({
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     data: {
       quoteId: q.id,
       revisionId: rev.id,

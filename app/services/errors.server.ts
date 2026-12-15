@@ -1,6 +1,6 @@
+import { errorFields } from "../domain/fields";
 import type { Vars } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
-import { errorText } from "../domain/fields";
 import { UserRefusal } from "../domain/refusal";
 
 /**
@@ -26,29 +26,26 @@ const BUG_NAMES = new Set([
 ]);
 
 /** Panne technique, par opposition à un refus rédigé pour l'utilisateur. */
-export function isTechnicalError(e: unknown): boolean {
-  if (e instanceof UserRefusal) return false;
-  if (!(e instanceof Error)) return true;
-  if (e.name.startsWith("PrismaClient") || BUG_NAMES.has(e.name)) return true;
-  if (/^(P\d{4}|E[A-Z]+)$/.test(errorText(e, "code"))) return true;
-  return /prisma|invocation|database server|ECONN|ETIMEDOUT|\n\s+at /i.test(e.message);
+export function isTechnicalError(cause: unknown): boolean {
+  if (cause instanceof UserRefusal) return false;
+  if (!(cause instanceof Error)) return true;
+  if (cause.name.startsWith("PrismaClient") || BUG_NAMES.has(cause.name)) return true;
+  if (/^(P\d{4}|E[A-Z]+)$/.test(errorFields(cause).code)) return true;
+  return /prisma|invocation|database server|ECONN|ETIMEDOUT|\n\s+at /i.test(cause.message);
 }
 
 /** Texte à montrer ; la panne technique est journalisée sans son contenu. */
-export function publicMessage(e: unknown, where: string, fallback = TECHNICAL_MESSAGE) {
-  if (e instanceof Error && !isTechnicalError(e)) return e.message;
-  const name = errorText(e, "name") || typeof e;
-  const code = errorText(e, "code");
-  console.error(`[${where}] ${name}${code ? ` ${code}` : ""}`);
+export function publicMessage(cause: unknown, where: string, fallback = TECHNICAL_MESSAGE) {
+  if (cause instanceof Error && !isTechnicalError(cause)) return cause.message;
+  const { name, code } = errorFields(cause);
+  console.error(`[${where}] ${name || "valeur levée hors Error"}${code ? ` ${code}` : ""}`);
   return fallback;
 }
 
+export type PublicError = { error: string; vars?: Vars };
+
 /** Corps d'une réponse d'erreur : la clé à passer à t() et ses variables. */
-export function publicError(
-  e: unknown,
-  where: string,
-  fallback = TECHNICAL_MESSAGE,
-): { error: string; vars?: Vars } {
-  if (e instanceof KeyedError) return { error: e.key, vars: e.vars };
-  return { error: publicMessage(e, where, fallback) };
+export function publicError(cause: unknown, where: string, fallback = TECHNICAL_MESSAGE): PublicError {
+  if (cause instanceof KeyedError) return { error: cause.key, vars: cause.vars };
+  return { error: publicMessage(cause, where, fallback) };
 }

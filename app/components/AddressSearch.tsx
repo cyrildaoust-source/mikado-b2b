@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PlaceAddress } from "../domain/address";
+import { errorFields } from "../domain/fields";
 import { useT } from "../i18n/react";
 import { jeton } from "../design/jetons";
 
@@ -92,7 +93,7 @@ export function AddressSearch({
         if (data.enabled !== false && window.matchMedia(`(max-width: ${jeton("--rupture-700")})`).matches)
           input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setFailed(true);
+        if (errorFields(e).name !== "AbortError") setFailed(true);
       } finally {
         if (abort.current === ctl) setBusy(false);
       }

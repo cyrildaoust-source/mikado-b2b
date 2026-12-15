@@ -1,4 +1,5 @@
 import { memo } from "./memo.server";
+import { keysOf } from "../domain/one-of";
 import { gql } from "./shopify-api.server";
 import { BRAND_DATA_KEYS, EMPTY_BRAND_DATA, parseBrandData, type BrandData } from "../domain/brand-data";
 
@@ -23,7 +24,7 @@ export async function brandData(): Promise<BrandData> {
     return await memo("brand-data", 3_600_000, async () => {
       const { shop } = await gql<{ shop: Shop }>(standaloneAdmin(), query);
       return parseBrandData(
-        Object.fromEntries(Object.keys(BRAND_DATA_KEYS).map((k) => [k, shop[k as keyof Shop]?.value])),
+        Object.fromEntries(keysOf(BRAND_DATA_KEYS).map((k) => [k, shop[k]?.value])),
       );
     });
   } catch (e) {

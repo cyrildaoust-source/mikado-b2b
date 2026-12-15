@@ -18,6 +18,7 @@ const hovers = (selector: string) =>
   selector.replace(/:not\(\s*:hover\s*\)/g, "").includes(":hover");
 
 const insideHoverMedia = (node: Container | undefined): boolean => {
+  // SAFETY: un nœud non racine a pour parent un conteneur, et type "atrule" désigne un AtRule.
   for (let p = node; p && p.type !== "root"; p = p.parent as Container | undefined)
     if (p.type === "atrule" && /hover\s*:\s*hover/.test((p as AtRule).params)) return true;
   return false;
@@ -29,6 +30,7 @@ export function survolPointeur(): Plugin {
     Once(root: Root, { AtRule }) {
       root.walkRules((rule) => {
         if (!hovers(rule.selector) || insideHoverMedia(rule.parent)) return;
+        // SAFETY: lu seulement si son type est "atrule" ; sinon parent n'est pas consulté.
         const parent = rule.parent as AtRule | undefined;
         if (parent?.type === "atrule" && parent.name.endsWith('keyframes')) return;
         const withHover = rule.selectors.filter(hovers);

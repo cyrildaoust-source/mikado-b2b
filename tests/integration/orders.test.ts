@@ -19,9 +19,10 @@ import {
   quoteFeedbacks,
   sendFeedback,
 } from "../../app/services/feedback.server";
+import type { Line } from "../../app/domain/quote";
 
 const shop = `orders-${Date.now()}.local`;
-const line = (id: string, price: number, extra: object = {}) =>
+const line = (id: string, price: number, extra: Partial<Line> = {}) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price, ...extra });
 
 function state(): QuoteState {
@@ -283,6 +284,7 @@ test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", asy
 test("accès changé après accord : pas d'écriture en place", async () => {
   const { q } = await signed();
   const cur = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
+  // SAFETY: state est le QuoteState enregistré par le test.
   const s = JSON.parse(cur.state) as QuoteState;
   s.access = { ...s.access, floor: "5e" };
   await assert.rejects(() => saveQuote(shop, q.id, cur.version, s), /a changé/);

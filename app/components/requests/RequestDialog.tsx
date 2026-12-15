@@ -4,7 +4,7 @@ import { Modal } from "../quote/Modal";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { MODEL_REQUEST_FORMATS } from "../../domain/models3d";
-import { REQUEST_KINDS, type RequestKind } from "../../domain/requests";
+import { isRequestKind, REQUEST_KINDS, type RequestKind } from "../../domain/requests";
 
 /**
  * Formulaire commun pour écrire à Mikado Deco (audit architecte, constats 1
@@ -62,7 +62,9 @@ export function RequestDialog({
             <select
               name="kind"
               value={kind}
-              onChange={(e) => setKind(e.target.value as RequestKind)}
+              onChange={(e) => {
+                if (isRequestKind(e.target.value)) setKind(e.target.value);
+              }}
             >
               {offered.map((k) => (
                 <option key={k.key} value={k.key}>

@@ -1,3 +1,4 @@
+import { errorFields } from "../domain/fields";
 import { documentSeller, ownerVatFranchise } from "../services/seller.server";
 import { archiveLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
@@ -81,7 +82,7 @@ import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
 import { publicError } from "../services/errors.server";
 import { useT } from "../i18n/react";
-import { fieldOf } from "../domain/fields";
+import { z } from "zod";
 import { jeton } from "../design/jetons";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
@@ -271,7 +272,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
           : { ok: "Mon bureau est complété.", firm: true };
       } catch (e) {
         if (e instanceof FirmIssueError) return { ...publicError(e, "devis"), field: e.field, firm: true };
-        const issue = (e as { issues?: { message?: string }[] }).issues?.[0]?.message;
+        const issue =
+          e instanceof Error && "issues" in e && Array.isArray(e.issues) ? errorFields(e.issues[0]).message : "";
         if (issue) return { error: issue, firm: true };
         throw e;
       }
@@ -330,7 +332,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       if (q.version !== version || q.status !== "draft") throw Error("Rechargez le devis avant de compléter ses photos.");
       const state = quoteSchema.parse(JSON.parse(q.state));
       const lines = [...state.groups.flatMap(g => g.items.flatMap(i => [i, ...(i.parts ?? [])])), ...state.extras];
-      const ids = [...new Set(lines.filter(l => !l.image && l.variantId).map(l => l.variantId!))];
+      const ids = [...new Set(lines.flatMap(l => (!l.image && l.variantId ? [l.variantId] : [])))];
       const photos = new Map<string, string>();
       for (let start = 0; start < ids.length; start += 100) {
         const result = await productsByIds(c.admin, ids.slice(start, start + 100));
@@ -507,6 +509,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
  * dans le nom d'une pièce). La clé ne change donc que si le devis change
  * ailleurs : reprise d'une sauvegarde, photos ajoutées, autre onglet.
  */
+/** Réponse d'un enregistrement : la version écrite. */
+const savedVersion = z.object({ version: z.number() });
+
 function useEditorKey(q: { id: number; version: number; state: string }) {
   const sent = useRef(new Set<string>()),
     // Versions écrites par nos propres enregistrements. Le serveur retouche
@@ -519,8 +524,8 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
       sent.current.add(String(f.formData.get("state")));
-    const v = fieldOf(f.data, "version");
-    if (typeof v === "number") ownVersions.current.add(v);
+    const saved = savedVersion.safeParse(f.data);
+    if (saved.success) ownVersions.current.add(saved.data.version);
   }
   if (seen.current.id !== q.id || seen.current.version !== q.version) {
     const own =
@@ -533,6 +538,10 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   }
   return `${q.id}-${epoch}`;
 }
+/** Largeur du catalogue choisie par l'architecte, lue par la feuille de style. */
+type CatalogueStyle = CSSProperties & { "--catalogue-w": string };
+const catalogueStyle = (px: number): CatalogueStyle => ({ "--catalogue-w": `${px}px` });
+
 export default function Quote() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
@@ -615,11 +624,7 @@ export default function Quote() {
     <div
       ref={workspace}
       className={`quote-workspace${catalogue ? " catalogue-open" : ""}`}
-      style={
-        catalogueWidth
-          ? ({ "--catalogue-w": `${catalogueWidth}px` } as CSSProperties)
-          : undefined
-      }
+      style={catalogueWidth ? catalogueStyle(catalogueWidth) : undefined}
     >
       <CatalogueBrowser
         open={catalogue}

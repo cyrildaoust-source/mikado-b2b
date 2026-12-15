@@ -33,8 +33,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (isExternal(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const url = new URL(request.url);
   const project = Number(url.searchParams.get("projet")) || null;
-  const view = (VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ??
-    "a-commander") as View;
+  const view: View = VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ?? "a-commander";
   // Projets livrés : 25 par tranche, « Voir plus » pour les suivants
   // (14/12/2026). Les projets en cours sont tous là : c'est le travail du jour.
   const delivered = voirPlus(url, "livres");

@@ -123,7 +123,10 @@ import {
 } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
 import { Disclosure } from "./Disclosure";
-import { conversionPending, quoteEditable } from "../domain/quote-status";
+import {
+  conversionPending,
+  quoteEditable,
+} from "../domain/quote-status";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 /** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
@@ -459,7 +462,7 @@ export default function Editor({
     if (autoSent.current === s) {
       draft.saved();
       setError("");
-    } else if (typeof autosave.data.version === "number") {
+    } else if (autosave.data.version !== undefined) {
       // La saisie a continué pendant l'envoi : la suite part de la version enregistrée.
       draft.rebase(autosave.data.version);
       setError("");
@@ -471,10 +474,8 @@ export default function Editor({
     const byLine: Record<string, string> = {};
     for (const i of issues) if (i.lineId && !byLine[i.lineId]) byLine[i.lineId] = i.message;
     setLineErrors(byLine);
-    const general = issues.filter((i) => !i.lineId).map((i) => tt(i.message));
-    const names = [...s.groups.flatMap((g) => g.items), ...s.extras]
-      .filter((l) => byLine[l.id])
-      .map((l) => l.name);
+    const general = issues.flatMap((i) => (i.lineId ? [] : [tt(i.message)]));
+    const names = [...s.groups.flatMap((g) => g.items), ...s.extras].flatMap((l) => (byLine[l.id] ? [l.name] : []));
     if (names.length)
       general.push(tt("Ligne à corriger : {names}.", { names: names.join(", ") }));
     setError(general.join(" "));
@@ -633,11 +634,11 @@ export default function Editor({
           ...previous,
           extras: [
             ...previous.extras,
-            ...lines.map((i) => ({
-              ...i,
-              selected: false,
-              ...(target.parent ? { parent: target.parent } : {}),
-            })),
+            ...lines.map((i) => {
+              const line: QuoteState["extras"][number] = { ...i, selected: false };
+              if (target.parent) line.parent = target.parent;
+              return line;
+            }),
           ],
         };
       if (target.group)
@@ -821,6 +822,7 @@ export default function Editor({
   addCardRef.current = addCard;
   useEffect(() => {
     const onAdd = (e: Event) => {
+      // SAFETY: CATALOGUE_ADD n'est émis que par CatalogueBrowser, avec une CatalogueCard en détail.
       const card = (e as CustomEvent<CatalogueCard>).detail;
       addCardRef.current(
         card,
@@ -885,6 +887,7 @@ export default function Editor({
         if (dropAt !== key) setDropAt(key);
       },
       onDragLeave: (e: React.DragEvent) => {
+        // SAFETY: relatedTarget d'un dragleave est un Node du document ou null, et contains accepte null.
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropAt(null);
       },
       onDrop: (e: React.DragEvent) => {
@@ -1671,7 +1674,7 @@ export default function Editor({
   );
   const active = q.status !== "deleted" && q.status !== "archived";
   const clientName =
-    [s.firstName, s.lastName].map((x) => x.trim()).filter(Boolean).join(" ") ||
+    [s.firstName, s.lastName].flatMap((x) => x.trim() || []).join(" ") ||
     s.client.trim() ||
     tt("Votre client");
   // Page du projet (mood board, carnet) : on prévient si la saisie n'est pas enregistrée.
@@ -2118,8 +2121,7 @@ export default function Editor({
                   s.shipping.address2,
                   `${s.shipping.zip} ${s.shipping.city}`.trim(),
                 ]
-                  .map((x) => x.trim())
-                  .filter(Boolean)
+                  .flatMap((x) => x.trim() || [])
                   .join(", ")}
                 leadText={clientLeadText(delivery, screenLangNow())}
               />

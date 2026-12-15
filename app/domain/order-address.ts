@@ -1,8 +1,10 @@
 import { hasDeliveryAddress, type QuoteState } from "./quote";
 import { normalizePostalCode, postalCodeValid } from "./postal-address";
 import { PHONE_MESSAGE, ZIP_MESSAGE, phoneValid } from "./form-messages";
+import { z } from "zod";
+import { decodeJson, type Json } from "./json-tree";
+import type { FormFields, FormValue } from "./form-value";
 import { KeyedError } from "../lib/keyed-error";
-import { fieldOf } from "./fields";
 
 /**
  * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
@@ -39,13 +41,13 @@ export class OrderAddressError extends KeyedError {
   }
 }
 
-const text = (v: unknown, max: number) =>
+const text = (v: FormValue | Json, max: number) =>
   String(v ?? "")
     .trim()
     .slice(0, max);
 
 /** Lit et contrôle l'adresse saisie à la commande. */
-export function readOrderAddress(raw: Record<string, unknown>): OrderAddress {
+export function readOrderAddress(raw: FormFields): OrderAddress {
   const f = ORDER_ADDRESS_FIELDS;
   const countryCode = /^[A-Z]{2}$/.test(
     text(raw[f.countryCode], 2).toUpperCase(),
@@ -88,30 +90,24 @@ export function readOrderAddress(raw: Record<string, unknown>): OrderAddress {
   return a;
 }
 
+const textOr = (fallback: string) => z.string().catch(fallback);
+/** Adresse gardée en JSON : address1 obligatoire, les autres champs ont leur défaut. */
+const storedAddress = z.object({
+  address1: z.string(),
+  address2: textOr(""),
+  zip: textOr(""),
+  city: textOr(""),
+  countryCode: textOr("BE"),
+  phone: textOr(""),
+});
+
 /** Adresse gardée sur la décision, ou null. */
 export function parseOrderAddress(
   json: string | null | undefined,
 ): OrderAddress | null {
   if (!json) return null;
-  try {
-    const a: unknown = JSON.parse(json);
-    const address1 = fieldOf(a, "address1");
-    if (typeof address1 !== "string") return null;
-    const str = (k: keyof OrderAddress, fallback: string) => {
-      const v = fieldOf(a, k);
-      return typeof v === "string" ? v : fallback;
-    };
-    return {
-      address1,
-      address2: str("address2", ""),
-      zip: str("zip", ""),
-      city: str("city", ""),
-      countryCode: str("countryCode", "BE"),
-      phone: str("phone", ""),
-    };
-  } catch {
-    return null;
-  }
+  const parsed = storedAddress.safeParse(decodeJson(json));
+  return parsed.success ? parsed.data : null;
 }
 
 /**

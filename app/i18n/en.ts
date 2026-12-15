@@ -1,5 +1,5 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
-export const en: Record<string, string> = {
+export const en = {
   "remise {n} %":
     "{n}% discount",
   "TVAC":
@@ -4983,4 +4983,4 @@ export const en: Record<string, string> = {
     "by {designer}",
   "Règles du design":
     "Design rules",
-};
+} satisfies Record<string, string>;

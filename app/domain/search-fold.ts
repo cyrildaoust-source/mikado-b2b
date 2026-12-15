@@ -1,12 +1,12 @@
 // Constat 09 : recherche tolérante au clavier belge. « Carl Hansen & Son »
 // trouve « Carl Hansen & Søn » : accents, ø, œ, æ, ß et esperluettes
 // ramenés à une forme simple.
-const LIGATURES: Record<string, string> = { ø: "o", œ: "oe", æ: "ae", ß: "ss", ł: "l", đ: "d" };
+const LIGATURES: ReadonlyMap<string, string> = new Map(Object.entries({ ø: "o", œ: "oe", æ: "ae", ß: "ss", ł: "l", đ: "d" }));
 
 export function fold(s: string) {
   return s
     .toLowerCase()
-    .replace(/[øœæßłđ]/g, (c) => LIGATURES[c])
+    .replace(/[øœæßłđ]/g, (c) => LIGATURES.get(c) ?? c)
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/&|\band\b|\bet\b|\bund\b/g, " ")

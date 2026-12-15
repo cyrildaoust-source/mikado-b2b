@@ -7,6 +7,8 @@
  */
 import { BRAND_NOTE_MAX, cleanBrand } from "./brand-demand";
 import { MODEL_REQUEST_FORMATS, parseModelRequestFormats } from "./models3d";
+import type { FormValue } from "./form-value";
+import { isOneOf } from "./one-of";
 
 export const REQUEST_KINDS = [
   { key: "delai", label: "Délai ferme" },
@@ -37,13 +39,13 @@ export const requestKindLabel = (k: string) =>
 export const requestStatusLabel = (k: string) =>
   REQUEST_STATUSES.find((x) => x.key === k)?.label ?? "Envoyée";
 
-const clean = (v: unknown, max: number) =>
+const clean = (v: FormValue, max: number) =>
   String(v ?? "")
     .replace(/\r\n/g, "\n")
     .trim()
     .slice(0, max);
 
-const line = (v: unknown, max: number) => clean(v, max).replace(/\s+/g, " ");
+const line = (v: FormValue, max: number) => clean(v, max).replace(/\s+/g, " ");
 
 export type RequestInput = {
   kind: RequestKind;
@@ -54,7 +56,7 @@ export type RequestInput = {
   message: string;
 };
 
-type FormLike = { get(name: string): unknown; getAll(name: string): unknown[] };
+type FormLike = { get(name: string): FormValue; getAll(name: string): FormDataEntryValue[] };
 
 /** Demande lue dans le formulaire commun ; une erreur lisible sinon. */
 export function readRequest(form: FormLike): RequestInput | { error: string } {
@@ -84,14 +86,14 @@ export function readRequest(form: FormLike): RequestInput | { error: string } {
 }
 
 /** Réponse de Mikado Pro : statut et mot pour l'architecte. */
-export function readAnswer(form: { get(name: string): unknown }):
+export function readAnswer(form: { get(name: string): FormValue }):
   | { status: RequestStatus; answer: string }
   | { error: string } {
-  const status = String(form.get("status") ?? "");
-  if (!REQUEST_STATUSES.some((s) => s.key === status)) return { error: "Statut inconnu." };
+  const status = form.get("status");
+  if (!isOneOf(REQUEST_STATUSES.map((s) => s.key), status)) return { error: "Statut inconnu." };
   const answer = clean(form.get("answer"), REQUEST_TEXT_MAX);
   if (status === "answered" && !answer) return { error: "Écrivez la réponse." };
-  return { status: status as RequestStatus, answer };
+  return { status, answer };
 }
 
 /** Une ligne de la page Demandes, quelle que soit la table d'origine. */

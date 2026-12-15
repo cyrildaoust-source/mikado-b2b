@@ -104,7 +104,7 @@ export function useDraft(
   function change(next: QuoteState | ((s: QuoteState) => QuoteState)) {
     if (start.current === null) start.current = version;
     revision.current += 1;
-    setState((s) => repriceExtras(typeof next === "function" ? next(s) : next));
+    setState((s) => repriceExtras(next instanceof Function ? next(s) : next));
     setDirty(true);
   }
   const dropOwn = () => own.current && removeEntry(storage(), own.current);

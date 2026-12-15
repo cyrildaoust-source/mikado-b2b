@@ -6,7 +6,8 @@ import { renderMail } from "./mail-layout.server";
 import { asLang, translator } from "../i18n/core";
 import { requestBrand } from "./brand-demand.server";
 import { issueKindLabel, issueStatusLabel } from "../domain/delivery-issue";
-import { sampleNumber, STATUS_LABELS, type SampleStatus } from "../domain/samples";
+import { sampleNumber, STATUS_LABELS } from "../domain/samples";
+import { isKeyOf } from "../domain/one-of";
 import {
   REQUESTS_PER_DAY,
   requestFeed,
@@ -205,7 +206,7 @@ export async function listFeed(
       id: s.id,
       number: sampleNumber(s.id),
       status: s.status,
-      statusLabel: STATUS_LABELS[s.status as SampleStatus] ?? s.status,
+      statusLabel: (isKeyOf(STATUS_LABELS, s.status) ? STATUS_LABELS[s.status] : undefined) ?? s.status,
       project: s.project,
       note: s.note,
       answer: s.answer,

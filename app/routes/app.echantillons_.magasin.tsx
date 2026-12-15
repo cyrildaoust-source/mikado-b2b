@@ -85,7 +85,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     resetOnce().catch((e) => console.error("[échantillons] remise à zéro", e)),
     // Marques du catalogue : gardées en base une heure (cache partagé).
     (c.admin ? cached("samples:vendors", 3600000, vendorListSchema, () => allVendors(c.admin)) : allVendors(c.admin)).catch(
-      () => [] as string[],
+      (): string[] => [],
     ),
   ]);
   const vendors = stockVendors(catalogue);

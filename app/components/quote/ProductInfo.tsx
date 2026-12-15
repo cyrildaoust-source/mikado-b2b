@@ -138,7 +138,7 @@ export function ProductInfo({
             )}
             <div>
               <dt>{price ? t("Prix") : t("Prix public HTVA")}</dt>
-              <dd>{price ?? money(publicUnitPrice(line as Line))}</dd>
+              <dd>{price ?? money(publicUnitPrice(/* SAFETY: la ligne affichée a les champs de prix de Line (catalogue ou devis). */ line as Line))}</dd>
             </div>
             {lead && (
               <div>

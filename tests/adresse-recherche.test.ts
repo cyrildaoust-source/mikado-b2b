@@ -16,6 +16,7 @@ test("recherche d'adresse : la langue part vers Google, suggestions et détail",
   const realFetch = globalThis.fetch;
   const realKey = process.env.GOOGLE_MAPS_API_KEY;
   process.env.GOOGLE_MAPS_API_KEY = "cle-de-test";
+  // SAFETY: faux fetch : suggestAddresses n'appelle que la forme (url, init).
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     sent.push(String(url), String(init?.body ?? ""));
     return new Response(JSON.stringify({ suggestions: [], addressComponents: [] }));

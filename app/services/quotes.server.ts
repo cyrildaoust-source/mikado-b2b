@@ -1,3 +1,4 @@
+import type { Received } from "../domain/form-value";
 import { Prisma } from "@prisma/client";
 import { canDeclareLoss, type LossReason } from "../domain/loss";
 import db from "../db.server";
@@ -31,7 +32,7 @@ export async function listQuotes(
   owner: OwnerScope = null,
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
-  const states: Record<string, Prisma.Sql> = {
+  const states: ReadonlyMap<string, Prisma.Sql> = new Map(Object.entries({
     // Constat 23 (15/12/2026) : la corbeille disparaît, ses devis sont archivés.
     archived: Prisma.sql`q.status IN ('archived', 'deleted')`,
     // Lien client créé, jamais ouvert (Cyril, 05/12/2026).
@@ -51,7 +52,7 @@ export async function listQuotes(
     // (domain/dashboard.ts, needsFollowUp) : révision en cours envoyée depuis
     // FOLLOW_UP_DAYS jours ou plus, sans commande en cours de vérification.
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
-  };
+  }));
   const ownerSql =
     owner === null
       ? Prisma.sql`1=1`
@@ -65,7 +66,7 @@ export async function listQuotes(
   const lineSql = linePattern
     ? Prisma.sql` OR q.state ~* ${linePattern} OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r.state ~* ${linePattern})`
     : Prisma.empty;
-  const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql}) AND ${states[filter] || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
+  const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql}) AND ${states.get(filter) || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
   const count = await db.$queryRaw<{ n: bigint }[]>(
     Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
   );
@@ -242,7 +243,7 @@ export async function saveQuote(
   shop: string,
   id: number,
   version: number,
-  raw: unknown,
+  raw: Received,
   forceRevision = false,
 ) {
   // Deuxième lecture : la livraison en % se recalcule sur les montants marqués.

@@ -34,8 +34,11 @@ export function catalogueWidthCookie(px: number | null): string {
   return px === null ? `${base}; Max-Age=0` : `${base}; Max-Age=31536000`;
 }
 
+/** Largeur permise au catalogue, en pixels. */
+export type CatalogueBounds = { min: number; max: number };
+
 /** Bornes du catalogue pour une largeur d'espace de travail donnée. */
-export function catalogueBounds(workspace: number): { min: number; max: number } {
+export function catalogueBounds(workspace: number): CatalogueBounds {
   return { min: CATALOGUE_MIN, max: Math.max(CATALOGUE_MIN, workspace - QUOTE_MIN) };
 }
 

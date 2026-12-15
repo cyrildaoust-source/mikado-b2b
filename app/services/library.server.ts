@@ -1,3 +1,5 @@
+import type { FormValue } from "../domain/form-value";
+import type { JsonInput } from "../domain/json-tree";
 import { sniffImage } from "./firm.server";
 import db from "../db.server";
 import { LIBRARY_MAX_BYTES, libraryHead, type LibraryEntry } from "../domain/library";
@@ -9,7 +11,10 @@ import { ELITIS_IMAGE } from "../domain/elitis";
 
 const MIMES = ["image/jpeg", "image/png", "image/webp"];
 const select = { id: true, maker: true, collection: true, colour: true, width: true, height: true };
-const clean = (s: unknown, max: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const clean = (s: FormValue | JsonInput, max: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** Produit importé, pour le journal : collection et remplacement s'il y en a. */
+type ImportEntry = { product: string; collection?: string; imported: number; replaced?: true };
 
 /** Toute la bibliothèque, sans les photos (servies à part). */
 export async function listLibrary(): Promise<LibraryEntry[]> {
@@ -33,7 +38,7 @@ export function libraryShelf() {
   });
 }
 
-export async function addLibrary(input: { maker: unknown; collection: unknown; colour: unknown; file: File }) {
+export async function addLibrary(input: { maker: FormValue; collection: FormValue; colour: FormValue; file: File }) {
   const maker = clean(input.maker, 80),
     collection = clean(input.collection, 120),
     colour = clean(input.colour, 60);
@@ -58,7 +63,7 @@ export async function addLibrary(input: { maker: unknown; collection: unknown; c
     : db.libraryMaterial.create({ data, select });
 }
 
-export async function updateLibrary(id: string, input: { maker: unknown; collection: unknown; colour: unknown }) {
+export async function updateLibrary(id: string, input: { maker: FormValue; collection: FormValue; colour: FormValue }) {
   const maker = clean(input.maker, 80),
     collection = clean(input.collection, 120);
   if (!maker || !collection) throw Error("L'éditeur et la collection sont obligatoires.");
@@ -111,7 +116,7 @@ export async function getLibraryImageSized(id: string, width: number) {
   } catch {
     // Photo illisible pour la réduction : servie telle quelle.
   }
-  if (sizedCache.size > 400) sizedCache.delete(sizedCache.keys().next().value as string);
+  if (sizedCache.size > 400) /* SAFETY: la taille du cache dépasse 400, il a donc une première clé. */ sizedCache.delete(sizedCache.keys().next().value as string);
   sizedCache.set(key, out);
   return out;
 }
@@ -163,6 +168,7 @@ export async function addRemoteLibraryBatch(maker: string, rows: { collection: s
   }
   if (!wanted.size) return 0;
   const known = await db.libraryMaterial.findMany({ where: { remote: { in: [...wanted.keys()] } }, select: { id: true, remote: true, maker: true, collection: true, colour: true } });
+  // SAFETY: la requête ne lit que les matières avec une adresse distante.
   const byRemote = new Map(known.map((k) => [k.remote as string, k]));
   const fresh = [...wanted].filter(([remote]) => !byRemote.has(remote));
   if (fresh.length) {
@@ -171,10 +177,12 @@ export async function addRemoteLibraryBatch(maker: string, rows: { collection: s
     });
   }
   const changed = known.filter((k) => {
+    // SAFETY: la requête ne lit que les matières avec une adresse distante.
     const v = wanted.get(k.remote as string)!;
     return k.maker !== m || k.collection !== v.collection || k.colour !== v.colour;
   });
   if (changed.length) {
+    // SAFETY: la requête ne lit que les matières avec une adresse distante.
     await db.$transaction(changed.map((k) => db.libraryMaterial.update({ where: { id: k.id }, data: { maker: m, ...wanted.get(k.remote as string)! } })));
   }
   return wanted.size;
@@ -210,7 +218,7 @@ export async function importKvadratProduct(product: string, collection: string, 
   if (!r.ok) throw Error(`Kvadrat répond ${r.status} pour le produit ${product}.`);
   const buf = await r.arrayBuffer();
   const images = zipImages(listZip(buf));
-  const report = { product, collection, bytes: buf.byteLength, images: images.length, imported: 0, skipped: [] as string[], names: images.slice(0, 12).map((e) => e.name) };
+  const report = { product, collection, bytes: buf.byteLength, images: images.length, imported: 0, skipped: new Array<string>(), names: images.slice(0, 12).map((e) => e.name) };
   if (dry) return report;
   for (const e of images) {
     const name = e.name.split("/").pop() || e.name;
@@ -277,13 +285,13 @@ export async function importDedarProduct(slug: string, dry = false) {
   let collection = dedarCollection(swatches, slug);
   // Papier peint et tissu portent parfois le même nom : on les distingue.
   if (/-wall(-|$)/.test(slug) && !/wall/i.test(collection)) collection += " Wall";
-  const report = { product: slug, collection, swatches: swatches.length, imported: 0, skipped: [] as string[], sample: swatches.slice(0, 5) };
+  const report = { product: slug, collection, swatches: swatches.length, imported: 0, skipped: new Array<string>(), sample: swatches.slice(0, 5) };
   if (dry) {
     // Diagnostic : vignettes présentes ailleurs que dans les balises img (données de la page).
     const ids = [...new Set(html.match(/bc-swatch-\d+-[a-f0-9]+/g) || [])];
     const known = new Set(swatches.map((s) => s.src.match(/bc-swatch-\d+-[a-f0-9]+/)?.[0]));
     const other = ids.find((id) => !known.has(id));
-    let trace: unknown = null;
+    let trace: ReturnType<typeof dedarPayloadTrace> | string | null = null;
     try {
       trace = other ? dedarPayloadTrace(html, other) : null;
     } catch (e) {
@@ -314,9 +322,9 @@ export async function importRubelliProduct(slug: string, dry = false) {
   const r = await fetch(`${RUBELLI_SITE}/en/${slug}`, { headers: UA, signal: AbortSignal.timeout(30_000) });
   if (!r.ok) throw Error(`Rubelli répond ${r.status} pour ${slug}.`);
   const html = await r.text();
-  if (rubelliReplaced(html)) return { product: slug, replaced: true, colours: 0, imported: 0, skipped: [] as string[] };
+  if (rubelliReplaced(html)) return { product: slug, replaced: true, colours: 0, imported: 0, skipped: new Array<string>() };
   const colours = rubelliColours(html);
-  const report = { product: slug, collection: colours[0]?.collection || "", colours: colours.length, imported: 0, skipped: [] as string[] };
+  const report = { product: slug, collection: colours[0]?.collection || "", colours: colours.length, imported: 0, skipped: new Array<string>() };
   if (dry) {
     const probe = colours[0] ? await remoteImage(colours[0].image) : null;
     return { ...report, sample: colours.slice(0, 5), probe: probe ? { mime: probe.mime, bytes: probe.data.length, size: imageSize(probe.data, probe.mime) } : null };
@@ -346,7 +354,13 @@ export async function importRubelliPage(page: number, dry = false) {
     try {
       const rep = await importRubelliProduct(slug);
       imported += rep.imported;
-      done.push({ product: slug, collection: "collection" in rep ? rep.collection : undefined, imported: rep.imported, ...("replaced" in rep ? { replaced: true } : {}) });
+      const entry: ImportEntry = {
+        product: slug,
+        collection: "collection" in rep ? rep.collection : undefined,
+        imported: rep.imported,
+      };
+      if ("replaced" in rep) entry.replaced = true;
+      done.push(entry);
     } catch (e) {
       done.push({ product: slug, error: e instanceof Error ? e.message : "erreur" });
     }
@@ -363,7 +377,7 @@ export async function importDesignersGuild(kind: DgKind, from: number, count: nu
   if (!r.ok) throw Error(`Designers Guild répond ${r.status}.`);
   const colours = dgColours(dgCards(await r.text()));
   const part = colours.slice(from, from + count);
-  const report = { kind, total: colours.length, from, next: from + part.length < colours.length ? from + part.length : null, imported: 0, skipped: [] as string[] };
+  const report = { kind, total: colours.length, from, next: from + part.length < colours.length ? from + part.length : null, imported: 0, skipped: new Array<string>() };
   if (dry) {
     const probe = part[0] ? await remoteImage(part[0].image) : null;
     return { ...report, sample: part.slice(0, 8), probe: probe ? { mime: probe.mime, bytes: probe.data.length, size: imageSize(probe.data, probe.mime) } : null };
@@ -389,7 +403,7 @@ export async function importElitis(from: number, count: number, dry = false) {
   };
   const collections = elitisCollections(await get("/shop-api/taxons"));
   const part = collections.slice(from, from + count);
-  const report = { total: collections.length, from, next: from + part.length < collections.length ? from + part.length : null, imported: 0, skipped: [] as string[] };
+  const report = { total: collections.length, from, next: from + part.length < collections.length ? from + part.length : null, imported: 0, skipped: new Array<string>() };
   const read = async (c: (typeof part)[number]) => {
     const colours = [];
     for (let page = 1; page <= 30; page++) {

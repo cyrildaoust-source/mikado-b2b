@@ -20,12 +20,15 @@ import {
   signPreview,
   decisionForShare,
 } from "../../app/services/decision.server";
+import type { Line } from "../../app/domain/quote";
+import type { FormFields } from "../../app/domain/form-value";
+import type { JsonInputObject } from "../../app/domain/json-tree";
 
 const shop = `decision-${Date.now()}.local`;
 /** Empreinte du montant affiché avant la contresignature (constat 33). */
 const sealOf = async (quoteId: number, actor: { id: number; role: string; name: string } | null) =>
   (await signPreview(shop, quoteId, actor))?.seal ?? "";
-const line = (id: string, price: number, extra: object = {}) =>
+const line = (id: string, price: number, extra: Partial<Line> = {}) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price, ...extra });
 
 function state(): QuoteState {
@@ -58,7 +61,7 @@ async function setup() {
   return { u, q, token };
 }
 
-const form = (choices: object, extra: object = {}) => ({
+const form = (choices: JsonInputObject, extra: FormFields = {}) => ({
   firstName: "Anne",
   lastName: "Dupont",
   terms: "on",
@@ -585,6 +588,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
   const terms = await PDFDocument.create();
   terms.addPage();
   terms.addPage();
+  // SAFETY: pdf-lib renvoie un Uint8Array sur un ArrayBuffer.
   await saveTermsPdf(u.id, new File([(await terms.save()) as Uint8Array<ArrayBuffer>], "cgv.pdf", { type: "application/pdf" }));
   // Acompte de 30 % : virement au bureau à la contresignature.
   const q = await createQuote(shop, { ...state(), depositPercent: 30, email: "client@example.test" }, u.id);

@@ -1,4 +1,4 @@
-import { errorText } from "../domain/fields";
+import { errorFields } from "../domain/fields";
 
 /**
  * Panne passagère de la base (connexion lente, pool saturé, redémarrage) :
@@ -7,13 +7,14 @@ import { errorText } from "../domain/fields";
  */
 const CODES = new Set(["P1001", "P1002", "P1008", "P1017", "P2024"]);
 
-export function isTransientDbError(e: unknown) {
+export function isTransientDbError(cause: unknown) {
+  const e = errorFields(cause);
   return (
-    errorText(e, "name") === "PrismaClientInitializationError" ||
-    CODES.has(errorText(e, "code")) ||
-    CODES.has(errorText(e, "errorCode")) ||
+    e.name === "PrismaClientInitializationError" ||
+    CODES.has(e.code) ||
+    CODES.has(e.errorCode) ||
     /Timed out fetching a new connection|Can't reach database server|Connection terminated/i.test(
-      errorText(e, "message"),
+      e.message,
     )
   );
 }

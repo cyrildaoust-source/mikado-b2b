@@ -8,13 +8,13 @@ import { join } from "node:path";
 // le refuse dans les feuilles de style et dans les styles écrits dans le code.
 
 /** Exceptions justifiées : « fichier|sélecteur » → raison. */
-const EXCEPTIONS: Record<string, string> = {
+const EXCEPTIONS: ReadonlyMap<string, string> = new Map(Object.entries({
   "app/styles/studio.css|.pro-nav .pro-brand .mk-wordmark, .pro-app:has(.quote-workspace) .pro-brand .mk-wordmark": "logo MIKADO PRO",
   "app/styles/critique.css|.pro-nav .pro-brand .mk-wordmark, .pro-app:has(.quote-workspace) .pro-brand .mk-wordmark": "logo MIKADO PRO (copie de la feuille critique)",
   "app/styles/finition-ui.css|.auth-card .auth-brand": "logo des pages publiques, à côté du carré « M »",
   "app/styles/finition-pages.css|.presentation-mark": "logo du mode présentation (Cyril, 07/12/2026 : code gardé tel quel)",
   "app/services/mail-layout.server.ts|style": "nom de l'expéditeur en tête d'e-mail, en logo",
-};
+}));
 /** Feuilles gardées entières : PDF de présentation et mode présentation (Cyril, 07/12/2026). */
 const KEPT_FILES = new Set(["app/styles/presentations.css"]);
 
@@ -50,7 +50,7 @@ test("constat 27 : pas de capitales forcées dans les feuilles, hors logo", () =
       // « Lundi » : seule la première lettre, c'est la casse d'une phrase.
       if (d.selector.includes("::first-letter")) continue;
       const key = `${f}|${d.selector}`;
-      if (!(key in EXCEPTIONS)) found.push(key);
+      if (!EXCEPTIONS.has(key)) found.push(key);
     }
   }
   assert.deepEqual(found, [], "Capitales forcées : écrire le texte en casse normale.");
@@ -70,7 +70,7 @@ test("constat 27 : pas de capitales forcées ni de mono dans les styles écrits 
     const hits = [
       ...src.matchAll(/text-transform\s*:\s*uppercase|textTransform\s*:\s*["']uppercase|monospace/g),
     ];
-    if (hits.length && !(`${f}|style` in EXCEPTIONS)) found.push(f);
+    if (hits.length && !EXCEPTIONS.has(`${f}|style`)) found.push(f);
   }
   assert.deepEqual(found, []);
 });

@@ -1,7 +1,8 @@
+import type { JsonInputObject } from "../../domain/json-tree";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import type { Vars } from "../../i18n/core";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { z } from "zod";
 import {
@@ -56,7 +57,6 @@ type Step = { page: string; before: PageContent; after: PageContent };
 const STASH = (page: string) => `mikado-carnet-page:${page}`;
 const FINGER = "mikado-carnet-doigt";
 
-
 /** Refus de l'API des carnets, avec son statut HTTP. */
 class ApiError extends KeyedError {
   constructor(
@@ -68,7 +68,7 @@ class ApiError extends KeyedError {
   }
 }
 
-async function api(id: string, body: Record<string, unknown> | FormData) {
+async function api(id: string, body: JsonInputObject | FormData) {
   const isForm = body instanceof FormData;
   const res = await fetch(`/app/carnets/${id}/api`, {
     method: "POST",
@@ -368,6 +368,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   /* ——— Clavier ——— */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // SAFETY: le pointerdown vient d'un élément de la page du carnet.
       const t = e.target as HTMLElement;
       if (t.closest("input, textarea, [contenteditable]")) return;
       const mod = e.metaKey || e.ctrlKey;
@@ -701,8 +702,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     </span>
   );
 
+  const zoomStyle: CSSProperties & { "--zoom": number } = { "--zoom": zoom };
   return (
-    <main className={`cn-editor${reading ? " cn-reading" : ""}`} style={{ ["--zoom" as string]: zoom }}>
+    <main className={`cn-editor${reading ? " cn-reading" : ""}`} style={zoomStyle}>
       <header className="cn-top">
         <Link
           className="cn-back"
@@ -723,6 +725,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             maxLength={120}
             onChange={(e) => setTitle(e.target.value)}
             onBlur={(e) => saveTitle(e.target.value)}
+            // SAFETY: l'événement vient de cet input.
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           />
           <button

@@ -17,7 +17,8 @@ type Line = QuoteState["groups"][number]["items"][number];
 type Extra = QuoteState["extras"][number];
 
 type Part = NonNullable<Line["parts"]>[number];
-const partFields = (l: Part) => ({
+const partFields = (l: Part) => {
+  const fields = {
   id: l.id,
   name: l.name,
   detail: l.detail,
@@ -32,13 +33,17 @@ const partFields = (l: Part) => ({
   // Prix public TVAC de la boutique (celui du site), quand la ligne en part :
   // le total du client tombe alors au centime sur le prix du site.
   gross: grossUnit(l),
-  ...(l.deliveryFee ? { deliveryFee: true } : {}),
-});
+  };
+  const withFee: typeof fields & { deliveryFee?: true } = fields;
+  if (l.deliveryFee) withFee.deliveryFee = true;
+  return withFee;
+};
 // Lot : ses produits suivent, avec leurs seuls champs publics.
-const lineFields = (l: Line) => ({
-  ...partFields(l),
-  ...(l.parts?.length ? { parts: l.parts.map(partFields) } : {}),
-});
+const lineFields = (l: Line) => {
+  const fields: ReturnType<typeof partFields> & { parts?: ReturnType<typeof partFields>[] } = partFields(l);
+  if (l.parts?.length) fields.parts = l.parts.map(partFields);
+  return fields;
+};
 
 export type ClientLine = ReturnType<typeof lineFields>;
 
@@ -87,11 +92,11 @@ export function clientQuote(s: QuoteState) {
       selected: g.selected,
       items: g.items.map(lineFields),
     })),
-    extras: s.extras.map((e: Extra) => ({
-      ...lineFields(e),
-      selected: e.selected,
-      ...(e.parent ? { parent: e.parent } : {}),
-    })),
+    extras: s.extras.map((e: Extra) => {
+      const extra: ClientLine & { selected: boolean; parent?: string } = { ...lineFields(e), selected: e.selected };
+      if (e.parent) extra.parent = e.parent;
+      return extra;
+    }),
   };
 }
 
@@ -99,20 +104,24 @@ export type ClientQuote = ReturnType<typeof clientQuote>;
 
 /** Champs internes neutres : les calculs du devis tournent sans eux. */
 type ClientPart = ReturnType<typeof partFields>;
-const blankPart = ({ gross, ...l }: ClientPart): Part => ({
-  ...l,
-  sku: "",
-  variantId: null,
-  requiresShipping: true,
-  sourcePrice: gross ?? null,
-  sourceIncludesTax: gross != null,
-  sourceVatRate: gross != null ? l.vatRate : null,
-  ...(gross != null ? { exactGross: true } : {}),
-});
-const blankLine = ({ parts, ...l }: ClientLine): Line => ({
-  ...blankPart(l),
-  ...(parts?.length ? { parts: parts.map(blankPart) } : {}),
-});
+const blankPart = ({ gross, ...l }: ClientPart): Part => {
+  const part: Part = {
+    ...l,
+    sku: "",
+    variantId: null,
+    requiresShipping: true,
+    sourcePrice: gross ?? null,
+    sourceIncludesTax: gross != null,
+    sourceVatRate: gross != null ? l.vatRate : null,
+  };
+  if (gross != null) part.exactGross = true;
+  return part;
+};
+const blankLine = ({ parts, ...l }: ClientLine): Line => {
+  const line: Line = blankPart(l);
+  if (parts?.length) line.parts = parts.map(blankPart);
+  return line;
+};
 const blankAddress = {
   address1: "",
   address2: "",

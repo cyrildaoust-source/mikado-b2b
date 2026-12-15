@@ -319,13 +319,19 @@ export function replacePhoto<T extends PhotoItem | MaterialItem>(
       ratio: frame,
       crop: whole ? undefined : crop,
     };
+  // Matière de la bibliothèque : sa légende remplace l'ancienne ; une photo
+  // importée garde la légende saisie.
+  const caption: Caption = {};
+  if (next.name !== undefined) {
+    caption.name = next.name;
+    caption.maker = next.maker ?? "";
+    caption.reference = next.reference ?? "";
+  }
   return {
     ...item,
     src: next.src,
     ratio: next.ratio,
-    // Matière de la bibliothèque : sa légende remplace l'ancienne ; une photo
-    // importée garde la légende saisie.
-    ...(next.name !== undefined ? { name: next.name, maker: next.maker ?? "", reference: next.reference ?? "" } : {}),
+    ...caption,
     crop: undefined,
   };
 }
@@ -534,11 +540,17 @@ export function autoLayout(
  * droite, qui ne recouvre rien (audit du 07/12/2026 : les matières ajoutées
  * s'empilaient au centre). Planche pleine : là où il recouvre le moins.
  */
+/** Légende d'une pièce du mood board : chaque champ est facultatif. */
+type Caption = { name?: string; maker?: string; reference?: string };
+
+/** Coin haut gauche d'une pièce posée, en fraction de la planche. */
+export type Spot = { x: number; y: number };
+
 export function freeSpot(
   items: { x: number; y: number; w: number; h: number }[],
   w: number,
   h: number,
-): { x: number; y: number } {
+): Spot {
   const m = 0.01;
   const covered = (x: number, y: number) =>
     items.reduce((n, i) => {

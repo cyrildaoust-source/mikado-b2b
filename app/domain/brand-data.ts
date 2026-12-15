@@ -5,6 +5,8 @@
  * garde aucune copie (Cyril, 14/12/2026). Une valeur absente ou illisible
  * compte comme vide : l'écran s'ouvre, sans vignette ni estimation.
  */
+import { z } from "zod";
+import { decodeJson, listOf, objectOf, textOf, type Json, type JsonObject } from "./json-tree";
 
 export const BRAND_DATA_KEYS = {
   leadTimes: "pro_lead_times",
@@ -47,59 +49,72 @@ export const EMPTY_BRAND_DATA: BrandData = {
 
 type Raw = Partial<Record<keyof typeof BRAND_DATA_KEYS, string | null | undefined>>;
 
-const str = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
-
-function json(value: string | null | undefined): Record<string, unknown> | null {
-  if (!value) return null;
-  try {
-    const v = JSON.parse(value);
-    return v && typeof v === "object" && !Array.isArray(v) && v.version === 1 ? v : null;
-  } catch {
-    return null;
-  }
+/** Le texte tel quel s'il n'est pas vide une fois les espaces retirés, sinon null. */
+function filled(v: Json | undefined): string | null {
+  const t = textOf(v);
+  return t !== null && t.trim() !== "" ? t : null;
 }
 
-const rows = (v: unknown): unknown[][] =>
-  Array.isArray(v) ? v.filter((r): r is unknown[] => Array.isArray(r)) : [];
+/** Charge d'un métachamp : un objet JSON de version 1, sinon null. */
+function payload(value: string | null | undefined): JsonObject | null {
+  if (!value) return null;
+  const o = objectOf(decodeJson(value));
+  return o && o.version === 1 ? o : null;
+}
+
+/** Lignes d'un tableau JSON ; ce qui n'est pas une ligne est écarté. */
+const rows = (v: Json | undefined): Json[][] =>
+  (listOf(v) ?? []).flatMap((r) => {
+    const row = listOf(r);
+    return row ? [row] : [];
+  });
+
+const filledSchema = z.string().refine((s) => s.trim() !== "");
+const hayRowSchema = z.tuple([z.string().regex(/^[A-Z0-9-]+$/), filledSchema, filledSchema], z.json());
+const vitraRowSchema = z.tuple([filledSchema, filledSchema, z.string().regex(/^\d+\/\d+$/)]);
+const fermobRowSchema = z.tuple([filledSchema, z.string().regex(/^[a-z]+\/[A-Za-z0-9-]+\.jpg$/)]);
+
+/** Lignes que `schema` accepte, chacune lue par `entry` ; les autres sont écartées seules. */
+function validRows<S extends z.ZodType, T>(list: Json[][], schema: S, entry: (row: z.infer<S>) => T): T[] {
+  return list.flatMap((r) => {
+    const parsed = schema.safeParse(r);
+    return parsed.success ? [entry(parsed.data)] : [];
+  });
+}
 
 /** Valeurs des métachamps → données ; chaque ligne mal formée est écartée seule. */
 export function parseBrandData(raw: Raw): BrandData {
-  const lead = json(raw.leadTimes);
-  const usualLeadTimes: Record<string, string> = {};
+  const usualLeadTimes: BrandData["usualLeadTimes"] = {};
   const sourced = new Set<string>();
-  const brands = lead?.brands;
-  if (brands && typeof brands === "object")
-    for (const [vendor, rule] of Object.entries(brands as Record<string, { usual?: unknown; sourced?: unknown }>)) {
-      if (!rule || typeof rule !== "object") continue;
-      if (str(rule.usual)) usualLeadTimes[vendor] = rule.usual.trim();
-      if (rule.sourced === true) sourced.add(vendor);
-    }
+  for (const [vendor, value] of Object.entries(objectOf(payload(raw.leadTimes)?.brands) ?? {})) {
+    const rule = objectOf(value);
+    if (!rule) continue;
+    const usual = filled(rule.usual);
+    if (usual !== null) usualLeadTimes[vendor] = usual.trim();
+    if (rule.sourced === true) sourced.add(vendor);
+  }
 
-  const haySamples = rows(json(raw.hay)?.samples)
-    .filter((r) => r.length >= 3 && r.slice(0, 3).every(str) && /^[A-Z0-9-]+$/.test(r[0] as string))
-    .map((r) => (r[3] === 1 ? [r[0], r[1], r[2], 1] : [r[0], r[1], r[2]]) as unknown as HaySample);
+  const haySamples = validRows(rows(payload(raw.hay)?.samples), hayRowSchema, ([code, group, finish, swatch]): HaySample =>
+    swatch === 1 ? [code, group, finish, 1] : [code, group, finish],
+  );
+  const vitraMaterials = validRows(rows(payload(raw.vitra)?.materials), vitraRowSchema, (r): VitraMaterial => r);
+  const fermobColours = validRows(rows(payload(raw.fermob)?.colours), fermobRowSchema, (r): FermobColour => r);
 
-  const vitraMaterials = rows(json(raw.vitra)?.materials)
-    .filter((r) => r.length === 3 && r.every(str) && /^\d+\/\d+$/.test(r[2] as string))
-    .map((r) => r as unknown as VitraMaterial);
-
-  const fermobColours = rows(json(raw.fermob)?.colours)
-    .filter((r) => r.length === 2 && r.every(str) && /^[a-z]+\/[A-Za-z0-9-]+\.jpg$/.test(r[1] as string))
-    .map((r) => r as unknown as FermobColour);
-
-  const kv = json(raw.kvadrat);
-  const kvadratPages: Record<string, string[]> = {};
-  if (kv?.pages && typeof kv.pages === "object")
-    for (const [collection, pages] of Object.entries(kv.pages as Record<string, unknown>)) {
-      const list = Array.isArray(pages) ? pages.filter((p): p is string => str(p) && /^\d+-[a-z0-9-]+$/.test(p)) : [];
-      if (list.length) kvadratPages[collection] = list;
-    }
-  const kvadratProducts = (Array.isArray(kv?.products) ? kv.products : [])
-    .filter((p: unknown): p is { number: string; name: string } => {
-      const o = p as { number?: unknown; name?: unknown } | null;
-      return !!o && str(o.number) && /^\d+$/.test(o.number) && str(o.name);
-    })
-    .map((p: { number: string; name: string }) => ({ number: p.number, name: p.name }));
+  const kv = payload(raw.kvadrat);
+  const kvadratPages: BrandData["kvadratPages"] = {};
+  for (const [collection, pages] of Object.entries(objectOf(kv?.pages) ?? {})) {
+    const list = (listOf(pages) ?? []).flatMap((p) => {
+      const slug = filled(p);
+      return slug !== null && /^\d+-[a-z0-9-]+$/.test(slug) ? [slug] : [];
+    });
+    if (list.length) kvadratPages[collection] = list;
+  }
+  const kvadratProducts = (listOf(kv?.products) ?? []).flatMap((p) => {
+    const o = objectOf(p);
+    const number = filled(o?.number);
+    const name = filled(o?.name);
+    return number !== null && /^\d+$/.test(number) && name !== null ? [{ number, name }] : [];
+  });
 
   return {
     usualLeadTimes,

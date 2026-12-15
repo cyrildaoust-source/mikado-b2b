@@ -71,10 +71,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   };
 }
 
-const INCIDENT: Record<string, string> = {
+const INCIDENT: ReadonlyMap<string, string> = new Map(Object.entries({
   error: "Page d'erreur",
   login_failed: "Échec de connexion",
-};
+}));
 
 export default function ArchitectActivity() {
   const d = useLoaderData<typeof loader>();
@@ -253,7 +253,7 @@ export default function ArchitectActivity() {
                   <td data-label="Durée" className="dash-num">
                     {duration(v.ms)}
                   </td>
-                  <td data-label="Appareil">{DEVICE_LABEL[v.device] || "—"}</td>
+                  <td data-label="Appareil">{DEVICE_LABEL.get(v.device) || "—"}</td>
                   <td data-label="Pages">
                     <span className="activity-trail">
                       {v.trail.length ? v.trail.join(" → ") : "—"}
@@ -285,7 +285,7 @@ export default function ArchitectActivity() {
             {d.incidents.items.map((x, i) => (
               <li key={i}>
                 <s-badge tone={x.kind === "error" ? "critical" : "warning"}>
-                  {INCIDENT[x.kind] || x.kind}
+                  {INCIDENT.get(x.kind) || x.kind}
                 </s-badge>
                 <span>
                   {x.kind === "error"

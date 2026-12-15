@@ -64,13 +64,12 @@ for (let i = 0; i < 300; i++) {
   s.project = `${TAG} projet ${String(i + 1).padStart(3, "0")}`;
   s.client = `Client ${i + 1}`;
   const q = await createQuote(shop, s, first.id);
-  await db.quote.update({
-    where: { id: q.id },
-    data: {
-      updatedAt: ago(i % 30, i),
-      ...(i < 120 ? { status: "converted", deliveredAt: ago(i % 60, i) } : {}),
-    },
-  });
+  // Les 120 premiers sont commandés et livrés.
+  const data =
+    i < 120
+      ? { updatedAt: ago(i % 30, i), status: "converted", deliveredAt: ago(i % 60, i) }
+      : { updatedAt: ago(i % 30, i) };
+  await db.quote.update({ where: { id: q.id }, data });
 }
 
 // 200 visites et 60 incidents pour la fiche de la première architecte.

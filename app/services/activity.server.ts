@@ -1,5 +1,6 @@
+import { z } from "zod";
 import db from "../db.server";
-import { fieldOf } from "../domain/fields";
+import { decodeJson, listOf, objectOf, type Json } from "../domain/json-tree";
 import { lossCounts, lossLabel } from "../domain/loss";
 import type { SessionUser } from "./auth.server";
 import {
@@ -30,11 +31,18 @@ export const tracked = (user: SessionUser | null) =>
 
 export type Ping = { kind: "page" | "beat" | "error"; path: string; detail?: string };
 
+/** Signal de l'onglet : le code d'erreur peut venir en texte ou en nombre. */
+const pingSchema = z.object({
+  kind: z.enum(["page", "beat", "error"]),
+  path: z.string(),
+  detail: z.union([z.string(), z.number()]).optional().catch(undefined),
+});
+
 /** Lit le signal envoyé par l'onglet ; null s'il est mal formé. */
-export function readPing(body: unknown): Ping | null {
-  if (!body || typeof body !== "object") return null;
-  const b = body as Record<string, unknown>;
-  if (b.kind !== "page" && b.kind !== "beat" && b.kind !== "error") return null;
+export function readPing(body: Json | null): Ping | null {
+  const parsed = pingSchema.safeParse(body);
+  if (!parsed.success) return null;
+  const b = parsed.data;
   const path = cleanPath(b.path);
   if (!path) return null;
   const detail =
@@ -67,7 +75,8 @@ export async function recordPing(
         where: { id: live.id },
         data: {
           lastSeenAt: now,
-          ...(page ? { pages: { increment: 1 }, exitPath: ping.path } : {}),
+          pages: page ? { increment: 1 } : undefined,
+          exitPath: page ? ping.path : undefined,
         },
       })
     : await db.proVisit.create({
@@ -167,16 +176,9 @@ const min = (a: Date | null, b: Date | null | undefined) =>
   !b ? a : !a || b < a ? b : a;
 
 function hasProducts(state: string) {
-  try {
-    const s: unknown = JSON.parse(state);
-    const count = (k: string) => {
-      const v = fieldOf(s, k);
-      return Array.isArray(v) ? v.length : 0;
-    };
-    return count("groups") + count("extras") > 0;
-  } catch {
-    return false;
-  }
+  const s = objectOf(decodeJson(state));
+  const count = (k: string) => listOf(s?.[k])?.length ?? 0;
+  return count("groups") + count("extras") > 0;
 }
 
 type Architect = {

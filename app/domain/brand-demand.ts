@@ -1,3 +1,5 @@
+import type { FormValue } from "./form-value";
+import type { JsonInput } from "./json-tree";
 import { expandLine, selectedLines, type Line, type QuoteState } from "./quote";
 import { fold } from "./search-fold";
 
@@ -30,7 +32,7 @@ export function splitBrands(text: string): string[] {
 }
 
 /** Nom de marque saisi par l'architecte, nettoyé ; vide s'il ne vaut rien. */
-export function cleanBrand(raw: unknown) {
+export function cleanBrand(raw: FormValue | JsonInput) {
   const s = String(raw ?? "")
     .replace(/\s+/g, " ")
     .trim()

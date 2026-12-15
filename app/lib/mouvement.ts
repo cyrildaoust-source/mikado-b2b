@@ -67,7 +67,7 @@ export function useEtapes(actif: boolean, etapes: string[], every = 1500) {
  * Vrai pendant un rendu chaque fois que `valeur` change après le premier
  * affichage : sert de clé pour rejouer un mouvement (total du devis).
  */
-export function useChangement(valeur: unknown) {
+export function useChangement<T>(valeur: T) {
   const premier = useRef(valeur);
   const [fois, setFois] = useState(0);
   useEffect(() => {

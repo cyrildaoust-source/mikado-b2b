@@ -15,6 +15,7 @@ import {
   accessLines,
 } from "../domain/quote";
 import { billingMilestones } from "../domain/billing";
+import { distinctNames } from "../domain/person";
 import { LegacyQuoteDocument } from "./LegacyQuoteDocument";
 import type { Calculation } from "../services/shopify-api.server";
 export { safeImage } from "./LegacyQuoteDocument";
@@ -243,10 +244,7 @@ export function QuoteDocument({
           {s.client || s.contact || s.email ? (
             // Le nom n'apparaît qu'une fois quand le client est un
             // particulier (société = nom du contact).
-            [s.client, s.contact, s.email]
-              .map((v) => (v || "").trim())
-              .filter((v, i, all) => v && all.indexOf(v) === i)
-              .map((v, i) => (
+            distinctNames([s.client, s.contact, s.email]).map((v, i) => (
                 <span key={v}>
                   {i > 0 && <br />}
                   {v}

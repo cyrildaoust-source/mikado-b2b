@@ -168,7 +168,7 @@ export async function currentUser(
 ): Promise<SessionUser | null> {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const id = session.get("userId");
-  if (typeof id !== "number") return null;
+  if (id === undefined) return null;
   const user = await db.user.findUnique({ where: { id } });
   if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
     return null;
@@ -179,14 +179,15 @@ export async function currentUser(
   if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), user)))
     return null;
   const team = await houseTeam(user);
-  return {
+  const found: SessionUser = {
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role === "admin" ? "admin" : "architect",
-    ...(team ? { team } : {}),
-    ...(adminId !== undefined ? { fromAdmin: true as const } : {}),
   };
+  if (team) found.team = team;
+  if (adminId !== undefined) found.fromAdmin = true;
+  return found;
 }
 
 /**
@@ -204,11 +205,11 @@ export function architectEmailOf(adminEmail: string) {
  * valable ? Désactivé, déconnecté partout ou remplacé : la session tombe.
  */
 async function adminBehind(
-  adminId: unknown,
-  version: unknown,
+  adminId: number | undefined,
+  version: number | undefined,
   architect: { email: string },
 ) {
-  if (typeof adminId !== "number") return false;
+  if (adminId === undefined) return false;
   const a = await db.user.findUnique({ where: { id: adminId } });
   return (
     !!a &&
@@ -255,9 +256,9 @@ export async function switchToArchitect(request: Request, adminId: number) {
       where: { id: user.id },
       data: {
         active: true,
-        ...(user.passwordHash
-          ? {}
-          : { passwordHash: await hashPassword(randomBytes(32).toString("base64url")) }),
+        passwordHash: user.passwordHash
+          ? undefined
+          : await hashPassword(randomBytes(32).toString("base64url")),
       },
     });
   }
@@ -276,7 +277,7 @@ export async function switchToAdmin(request: Request) {
   const session = await sessions().getSession(request.headers.get("Cookie"));
   const adminId = session.get("admin");
   const user = await currentUser(request);
-  if (!user?.fromAdmin || typeof adminId !== "number")
+  if (!user?.fromAdmin || adminId === undefined)
     throw new Response("Aucune administration à retrouver", { status: 403 });
   session.set("userId", adminId);
   session.set("v", session.get("av") ?? 0);
@@ -420,7 +421,7 @@ export async function login(
     where: { id: user.id },
     data: {
       lastLoginAt: new Date(),
-      ...(weakHash(user.passwordHash) ? { passwordHash: await hashPassword(password) } : {}),
+      passwordHash: weakHash(user.passwordHash) ? await hashPassword(password) : undefined,
     },
   });
   await recordAccount(user.id, "login").catch(() => null);

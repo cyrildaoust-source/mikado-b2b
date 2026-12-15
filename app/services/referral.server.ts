@@ -1,3 +1,4 @@
+import type { FormFields } from "../domain/form-value";
 import { isInstagram, professionLabel, readProfession } from "../domain/practice";
 import { seedPractice } from "./practice.server";
 import { TERMS_VERSION } from "../domain/legal";
@@ -426,7 +427,7 @@ export type RequestOutcome =
  */
 export async function createReferralRequest(
   referrer: { id: number; name: string } | null,
-  raw: Record<string, unknown>,
+  raw: FormFields,
   ip: string,
   /** Langue du formulaire : celle des réponses au demandeur. */
   lang: Lang = "fr",
@@ -513,9 +514,8 @@ export async function createReferralRequest(
     locale: lang,
     referrerId: referrer?.id ?? null,
     ip,
-    ...(raw.terms === "on"
-      ? { termsVersion: TERMS_VERSION, termsAcceptedAt: new Date() }
-      : {}),
+    termsVersion: raw.terms === "on" ? TERMS_VERSION : undefined,
+    termsAcceptedAt: raw.terms === "on" ? new Date() : undefined,
   };
   const who = [
     `${input.name}, ${input.firm} (TVA ${vat}).`,

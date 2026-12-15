@@ -1,3 +1,4 @@
+import type { FormValue } from "../domain/form-value";
 import db from "../db.server";
 import {
   ISSUE_LIMIT,
@@ -91,7 +92,7 @@ export async function isOrdered(quoteId: number) {
   return !!q && (q.status === "converted" || q.decisions.length > 0);
 }
 
-async function readPhoto(file: unknown) {
+async function readPhoto(file: FormValue) {
   if (!(file instanceof File) || !file.size) return null;
   if (file.size > ISSUE_PHOTO_MAX_BYTES)
     throw new IssueRefused("La photo dépasse 4 Mo.");
@@ -106,7 +107,7 @@ export async function reportIssue(
   quoteId: number,
   userId: number | null,
   input: { kind: IssueKind; product: string; description: string },
-  file: unknown,
+  file: FormValue,
   actor?: string | null,
 ) {
   if (!(await isOrdered(quoteId)))
@@ -264,12 +265,12 @@ registerMail("issue-architect", async (logId) => {
   if (to.via === "mikado") return null;
   // Dans la langue de l'architecte (audit du 15/12/2026).
   const t = translator(to.lang);
-  const kinds: Record<string, string> = {
-    broken: t("Pièce abîmée ou cassée"),
-    missing: t("Pièce manquante"),
-    wrong: t("Mauvaise pièce ou mauvaise finition"),
-  };
-  const kind = kinds[i.kind] ?? t("Autre problème");
+  const kinds = new Map([
+    ["broken", t("Pièce abîmée ou cassée")],
+    ["missing", t("Pièce manquante")],
+    ["wrong", t("Mauvaise pièce ou mauvaise finition")],
+  ]);
+  const kind = kinds.get(i.kind) ?? t("Autre problème");
   const resolved = i.status === "resolved";
   const status = resolved ? t("réglé") : i.status === "progress" ? t("pris en charge") : t("signalé");
   const subject = `${kind} : ${status} · ${i.quote.number || t("devis n° {id}", { id: i.quote.id })}`;

@@ -18,6 +18,10 @@ export function delaiChiffre(rang: number) {
   return DELAIS[Math.min(Math.max(rang, 0), DELAIS.length - 1)]!;
 }
 
+/** Style d'un chiffre qui change : son retard d'entrée, lu par la feuille de style. */
+type DelaiStyle = CSSProperties & { "--delai": string };
+const delaiStyle = (rang: number): DelaiStyle => ({ "--delai": `${delaiChiffre(rang)}ms` });
+
 export function ChiffresRoulants({ texte }: { texte: string }) {
   const avant = useRef<string | null>(null);
   const rangs = useMemo(() => {
@@ -44,7 +48,7 @@ export function ChiffresRoulants({ texte }: { texte: string }) {
               // La clé change avec le chiffre : le nouveau entre, l'ancien part.
               key={`${chars.length - i}-${c}`}
               className={rang >= 0 ? "is-change" : undefined}
-              style={rang >= 0 ? ({ "--delai": `${delaiChiffre(rang)}ms` } as CSSProperties) : undefined}
+              style={rang >= 0 ? delaiStyle(rang) : undefined}
             >
               {c}
             </span>

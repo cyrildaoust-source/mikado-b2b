@@ -30,7 +30,7 @@ export async function loadFeed(
   const uses = await db.referralCreditUse.findMany({
     where: {
       decisionId: { not: null },
-      ...(ownerId === null ? {} : { referrerId: Array.isArray(ownerId) ? { in: ownerId } : ownerId }),
+      referrerId: ownerId === null ? undefined : Array.isArray(ownerId) ? { in: ownerId } : ownerId,
       OR: [{ createdAt: after }, { cancelledAt: after }],
     },
     select: {

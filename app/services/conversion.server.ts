@@ -1,3 +1,4 @@
+import { readBillingFields } from "../domain/billing";
 import db from "../db.server";
 import { PriceUnverified, sourceFingerprint, verifyCataloguePrices } from "./price-source.server";
 import { documentSeller } from "./seller.server";
@@ -392,13 +393,13 @@ export async function orderFromDecision(
   if (before?.status === DECISION_ORDER.done) return before;
   if (before?.status === "complete") throw Error("Ce devis a déjà sa commande Shopify.");
   const state = decisionOrderState(d.revision.state, d.choices, d.deliveryAddress);
-  const billing = d.billing ? (JSON.parse(d.billing) as { kind?: string; net?: number }) : null;
+  const billing = readBillingFields(d.billing);
   const ref = decisionOrderRef({
     number: d.quote.number || reference(d.quote.id, d.quote.createdAt),
     publishedNumber: d.revision.publishedNumber,
     direct: d.direct,
     client: `${d.clientFirstName} ${d.clientLastName}`,
-    billedNet: billing?.kind === "architect" && typeof billing.net === "number" ? billing.net : null,
+    billedNet: billing?.kind === "architect" ? (billing.net ?? null) : null,
   });
   const tag = decisionTag(d.id);
   const { input, calculation } = await prepareCalculation(admin, state, ref, tag);

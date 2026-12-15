@@ -44,6 +44,7 @@ export function Presenter({
   useEffect(() => {
     const el = root.current;
     el?.focus();
+    // SAFETY: l'élément actif d'une page est un élément HTML ou null.
     const opener = document.activeElement as HTMLElement | null;
     const wasFull = !!document.fullscreenElement;
     if (!wasFull && el?.requestFullscreen) el.requestFullscreen().catch(() => {});
@@ -109,7 +110,7 @@ export function Presenter({
         if (
           Math.abs(e.clientX - s.x) < 10 &&
           Math.abs(e.clientY - s.y) < 10 &&
-          !(e.target as HTMLElement).closest("button")
+          !(e.target instanceof Element && e.target.closest("button"))
         )
           setIdle((v) => !v);
       }}

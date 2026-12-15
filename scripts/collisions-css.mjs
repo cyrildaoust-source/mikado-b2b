@@ -64,7 +64,7 @@ export function cssRules(text) {
 export function bareLayoutClasses(text) {
   const found = new Map();
   for (const [sel, body] of cssRules(text)) {
-    const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]).filter((p) => LAYOUT.test(p));
+    const props = [...body.matchAll(/([a-z-]+)\s*:/g)].flatMap((m) => (LAYOUT.test(m[1]) ? [m[1]] : []));
     if (!props.length) continue;
     for (const s of sel.split(",")) {
       const m = s.trim().match(/^\.([a-zA-Z][\w-]*)(?::[\w-]+(?:\([^)]*\))?)*$/);

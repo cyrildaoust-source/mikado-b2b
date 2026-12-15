@@ -3,7 +3,8 @@ import db from "../db.server";
 import { requireInternal } from "../services/internal.server";
 import { DEDAR_SLUG } from "../domain/dedar";
 import { RUBELLI_SLUG } from "../domain/rubelli";
-import { DG_KINDS, type DgKind } from "../domain/designersguild";
+import { DG_KINDS } from "../domain/designersguild";
+import { isOneOf } from "../domain/one-of";
 import { brandData } from "../services/brand-data.server";
 import {
   dedarSlugs,
@@ -74,8 +75,8 @@ async function run(url: URL): Promise<Response> {
       return Response.json(await importRubelliProduct(slug, dry), { headers });
     }
     case "designersguild": {
-      const kind = p("kind") as DgKind, from = int("from", "0");
-      if (!DG_KINDS.includes(kind) || !Number.isInteger(from) || from < 0) return bad("Paramètres invalides.");
+      const kind = p("kind"), from = int("from", "0");
+      if (!isOneOf(DG_KINDS, kind) || !Number.isInteger(from) || from < 0) return bad("Paramètres invalides.");
       return Response.json(await importDesignersGuild(kind, from, 800, dry), { headers });
     }
     default:

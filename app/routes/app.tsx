@@ -1,3 +1,5 @@
+import { rawText } from "../domain/form-value";
+import { z } from "zod";
 import type { LoaderFunctionArgs } from "react-router";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -35,7 +37,9 @@ import { useT } from "../i18n/react";
 import { LIBELLES } from "../i18n/libelles";
 import { CommandPalette } from "../components/CommandPalette";
 import { useSwipeToClose } from "../components/gestures";
-import { fieldOf } from "../domain/fields";
+
+const editorHandle = z.object({ editor: z.boolean().catch(false) }).catch({ editor: false });
+
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -67,9 +71,7 @@ export default function App() {
   } = useLoaderData<typeof loader>();
   useActivity(track);
   // Éditeur (mood board) : la page prend toute la place à côté du menu.
-  const editor = useMatches().some(
-    (m) => !!fieldOf(m.handle, "editor"),
-  );
+  const editor = useMatches().some((m) => editorHandle.parse(m.handle).editor);
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       {presentation ? (
@@ -238,6 +240,7 @@ function AccountMenu({
       <div
         className="account-menu-panel"
         onClick={(e) => {
+          // SAFETY: le clic vient d'un élément du menu.
           if ((e.target as Element).closest("a, button") && menu.current)
             menu.current.open = false;
         }}
@@ -283,6 +286,7 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   const kept = keep.filter((k): k is HTMLElement => !!k);
   const out: HTMLElement[] = [];
   const walk = (el: HTMLElement) => {
+    // SAFETY: les enfants du menu sont des éléments HTML.
     for (const child of Array.from(el.children) as HTMLElement[]) {
       if (kept.includes(child)) continue;
       if (kept.some((k) => child.contains(k))) walk(child);
@@ -291,6 +295,7 @@ function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
   };
   walk(nav);
   for (let el: HTMLElement | null = nav; el && el !== document.body; el = el.parentElement)
+    // SAFETY: les voisins du menu sont des éléments HTML.
     for (const sib of Array.from(el.parentElement?.children ?? []) as HTMLElement[])
       if (sib !== el && !(sib instanceof HTMLScriptElement)) out.push(sib);
   return out;
@@ -823,10 +828,12 @@ function useMenus() {
     };
     const onDown = (e: PointerEvent) => {
       menus().forEach((d) => {
+        // SAFETY: un clic du document a toujours un Node pour cible.
         if (!d.contains(e.target as Node)) d.open = false;
       });
     };
     const onToggle = (e: Event) => {
+      // SAFETY: l'événement toggle vient du details du menu.
       const d = e.target as HTMLDetailsElement;
       if (!d.open || !d.matches?.(".action-menu, .brand-picker")) return;
       menus().forEach((m) => m !== d && (m.open = false));
@@ -881,9 +888,8 @@ function ErrorPage({ error }: { error: unknown }) {
       });
   }, [track, status]);
   const detail =
-    isRouteErrorResponse(error) && typeof error.data === "string"
-      ? error.data
-      : "";
+    (isRouteErrorResponse(error) ? rawText(error.data) : null) ??
+      "";
   const title =
     status === 404
       ? t("Page introuvable")

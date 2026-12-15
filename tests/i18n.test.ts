@@ -67,8 +67,8 @@ test("traduction : langue du navigateur", () => {
 });
 
 test("devis : la langue du client vaut le français sur un ancien devis", () => {
-  const old = { ...emptyQuote() } as Record<string, unknown>;
-  delete old.language;
+  // Un ancien enregistrement : le devis sans son champ de langue.
+  const { language: _language, ...old } = emptyQuote();
   assert.equal(quoteSchema.parse(old).language, "fr");
 });
 
@@ -85,6 +85,7 @@ test("devis : conditions, échéances, accès et délai dans la langue du client
     ["Floor: 2", "Lift: yes"],
   );
   assert.match(
+    // SAFETY: fixture partielle : le test n'exerce que ces champs.
     clientLeadText({ kind: "known", min: 20, max: 30, missing: 0 } as never, "nl"),
     /^Ongeveer 4 tot 6 weken na het voorschot/,
   );

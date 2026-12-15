@@ -155,7 +155,7 @@ export function optionsQuery(kind: DocumentKind, o: DocumentOptions): string {
   for (const k of m.options) {
     const v = o[k];
     if (v === m.defaults[k]) continue;
-    p.set(k, typeof v === "boolean" ? (v ? "1" : "0") : v);
+    p.set(k, v === true ? "1" : v === false ? "0" : v);
   }
   return p.toString();
 }
@@ -172,11 +172,11 @@ export function showsSubtotals(o: DocumentOptions) {
   return o.prices === "lines" ? o.subtotals : o.prices === "rooms";
 }
 
-const ENTITIES: Record<string, string> = {
+const ENTITIES: ReadonlyMap<string, string> = new Map(Object.entries({
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", eacute: "é", egrave: "è",
   agrave: "à", ccedil: "ç", ecirc: "ê", ocirc: "ô", rsquo: "’", lsquo: "‘", hellip: "…",
   laquo: "«", raquo: "»", ndash: "–", mdash: "—", deg: "°", times: "×",
-};
+}));
 
 /**
  * Description Shopify en texte : balises retirées, paragraphes gardés, coupée
@@ -189,7 +189,7 @@ export function plainText(html: string, max = 420): string {
     .replace(/<li[^>]*>/gi, "· ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&([a-z]+);/gi, (all, n: string) => ENTITIES[n.toLowerCase()] ?? all)
+    .replace(/&([a-z]+);/gi, (all, n: string) => ENTITIES.get(n.toLowerCase()) ?? all)
     .replace(/[ \t ]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{2,}/g, "\n")

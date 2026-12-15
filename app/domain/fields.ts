@@ -1,16 +1,18 @@
 /**
- * Lecture d'un champ sur une valeur de type inconnu (erreur levée, JSON
- * relu) sans `as` : le résultat reste `unknown` jusqu'à sa vérification.
+ * Champs texte d'une erreur levée (Prisma, Node, fetch), relus par zod sans
+ * `as` : un champ absent ou qui n'est pas un texte vaut "".
  */
-export function fieldOf(v: unknown, key: string): unknown {
-  return v && typeof v === "object" ? Reflect.get(v, key) : undefined;
-}
+import { z } from "zod";
 
-/**
- * Champ texte d'une valeur de type inconnu (erreur Prisma, Node ou fetch,
- * réponse d'action) : "" s'il manque ou n'est pas un texte.
- */
-export function errorText(e: unknown, key: string): string {
-  const v = fieldOf(e, key);
-  return typeof v === "string" ? v : "";
+const text = z.string().catch("");
+const noFields = { name: "", code: "", errorCode: "", message: "" };
+const errorSchema = z
+  .object({ name: text, code: text, errorCode: text, message: text })
+  .catch(noFields);
+
+export type ErrorFields = z.infer<typeof errorSchema>;
+
+/** Nom, code et message de l'erreur `cause`, "" pour ceux qui manquent. */
+export function errorFields(cause: unknown): ErrorFields {
+  return errorSchema.parse(cause);
 }

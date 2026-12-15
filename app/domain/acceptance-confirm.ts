@@ -1,3 +1,5 @@
+import type { FormValue } from "./form-value";
+import type { JsonInput } from "./json-tree";
 /**
  * Constat 23 : l'accord ferme se confirme par un lien envoyé à l'adresse du
  * client inscrite sur la révision (choix de Cyril, 06/12/2026). Règles pures,
@@ -39,7 +41,7 @@ export const CODE_ATTEMPTS = 5;
 export const CODE_PATTERN = /^\d{6}$/;
 /** Le code se tape avec ou sans espaces : on ne garde que les chiffres. */
 /** Le code tel que tapé, sans espaces, points ni tirets ; le reste est gardé et refusé. */
-export const cleanCode = (raw: unknown) => String(raw ?? "").replace(/[\s.-]/g, "").slice(0, 12);
+export const cleanCode = (raw: FormValue | JsonInput) => String(raw ?? "").replace(/[\s.-]/g, "").slice(0, 12);
 export function codeExpiry(now: Date, shareExpiresAt: Date) {
   const limit = new Date(now.getTime() + CODE_MINUTES * 60_000);
   return limit < shareExpiresAt ? limit : shareExpiresAt;

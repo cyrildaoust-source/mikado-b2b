@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyQuote, lineSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
 import { csvCell, findDimensions, sheetCsv, sheetRows, splitFinish } from "../app/domain/site-sheet";
 import { presentationBlocks } from "../app/domain/pro";
 
-const l = (id: string, name: string, extra: Record<string, unknown> = {}) =>
+const l = (id: string, name: string, extra: Partial<Line> = {}) =>
   lineSchema.parse({
     id, name, qty: 2, price: 100000, discount: 0, vatRate: 21, sku: `SKU-${id}`, vendor: "Maison Exemple",
     sourcePrice: 121000, sourceIncludesTax: true, sourceVatRate: 21, ...extra,
@@ -21,6 +21,7 @@ function quote(): QuoteState {
         { ...l("p1", "Chevet - Chêne"), qty: 2, price: 20000, sourcePrice: 24200 },
       ] })] },
   ];
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   s.extras = [
     { ...l("o1", "Coussin - Rouille", { qty: 3, price: 5000, sourcePrice: 6050 }), selected: true, parent: "g1" },
     { ...l("o2", "Plaid", { qty: 1, price: 9000 }), selected: false, parent: "g1" },

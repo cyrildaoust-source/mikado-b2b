@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { ProDeposit } from "./pro-deposit";
-import { fiscalTotals, type QuoteState } from "./quote";
+import {
+  fiscalTotals,
+  type QuoteState,
+} from "./quote";
 
 const billingKinds = [
   "deposit",

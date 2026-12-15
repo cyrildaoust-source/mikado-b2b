@@ -14,10 +14,9 @@ const ROW = /\s*([A-ZÀ-Ý][\p{L}-]*(?:\s[\p{L}-]+)?\s+catégorie\s+[\p{L}\d]+)\
 
 /** Sépare le tableau des catégories du reste du texte. Sans titre reconnu ou
  * sans ligne lisible, le texte reste tel quel et `categories` vaut null. */
-export function splitPriceCategories(text: string): {
-  categories: PriceCategories | null;
-  rest: string;
-} {
+export type SplitCategories = { categories: PriceCategories | null; rest: string };
+
+export function splitPriceCategories(text: string): SplitCategories {
   const head = HEADING.exec(text);
   if (!head) return { categories: null, rest: text };
   const rows: PriceCategory[] = [];

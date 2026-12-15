@@ -164,8 +164,8 @@ function useAutoSave() {
     Form: fetcher.Form,
     error: data && "error" in data ? data.error : "",
     onChange: (e: FormEvent<HTMLFormElement>) => {
-      const el = e.target as HTMLInputElement;
-      if (el.type !== "checkbox" && el.type !== "radio") {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement) || (el.type !== "checkbox" && el.type !== "radio")) {
         typed.current = true;
         return;
       }
@@ -176,7 +176,8 @@ function useAutoSave() {
     onBlur: (e: FormEvent<HTMLFormElement>) => {
       if (!typed.current) return;
       typed.current = false;
-      save((e.target as HTMLInputElement).form);
+      const el = e.target;
+      save("form" in el && el.form instanceof HTMLFormElement ? el.form : null);
     },
   };
 }

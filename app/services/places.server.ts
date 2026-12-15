@@ -7,7 +7,6 @@
  */
 import { z } from "zod";
 import { parsePlaceAddress, type PlaceAddress } from "../domain/address";
-import { fieldOf } from "../domain/fields";
 
 const API = "https://places.googleapis.com/v1";
 const REGIONS = ["be", "fr", "lu", "nl", "de"];
@@ -19,7 +18,7 @@ export const placesEnabled = () => key() !== "";
  * Langue des suggestions et des noms de commune : celle du client (constat 35,
  * un client néerlandophone lit « Gent », pas « Gand »). Français par défaut.
  */
-export const placesLanguage = (lang: unknown) =>
+export const placesLanguage = (lang: string | undefined) =>
   lang === "nl" || lang === "en" ? lang : "fr";
 
 export type PlaceSuggestion = { id: string; main: string; secondary: string };
@@ -37,15 +36,18 @@ const suggestionsSchema = z.array(
       .optional(),
   }),
 );
+/** Réponse d'« autocomplete » : sans suggestion, Places renvoie un objet vide. */
+const autocompleteSchema = z.object({ suggestions: suggestionsSchema.optional() });
 
 async function call(url: string, init: RequestInit, fieldMask?: string) {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    "X-Goog-Api-Key": key(),
+  });
+  if (fieldMask) headers.set("X-Goog-FieldMask", fieldMask);
   const res = await fetch(url, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      "X-Goog-Api-Key": key(),
-      ...(fieldMask ? { "X-Goog-FieldMask": fieldMask } : {}),
-    },
+    headers,
     signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) {
@@ -74,8 +76,7 @@ export async function suggestAddresses(
       regionCode: REGIONS.includes(region) ? region : "be",
     }),
   });
-  return suggestionsSchema
-    .parse(fieldOf(data, "suggestions") ?? [])
+  return (autocompleteSchema.parse(data).suggestions ?? [])
     .flatMap((s) => (s.placePrediction?.placeId ? [s.placePrediction] : []))
     .slice(0, 5)
     .map((p) => ({

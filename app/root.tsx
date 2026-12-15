@@ -22,14 +22,13 @@ import {
   useMatches,
   useRouteLoaderData,
 } from "react-router";
-import { isLang, translate, type Lang } from "./i18n/core";
+import { pageLangs, translate, type Lang } from "./i18n/core";
 import { requestLang } from "./i18n/lang.server";
 import { LangProvider } from "./i18n/react";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
 import { cssRegles } from "./services/regles.server";
-import { fieldOf } from "./domain/fields";
 
 /** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -91,8 +90,8 @@ function usePageLang(): Lang {
   const root = useRouteLoaderData<typeof loader>("root");
   const matches = useMatches();
   for (let i = matches.length - 1; i >= 0; i--) {
-    const docLang = fieldOf(matches[i].data, "docLang");
-    if (isLang(docLang)) return docLang;
+    const { docLang } = pageLangs.parse(matches[i].data);
+    if (docLang) return docLang;
   }
   return root?.lang ?? "fr";
 }

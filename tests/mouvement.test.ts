@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
+import jetonsJson from "../app/design/jetons.json";
 import { signupPreview } from "../app/domain/link-preview";
 import { delaiChiffre } from "../app/components/ChiffresRoulants";
 
@@ -8,11 +9,7 @@ import { delaiChiffre } from "../app/components/ChiffresRoulants";
 // « réduire les animations » du système.
 // Les valeurs passent par les jetons de app/design/jetons.json (design system,
 // 14/12/2026) : la feuille se lit une fois les var(--jeton) remplacées.
-const JETONS = new Map<string, string>(
-  (JSON.parse(readFileSync(new URL("../app/design/jetons.json", import.meta.url), "utf8")) as {
-    jetons: { variable: string; valeur: string }[];
-  }).jetons.map((j) => [j.variable, j.valeur]),
-);
+const JETONS = new Map<string, string>(jetonsJson.jetons.map((j) => [j.variable, j.valeur]));
 const resoudre = (texte: string): string => {
   let avant = "";
   while (avant !== texte) {

@@ -10,15 +10,15 @@ import type { Proposal, StockKind } from "./sample-stock";
 
 export const HAY = "HAY";
 
-const KIND: Record<string, StockKind> = {
+const KIND: ReadonlyMap<string, StockKind> = new Map(Object.entries({
   "Cartes de tissu": "carte",
   "Tissus sur cintre": "carte",
   "Échantillons de tapis": "morceau",
-};
+}));
 
 /** Liste à cocher HAY : la matière en modèle et en groupe, la couleur HAY en finition. */
 export function hayProposals(samples: readonly HaySample[]): Proposal[] {
-  return samples.map(([, group, finish]) => ({ model: group, finish, group, kind: KIND[group] ?? "finition" }));
+  return samples.map(([, group, finish]) => ({ model: group, finish, group, kind: KIND.get(group) ?? "finition" }));
 }
 
 const swatches = new WeakMap<readonly HaySample[], Map<string, string>>();
@@ -28,7 +28,7 @@ export function haySwatch(samples: readonly HaySample[], model: string, finish: 
   let byName = swatches.get(samples);
   if (!byName) {
     byName = new Map(
-      samples.filter((r) => r[3]).map(([code, group, f]) => [`${group}|${f}`.toLowerCase(), code]),
+      samples.flatMap(([code, group, f, swatch]) => (swatch ? [[`${group}|${f}`.toLowerCase(), code]] : [])),
     );
     swatches.set(samples, byName);
   }

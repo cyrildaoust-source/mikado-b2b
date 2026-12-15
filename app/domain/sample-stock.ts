@@ -1,6 +1,7 @@
 import { csvCell } from "./site-sheet";
 import { isOneOf } from "./one-of";
-import { fieldOf } from "./fields";
+import { lineText, rawText, type FormFields, type FormValue } from "./form-value";
+import { decodeJson, listOf, objectOf, type Json } from "./json-tree";
 import { HAY } from "./hay-samples";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
@@ -22,7 +23,7 @@ export const KIND_LABELS: Record<StockKind, string> = {
   autre: "Autre",
 };
 
-export const parseKind = (v: unknown): StockKind =>
+export const parseKind = (v: FormValue | Json): StockKind =>
   isOneOf(STOCK_KINDS, v) ? v : "autre";
 
 /** Marques à remplir d'abord, dans l'ordre de Cyril. */
@@ -38,8 +39,7 @@ export const norm = (s: string) =>
     .trim()
     .toLowerCase();
 
-const clean = (v: unknown, max: number) =>
-  typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+const clean = lineText;
 
 /** Tapis, tissus, rideaux : l'échantillon porte un modèle et une couleur. */
 export const isModelType = (productType: string) =>
@@ -96,20 +96,20 @@ function splitOption(o: { name: string; values: string[] }) {
  * couleur de la fiche est celle du tissu, l'échantillon est une carte de ce
  * tissu. Noms relevés sur les fiches Vitra du 12/12/2026, les plus longs d'abord.
  */
-export const FABRICS: Record<string, string[]> = {
+export const FABRICS: ReadonlyMap<string, string[]> = new Map(Object.entries({
   vitra: [
     "Laser RE", "Cosy 2", "Iroko 2", "Fiord 2", "Volo", "Tonus", "Hola", "Cento", "Laser",
     "Hopsak", "Twill", "Plano", "Track", "Flocca", "Checker", "Dumet", "Credo", "Mello",
     "Dinamica", "Corsaro", "Nubia", "Rivo", "Aura", "Cura",
   ],
-};
+}));
 
 const wordIn = (hay: string, word: string) =>
   ` ${norm(hay).replace(/[^a-z0-9]+/g, " ")} `.includes(` ${norm(word).replace(/[^a-z0-9]+/g, " ")} `);
 
 /** Tissu nommé dans le titre d'une fiche de la marque, ou "" . */
 export function fabricOf(vendor: string, title: string) {
-  const list = [...(FABRICS[norm(vendor)] ?? [])].sort((a, b) => b.length - a.length);
+  const list = [...(FABRICS.get(norm(vendor)) ?? [])].sort((a, b) => b.length - a.length);
   return list.find((f) => wordIn(title, f)) ?? "";
 }
 
@@ -222,9 +222,10 @@ export function stockFor<R extends StockRow>(
   const kvadrat = new Set(
     variantOptions
       .flatMap((o) => o.value.split(/\s+-\s+/))
-      .map(kvadratOf)
-      .filter((f): f is { model: string; finish: string } => !!f)
-      .map((f) => stockKey(f.model, f.finish)),
+      .flatMap((value) => {
+        const f = kvadratOf(value);
+        return f ? [stockKey(f.model, f.finish)] : [];
+      }),
   );
   return rows.filter(
     (r) =>
@@ -248,7 +249,7 @@ export type StockInput = {
 };
 
 /** Ligne saisie à la main, relue champ par champ ; null sans marque ni finition. */
-export function parseStockInput(form: Record<string, unknown>): StockInput | null {
+export function parseStockInput(form: FormFields): StockInput | null {
   const vendor = clean(form.vendor, 150);
   const finish = clean(form.finish, 200);
   if (!vendor || !finish) return null;
@@ -264,24 +265,21 @@ export function parseStockInput(form: Record<string, unknown>): StockInput | nul
 }
 
 /** Lignes cochées dans la liste d'une marque (JSON « modèle|finition|groupe|type »). */
-export function parseChecked(raw: unknown): Proposal[] {
-  let list: unknown;
-  try {
-    list = typeof raw === "string" ? JSON.parse(raw) : raw;
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(list)) return [];
+export function parseChecked(raw: FormValue): Proposal[] {
+  const json = rawText(raw);
+  const list = json === null ? null : listOf(decodeJson(json));
+  if (!list) return [];
   const seen = new Set<string>();
   const out: Proposal[] = [];
   for (const x of list.slice(0, 3000)) {
-    if (!x || typeof x !== "object") continue;
-    const finish = clean(fieldOf(x, "finish"), 200);
-    const model = clean(fieldOf(x, "model"), 150);
+    const o = objectOf(x);
+    if (!o) continue;
+    const finish = clean(o.finish, 200);
+    const model = clean(o.model, 150);
     const k = stockKey(model, finish);
     if (!finish || seen.has(k)) continue;
     seen.add(k);
-    out.push({ model, finish, group: clean(fieldOf(x, "group"), 120), kind: parseKind(fieldOf(x, "kind")) });
+    out.push({ model, finish, group: clean(o.group, 120), kind: parseKind(o.kind) });
   }
   return out;
 }
@@ -448,9 +446,11 @@ export function byFamily<R extends { group: string; model: string; kind: string 
     groups.set(g, [...(groups.get(g) ?? []), r]);
     out.set(f, groups);
   }
-  return MATERIAL_FAMILIES.filter((f) => out.has(f)).map((f) => {
-    const groups = [...out.get(f)!];
-    return { family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups };
+  return MATERIAL_FAMILIES.flatMap((f) => {
+    const family = out.get(f);
+    if (!family) return [];
+    const groups = [...family];
+    return [{ family: f, count: groups.reduce((n, [, rs]) => n + rs.length, 0), groups }];
   });
 }
 
@@ -496,15 +496,19 @@ export function mergeStock<
       const h = held.get(stockKey(p.model, p.finish));
       return { ...p, held: !!h, reference: h?.reference ?? "", note: h?.note ?? "" };
     }),
-    manual: stock
-      .filter((r) => !shown.has(r.key))
-      .map((r) => ({
-        id: r.id,
-        model: r.model,
-        finish: r.finish,
-        kind: parseKind(r.kind),
-        reference: r.reference,
-        note: r.note,
-      })),
+    manual: stock.flatMap((r) =>
+      shown.has(r.key)
+        ? []
+        : [
+            {
+              id: r.id,
+              model: r.model,
+              finish: r.finish,
+              kind: parseKind(r.kind),
+              reference: r.reference,
+              note: r.note,
+            },
+          ],
+    ),
   };
 }

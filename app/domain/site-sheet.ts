@@ -77,9 +77,8 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
         const lot: SheetRow = { ...row(section.title, "Produit", l, mode, discount), reference: "", dimensions: "" };
         if (mode === "interne") {
           const costs = parts.map((p) => p.coutPro);
-          lot.coutPro = costs.every((c) => typeof c === "number")
-            ? (costs as number[]).reduce((a, b) => a + b, 0)
-            : null;
+          const known = costs.flatMap((c) => (c === null || c === undefined ? [] : [c]));
+          lot.coutPro = known.length === costs.length ? known.reduce((a, b) => a + b, 0) : null;
           for (const p of parts) p.prixClient = p.coutPro = undefined;
         }
         rows.push(lot, ...parts);
@@ -121,7 +120,7 @@ export function sheetCsv(
         base.push(
           euros(r.prixClient),
           euros(r.coutPro),
-          r.prixClient !== undefined && typeof r.coutPro === "number" ? euros(r.prixClient - r.coutPro) : "",
+          r.prixClient !== undefined && r.coutPro !== undefined && r.coutPro !== null ? euros(r.prixClient - r.coutPro) : "",
         );
       return base;
     }),

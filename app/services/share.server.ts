@@ -1,6 +1,7 @@
 import type { Lang } from "../i18n/core";
 import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
+import { readChoices } from "../domain/proposal";
 import { acceptedLines, withAcceptance, type AcceptanceRecord, type AcceptedLine } from "../domain/acceptance-pdf";
 import { endOfBrusselsDay, quoteSchema, reference, validityFrom, type QuoteState } from "../domain/quote";
 import { withOrderAddress } from "../domain/order-address";
@@ -406,7 +407,7 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   let payment: AcceptanceRecord["payment"] = null;
   try {
     const state = quoteSchema.parse(JSON.parse(revision.state));
-    lines = acceptedLines(state, JSON.parse(choices));
+    lines = acceptedLines(state, readChoices(choices));
     consumer = !state.customerVat.trim();
     lang = state.language;
     delivery = addressLines(withOrderAddress(state, deliveryAddress).shipping, lang);
@@ -434,9 +435,7 @@ function addressLines(a: QuoteState["shipping"], lang: Lang) {
     a.address2,
     [a.zip, a.city].filter(Boolean).join(" "),
     country,
-  ]
-    .map((l) => (l || "").trim())
-    .filter(Boolean);
+  ].flatMap((l) => (l || "").trim() || []);
 }
 
 /**

@@ -50,9 +50,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
         ? cached("samples:vendors", 3600000, vendorListSchema, () => allVendors(c.admin))
         : allVendors(c.admin)
       : visibleVendors(c.admin)
-    ).catch(() => [] as string[]),
+    ).catch((): string[] => []),
     brandData(),
   ]);
+  // SAFETY: brandRules lit ces colonnes de la table des marques.
   const rows = ruleRows as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
   const vendors = admin
     ? [...new Set([...listed, ...rows.map((r) => r.vendor)])]
@@ -63,7 +64,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const covers = await brandCovers(
     c.admin,
     names.filter((v) => rows.find((r) => r.vendor === v)?.visible !== false),
-  ).catch(() => ({}) as Awaited<ReturnType<typeof brandCovers>>);
+  ).catch((): Awaited<ReturnType<typeof brandCovers>> => ({}));
   return {
     admin,
     // Marques demandées par les architectes (14/12/2026), pour Mikado Deco.
@@ -81,7 +82,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         edit: admin
           ? {
               leadTime: row?.leadTime ?? usualLeadTimes[vendor] ?? "",
-              mediabox: row?.mediabox ?? DEFAULT_MEDIABOXES[vendor] ?? "",
+              mediabox: row?.mediabox ?? DEFAULT_MEDIABOXES.get(vendor) ?? "",
               library3d: row?.library3d ?? BRAND_LIBRARY_DEFAULTS(vendor).url,
               library3dAccess: row?.library3dAccess ?? BRAND_LIBRARY_DEFAULTS(vendor).access,
               library3dFormats: row?.library3dFormats ?? BRAND_LIBRARY_DEFAULTS(vendor).formats,
@@ -105,6 +106,7 @@ export async function action({ request }: ActionFunctionArgs) {
     if (intent === "logo" && (!(file instanceof File) || !file.size))
       return { error: "Choisissez un fichier." };
     try {
+      // SAFETY: pour l'intention logo, file vient d'être vérifié comme fichier.
       await saveBrandLogo(vendor, intent === "logo" ? (file as File) : null);
     } catch (e) {
       return { error: publicMessage(e, "brand.logo") };

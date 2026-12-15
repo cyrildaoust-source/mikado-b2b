@@ -1,5 +1,5 @@
 import { promises as dns } from "node:dns";
-import { errorText } from "../domain/fields";
+import { errorFields } from "../domain/fields";
 
 /**
  * Le domaine d'une adresse reçoit-il du courrier ? (test complet du
@@ -10,8 +10,8 @@ import { errorText } from "../domain/fields";
 export async function mailDomainExists(email: string, timeoutMs = 3000): Promise<boolean> {
   const domain = email.split("@")[1]?.trim().toLowerCase();
   if (!domain) return false;
-  const missing = (e: unknown) =>
-    ["ENOTFOUND", "ENODATA"].includes(errorText(e, "code"));
+  const missing = (cause: unknown) =>
+    ["ENOTFOUND", "ENODATA"].includes(errorFields(cause).code);
   const check = async () => {
     try {
       const mx = await dns.resolveMx(domain);

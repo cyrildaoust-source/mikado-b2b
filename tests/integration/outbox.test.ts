@@ -152,8 +152,10 @@ test("Resend : 200 sans identifiant n'est pas un envoi", async () => {
   const quiet = console.error;
   console.error = () => {};
   try {
+    // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
     globalThis.fetch = (async () => new Response("{}", { status: 200 })) as typeof fetch;
     assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: false, reason: "no-id" });
+    // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
     globalThis.fetch = (async () => new Response(JSON.stringify({ id: "em_1" }), { status: 200 })) as typeof fetch;
     assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: true, id: "em_1" });
   } finally {

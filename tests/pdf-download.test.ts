@@ -6,6 +6,7 @@ import { KeyedError } from "../app/lib/keyed-error";
 // Constats 80 et 100 : la demande du PDF, testée hors de l'éditeur.
 function fake(replies: (() => Response)[]) {
   const calls: string[] = [];
+  // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
   const f = (async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
     return replies.shift()!();

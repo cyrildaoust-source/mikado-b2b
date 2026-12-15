@@ -42,5 +42,5 @@ test("deux bureaux : le parrain ne reçoit que les agrégats de ses filleuls", a
   const view = referralForReferrer(full);
   assert.equal(view.filleuls.length, 1);
   assert.equal(view.filleuls[0].name, "Filleul Un");
-  assert.equal(typeof view.filleuls[0].earned, "number");
+  assert.ok(Number.isFinite(view.filleuls[0].earned));
 });

@@ -1,3 +1,4 @@
+import { rawText, type FormValue } from "./form-value";
 /**
  * « Ajouter au devis » de la fiche (audit architecte, constat 10, 15/12/2026) :
  * un seul panneau, devis, pièce, comme produit, alternative ou option. Ces
@@ -22,9 +23,9 @@ export const NEW_ROOM = "nouvelle";
  * Emplacement (format de parsePlacement) lu dans le formulaire : `placement`
  * tel quel s'il est donné (bouton + du catalogue), sinon les choix du panneau.
  */
-export function placementFromForm(form: { get(name: string): unknown }): string {
-  const given = form.get("placement");
-  if (typeof given === "string" && given) return given;
+export function placementFromForm(form: { get(name: string): FormValue }): string {
+  const given = rawText(form.get("placement"));
+  if (given) return given;
   const as = String(form.get("as") ?? "produit");
   const group = String(form.get("group") ?? "");
   if ((as === "alternative" || as === "option") && group) return `${as}:${group}`;

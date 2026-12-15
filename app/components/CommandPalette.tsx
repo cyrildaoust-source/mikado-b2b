@@ -102,7 +102,8 @@ function PaletteDialog({
 
   useEffect(() => {
     const dialog = ref.current;
-    const opener = document.activeElement as HTMLElement | null;
+    const focused = document.activeElement;
+    const opener = focused instanceof HTMLElement ? focused : null;
     dialog?.showModal();
     input.current?.focus();
     return () => {

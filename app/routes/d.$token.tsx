@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import { OrderAddressError } from "../domain/order-address";
 import { ClientProposal } from "../components/ClientProposal";
+import { z } from "zod";
 import { keepFormOnNetworkError } from "../lib/offline";
 import { hasShareTerms, resolveShare } from "../services/share.server";
 import { askForNewLink } from "../services/share-mail.server";
@@ -34,7 +35,6 @@ import { shareDelivery } from "../services/lead-times.server";
 import { publicError, publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
 import { translate, type Lang, type Vars } from "../i18n/core";
-import { errorText } from "../domain/fields";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -171,6 +171,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 export const clientAction = (args: ClientActionFunctionArgs) =>
   keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
 
+/** Message d'échec de la demande de nouveau lien, "" s'il manque. */
+const relinkError = z.object({ error: z.string() }).catch({ error: "" });
+
 export async function action({ request, params }: ActionFunctionArgs) {
   // Acceptation envoyée depuis cette page seulement, pas depuis un autre site.
   const origin = request.headers.get("origin");
@@ -244,8 +247,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 }
 
+type ActionResult = NonNullable<ReturnType<typeof useActionData<typeof clientAction>>>;
+
 /** Réponse à l'envoi des remarques (et non à l'acceptation). */
-const isFeedback = (r: object) =>
+const isFeedback = (r: ActionResult) =>
   "feedback" in r || ("intent" in r && r.intent === "feedback");
 
 export default function SharedQuote() {
@@ -277,7 +282,7 @@ export default function SharedQuote() {
               </p>
             ) : (
               <p role="alert" className="error">
-                {t(errorText(result, "error") || "Le message n'a pas pu partir. Réessayez plus tard.")}
+                {t(relinkError.parse(result).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
               </p>
             )
           ) : (
@@ -349,6 +354,7 @@ export default function SharedQuote() {
         pending={result && result.ok && "pending" in result ? result.pending : d.pending}
         transfer={d.transfer}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
+        // SAFETY: les refus de l'action portent leurs variables de traduction en Vars.
         errorVars={result && !result.ok && "vars" in result ? (result.vars as Vars | undefined) : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />

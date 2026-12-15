@@ -1,3 +1,4 @@
+import type { FormFields } from "../domain/form-value";
 import { formatMoney, translator } from "../i18n/core";
 import { z } from "zod";
 import { quoteRecipient } from "./recipient.server";
@@ -7,11 +8,12 @@ import {
   applyChoices,
   choiceChanges,
   choicesSchema,
+  readChoices as readStoredChoices,
   hasChoices,
   type Choices,
 } from "../domain/proposal";
 import { resolveShare } from "./share.server";
-import { appUrl } from "./mail.server";
+import { appUrl, type Mail } from "./mail.server";
 import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { renderMail } from "./mail-layout.server";
 import { withFullName } from "../domain/person";
@@ -46,7 +48,7 @@ export const feedbackSchema = z.object({
 
 export async function sendFeedback(
   token: string,
-  raw: Record<string, unknown>,
+  raw: FormFields,
 ) {
   const share = await resolveShare(token, false);
   if (share.status !== "open")
@@ -166,10 +168,12 @@ registerMail("feedback-architect", async (id) => {
     ],
   });
   const ref = q.number || t("devis n° {id}", { id: q.id });
+  // La réponse de l'architecte va au client, pas à noreply.
+  const reply: Pick<Mail, "replyTo"> = {};
+  if (revState?.email.trim()) reply.replyTo = revState.email.trim();
   return {
     to: [to],
-    // La réponse de l'architecte va au client, pas à noreply.
-    ...(revState?.email.trim() ? { replyTo: revState.email.trim() } : {}),
+    ...reply,
     subject: question ? t("Question du client · {ref}", { ref }) : t("Changements demandés · {ref}", { ref }),
     ...mail,
   };
@@ -239,8 +243,7 @@ export type QuoteFeedbackView = Awaited<
 
 function readChoices(raw: string): Choices {
   try {
-    const c = JSON.parse(raw) as Partial<Choices>;
-    return { groups: c.groups ?? {}, options: c.options ?? {} };
+    return readStoredChoices(raw);
   } catch {
     return { groups: {}, options: {} };
   }

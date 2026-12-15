@@ -1,3 +1,5 @@
+import type { FormFields, FormValue } from "../domain/form-value";
+import type { JsonInput } from "../domain/json-tree";
 import { randomBytes, randomInt } from "node:crypto";
 import { orderAddressFields } from "../domain/order-address";
 import db from "../db.server";
@@ -51,7 +53,7 @@ export function confirmTarget(email: string) {
  */
 export async function requestAcceptance(
   token: string,
-  raw: Record<string, unknown>,
+  raw: FormFields,
   meta: { ip?: string; agent?: string } = {},
   now = new Date(),
 ) {
@@ -85,6 +87,7 @@ export async function requestAcceptance(
     where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now } },
     data: { expiresAt: now },
   });
+  const deliveryFields = input.deliveryAddress ? orderAddressFields(input.deliveryAddress) : undefined;
   const req = await db.acceptanceRequest.create({
     data: {
       shareId: share.shareId,
@@ -101,7 +104,7 @@ export async function requestAcceptance(
         firm: "on",
         choices: JSON.stringify(input.choices),
         // Adresse donnée avec l'accord (13/12/2026), relue à la confirmation.
-        ...(input.deliveryAddress ? orderAddressFields(input.deliveryAddress) : {}),
+        ...deliveryFields,
       }),
       ip: (meta.ip || "").slice(0, 100),
       agent: (meta.agent || "").slice(0, 300),
@@ -112,7 +115,7 @@ export async function requestAcceptance(
   const res = await sendMail({
     to: [email],
     fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
-    ...(share.seller?.email ? { replyTo: share.seller.email } : {}),
+    replyTo: share.seller?.email || undefined,
     // Le code reste hors de l'objet, lisible sur l'écran verrouillé (audit du 15/12/2026).
     subject: `${t("Votre code de signature")} · ${share.number}`,
     idempotencyKey: `accept-request-${req.id}`,
@@ -177,7 +180,7 @@ export async function pendingCode(shareId: number, now = new Date()) {
  */
 export async function confirmWithCode(
   token: string,
-  rawCode: unknown,
+  rawCode: FormValue | JsonInput,
   meta: { ip?: string; agent?: string } = {},
 ) {
   const share = await resolveShare(token, false);

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import db from "../db.server";
 import { constats, cssSurcharges, horsRegles, nettoyer, type Constat, type Surcharges } from "../domain/regles";
 
@@ -34,11 +35,7 @@ export async function cssRegles(): Promise<string> {
  * parce que le code a changé depuis (jeton retiré, contraste devenu
  * insuffisant). /mark affiche les écartées.
  */
-export function applicables(enregistrees: Surcharges): {
-  s: Surcharges;
-  ecartees: Constat[];
-  aucune: boolean;
-} {
+export function applicables(enregistrees: Surcharges) {
   let s = { ...enregistrees };
   const ecartees: Constat[] = [];
   for (let tour = 0; tour < 5; tour++) {
@@ -125,8 +122,8 @@ export async function historique(): Promise<Version[]> {
   return rows.map((r) => {
     let regles: Surcharges = {};
     try {
-      const d = JSON.parse(r.detail) as { apres?: string };
-      regles = d.apres ? (JSON.parse(d.apres) as Surcharges) : {};
+      const d = z.object({ apres: z.string().optional() }).parse(JSON.parse(r.detail));
+      regles = d.apres ? z.record(z.string(), z.string()).parse(JSON.parse(d.apres)) : {};
     } catch {
       regles = {};
     }
@@ -141,11 +138,11 @@ export async function historique(): Promise<Version[]> {
 }
 
 // Feuilles de l'outil, lues à la construction : « où c'est utilisé ».
-const FEUILLES = import.meta.glob("../styles/*.css", {
+const FEUILLES = import.meta.glob<string>("../styles/*.css", {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
 /** Couleurs de bouton posées à la main hors des règles, par feuille. */
 export function boutonsAPart(): Record<string, number> {

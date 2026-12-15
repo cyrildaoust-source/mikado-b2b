@@ -61,9 +61,9 @@ export class InternalRefusal extends UserRefusal {
  * panne d'un import (502). Une panne technique ne montre pas son texte
  * (publicMessage), un refus rédigé par le service passe tel quel.
  */
-export async function internalRoute(
+export async function internalRoute<T>(
   request: Request,
-  run: (url: URL) => Promise<unknown>,
+  run: (url: URL) => Promise<T>,
   failure = "Import impossible.",
 ) {
   await requireInternal(request);

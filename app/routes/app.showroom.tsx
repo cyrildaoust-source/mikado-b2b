@@ -1,5 +1,6 @@
 // Visites au showroom masquées sur décision de Cyril du 11/12/2026 (trop peu
 // de pièces exposées) ; code gardé pour rouvrir : SHOWROOM_ENABLED, domain/showroom.ts.
+import { isOneOf } from "../domain/one-of";
 import { tidy } from "../domain/typography";
 import {
   Form,
@@ -147,7 +148,7 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const OPEN: readonly string[] = OPEN_VISIT_STATUSES;
+const OPEN = OPEN_VISIT_STATUSES;
 
 export default function Showroom() {
   const { t, tx } = useT();
@@ -156,8 +157,8 @@ export default function Showroom() {
   const busy = useNavigation().state !== "idle";
   const [params] = useSearchParams();
   const submit = useSubmit();
-  const open = visits.filter((v) => OPEN.includes(v.status));
-  const closed = visits.filter((v) => !OPEN.includes(v.status));
+  const open = visits.filter((v) => isOneOf(OPEN, v.status));
+  const closed = visits.filter((v) => !isOneOf(OPEN, v.status));
   const toConfirm = visits.filter((v) => v.status === "requested").length;
   return (
     <main className="workspace samples-page showroom-page">

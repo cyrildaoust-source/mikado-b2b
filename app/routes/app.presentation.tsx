@@ -15,7 +15,7 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   // Mode retiré de l'interface (Cyril, 07/12/2026) : on ne l'active plus,
   // toute demande efface le cookie.
-  const on = false as boolean;
+  const on: boolean = false;
   const next = safeNext(String(form.get("next") || "/app/catalogue"));
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
   return redirect(on ? "/app/catalogue" : next, {

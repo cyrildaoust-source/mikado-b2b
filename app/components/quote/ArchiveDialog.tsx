@@ -28,11 +28,9 @@ export function ArchiveDialog({
   const [motive, setMotive] = useState<"done" | "lost" | "mistake">("done");
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
-  const motives: ["done" | "lost" | "mistake", string][] = [
-    ["done", t("Projet terminé ou rangé")],
-    ...(askReason ? [["lost", t("Projet perdu")] as ["lost", string]] : []),
-    ["mistake", t("Créé par erreur")],
-  ];
+  const motives: ["done" | "lost" | "mistake", string][] = [["done", t("Projet terminé ou rangé")]];
+  if (askReason) motives.push(["lost", t("Projet perdu")]);
+  motives.push(["mistake", t("Créé par erreur")]);
   return (
     <ConfirmDialog
       title={t("Archiver ce devis ?")}

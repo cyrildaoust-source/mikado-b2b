@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildJournal, linkState } from "../app/domain/journal";
+import { buildJournal, linkState, type QuoteRow } from "../app/domain/journal";
 
 const at = (h: number) => new Date(Date.UTC(2026, 11, 5, h));
 const since = new Date(Date.UTC(2026, 10, 5));
-const quote = (id: number, extra: object = {}) => ({
+const quote = (id: number, extra: Partial<QuoteRow> = {}): QuoteRow => ({
   id,
   title: `Projet ${id}`,
   customer: "Claire Dubois",

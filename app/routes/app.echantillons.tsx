@@ -1,3 +1,4 @@
+import { isOneOf } from "../domain/one-of";
 import { tidy } from "../domain/typography";
 import {
   Form,
@@ -144,15 +145,15 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 
-const OPEN: readonly string[] = OPEN_SAMPLE_STATUSES;
+const OPEN = OPEN_SAMPLE_STATUSES;
 
 export default function Echantillons() {
   const { t, tx } = useT();
   const { admin, created, requests, inStore, closedPage } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
-  const open = requests.filter((r) => OPEN.includes(r.status));
-  const closed = requests.filter((r) => !OPEN.includes(r.status));
+  const open = requests.filter((r) => isOneOf(OPEN, r.status));
+  const closed = requests.filter((r) => !isOneOf(OPEN, r.status));
   const toPrepare = requests.filter((r) => r.status === "requested").length;
   const done = useSearchParams()[0].get("onglet") === "terminees";
   return (

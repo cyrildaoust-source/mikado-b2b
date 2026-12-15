@@ -4,11 +4,12 @@
  * une demande après récapitulatif. Fonctions pures, sans base ni réseau.
  */
 import { parseSampleItems, SAMPLE_ITEMS_MAX, type SampleItemInput } from "./samples";
+import type { JsonInput } from "./json-tree";
 
 export const BASKET_MAX = SAMPLE_ITEMS_MAX;
 
 /** Une finition envoyée par la fiche, relue comme celles d'une demande. */
-export function parseBasketItem(raw: unknown): SampleItemInput | null {
+export function parseBasketItem(raw: JsonInput): SampleItemInput | null {
   return parseSampleItems([raw])[0] ?? null;
 }
 

@@ -137,10 +137,6 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
       return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-22")};font:${jeton("--texte-13-5")}/${jeton("--interligne-1-55")} ${FONT};color:${MUTE};">${html(b.text)}</td></tr>`;
     case "code":
       return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-24")};"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:${jeton("--espace-14")} ${jeton("--espace-22")};border:${jeton("--trait-1")} solid ${LINE};border-radius:${jeton("--rayon-10")};font:600 ${jeton("--texte-32")}/1 ${FONT};letter-spacing:${jeton("--approche-0-04em")};color:${INK};white-space:nowrap;">${escapeHtml(groupCode(b.code)).replace(" ", "&nbsp;")}</td></tr></table></td></tr>`;
-    default: {
-      const _exhaustive: never = b;
-      return _exhaustive;
-    }
   }
 }
 
@@ -201,11 +197,12 @@ export function renderMailText(c: MailContent): string {
   return out.join("\n");
 }
 
-export function renderMail(c: MailContent) {
+/** E-mail rendu : HTML, texte, et le logo du bureau joint en ligne s'il y en a un. */
+export type RenderedMail = { html: string; text: string; inline?: NonNullable<ReturnType<typeof logoImage>>[] };
+
+export function renderMail(c: MailContent): RenderedMail {
   const logo = logoImage(c.sender);
-  return {
-    html: renderMailHtml(c, Boolean(logo)),
-    text: renderMailText(c),
-    ...(logo ? { inline: [logo] } : {}),
-  };
+  const rendered: RenderedMail = { html: renderMailHtml(c, Boolean(logo)), text: renderMailText(c) };
+  if (logo) rendered.inline = [logo];
+  return rendered;
 }

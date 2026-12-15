@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { lineSchema } from "../app/domain/quote";
 import { proBilling, proPrice, publicUnitPrice } from "../app/domain/pro";
+import type { Line } from "../app/domain/quote";
 
-const line = (id: string, price: number, extra: object = {}) =>
+const line = (id: string, price: number, extra: Partial<Line> = {}) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price, ...extra });
 
 function quote(deliveryPercent: number | null) {

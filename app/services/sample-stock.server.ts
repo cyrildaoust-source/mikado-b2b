@@ -273,7 +273,7 @@ export async function resetOnce() {
   await db.sampleStock.deleteMany({ where: { id: { in: rows.map((r) => r.id) } } });
   await audit({
     kind: "samples.stock.reset",
-    detail: { removed: rows.length, rows: JSON.stringify(rows.map(({ id: _, ...r }) => r)) },
+    detail: { removed: rows.length, rows: JSON.stringify(rows.map(({ id: _id, ...r }) => r)) },
   });
   resetDone = true;
 }
@@ -319,12 +319,12 @@ const countKey = (q: string) => `samples:products:${norm(q)}`;
  * et gardés six heures en base pour toutes les instances.
  */
 export async function sampleProductCounts(admin: Admin | null, queries: string[]): Promise<Record<string, number>> {
-  const wanted = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
+  const wanted = [...new Set(queries.flatMap((q) => q.trim() || []))];
   if (!admin) return catalogCounts(null, wanted);
   const out: Record<string, number> = {};
   const rows = await db.readCache
     .findMany({ where: { key: { in: wanted.map(countKey) } } })
-    .catch(() => [] as { key: string; value: string; at: Date }[]);
+    .catch(() => new Array<{ key: string; value: string; at: Date }>());
   const known = new Map(rows.map((r) => [r.key, r]));
   const missing: string[] = [];
   for (const q of wanted) {

@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { errorText, fieldOf } from "../app/domain/fields";
+import { errorFields } from "../app/domain/fields";
 import { readBilling } from "../app/domain/billing";
 import { keysOf } from "../app/domain/one-of";
 
-test("fieldOf et errorText lisent une valeur inconnue sans planter", () => {
-  assert.equal(fieldOf(null, "a"), undefined);
-  assert.equal(fieldOf({ a: 1 }, "a"), 1);
-  assert.equal(errorText(Object.assign(new Error("x"), { code: "P2002" }), "code"), "P2002");
-  assert.equal(errorText({ code: 42 }, "code"), "");
-  assert.equal(errorText(new TypeError("y"), "name"), "TypeError");
+test("errorFields lit une erreur inconnue sans planter", () => {
+  assert.equal(errorFields(null).code, "");
+  assert.equal(errorFields(Object.assign(new Error("x"), { code: "P2002" })).code, "P2002");
+  assert.equal(errorFields({ code: 42 }).code, "");
+  assert.equal(errorFields(new TypeError("y")).name, "TypeError");
+  assert.equal(errorFields(new Error("z")).message, "z");
 });
 
 test("readBilling garde les champs inconnus et refuse un montant illisible", () => {

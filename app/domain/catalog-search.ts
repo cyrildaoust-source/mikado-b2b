@@ -60,7 +60,7 @@ export function distance(a: string, b: string, max = 2) {
 const tolerance = (w: string) => (w.length < 4 ? 0 : w.length < 7 ? 1 : 2);
 
 /** Mots courants des architectes, en anglais ou en raccourci, et le mot du catalogue. */
-const SYNONYMS: Record<string, string[]> = {
+const SYNONYMS: ReadonlyMap<string, string[]> = new Map(Object.entries({
   coffee: ["basse"],
   dining: ["manger", "repa"],
   side: ["appoint", "gueridon"],
@@ -84,7 +84,7 @@ const SYNONYMS: Record<string, string[]> = {
   gueridon: ["table"],
   siege: ["chaise", "fauteuil", "tabouret", "banc"],
   assise: ["chaise", "fauteuil", "tabouret", "banc", "canape"],
-};
+}));
 
 export type SearchDoc = {
   title: string;
@@ -110,7 +110,7 @@ export function docWords(d: SearchDoc) {
 /** Note d'un mot tapé contre les mots d'une fiche : 0 s'il n'y est pas. */
 function wordScore(q: string, doc: Map<string, number>) {
   let best = 0;
-  const alternatives = [q, ...(SYNONYMS[q] || [])];
+  const alternatives = [q, ...(SYNONYMS.get(q) || [])];
   for (const [w, weight] of doc) {
     for (const a of alternatives) {
       const synonym = a !== q ? 0.8 : 1;
@@ -147,8 +147,10 @@ export function score(query: string, doc: Map<string, number>) {
 export function search<T extends SearchDoc>(items: T[], query: string): T[] {
   if (!words(query).length) return items;
   return items
-    .map((item, i) => ({ item, i, s: score(query, docWords(item)) }))
-    .filter((x) => x.s > 0)
+    .flatMap((item, i) => {
+      const s = score(query, docWords(item));
+      return s > 0 ? [{ item, i, s }] : [];
+    })
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .map((x) => x.item);
 }
@@ -174,9 +176,7 @@ export function versionWords(titles: string[], min = 4) {
     }
   }
   // « RE », « F » seuls ne sont pas des matières : « Laser RE », « Cuir Premium F » oui.
-  const found = [...ends]
-    .filter(([s, p]) => p.size >= min && s.length > 2)
-    .map(([s]) => s);
+  const found = [...ends].flatMap(([s, p]) => (p.size >= min && s.length > 2 ? [s] : []));
   // « Highback Cento » n'est pas une matière quand « Cento » en est une ; « Cuir Premium F » oui.
   return new Set(
     found.filter(
@@ -258,13 +258,7 @@ export function groupVersions<T extends { title: string; vendor: string }>(
   const maps = new Map<string, Map<string, Version>>();
   const versionOf = (p: T) => {
     if (!maps.has(p.vendor))
-      maps.set(
-        p.vendor,
-        versionsOf(
-          allTitlesByVendor.get(p.vendor) ||
-            items.filter((i) => i.vendor === p.vendor).map((i) => i.title),
-        ),
-      );
+      maps.set(p.vendor, versionsOf(allTitlesByVendor.get(p.vendor) || items.flatMap((i) => (i.vendor === p.vendor ? [i.title] : []))));
     return maps.get(p.vendor)!.get(p.title) || { model: p.title, version: "" };
   };
   const out: Grouped<T>[] = [];

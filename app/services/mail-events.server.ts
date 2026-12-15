@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import db from "../db.server";
 import { alertOnce } from "./outbox.server";
@@ -33,13 +34,22 @@ export function verifyResendSignature(
   });
 }
 
-type Event = { type?: unknown; created_at?: unknown; data?: { email_id?: unknown } };
+const maybeText = z.string().optional().catch(undefined);
+/** Événement Resend : seuls ces champs sont lus, un champ d'une autre forme compte comme absent. */
+export const mailEventSchema = z
+  .object({
+    type: maybeText,
+    created_at: maybeText,
+    data: z.object({ email_id: maybeText }).optional().catch(undefined),
+  })
+  .catch({});
+export type MailEvent = z.infer<typeof mailEventSchema>;
 
 /** Applique un événement vérifié. Rend ce qui a changé, pour le journal. */
-export async function applyMailEvent(event: Event) {
-  const providerId = typeof event.data?.email_id === "string" ? event.data.email_id : "";
+export async function applyMailEvent(event: MailEvent) {
+  const providerId = event.data?.email_id ?? "";
   if (!providerId) return "ignored";
-  const at = typeof event.created_at === "string" && !Number.isNaN(Date.parse(event.created_at))
+  const at = event.created_at && !Number.isNaN(Date.parse(event.created_at))
     ? new Date(event.created_at)
     : new Date();
   if (event.type === "email.delivered") {

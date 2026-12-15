@@ -72,6 +72,7 @@ function mock(
     graphql: async (query, options) => {
       let data;
       if (query.includes("draftOrderCalculate")) {
+        // SAFETY: variables envoyées par draftInput, relues par le test.
         const input = options?.variables?.input as {
           lineItems: { uuid: string; quantity: number }[];
         };

@@ -197,12 +197,13 @@ export async function quoteLeadTimes(
     ...state.extras,
   ];
   const ids = admin
-    ? lines.map((l) => l.variantId).filter((v): v is string => !!v)
+    ? lines.flatMap((l) => l.variantId || [])
     : [];
   // Délais habituels (base) et délais publiés (Shopify) : lus ensemble.
+  const noNodes: LeadNode[] = [];
   const [{ usual, sourced }, nodes] = await Promise.all([
     loadLeadRules(),
-    admin ? leadNodes(admin, ids).catch(() => null) : ([] as LeadNode[]),
+    admin ? leadNodes(admin, ids).catch(() => null) : noNodes,
   ]);
   if (!nodes) return none;
   const leads = new Map<string, ProductLead | null>();

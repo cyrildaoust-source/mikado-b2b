@@ -28,6 +28,7 @@ export function codeKeys(root = "app"): Map<string, string> {
       // sans parenthèse, on la vérifie ici.
       const head = m[0].slice(0, m[0].indexOf('"'));
       if (!/\(\s*$|,\s*$/.test(head)) continue;
+      // SAFETY: une chaîne JSON entre guillemets se lit toujours en chaîne.
       const key = JSON.parse(`"${m[1]}"`) as string;
       if (!out.has(key)) out.set(key, f);
     }
@@ -60,6 +61,7 @@ export function unusedKeys(dict: Record<string, string>, root = "app"): string[]
         if (i > 0) used.add(m[1]);
         else
           try {
+            // SAFETY: une chaîne JSON entre guillemets se lit toujours en chaîne.
             used.add(JSON.parse(`"${m[1]}"`) as string);
           } catch {
             used.add(m[1]);

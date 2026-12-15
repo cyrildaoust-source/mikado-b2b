@@ -38,7 +38,7 @@ export function lireCss(texte) {
 
   const contexte = () => ({
     selector: [...pile].reverse().find((b) => b.kind === "rule")?.text ?? "",
-    atrules: pile.filter((b) => b.kind === "at").map((b) => b.text),
+    atrules: pile.flatMap((b) => (b.kind === "at" ? [b.text] : [])),
   });
 
   const finInstruction = (fin) => {

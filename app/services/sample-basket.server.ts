@@ -1,4 +1,6 @@
 import db from "../db.server";
+import type { FormValue } from "../domain/form-value";
+import type { JsonInput } from "../domain/json-tree";
 import {
   basketAddResult,
   basketAdditions,
@@ -28,7 +30,7 @@ export function listBasket(userId: number) {
   });
 }
 
-export async function addToBasket(userId: number, raw: unknown): Promise<BasketAddResult> {
+export async function addToBasket(userId: number, raw: JsonInput): Promise<BasketAddResult> {
   const item = parseBasketItem(raw);
   const current = await listBasket(userId);
   const result = basketAddResult(current, item);
@@ -45,7 +47,7 @@ export async function removeFromBasket(userId: number, variantId: string) {
 }
 
 /** Reprise de l'ancienne sélection du navigateur : rien de perdu, pas de doublon. */
-export async function importToBasket(userId: number, raw: unknown) {
+export async function importToBasket(userId: number, raw: FormValue) {
   const current = await listBasket(userId);
   const add = basketAdditions(current, parseSampleItems(raw));
   if (add.length)
@@ -59,7 +61,7 @@ export async function importToBasket(userId: number, raw: unknown) {
 /** Le panier part en une demande, puis se vide. */
 export async function sendBasket(
   userId: number,
-  form: { project: unknown; neededBy: unknown; delivery: unknown; note: unknown },
+  form: { project: FormValue; neededBy: FormValue; delivery: FormValue; note: FormValue },
 ) {
   const items = await listBasket(userId);
   if (!items.length) return { ok: false as const, error: "Aucun échantillon à demander." };

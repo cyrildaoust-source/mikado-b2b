@@ -1,4 +1,6 @@
 import type { Prisma } from "@prisma/client";
+import type { FormValue } from "../domain/form-value";
+import type { JsonInput } from "../domain/json-tree";
 import db from "../db.server";
 import type { Context } from "./context.server";
 import {
@@ -144,7 +146,7 @@ export async function listNotebooks(
 }
 export type NotebookCard = Awaited<ReturnType<typeof listNotebooks>>[number];
 
-export async function createNotebook(who: Who, opts: { title?: unknown; quoteId?: number | null; shop: string }) {
+export async function createNotebook(who: Who, opts: { title?: FormValue; quoteId?: number | null; shop: string }) {
   let quoteId: number | null = null;
   if (opts.quoteId) {
     const q = await db.quote.findFirst({ where: { id: opts.quoteId, ...quoteWhere(who, opts.shop) }, select: { id: true } });
@@ -195,7 +197,7 @@ export type NotebookFileView = NotebookView["files"][number];
 
 const touch = (id: string) => db.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
 
-export async function renameNotebook(who: Who, id: string, title: unknown) {
+export async function renameNotebook(who: Who, id: string, title: FormValue | JsonInput) {
   await assertNotebook(who, id);
   await db.notebook.update({ where: { id }, data: { title: cleanTitle(title) } });
 }
@@ -282,7 +284,7 @@ export async function deletePage(who: Who, id: string, pageId: string) {
  * « Annuler » après la suppression d'une page : elle revient à sa place, avec
  * son identifiant, pour que l'historique d'annulation de la page reste valable.
  */
-export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: unknown) {
+export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: FormValue | JsonInput) {
   await assertNotebook(who, id);
   if (!/^[a-z0-9]{20,40}$/.test(pageId)) throw Error("Page inconnue.");
   const json = await checkedPage(id, raw);
@@ -293,7 +295,7 @@ export async function restorePage(who: Who, id: string, pageId: string, index: n
 }
 
 /** Contenu d'une page relu, borné, et dont chaque photo existe dans ce carnet. */
-async function checkedPage(id: string, raw: unknown) {
+async function checkedPage(id: string, raw: FormValue | JsonInput) {
   const content = parsePage(raw);
   const json = JSON.stringify(content);
   if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
@@ -311,7 +313,7 @@ export class Conflict extends KeyedError {}
  * Enregistre une page. `version` est celle que le navigateur a lue : si un
  * autre appareil a enregistré entre-temps, rien n'est écrasé.
  */
-export async function savePage(who: Who, id: string, pageId: string, version: number, raw: unknown) {
+export async function savePage(who: Who, id: string, pageId: string, version: number, raw: FormValue | JsonInput) {
   await assertNotebook(who, id);
   const json = await checkedPage(id, raw);
   const done = await db.notebookPage.updateMany({
@@ -438,6 +440,7 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
   };
   const put = (it: Item, h: number) => {
     if (y + h > PAGE_H - 60 && page.items.length) flush();
+    // SAFETY: seule la position y change, l'élément garde son type.
     page.items.push({ ...it, y: round1(y) } as Item);
     y += h;
   };
@@ -477,9 +480,9 @@ export function legacyPages(notes: LegacyNote[], photoId: (oldId: string) => str
 export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) {
   const quotes = await db.quote.findMany({
     where: {
-      ...(quoteIds ? { id: { in: quoteIds } } : {}),
+      id: quoteIds ? { in: quoteIds } : undefined,
       shop,
-      ...(who.owners === null || who.admin ? {} : { ownerId: { in: who.owners } }),
+      ownerId: who.owners === null || who.admin ? undefined : { in: who.owners },
       notes: { some: {} },
     },
     select: { id: true, title: true, ownerId: true },

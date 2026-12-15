@@ -41,7 +41,8 @@ export function useConfirmation() {
     const form = e.currentTarget;
     if (confirmed.current.delete(form)) return;
     e.preventDefault();
-    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const native = e.nativeEvent;
+    const submitter = native instanceof SubmitEvent ? native.submitter : null;
     void ask(q).then((ok) => {
       if (!ok || !form.isConnected) return;
       confirmed.current.add(form);

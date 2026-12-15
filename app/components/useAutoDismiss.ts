@@ -21,8 +21,8 @@ export const SORTIE_MS = 120;
  * Les gestionnaires se posent sur le bandeau : `<div {...pause}>`. Avant de
  * le retirer, ils y posent `data-sortie` le temps de son fondu de sortie.
  */
-export function useAutoDismiss(
-  token: unknown,
+export function useAutoDismiss<T>(
+  token: T,
   onDismiss: () => void,
   ms = UNDO_MS,
 ) {
@@ -58,6 +58,7 @@ export function useAutoDismiss(
     onPointerLeave: () => setHover(false),
     onFocus: () => setFocus(true),
     onBlur: (e: FocusEvent<HTMLElement>) => {
+      // SAFETY: relatedTarget d'un focusout est un Node du document ou null.
       if (!e.currentTarget.contains(e.relatedTarget as Node | null))
         setFocus(false);
     },

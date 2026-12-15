@@ -1,4 +1,3 @@
- "react-router";
 import { Logo } from "../components/Logo";
 import { SALES_TERMS_URL, TERMS_VERSION_LABEL } from "../domain/legal";
 import { RETENTION_MONTHS } from "../domain/activity";

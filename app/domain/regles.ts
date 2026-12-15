@@ -11,16 +11,17 @@
  * s'appliquent à tout l'outil sans déploiement (root.tsx les pose en :root),
  * et /mark les exporte pour les reporter dans le code.
  */
+import { z } from "zod";
 import jetonsJson from "../design/jetons.json";
 import composantsJson from "../design/composants.json";
 
-type JetonBrut = {
-  variable: string;
-  valeur: string;
-  role?: string;
-  groupe?: string;
-};
-const BRUTS = (jetonsJson as { jetons: JetonBrut[] }).jetons;
+const jetonBrut = z.object({
+  variable: z.string(),
+  valeur: z.string(),
+  role: z.string().optional(),
+  groupe: z.string().optional(),
+});
+const BRUTS = z.object({ jetons: z.array(jetonBrut) }).parse(jetonsJson).jetons;
 const PAR_VARIABLE = new Map(BRUTS.map((j) => [j.variable, j.valeur]));
 
 /**
@@ -67,53 +68,91 @@ export type JetonCouleur = {
   encre?: string;
 };
 
-type Libelle = { nom: string; groupe: string; role: string; encre?: string };
-const LIBELLES = composantsJson.couleurs as Record<string, Libelle>;
+const etat = z.object({ cle: z.string(), nom: z.string(), alias: z.string().optional() });
+const propriete = z.object({ cle: z.string(), nom: z.string(), css: z.string() });
+const bouton = z.object({
+  cle: z.string(),
+  nom: z.string(),
+  classe: z.string(),
+  usage: z.string(),
+  note: z.string().optional(),
+  exemple: z.string().optional(),
+  /** « boutons » ou « composants » : la section de /mark qui la montre. */
+  section: z.string().optional(),
+  /** Mots qui la font trouver par la recherche (hover, inline…). */
+  alias: z.string().optional(),
+  etats: z.record(z.string(), z.record(z.string(), z.string())),
+});
+const mesure = z.object({
+  cle: z.string(),
+  nom: z.string(),
+  groupe: z.string(),
+  famille: z.string(),
+  apercu: z.string(),
+  exemple: z.string().optional(),
+  note: z.string().optional(),
+  echelle: z.array(z.string()).optional(),
+  /** Graisse avec laquelle ce texte s'affiche dans l'outil, pour l'aperçu. */
+  graisse: z.string().optional(),
+  /** Valeur des composants shadcn/ui quand elle diffère de celle d'origine : à trancher. */
+  shadcn: z.string().optional(),
+});
+const commun = z.object({ nom: z.string(), jeton: z.string(), usage: z.string() });
+/** app/design/composants.json, lu une fois au chargement. */
+const COMPOSANTS = z
+  .object({
+    etats: z.array(etat),
+    proprietes: z.array(propriete),
+    boutons: z.array(bouton),
+    communs: z.object({ focus: commun, desactive: commun }),
+    couleurs: z.record(
+      z.string(),
+      z.object({ nom: z.string(), groupe: z.string(), role: z.string(), encre: z.string().optional() }),
+    ),
+    paires: z.array(z.tuple([z.string(), z.string()])),
+    mesures: z.array(mesure),
+    liees: z.record(z.string(), z.array(z.string())),
+    noms: z.record(z.string(), z.string()),
+    fixes: z.array(z.object({ regle: z.string(), controle: z.string() })),
+  })
+  .parse(composantsJson);
+const LIBELLES = COMPOSANTS.couleurs;
 
 /** Familles de couleurs proposées pour chaque propriété d'un bouton (un gris de bordure peut servir de fond appuyé). */
-export const PROPRIETE_GROUPES: Record<string, string[]> = {
-  fond: ["Fonds", "Fonds accentués", "Bordures", "Marque", "Textes", "États"],
-  texte: ["Textes", "Marque", "États"],
-  filet: ["Bordures", "Marque", "Textes", "États"],
-};
+export const PROPRIETE_GROUPES: ReadonlyMap<string, readonly string[]> = new Map([
+  ["fond", ["Fonds", "Fonds accentués", "Bordures", "Marque", "Textes", "États"]],
+  ["texte", ["Textes", "Marque", "États"]],
+  ["filet", ["Bordures", "Marque", "Textes", "États"]],
+]);
 export const GROUPES = ["Marque", "Fonds", "Fonds accentués", "Textes", "Bordures", "États", "Devis et PDF"];
 
 export const JETONS: JetonCouleur[] = Object.entries(LIBELLES)
   .filter(([cle]) => PAR_VARIABLE.has(`--${cle}`))
-  .map(([cle, l]) => ({
-    cle,
-    variable: `--${cle}`,
-    valeur: resoudre(`--${cle}`),
-    nom: l.nom,
-    role: l.role,
-    groupe: l.groupe,
-    ...(l.encre ? { encre: l.encre } : {}),
-  }));
+  .map(([cle, l]) => {
+    const jeton: JetonCouleur = {
+      cle,
+      variable: `--${cle}`,
+      valeur: resoudre(`--${cle}`),
+      nom: l.nom,
+      role: l.role,
+      groupe: l.groupe,
+    };
+    if (l.encre) jeton.encre = l.encre;
+    return jeton;
+  });
 
 /* ------------------------------------------------------------------ */
 /* Boutons                                                             */
 /* ------------------------------------------------------------------ */
-export type Etat = { cle: string; nom: string; alias?: string };
-export type Propriete = { cle: string; nom: string; css: string };
-export type Bouton = {
-  cle: string;
-  nom: string;
-  classe: string;
-  usage: string;
-  note?: string;
-  exemple?: string;
-  /** « boutons » ou « composants » : la section de /mark qui la montre. */
-  section?: string;
-  /** Mots qui la font trouver par la recherche (hover, inline…). */
-  alias?: string;
-  etats: Record<string, Record<string, string>>;
-};
+export type Etat = z.infer<typeof etat>;
+export type Propriete = z.infer<typeof propriete>;
+export type Bouton = z.infer<typeof bouton>;
 
-export const ETATS: Etat[] = composantsJson.etats;
-export const PROPRIETES: Propriete[] = composantsJson.proprietes;
-export const BOUTONS = composantsJson.boutons as unknown as Bouton[];
-export const COMMUNS = composantsJson.communs;
-export const PAIRES = composantsJson.paires as [string, string][];
+export const ETATS = COMPOSANTS.etats;
+export const PROPRIETES = COMPOSANTS.proprietes;
+export const BOUTONS = COMPOSANTS.boutons;
+export const COMMUNS = COMPOSANTS.communs;
+export const PAIRES = COMPOSANTS.paires;
 
 /** États réglés pour un bouton (le choix sélectionné n'a que « au repos »). */
 export const etatsDe = (b: Bouton) => ETATS.filter((e) => b.etats[e.cle]);
@@ -123,10 +162,10 @@ export const TRANSPARENT = "transparent";
 /** Texte d'un lien : la couleur du texte qui l'entoure. */
 export const HERITE = "herite";
 
-export type RegleFixe = { regle: string; controle: string };
-export const FIXES = composantsJson.fixes as RegleFixe[];
-const NOMS = composantsJson.noms as Record<string, string>;
-const LIEES = composantsJson.liees as Record<string, string[]>;
+export const FIXES = COMPOSANTS.fixes;
+export type RegleFixe = (typeof FIXES)[number];
+const NOMS = COMPOSANTS.noms;
+const LIEES = COMPOSANTS.liees;
 
 /** Variable CSS d'une propriété de bouton : --bouton-principal-survol-fond. */
 export const varBouton = (bouton: string, etat: string, prop: string) =>
@@ -135,21 +174,8 @@ export const varBouton = (bouton: string, etat: string, prop: string) =>
 /* ------------------------------------------------------------------ */
 /* Mesures : typographie, tailles, rayons, espacements, ombres          */
 /* ------------------------------------------------------------------ */
-export type Mesure = {
-  cle: string;
-  nom: string;
-  groupe: string;
-  famille: string;
-  apercu: string;
-  exemple?: string;
-  note?: string;
-  echelle?: string[];
-  /** Graisse avec laquelle ce texte s'affiche dans l'outil, pour l'aperçu. */
-  graisse?: string;
-  /** Valeur des composants shadcn/ui quand elle diffère de celle d'origine : à trancher. */
-  shadcn?: string;
-};
-export const MESURES = composantsJson.mesures as Mesure[];
+export type Mesure = z.infer<typeof mesure>;
+export const MESURES = COMPOSANTS.mesures;
 export const GROUPES_MESURES = [...new Set(MESURES.map((m) => m.groupe))];
 
 /** Échelle proposée pour une mesure : une liste fermée, dans l'ordre. */
@@ -297,7 +323,7 @@ const DERIVEES: [string, string][] = (() => {
 })();
 
 /** Style de l'aperçu en direct : toutes les valeurs en cours, dérivées comprises. */
-export function styleApercu(s: Surcharges, enregistrees: Surcharges = {}): Record<string, string> {
+export function styleApercu(s: Surcharges, enregistrees: Surcharges = {}) {
   const v: Record<string, string> = {};
   const c = couleurs(s);
   for (const j of JETONS) v[j.variable] = c.get(j.cle)!;
@@ -490,7 +516,7 @@ export function constats(s: Surcharges): Constat[] {
 }
 
 /** Ne garde que ce qui diffère du code : une valeur revenue au code s'efface. */
-export function nettoyer(s: Surcharges): Surcharges {
+export function nettoyer(s: Surcharges) {
   const out: Surcharges = {};
   for (const [k, raw] of Object.entries(s)) {
     const v = k.startsWith("mesure:") || k === CLE_DESACTIVE ? raw.trim() : raw.trim().toLowerCase();
@@ -551,7 +577,7 @@ export function lisible(v: string): string {
  * à recopier dans app/design/ puis « npm run design:jetons » et « npm run regles:css ».
  */
 export function exporter(s: Surcharges) {
-  const jetons = structuredClone(jetonsJson) as { jetons: JetonBrut[] };
+  const jetons = structuredClone(jetonsJson);
   for (const j of jetons.jetons) {
     const cle = j.variable.slice(2);
     const v = s[cleJeton(cle)];
@@ -564,15 +590,21 @@ export function exporter(s: Surcharges) {
     if (m) j.valeur = `var(${m})`;
   }
   const composants = structuredClone(composantsJson);
-  for (const b of composants.boutons as unknown as Bouton[])
-    for (const e of etatsDe(b))
-      for (const p of PROPRIETES) {
-        const v = s[cleBouton(b.cle, e.cle, p.cle)];
-        if (v) b.etats[e.cle][p.cle] = v;
-      }
+  // BOUTONS suit l'ordre du fichier : le bouton i est celui de composants.json.
+  const boutons = composants.boutons.map((brut, i) => ({ ...brut, etats: etatsExportes(BOUTONS[i], s) }));
   if (s[CLE_FOCUS]) composants.communs.focus.jeton = s[CLE_FOCUS];
   if (s[CLE_DESACTIVE]) composants.communs.desactive.jeton = s[CLE_DESACTIVE].slice(2);
-  return { jetons, composants };
+  return { jetons, composants: { ...composants, boutons } };
+}
+
+function etatsExportes(b: Bouton, s: Surcharges) {
+  const etats = structuredClone(b.etats);
+  for (const e of etatsDe(b))
+    for (const p of PROPRIETES) {
+      const v = s[cleBouton(b.cle, e.cle, p.cle)];
+      if (v) etats[e.cle][p.cle] = v;
+    }
+  return etats;
 }
 
 /* ------------------------------------------------------------------ */
@@ -635,7 +667,7 @@ export const liees = (cle: string) => LIEES[cle] ?? [];
  * « apres » : chaque nuance garde son écart de teinte, de saturation et de
  * clarté avec la base, tel qu'il est dans le code.
  */
-export function nuances(cle: string, apres: string): Surcharges {
+export function nuances(cle: string, apres: string) {
   const base = JETONS.find((j) => j.cle === cle);
   if (!base || !HEX.test(apres)) return {};
   const [h0, s0, l0] = versHsl(base.valeur);
@@ -665,7 +697,7 @@ export const ECART = 1.1;
  * les styles anciens que /mark ne pilote pas encore. Le test les plafonne,
  * /mark en affiche le compte.
  */
-export function horsRegles(feuilles: Record<string, string>): Record<string, number> {
+export function horsRegles(feuilles: Record<string, string>) {
   const out: Record<string, number> = {};
   for (const [nom, brut] of Object.entries(feuilles)) {
     if (["regles.css", "jetons.css", "mark.css"].includes(nom)) continue;
@@ -689,15 +721,15 @@ export type MesureAPart = "texte" | "hauteur" | "marge" | "arrondi" | "ombre";
 
 export function mesuresHorsRegles(feuilles: Record<string, string>): Record<MesureAPart, number> {
   const out: Record<MesureAPart, number> = { texte: 0, hauteur: 0, marge: 0, arrondi: 0, ombre: 0 };
-  const PROP: Record<string, MesureAPart> = {
-    "font-size": "texte",
-    height: "hauteur",
-    "min-height": "hauteur",
-    padding: "marge",
-    "padding-inline": "marge",
-    "border-radius": "arrondi",
-    "box-shadow": "ombre",
-  };
+  const PROP: ReadonlyMap<string, MesureAPart> = new Map([
+    ["font-size", "texte"],
+    ["height", "hauteur"],
+    ["min-height", "hauteur"],
+    ["padding", "marge"],
+    ["padding-inline", "marge"],
+    ["border-radius", "arrondi"],
+    ["box-shadow", "ombre"],
+  ]);
   for (const [nom, brut] of Object.entries(feuilles)) {
     if (["regles.css", "jetons.css", "mark.css"].includes(nom)) continue;
     const css = brut.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -715,19 +747,21 @@ export function mesuresHorsRegles(feuilles: Record<string, string>): Record<Mesu
       // Un trait intérieur (filet d'une règle) ou l'anneau d'un champ ne sont pas des ombres.
       if (/^(inset )?0 0 0 var\(--(trait-|espace-)[\w-]+\) var\(--(bouton-|mikado-ring|focus)/.test(v)) continue;
       // Hauteurs et marges : seules celles des boutons et des champs ont un rôle sur /mark.
+      const part = PROP.get(d[1]);
+      if (part === undefined) continue;
       if (
-        (PROP[d[1]] === "hauteur" || PROP[d[1]] === "marge") &&
+        (part === "hauteur" || part === "marge") &&
         !/var\(--taille-(28|30|32|34|36|38|40|44)\)|var\(--espace-(8|10|12|14|16|18|20)\)/.test(v)
       )
         continue;
-      out[PROP[d[1]]]++;
+      out[part]++;
     }
   }
   return out;
 }
 
 /** Écran de l'outil que touche chaque feuille, dit comme Cyril le voit. */
-const ECRANS: Record<string, string> = {
+const ECRANS: ReadonlyMap<string, string> = new Map(Object.entries({
   "outil.css": "Partout : icônes, menus déroulants, quantité − +",
   "systeme.css": "Partout : icônes, menus déroulants, quantité − +",
   "charte.css": "Partout : « Voir la fiche » du devis, boutons des photos",
@@ -743,12 +777,12 @@ const ECRANS: Record<string, string> = {
   "app.css": "Écrans d'administration (boutons noirs)",
   "refonte.css": "Écrans d'administration (boutons noirs)",
   "pro.css": "Écrans d'administration (boutons noirs)",
-};
+}));
 /** horsRegles regroupé par écran, du plus touché au moins touché. */
 export function horsReglesParEcran(parFeuille: Record<string, number>): [string, number][] {
   const out: Record<string, number> = {};
   for (const [f, n] of Object.entries(parFeuille)) {
-    const e = ECRANS[f] ?? "Autres écrans";
+    const e = ECRANS.get(f) ?? "Autres écrans";
     out[e] = (out[e] ?? 0) + n;
   }
   return Object.entries(out).sort((a, b) => b[1] - a[1]);

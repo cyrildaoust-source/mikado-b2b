@@ -114,6 +114,7 @@ test("devis : seulement les produits retenus, une fois par variante", () => {
     vatRate: null,
     ...extra,
   });
+  // SAFETY: fixture partielle : le test n'exerce que ces champs.
   const state = {
     // Un groupe = une ligne et ses variantes proposées : seule la choisie compte.
     groups: [

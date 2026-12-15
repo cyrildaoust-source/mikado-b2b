@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
+import { errorFields } from "../../app/domain/fields";
 import { emptyQuote, type QuoteState } from "../../app/domain/quote";
 import { demoLines } from "../../app/services/shopify-api.server";
 import { createQuote, saveQuote } from "../../app/services/quotes.server";
@@ -233,7 +234,7 @@ test("partager par e-mail : envoi refusé, le nouveau lien reste à copier", asy
   assert.equal(r.sent, false);
   if (r.sent) return;
   assert.equal(r.replaced, true, "l'ancien lien était actif");
-  assert.match(String((r.error as Error).message), /e-mail du client/);
+  assert.match(String(errorFields(r.error).message), /e-mail du client/);
   assert.equal((await resolveShare(token, false)).status, "closed", "l'ancien lien est fermé");
   const fresh = r.url.split("/d/")[1];
   assert.match(r.url, /^https:\/\/pro\.test\/d\//);

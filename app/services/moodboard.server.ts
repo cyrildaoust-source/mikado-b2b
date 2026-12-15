@@ -1,3 +1,4 @@
+import type { Received } from "../domain/form-value";
 import { sniffImage } from "./firm.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -37,6 +38,9 @@ import { KeyedError } from "../lib/keyed-error";
 import { jeton } from "../design/jetons";
 export { imageSize };
 
+/** Ligne du devis et le rôle de sa photo sur la planche. */
+type TaggedLine<L> = { line: L; tag: PaletteItem["tag"] };
+
 /** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
 export const MAX_UPLOAD = 3_000_000;
 export { MAX_UPLOADS };
@@ -49,7 +53,7 @@ export async function getMood(quoteId: number): Promise<MoodState> {
   return parsed.success ? parsed.data : { boards: [] };
 }
 
-export async function saveMood(quoteId: number, raw: unknown) {
+export async function saveMood(quoteId: number, raw: Received) {
   const state = moodSchema.parse(raw);
   // Une photo ajoutée doit appartenir à ce devis.
   const uploads = new Set(
@@ -217,7 +221,7 @@ export async function boardSections(
     const lines = section.groups.flatMap((g) =>
       // Un lot montre les photos de ses produits.
       g.items.flatMap((i) =>
-        (i.parts?.length ? i.parts : [i]).map((line): { line: typeof line; tag: PaletteItem["tag"] } => ({
+        (i.parts?.length ? i.parts : [i]).map((line): TaggedLine<typeof line> => ({
           line,
           tag: i.id === g.selected ? "produit" : "alternative",
         })),
@@ -582,5 +586,6 @@ export async function moodPptx(
     }
   }
   const out = await pptx.write({ outputType: "nodebuffer" });
+  // SAFETY: sharp renvoie un Buffer pour une sortie en mémoire.
   return out as Buffer;
 }

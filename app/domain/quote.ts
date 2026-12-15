@@ -327,6 +327,9 @@ export type QuoteState = z.infer<typeof quoteSchema>;
 /** Erreur de validation rattachée à sa ligne, avec un message français. */
 export type QuoteIssue = { lineId: string | null; message: string };
 
+/** Position dans un tableau, dans le chemin d'une erreur zod. */
+const isIndex = (k: PropertyKey | undefined): k is number => Number.isInteger(k);
+
 /**
  * Constat 14 : le message brut de Zod (« Too big: expected number… ») ne sort
  * plus. Chaque erreur est rattachée à la ligne en cause et dite en français ;
@@ -337,9 +340,9 @@ export function quoteIssues(s: QuoteState, issues: readonly z.core.$ZodIssue[]):
   return issues.flatMap((issue) => {
     const [where, a, b, c] = issue.path;
     let lineId: string | null = null;
-    if (where === "groups" && typeof a === "number" && b === "items" && typeof c === "number")
+    if (where === "groups" && isIndex(a) && b === "items" && isIndex(c))
       lineId = s.groups[a]?.items[c]?.id ?? null;
-    if (where === "extras" && typeof a === "number") lineId = s.extras[a]?.id ?? null;
+    if (where === "extras" && isIndex(a)) lineId = s.extras[a]?.id ?? null;
     const field = issue.path.at(-1);
     const big = issue.code === "too_big", small = issue.code === "too_small";
     const message =
@@ -373,6 +376,8 @@ export function quoteIssues(s: QuoteState, issues: readonly z.core.$ZodIssue[]):
   });
 }
 export type Line = z.infer<typeof lineSchema>;
+/** Produits d'un lot, posés seulement quand la ligne en a. */
+export type LotParts<L> = { parts?: L[] };
 type PricedLine = Pick<
   Line,
   | "price"
@@ -435,6 +440,7 @@ export const lineTax = (l: PricedLine): number => {
 };
 /** Choix retenu d'un produit du devis : une ligne, ou un lot. */
 export const chosen = <G extends { selected: string; items: { id: string }[] }>(g: G) =>
+  // SAFETY: un groupe a toujours au moins une ligne (quoteSchema).
   (g.items.find((i) => i.id === g.selected) ?? g.items[0]) as G["items"][number];
 /**
  * Lot recalculé depuis ses produits : prix unitaire (somme pour un lot),
@@ -528,9 +534,11 @@ export function franchiseView(s: QuoteState): QuoteState {
     const parts = l.parts?.map(conv);
     const rate = l.taxable && l.vatRate !== null ? l.vatRate : 0;
     const unit = grossUnit(l) ?? Math.round(l.price * (1 + rate / 100));
+    const lot: LotParts<NonNullable<typeof parts>[number]> = {};
+    if (parts) lot.parts = parts;
     return {
       ...l,
-      ...(parts ? { parts } : {}),
+      ...lot,
       price: parts ? parts.reduce((n, p) => n + p.price * p.qty, 0) : unit,
       vatRate: 0,
       sourcePrice: null,
@@ -1338,7 +1346,7 @@ export function addToLot(s: QuoteState, lotId: string, lines: Line[]): QuoteStat
         if (i.id !== lotId || !i.parts) return i;
         const parts = [
           ...i.parts,
-          ...lines.map(({ parts: _, ...p }) => ({ ...p, qty: 1, discount: 0 })),
+          ...lines.map(({ parts: _parts, ...p }) => ({ ...p, qty: 1, discount: 0 })),
         ].slice(0, 20);
         return syncLot({
           ...i,

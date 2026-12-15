@@ -45,7 +45,7 @@ export function recache<T>(key: string, load: () => Promise<T>): Promise<T> {
 
 function refresh<T>(key: string, load: () => Promise<T>): Promise<T> {
   const busy = running.get(key);
-  if (busy) return busy as Promise<T>;
+  if (busy) /* SAFETY: la lecture en cours sous cette clé est celle de load, de type T. */ return busy as Promise<T>;
   const p = (async () => {
     const value = await load();
     const json = JSON.stringify(value);

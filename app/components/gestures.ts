@@ -188,7 +188,7 @@ export function useSwipePager({
     onPointerDown(e: ReactPointerEvent) {
       swiped.current = false;
       if (e.pointerType === "mouse" && e.button !== 0) return;
-      if ((e.target as HTMLElement).closest("button, a, input, textarea, select")) return;
+      if (e.target instanceof Element && e.target.closest("button, a, input, textarea, select")) return;
       const el = target();
       // Attrapée en vol : elle repart d'où elle est, sans saut.
       const base = el ? currentX(el) : 0;
@@ -205,7 +205,7 @@ export function useSwipePager({
       if (!s.axis) {
         if (Math.hypot(dx, dy) < SLOP) return;
         s.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-        if (s.axis === "x") (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        if (s.axis === "x") e.currentTarget.setPointerCapture?.(e.pointerId);
       }
       if (s.axis !== "x") return;
       const raw = s.base + dx;
@@ -303,7 +303,7 @@ export function useSwipeToClose({
       if (!s.axis) {
         if (Math.hypot(dx - s.offset, dy) < SLOP) return;
         s.axis = Math.abs(dx - s.offset) > Math.abs(dy) ? "x" : "y";
-        if (s.axis === "x") (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        if (s.axis === "x") e.currentTarget.setPointerCapture?.(e.pointerId);
         else {
           g.current = null;
           return;

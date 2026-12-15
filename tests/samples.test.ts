@@ -10,9 +10,10 @@ import {
   parseSampleItems,
   sampleNumber,
   SAMPLE_ITEMS_MAX,
+  type SampleItemInput,
 } from "../app/domain/samples";
 
-const item = (n: number, over: Record<string, unknown> = {}) => ({
+const item = (n: number, over: Partial<SampleItemInput> = {}) => ({
   variantId: `gid://shopify/ProductVariant/${n}`,
   productId: `gid://shopify/Product/${n}`,
   vendor: "Kvadrat",

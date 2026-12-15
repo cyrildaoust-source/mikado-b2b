@@ -71,6 +71,7 @@ export function DateField({
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
+      // SAFETY: un mousedown du document a toujours un Node pour cible.
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
     const key = (e: KeyboardEvent) => {

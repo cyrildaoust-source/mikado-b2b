@@ -64,6 +64,7 @@ export function dropOnQuote(
   }
 
   // Une seule ligne (alternative) : on la retire de son groupe.
+  // SAFETY: hors déplacement de groupe, la source porte toujours lineId.
   const lineId = (source as { lineId: string }).lineId;
   const line = from.items.find((i) => i.id === lineId)!;
   const rest = from.items.filter((i) => i.id !== lineId);

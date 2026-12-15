@@ -1,4 +1,6 @@
 import { data, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
+import { decodeJson } from "../domain/json-tree";
+import { rawText } from "../domain/form-value";
 import { canCreateQuotes, context } from "../services/context.server";
 import { readForm } from "../services/form.server";
 import {
@@ -29,13 +31,7 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await readForm(request);
   const intent = form.get("intent");
   if (intent === "add") {
-    let raw: unknown = null;
-    try {
-      raw = JSON.parse(String(form.get("item") || ""));
-    } catch {
-      raw = null;
-    }
-    const added = await addToBasket(userId, raw);
+    const added = await addToBasket(userId, decodeJson(rawText(form.get("item")) ?? ""));
     if (added === "full")
       return data({ error: "Trente échantillons au plus par demande." }, { status: 409 });
     if (added === "invalid") return data({ error: "Finition illisible. Rechargez la page." }, { status: 400 });

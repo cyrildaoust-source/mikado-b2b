@@ -87,7 +87,7 @@ export async function loadOrders(
     {
       shop,
       ...ownerWhere(scope.owner ?? null),
-      ...(scope.quoteId ? { id: scope.quoteId } : {}),
+      id: scope.quoteId || undefined,
     },
     scope.delivered ?? DELIVERED_SHOWN,
   );
@@ -121,7 +121,7 @@ function query(where: Prisma.QuoteWhereInput, take?: number) {
     orderBy: take
       ? [{ deliveredAt: "desc" }, { id: "desc" }]
       : [{ updatedAt: "desc" }, { id: "desc" }],
-    ...(take ? { take } : {}),
+    take: take || undefined,
     include: {
       owner: { select: { name: true } },
       conversion: { select: { acceptedAt: true, updatedAt: true } },
@@ -250,7 +250,7 @@ export async function setBrandStep(
       ? done
         ? {
             orderedAt: current?.orderedAt ?? now,
-            ...(ref ? { reference: ref } : {}),
+            reference: ref || undefined,
           }
         : { orderedAt: null, arrivedAt: null }
       : done

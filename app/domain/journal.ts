@@ -50,7 +50,7 @@ export const JOURNAL_TONE: Record<JournalKind, "neutral" | "client" | "done"> = 
 };
 
 type Who = { id: number; name: string } | null;
-type QuoteRow = {
+export type QuoteRow = {
   id: number;
   title: string;
   customer: string;

@@ -77,6 +77,7 @@ test("gestes : aucun élément tenu au doigt n'a d'animation par images clés", 
       if (/^none\b/.test(d.value)) return;
       const rule = d.parent;
       if (rule?.type !== "rule") return;
+      // SAFETY: type "rule" vient d'être vérifié.
       for (const sel of (rule as postcss.Rule).selectors)
         for (const target of GESTURE_TARGETS)
           assert.ok(

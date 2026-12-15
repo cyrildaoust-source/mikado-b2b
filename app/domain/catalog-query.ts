@@ -10,10 +10,7 @@ import { universeOf } from "./categories";
 export type CatalogQuery = ReturnType<typeof parseCatalogQuery>;
 
 const list = (p: URLSearchParams, key: string, max: number) =>
-  [...new Set(p.getAll(key))]
-    .map((v) => v.slice(0, max))
-    .filter(Boolean)
-    .slice(0, 30);
+  [...new Set(p.getAll(key))].flatMap((v) => v.slice(0, max) || []).slice(0, 30);
 
 export function parseCatalogQuery(p: URLSearchParams) {
   // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).

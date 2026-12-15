@@ -1,3 +1,4 @@
+import type { FormValue } from "../domain/form-value";
 import db from "../db.server";
 import { readState } from "../domain/quote";
 import {
@@ -14,8 +15,8 @@ const DAILY_LIMIT = 20;
 export async function requestBrand(
   shop: string,
   userId: number,
-  rawBrand: unknown,
-  rawNote: unknown,
+  rawBrand: FormValue,
+  rawNote: FormValue,
 ) {
   const brand = cleanBrand(rawBrand);
   if (!brand) throw Error("Indiquez le nom de la marque.");

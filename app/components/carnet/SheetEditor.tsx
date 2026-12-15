@@ -129,6 +129,7 @@ export function SheetEditor({
     const el = sheet.current;
     if (!el) return;
     const block = (e: TouchEvent) => {
+      // SAFETY: touchType n'existe que sous Safari iPadOS ; ailleurs il vaut undefined.
       const stylus = Array.from(e.touches).some((t) => (t as Touch & { touchType?: string }).touchType === "stylus");
       if ((stylus || penDown.current) && e.cancelable) e.preventDefault();
     };
@@ -183,6 +184,7 @@ export function SheetEditor({
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // SAFETY: le pointerdown vient d'un élément de la feuille.
     if ((e.target as Element).closest(".cn-sel-bar, textarea")) return;
     if (e.pointerType === "pen") {
       penDown.current = true;
@@ -213,9 +215,9 @@ export function SheetEditor({
         tool,
         color: s.color,
         size: s.size,
-        ...(e.pointerType === "pen" ? { pr: true } : {}),
         pts: [round1(p.x), round1(p.y), round2(pressure)],
       };
+      if (e.pointerType === "pen") item.pr = true;
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("fill", s.color);
       if (tool === "marker") path.setAttribute("class", "cn-marker");
@@ -505,7 +507,7 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
       onChange={(e) => onChange({ ...item, text: e.target.value })}
       onBlur={onDone}
       onKeyDown={(e) => {
-        if (e.key === "Escape") (e.target as HTMLTextAreaElement).blur();
+        if (e.key === "Escape") /* SAFETY: l'événement vient de ce textarea. */ (e.target as HTMLTextAreaElement).blur();
       }}
     />
   );

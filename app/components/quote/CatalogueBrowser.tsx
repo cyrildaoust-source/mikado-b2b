@@ -1,7 +1,7 @@
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
@@ -54,7 +54,7 @@ export type CatalogueTarget = {
 
 /** Carte en cours de glisser : lue par les zones de dépôt de l'éditeur.
  * Une simple référence suffit, le geste ne dure que le temps du glisser. */
-export const catalogueDrag: { current: CatalogueCard | null } = {
+export const catalogueDrag: MutableRefObject<CatalogueCard | null> = {
   current: null,
 };
 

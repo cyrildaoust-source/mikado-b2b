@@ -1,5 +1,5 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
-export const nl: Record<string, string> = {
+export const nl = {
   "remise {n} %":
     "korting {n} %",
   "TVAC":
@@ -4983,4 +4983,4 @@ export const nl: Record<string, string> = {
     "door {designer}",
   "Règles du design":
     "Ontwerpregels",
-};
+} satisfies Record<string, string>;

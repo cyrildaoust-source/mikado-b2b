@@ -6,6 +6,7 @@ import list from "../data/postcodes-be.json";
  * clé Google. Une commune a parfois plusieurs localités sous le même code.
  */
 const byCode = new Map<string, string[]>();
+// SAFETY: la liste embarquée est faite de paires [code, ville].
 for (const [code, city] of list as [string, string][])
   byCode.set(code, [...(byCode.get(code) || []), city]);
 

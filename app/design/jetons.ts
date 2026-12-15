@@ -862,11 +862,13 @@ export const JETONS = {
 
 export type NomJeton = keyof typeof JETONS;
 
+const VALEURS: ReadonlyMap<string, string> = new Map(Object.entries(JETONS));
+
 /** Valeur d'un jeton, les var(--…) qu'elle contient remplacés par leur valeur. */
 export function jeton(nom: NomJeton): string {
   let v: string = JETONS[nom];
   for (let k = 0; k < 8 && v.includes("var("); k++) {
-    v = v.replace(/var\((--[\w-]+)(?:,[^)]*)?\)/g, (_m, n: string) => (JETONS as Record<string, string>)[n] ?? _m);
+    v = v.replace(/var\((--[\w-]+)(?:,[^)]*)?\)/g, (_m, n: string) => VALEURS.get(n) ?? _m);
   }
   return v;
 }

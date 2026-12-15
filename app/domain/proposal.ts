@@ -72,7 +72,7 @@ export function selectChoices(s: QuoteState, choices: Partial<Choices>): QuoteSt
         : g;
     }),
     extras: s.extras.map((e) =>
-      allowed.has(e.id) && typeof choices.options?.[e.id] === "boolean"
+      allowed.has(e.id) && choices.options?.[e.id] !== undefined
         ? { ...e, selected: choices.options[e.id] }
         : e,
     ),
@@ -107,7 +107,7 @@ export function choiceChanges(s: QuoteState, choices: Partial<Choices>): string[
   }
   for (const e of choosableOptions(s)) {
     const v = choices.options?.[e.id];
-    if (typeof v === "boolean" && v !== init.options[e.id])
+    if (v !== undefined && v !== init.options[e.id])
       out.push(v ? `Ajoute l'option ${e.name}` : `Retire l'option ${e.name}`);
   }
   return out;

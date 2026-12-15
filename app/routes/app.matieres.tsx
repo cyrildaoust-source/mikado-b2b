@@ -53,9 +53,9 @@ async function shrink(file: File): Promise<File> {
 }
 
 /** Message d'erreur lisible : une coupure réseau ne s'affiche pas en anglais. */
-function errorText(e: unknown, fallback: string) {
-  if (e instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
-  return e instanceof Error && e.message ? e.message : fallback;
+function errorText(cause: unknown, fallback: string) {
+  if (cause instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
+  return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
@@ -325,6 +325,7 @@ export default function Materials() {
           setDropping(!busy);
         }}
         onDragLeave={(e) => {
+          // SAFETY: relatedTarget d'un dragleave est un Node du document ou null.
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
         }}
         onDrop={(e) => {
