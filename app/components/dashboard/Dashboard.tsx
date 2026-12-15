@@ -514,7 +514,7 @@ export function DashboardView({
                     <span className="dash-todo-verb">{tt(x.verb)}</span>
                     <Link to={`/app/quotes/${x.q.id}`}>
                       <strong>{tidy(x.q.title)}</strong>
-                      <span>
+                      <span className="dash-todo-detail">
                         {x.q.customer && `${x.q.customer} · `}
                         <TodoText todo={x} />
                       </span>
