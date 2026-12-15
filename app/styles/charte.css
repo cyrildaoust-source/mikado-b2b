@@ -1067,16 +1067,13 @@ dialog.photo-viewer::backdrop {
   padding-bottom: 88px;
 }
 
-/* iPad : le message d'ajout passe avant le total. */
+/* iPad : menus du devis et de la pièce plus étroits. */
 @media (max-width: 1100px) {
   .catalogue-dock .dock-pick > summary {
     max-width: 200px;
   }
   .catalogue-dock .dock-pick-quote > summary {
     max-width: 280px;
-  }
-  .catalogue-dock:has(.dock-added) .dock-total {
-    display: none;
   }
 }
 /* Téléphone : toujours une seule rangée ; le total reste dans le menu du devis,

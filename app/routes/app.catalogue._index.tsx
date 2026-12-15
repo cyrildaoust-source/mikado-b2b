@@ -1,5 +1,6 @@
 import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
+import { useToast } from "../components/ui/Toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -271,7 +272,7 @@ export default function Catalogue() {
   const quickAdd = async (
     p: Card,
     placement = room ? `section:${room.id}` : "end",
-    where = lastRoom ? `dans ${lastRoom}` : "",
+    where = lastRoom ? tt("dans {room}", { room: lastRoom }) : "",
   ) => {
     if (!openQuote) return;
     // Plusieurs finitions : on choisit avant d'ajouter, comme sur la fiche.
@@ -281,7 +282,7 @@ export default function Catalogue() {
             numericId: p.numericId,
             title: p.title,
             variantId: p.id,
-            action: where ? `Ajouter ${where}` : "Ajouter au devis",
+            action: where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
           })
         : p.id;
     if (!variant) return;
@@ -318,19 +319,35 @@ export default function Catalogue() {
       setDropKey("");
     },
   });
-  const undo = () => {
-    if (!added || !adder.data?.line || !openQuote) return;
-    undoer.submit(
-      { intent: "undo", quote: String(openQuote.id), line: adder.data.line },
-      { method: "post", action: `/app/catalogue/${added.product}` },
-    );
-  };
+  // Ajout réussi : le message commun de l'outil, avec « Annuler » (relecture
+  // du 15/12/2026 : le catalogue avait son propre bandeau).
+  const toast = useToast();
   useEffect(() => {
-    if (undoer.data?.ok) setAdded(null);
-  }, [undoer.data]);
-  // Le bandeau « … ajouté · Annuler » reste 10 s, en pause sous la souris.
+    const d = adder.data;
+    if (adder.state !== "idle" || !d?.ok || !added || !openQuote) return;
+    const quote = String(openQuote.id),
+      product = added.product;
+    toast(
+      tt("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" }),
+      d.line
+        ? () =>
+            undoer.submit(
+              { intent: "undo", quote, line: String(d.line) },
+              { method: "post", action: `/app/catalogue/${product}` },
+            )
+        : undefined,
+    );
+  }, [adder.state, adder.data]);
+  useEffect(() => {
+    if (undoer.state !== "idle" || !undoer.data) return;
+    if (undoer.data.ok) {
+      setAdded(null);
+      toast(tt("Ajout annulé."));
+    } else if (undoer.data.error) toast(tt(undoer.data.error));
+  }, [undoer.state, undoer.data]);
   const totalBump = useChangement(openQuote?.total);
-  const addedPause = useAutoDismiss(
+  // La coche du « + » reste le temps du message.
+  useAutoDismiss(
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
   );
@@ -762,7 +779,7 @@ export default function Catalogue() {
             <section
               key={section.id}
               className={dropKey === `s:${section.id}` ? "over" : ""}
-              {...dropZone(`s:${section.id}`, `section:${section.id}`, `dans ${section.title}`)}
+              {...dropZone(`s:${section.id}`, `section:${section.id}`, tt("dans {room}", { room: section.title }))}
             >
               <h3>{section.title}</h3>
               <p className="drop-hint">{tt("Nouveau produit dans cette pièce")}</p>
@@ -770,7 +787,7 @@ export default function Catalogue() {
                 <div
                   key={g.id}
                   className={`drop-group${dropKey === `g:${g.id}` ? " over" : ""}`}
-                  {...dropZone(`g:${g.id}`, `alternative:${g.id}`, `en alternative à ${g.name}`)}
+                  {...dropZone(`g:${g.id}`, `alternative:${g.id}`, tt("en alternative à {name}", { name: g.name }))}
                 >
                   {g.image ? <img src={sized(g.image, 96)} alt="" /> : <span className="thumb" />}
                   <span>
@@ -784,7 +801,7 @@ export default function Catalogue() {
           {openQuote.sections.length === 0 && (
             <section
               className={dropKey === "end" ? "over" : ""}
-              {...dropZone("end", "end", "au devis")}
+              {...dropZone("end", "end", tt("au devis"))}
             >
               <h3>{tt("Devis vide")}</h3>
               <p className="drop-hint">{tt("Déposer ici pour commencer")}</p>
@@ -792,7 +809,7 @@ export default function Catalogue() {
           )}
           <section
             className={`drop-option${dropKey === "option" ? " over" : ""}`}
-            {...dropZone("option", "option", "en option")}
+            {...dropZone("option", "option", tt("en option"))}
           >
             <h3>{tt("En option")}</h3>
             <p className="drop-hint">{tt("Hors total")}</p>
@@ -895,7 +912,7 @@ export default function Catalogue() {
               </div>
             </details>
           )}
-          <span className="dock-status" role="status" {...addedPause}>
+          <span className="dock-status" role="status">
             {dragCard && openQuote ? (
               <span className="dock-hint">
                 {tx("Déposez {gras} dans une pièce, à droite.", { gras: <b>{dragCard.title}</b> })}
@@ -904,22 +921,10 @@ export default function Catalogue() {
               adder.state !== "idle" ? (
                 <>{tx("Ajout de {title}…", { title: added.title })}</>
               ) : adder.data?.error ? (
-                <span className="dock-error">{adder.data.error}</span>
+                <span className="dock-error">{tt(adder.data.error)}</span>
               ) : undoer.state !== "idle" ? (
                 <>{tt("Annulation…")}</>
-              ) : (
-                <>
-                  <span
-                    className="dock-added"
-                    title={tt("{title} ajouté{v2}", { title: added.title, v2: added.where ? ` ${added.where}` : "" })}
-                  >
-                    {tx("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" })}
-                  </span>
-                  <button type="button" className="text-button" onClick={undo}>
-                    {tt("Annuler")}
-                  </button>
-                </>
-              )
+              ) : null
             ) : openQuote ? null : (
               <span className="dock-hint">
                 {tt("Choisissez le devis en cours pour y ajouter des produits.")}
