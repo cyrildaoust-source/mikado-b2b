@@ -1,21 +1,25 @@
 # pstack dans mikado-b2b
 
-Copie de [backnotprop/pstack](https://github.com/backnotprop/pstack), miroir autonome de
-`cursor/plugins/pstack` (auteur : Lauren Tan, « poteto », licence MIT, voir `LICENSE`).
-Commit source : `dc4938dcef15a2b1417cc5457a2e3a5b1bdade37` du 14/12/2026.
+pstack de Lauren Tan (« poteto »), licence MIT (`LICENSE`). Les fichiers viennent de
+`harness/pstack/claude-code/` du dépôt [cursor/plugins](https://github.com/cursor/plugins),
+la version que Claude Code installe lui-même avec `/plugin install pstack@cursor-plugins`.
+Elle ajoute à chaque skill le renvoi vers l'adaptateur Claude Code, que n'a pas le miroir
+[backnotprop/pstack](https://github.com/backnotprop/pstack).
+Commit source : `7ec19946f5c1ff5b82155f0b52f60f3c57781abe` du 14/12/2026 (plugin 0.15.51).
 
 ## Où sont les fichiers
 
-- `.claude/skills/<nom>/` : les 57 skills de `skills/`, copiés tels quels. C'est l'endroit
-  que lit Claude Code et que remplit `npx skills add backnotprop/pstack`.
-- `.claude/agents/` : les deux sous-agents `poteto-agent` et `comment-sicko`.
-- `.claude/pstack/` : le README, la licence et `docs/` (guide et adaptateurs de harnais).
-  Quand un skill parle de `<pstack>/docs/...`, le fichier est ici. L'adaptateur Claude Code
-  est `.claude/pstack/docs/harness/claude-code.md`.
+Le dossier `.claude/` joue le rôle de `<pstack>` dont parlent les skills :
 
-Les fichiers propres au miroir (`MIRROR.md`, `SYNC-LOG.md`, `mirror-assets/`,
-`.cursor-plugin/`, `plugin.json`, `assets/`) ne sont pas copiés. L'archive complète est dans
-les fichiers du projet Claude.
+- `.claude/skills/<nom>/` : les 60 skills, que Claude Code lit dans le dépôt.
+- `.claude/agents/` : les sous-agents `poteto-agent` et `comment-sicko`.
+- `.claude/docs/` : le guide et l'adaptateur Claude Code (`docs/harness/claude-code.md`).
+  Les skills y renvoient par des liens relatifs (`../../docs/...`).
+- `.claude/README.md` : le README de pstack, auquel renvoie `poteto-help`.
+- `.claude/pstack/` : licence, `plugin.json` et cette note.
+
+Installés dans le dépôt, les skills s'appellent `/unslop`, `/poteto-mode`, etc., sans le
+préfixe `pstack:` du plugin.
 
 ## À savoir avant usage
 
@@ -40,5 +44,6 @@ pas les fichiers `.ts` de `.claude/`.
 
 ## Mettre à jour
 
-Recloner `backnotprop/pstack`, recopier `skills/`, `agents/`, `docs/`, `README.md` et
-`LICENSE` aux mêmes endroits, et changer le commit source ci-dessus.
+Recloner `cursor/plugins`, recopier `harness/pstack/claude-code/` aux mêmes endroits
+(`skills/`, `agents/`, `docs/`, `README.md` à la racine de `.claude/`, `LICENSE` et
+`plugin.json` dans `.claude/pstack/`), et changer le commit source ci-dessus.
