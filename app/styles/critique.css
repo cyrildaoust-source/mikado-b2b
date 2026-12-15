@@ -88,7 +88,7 @@ dialog > button, dialog > p { margin-bottom: 16px; }
 .workspace { padding-top: 20px; }
 }
 @media (pointer: coarse) {
-.action-menu > div button, .brand-picker-list label, .pro-nav a, .catalogue-toast button.text-button, .product-row > label input:not([type="checkbox"]):not([type="radio"]), .product-row > .line-amount > strong { min-height: var(--touch); height: auto; }
+.action-menu > div button, .brand-picker-list label, .pro-nav a, .app-toast button.text-button, .product-row > label input:not([type="checkbox"]):not([type="radio"]), .product-row > .line-amount > strong { min-height: var(--touch); height: auto; }
 }
 @media (max-width: 420px) {
 .nav-new-suffix { display: none; }

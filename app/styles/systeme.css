@@ -564,9 +564,6 @@ s-badge[tone="warning"] {
   border-color: var(--line);
   border-radius: 10px;
 }
-.catalogue-toast {
-  left: calc(50% + var(--side) / 2);
-}
 @media (max-width: 700px) {
   .catalogue-dock {
     width: calc(100vw - 16px);

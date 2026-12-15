@@ -1103,53 +1103,57 @@ button.catalogue-add:hover:not(:disabled) {
 .catalogue .empty-state {
   border-top: 1px solid var(--line);
 }
-.catalogue-toast {
+/* Message passager de l'outil (ui/Toast.tsx). Il passe à la ligne, deux
+   lignes au plus, et se centre sur la page, à droite de la navigation. */
+.app-toast {
   position: fixed;
   z-index: 60;
-  left: 50%;
+  left: calc(50% + var(--side) / 2);
   bottom: max(20px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: calc(100vw - 32px);
+  width: max-content;
+  max-width: min(560px, calc(100vw - var(--side) - 32px));
   padding: 6px 6px 6px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--ink);
-  color: #fff;
+  color: var(--surface);
   box-shadow: var(--shadow-float);
 }
-.catalogue-toast > span {
+.app-toast > span {
+  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: break-word;
 }
-.catalogue-toast a {
-  color: #fff;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.5);
-  white-space: nowrap;
-}
-.catalogue-toast button.text-button,
-.catalogue-toast button.catalogue-toast-close {
+.app-toast button.text-button,
+.app-toast button.app-toast-close {
+  flex: none;
   min-height: 36px;
   border: 0;
   background: transparent;
   box-shadow: none;
-  color: #fff;
+  color: var(--surface);
 }
-.catalogue-toast button.catalogue-toast-close {
+.app-toast button.app-toast-close {
   width: 36px;
   padding: 0;
   font-size: 18px;
   font-weight: 400;
 }
-.catalogue-toast button:hover:not(:disabled) {
+.app-toast button:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
 }
+/* Catalogue : au-dessus de la barre du bas. */
+body:has(.catalogue-dock) .app-toast {
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 72px);
+}
 
-/* Message commun de l'outil (ui/Toast.tsx), même rendu que celui du catalogue */
 .toast-region:empty {
   display: none;
 }
@@ -3220,13 +3224,13 @@ html:has(.quote-workspace) {
   .action-menu > div button,
   .brand-picker-list label,
   .pro-nav a,
-  .catalogue-toast button.text-button,
+  .app-toast button.text-button,
   .product-row > label input:not([type="checkbox"]):not([type="radio"]),
   .product-row > .line-amount > strong {
     min-height: var(--touch);
     height: auto;
   }
-  .catalogue-toast button.catalogue-toast-close {
+  .app-toast button.app-toast-close {
     width: var(--touch);
     min-height: var(--touch);
   }

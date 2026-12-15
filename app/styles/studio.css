@@ -444,11 +444,6 @@ s-section,
   backdrop-filter: blur(16px);
   box-shadow: var(--shadow-float);
 }
-.catalogue-toast {
-  border: 0;
-  border-radius: var(--pill);
-  box-shadow: var(--shadow-float);
-}
 
 /* Fiche produit */
 .product-vendor {

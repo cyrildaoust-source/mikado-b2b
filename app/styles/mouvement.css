@@ -52,25 +52,25 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Bandeaux passagers (« Ajouté · Annuler », « Modification appliquée ») */
+/* Message passager (« Ajouté · Annuler », « Modification appliquée ») */
 /* ------------------------------------------------------------------ */
+/* `translate` et non `transform` : le message est centré par transform. */
 @keyframes mvt-bandeau-entree {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 6px;
   }
 }
 @keyframes mvt-bandeau-sortie {
   to {
     opacity: 0;
-    transform: translateY(4px);
+    translate: 0 4px;
   }
 }
-.dock-status > .dock-added,
-.dock-status > .dock-added + .text-button {
+.app-toast {
   animation: mvt-bandeau-entree var(--mvt-entree) var(--mvt-courbe);
 }
-.dock-status[data-sortie] > * {
+.app-toast[data-sortie] {
   animation: mvt-bandeau-sortie var(--mvt-sortie) ease-in forwards;
 }
 
@@ -498,7 +498,7 @@ dialog.photo-viewer[open] {
 /* « Réduire les animations » : tout s'affiche sans mouvement           */
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  .dock-status > *,
+  .app-toast,
   .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list,
   .squelette-photo,
