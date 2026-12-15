@@ -1699,6 +1699,41 @@ if (args.pagination) {
     await settle(page, 200);
     row.moved = Math.abs((await position()) - y);
   }, args.pagination);
+  for (const inQuote of [false, true]) {
+    if (inQuote && !ouvert) continue;
+    const title = (inQuote ? "devis" : "catalogue") + " · réessayer après une panne de pagination";
+    await parcours(1340, 860, "/app", title, async (page) => {
+      let attempts = 0;
+      await page.route((url) => url.searchParams.get("apres") === "8", async (route) => {
+        if (++attempts > 1) return route.continue();
+        // Simuler la réponse du chargeur en cas de panne. React Router
+        // sérialise les clés et les valeurs par indice dans un tableau.
+        const response = await route.fetch();
+        const stream = await response.json();
+        const key = (name) => "_" + stream.indexOf(name);
+        const result = stream.find((x) => x && typeof x === "object" && key("items") in x && key("error") in x);
+        result[key("items")] = stream.push([]) - 1;
+        result[key("next")] = result[key("error")];
+        result[key("error")] = stream.push("Catalogue indisponible pour le moment. Réessayez dans un instant.") - 1;
+        await route.fulfill({ response, body: JSON.stringify(stream) + "\n" });
+      });
+      await page.goto(args.pagination + (inQuote ? fill("/app/quotes/:ouvert") : "/app/catalogue"), { waitUntil: "domcontentloaded" });
+      const pane = page.locator(inQuote ? ".catalogue-pane" : "main.catalogue");
+      const cards = pane.locator(".catalogue-item");
+      await cards.nth(7).waitFor();
+      const first = await cards.first().innerText();
+      const more = pane.locator(".catalogue-more");
+      await more.scrollIntoViewIfNeeded();
+      await more.locator("[role=alert]").waitFor({ state: "attached" });
+      await settle(page, 250);
+      if (attempts !== 1 || await cards.count() !== 8)
+        throw new Error("page perdue ou requête relancée sans action");
+      await more.locator("button").click();
+      await cards.nth(15).waitFor({ state: "attached" });
+      if (attempts !== 2 || await cards.first().innerText() !== first || await more.locator("[role=alert]").count())
+        throw new Error("la reprise ne conserve pas les premières cartes");
+    }, args.pagination);
+  }
   if (ouvert) await parcours(1390, 800, "/app/quotes/:ouvert", "devis · garder la dernière page pendant la recherche", async (page, row) => {
     const pane = page.locator(".catalogue-pane");
     const cards = pane.locator(".catalogue-item");

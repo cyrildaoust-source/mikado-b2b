@@ -7,6 +7,7 @@ import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
 import { Picker } from "../catalog/Picker";
+import { MoreProducts } from "../catalog/MoreProducts";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
@@ -141,13 +142,16 @@ export function CatalogueBrowser({
   const current = grille === catalogSearch(parseCatalogQuery(query)).toString();
   const cursor = current && first.state === "idle" ? nextPage : null;
   const requested = useRef<string>();
+  const [pageError, setPageError] = useState<string | null>(null);
   const reading = useRef<{ card: Element; offset: number; scrollTop: number }>();
   useEffect(() => {
     requested.current = undefined;
+    setPageError(null);
     first.load(url(query));
   }, [query]);
   useEffect(() => {
     requested.current = undefined;
+    setPageError(null);
     setPages(null);
   }, [scope]);
   // Pendant la recherche, on peut encore descendre dans les anciens
@@ -168,6 +172,7 @@ export function CatalogueBrowser({
     const d = more.data;
     if (!d || more.state !== "idle" || !cursor || d.filters.after !== cursor || requested.current !== cursor) return;
     if (catalogSearch({ ...d.filters, after: undefined }).toString() !== grille) return;
+    if (d.error) return setPageError(d.error);
     setPages((p) => {
       const previous = p?.scope === scope ? p.items : [];
       const known = new Set([...(data?.items || []), ...previous].map((i) => i.id));
@@ -180,8 +185,9 @@ export function CatalogueBrowser({
   }, [more.data, more.state]);
 
   const items = [...(data?.items || []), ...(extra?.items ?? [])];
-  const loadMore = () => {
-    if (!cursor || more.state !== "idle" || requested.current === cursor) return;
+  const loadMore = (retry = false) => {
+    if (!cursor || more.state !== "idle" || (!retry && requested.current === cursor)) return;
+    setPageError(null);
     requested.current = cursor;
     more.load(url(query, cursor));
   };
@@ -223,7 +229,7 @@ export function CatalogueBrowser({
         reading.current = { card, offset: (rect.top - top) / rect.height, scrollTop: root.scrollTop };
     };
     const observe = () => {
-      if (!el || !cursor) return;
+      if (!el || !cursor || pageError) return;
       io = new IntersectionObserver(
         (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
         { root, rootMargin: `${jeton("--taille-600")} 0px` },
@@ -268,7 +274,7 @@ export function CatalogueBrowser({
       size.disconnect();
       io?.disconnect();
     };
-  }, [open, grille, query, cursor, more.state]);
+  }, [open, grille, query, cursor, more.state, pageError]);
 
   const apply = (form: HTMLFormElement, delay = 0) => {
     clearTimeout(timer.current);
@@ -666,15 +672,7 @@ export function CatalogueBrowser({
         )}
         {nextPage && (
           <div className="catalogue-more" ref={sentinel}>
-            <button
-              type="button"
-              onClick={loadMore}
-              disabled={!cursor || more.state !== "idle"}
-            >
-              {more.state !== "idle"
-                ? tt("Chargement…")
-                : tt("Afficher plus de produits")}
-            </button>
+            <MoreProducts loading={more.state !== "idle"} disabled={!cursor} error={pageError} load={loadMore} />
           </div>
         )}
       </div>

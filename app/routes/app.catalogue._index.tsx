@@ -30,6 +30,7 @@ import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
+import { MoreProducts } from "../components/catalog/MoreProducts";
 import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
@@ -431,14 +432,19 @@ export default function Catalogue() {
   const current = pages?.key === location.key || navigationType === "REPLACE";
   const extra = current && pages?.scope === scope ? pages : saved?.scope === scope ? saved : null;
   const requested = useRef<string>();
+  const [pageError, setPageError] = useState<string | null>(null);
   useEffect(() => {
     requested.current = undefined;
+    setPageError(null);
     setPages(extra && { ...extra, key: location.key });
   }, [scope, location.key]);
   useEffect(() => {
     const d = more.data;
     if (!d || more.state !== "idle" || !d.filters.after || requested.current !== d.filters.after) return;
     if (shelf !== `?${catalogSearch({ ...d.filters, after: undefined })}`) return;
+    // Une panne ne termine pas la liste. Garder les cartes et le curseur
+    // jusqu’à une nouvelle tentative explicite sur le même rayon.
+    if (d.error) return setPageError(d.error);
     beforeAppend();
     setPages((p) => {
       const previous = p?.scope === scope ? p.items : [];
@@ -458,16 +464,17 @@ export default function Catalogue() {
     if (recentGrids.size > 5) recentGrids.delete(recentGrids.keys().next().value!);
   }, [location.key, extra, userId]);
   const cursor = extra ? extra.next : next;
-  const loadMore = () => {
+  const loadMore = (retry = false) => {
     // L'observateur peut se déclencher de nouveau avant le rendu du fetcher.
-    if (!cursor || more.state !== "idle" || requested.current === cursor) return;
+    if (!cursor || more.state !== "idle" || (!retry && requested.current === cursor)) return;
+    setPageError(null);
     requested.current = cursor;
     more.load(`/app/catalogue${query(cursor)}`);
   };
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !cursor) return;
+    if (!el || !cursor || pageError) return;
     const io = new IntersectionObserver(
       (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
       { rootMargin: `${jeton("--taille-1200")} 0px` },
@@ -755,9 +762,7 @@ export default function Catalogue() {
           </ul>
           {cursor && (
             <div className="catalogue-more" ref={sentinel}>
-              <button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
-                {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
-              </button>
+              <MoreProducts loading={more.state !== "idle"} error={pageError} load={loadMore} />
             </div>
           )}
         </div>
