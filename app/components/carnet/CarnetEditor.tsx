@@ -22,6 +22,7 @@ import { PageArt } from "./PageArt";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /**
  * Carnet libre (Cyril, 10/12/2026) : pages blanches, stylo, surligneur,
@@ -1005,7 +1006,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             <header>
               <h2 id="cn-files-title">{tt("Documents joints")}</h2>
               <button type="button" className="button compact" onClick={() => setPanel("")}>
-                {tt("Fermer")}
+                {tt(LIBELLES.fermer)}
               </button>
             </header>
             <p className="cn-dialog-lede">{tt("Plans, relevés, devis d'artisans : 4 Mo au plus par fichier.")}</p>
@@ -1065,7 +1066,7 @@ function AttachDialog({
         <header>
           <h2 id="cn-attach-title">{t("Rattacher à un projet")}</h2>
           <button type="button" className="button compact" onClick={onClose}>
-            {t("Fermer")}
+            {t(LIBELLES.fermer)}
           </button>
         </header>
         <p className="cn-dialog-lede">

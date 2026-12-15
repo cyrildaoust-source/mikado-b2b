@@ -5,6 +5,7 @@ import { tidy } from "../../domain/typography";
 import { readRoom, saveRoom } from "../../lib/room-choice";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 export type QuotePanel = {
   id: number;
@@ -124,7 +125,7 @@ export function AddToQuote({
                 {[tidy(q.title), q.customer, q.number].filter(Boolean).join(" · ")}
               </option>
             ))}
-            {canCreate && <option value="new">{t("Nouveau devis")}</option>}
+            {canCreate && <option value="new">{t(LIBELLES.nouveauDevis)}</option>}
           </select>
         </label>
         {quoteId !== "new" && (

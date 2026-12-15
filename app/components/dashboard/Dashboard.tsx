@@ -25,6 +25,7 @@ import type {
 import { SupplierOrdersSection } from "./SupplierOrders";
 import { OpenIssuesSection, type OpenIssue } from "./OpenIssues";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 // Accueil de l'outil pro : « Bonjour », le statut, les quatre compteurs qui
 // mènent à Mes devis, la liste « À faire », puis les commandes en cours.
@@ -457,7 +458,7 @@ export function DashboardView({
               {canQuote && (
                 <Form method="post" action="/app/devis">
                   <button className="primary" disabled={creating}>
-                    {tt("Nouveau devis")}
+                    {tt(LIBELLES.nouveauDevis)}
                   </button>
                 </Form>
               )}

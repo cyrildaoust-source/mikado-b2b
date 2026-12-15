@@ -2079,7 +2079,7 @@ export default function Editor({
                   .join(" · ")}
               </span>
               <span className="coords-action" aria-hidden="true">
-                {coordsOpen ? tt("Fermer") : tt("Modifier")}
+                {coordsOpen ? tt(LIBELLES.fermer) : tt("Modifier")}
               </span>
             </summary>
             <div className="coords-body">{coordinates}</div>
@@ -2563,7 +2563,7 @@ export default function Editor({
             />
           </div>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>{tt("Revenir au devis")}</button>
+            <button onClick={() => setModal(null)}>{tt(LIBELLES.fermer)}</button>
             {s.client.trim() ? (
               <button
                 className="primary"

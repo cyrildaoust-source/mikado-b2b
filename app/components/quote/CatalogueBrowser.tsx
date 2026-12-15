@@ -10,6 +10,7 @@ import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -244,7 +245,7 @@ export function CatalogueBrowser({
           className="text-button pane-close"
           onClick={onClose}
         >
-          {tt("Fermer")}
+          {tt(LIBELLES.fermer)}
         </button>
       </header>
       {(alternative?.mode === "room" || (!alternative && onTarget && savedRooms.length > 1)) && (

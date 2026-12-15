@@ -59,6 +59,7 @@ import {
   type TextStyle,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 type Upload = { id: string; name: string; width: number; height: number };
 type Props = {
@@ -1845,7 +1846,7 @@ export function MoodBoardEditor({
                       className="text-button"
                       onClick={() => setMessage(null)}
                     >
-                      {tt("Fermer")}
+                      {tt(LIBELLES.fermer)}
                     </button>
                   </span>
                 )}

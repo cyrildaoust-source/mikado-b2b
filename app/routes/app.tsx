@@ -32,6 +32,7 @@ import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
+import { LIBELLES } from "../i18n/libelles";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -717,7 +718,7 @@ function ProNav({
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label={t("Nouveau devis")} disabled={creating}>
+            <button aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
@@ -743,7 +744,7 @@ function ProNav({
             className="pro-nav-toggle button"
             aria-controls="pro-nav-links"
           >
-            {open ? t("Fermer") : t("Menu")}
+            {open ? t(LIBELLES.fermer) : t("Menu")}
           </summary>
         </details>
       </div>
