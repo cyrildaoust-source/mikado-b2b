@@ -272,15 +272,27 @@ export default function Catalogue() {
   // ouverts sur deux devis ne se mélangent plus.
   const keepQuote = catalogueLinks(nextTarget);
   const navigate = useNavigate();
+  const afterQuote = useRef<{ href: string; target: string }>();
   // Pendant le chargement d’un rayon, appliquer uniquement le filtre qui
   // vient de changer. Les autres champs appartiennent encore à l’ancien.
   const filter = (form: HTMLFormElement, name: string, delay = 0) => {
-    if (!changingShelf || !nextParams) return apply(form, delay);
-    const params = new URLSearchParams(nextParams);
+    // Le rayon peut encore attendre que le nouveau devis soit enregistré
+    // dans l’historique. Compléter alors le lien sans lancer une autre requête.
+    const queued = afterQuote.current;
+    const link = queued && new URL(queued.href, window.location.origin);
+    const shelf = link?.pathname === "/app/catalogue" ? link.searchParams : null;
+    if (!shelf) afterQuote.current = undefined;
+    const destination = shelf ?? (changingShelf ? nextParams : null);
+    if (!destination) return apply(form, delay);
+    const params = new URLSearchParams(destination);
     params.delete(name);
     for (const value of new FormData(form).getAll(name))
       if (typeof value === "string" && value) params.append(name, value);
     params.delete("apres");
+    if (shelf && queued) {
+      queued.href = `/app/catalogue?${params}`;
+      return;
+    }
     void navigate({ search: params.toString() });
   };
   const withFilters = (id?: number | null) => {
@@ -298,7 +310,6 @@ export default function Catalogue() {
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
   const choice = useRef(0);
-  const afterQuote = useRef<{ href: string; target: string }>();
   const chooseQuote = (id: number | null) => {
     afterQuote.current = undefined;
     choice.current++;

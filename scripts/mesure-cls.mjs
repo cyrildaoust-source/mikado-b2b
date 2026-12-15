@@ -1227,6 +1227,47 @@ async function parcours(w, height, raw, what, run, origin = base, language = loc
   }
   note(row);
 }
+for (const [w, h] of [[740, 360], [800, 360], [844, 390]]) {
+  await parcours(w, h, "/app/catalogue", "catalogue · tarif TVAC en paysage", async (page, row) => {
+    const y = await scrollY(page);
+    const menu = page.locator(".price-view-menu");
+    await menu.locator("summary").tap();
+    const tax = menu.locator("button").last();
+    await tax.waitFor();
+    await settle(page, 250);
+    const box = await tax.boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await settle(page, 300);
+    if (await page.locator(".dock-pick-quote[open]").count())
+      throw new Error("le tarif TVAC ouvre le choix du devis");
+    await menu.locator("button[aria-pressed=true]:last-child").waitFor({ state: "attached" });
+    row.scroll = await scrollY(page) - y;
+  });
+}
+if (ouvert) await parcours(1390, 780, "/app/catalogue?devis=:ouvert", "catalogue · choisir le devis puis le rayon et saisir dans la foulée", async (page) => {
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  const leave = (url) => url.searchParams.get("devis") === "aucun" && url.pathname.endsWith(".data");
+  await page.route(leave, async (route) => {
+    await gate;
+    await route.continue().catch(() => null);
+  });
+  const search = page.locator(".catalogue-filters input[name=q]");
+  try {
+    await page.locator(".dock-pick-quote summary").click();
+    await Promise.all([page.waitForRequest((r) => leave(new URL(r.url()))), page.locator(".dock-pick-leave").click()]);
+    await page.locator('.catalogue-shelves a[href*="univers=mobilier"]').click();
+    await search.fill("Table");
+    await page.waitForTimeout(450);
+  } finally {
+    release();
+  }
+  await page.locator('.catalogue-filters input[name="univers"][value="mobilier"]').waitFor({ state: "attached" });
+  await settle(page, 300);
+  const params = new URL(page.url()).searchParams;
+  if (params.get("devis") !== "aucun" || params.get("q") !== "Table" || await search.inputValue() !== "Table")
+    throw new Error("le changement de rayon a écrasé la saisie ou le devis");
+});
 for (const back of [true, false]) {
   const action = back ? "au retour du navigateur" : "pendant un changement de rayon";
   await parcours(390, 780, "/app/catalogue", `catalogue · fermeture du menu ${action}`, async (page) => {

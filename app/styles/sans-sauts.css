@@ -252,6 +252,10 @@ html.menus-places
   grid-area: 1 / 2;
 }
 
+/* En paysage, le dernier tarif peut passer devant la barre du devis. */
+.catalogue-head .price-view-menu > .price-view-list {
+  z-index: var(--plan-70);
+}
 .price-view-menu > summary {
   min-width: 0;
 }
