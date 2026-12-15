@@ -5006,4 +5006,6 @@ export const en: Record<string, string> = {
     "Library at half height",
   "Bibliothèque en plein écran":
     "Library full screen",
+  "Demander une marque":
+    "Request a brand",
 };

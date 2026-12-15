@@ -10,6 +10,7 @@ import { join } from "node:path";
 /** Exceptions justifiées : « fichier|sélecteur » → raison. */
 const EXCEPTIONS: Record<string, string> = {
   "app/styles/studio.css|.pro-nav .pro-brand .mk-wordmark, .pro-app:has(.quote-workspace) .pro-brand .mk-wordmark": "logo MIKADO PRO",
+  "app/styles/critique.css|.pro-nav .pro-brand .mk-wordmark, .pro-app:has(.quote-workspace) .pro-brand .mk-wordmark": "logo MIKADO PRO (copie de la feuille critique)",
   "app/styles/finition-ui.css|.auth-card .auth-brand": "logo des pages publiques, à côté du carré « M »",
   "app/styles/finition-pages.css|.presentation-mark": "logo du mode présentation (Cyril, 07/12/2026 : code gardé tel quel)",
   "app/services/mail-layout.server.ts|style": "nom de l'expéditeur en tête d'e-mail, en logo",

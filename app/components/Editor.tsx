@@ -91,7 +91,6 @@ import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
 import { LotRow } from "./quote/LotRow";
 import { Financier } from "./quote/QuoteSummary";
-import { useToast } from "./ui/Toast";
 import { LIBELLES } from "../i18n/libelles";
 import { quoteIssues, type QuoteIssue } from "../domain/quote";
 import { withFeedbackChoices } from "../domain/feedback";
@@ -362,7 +361,6 @@ export default function Editor({
     }
   }, [result]);
   // Geste réversible (constat 1) : un message avec « Annuler » qui le défait.
-  const toast = useToast();
   useEffect(() => {
     if (!result?.ok || !result.undo || toasted.has(result)) return;
     toasted.add(result);

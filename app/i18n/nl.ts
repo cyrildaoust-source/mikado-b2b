@@ -5006,4 +5006,6 @@ export const nl: Record<string, string> = {
     "Bibliotheek half open",
   "Bibliothèque en plein écran":
     "Bibliotheek op volledig scherm",
+  "Demander une marque":
+    "Een merk aanvragen",
 };
