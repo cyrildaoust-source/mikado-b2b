@@ -8,6 +8,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { nl } from "../app/i18n/nl";
 import { en } from "../app/i18n/en";
+import { KeyedError } from "../app/lib/keyed-error";
+import { NETWORK_MESSAGE, shownError } from "../app/lib/browser-error";
+import { publicError } from "../app/services/errors.server";
+import { translate } from "../app/i18n/core";
 
 // Ce que seule l'équipe Mikado Deco lit, en français. Clé : un fichier, ou
 // « fichier#fonction » pour une fonction de premier niveau.
@@ -23,6 +27,12 @@ const EQUIPE = new Map([
   ["app/routes/app.suivi.tsx", "suivi des commandes, coché par l'équipe"],
   ["app/components/orders/TeamOrderControls.tsx", "contrôles de commande de l'équipe"],
   ["app/routes/app.parrainage.tsx#AdminView", "vue de l'équipe du parrainage"],
+  ["app/routes/app.parrainage.tsx#action", "gestes de l'équipe sur le parrainage (requireAdmin)"],
+  ["app/routes/app.marques.tsx#action", "réglage des marques, réservé à l'équipe (requireAdmin)"],
+  ["app/services/kvadrat.server.ts", "import des coloris Kvadrat par l'équipe"],
+  // Les écrans de l'architecte disent « Il manque encore … » avant d'y arriver ;
+  // seule la commande Shopify de l'équipe (convertQuote) laisse passer ce refus.
+  ["app/services/seller.server.ts#documentSeller", "commande Shopify, réservée à l'équipe"],
   ["app/services/accounting.server.ts", "import des factures, réservé à l'équipe"],
   ["app/services/purge.server.ts", "purge lancée par l'équipe"],
   ["app/services/decision.server.ts#cancelSignedDecision", "annulation d'une commande, à facturer"],
@@ -107,14 +117,21 @@ test("erreurs du serveur : le motif reconnaît les formes brutes", () => {
   assert.ok(!nuJsx("function Page({ error }: Props)"));
 });
 
+/** Gabarit avec variables : l'écran ne trouve pas sa clé (relecture du tour 5). */
+const GABARIT = "gabarit `${…}` : écrire une KeyedError(clé, variables)";
+
 /**
- * Textes d'erreur et de confirmation du serveur : `Error("…")`, et la valeur
- * de `error:` ou `ok:` (chaînes de premier niveau, une alternative comprise).
+ * Textes d'erreur et de confirmation du serveur : `Error("…")`,
+ * `KeyedError("…")`, et la valeur de `error:` ou `ok:` (chaînes de premier
+ * niveau, une alternative comprise). Un gabarit à variables sort en GABARIT.
  */
 function serverTexts(text: string): { key: string; at: number }[] {
   const out: { key: string; at: number }[] = [];
-  for (const m of text.matchAll(/\bError\(\s*"((?:[^"\\\n]|\\.)*)"/g))
-    out.push({ key: JSON.parse(`"${m[1]}"`), at: m.index });
+  for (const m of text.matchAll(/\b(?:Keyed)?Error\(\s*(?:"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g))
+    out.push({
+      key: m[1] !== undefined ? JSON.parse(`"${m[1]}"`) : m[2].includes("${") ? GABARIT : m[2],
+      at: m.index,
+    });
   for (const m of text.matchAll(/\b(?:error|ok)\s*:\s*/g)) {
     let i = m.index + m[0].length,
       depth = 0;
@@ -127,8 +144,11 @@ function serverTexts(text: string): { key: string; at: number }[] {
         // Une chaîne comparée (`x === "failed"`) n'est pas un texte.
         const compared =
           /[=!]=\s*$/.test(text.slice(0, i)) || /^\s*(?:[=!]==?|in\b)/.test(text.slice(j + 1));
-        if (depth === 0 && !compared && !(c === "`" && raw.includes("${")))
-          out.push({ key: c === '"' ? JSON.parse(`"${raw}"`) : raw, at: m.index });
+        if (depth === 0 && !compared)
+          out.push({
+            key: c === '"' ? JSON.parse(`"${raw}"`) : c === "`" && raw.includes("${") ? GABARIT : raw,
+            at: m.index,
+          });
         i = j;
       } else if ("([{".includes(c)) depth++;
       else if (")]}".includes(c)) {
@@ -159,18 +179,79 @@ test("erreurs du serveur : le relevé voit les formes courantes", () => {
   assert.deepEqual(keys(`return { error: "B.", field: "name" }`), ["B."]);
   assert.deepEqual(keys(`return { ok: done ? "C." : "D." }`), ["C.", "D."]);
   assert.deepEqual(keys(`return { error: publicMessage(e, "devis") }`), []);
-  assert.deepEqual(keys("return { ok: `${n} photos` }"), []);
+  assert.deepEqual(keys("return { ok: `${n} photos` }"), [GABARIT]);
+  assert.deepEqual(keys("throw Error(`${n} pages au plus.`)"), [GABARIT]);
+  assert.deepEqual(keys("throw new KeyedError(\"{n} pages au plus.\", { n })"), ["{n} pages au plus."]);
+  assert.deepEqual(keys("throw Error(`Sans variable.`)"), ["Sans variable."]);
   assert.deepEqual(keys(`return { ok: s === "failed" ? "E." : "F." }`), ["E.", "F."]);
 });
 
+/**
+ * Partie navigateur d'un fichier de route : composants (nom en majuscule) et
+ * hooks (`useX`). loader, action et leurs aides tournent sur le serveur : leurs
+ * messages passent par publicMessage() et le relevé des textes du serveur.
+ */
+const browserPart = (name: string) => /^(?:[A-Z]|use[A-Z])/.test(name);
+
 test("erreurs du navigateur : jamais le texte anglais d'une panne", () => {
   const found: string[] = [];
+  for (const dir of ["app/components", "app/routes"])
+    for (const f of files(dir)) {
+      const text = readFileSync(f, "utf8");
+      for (const m of text.matchAll(/\b(?:e|err|error)\.message\b/g))
+        if (dir === "app/components" || browserPart(owner(text, m.index)))
+          found.push(`${f}:${lineOf(text, m.index)}`);
+    }
+  assert.deepEqual(found, [], "Passer par shownError() de app/lib/browser-error.ts.");
+});
+
+test("erreurs du navigateur : la partie navigateur d'une route se reconnaît", () => {
+  assert.ok(browserPart("Carnet") && browserPart("useAutosave"));
+  assert.ok(!browserPart("action") && !browserPart("loader") && !browserPart("user"));
+  const route = "export async function action() {\n  x;\n}\nexport default function Page() {\n  y;\n}";
+  assert.equal(owner(route, route.indexOf("x;")), "action");
+  assert.equal(owner(route, route.indexOf("y;")), "Page");
+});
+
+/**
+ * Textes d'erreur posés dans le navigateur : `Error("…")`, `KeyedError("…")`,
+ * `setNotice("…")`, `setError("…")`, le repli de `shownError(…, "…")` et le
+ * `text: "…"` d'un message `{ text, vars }`.
+ */
+function browserTexts(text: string): { key: string; at: number }[] {
+  const out: { key: string; at: number }[] = [];
+  const re =
+    /\b(?:(?:Keyed)?Error|setNotice|setError|shownError\([^,()]*,|text:)\(?\s*(?:"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g;
+  for (const m of text.matchAll(re))
+    out.push({
+      key: m[1] !== undefined ? JSON.parse(`"${m[1]}"`) : m[2].includes("${") ? GABARIT : m[2],
+      at: m.index,
+    });
+  return out.filter((x) => /[A-Za-zÀ-ÿ]/.test(x.key));
+}
+
+test("erreurs du navigateur : chaque texte a sa clé en néerlandais et en anglais", () => {
+  const missing: string[] = [];
   for (const f of files("app/components")) {
     const text = readFileSync(f, "utf8");
-    for (const m of text.matchAll(/\b(?:e|err|error)\.message\b/g))
-      found.push(`${f}:${lineOf(text, m.index)}`);
+    for (const { key, at } of browserTexts(text)) {
+      if (exempt(f, text, at) || (key in nl && key in en)) continue;
+      missing.push(`${f}:${lineOf(text, at)} ${key}`);
+    }
   }
-  assert.deepEqual(found, [], "Passer par shownError() de app/lib/browser-error.ts.");
+  assert.deepEqual(missing, [], "Ajouter la clé dans nl.ts et en.ts ; une variable passe par KeyedError.");
+});
+
+test("erreurs du navigateur : le relevé voit les formes courantes", () => {
+  const keys = (s: string) => browserTexts(s).map((x) => x.key);
+  assert.deepEqual(keys(`throw Error("A.")`), ["A."]);
+  assert.deepEqual(keys(`setNotice("B.")`), ["B."]);
+  assert.deepEqual(keys(`setError("C.")`), ["C."]);
+  assert.deepEqual(keys(`setNotice(shownError(e, "D."))`), ["D."]);
+  assert.deepEqual(keys("throw Error(`« ${f.name} » dépasse 4 Mo.`)"), [GABARIT]);
+  assert.deepEqual(keys(`throw new KeyedError("« {name} » dépasse 4 Mo.", { name })`), ["« {name} » dépasse 4 Mo."]);
+  assert.deepEqual(keys(`setError("")`), []);
+  assert.deepEqual(keys(`setNotice({ text: "E {n}.", vars: { n } })`), ["E {n}."]);
 });
 
 test("erreurs du serveur : chaque exception existe encore", () => {
@@ -179,4 +260,15 @@ test("erreurs du serveur : chaque exception existe encore", () => {
     assert.ok(existsSync(f), k);
     if (fn) assert.match(readFileSync(f, "utf8"), new RegExp(`^(?:export )?(?:async )?(?:function |const )${fn}\\b`, "m"), k);
   }
+});
+
+test("erreur à variables : la clé et les variables vont jusqu'à l'écran", () => {
+  const e = new KeyedError("« {name} » dépasse 4 Mo.", { name: "plan.pdf" });
+  assert.equal(e.message, "« plan.pdf » dépasse 4 Mo.");
+  assert.deepEqual(publicError(e, "test"), { error: "« {name} » dépasse 4 Mo.", vars: { name: "plan.pdf" } });
+  assert.deepEqual(shownError(e, "Repli."), { text: "« {name} » dépasse 4 Mo.", vars: { name: "plan.pdf" } });
+  assert.equal(translate("nl", e.key, e.vars), "‘plan.pdf’ is groter dan 4 MB.");
+  assert.equal(translate("en", e.key, e.vars), "‘plan.pdf’ is over 4 MB.");
+  assert.deepEqual(shownError(new TypeError("Failed to fetch"), "Repli."), { text: NETWORK_MESSAGE });
+  assert.deepEqual(shownError(Error("Photo illisible."), "Repli."), { text: "Photo illisible." });
 });
