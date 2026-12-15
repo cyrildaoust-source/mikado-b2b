@@ -4079,4 +4079,25 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  // Lot H : carnet, mood board
+  "Page {v1} supprimée.":
+    "Pagina {v1} verwijderd.",
+  "« {name} » retiré.":
+    "‘{name}’ verwijderd.",
+  "Enregistré":
+    "Opgeslagen",
+  "Le doigt dessine":
+    "Tekenen met de vinger",
+  "Pages":
+    "Pagina's",
+  "Page précédente":
+    "Vorige pagina",
+  "Page suivante":
+    "Volgende pagina",
+  "Lire":
+    "Lezen",
+  "Supprimer ce carnet ?":
+    "Dit notitieboek verwijderen?",
+  "« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.":
+    "‘{shownTitle}’ wordt definitief gewist, met alle pagina's, foto's en documenten.",
 };

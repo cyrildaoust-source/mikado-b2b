@@ -4079,4 +4079,25 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  // Lot H : carnet, mood board
+  "Page {v1} supprimée.":
+    "Page {v1} deleted.",
+  "« {name} » retiré.":
+    "“{name}” removed.",
+  "Enregistré":
+    "Saved",
+  "Le doigt dessine":
+    "Draw with finger",
+  "Pages":
+    "Pages",
+  "Page précédente":
+    "Previous page",
+  "Page suivante":
+    "Next page",
+  "Lire":
+    "Read",
+  "Supprimer ce carnet ?":
+    "Delete this notebook?",
+  "« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.":
+    "“{shownTitle}” and all its pages, photos and documents will be permanently deleted.",
 };
