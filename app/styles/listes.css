@@ -1,91 +1,10 @@
 /*
  * Listes de l'admin (audit du 14/12/2026, constats 5 à 9 et 17) : tri,
- * onglets-vues, filtres en pastilles, À facturer, Accès. Uniquement des
- * jetons var(--…) ; sous 700 px, les tableaux deviennent des cartes.
+ * À facturer, Accès. Uniquement des jetons var(--…) ; sous 700 px, les
+ * tableaux deviennent des cartes. Onglets, filtres et feuille de tri de la
+ * liste des devis : composants shadcn (Tabs, Popover, Command, Sheet).
  */
 
-/* ---- Onglets-vues avec compteur ---- */
-.lt-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--compact-pad) / 2);
-  margin: 0 0 var(--compact-pad);
-}
-.lt-tabs > a,
-.lt-more > summary {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--compact-pad) / 2);
-  min-height: var(--touch);
-  padding: 0 var(--compact-pad);
-  border: thin solid var(--line);
-  border-radius: var(--pill);
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: var(--t-body);
-  text-decoration: none;
-  cursor: pointer;
-  list-style: none;
-}
-.lt-more > summary::-webkit-details-marker {
-  display: none;
-}
-.lt-tabs > a:hover,
-.lt-more > summary:hover {
-  border-color: var(--line-hover);
-  color: var(--ink);
-}
-.lt-tabs > a[aria-current="page"],
-.lt-more > summary[aria-current="page"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
-}
-.lt-count {
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-[aria-current="page"] > .lt-count {
-  color: inherit;
-}
-.lt-more {
-  position: relative;
-}
-.lt-more > ul,
-.lt-chip > form {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  min-width: max-content;
-  margin: calc(var(--compact-pad) / 2) 0 0;
-  padding: calc(var(--compact-pad) / 2);
-  border: thin solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-float);
-  list-style: none;
-}
-.lt-more > ul a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--compact-pad);
-  min-height: var(--touch);
-  padding: 0 var(--compact-pad);
-  border-radius: var(--radius-small);
-  color: var(--ink);
-  text-decoration: none;
-}
-.lt-more > ul a:hover,
-.lt-more > ul a[aria-current="page"] {
-  background: var(--ground);
-}
-
-/* ---- Recherche, filtres en pastilles, tri ---- */
-.lt-toolbar {
-  margin: 0;
-}
 .lt-filters {
   display: flex;
   flex-wrap: wrap;
@@ -94,111 +13,12 @@
   gap: calc(var(--compact-pad) / 2);
   padding: 0 var(--control-pad) var(--compact-pad);
 }
-.lt-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--compact-pad) / 2);
-  min-width: 0;
-}
-.lt-chip {
-  position: relative;
-}
-.lt-chip > summary,
-.lt-chip.is-on {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--compact-pad) / 2);
-  min-height: var(--touch);
-  max-width: 100%;
-  padding: 0 var(--compact-pad);
-  border: thin dashed var(--line-strong);
-  border-radius: var(--pill);
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  cursor: pointer;
-  list-style: none;
-}
-.lt-chip > summary::-webkit-details-marker {
-  display: none;
-}
-.lt-chip.is-on {
-  border-style: solid;
-  border-color: var(--mikado);
-  background: var(--mikado-soft);
-  color: var(--ink);
-  cursor: auto;
-  padding-right: 0;
-}
-.lt-chip.is-on > span {
-  overflow-wrap: anywhere;
-}
-.lt-chip.is-on > a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--touch);
-  min-height: var(--touch);
-  color: var(--ink-2);
-  text-decoration: none;
-}
-.lt-chip > form {
-  display: grid;
-  gap: var(--compact-pad);
-  padding: var(--compact-pad);
-}
-.lt-chip > form label {
-  display: grid;
-  gap: calc(var(--compact-pad) / 3);
-  font-size: var(--t-small);
-  color: var(--ink-2);
-}
-.lt-chip > form input,
-.lt-chip > form select {
-  min-height: var(--touch);
-}
 
 .lt-sort {
   display: none;
 }
 .lt-sort.is-always {
   display: block;
-}
-.lt-sort-button {
-  min-height: var(--touch);
-}
-dialog.lt-sheet {
-  width: 100%;
-  max-width: 100%;
-  margin: auto 0 0;
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-  padding: var(--control-pad);
-}
-dialog.lt-sheet h2 {
-  margin: 0 0 var(--compact-pad);
-  font-size: var(--t-section);
-}
-dialog.lt-sheet ul {
-  margin: 0 0 var(--compact-pad);
-  padding: 0;
-  list-style: none;
-}
-dialog.lt-sheet ul a {
-  display: flex;
-  align-items: center;
-  min-height: var(--touch);
-  padding: 0 var(--compact-pad);
-  border-radius: var(--radius-small);
-  color: var(--ink);
-  text-decoration: none;
-}
-dialog.lt-sheet ul a[aria-current="true"] {
-  background: var(--mikado-soft);
-  font-weight: bold;
-}
-dialog.lt-sheet > button {
-  width: 100%;
-  min-height: var(--touch);
-  margin: 0;
 }
 
 /* ---- Tableau des listes ---- */
@@ -334,15 +154,6 @@ a.lt-title:hover {
   .lt-table .lt-num {
     text-align: right;
     white-space: normal;
-  }
-  .lt-more > ul,
-  .lt-chip > form {
-    position: fixed;
-    top: auto;
-    right: var(--compact-pad);
-    bottom: var(--compact-pad);
-    left: var(--compact-pad);
-    min-width: 0;
   }
 }
 
@@ -699,17 +510,9 @@ dialog.lt-panel {
   font-size: var(--t-small);
   cursor: pointer;
 }
-
-/* Colonne Client : assez large pour un nom de société sans l'écraser. */
-.lt-table td.lt-side {
-  min-width: calc(var(--touch) * 5);
-}
 @media (max-width: 700px) {
   .lt-table td.lt-main small {
     text-align: left;
-  }
-  .lt-table td.lt-side {
-    min-width: 0;
   }
 }
 

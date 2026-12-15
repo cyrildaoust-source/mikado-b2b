@@ -4265,4 +4265,16 @@ export const en: Record<string, string> = {
     "Ordered",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  "Plus de vues":
+    "More views",
+  "Rechercher un architecte":
+    "Search architects",
+  "Aucun résultat":
+    "No results",
+  "Rechercher un devis, un client…":
+    "Search quotes, clients…",
+  "Contresignature en retard":
+    "Countersignature overdue",
+  "Aucun devis pour “{search}”":
+    "No quotes for “{search}”",
 };

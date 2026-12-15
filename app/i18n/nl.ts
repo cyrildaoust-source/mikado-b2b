@@ -4265,4 +4265,16 @@ export const nl: Record<string, string> = {
     "Besteld",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  "Plus de vues":
+    "Meer weergaven",
+  "Rechercher un architecte":
+    "Architect zoeken",
+  "Aucun résultat":
+    "Geen resultaat",
+  "Rechercher un devis, un client…":
+    "Offerte of klant zoeken…",
+  "Contresignature en retard":
+    "Medeondertekening te laat",
+  "Aucun devis pour “{search}”":
+    "Geen offerte voor “{search}”",
 };
