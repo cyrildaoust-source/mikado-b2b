@@ -504,7 +504,19 @@ export default function Mark() {
                 Aucune règle ne correspond à « {q.trim()} ».{" "}
                 <button type="button" className="text-button" onClick={() => setQ("")}>
                   Tout afficher
-                </button>
+                </button>{" "}
+                Un élément de l'outil qui ne change pas est peut-être dans{" "}
+                <a
+                  href="#hors"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setQ("");
+                    requestAnimationFrame(() => document.getElementById("hors")?.scrollIntoView());
+                  }}
+                >
+                  Pas encore réglable
+                </a>
+                .
               </p>
             ) : (
               !!n && (
