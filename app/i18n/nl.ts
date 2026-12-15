@@ -3166,10 +3166,10 @@ export const nl: Record<string, string> = {
     "mikadodeco.be",
   "Déconnecter tous les appareils":
     "Alle toestellen afmelden",
-  "{toPrepare} demandes à préparer.":
-    "{toPrepare} aanvragen klaar te maken.",
-  "{toPrepare} demande à préparer.":
-    "{toPrepare} aanvraag klaar te maken.",
+  "{toPrepare} demandes à préparer":
+    "{toPrepare} aanvragen klaar te maken",
+  "{toPrepare} demande à préparer":
+    "{toPrepare} aanvraag klaar te maken",
   "Aucune demande à préparer.":
     "Geen aanvragen klaar te maken.",
   "Vos demandes d’échantillons.":
@@ -4417,4 +4417,16 @@ export const nl: Record<string, string> = {
     "Elke architect wordt peter via de eigen pagina Peterschap",
   "Pour un bureau arrivé sans passer par le lien de son parrain. Les {REFERRAL_MONTHS} mois partent de l'ouverture du compte":
     "Voor een bureau dat niet via de link van de peter kwam. De {REFERRAL_MONTHS} maanden lopen vanaf de opening van het account",
+  "Contresignature attendue depuis le {v1}":
+    "Medeondertekening verwacht sinds {v1}",
+  "{v1} : premières étapes d'abord":
+    "{v1}: eerste stappen eerst",
+  "{v1} : dernières étapes d'abord":
+    "{v1}: laatste stappen eerst",
+  "Aucune commission acquise à relever":
+    "Geen verworven commissie om op te nemen",
+  "Aucune demande à préparer":
+    "Geen aanvragen klaar te maken",
+  "En retard":
+    "Te laat",
 };

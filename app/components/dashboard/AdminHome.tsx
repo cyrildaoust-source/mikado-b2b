@@ -57,7 +57,8 @@ const compact = (cents: number) =>
 /** Écart d'un chiffre avec la période de comparaison, pour KpiCard. */
 function kpiDelta(kpi: Kpi, isMoney: boolean, better: Better): KpiDelta | null {
   const diff = kpi.value - kpi.previous;
-  if (kpi.value === 0 && kpi.previous === 0) return null;
+  // Deux zéros : « stable » quand même, pour que les quatre cartes aient la
+  // même ligne d'écart (relecture 3, défaut 21).
   const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
   const text =
     diff === 0
@@ -176,10 +177,13 @@ export function AdminHome({
   const groups = groupRows(rows);
   return (
     <main className="workspace dashboard admin-home">
-      <header className="admin-home-head">
-        <h1>Accueil</h1>
-        <p className="dash-date">{today}</p>
-        <div className="ml-auto self-center max-[479px]:mt-3 max-[479px]:ml-0">
+      {/* Sélecteur de période sur la ligne du titre (relecture 3, défaut 21). */}
+      <header className="admin-home-head flex-nowrap items-start justify-between gap-4 max-[479px]:flex-wrap">
+        <div className="min-w-0">
+          <h1>Accueil</h1>
+          <p className="dash-date">{today}</p>
+        </div>
+        <div className="flex-none">
           <PeriodTabs days={kpis.invoiced.days} />
         </div>
       </header>
@@ -191,13 +195,13 @@ export function AdminHome({
       <nav className="mb-8" aria-label="Chiffres">
         <KpiGrid className="lg:grid-cols-4">
         <HomeKpi
-          label="Facturé (HTVA)"
+          label="Facturé HTVA"
           kpi={kpis.invoiced}
           to="/app/a-facturer"
           isMoney
           better="up"
         />
-        <HomeKpi label="À facturer" kpi={kpis.toInvoice} to="/app/a-facturer" isMoney />
+        <HomeKpi label="À facturer HTVA" kpi={kpis.toInvoice} to="/app/a-facturer" isMoney />
         <HomeKpi
           label="Contresignatures en retard"
           kpi={kpis.lateSignatures}
@@ -249,11 +253,17 @@ export function AdminHome({
                           {VERB[x.kind]}
                         </span>
                         {/* Titre sur deux lignes au plus (M8, relecture 2, défaut 11). */}
-                        <span className="line-clamp-2 min-w-0 flex-1" title={tidy(x.title)}>
-                          {tidy(x.title)}
+                        <span className="grid min-w-0 flex-1">
+                          <span className="line-clamp-2" title={tidy(x.title)}>
+                            {tidy(x.title)}
+                          </span>
+                          {/* Téléphone : la date ou l'avancement sous le titre, qui garde sa largeur. */}
+                          {x.detail && (
+                            <span className="text-xs text-muted-foreground tabular-nums min-[480px]:hidden">{x.detail}</span>
+                          )}
                         </span>
                         {x.detail && (
-                          <span className="flex-none text-xs text-muted-foreground tabular-nums">{x.detail}</span>
+                          <span className="flex-none text-xs text-muted-foreground tabular-nums max-[479px]:hidden">{x.detail}</span>
                         )}
                         {x.external && <ExternalLinkIcon aria-hidden="true" className="size-3.5 flex-none text-muted-foreground" />}
                       </>

@@ -333,12 +333,13 @@ export function DeliveredControl({
             <Input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois, accord du client" />
           </label>
           <div className="orders-row is-end">
-            <Button variant="outline" size="sm">Livré au client malgré tout</Button>
+            <Button variant="outline" size="sm">Marquer livré malgré tout</Button>
           </div>
         </>
       ) : (
         <div className="orders-row is-end">
-          <Button variant="outline" size="sm">Livré au client</Button>
+          {/* Verbe à l'infinitif, comme « Marquer commandé » (relecture 3, défaut 13). */}
+          <Button variant="outline" size="sm">Marquer livré</Button>
         </div>
       )}
       {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
@@ -573,7 +574,7 @@ export function MarkOrderedDialog({
         ))}
       </ul>
       <p className="text-sm text-muted-foreground">
-        <span className="tabular-nums">{money(total)}</span> HTVA au prix du devis
+        <span className="tabular-nums">{money(total)}</span> prix public HTVA
       </p>
       <f.Form method="post" action="/app/suivi" className="lt-form grid gap-4 [&>label]:grid [&>label]:gap-1.5" onSubmit={() => setSent(true)}>
         {one ? (

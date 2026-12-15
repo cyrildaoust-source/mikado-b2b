@@ -31,15 +31,40 @@ type Entry = {
   quoteId: number | null;
 };
 
+/**
+ * Horodatage d'une ligne (relecture 3, « atteindre 9 » C, W6 Vercel) : relatif
+ * dans la journée (« il y a 5 min », « il y a 3 h »), l'heure les autres jours,
+ * sous l'intertitre du jour. La date complète reste au survol.
+ */
+export function stamp(raw: Date | string, now = new Date()) {
+  const at = new Date(raw);
+  const ms = now.getTime() - at.getTime();
+  if (day(at) !== day(now) || ms < 0) return hour(at);
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return "à l'instant";
+  if (min < 60) return `il y a ${min} min`;
+  return `il y a ${Math.floor(min / 60)} h`;
+}
+
 /** Fil d'activité : groupé par jour, un fait par ligne, l'heure à droite, le devis d'un clic. */
-export function Journal({ entries, empty }: { entries: Entry[]; empty: string }) {
+export function Journal({
+  entries,
+  empty,
+  now: nowRaw,
+}: {
+  entries: Entry[];
+  empty: string;
+  /** Heure de lecture (loader), pour un horodatage relatif identique au serveur et au navigateur. */
+  now?: Date | string;
+}) {
   if (!entries.length) return <p className="dash-empty">{empty}</p>;
+  const now = nowRaw ? new Date(nowRaw) : new Date();
   const groups: { key: string; title: string; items: Entry[] }[] = [];
   for (const e of entries) {
     const key = day(new Date(e.at));
     const last = groups.at(-1);
     if (last?.key === key) last.items.push(e);
-    else groups.push({ key, title: dayTitle(e.at), items: [e] });
+    else groups.push({ key, title: dayTitle(e.at, now), items: [e] });
   }
   return (
     <div className="grid gap-5">
@@ -58,7 +83,7 @@ export function Journal({ entries, empty }: { entries: Entry[]; empty: string })
                   dateTime={new Date(e.at).toISOString()}
                   title={`${date(e.at)}, ${hour(e.at)}`}
                 >
-                  {hour(e.at)}
+                  {stamp(e.at, now)}
                 </time>
               </li>
             ))}

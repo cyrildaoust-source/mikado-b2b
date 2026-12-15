@@ -515,6 +515,9 @@ const tokenHash = (t: string) => createHash("sha256").update(t).digest("hex");
  * qu'un premier mot de passe ; seul un lien « recovery », émis volontairement,
  * remplace un mot de passe existant.
  */
+/** Durée de validité d'un lien d'invitation ou de secours, en jours. */
+export const INVITE_DAYS = 7;
+
 export async function createInvite(
   userId: number,
   purpose: "activation" | "recovery" = "activation",
@@ -528,7 +531,7 @@ export async function createInvite(
         userId,
         purpose,
         tokenHash: tokenHash(token),
-        expiresAt: new Date(now.getTime() + 7 * 86400000),
+        expiresAt: new Date(now.getTime() + INVITE_DAYS * 86400000),
       },
     }),
   ]);

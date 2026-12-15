@@ -240,7 +240,8 @@ export async function adminTodos(
         ...base,
         key: `late-${q.id}`,
         kind: "late",
-        detail: short(d.deadline),
+        // Colonne de droite libellée : une date dit ce qu'elle date (relecture 3, défaut 21).
+        detail: `échue le ${short(d.deadline)}`,
         at: d.deadline,
       });
     if (d?.status === "signed")
@@ -258,7 +259,7 @@ export async function adminTodos(
         key: `order-${q.id}`,
         kind: "order",
         href: `/app/commandes?projet=${q.id}`,
-        detail: `${q.progress!.ordered}/${q.progress!.total}`,
+        detail: `${q.progress!.ordered}/${q.progress!.total} commandé${q.progress!.total > 1 ? "s" : ""}`,
         at: q.orderedAt ?? q.updatedAt,
       });
     if (step === "arrived")
@@ -279,7 +280,7 @@ export async function adminTodos(
       title: [i.kindLabel, i.title].filter(Boolean).join(" · "),
       group: q?.customer || q?.owner || i.owner || NO_CLIENT,
       groupMeta: q?.customer ? (q.owner ?? i.owner) : null,
-      detail: short(i.createdAt),
+      detail: `le ${short(i.createdAt)}`,
       at: i.createdAt,
     });
   }
@@ -321,7 +322,7 @@ export async function adminTodos(
       href: "/app/parrainage",
       title: [r.name, r.firm].filter(Boolean).join(" · "),
       group: "Demandes d'accès",
-      detail: short(r.createdAt),
+      detail: `le ${short(r.createdAt)}`,
       at: r.createdAt.toISOString(),
     });
   for (const s of samples)
@@ -331,7 +332,7 @@ export async function adminTodos(
       href: "/app/echantillons",
       title: `${s.user.name} · ${s._count.items} finition${s._count.items > 1 ? "s" : ""}`,
       group: "Échantillons",
-      detail: short(s.createdAt),
+      detail: `le ${short(s.createdAt)}`,
       at: s.createdAt.toISOString(),
     });
   for (const v of visits)

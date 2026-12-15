@@ -7,7 +7,7 @@ import {
   type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
-import { ChevronRightIcon } from "lucide-react";
+import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import { SortHeader, SortSheet, onlySortChanged, sortRows, useSort, type Sort } from "../components/lists/Sort";
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
@@ -29,6 +29,12 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { TableHead } from "~/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
 
@@ -109,12 +115,8 @@ function ProjectLink({ p }: { p: ProjectOrders }) {
  */
 const HIT = "relative after:absolute after:-inset-3 after:content-['']";
 
-/**
- * Action de ligne (défaut 31) : discrète au repos, elle se dessine au survol
- * de la ligne ; sur téléphone, sans survol, un contour en pleine largeur.
- */
-const ROW_ACTION =
-  "border border-transparent text-muted-foreground group-hover/row:border-border group-hover/row:bg-background group-hover/row:text-foreground max-sm:w-full max-sm:border-border max-sm:text-foreground";
+/** Montant des commandes : le prix du devis, celui que paie le client (relecture 3, défaut 1). */
+const AMOUNT = "Prix public HTVA";
 
 function BrandRow({
   r,
@@ -140,7 +142,7 @@ function BrandRow({
           data-state={checked ? "selected" : undefined}
           className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-accent/50 max-sm:grid max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3"
         >
-          <td className="w-10 p-2 pr-0 align-top max-sm:row-span-3 max-sm:p-0 max-sm:pt-0.5">
+          <td className="w-10 p-2 pr-0 align-top max-sm:row-span-2 max-sm:p-0 max-sm:pt-0.5">
             <Checkbox
               className={HIT}
               checked={checked}
@@ -164,7 +166,7 @@ function BrandRow({
               </CollapsibleTrigger>
             </span>
           </td>
-          <td className="p-2 align-top max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0">
+          <td className="p-2 align-top max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0">
             <ProjectLink p={p} />
           </td>
           <td className="w-44 p-2 align-top text-muted-foreground max-sm:hidden">
@@ -174,15 +176,37 @@ function BrandRow({
               <span className="block text-xs [overflow-wrap:anywhere]">réf. {b.reference}</span>
             )}
           </td>
-          <td className="w-32 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
+          <td className="w-36 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
             {money(brandNet(b))}
           </td>
-          <td className="w-44 p-2 text-right align-top max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-3 max-sm:w-auto max-sm:p-0 max-sm:text-left [&_.orders-controls]:m-0 [&_.orders-row]:m-0 [&_.orders-row]:justify-end">
+          <td className="w-44 p-2 text-right align-top max-sm:col-start-3 max-sm:row-start-2 max-sm:w-auto max-sm:p-0 max-sm:self-start [&_.orders-controls]:m-0 [&_.orders-row]:m-0 [&_.orders-row]:justify-end">
             {b.link === "offline" ? (
-              // Défaut 14 : la référence et la date se demandent dans la fenêtre.
-              <Button type="button" variant="ghost" size="sm" className={`${ROW_ACTION} sm:-my-1.5`} onClick={() => onMark([r])}>
-                {ordered ? "Marquer arrivé" : "Marquer commandé"}
-              </Button>
+              <>
+                {/* Défaut 14 : la référence et la date se demandent dans la fenêtre.
+                    Relecture 3, défaut 13 : bouton outline comme À facturer ; sur
+                    téléphone, l'action passe dans le menu « … » de la ligne. */}
+                <Button type="button" variant="outline" size="sm" className="-my-1.5 max-sm:hidden" onClick={() => onMark([r])}>
+                  {ordered ? "Marquer arrivé" : "Marquer commandé"}
+                </Button>
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="-mr-1.5 sm:hidden"
+                      aria-label={`Actions pour ${b.vendor}, ${p.number ?? p.title}`}
+                    >
+                      <MoreHorizontalIcon />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => onMark([r])}>
+                      {ordered ? "Marquer arrivé" : "Marquer commandé"}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
             ) : (
               <BrandControls quoteId={p.quoteId} brand={b} compact />
             )}
@@ -228,7 +252,7 @@ function BulkBar({ rows, view, onClear, onMark }: { rows: Row[]; view: View; onC
       className="sticky bottom-4 z-10 mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-2 pl-4 shadow-lg"
     >
       <span className="text-sm tabular-nums">
-        {rows.length} sélectionnée{rows.length > 1 ? "s" : ""} · {money(rows.reduce((n, r) => n + brandNet(r.b), 0))} HTVA
+        {rows.length} sélectionnée{rows.length > 1 ? "s" : ""} · {money(rows.reduce((n, r) => n + brandNet(r.b), 0))} prix public HTVA
       </span>
       <Button type="button" variant="ghost" size="sm" onClick={onClear}>
         Désélectionner
@@ -314,8 +338,8 @@ function BrandList({ rows, view, sort }: { rows: Row[]; view: View; sort: Sort }
               <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground">
                 {view === "en-route" ? "Commandé" : "Contresigné"}
               </SortHeader>
-              <SortHeader ui column="montant" sort={sort} className="lt-num w-32 text-right text-muted-foreground">
-                Montant HTVA
+              <SortHeader ui column="montant" sort={sort} className="lt-num w-36 text-right text-muted-foreground">
+                {AMOUNT}
               </SortHeader>
               <TableHead className="w-44">
                 <span className="sr-only">Action</span>
@@ -355,19 +379,22 @@ function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[];
       <div className="flex justify-end border-b border-border pb-2 sm:hidden">
         <SortSheet sort={sort} always />
       </div>
+      {/* Mêmes colonnes, au même endroit, que « À commander » et « En route » :
+          Marque(s), Projet, Date, Montant, Action (relecture 3, défaut 28). */}
       <table className="w-full caption-bottom text-sm max-sm:block" aria-label={delivered ? "Projets livrés" : "Projets en boutique"}>
         <Head
           cells={
             <>
+              <td className="w-10 p-0" aria-hidden="true" />
+              <TableHead className="w-40 text-muted-foreground">Marques</TableHead>
               <TableHead className="text-muted-foreground">Projet</TableHead>
-              <TableHead className="text-muted-foreground">Marques</TableHead>
-              <SortHeader ui column="date" sort={sort} className="w-36 text-muted-foreground">
+              <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground">
                 {delivered ? "Livré" : "Contresigné"}
               </SortHeader>
-              <SortHeader ui column="montant" sort={sort} className="lt-num w-32 text-right text-muted-foreground">
-                Montant HTVA
+              <SortHeader ui column="montant" sort={sort} className="lt-num w-36 text-right text-muted-foreground">
+                {AMOUNT}
               </SortHeader>
-              <TableHead className="w-48">
+              <TableHead className="w-44">
                 <span className="sr-only">Action</span>
               </TableHead>
             </>
@@ -381,19 +408,20 @@ function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[];
                 key={p.quoteId}
                 className="group/row border-b border-border transition-colors last:border-b-0 hover:bg-muted/50 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3"
               >
-                <td className="p-2 align-top max-sm:p-0">
-                  <ProjectLink p={p} />
-                </td>
-                <td className="p-2 align-top text-muted-foreground max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0">
+                <td className="w-10 p-0 max-sm:hidden" aria-hidden="true" />
+                <td className="w-40 p-2 align-top font-medium [overflow-wrap:anywhere] max-sm:col-start-1 max-sm:row-start-1 max-sm:p-0">
                   {p.brands.map((b) => b.vendor).join(" · ")}
                 </td>
-                <td className="w-36 p-2 align-top whitespace-nowrap text-muted-foreground max-sm:hidden">
+                <td className="p-2 align-top max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0">
+                  <ProjectLink p={p} />
+                </td>
+                <td className="w-44 p-2 align-top whitespace-nowrap text-muted-foreground max-sm:hidden">
                   {date ? orderDay(date) : "—"}
                 </td>
-                <td className="w-32 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
+                <td className="w-36 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
                   {money(p.net)}
                 </td>
-                <td className="w-48 p-2 align-top max-sm:col-span-2 max-sm:p-0 [&_.orders-controls]:m-0 [&_.orders-row]:m-0 sm:[&_.orders-row]:justify-end">
+                <td className="w-44 p-2 align-top max-sm:col-span-2 max-sm:p-0 [&_.orders-controls]:m-0 [&_.orders-row]:m-0 sm:[&_.orders-row]:justify-end">
                   <DeliveredControl quoteId={p.quoteId} deliveredAt={p.deliveredAt} />
                 </td>
               </tr>

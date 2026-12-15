@@ -1,6 +1,7 @@
 import { DateInput } from "~/components/ui/date-input";
 import { KpiCard, KpiGrid } from "~/components/ui/kpi-card";
 import { InfoTip } from "~/components/ui/info-tip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { professionLabel } from "../domain/practice";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -325,9 +326,14 @@ function AdminView({ data }: { data: AdminData }) {
     }
   }, [result]);
   const totalPending = data.groups.reduce((n, g) => n + g.pending, 0);
+  // Rien d'acquis à relever : le bouton reste en place, grisé, et dit
+  // pourquoi au survol et au focus (relecture 3, défaut 24).
+  const nothingToState = data.groups.every((g) => g.open === 0);
   return (
     <main className="workspace ref-page content-start">
-      <header className="list-header">
+      {/* La grille de la page met déjà 20 px sous l'en-tête : 4 px de plus,
+          les 24 px des autres pages (relecture 3, défaut 24). */}
+      <header className="list-header mb-1">
         <div>
           <h1>{t("Parrainage")}</h1>
           <p>
@@ -472,9 +478,23 @@ function AdminView({ data }: { data: AdminData }) {
               {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
             </p>
           </div>
-          <Button variant="outline" type="button" onClick={() => setDialog("statements")}>
-            {t("Établir les relevés")}
-          </Button>
+          {nothingToState ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {/* Un bouton désactivé ne reçoit ni survol ni focus : l'enveloppe porte l'infobulle. */}
+                <span tabIndex={0} className="rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+                  <Button variant="outline" type="button" disabled className="pointer-events-none">
+                    {t("Établir les relevés")}
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{t("Aucune commission acquise à relever")}</TooltipContent>
+            </Tooltip>
+          ) : (
+            <Button variant="outline" type="button" onClick={() => setDialog("statements")}>
+              {t("Établir les relevés")}
+            </Button>
+          )}
         </div>
       </section>
 

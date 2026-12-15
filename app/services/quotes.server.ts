@@ -127,14 +127,20 @@ const inAmount = (total: number | null, opts: QuoteListOptions) =>
 const hasAmount = (opts: QuoteListOptions) =>
   (opts.min !== null && opts.min !== undefined) || (opts.max !== null && opts.max !== undefined);
 
-/** Rang d'un statut dans l'ordre des étapes (Brouillon → Livré, puis rangés). */
+/**
+ * Rang d'un statut dans l'ordre des étapes métier, celui de commercialStatus :
+ * Brouillon → Prêt → Envoyé → Accepté → Contresigné → Facturé → Payé →
+ * Commandé → Livré, puis Archivé et Corbeille (relecture 3, défaut 30).
+ */
 const STATUS_RANK = Prisma.sql`CASE
-  WHEN q.status = 'deleted' THEN 9
-  WHEN q.status = 'archived' THEN 8
-  WHEN q."deliveredAt" IS NOT NULL AND q.status IN ('accepted', 'converted') THEN 7
-  WHEN q.status = 'converted' THEN 6
-  WHEN q.status = 'accepted' THEN COALESCE((SELECT CASE d.status WHEN 'invoiced' THEN 5 WHEN 'signed' THEN 4 ELSE 3 END FROM "QuoteDecision" d WHERE d."quoteId" = q.id AND d.status NOT IN ('reopened', 'cancelled') ORDER BY d.id DESC LIMIT 1), 3)
-  WHEN EXISTS (SELECT 1 FROM "Revision" r WHERE r."quoteId" = q.id AND r."sentAt" IS NOT NULL) THEN 2
+  WHEN q.status = 'deleted' THEN 12
+  WHEN q.status = 'archived' THEN 11
+  WHEN q."deliveredAt" IS NOT NULL AND q.status IN ('accepted', 'converted') THEN 10
+  WHEN q.status = 'converted' THEN 9
+  WHEN q.status = 'accepted' THEN COALESCE((SELECT CASE WHEN d.status = 'invoiced' AND d."paidAt" IS NOT NULL THEN 8 WHEN d.status = 'invoiced' THEN 7 WHEN d.status = 'signed' OR d.direct THEN 6 ELSE 5 END FROM "QuoteDecision" d WHERE d."quoteId" = q.id AND d.status NOT IN ('reopened', 'cancelled') ORDER BY d.id DESC LIMIT 1), 5)
+  WHEN EXISTS (SELECT 1 FROM "Revision" r WHERE r."quoteId" = q.id AND r."sentAt" IS NOT NULL) THEN 4
+  WHEN EXISTS (SELECT 1 FROM "Revision" r WHERE r."quoteId" = q.id AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL) THEN 3
+  WHEN EXISTS (SELECT 1 FROM "Revision" r WHERE r."quoteId" = q.id AND r."publishedNumber" IS NOT NULL) THEN 2
   ELSE 1 END`;
 
 /** ORDER BY d'un tri de la liste ; l'identifiant départage. */

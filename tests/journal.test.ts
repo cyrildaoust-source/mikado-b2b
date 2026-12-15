@@ -50,7 +50,7 @@ test("fil d'activité : du plus récent au plus ancien, chaque fait du client", 
     ["signed", "accepted", "feedback", "reviewed", "viewed", "link", "quote", "account"],
   );
   // L'admin parle en HTVA (relecture du 14/12/2026, constat 76).
-  assert.match(j[1].text, /« Projet 1 » accepté par le client Claire Dubois \(1\s?000,00\s€ HTVA\)/);
+  assert.match(j[1].text, /« Projet 1 » accepté par le client Claire Dubois \(1\s?000,00\s€ prix public HTVA\)/);
   assert.match(j[3].text, /3e fois/);
   assert.match(j[2].text, /ses choix/);
 });
