@@ -21,10 +21,6 @@
   margin: 0;
   font-size: var(--texte-16);
 }
-.issues-lead {
-  margin: 0;
-  max-width: var(--mesure);
-}
 .issues-panel > button {
   justify-self: start;
 }
@@ -93,6 +89,7 @@
 .issues-form label {
   display: grid;
   gap: var(--espace-6);
+  min-width: 0;
 }
 .issues-update button {
   justify-self: start;
@@ -101,18 +98,30 @@
 .issues-form-actions,
 .issues-update > .error,
 .issues-update > .success,
-.issues-form > .error {
+.issues-form > .error,
+.issues-form > p {
   grid-column: 1 / -1;
 }
 .issues-form-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--espace-8);
+}
+.issues-form > p {
+  margin: 0;
+}
+/* Constat 33 : à 300 px, les deux boutons débordaient ; ils s'empilent. */
+@media (max-width: 359px) {
+  .issues-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
 }
 @media (max-width: 720px) {
   .issues-update,
   .issues-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

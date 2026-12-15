@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import { ISSUE_KINDS, ISSUE_STATUSES } from "../../domain/delivery-issue";
 import type { IssueView } from "../../services/delivery-issues.server";
 import { orderDay } from "./OrderControls";
+import { Modal } from "../quote/Modal";
+import { useToast } from "../ui/Toast";
+import { useT } from "../../i18n/react";
 
 // Problème à la livraison (14/12/2026) : sous le suivi de commande.
 // L'architecte signale (photo comprise) ; Mikado Deco répond et règle.
+// Audit architecte, constat 33 (15/12/2026) : le signalement s'écrit dans une
+// fenêtre qui dit à qui il part, puis un message confirme l'envoi.
 
 const PHOTO_SIDE = 1600;
 
@@ -40,25 +45,19 @@ export function DeliveryIssuesPanel({
   /** Mikado Deco : répond et change le statut ; ne signale pas. */
   team: boolean;
 }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const pending = issues.filter((i) => i.status !== "resolved").length;
   return (
-    <section className="issues-panel" aria-labelledby="issues-panel-title">
+    <section className="issues-panel" id="suivi-livraison" aria-labelledby="issues-panel-title">
       <div className="issues-panel-head">
-        <h2 id="issues-panel-title">Problème à la livraison</h2>
+        <h2 id="issues-panel-title">{t("Problème à la livraison")}</h2>
         {pending > 0 && (
           <s-badge tone="warning">
-            {pending > 1 ? `${pending} en cours` : "1 en cours"}
+            {pending > 1 ? t("{pending} en cours", { pending }) : t("1 en cours")}
           </s-badge>
         )}
       </div>
-      {!team && (
-        <p className="muted issues-lead">
-          Une pièce abîmée, manquante ou erronée chez votre client ? Signalez-la
-          ici, avec une photo si possible. Mikado Pro s'en occupe avec la marque
-          et vous répond sur cette page et par e-mail.
-        </p>
-      )}
       {issues.length > 0 && (
         <ul className="issues-list">
           {issues.map((i) => (
@@ -66,35 +65,38 @@ export function DeliveryIssuesPanel({
           ))}
         </ul>
       )}
-      {team && !issues.length && <p className="muted">Aucun problème signalé.</p>}
-      {!team &&
-        (open ? (
-          <IssueForm quoteId={quoteId} products={products} onDone={() => setOpen(false)} />
-        ) : (
-          <button type="button" onClick={() => setOpen(true)}>
-            Signaler un problème
-          </button>
-        ))}
+      {team && !issues.length && <p className="muted">{t("Aucun problème signalé.")}</p>}
+      {!team && (
+        <button type="button" onClick={() => setOpen(true)}>
+          {t("Signaler un problème")}
+        </button>
+      )}
+      {open && (
+        <IssueDialog quoteId={quoteId} products={products} onClose={() => setOpen(false)} />
+      )}
     </section>
   );
 }
 
 function IssueItem({ quoteId, issue: i, team }: { quoteId: number; issue: IssueView; team: boolean }) {
+  const { t } = useT();
   return (
     <li className={`issues-item is-${i.status}`}>
       <div className="issues-item-head">
         <strong>
-          {i.kindLabel}
+          {t(i.kindLabel)}
           {i.product && ` · ${i.product}`}
         </strong>
         <span className={`orders-state${i.status === "resolved" ? " is-done" : ""}`}>
-          {i.statusLabel}
-          {i.status === "resolved" && i.resolvedAt && ` le ${orderDay(i.resolvedAt)}`}
+          {i.status === "resolved" && i.resolvedAt
+            ? t("Réglé le {day}", { day: orderDay(i.resolvedAt) })
+            : t(i.statusLabel)}
         </span>
       </div>
       <p className="issues-meta muted">
-        Signalé le {orderDay(i.createdAt)}
-        {i.author && ` par ${i.author}`}
+        {i.author
+          ? t("Signalé le {day} par {author}", { day: orderDay(i.createdAt), author: i.author })
+          : t("Signalé le {day}", { day: orderDay(i.createdAt) })}
       </p>
       <p className="issues-text">{i.description}</p>
       {i.hasPhoto && (
@@ -104,7 +106,11 @@ function IssueItem({ quoteId, issue: i, team }: { quoteId: number; issue: IssueV
           rel="noreferrer"
           className="issues-photo"
         >
-          <img src={`/app/quotes/${quoteId}/probleme?photo=${i.id}`} alt={`Photo : ${i.kindLabel}`} loading="lazy" />
+          <img
+            src={`/app/quotes/${quoteId}/probleme?photo=${i.id}`}
+            alt={t("Photo : {kind}", { kind: t(i.kindLabel) })}
+            loading="lazy"
+          />
         </a>
       )}
       {team ? (
@@ -112,7 +118,7 @@ function IssueItem({ quoteId, issue: i, team }: { quoteId: number; issue: IssueV
       ) : (
         i.response && (
           <blockquote className="issues-response">
-            <span>Mikado Pro</span>
+            <span>{t("Réponse de Mikado Pro")}</span>
             {i.response}
           </blockquote>
         )
@@ -122,140 +128,150 @@ function IssueItem({ quoteId, issue: i, team }: { quoteId: number; issue: IssueV
 }
 
 function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView }) {
+  const { t } = useT();
   const f = useFetcher<Result>();
   return (
     <f.Form method="post" action={`/app/quotes/${quoteId}/probleme`} className="issues-update">
       <input type="hidden" name="intent" value="update" />
       <input type="hidden" name="issue" value={i.id} />
       <label>
-        Statut
+        {t("Statut")}
         <select name="status" defaultValue={i.status}>
           {ISSUE_STATUSES.map((s) => (
             <option key={s.key} value={s.key}>
-              {s.label}
+              {t(s.label)}
             </option>
           ))}
         </select>
       </label>
       <label>
-        Réponse à l'architecte
+        {t("Réponse à l'architecte")}
         <textarea
           name="response"
           rows={2}
           maxLength={2000}
           defaultValue={i.response}
-          placeholder="Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier"
+          placeholder={t("Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier")}
         />
       </label>
-      <button disabled={f.state !== "idle"}>Enregistrer et prévenir l'architecte</button>
+      <button disabled={f.state !== "idle"}>{t("Enregistrer et prévenir l'architecte")}</button>
       {f.data?.error && (
         <p className="error" role="alert">
-          {f.data.error}
+          {t(f.data.error)}
         </p>
       )}
       {f.data?.ok && f.state === "idle" && (
         <p className="success" role="status">
-          {f.data.ok}
+          {t(f.data.ok)}
         </p>
       )}
     </f.Form>
   );
 }
 
-function IssueForm({
+function IssueDialog({
   quoteId,
   products,
-  onDone,
+  onClose,
 }: {
   quoteId: number;
   products: string[];
-  onDone: () => void;
+  onClose: () => void;
 }) {
+  const { t } = useT();
+  const toast = useToast();
   const f = useFetcher<Result>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (f.state === "idle" && f.data?.reported) onDone();
-  }, [f.state, f.data, onDone]);
+    if (f.state === "idle" && f.data?.reported) {
+      toast(t("Signalement envoyé à Mikado Pro."));
+      onClose();
+    }
+  }, [f.state, f.data]);
+  const sending = busy || f.state !== "idle";
   return (
-    <form
-      ref={form}
-      className="issues-form"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setError("");
-        const data = new FormData(e.currentTarget);
-        const photo = data.get("photo");
-        if (photo instanceof File && photo.size) {
-          setBusy(true);
-          try {
-            const small = await shrink(photo);
-            data.set("photo", small, "photo.jpg");
-          } catch {
-            setError("Photo illisible. Essayez une autre photo.");
+    <Modal title={t("Signaler un problème")} onClose={onClose}>
+      <form
+        className="issues-form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setError("");
+          const data = new FormData(e.currentTarget);
+          const photo = data.get("photo");
+          if (photo instanceof File && photo.size) {
+            setBusy(true);
+            try {
+              const small = await shrink(photo);
+              data.set("photo", small, "photo.jpg");
+            } catch {
+              setError(t("Photo illisible. Essayez une autre photo."));
+              setBusy(false);
+              return;
+            }
             setBusy(false);
-            return;
-          }
-          setBusy(false);
-        } else data.delete("photo");
-        f.submit(data, {
-          method: "post",
-          action: `/app/quotes/${quoteId}/probleme`,
-          encType: "multipart/form-data",
-        });
-      }}
-    >
-      <label>
-        Type de problème
-        <select name="kind" required defaultValue="">
-          <option value="" disabled>
-            Choisir
-          </option>
-          {ISSUE_KINDS.map((k) => (
-            <option key={k.key} value={k.key}>
-              {k.label}
+          } else data.delete("photo");
+          f.submit(data, {
+            method: "post",
+            action: `/app/quotes/${quoteId}/probleme`,
+            encType: "multipart/form-data",
+          });
+        }}
+      >
+        <label>
+          {t("Type de problème")}
+          <select name="kind" required defaultValue="">
+            <option value="" disabled>
+              {t("Choisir")}
             </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Produit concerné
-        <input name="product" list={`issue-products-${quoteId}`} maxLength={250} autoComplete="off" />
-        <datalist id={`issue-products-${quoteId}`}>
-          {products.map((p) => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
-      </label>
-      <label className="issues-form-wide">
-        Ce qui s'est passé
-        <textarea
-          name="description"
-          required
-          minLength={5}
-          maxLength={2000}
-          rows={3}
-          placeholder="Par exemple : la suspension est arrivée avec le verre fendu, carton intact"
-        />
-      </label>
-      <label className="issues-form-wide">
-        Photo (facultatif)
-        <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
-      </label>
-      <div className="issues-form-actions">
-        <button type="button" onClick={onDone}>
-          Annuler
-        </button>
-        <button className="primary" disabled={busy || f.state !== "idle"}>
-          {busy || f.state !== "idle" ? "Envoi…" : "Envoyer à Mikado Pro"}
-        </button>
-      </div>
-      {(error || f.data?.error) && (
-        <p className="error" role="alert">
-          {error || f.data?.error}
+            {ISSUE_KINDS.map((k) => (
+              <option key={k.key} value={k.key}>
+                {t(k.label)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Produit concerné")}
+          <input name="product" list={`issue-products-${quoteId}`} maxLength={250} autoComplete="off" />
+          <datalist id={`issue-products-${quoteId}`}>
+            {products.map((p) => (
+              <option key={p} value={p} />
+            ))}
+          </datalist>
+        </label>
+        <label className="issues-form-wide">
+          {t("Ce qui s'est passé")}
+          <textarea
+            name="description"
+            required
+            minLength={5}
+            maxLength={2000}
+            rows={3}
+            placeholder={t("Par exemple : la suspension est arrivée avec le verre fendu, carton intact")}
+          />
+        </label>
+        <label className="issues-form-wide">
+          {t("Photo (facultatif)")}
+          <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+        </label>
+        <p className="muted issues-form-wide">
+          {t("Mikado Pro suit le signalement avec la marque et vous répond ici.")}
         </p>
-      )}
-    </form>
+        {(error || f.data?.error) && (
+          <p className="error" role="alert">
+            {error || t(f.data?.error ?? "")}
+          </p>
+        )}
+        <div className="issues-form-actions">
+          <button type="button" onClick={onClose}>
+            {t("Annuler")}
+          </button>
+          <button className="primary" disabled={sending} aria-busy={sending || undefined}>
+            {sending ? t("Envoi…") : t("Envoyer à Mikado Pro")}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

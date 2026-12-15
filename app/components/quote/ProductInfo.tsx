@@ -135,10 +135,10 @@ export function ProductInfo({
           </dl>
           {state === "loading" && <p className="muted">{t("Chargement de la fiche…")}</p>}
           {state === "error" && (
-            <p className="muted">{t("La fiche n’a pas pu être chargée. Réessayez dans un instant.")}</p>
+            <p className="muted">{t("Fiche non chargée. Réessayez.")}</p>
           )}
           {state === "none" && !line.variantId && (
-            <p className="muted">{t("Ligne saisie à la main : pas de fiche au catalogue.")}</p>
+            <p className="muted">{t("Ligne manuelle, sans fiche.")}</p>
           )}
           {state === "none" && line.variantId && (
             <p className="muted">{t("Ce produit n’est plus au catalogue.")}</p>

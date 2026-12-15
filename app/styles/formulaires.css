@@ -125,7 +125,7 @@ dialog form .client-commande > summary h3 {
 .client-commande > summary::before {
   content: "›";
   display: inline-block;
-  transition: transform var(--duree-0-15s);
+  transition: transform var(--duree-0-15s) var(--mvt-courbe);
 }
 .client-commande[open] > summary::before {
   transform: rotate(var(--angle-90deg));

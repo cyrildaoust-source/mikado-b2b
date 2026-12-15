@@ -11,15 +11,9 @@ import {
 import { z } from "zod";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import {
-  createInvite,
-  normalizeEmail,
-  refusedAdmin,
-  retireOtherAdmins,
-} from "../services/auth.server";
+import { retireOtherAdmins } from "../services/auth.server";
 import { readForm } from "../services/form.server";
 import { confirmIdentity } from "../services/identity.server";
-import { audit } from "../services/audit-log.server";
 import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/purge.server";
 import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
@@ -28,9 +22,25 @@ import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
-import { publicMessage } from "../services/errors.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
+import { publishStatusAfter } from "../services/program-status.server";
+import { audit } from "../services/audit-log.server";
+import { useConfirmation } from "../components/Confirmation";
+import { voirPlus, type Tranche } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
+import {
+  type AccessResult,
+  createAccess,
+  createClass,
+  deleteClass,
+  findAccess,
+  newAccessLink,
+  switchKind,
+  toggleAccess,
+  updateClass,
+} from "../services/access-admin.server";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -40,7 +50,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Un seul compte administrateur : tout autre est désactivé (Cyril, 03/12/2026).
   await retireOtherAdmins();
   const users = await db.user.findMany({
-    orderBy: { createdAt: "asc" },
+    // Les plus récents d'abord : avec « Voir plus », un compte qu'on vient
+    // d'inviter reste en haut de la première tranche (14/12/2026).
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       email: true,
@@ -72,8 +84,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const history = byOffice(raw, offices, users.map((u) => u.id));
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
-  return {
-    users: users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
+  const rows = users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
       const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
@@ -101,7 +112,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
         current: status.current,
         guarantee: status.guarantee,
       };
-    }),
+    });
+  // Deux listes paginées (« Voir plus ») : les accès, et le statut des architectes.
+  const url = new URL(request.url);
+  const architects = rows.filter((u) => u.role !== "admin" && !u.house && u.active);
+  return {
+    // Lien d'un e-mail (`?compte=12#compte-12`) : la tranche du compte est là.
+    users: voirPlus(url, "comptes").cut(
+      rows,
+      rows.length,
+      (u) => u.id === Number(url.searchParams.get("compte")),
+    ),
+    architects: voirPlus(url, "statuts").cut(architects, architects.length),
     classes,
     me: c.user?.id ?? null,
     // Constat 46 : les effacements n'existent pas en production.
@@ -145,6 +167,8 @@ export async function action({ request }: ActionFunctionArgs) {
   requireAdmin(c);
   const form = await readForm(request),
     intent = String(form.get("intent"));
+  const withLink = (r: AccessResult) =>
+    "token" in r && r.token ? { ok: r.ok, link: inviteUrl(request, r.token) } : r;
   if (intent === "class-create" || intent === "class-update") {
     const parsed = readClass(form);
     if (!parsed.success)
@@ -154,30 +178,15 @@ export async function action({ request }: ActionFunctionArgs) {
       discount: parsed.data.discount,
       threshold: Math.round(parsed.data.threshold * 100),
     };
-    if (intent === "class-create") {
-      const made = await db.architectClass.create({ data });
-      await audit({ kind: "class.create", actor: c.actor, ref: made.id, detail: { discount: data.discount, threshold: data.threshold } });
-      return { ok: `Statut ${data.name} créé.` };
-    }
+    if (intent === "class-create") return createClass(c.actor, data);
     const id = Number(form.get("id"));
     if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
-    const done = await db.architectClass.updateMany({ where: { id }, data });
-    if (done.count)
-      await audit({ kind: "class.update", actor: c.actor, ref: id, detail: { discount: data.discount, threshold: data.threshold } });
-    return done.count
-      ? { ok: `Statut ${data.name} enregistré.` }
-      : { error: "Statut introuvable." };
+    return updateClass(c.actor, id, data);
   }
   if (intent === "class-delete") {
     const id = Number(form.get("id"));
     if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
-    const done = await db.architectClass.deleteMany({ where: { id } });
-    if (done.count) await audit({ kind: "class.delete", actor: c.actor, ref: id });
-    return done.count
-      ? {
-          ok: "Statut supprimé. Ses architectes suivent maintenant leur chiffre.",
-        }
-      : { error: "Statut introuvable." };
+    return deleteClass(c.actor, id);
   }
   if (intent === "purge-quotes") {
     if (String(form.get("confirm") || "").trim().toUpperCase() !== PURGE_WORD)
@@ -186,7 +195,7 @@ export async function action({ request }: ActionFunctionArgs) {
     try {
       n = await purgeQuotes(c.shop, c.actor);
     } catch (e) {
-      if (e instanceof PurgeRefused) return { error: e.message };
+      if (e instanceof PurgeRefused) return publicError(e, "purge");
       throw e;
     }
     return {
@@ -219,6 +228,7 @@ export async function action({ request }: ActionFunctionArgs) {
       return { error: "Statut ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
     if (done.count) await audit({ kind: "account.class", actor: c.actor, ref: id, detail: { classId } });
+    if (done.count) publishStatusAfter(c.shop, c.admin, { userId: id });
     return done.count
       ? { ok: "Statut enregistré." }
       : { error: "Accès introuvable." };
@@ -226,77 +236,13 @@ export async function action({ request }: ActionFunctionArgs) {
   if (intent === "create") {
     const parsed = newUser.safeParse(withFullName(Object.fromEntries(form)));
     if (!parsed.success) return { error: "Vérifiez le prénom, le nom et l'e-mail." };
-    const email = normalizeEmail(parsed.data.email);
-    if (await db.user.findUnique({ where: { email } }))
-      return { error: "Cet e-mail a déjà un accès." };
-    const user = await db.user.create({
-      data: {
-        name: parsed.data.name,
-        email,
-        // Jamais de second administrateur depuis cet écran.
-        role: "architect",
-        house: parsed.data.kind === "house",
-        // Créé par Mikado Deco : rattachement vérifié (constat 61).
-        identityVerifiedAt: new Date(),
-      },
-    });
-    await audit({ kind: "account.create", actor: c.actor, ref: user.id, detail: { house: user.house } });
-    return {
-      ok: `Accès créé pour ${user.name}.`,
-      link: inviteUrl(request, await createInvite(user.id)),
-    };
+    return withLink(await createAccess(c.actor, parsed.data));
   }
   const id = Number(form.get("id"));
-  const user = Number.isSafeInteger(id)
-    ? await db.user.findUnique({ where: { id } })
-    : null;
+  const user = Number.isSafeInteger(id) ? await findAccess(id) : null;
   if (!user) return { error: "Accès introuvable." };
-  if (intent === "invite" && refusedAdmin(user))
-    return { error: "Aucun lien pour un autre compte administrateur." };
-  if (intent === "invite") {
-    const mode = user.passwordHash ? "recovery" : "activation";
-    // Compte déjà activé : lien de secours, qui remplace le mot de passe.
-    const link = inviteUrl(request, await createInvite(user.id, mode));
-    await audit({ kind: "account.invite-link", actor: c.actor, ref: user.id, detail: { mode } });
-    return {
-      ok: `Nouveau lien pour ${user.name}. Les liens précédents ne fonctionnent plus.`,
-      link,
-    };
-  }
-  // Type d'accès corrigé après coup (Cyril, 05/12/2026) : un compte créé en
-  // architecte pour la boutique passe en compte boutique, et inversement. Les
-  // devis déjà contresignés gardent leur facturation.
-  if (intent === "kind") {
-    if (user.role !== "architect")
-      return { error: "Seul un accès architecte ou boutique change de type." };
-    const toHouse = !user.house;
-    if (
-      toHouse &&
-      (user.officeId || (await db.user.count({ where: { officeId: user.id } })))
-    )
-      return {
-        error: `${user.name} fait partie d'un bureau avec des collègues : un compte Mikado Studio n'en a pas.`,
-      };
-    // Constat 68 : les versions déjà publiées gardent leur débiteur figé.
-    // Une acceptation qui attend la contresignature avec un débiteur lu sur
-    // le compte (version ancienne) bloque le changement.
-    const pending = await db.quoteDecision.count({
-      where: { status: "accepted", quote: { ownerId: user.id }, revision: { debtor: null } },
-    });
-    if (pending)
-      return {
-        error: `${user.name} a ${pending} acceptation${pending > 1 ? "s" : ""} en attente de contresignature émise${pending > 1 ? "s" : ""} avant le figement du débiteur : faites-la${pending > 1 ? "s" : ""} contresigner ou rouvrir avant de changer le type.`,
-      };
-    await db.user.update({ where: { id }, data: { house: toHouse } });
-    await audit({ kind: "account.kind", actor: c.actor, ref: user.id, detail: { house: toHouse } });
-    return {
-      ok: `${
-        toHouse
-          ? `${user.name} est maintenant un compte Mikado Studio : sans remise pro, ses prochains devis sont facturés au client et partagés avec l'équipe Mikado Studio.`
-          : `${user.name} est maintenant un accès architecte.`
-      } Les versions déjà émises gardent leur facturation.`,
-    };
-  }
+  if (intent === "invite") return withLink(await newAccessLink(c.actor, user));
+  if (intent === "kind") return switchKind(c.actor, user);
   if (intent === "verify") {
     if (user.role === "admin") return { error: "Rien à vérifier pour l'équipe." };
     const done = await confirmIdentity(user.officeId ?? user.id, c.actor);
@@ -304,36 +250,16 @@ export async function action({ request }: ActionFunctionArgs) {
       ? { ok: `Bureau de ${user.name} confirmé : envoi au client et commande ouverts.` }
       : { error: "Ce bureau était déjà confirmé." };
   }
-  if (intent === "toggle") {
-    if (user.id === c.user?.id)
-      return { error: "Vous ne pouvez pas retirer votre propre accès." };
-    if (!user.active && refusedAdmin(user))
-      return {
-        error:
-          "Ce compte administrateur ne peut pas être rouvert : seul le compte de Cyril ouvre cette interface.",
-      };
-    await db.user.update({
-      where: { id },
-      // Retirer l'accès fait tomber les sessions ouvertes : rouvrir le compte
-      // ne ranime pas un ancien cookie.
-      data: user.active
-        ? { active: false, sessionVersion: { increment: 1 } }
-        : { active: true },
-    });
-    await audit({ kind: "account.active", actor: c.actor, ref: id, detail: { active: !user.active } });
-    return {
-      ok: user.active
-        ? `Accès retiré à ${user.name}. Ses devis sont conservés.`
-        : `Accès rouvert pour ${user.name}.`,
-    };
-  }
+  if (intent === "toggle") return toggleAccess(c.actor, c.user?.id, user);
   return { error: "Action inconnue." };
 }
 
 export default function Users() {
-  const { users, me, classes, purge } = useLoaderData<typeof loader>();
+  const { users: accounts, architects, me, classes, purge } = useLoaderData<typeof loader>();
+  const users = accounts.items;
   const result = useActionData<typeof action>();
   const invite = useVerification();
+  const { guardClick, dialog } = useConfirmation();
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -447,14 +373,12 @@ export default function Users() {
                           <button
                             name="intent"
                             value="verify"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            onClick={guardClick({
+                              title: `Confirmer que ${u.name} agit pour ce bureau ?`,
+                              detail:
+                                "Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).",
+                              confirm: "Confirmer le bureau",
+                            })}
                           >
                             Confirmer le bureau
                           </button>
@@ -468,16 +392,21 @@ export default function Users() {
                           <button
                             name="intent"
                             value="kind"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  u.house
-                                    ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
-                                    : `Passer ${u.name} en compte Mikado Studio ? Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            onClick={guardClick(
+                              u.house
+                                ? {
+                                    title: `Passer ${u.name} en accès architecte ?`,
+                                    detail:
+                                      "Ses prochains devis seront facturés au bureau, avec sa remise pro.",
+                                    confirm: "Passer en accès architecte",
+                                  }
+                                : {
+                                    title: `Passer ${u.name} en compte Mikado Studio ?`,
+                                    detail:
+                                      "Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.",
+                                    confirm: "Passer en compte Mikado Studio",
+                                  },
+                            )}
                           >
                             {u.house ? "Passer en architecte" : "Passer en compte Mikado Studio"}
                           </button>
@@ -487,16 +416,18 @@ export default function Users() {
                             name="intent"
                             value="toggle"
                             className={u.active ? "danger" : undefined}
-                            onClick={(e) => {
-                              // Retrait immédiat : on demande confirmation.
-                              if (
-                                u.active &&
-                                !window.confirm(
-                                  `Retirer l'accès de ${u.name} ? Ses devis sont conservés et l'accès peut être rouvert.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            // Retrait immédiat : on demande confirmation.
+                            onClick={
+                              u.active
+                                ? guardClick({
+                                    title: `Retirer l'accès de ${u.name} ?`,
+                                    detail:
+                                      "Ses devis sont conservés et l'accès peut être rouvert.",
+                                    confirm: "Retirer l'accès",
+                                    danger: true,
+                                  })
+                                : undefined
+                            }
                           >
                             {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
                           </button>
@@ -514,6 +445,7 @@ export default function Users() {
             <p>Ajoutez une première personne ci-dessous.</p>
           </div>
         )}
+        <VoirPlus page={accounts} />
       </div>
       <div className="list-card">
         {/* La clé vide le formulaire une fois l'accès créé. */}
@@ -582,7 +514,7 @@ export default function Users() {
       </div>
       <Classes
         classes={classes}
-        architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)}
+        architects={architects}
       />
       {purge && (
         <>
@@ -629,6 +561,7 @@ export default function Users() {
           </section>
         </>
       )}
+      {dialog}
     </main>
   );
 }
@@ -692,18 +625,20 @@ function Classes({
   architects,
 }: {
   classes: ClassRow[];
-  architects: {
+  architects: Tranche<{
     id: number;
     name: string;
     classId: number | null;
     volume: number;
     current: ClassRow | null;
     guarantee: { until: string; keep: number; soon: boolean } | null;
-  }[];
+  }>;
 }) {
   const euros = (c: number) => String(Math.round(c / 100));
+  const { guardClick, dialog } = useConfirmation();
   return (
     <>
+      {dialog}
       <section className="list-card class-card" aria-labelledby="classes-title">
         <div className="class-head">
           <h2 id="classes-title">Statuts et remises</h2>
@@ -767,14 +702,12 @@ function Classes({
                       name="intent"
                       value="class-delete"
                       className="danger"
-                      onClick={(e) => {
-                        if (
-                          !window.confirm(
-                            `Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`,
-                          )
-                        )
-                          e.preventDefault();
-                      }}
+                      onClick={guardClick({
+                        title: `Supprimer le statut ${k.name} ?`,
+                        detail: "Ses architectes suivront leur chiffre.",
+                        confirm: "Supprimer",
+                        danger: true,
+                      })}
                     >
                       Supprimer
                     </button>
@@ -829,7 +762,7 @@ function Classes({
           </tbody>
         </table>
       </section>
-      {classes.length > 0 && architects.length > 0 && (
+      {classes.length > 0 && architects.items.length > 0 && (
         <section className="list-card class-card" aria-labelledby="class-users">
           <div className="class-head">
             <h2 id="class-users">Statut des architectes</h2>
@@ -844,7 +777,7 @@ function Classes({
               </tr>
             </thead>
             <tbody>
-              {architects.map((u) => (
+              {architects.items.map((u) => (
                 <tr key={u.id}>
                   <td data-label="Architecte">{u.name}</td>
                   <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
@@ -888,6 +821,7 @@ function Classes({
               ))}
             </tbody>
           </table>
+          <VoirPlus page={architects} />
         </section>
       )}
     </>

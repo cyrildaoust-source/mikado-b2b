@@ -1,3 +1,5 @@
+import { decodeEntities } from "./html-text";
+
 /*
  * Designers Guild (designersguild.com) : la page /fabric (et /wallpaper)
  * liste tout le catalogue en cartes « nom du coloris + référence FDG3301/03 ».
@@ -12,15 +14,7 @@ export const DG_IMAGE = /^https:\/\/www\.designersguild\.com\/assets\/img\/(?:fa
 export type DgCard = { name: string; reference: string; image: string };
 export type DgColour = { collection: string; colour: string; image: string };
 
-const decode = (s: string) =>
-  s
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+const decode = decodeEntities;
 
 /** Cartes de la page catalogue. */
 export function dgCards(html: string): DgCard[] {

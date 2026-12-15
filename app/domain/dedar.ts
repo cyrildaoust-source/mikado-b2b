@@ -147,7 +147,7 @@ export function dedarPayloadSwatches(html: string): DedarSwatch[] {
     if (!v || typeof v !== "object" || seenNodes.has(v)) return;
     seenNodes.add(v);
     if (Array.isArray(v)) for (const x of v) walk(x, stack);
-    else for (const x of Object.values(v)) walk(x, [...stack, v as Node]);
+    else if (isObj(v)) for (const x of Object.values(v)) walk(x, [...stack, v]);
   };
   walk(unflattenPayload(flat), []);
   return out;
@@ -193,10 +193,10 @@ export function dedarPayloadTrace(html: string, id: string) {
     if (!v || typeof v !== "object" || seenNodes.has(v)) return;
     seenNodes.add(v);
     if (Array.isArray(v)) for (const x of v) walk(x, stack);
-    else for (const x of Object.values(v)) walk(x, [...stack, v as Node]);
+    else if (isObj(v)) for (const x of Object.values(v)) walk(x, [...stack, v]);
   };
   walk(root, []);
-  const chain = (found || []) as Node[];
+  const chain: Node[] = found ?? [];
   return chain.slice(-5).map((o) =>
     Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "object" ? (Array.isArray(v) ? `[${v.length}]` : "{…}") : String(v).slice(0, 80)])),
   );
@@ -229,29 +229,33 @@ export function dedarVariants(html: string, slug: string): DedarSwatch[] {
     return [];
   }
   const seen = new Set<unknown>();
-  let product: Node | null = null;
-  const find = (v: unknown) => {
-    if (product || !v || typeof v !== "object" || seen.has(v)) return;
+  const find = (v: unknown): Node | null => {
+    if (!v || typeof v !== "object" || seen.has(v)) return null;
     seen.add(v);
-    if (isObj(v) && v.slug === slug && Array.isArray(v.variants) && v.variants.length) product = v;
-    for (const x of Array.isArray(v) ? v : Object.values(v)) find(x);
+    if (isObj(v) && v.slug === slug && Array.isArray(v.variants) && v.variants.length) return v;
+    for (const x of Array.isArray(v) ? v : Object.values(v)) {
+      const hit = find(x);
+      if (hit) return hit;
+    }
+    return null;
   };
-  find(root);
-  if (!product) return [];
-  const p = product as Node;
+  const p = find(root);
+  if (!p) return [];
   const name = typeof p.title === "string" ? decode(p.title) : "";
   const out: DedarSwatch[] = [];
   const codes = new Set<string>();
-  for (const v of p.variants as unknown[]) {
+  const variants: unknown[] = Array.isArray(p.variants) ? p.variants : [];
+  for (const v of variants) {
     if (!isObj(v) || typeof v.code !== "string" || !CODE.test(v.code.trim())) continue;
     const code = v.code.trim();
     const all = strings(v);
     const src = all.map((x) => x.match(SWATCH_URL)?.[0]).find(Boolean);
     const image = all.map((x) => x.match(VARIANT_URL)?.[0]).find(Boolean);
-    if ((!src && !image) || codes.has(code)) continue;
+    const pic = src || image;
+    if (!pic || codes.has(code)) continue;
     codes.add(code);
     const tint = typeof v.color === "string" ? decode(v.color) : "";
-    out.push({ name, colour: code, src: src || image!, ...(image ? { image } : {}), ...(tint ? { tint } : {}) });
+    out.push({ name, colour: code, src: pic, ...(image ? { image } : {}), ...(tint ? { tint } : {}) });
   }
   return out;
 }

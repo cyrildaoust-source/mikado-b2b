@@ -1,4 +1,6 @@
+import { APP_NAME } from "../domain/brand";
 import { asLang, translator } from "../i18n/core";
+import type { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
@@ -13,6 +15,7 @@ import {
   SAMPLE_REQUESTS_PER_DAY,
   sampleNumber,
   STATUS_LABELS,
+  OPEN_SAMPLE_STATUSES,
   type SampleStatus,
 } from "../domain/samples";
 
@@ -28,16 +31,28 @@ export type SampleWho = { id: number; admin: boolean };
 const day = (d: Date) =>
   d.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
 
-export async function listSampleRequests(who: SampleWho) {
-  return db.sampleRequest.findMany({
-    where: who.admin ? {} : { userId: who.id },
-    orderBy: { createdAt: "desc" },
-    take: 200,
+/**
+ * Demandes d'échantillons : toutes celles en cours, et les `closedTake`
+ * terminées les plus récentes (« Voir plus », 14/12/2026).
+ */
+export async function listSampleRequests(who: SampleWho, closedTake = 26) {
+  const mine = who.admin ? {} : { userId: who.id };
+  const args = {
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: {
       items: { orderBy: { id: "asc" } },
       user: { select: { name: true, email: true, firm: { select: { name: true } } } },
     },
-  });
+  } satisfies Prisma.SampleRequestFindManyArgs;
+  const [open, closed] = await Promise.all([
+    db.sampleRequest.findMany({ ...args, where: { ...mine, status: { in: OPEN_SAMPLE_STATUSES } } }),
+    db.sampleRequest.findMany({
+      ...args,
+      where: { ...mine, status: { notIn: OPEN_SAMPLE_STATUSES } },
+      take: closedTake,
+    }),
+  ]);
+  return { open, closed };
 }
 
 export async function createSampleRequest(
@@ -134,35 +149,33 @@ export async function moveSampleRequest(
     const t = translator(asLang(r.user.locale));
     const title =
       to === "ready"
-        ? t("Vos échantillons sont prêts au magasin")
+        ? t("Vos échantillons sont prêts")
         : to === "sent"
           ? t("Vos échantillons sont partis")
           : t("Demande d'échantillons annulée");
     const lead =
       to === "ready"
-        ? n > 1
-          ? t("{n} échantillons vous attendent chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.", { n })
-          : t("1 échantillon vous attend chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.")
+        ? t("À retirer rue du Doyenné 75, 1180 Uccle.")
         : to === "sent"
           ? n > 1
             ? t("{n} échantillons sont en route.", { n })
             : t("1 échantillon est en route.")
-          : t("Mikado Pro a annulé cette demande.");
+          : t("Cette demande est annulée.");
     const text = answer.trim();
     const mail = renderMail({
       lang: t.lang,
-      preheader: title,
+      preheader: lead,
       meta: [sampleNumber(id)],
       title,
       lead,
       blocks: [
-        ...(text ? [{ kind: "quote" as const, text, by: "Mikado Pro" }] : []),
+        ...(text ? [{ kind: "quote" as const, text, by: APP_NAME }] : []),
         {
           kind: "list",
           items: r.items.map((i) => `${i.vendor} · ${i.title}${i.finish ? ` - ${i.finish}` : ""}`),
         },
         ...(to !== "cancelled"
-          ? [{ kind: "note" as const, text: t("Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet.") }]
+          ? [{ kind: "note" as const, text: t("À rapporter sous 30 jours, sauf s'ils restent pour le projet.") }]
           : []),
         { kind: "button", label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons` },
       ],

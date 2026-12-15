@@ -23,7 +23,7 @@ export function DocumentCover({
   /** Nom du document : « Présentation inspiration », « Devis commercial ». */
   title: string;
   number: string;
-  /** « Révision 2 » ou « Version de travail ». */
+  /** « Version R2 » ou « Brouillon ». */
   versionLabel: string;
   issuedAt?: string | Date | null;
   seller?: Seller | null;

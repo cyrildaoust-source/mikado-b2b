@@ -8,25 +8,23 @@ import {
 } from "../domain/pro";
 import { useT } from "../i18n/react";
 
-type AppData =
-  | { pro?: ProPricing | null; view?: PriceView; presentation?: boolean }
-  | undefined;
+type AppLoader = typeof import("../routes/app").loader;
 
 /** Constat 13 : mode présentation actif sur cet appareil. */
 export function usePresentation(): boolean {
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   return !!data?.presentation;
 }
 
 /** Remise pro du compte, lue dans la barre du haut (routes/app). */
 export function useProPricing(): ProPricing | null {
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   return data?.pro ?? null;
 }
 
 /** Prix affiché choisi dans la barre du haut. */
 export function usePriceView(): PriceView {
-  const data = useRouteLoaderData("routes/app") as AppData;
+  const data = useRouteLoaderData<AppLoader>("routes/app");
   return data?.view ?? "htva";
 }
 

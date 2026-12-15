@@ -86,8 +86,8 @@ export function classify(e: DraftEntry | null, version: number, current: QuoteSt
 export function draftDiff(local: QuoteState, saved: QuoteState): string[] {
   const out: string[] = [];
   for (const [k, label] of [["project", "Projet"], ["client", "Client"], ["note", "Note"]] as const) {
-    const a = String((local as Record<string, unknown>)[k] ?? "");
-    const b = String((saved as Record<string, unknown>)[k] ?? "");
+    const a = String(local[k] ?? "");
+    const b = String(saved[k] ?? "");
     if (a !== b) out.push(`${label} : « ${a || "vide"} » sur cet appareil, « ${b || "vide"} » enregistré`);
   }
   const lines = (s: QuoteState) =>

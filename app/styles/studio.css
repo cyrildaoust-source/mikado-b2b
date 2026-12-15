@@ -64,10 +64,12 @@ button,
   font-size: var(--texte-13);
   font-weight: var(--graisse-500);
 }
-button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  border-color: var(--line-hover);
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+  .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+    border-color: var(--line-hover);
+    background: var(--surface);
+  }
 }
 button.primary,
 .button.primary {
@@ -76,10 +78,12 @@ button.primary,
   color: var(--couleur-ffffff);
   box-shadow: none;
 }
-button.primary:hover:not(:disabled),
-.button.primary:hover {
-  border-color: var(--ink-hover);
-  background: var(--ink-hover);
+@media (hover: hover) and (pointer: fine) {
+  button.primary:hover:not(:disabled),
+  .button.primary:hover {
+    border-color: var(--ink-hover);
+    background: var(--ink-hover);
+  }
 }
 button.text-button,
 .text-button {
@@ -93,10 +97,12 @@ button.text-button,
   text-decoration-color: var(--line-hover);
   text-underline-offset: var(--espace-3);
 }
-button.text-button:hover:not(:disabled) {
-  background: none;
-  color: var(--ink);
-  text-decoration-color: currentColor;
+@media (hover: hover) and (pointer: fine) {
+  button.text-button:hover:not(:disabled) {
+    background: none;
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
 }
 
 /* Champs : fond gris clair, sans bordure (Mercury). Les jetons sont lus
@@ -116,8 +122,7 @@ input[type="search"],
 
 /* Pastilles d'état : petites, arrondies, sans bordure */
 s-badge,
-.badge,
-.dash-badge {
+.badge {
   min-height: var(--taille-20);
   padding: var(--espace-1) var(--espace-8);
   border: 0;
@@ -151,7 +156,6 @@ s-badge,
   gap: var(--espace-12);
 }
 .pro-nav .pro-brand,
-.pro-nav .pro-brand:hover,
 .pro-nav .pro-brand.active {
   min-height: var(--taille-40);
   margin-right: var(--espace-4);
@@ -160,6 +164,17 @@ s-badge,
   font-size: var(--texte-14);
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-moins-0-01em);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-brand:hover {
+    min-height: var(--taille-40);
+    margin-right: var(--espace-4);
+    padding: 0;
+    background: none;
+    font-size: var(--texte-14);
+    font-weight: var(--graisse-500);
+    letter-spacing: var(--approche-moins-0-01em);
+  }
 }
 .pro-nav .pro-brand > span::before {
   content: "M";
@@ -177,9 +192,6 @@ s-badge,
   letter-spacing: 0;
   vertical-align: middle;
 }
-.pro-nav .pro-brand-suffix {
-  color: var(--ink-3);
-}
 .pro-nav-toggle {
   min-height: var(--taille-40);
   border-color: var(--line);
@@ -192,8 +204,10 @@ s-badge,
   color: var(--couleur-ffffff);
   font-size: var(--texte-13);
 }
-.pro-nav .pro-new-quote button:hover:not(:disabled) {
-  background: var(--ink-hover);
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-new-quote button:hover:not(:disabled) {
+    background: var(--ink-hover);
+  }
 }
 .pro-nav-end {
   gap: var(--espace-8);
@@ -239,8 +253,6 @@ s-badge,
 /* Cartes : plus de cadre ni d'ombre, des filets très fins */
 s-section,
 .list-card,
-.share-panel,
-.dash-tier,
 .dash-stats,
 .quote-lot {
   border-color: var(--line);
@@ -253,22 +265,6 @@ s-section,
 /* ------------------------------------------------------------------ */
 .dash-head {
   margin-bottom: var(--espace-32);
-}
-.dash-date {
-  color: var(--ink-3);
-  font-size: var(--texte-12);
-}
-.dash-tier {
-  border: 0;
-  background: var(--ground);
-}
-.dash-tier-label {
-  color: var(--ink-2);
-  font-weight: var(--graisse-400);
-}
-.dash-tier-now strong {
-  font-weight: var(--graisse-500);
-  letter-spacing: var(--approche-moins-0-03em);
 }
 .dash-tier-bar {
   height: var(--taille-4);
@@ -287,9 +283,11 @@ s-section,
   border-radius: var(--rayon-12);
   background: var(--surface);
 }
-.dash-stat:hover {
-  border-color: var(--line-strong);
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  .dash-stat:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
 }
 .dash-stat span {
   font-size: var(--texte-12);
@@ -316,7 +314,6 @@ s-section,
 .dash-section-head a {
   font-weight: var(--graisse-400);
 }
-.dash-recent strong,
 .dash-table td:first-child a {
   font-weight: var(--graisse-500);
 }
@@ -345,11 +342,13 @@ s-section,
 .quote-table td:first-child a {
   font-weight: var(--graisse-500);
 }
-.quote-table:not(.brand-table) tbody tr:hover {
-  background: var(--ground);
-  box-shadow:
+@media (hover: hover) and (pointer: fine) {
+  .quote-table:not(.brand-table) tbody tr:hover {
+    background: var(--ground);
+    box-shadow:
     var(--espace-moins-16) 0 0 var(--ground),
     var(--espace-16) 0 0 var(--ground);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -414,9 +413,11 @@ s-section,
   font-size: var(--texte-18);
   font-weight: var(--graisse-400);
 }
-.catalogue-add:hover:not(:disabled) {
-  background: var(--couleur-ffffff);
-  box-shadow: var(--ombre-35);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-add:hover:not(:disabled) {
+    background: var(--couleur-ffffff);
+    box-shadow: var(--ombre-35);
+  }
 }
 /* Barre du bas : une pilule flottante (« Added 1 element · View ») */
 .catalogue-dock {
@@ -424,11 +425,6 @@ s-section,
   border-radius: var(--rayon-18);
   background: var(--couleur-ffffff-a96);
   backdrop-filter: blur(var(--espace-16));
-  box-shadow: var(--shadow-float);
-}
-.catalogue-toast {
-  border: 0;
-  border-radius: var(--pill);
   box-shadow: var(--shadow-float);
 }
 
@@ -470,9 +466,11 @@ s-section,
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-moins-0-02em);
 }
-.quote-title :is(input, textarea):not([type="checkbox"]):hover {
-  border-color: transparent;
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .quote-title :is(input, textarea):not([type="checkbox"]):hover {
+    border-color: transparent;
+    background: var(--ground);
+  }
 }
 s-section {
   border: var(--trait-1) solid var(--line);
@@ -517,7 +515,7 @@ s-section[heading]::before {
   min-height: var(--taille-24);
   border-bottom: 0;
   color: var(--ink-3);
-  font-size: var(--texte-10);
+  font-size: var(--t-small);
   font-weight: var(--graisse-500);
 }
 .quote-lot .alternative-group {
@@ -527,8 +525,10 @@ s-section[heading]::before {
   background: var(--surface);
   transition: border-color var(--duree-0-12s);
 }
-.quote-lot .alternative-group:hover {
-  border-color: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .quote-lot .alternative-group:hover {
+    border-color: var(--line-strong);
+  }
 }
 .quote-lot .alternative-group + .alternative-group {
   border-top: var(--trait-1) solid var(--line);
@@ -549,9 +549,11 @@ button.add-action {
   color: var(--ink-2);
   font-size: var(--texte-12);
 }
-button.add-action:hover:not(:disabled) {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  button.add-action:hover:not(:disabled) {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 /* « Nouvelle pièce » et ajouts de bas de pièce : pleine largeur, comme
    « + New Section » de Programa */
@@ -563,44 +565,16 @@ s-section > button.add-action {
   border: var(--trait-1) solid var(--line-strong);
   background: var(--surface);
 }
-.lot-summary > strong {
-  color: var(--ink-3);
-  font-size: var(--texte-11);
-  font-weight: var(--graisse-400);
-}
-.lot-summary a {
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-12);
-  box-shadow: none;
-  font-weight: var(--graisse-500);
-}
-.lot-summary a:hover {
-  border-color: var(--line-strong);
-}
 
-/* Libellés des champs d'une ligne : petites capitales espacées */
+/* Libellés des champs d'une ligne */
 .quote-lot label,
 .product-row label,
 .option-fields label {
   color: var(--ink-3);
-  font-size: var(--texte-10);
+  font-size: var(--t-small);
   font-weight: var(--graisse-500);
 }
 .quote-lot input:not([type="checkbox"]):not([type="radio"]) {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Total : barre flottante en pilule */
-.total-bar {
-  border: 0;
-  border-radius: var(--rayon-16);
-  background: var(--couleur-ffffff-a96);
-  backdrop-filter: blur(var(--espace-16));
-  box-shadow: var(--shadow-float);
-  font-size: var(--texte-13);
-}
-.total-bar strong {
-  font-weight: var(--graisse-600);
   font-variant-numeric: tabular-nums;
 }
 
@@ -656,34 +630,6 @@ dialog::backdrop {
 /* Les colonnes disent déjà « Prix HTVA » */
 .section-toolbar > span.muted {
   visibility: hidden;
-}
-
-/* Lien client : une ligne, le bouton à droite */
-.share-panel:not(:has(.share-url)) {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  padding: var(--espace-10) var(--espace-12) var(--espace-10) var(--espace-16);
-}
-.share-panel:not(:has(.share-url)) .share-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--espace-4) var(--espace-8);
-}
-.share-panel:not(:has(.share-url)) .share-actions {
-  justify-content: flex-end;
-}
-/* Notes, erreurs et confirmation passent sous la ligne, sur toute la largeur
-   (une note tombait dans la colonne du bouton et poussait celui-ci sous le
-   catalogue). */
-.share-panel:not(:has(.share-url)) > .share-head {
-  grid-area: 1 / 1;
-}
-.share-panel:not(:has(.share-url)) > .share-actions {
-  grid-area: 1 / 2;
-}
-.share-panel:not(:has(.share-url)) > :not(.share-head, .share-actions) {
-  grid-column: 1 / -1;
 }
 
 /* Prix pro : gris discret, il reste lisible sans tirer l'œil */
@@ -1105,13 +1051,6 @@ dialog::backdrop {
   justify-self: start;
   padding: 0 var(--espace-18);
 }
-.cp-sent {
-  margin: 0 0 var(--espace-12);
-  padding: var(--espace-10) var(--espace-14);
-  border-radius: var(--radius);
-  background: var(--ok-bg);
-  color: var(--ok);
-}
 .cp a.cp-to-feedback {
   display: block;
   margin-top: var(--espace-12);
@@ -1187,8 +1126,10 @@ dialog::backdrop {
   flex: none;
   color: var(--ink-3);
 }
-.date-field-trigger:hover:not(:disabled) {
-  background: var(--line-strong);
+@media (hover: hover) and (pointer: fine) {
+  .date-field-trigger:hover:not(:disabled) {
+    background: var(--line-strong);
+  }
 }
 .date-field-trigger[aria-expanded="true"] {
   background: var(--surface);
@@ -1223,8 +1164,10 @@ dialog::backdrop {
   font-size: var(--texte-18);
   line-height: var(--interligne-1);
 }
-.date-pop-head button:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .date-pop-head button:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .date-grid {
   display: grid;
@@ -1248,8 +1191,10 @@ dialog::backdrop {
   font-weight: var(--graisse-400);
   font-variant-numeric: tabular-nums;
 }
-.date-grid .date-day:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .date-grid .date-day:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .date-grid .date-day[data-outside] {
   color: var(--ink-3);
@@ -1257,11 +1202,17 @@ dialog::backdrop {
 .date-grid .date-day[data-today] {
   box-shadow: inset 0 0 0 var(--espace-1) var(--line-hover);
 }
-.date-grid .date-day[aria-pressed="true"],
-.date-grid .date-day[aria-pressed="true"]:hover {
+.date-grid .date-day[aria-pressed="true"] {
   background: var(--ink);
   color: var(--couleur-ffffff);
   box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .date-grid .date-day[aria-pressed="true"]:hover {
+    background: var(--ink);
+    color: var(--couleur-ffffff);
+    box-shadow: none;
+  }
 }
 .date-grid .date-day:disabled {
   color: var(--line-hover);
@@ -1288,42 +1239,6 @@ dialog::backdrop {
 /* Accueil architecte : classes en échantillons de matière             */
 /* (Cyril, 03/12/2026 : une vraie identité, sans aplat beige)          */
 /* ------------------------------------------------------------------ */
-.dash-tier {
-  grid-template-columns: minmax(var(--taille-260), var(--taille-340)) 1fr;
-  gap: var(--espace-32);
-  padding: var(--espace-24);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-14);
-  background: var(--surface);
-}
-.dash-tier-now {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--espace-16);
-}
-.dash-tier-figures {
-  display: grid;
-  gap: var(--espace-2);
-}
-.dash-tier-label {
-  color: var(--ink-2);
-  font-size: var(--texte-11);
-  font-weight: var(--graisse-500);
-}
-.dash-tier-now strong {
-  font-size: var(--texte-40);
-  font-weight: var(--graisse-500);
-  letter-spacing: var(--approche-moins-0-03em);
-}
-.dash-tier-sub {
-  color: var(--ink-2);
-  font-size: var(--t-small);
-}
-.dash-tier-goal {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-8);
-}
 .dash-tier-bar {
   height: var(--taille-3);
   border-radius: var(--pill);
@@ -1404,38 +1319,6 @@ dialog::backdrop {
   background: var(--ink);
 }
 
-/* Bonus de bienvenue : une marque ×2 */
-.dash-welcome {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-12);
-  padding: var(--espace-12) var(--espace-14);
-  border: var(--trait-1) dashed var(--line-hover);
-  border-radius: var(--rayon-10);
-  background: var(--surface);
-}
-.dash-welcome > span {
-  display: grid;
-  gap: var(--espace-2);
-}
-.dash-welcome strong {
-  font-size: var(--t-name);
-  font-weight: var(--graisse-500);
-  line-height: var(--interligne-1-4);
-}
-.dash-welcome-mark {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--taille-40);
-  aspect-ratio: 1;
-  border-radius: var(--pill);
-  background: var(--mikado);
-  color: var(--couleur-ffffff);
-  font-size: var(--texte-14);
-  font-weight: var(--graisse-500);
-}
-
 /* Parrainage : bandeau bleu Mikado */
 .ref-teaser {
   padding: var(--espace-16) var(--espace-20);
@@ -1452,8 +1335,10 @@ dialog::backdrop {
   color: var(--couleur-ffffff-a65);
   font-size: var(--t-small);
 }
-.ref-teaser:hover {
-  background: var(--mikado-hover);
+@media (hover: hover) and (pointer: fine) {
+  .ref-teaser:hover {
+    background: var(--mikado-hover);
+  }
 }
 .ref-teaser-go {
   display: grid;
@@ -1478,11 +1363,17 @@ dialog::backdrop {
 .ref-hero .ref-hero-text {
   color: var(--couleur-ffffff-a65);
 }
-.ref-hero .ref-link button,
-.ref-hero .ref-link button:hover:not(:disabled) {
+.ref-hero .ref-link button {
   border-color: var(--couleur-ffffff);
   background: var(--couleur-ffffff);
   color: var(--mikado);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero .ref-link button:hover:not(:disabled) {
+    border-color: var(--couleur-ffffff);
+    background: var(--couleur-ffffff);
+    color: var(--mikado);
+  }
 }
 .ref-hero .ref-share-buttons .button,
 .ref-hero .ref-share-buttons button {
@@ -1490,10 +1381,12 @@ dialog::backdrop {
   background: transparent;
   color: var(--couleur-ffffff);
 }
-.ref-hero .ref-share-buttons .button:hover,
-.ref-hero .ref-share-buttons button:hover:not(:disabled) {
-  border-color: var(--couleur-ffffff);
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .ref-hero .ref-share-buttons .button:hover,
+  .ref-hero .ref-share-buttons button:hover:not(:disabled) {
+    border-color: var(--couleur-ffffff);
+    background: transparent;
+  }
 }
 .ref-hero .ref-stat {
   border-color: var(--couleur-ffffff-a18);
@@ -1522,16 +1415,8 @@ dialog::backdrop {
   background: var(--ground);
   color: var(--ink);
 }
-.ref-perks li {
-  border-left-color: var(--ink);
-}
 
 @media (max-width: 700px) {
-  .dash-tier {
-    grid-template-columns: 1fr;
-    gap: var(--espace-16);
-    padding: var(--espace-18);
-  }
   .mat:not(.mat-small) {
     width: var(--taille-72);
   }
@@ -1547,7 +1432,6 @@ dialog::backdrop {
 /* droite, qui mène à « Mon compte ».                                  */
 /* ------------------------------------------------------------------ */
 .pro-nav .pro-brand,
-.pro-nav .pro-brand:hover,
 .pro-nav .pro-brand.active,
 .pro-app:has(.quote-workspace) .pro-nav .pro-brand {
   display: inline-flex;
@@ -1556,6 +1440,16 @@ dialog::backdrop {
   min-height: var(--taille-40);
   color: var(--ink);
   text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .pro-brand:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-12);
+    min-height: var(--taille-40);
+    color: var(--ink);
+    text-decoration: none;
+  }
 }
 .pro-nav .pro-brand > span::before,
 .pro-app:has(.quote-workspace) .pro-brand > span::before {
@@ -1577,86 +1471,8 @@ dialog::backdrop {
   }
 }
 
-/* Prix affichés : un menu déroulant qui nomme le prix choisi */
-.pro-nav .price-menu > summary {
-  min-height: var(--taille-32);
-  padding: 0 var(--espace-14);
-  border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  font-size: var(--texte-13);
-  font-weight: var(--graisse-500);
-}
-.price-menu > .price-menu-list {
-  min-width: var(--taille-260);
-  padding: var(--espace-6);
-}
-.price-menu-list button,
-.action-menu > .price-menu-list button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--taille-16);
-  grid-template-rows: auto auto;
-  column-gap: var(--espace-12);
-  row-gap: var(--espace-2);
-  align-items: center;
-  width: 100%;
-  min-height: 0;
-  padding: var(--espace-9) var(--espace-12);
-  border: 0;
-  border-radius: var(--rayon-8);
-  background: none;
-  box-shadow: none;
-  color: var(--ink);
-  font-size: var(--texte-13);
-  font-weight: var(--graisse-500);
-  text-align: left;
-}
-.price-menu-list button:hover:not(:disabled) {
-  background: var(--ground);
-}
-.price-menu-list button small {
-  grid-column: 1;
-  color: var(--ink-3);
-  font-size: var(--texte-12);
-  font-weight: var(--graisse-400);
-}
-.price-menu-list button::after {
-  content: "";
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  justify-self: center;
-  width: var(--taille-5);
-  height: var(--taille-10);
-  margin-top: var(--espace-moins-3);
-  border-right: var(--trait-2) solid transparent;
-  border-bottom: var(--trait-2) solid transparent;
-  transform: rotate(var(--angle-45deg));
-}
-.price-menu-list button[aria-pressed="true"]::after {
-  border-color: var(--mikado);
-}
-.price-menu-list button[aria-pressed="true"] span {
-  color: var(--mikado);
-}
-/* Dans le panneau du téléphone et de l'iPad, la même liste à plat */
-.pro-nav-account .price-menu-inline {
-  display: grid;
-  gap: var(--espace-4);
-  width: 100%;
-}
-.price-menu-title {
-  padding: 0 var(--espace-12);
-  color: var(--ink-3);
-  font-size: var(--texte-11);
-  font-weight: var(--graisse-500);
-}
-.pro-nav.menu-open .pro-nav-account .price-menu-list button {
-  min-height: var(--touch, var(--taille-44));
-}
-
 /* Compte : pastille aux initiales en bleu Mikado, puis le nom du compte */
 .pro-nav .account-link,
-.pro-nav .account-link:hover,
 .pro-nav .account-link.active {
   display: inline-flex;
   align-items: center;
@@ -1670,9 +1486,28 @@ dialog::backdrop {
   font-size: var(--texte-13);
   font-weight: var(--graisse-500);
 }
-.pro-nav .account-link:hover,
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .account-link:hover {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-8);
+    min-height: var(--taille-36);
+    padding: 0 var(--espace-12) 0 var(--espace-2);
+    border: var(--trait-1) solid transparent;
+    border-radius: var(--pill);
+    background: none;
+    color: var(--ink);
+    font-size: var(--texte-13);
+    font-weight: var(--graisse-500);
+  }
+}
 .pro-nav .account-link.active {
   border-color: var(--line-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pro-nav .account-link:hover {
+    border-color: var(--line-strong);
+  }
 }
 .account-initials {
   display: inline-grid;
@@ -1697,9 +1532,13 @@ dialog::backdrop {
     display: none;
   }
   .pro-nav .account-link,
-  .pro-nav .account-link:hover,
   .pro-nav .account-link.active {
     padding: 0 var(--espace-2);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pro-nav .account-link:hover {
+      padding: 0 var(--espace-2);
+    }
   }
 }
 /* Au-dessus de 1180 px, la pastille suffit ; en dessous, « Mon compte » est
@@ -1738,8 +1577,10 @@ dialog::backdrop {
   align-items: center;
   min-height: var(--taille-24);
 }
-.pro-footer a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .pro-footer a:hover {
+    color: var(--ink);
+  }
 }
 .pro-app:has(.quote-workspace) .pro-footer {
   display: none;
@@ -1764,19 +1605,6 @@ dialog::backdrop {
   align-items: center;
   gap: var(--espace-16);
   margin-bottom: var(--espace-32);
-}
-.account-hero-mark {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--taille-64);
-  height: var(--taille-64);
-  border-radius: 50%;
-  background: var(--mikado);
-  color: var(--couleur-ffffff);
-  font-size: var(--texte-20);
-  font-weight: var(--graisse-600);
-  letter-spacing: var(--approche-0-04em);
 }
 .account-hero h1 {
   margin: 0;
@@ -1815,7 +1643,7 @@ dialog::backdrop {
 .account-page h2 {
   margin: 0 0 var(--espace-12);
   color: var(--ink-3);
-  font-size: var(--texte-11);
+  font-size: var(--t-small);
   font-weight: var(--graisse-600);
 }
 .feed-day + .feed-day {
@@ -1848,8 +1676,8 @@ dialog::backdrop {
 }
 .feed-actor {
   justify-self: start;
-  font-size: var(--texte-11);
-  font-weight: var(--graisse-600);
+  font-size: var(--t-small);
+  font-weight: var(--graisse-500);
 }
 .feed-client .feed-actor {
   color: var(--mikado);
@@ -1873,10 +1701,12 @@ dialog::backdrop {
   font-size: var(--texte-13);
   text-decoration: none;
 }
-.feed-row p a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: var(--espace-3);
+@media (hover: hover) and (pointer: fine) {
+  .feed-row p a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: var(--espace-3);
+  }
 }
 .feed-row p a small {
   margin-left: var(--espace-8);
@@ -1942,11 +1772,6 @@ dialog::backdrop {
     grid-column: 2;
     flex-direction: column;
   }
-  .account-hero-mark {
-    width: var(--taille-52);
-    height: var(--taille-52);
-    font-size: var(--texte-17);
-  }
 }
 
 /* Parrainage : paiements, avoirs et relevés figés (Cyril, 03/12/2026) */
@@ -1959,6 +1784,15 @@ dialog::backdrop {
   display: grid;
   gap: var(--espace-6);
   justify-items: end;
+}
+/* Commande Shopify de la ligne, sous le devis (audit S1, 15/12/2026). */
+.invoice-shopify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-4) var(--espace-8);
+  justify-self: start;
+  margin: var(--espace-4) 0 0;
 }
 .invoice-paid {
   color: var(--mikado);
@@ -2018,9 +1852,6 @@ dialog::backdrop {
   flex: 1;
   min-width: 0;
 }
-.ref-st-empty {
-  margin: 0;
-}
 .ref-group .ref-st-list {
   margin-top: var(--espace-8);
 }
@@ -2037,14 +1868,12 @@ dialog::backdrop {
   }
 }
 .ref-group .ref-st-list,
-.ref-statements > .ref-st-list,
-.ref-statements > .ref-st-empty {
+.ref-statements > .ref-st-list {
   padding: 0 var(--espace-20) var(--espace-8);
 }
 @media (max-width: 700px) {
   .ref-group .ref-st-list,
-  .ref-statements > .ref-st-list,
-  .ref-statements > .ref-st-empty {
+  .ref-statements > .ref-st-list {
     padding: 0 var(--espace-16) var(--espace-8);
   }
 }
@@ -2053,13 +1882,6 @@ dialog::backdrop {
 }
 
 /* Crédit de parrainage (03/12/2026) */
-.invoice-referral {
-  color: var(--mikado);
-  font-size: var(--texte-13);
-}
-.invoice-referral strong {
-  font-weight: var(--graisse-600);
-}
 .ref-credit-balance {
   font-size: var(--texte-20);
   font-variant-numeric: tabular-nums;
@@ -2134,44 +1956,6 @@ dialog::backdrop {
   }
 }
 
-/* Page publique du lien : comment ça se passe (03/12/2026) */
-.ref-landing-steps {
-  display: grid;
-  gap: var(--espace-8);
-  margin-top: var(--espace-12);
-}
-.ref-landing-steps h2 {
-  margin: 0;
-  font-size: var(--texte-16);
-  font-weight: var(--graisse-500);
-}
-.ref-landing-steps ol {
-  display: grid;
-  gap: var(--espace-8);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ref-landing-steps li {
-  display: grid;
-  grid-template-columns: var(--taille-26) minmax(0, 1fr);
-  gap: var(--espace-12);
-  align-items: start;
-  color: var(--ink-2);
-  line-height: var(--interligne-1-5);
-}
-.ref-landing-steps .ref-step-n {
-  display: inline-grid;
-  place-items: center;
-  width: var(--taille-26);
-  height: var(--taille-26);
-  border-radius: var(--radius-pill);
-  background: var(--mikado);
-  color: var(--couleur-ffffff);
-  font-size: var(--texte-13);
-  font-weight: var(--graisse-600);
-}
-
 /* Onglets de Mon compte (03/12/2026) */
 .account-tabs {
   display: flex;
@@ -2192,8 +1976,10 @@ dialog::backdrop {
   text-decoration: none;
   white-space: nowrap;
 }
-.account-tabs a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .account-tabs a:hover {
+    color: var(--ink);
+  }
 }
 .account-tabs a[aria-current="page"] {
   background: var(--ink);
@@ -2201,11 +1987,6 @@ dialog::backdrop {
 }
 .cabinet-page > .account-tabs {
   margin: 0 0 var(--espace-24);
-}
-.account-referral-lead {
-  margin: 0;
-  max-width: var(--mesure);
-  color: var(--ink-2);
 }
 
 /* Fiche cabinet : identité figée (03/12/2026). Le style est dans charte.css
@@ -2287,22 +2068,18 @@ button.primary.signup-submit {
   border-color: var(--mikado);
   color: var(--couleur-ffffff);
 }
-button.primary.signup-submit:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
-}
-.signup-login {
-  margin: var(--espace-4) 0 0;
-  text-align: center;
-  font-size: var(--texte-13-5);
+@media (hover: hover) and (pointer: fine) {
+  button.primary.signup-submit:hover:not(:disabled) {
+    background: var(--mikado-hover);
+    border-color: var(--mikado-hover);
+  }
 }
 .auth-signup {
   margin: var(--espace-4) 0 0;
   text-align: center;
   font-size: var(--texte-14);
 }
-.auth-signup a,
-.signup-login a {
+.auth-signup a {
   color: var(--mikado);
   font-weight: var(--graisse-500);
 }
@@ -2320,12 +2097,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   border: var(--trait-1) solid var(--line);
   border-radius: var(--rayon-12);
   background: var(--surface);
-}
-.direct-order-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--espace-4) var(--espace-8);
 }
 .direct-order.is-open {
   grid-template-columns: minmax(0, 1fr);
@@ -2481,18 +2252,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   align-items: center;
   gap: var(--espace-12);
 }
-.office-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espace-8);
-  margin: var(--espace-8) 0 0;
-}
-.office-link input {
-  flex: 1 1 var(--taille-280);
-  min-width: 0;
-  font-size: var(--t-small);
-}
 .office-readonly {
   margin: 0 0 var(--espace-16);
 }
@@ -2514,39 +2273,6 @@ button.primary.signup-submit:hover:not(:disabled) {
   .office-invite-actions button {
     width: 100%;
   }
-}
-
-/* Devis : le PDF est l'action du devis, en bleu Mikado ; « Nouveau devis »
-   reste noir dans la barre du haut (Cyril, 03/12/2026). */
-button.primary.pdf-action {
-  background: var(--mikado);
-  border-color: var(--mikado);
-  color: var(--couleur-ffffff);
-}
-button.primary.pdf-action:hover:not(:disabled) {
-  background: var(--mikado-hover);
-  border-color: var(--mikado-hover);
-}
-
-/* Total du devis : une carte à côté des pièces, à sa place dans la page,
-   au lieu de la barre flottante qui couvrait les lignes. */
-.lot-summary a.lot-total {
-  border-color: var(--line-strong);
-  background: var(--ground);
-}
-.lot-total > span {
-  color: var(--ink-2);
-  font-size: var(--t-small);
-}
-.lot-total > strong {
-  font-weight: var(--graisse-600);
-}
-.lot-total > small {
-  color: var(--ink-2);
-}
-.lot-total .lot-total-pro {
-  display: block;
-  margin: 0;
 }
 
 /* Mon bureau, venu d'un devis : ce qui manque au PDF, et le retour */
@@ -2583,18 +2309,6 @@ button.primary.pdf-action:hover:not(:disabled) {
     margin-left: auto;
     align-self: center;
   }
-  .group-footer > details[open] > .group-settings {
-    position: absolute;
-    top: calc(100% + var(--espace-6));
-    right: 0;
-    z-index: var(--plan-20);
-    width: var(--taille-320);
-    max-width: none;
-    padding: var(--espace-14) var(--espace-16);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow-float);
-  }
 }
 
 /* Catalogue du devis : libellé visible au-dessus du champ de recherche */
@@ -2609,10 +2323,6 @@ button.primary.pdf-action:hover:not(:disabled) {
   width: 100%;
   max-width: none;
   margin: 0;
-}
-.catalogue-pane .catalogue-searching {
-  padding: var(--espace-24) 0;
-  text-align: center;
 }
 
 /* Charte des boutons (Cyril, 03/12/2026) : « Autres actions » et tout menu
@@ -2629,10 +2339,15 @@ button.primary.pdf-action:hover:not(:disabled) {
   font-size: var(--texte-13);
   font-weight: var(--graisse-500);
 }
-.action-menu > summary:hover,
 .action-menu[open] > summary {
   border-color: var(--line-hover);
   background: var(--surface);
+}
+@media (hover: hover) and (pointer: fine) {
+  .action-menu > summary:hover {
+    border-color: var(--line-hover);
+    background: var(--surface);
+  }
 }
 
 /* Recherche d'adresse Google (Cyril, 04/12/2026) : suggestions sous le champ,
@@ -2674,9 +2389,13 @@ button.primary.pdf-action:hover:not(:disabled) {
   font-size: var(--t-small);
   color: var(--ink-2);
 }
-.address-suggestions li[aria-selected="true"],
-.address-suggestions li[role="option"]:hover {
+.address-suggestions li[aria-selected="true"] {
   background: var(--field);
+}
+@media (hover: hover) and (pointer: fine) {
+  .address-suggestions li[role="option"]:hover {
+    background: var(--field);
+  }
 }
 .address-suggestions .address-empty {
   color: var(--ink-2);

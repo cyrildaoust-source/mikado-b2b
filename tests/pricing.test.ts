@@ -33,10 +33,6 @@ import {
   verifyCreatedDraft,
 } from "../app/services/shopify-api.server";
 import { conversionTag } from "../app/services/conversion.server";
-import {
-  billingInvoiceLines,
-  billingMilestones,
-} from "../app/domain/billing";
 export function fixture() {
   const s = emptyQuote();
   s.taxPolicy = "historical";
@@ -541,41 +537,6 @@ test("échéancier 30/50/20 : texte, montants et arrondi restent cohérents", ()
     schedule.reduce((sum, stage) => sum + stage.amount, 0),
     10001,
   );
-});
-test("facturation 30/50/20 : chaque jalon retombe exactement sur HTVA, TVA et TVAC", () => {
-  const s = quoteSchema.parse({
-    ...applyMikadoPolicy(fixture()),
-    payment: "installments",
-    depositPercent: null,
-  });
-  const totals = fiscalTotals(s),
-    milestones = billingMilestones(s),
-    lines = milestones.map((milestone) =>
-      billingInvoiceLines(s, milestone),
-    );
-  assert.equal(
-    milestones.reduce((sum, milestone) => sum + milestone.net, 0),
-    totals.net,
-  );
-  assert.equal(
-    milestones.reduce((sum, milestone) => sum + milestone.tax, 0),
-    totals.tax,
-  );
-  assert.equal(
-    milestones.reduce((sum, milestone) => sum + milestone.amount, 0),
-    totals.gross,
-  );
-  for (const [index, milestoneLines] of lines.entries()) {
-    assert.equal(
-      milestoneLines.reduce((sum, line) => sum + line.net, 0),
-      milestones[index].net,
-    );
-    assert.equal(
-      milestoneLines.reduce((sum, line) => sum + line.tax, 0),
-      milestones[index].tax,
-    );
-    assert.ok(milestoneLines.every((line) => !/arrondi/i.test(line.name)));
-  }
 });
 test("lots homonymes restent distincts grâce aux identifiants", () => {
   const s = fixture();

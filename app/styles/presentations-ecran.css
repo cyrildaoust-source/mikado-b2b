@@ -24,8 +24,10 @@
   cursor: pointer;
   transition: border-color var(--duree-0-15s), box-shadow var(--duree-0-15s);
 }
-.presentation-model:hover {
-  border-color: var(--couleur-b9b4aa);
+@media (hover: hover) and (pointer: fine) {
+  .presentation-model:hover {
+    border-color: var(--couleur-b9b4aa);
+  }
 }
 .presentation-model.on {
   border-color: var(--mikado);
@@ -48,13 +50,6 @@
   font-size: var(--texte-12);
   line-height: var(--interligne-1-4);
   color: var(--couleur-5f5d58);
-}
-.presentation-model em {
-  margin-top: auto;
-  padding-top: var(--espace-6);
-  font-style: normal;
-  font-size: var(--texte-11);
-  color: var(--couleur-8d8a83);
 }
 
 /* Maquettes de première page */
@@ -197,14 +192,11 @@
     align-items: start;
   }
   .presentation-model .presentation-thumb {
-    grid-row: span 3;
+    grid-row: span 2;
     height: var(--taille-72);
   }
   .presentation-model strong {
     margin-top: 0;
-  }
-  .presentation-model em {
-    padding-top: var(--espace-2);
   }
   .presentation-checks {
     grid-template-columns: 1fr;
