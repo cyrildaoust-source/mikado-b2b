@@ -10,7 +10,7 @@ import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
-import { catalogSearch, type CatalogQuery } from "../../domain/catalog-query";
+import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domain/catalog-query";
 import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
@@ -130,14 +130,25 @@ export function CatalogueBrowser({
     if (after) p.set("apres", after);
     return `/app/catalogue?${p}`;
   };
+  const data = first.data;
+  const grille = data && catalogSearch(data.filters).toString();
+  // La recherche et sa première page peuvent changer pendant le chargement
+  // de la suite. Un curseur ne vaut que pour la liste qui l'a fourni.
+  const current = grille === catalogSearch(parseCatalogQuery(query)).toString();
+  const cursor = current && first.state === "idle"
+    ? extra.items.length ? extra.next : data?.next
+    : null;
+  const requested = useRef<string>();
   useEffect(() => {
+    requested.current = undefined;
     first.load(url(query));
     setExtra({ items: [], next: null });
     pane.current?.querySelector(".pane-scroll")?.scrollTo({ top: 0 });
   }, [query]);
   useEffect(() => {
     const d = more.data;
-    if (!d || more.state !== "idle") return;
+    if (!d || more.state !== "idle" || !cursor || d.filters.after !== cursor || requested.current !== cursor) return;
+    if (catalogSearch({ ...d.filters, after: undefined }).toString() !== grille) return;
     setExtra((e) => {
       const known = new Set(
         [...(first.data?.items || []), ...e.items].map((i) => i.id),
@@ -149,13 +160,11 @@ export function CatalogueBrowser({
     });
   }, [more.data, more.state]);
 
-  const data = first.data;
-  // La grille suit les filtres reçus, même si la saisie a déjà changé.
-  const grille = data && catalogSearch(data.filters).toString();
   const items = [...(data?.items || []), ...extra.items];
-  const cursor = extra.items.length ? extra.next : data?.next || null;
   const loadMore = () => {
-    if (cursor && more.state === "idle") more.load(url(query, cursor));
+    if (!cursor || more.state !== "idle" || requested.current === cursor) return;
+    requested.current = cursor;
+    more.load(url(query, cursor));
   };
   useEffect(() => {
     const panel = pane.current;

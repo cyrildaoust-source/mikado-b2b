@@ -1371,6 +1371,31 @@ await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture a
 });
 // La même démo avec des pages de huit cartes force le défilement infini.
 if (args.pagination) {
+  if (ouvert) await parcours(1440, 900, "/app", "devis · page précédente reçue après une recherche vide", async (page) => {
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    const next = (url) => url.searchParams.get("apres") === "8";
+    await page.route(next, async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    const pane = page.locator(".catalogue-pane");
+    const empty = pane.locator(".empty-state");
+    try {
+      await page.goto(args.pagination + fill("/app/quotes/:ouvert"), { waitUntil: "domcontentloaded" });
+      await pane.locator(".catalogue-more").scrollIntoViewIfNeeded();
+      await pane.locator(".catalogue-more button:disabled").waitFor();
+      const search = pane.locator('input[name="q"]');
+      await search.fill("ZZXXYYYY");
+      await search.press("Enter");
+      await empty.waitFor();
+    } finally {
+      release();
+    }
+    await settle(page, 400);
+    if (!await empty.isVisible() || await pane.locator(".catalogue-item").count())
+      throw new Error("des produits de la recherche précédente réapparaissent dans le devis");
+  }, args.pagination);
   await parcours(390, 700, "/app/catalogue", "catalogue · arrivée de la dernière page", async (page, row) => {
     const cards = page.locator(".catalogue-card");
     const more = page.locator(".catalogue-more");
