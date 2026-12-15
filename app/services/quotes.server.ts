@@ -79,7 +79,6 @@ export async function getQuote(shop: string, id: number) {
     where: { id, shop },
     include: {
       conversion: true,
-      billingRequests: { orderBy: { createdAt: "asc" } },
       decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         select: {
@@ -328,13 +327,12 @@ export async function trashQuote(shop: string, id: number, version: number) {
   return db.$transaction(async (tx) => {
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: { in: ["draft", "archived"] } },
-      include: { conversion: true, billingRequests: true },
+      include: { conversion: true },
     });
     if (!q) throw Error("Ce devis a changé. Rechargez la page.");
     if (
-      q.billingRequests.length ||
-      (q.conversion &&
-        ["creating", "uncertain", "complete"].includes(q.conversion.status))
+      q.conversion &&
+      ["creating", "uncertain", "complete"].includes(q.conversion.status)
     )
       throw Error(
         "Ce devis est lié à une commande. Utilisez les archives pour conserver son suivi.",

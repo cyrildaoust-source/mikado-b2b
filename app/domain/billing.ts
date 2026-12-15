@@ -5,14 +5,14 @@ import {
   type QuoteState,
 } from "./quote";
 
-export const billingKinds = [
+const billingKinds = [
   "deposit",
   "before_delivery",
   "after_delivery",
   "balance",
 ] as const;
 
-export type BillingKind = (typeof billingKinds)[number];
+type BillingKind = (typeof billingKinds)[number];
 
 export type BillingMilestone = {
   kind: BillingKind;
@@ -101,10 +101,6 @@ export function billingMilestones(state: QuoteState): BillingMilestone[] {
   });
 }
 
-export type BillingInvoiceLine = { name: string; net: number; tax: number };
-
-const taxAt21 = (net: number) => Math.round(net * 0.21);
-
 function allocateWithRemainderLast(weights: number[], total: number) {
   const weightTotal = weights.reduce((sum, value) => sum + value, 0);
   let used = 0;
@@ -116,97 +112,4 @@ function allocateWithRemainderLast(weights: number[], total: number) {
     used += value;
     return value;
   });
-}
-
-function tuneTax(values: number[], target: number) {
-  const currentTax = () => values.reduce((sum, value) => sum + taxAt21(value), 0);
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const before = currentTax();
-    if (before === target) return true;
-    let best: { from: number; to: number; amount: number; distance: number } | null =
-      null;
-    for (let from = 0; from < values.length; from++) {
-      if (values[from] <= 0) continue;
-      for (let to = 0; to < values.length; to++) {
-        if (to === from) continue;
-        for (let amount = 1; amount <= Math.min(100, values[from]); amount++) {
-          values[from] -= amount;
-          values[to] += amount;
-          const distance = Math.abs(target - currentTax());
-          values[from] += amount;
-          values[to] -= amount;
-          if (
-            distance < Math.abs(target - before) &&
-            (!best || distance < best.distance)
-          ) {
-            best = { from, to, amount, distance };
-            if (distance === 0) break;
-          }
-        }
-      }
-    }
-    if (!best) return false;
-    values[best.from] -= best.amount;
-    values[best.to] += best.amount;
-  }
-  return false;
-}
-
-export function billingInvoiceLines(
-  state: QuoteState,
-  milestone: BillingMilestone,
-): BillingInvoiceLine[] {
-  const source = selectedLines(state)
-    .map((line) => ({ name: line.name, weight: lineTotal(line) }))
-    .filter((line) => line.weight > 0);
-  if (!source.length) throw Error("Aucune ligne commerciale à facturer.");
-  for (let segmentCount = source.length; segmentCount <= 16; segmentCount++) {
-    const segments = source.map((line) => ({ ...line }));
-    while (segments.length < segmentCount) {
-      const index = segments.reduce(
-        (largest, line, candidate) =>
-          line.weight > segments[largest].weight ? candidate : largest,
-        0,
-      );
-      const original = segments[index];
-      const first = Math.ceil(original.weight / 2);
-      segments.splice(
-        index,
-        1,
-        { name: original.name, weight: first },
-        { name: original.name, weight: original.weight - first },
-      );
-    }
-    const values = allocateWithRemainderLast(
-      segments.map((segment) => segment.weight),
-      milestone.net,
-    );
-    if (!tuneTax(values, milestone.tax)) continue;
-    const lines = segments
-      .map((segment, index) => ({
-        name: `${milestone.invoiceLabel} — ${segment.name}`,
-        net: values[index],
-        tax: taxAt21(values[index]),
-      }))
-      .filter((line) => line.net > 0);
-    if (
-      lines.reduce((sum, line) => sum + line.net, 0) === milestone.net &&
-      lines.reduce((sum, line) => sum + line.tax, 0) === milestone.tax
-    )
-      return lines;
-  }
-  throw Error(
-    "La ventilation exacte HTVA/TVA est impossible sans ligne d’arrondi. Vérifiez ce devis avant facturation.",
-  );
-}
-
-export function billingKindLabel(kind: string) {
-  return (
-    {
-      deposit: "Acompte",
-      before_delivery: "Avant livraison",
-      after_delivery: "Après livraison",
-      balance: "Solde",
-    }[kind] || kind
-  );
 }

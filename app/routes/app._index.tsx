@@ -18,7 +18,7 @@ import {
 import { loyaltyStatus } from "../domain/dashboard";
 import { firstName } from "../domain/dashboard";
 import { DashboardView } from "../components/dashboard/Dashboard";
-import Quotes, { loader as quotesLoader, action } from "./app.devis";
+import { action } from "./app.devis";
 import { pageTitle } from "../domain/brand";
 import { firmMissing, getFirm } from "../services/firm.server";
 import { practicePending } from "../services/practice.server";
@@ -40,8 +40,6 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 export async function loader(args: LoaderFunctionArgs) {
   const c = await context(args.request);
-  if (c.embedded)
-    return { kind: "list" as const, ...(await quotesLoader(args)) };
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
   const url = new URL(args.request.url);
   const who = url.searchParams.get("qui");
@@ -64,7 +62,6 @@ export async function loader(args: LoaderFunctionArgs) {
       : null,
   ]);
   return {
-    kind: "dashboard" as const,
     dashboard,
     tier,
     name: c.demo ? "" : firstName(c.user?.name),
@@ -132,7 +129,6 @@ async function demoStatus(shop: string) {
 export default function Home() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  if (data.kind === "list") return <Quotes />;
   return (
     <DashboardView
       data={data.dashboard}

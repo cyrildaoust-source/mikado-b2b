@@ -51,7 +51,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 ];
 
 async function target(request: Request, c: Context) {
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   if (c.user.role !== "admin")
     return { id: c.user.id, name: c.user.name, own: true };
   const id = Number(new URL(request.url).searchParams.get("compte"));

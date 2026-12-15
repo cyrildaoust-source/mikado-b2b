@@ -1,4 +1,4 @@
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -19,11 +19,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
-import { boundary } from "@shopify/shopify-app-react-router/server";
 import { canCreateQuotes, context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
-import type { PriceView } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
@@ -36,22 +33,18 @@ export const shouldRevalidate = skipRevalidateWhenOffline;
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   return {
-    apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
-    embedded: c.embedded,
     user: c.user,
     canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
-    view: c.embedded ? ("htva" as PriceView) : priceView(request),
-    track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
+    view: priceView(request),
+    track: !c.demo && !!c.user && c.user.role !== "admin",
     vat: process.env.SELLER_VAT || "",
   };
 }
 export default function App() {
   const {
-    apiKey,
     demo,
-    embedded,
     user,
     canQuote,
     track,
@@ -61,13 +54,6 @@ export default function App() {
   const editor = useMatches().some(
     (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
   );
-  if (embedded)
-    return (
-      <AppProvider embedded apiKey={apiKey}>
-        <Outlet />
-        <FinishChooserHost />
-      </AppProvider>
-    );
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       <ProNav demo={demo} user={user} canQuote={canQuote} />
@@ -681,13 +667,6 @@ function useMenus() {
 }
 export function ErrorBoundary() {
   const error = useRouteError();
-  if (
-    isRouteErrorResponse(error) &&
-    typeof error.data === "string" &&
-    error.data.includes("<")
-  )
-    // Les réponses d'authentification Shopify portent du HTML à exécuter.
-    return boundary.error(error);
   return <ErrorPage error={error} />;
 }
 
@@ -735,7 +714,7 @@ function ErrorPage({ error }: { error: unknown }) {
         <div className="error-actions">
           <a
             className="button primary"
-            href={app && !app.embedded ? "/app/devis" : "/app"}
+            href="/app/devis"
           >
             {t("Voir les devis")}
           </a>
@@ -748,7 +727,7 @@ function ErrorPage({ error }: { error: unknown }) {
       </div>
     </main>
   );
-  if (!app || app.embedded) return body;
+  if (!app) return body;
   return (
     <div className="pro-app">
       <ProNav
@@ -760,4 +739,3 @@ function ErrorPage({ error }: { error: unknown }) {
     </div>
   );
 }
-export const headers: HeadersFunction = (args) => boundary.headers(args);

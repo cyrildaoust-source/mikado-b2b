@@ -7,7 +7,6 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { isStandalone } from "../services/mode.server";
 import db from "../db.server";
 import { practicePending } from "../services/practice.server";
 import {
@@ -33,7 +32,6 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 ];
 
 export async function loader({ params }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   const invite = await findInvite(String(params.token));
   return invite
     ? { valid: true as const, name: invite.user.name, email: invite.user.email }
@@ -41,7 +39,6 @@ export async function loader({ params }: LoaderFunctionArgs) {
 }
 
 export async function action({ request, params }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
   const form = await request.formData();
   if (form.get("intent") === "reask") {

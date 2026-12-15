@@ -49,16 +49,6 @@ import { quoteSchema, quoteSections, readState, upgradeQuote } from "../domain/q
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
-import { odooPublicUrl } from "../services/odoo.server";
-import { acceptOrder } from "../services/order.server";
-import {
-  billingMode,
-  preflightBilling,
-  requestBilling,
-  retryBilling,
-  simulateBilling,
-} from "../services/billing-v2.server";
-import { billingKinds, type BillingKind } from "../domain/billing";
 import { fiscalTotals } from "../domain/quote";
 import Editor from "../components/Editor";
 import {
@@ -162,12 +152,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   return data({
     q,
     demo: c.demo,
-    embedded: c.embedded,
-    admin: c.embedded || c.user?.role === "admin",
+    admin: c.user?.role === "admin",
     shop: c.shop,
     actor: c.actor,
-    billingMode: billingMode(c.shop),
-    odooUrl: c.demo ? null : odooPublicUrl(),
     share,
     decision,
     signPreview: preview,
@@ -231,46 +218,14 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     intent = String(form.get("intent")),
     version = Number(form.get("version"));
   if (
-    ["accept-order", "billing-request", "billing-retry", "billing-simulate", "preview", "convert", "reconcile"].includes(intent)
+    ["preview", "convert", "reconcile"].includes(intent)
   )
     requireAdmin(c);
   try {
-    if (intent === "accept-order") {
-      await preflightBilling(c.shop, id);
-      await acceptOrder(c.shop, id, version, c.admin);
-      const q = await getQuote(c.shop, id);
-      if (fiscalTotals(quoteSchema.parse(JSON.parse(q.state))).deposit)
-        await requestBilling(c.shop, id, "deposit", c.actor);
-      return {
-        ok: c.demo
-          ? "Commande simulée. Demande d’acompte enregistrée."
-          : "Commande confirmée. Demande d’acompte enregistrée.",
-      };
-    }
-    if (intent === "billing-request") {
-      const kind = String(form.get("kind")) as BillingKind;
-      if (!billingKinds.includes(kind)) throw Error("Échéance inconnue.");
-      await requestBilling(
-        c.shop,
-        id,
-        kind,
-        c.actor,
-        form.get("milestoneConfirmed") === "true",
-      );
-      return { ok: "Demande de brouillon Odoo enregistrée." };
-    }
-    if (intent === "billing-retry") {
-      await retryBilling(c.shop, id, String(form.get("requestId")));
-      return { ok: "Demande remise en attente." };
-    }
-    if (intent === "billing-simulate") {
-      await simulateBilling(c.shop, id, String(form.get("stage")));
-      return { ok: "Étape Odoo simulée. Aucun paiement réel." };
-    }
     if (intent === "trash") {
       await trashQuote(c.shop, id, version);
       return redirect(
-        `${c.embedded ? "/app" : "/app/devis"}?supprime=${id}`,
+        `/app/devis?supprime=${id}`,
       );
     }
     if (intent === "restore-trash") {
@@ -553,7 +508,7 @@ export default function Quote() {
     !["creating", "uncertain", "complete"].includes(
       data.q.conversion?.status || "",
     );
-  if (data.embedded || !editable || !data.canQuote)
+  if (!editable || !data.canQuote)
     return (
       <Editor key={editorKey} {...data} result={result} />
     );

@@ -23,10 +23,8 @@ export function withUsualLead<T extends { vendor: string; leadTime: string | nul
 export async function shareDelivery(stateJson: string) {
   try {
     const { isDemo } = await import("./context.server");
-    const { isStandalone } = await import("./mode.server");
     const { quoteLeadTimes } = await import("./dashboard.server");
     if (isDemo()) return (await quoteLeadTimes(null, true, stateJson)).delivery;
-    if (!isStandalone()) return null;
     const { standaloneAdmin } = await import("./admin-client.server");
     return (await quoteLeadTimes(standaloneAdmin(), false, stateJson)).delivery;
   } catch {

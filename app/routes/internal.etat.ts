@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { cronAuthorized } from "../services/cron-auth.server";
+import { cronAuthorized } from "../services/internal.server";
 import { jobsHealth } from "../services/jobs.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {

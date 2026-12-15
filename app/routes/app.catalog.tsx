@@ -164,9 +164,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
               c.admin,
               q,
               after,
-              c.embedded
-                ? undefined
-                : visibilityQuery(await brandRules(), "product_status"),
+              visibilityQuery(await brandRules(), "product_status"),
             )),
       { headers: { "Cache-Control": "no-store" } },
     );

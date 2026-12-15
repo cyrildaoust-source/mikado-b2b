@@ -1,7 +1,6 @@
 import { redirect } from "react-router";
 import { requestLang } from "../i18n/lang.server";
 import { ZodError } from "zod";
-import { isStandalone } from "./mode.server";
 import { isDemo } from "./context.server";
 import { assertSameOrigin, clientIp } from "./auth.server";
 import { createReferralRequest, ReferralRefused } from "./referral.server";
@@ -10,7 +9,6 @@ import { PracticeError, readProfession } from "../domain/practice";
 import { HONEYPOT_FIELD, PHONE_MESSAGE } from "../domain/form-messages";
 
 export function signupGuard() {
-  if (!isStandalone() && !isDemo()) throw redirect("/app");
 }
 
 export async function signupDiscount() {
