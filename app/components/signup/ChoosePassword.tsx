@@ -31,6 +31,7 @@ export function ChoosePassword({
       <Champ label={t("Mot de passe")} erreur={erreur} aide={t("10 caractères au moins.")}>
         <PasswordField
           name="password"
+          aria-label={t("Mot de passe")}
           autoComplete="new-password"
           minLength={10}
           maxLength={200}
