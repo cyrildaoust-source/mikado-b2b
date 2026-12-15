@@ -221,39 +221,6 @@ select {
     color: var(--ink);
     font-weight: 600;
   }
-  .pro-nav .pro-price-toggle {
-    order: 3;
-    margin: auto 0 0;
-    padding-top: 16px;
-  }
-  .pro-nav .pro-price-toggle .price-switch {
-    display: flex;
-    width: 100%;
-  }
-  .pro-nav .pro-price-toggle .price-switch button {
-    flex: 1;
-  }
-  .pro-nav .pro-user {
-    order: 4;
-    margin-top: 12px;
-    padding: 12px 8px 0;
-    border-top: 1px solid var(--line);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink);
-  }
-  .pro-nav .pro-user::before {
-    display: none;
-  }
-  .pro-nav .pro-logout-form {
-    order: 5;
-    padding: 0 8px;
-  }
-  .pro-nav .pro-logout {
-    min-height: 28px;
-    padding: 0;
-    font-size: 13px;
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -283,8 +250,7 @@ select {
 /* Pastilles d'état : petites, rectangulaires, une teinte par sens      */
 /* ------------------------------------------------------------------ */
 s-badge,
-.badge,
-.dash-badge {
+.badge {
   display: inline-flex;
   align-items: center;
   min-height: 20px;
@@ -436,28 +402,6 @@ s-badge[tone="warning"] {
   letter-spacing: -0.022em;
   line-height: 1.2;
 }
-.dash-date {
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.dash-summary {
-  font-size: 14px;
-  color: var(--ink-2);
-}
-.dash-tier {
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: var(--shadow-control);
-}
-.dash-tier-label {
-  color: var(--ink-2);
-  font-weight: 600;
-}
-.dash-tier-now strong {
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
 .dash-tier-bar {
   height: 6px;
   background: var(--ground);
@@ -525,18 +469,6 @@ s-badge[tone="warning"] {
   font-weight: 600;
   color: var(--ink-2);
 }
-.dash-recent li a {
-  padding: 10px 0;
-}
-.dash-recent li a:hover {
-  background: var(--ground);
-  box-shadow:
-    -12px 0 0 var(--ground),
-    12px 0 0 var(--ground);
-}
-.dash-recent strong {
-  font-weight: 600;
-}
 .dash-table th,
 .dash-table td {
   padding: 10px 12px;
@@ -570,19 +502,6 @@ s-badge[tone="warning"] {
 }
 .dash-section h2 {
   font-weight: 600;
-}
-.dash-recent li {
-  padding-inline: 0;
-}
-.dash-recent li a {
-  padding: 0;
-}
-.dash-recent li {
-  padding-block: 10px;
-}
-.dash-recent li a:hover {
-  background: none;
-  box-shadow: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -737,33 +656,6 @@ s-badge[tone="warning"] {
     gap: 0;
     font-size: 0;
   }
-  .pro-app:has(.quote-workspace) .pro-user,
-  .pro-app:has(.quote-workspace) .pro-logout-form,
-  .pro-app:has(.quote-workspace) .price-switch-label {
-    display: none;
-  }
-  .pro-app:has(.quote-workspace) .pro-price-toggle .price-switch {
-    flex-direction: column;
-    width: 36px;
-    height: auto;
-    padding: 2px;
-  }
-  .pro-app:has(.quote-workspace) .pro-price-toggle .price-switch button {
-    width: 100%;
-    min-height: 28px;
-    padding: 0;
-    font-size: 10px;
-  }
-}
-@media (min-width: 1181px) {
-  .pro-app:has(.quote-workspace) .pro-price-toggle {
-    width: 36px;
-    padding-top: 12px;
-  }
-  .pro-app:has(.quote-workspace) .pro-price-toggle .price-switch {
-    border-radius: 8px;
-    overflow: hidden;
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -824,44 +716,11 @@ s-section:has(> .section-toolbar) {
 .lot-heading > span {
   font-weight: 600;
 }
-.lot-summary > strong {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-.lot-summary a {
-  border-radius: 8px;
-  box-shadow: var(--shadow-control);
-  font-weight: 600;
-}
-.lot-summary a small,
-.lot-summary a span {
-  font-weight: 400;
-}
-.share-panel {
-  border-radius: 8px;
-  box-shadow: var(--shadow-control);
-}
-.total-bar {
-  border-color: var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-}
-.total-bar strong {
-  font-weight: 700;
-}
 .catalogue-pane h2 {
   font-weight: 600;
 }
 .quote-header .header-actions {
   padding-top: 0;
-}
-@media (min-width: 1181px) {
-  .pro-app:has(.quote-workspace) .pro-price-toggle .price-switch button {
-    min-width: 0;
-    width: 30px;
-    letter-spacing: -0.02em;
-  }
 }
 s-section details > summary {
   font-size: 13px;
@@ -870,10 +729,6 @@ s-section details > summary {
 button.add-action {
   font-size: 13px;
   font-weight: 500;
-}
-
-button:has(> .mood-long) {
-  gap: 4px;
 }
 input[type="checkbox"],
 input[type="radio"] {

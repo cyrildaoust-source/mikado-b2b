@@ -450,8 +450,8 @@ export function ClientProposal({
                     amount: money(firstPayment.amount) + (s.vatFranchise ? "" : ` ${t("TVAC")}`),
                   })}{" "}
                   {decision.confirmedAt
-                    ? t("{from} vous indique où le verser.", { from })
-                    : t("{from} vous indique où le verser en confirmant la commande.", { from })}
+                    ? t("Votre architecte vous indique où le verser.")
+                    : t("Votre architecte vous indique où le verser en confirmant la commande.")}
                 </p>
               )}
               <p className="sign-links">

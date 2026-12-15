@@ -58,6 +58,15 @@
   --control-pad: 16px;
   --compact-pad: 12px;
   --control-font: 13px;
+
+  /* Tailles de texte hors de l'échelle --t-* (15/12/2026) : mention fine,
+     texte d'appoint, grand titre des pages d'entrée. */
+  --t-tiny: 11px;
+  --t-meta: 13px;
+  --t-display: 36px;
+  --t-display-phone: 26px;
+  /* Feuille posée sur la table (carnet). */
+  --shadow-sheet: 0 0 0 1px rgba(16, 24, 40, 0.06), 0 4px 16px rgba(16, 24, 40, 0.08);
 }
 @media (pointer: coarse) {
   :root {
@@ -95,7 +104,6 @@ button.primary,
 .button.primary,
 a.button.primary,
 .pro-nav .pro-new-quote button,
-button.primary.pdf-action,
 button.primary.signup-submit {
   border-color: var(--primary);
   background: var(--primary);
@@ -106,7 +114,6 @@ button.primary:hover:not(:disabled),
 .button.primary:hover,
 a.button.primary:hover,
 .pro-nav .pro-new-quote button:hover:not(:disabled),
-button.primary.pdf-action:hover:not(:disabled),
 button.primary.signup-submit:hover:not(:disabled) {
   border-color: var(--primary-hover);
   background: var(--primary-hover);
@@ -115,14 +122,12 @@ button.primary.signup-submit:hover:not(:disabled) {
 
 /* Action qui supprime : contour rouge, jamais plein. */
 button.danger,
-.button.danger,
-button.destructive {
+.button.danger {
   border-color: var(--danger);
   background: var(--surface);
   color: var(--danger);
 }
-button.danger:hover:not(:disabled),
-button.destructive:hover:not(:disabled) {
+button.danger:hover:not(:disabled) {
   border-color: var(--danger);
   background: var(--danger-soft);
   color: var(--danger);
@@ -135,8 +140,7 @@ button:disabled,
 }
 
 /* Barre du haut : même hauteur que les autres commandes. */
-.pro-nav .pro-new-quote button,
-.pro-nav .price-menu > summary {
+.pro-nav .pro-new-quote button {
   min-height: var(--control);
   padding: 0 var(--control-pad);
 }
@@ -165,8 +169,7 @@ button.small,
 
 /* Lien d'action : souligné discret, même couleur que les liens. */
 button.text-button,
-.text-button,
-button.link-button {
+.text-button {
   min-height: 0;
   padding: 0;
   border: 0;
@@ -179,8 +182,7 @@ button.link-button {
   text-decoration-color: var(--line-hover);
   text-underline-offset: 3px;
 }
-button.text-button:hover:not(:disabled),
-button.link-button:hover:not(:disabled) {
+button.text-button:hover:not(:disabled) {
   background: none;
   color: var(--ink);
   text-decoration-color: currentColor;
@@ -188,8 +190,7 @@ button.link-button:hover:not(:disabled) {
 /* Constat 28 : « Compléter », « Retirer le lien »… faisaient 14 px de haut.
    Une cible fait 24 px au moins, même dans une phrase. */
 button.text-button,
-a.text-button,
-button.link-button {
+a.text-button {
   display: inline-flex;
   align-items: center;
   min-height: 24px;
@@ -349,11 +350,8 @@ input[type="file"]::file-selector-button:hover {
 /* Cartes                                                              */
 /* ------------------------------------------------------------------ */
 .list-card,
-.dash-tier,
 .firm-needed,
-.lot-total,
-.coords-band,
-.ref-card {
+.coords-band {
   border-radius: var(--radius-card);
 }
 /* Une liste « à plat » (section d'accueil, tableau, liste avec barre d'outils)
@@ -468,9 +466,6 @@ button.catalogue-add:hover:not(:disabled),
    (Cyril, 03/12/2026). */
 .cabinet-page > .account-tabs {
   margin: -12px 0 28px;
-}
-.cabinet-page > .cabinet-lead {
-  margin: 0 0 20px;
 }
 
 /* Bouton « Catalogue » du devis (iPad vertical, téléphone) : dans la page,
@@ -610,10 +605,8 @@ button.mood-photo {
 .product-row .field-label,
 .product-row > .line-amount > span:first-child {
   color: var(--ink-3);
-  font-size: 10px;
+  font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* Téléphone : quantité, prix et remise se partagent la rangée à parts
@@ -842,28 +835,15 @@ dialog.photo-viewer::backdrop {
   margin-top: 8px;
   padding-top: 32px;
 }
-@media (min-width: 701px) {
-  .product-layout.with-quote > .product-specs {
-    grid-column: 1 / 3;
-  }
-}
 /* Ordinateur et iPad paysage : le devis ouvert garde sa colonne à droite
    sur la hauteur de la fiche et des caractéristiques. */
-@media (min-width: 900px) and (orientation: landscape), (min-width: 1101px) {
-  .product-layout.with-quote > .quote-panel {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-  }
-}
 .spec-dims h3,
 .spec-docs h3,
 .spec-cards .spec-group h3 {
   margin: 0 0 12px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .spec-dims dl {
   display: grid;
@@ -929,20 +909,6 @@ dialog.photo-viewer::backdrop {
   .product-row > .line-amount > span:first-child {
     letter-spacing: 0.02em;
     white-space: nowrap;
-  }
-}
-
-/* Proposition en ligne sur téléphone : le texte prend toute la largeur,
-   les boutons passent dessous (le texte tenait dans une colonne de 75 px). */
-@media (max-width: 700px) {
-  .share-panel:not(:has(.share-url)) {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    padding: 14px 16px;
-  }
-  .share-panel:not(:has(.share-url)) > .share-actions {
-    grid-area: auto;
-    justify-content: flex-start;
   }
 }
 
@@ -1206,32 +1172,11 @@ dialog.photo-viewer::backdrop {
   }
 }
 
-/* Sommaire des pièces : le total du devis est une ligne à part, sous les
-   pièces, et non une case de plus parmi elles. */
-.lot-summary > div > .lot-total {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 16px;
-  row-gap: 2px;
-}
-.lot-summary > div > .lot-total > span {
-  margin-right: auto;
-}
-
 /* Devis sur téléphone : une ligne de produit tient en peu de hauteur.
    Le prix se centre sur les champs voisins, le total suit sans grand blanc,
    et les actions tiennent sur une rangée (« + alternative », « + option »,
    « Organiser »), comme dans le volet du catalogue. */
-.wide-only {
-  white-space: pre;
-}
 @container devis (max-width: 520px) {
-  .wide-only {
-    display: none;
-  }
   .quote-lot .product-row .field-label {
     letter-spacing: 0;
     white-space: nowrap;
@@ -1471,11 +1416,6 @@ p.payment-between {
   font-size: 12px;
   line-height: 1.4;
 }
-.cp-delivery-note {
-  display: block;
-  color: var(--ink-3);
-  font-size: var(--t-small, 12px);
-}
 
 /* Produit du devis : un clic sur sa photo ou son nom ouvre sa fiche
    résumée (Cyril, 05/12/2026). Le nom garde l'aspect d'un titre. */
@@ -1522,19 +1462,6 @@ p.payment-between {
   background: none;
   opacity: 0.85;
 }
-.quote-lot .product-details > button.product-info-open {
-  min-height: 32px;
-  padding: 0;
-  font-size: 12px;
-  color: var(--ink-3);
-  text-decoration: none;
-}
-.quote-lot .product-details > button.product-info-open::before {
-  content: "› ";
-}
-.quote-lot .product-details > button.product-info-open:hover:not(:disabled) {
-  color: var(--ink);
-}
 
 /* Fiche résumée : photo à gauche, l'essentiel à droite, caractéristiques
    dessous ; une colonne sur téléphone. Limitée au résumé ouvert depuis le
@@ -1571,10 +1498,8 @@ p.payment-between {
 }
 .product-summary-vendor {
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .product-summary-name {
   font-size: 18px;

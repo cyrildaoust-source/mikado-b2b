@@ -21,10 +21,6 @@
   margin: 0;
   font-size: 16px;
 }
-.issues-lead {
-  margin: 0;
-  max-width: 70ch;
-}
 .issues-panel > button {
   justify-self: start;
 }

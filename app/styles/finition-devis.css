@@ -39,31 +39,12 @@ dialog .modal-head h2 {
 #historique {
   scroll-margin-top: 80px;
 }
-.timeline-row > button {
-  min-height: var(--control);
-}
 
 /* ------------------------------------------------------------------ */
 /* Total en bas : une seule bande avec le bouton Catalogue, dès que le */
 /* catalogue passe en volet (iPad vertical et téléphone).             */
-/* ------------------------------------------------------------------ */
-@media (max-width: 1000px) {
-  .quote-pane .total-bar {
-    justify-self: stretch;
-    justify-content: flex-end;
-    margin-left: 112px;
-    bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .quote-pane .total-bar > span:first-child {
-    margin-right: auto;
-  }
-}
 
 /* ------------------------------------------------------------------ */
-/* Hors téléphone, les entrées doublées du menu restent cachées. */
-.quote-header .action-menu .menu-phone-only {
-  display: none;
-}
 
 /* Téléphone : boutons de même taille, côte à côte ou en pleine largeur */
 /* ------------------------------------------------------------------ */
@@ -91,15 +72,6 @@ dialog .modal-head h2 {
   /* Audit du 11/12/2026 : Mood board, Carnet, Présentations et « Marquer
      comme envoyé » passent dans « Autres actions » ; reste une rangée,
      Autres actions et le PDF côte à côte. */
-  .quote-header .header-actions > .header-project-link {
-    display: none;
-  }
-  .quote-header .header-actions > button.pdf-action {
-    grid-column: auto;
-  }
-  .quote-header .action-menu .menu-phone-only {
-    display: contents;
-  }
   .quote-header .action-menu > div button {
     min-height: var(--touch);
   }
@@ -145,13 +117,6 @@ dialog .modal-head h2 {
   }
   .group-footer > details > summary {
     min-height: var(--touch);
-  }
-  .group-settings {
-    max-width: none;
-  }
-  .group-settings .button-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lot-footer > button.add-action,
   s-section > button.add-action {
@@ -254,19 +219,6 @@ p.email-suggestions {
   }
 }
 
-/* Historique sur téléphone : boutons en pleine largeur, de même taille */
-@media (max-width: 700px) {
-  .timeline-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .timeline-row > button,
-  .timeline > details button {
-    width: 100%;
-    white-space: normal;
-  }
-}
-
 /* Prestations : « Depuis le catalogue » a la même forme que son voisin
    « Ajouter une prestation ». */
 .section-toolbar > div > button.text-button {
@@ -313,9 +265,6 @@ dialog:has(> .picker-search) {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.summary-footnote {
-  text-align: left;
 }
 
 /* Lignes en deux rangs (iPad, catalogue ouvert) : libellés et montants
@@ -468,12 +417,6 @@ dialog:has(> .picker-search) {
   flex: none;
 }
 
-/* Sommaire des pièces : le montant reste sous le nom, même quand une
-   pièce voisine a un nom sur trois lignes. */
-.lot-summary a {
-  align-content: start;
-}
-
 /* Fin de page, catalogue en volet : le total s'aligne sur le bouton
    Catalogue au lieu de rester 80 px plus haut. */
 @media (max-width: 1000px) {
@@ -513,15 +456,6 @@ dialog:has(> .picker-search) {
 }
 .quote-editor fieldset:disabled button.icon-button {
   opacity: 0.4;
-}
-/* Sans bouton Catalogue (devis verrouillé), le total reprend toute la bande */
-@media (max-width: 700px) {
-  .quote-editor .total-bar {
-    margin-left: 0;
-  }
-  .quote-pane .quote-editor .total-bar {
-    margin-left: 112px;
-  }
 }
 /* « 27 devis · page 1 sur 2 » ne se coupe plus : les boutons passent dessous */
 .pagination {

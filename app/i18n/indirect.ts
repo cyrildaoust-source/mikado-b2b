@@ -146,12 +146,10 @@ export const INDIRECT_KEYS: string[] = [
   "Ce lien n'est plus valable.",
   "Cochez les conditions d’utilisation.",
   "Trop de demandes. Réessayez dans une heure.",
-  "Vérifiez le formulaire.",
   "Votre profession ?",
   "Choisissez une profession dans la liste.",
   "Précisez votre profession.",
   "Compte Instagram, ex. @votrebureau.",
-  "Indiquez votre prénom et votre nom.",
   "Indiquez le nom de votre bureau.",
   // Questionnaire « Ma pratique » et professions (domain/practice.ts).
   ...PROFESSIONS.map(([, label]) => label),
@@ -207,6 +205,7 @@ export const INDIRECT_KEYS: string[] = [
   "Ce lien n'est plus actif : créez un nouveau lien.",
   "Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.",
   "Cette adresse ne peut pas recevoir d'e-mail : son domaine n'existe pas. Corrigez l'e-mail du client dans « Client et conditions ».",
+  // Ce qui manque à « Mon bureau » (firmMissing) et champ à corriger (app.cabinet.tsx).
   "le nom du bureau",
   "la forme juridique",
   "le numéro d'entreprise",
@@ -227,4 +226,11 @@ export const INDIRECT_KEYS: string[] = [
   "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.",
   "Seule la personne qui a créé le bureau modifie sa fiche.",
   "Brouillon repris.",
+  "le code postal",
+  "la commune",
+  "l'IBAN",
+  "le BIC",
+  // Seuil d'alerte de marge enregistré (app.compte.tsx).
+  "Alerte de marge retirée.",
+  // Refus du panier d'échantillons (sample-basket.server.ts, samples.server.ts).
 ];

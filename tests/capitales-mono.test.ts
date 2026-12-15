@@ -18,26 +18,6 @@ const EXCEPTIONS: Record<string, string> = {
 /** Feuilles gardées entières : PDF de présentation et mode présentation (Cyril, 07/12/2026). */
 const KEPT_FILES = new Set(["app/styles/presentations.css"]);
 
-/**
- * Capitales forcées encore présentes hors du lot C (accueil, marques,
- * accessibilité) : écrans d'autres lots (devis, fiche produit, compte). La
- * liste ne doit que raccourcir : retirer la ligne avec la règle.
- */
-const TO_REMOVE = new Set([
-  "app/styles/charte.css|.product-row .field-label, .product-row > .line-amount > span:first-child",
-  "app/styles/charte.css|.spec-dims h3, .spec-docs h3, .spec-cards .spec-group h3",
-  "app/styles/charte.css|.product-summary-vendor",
-  "app/styles/studio.css|.quote-lot .line-head",
-  "app/styles/studio.css|.quote-lot label, .product-row label, .option-fields label",
-  "app/styles/studio.css|.price-menu-title",
-  "app/styles/studio.css|.account-page h2",
-  "app/styles/ecrans.css|.brand-picker-list .picker-group",
-  "app/styles/outil.css|.product-vendor",
-  "app/styles/outil.css|.spec-group h3",
-  "app/styles/outil.css|.quote-panel h3",
-  "app/styles/outil.css|.drop-panel h3",
-]);
-
 function files(dir: string, ext: RegExp): string[] {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
@@ -70,7 +50,7 @@ test("constat 27 : pas de capitales forcées dans les feuilles, hors logo", () =
       // « Lundi » : seule la première lettre, c'est la casse d'une phrase.
       if (d.selector.includes("::first-letter")) continue;
       const key = `${f}|${d.selector}`;
-      if (!(key in EXCEPTIONS) && !TO_REMOVE.has(key)) found.push(key);
+      if (!(key in EXCEPTIONS)) found.push(key);
     }
   }
   assert.deepEqual(found, [], "Capitales forcées : écrire le texte en casse normale.");

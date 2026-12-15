@@ -125,7 +125,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     };
   }
   if (!d.reopenedAt) return null;
-  // L'accord est annulé : plus un mot sur le paiement, sauf de ne rien virer.
+  // L'accord est annulé : plus un mot sur le paiement.
   return {
     ...base,
     subject: subject(t("Proposition rouverte")),
@@ -136,7 +136,6 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
       lead: t("Une nouvelle version vous sera envoyée. L’ancien lien ne permet plus de signer."),
       blocks: [
         ...(project ? [{ kind: "rows" as const, rows: [{ label: t("Projet"), value: project }] }] : []),
-        { kind: "note", text: t("Ne virez pas d'acompte.") },
       ],
     }),
   };

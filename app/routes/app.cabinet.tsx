@@ -10,7 +10,6 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { liste } from "../lib/liste";
 import { useEffect, useRef, useState } from "react";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
@@ -30,6 +29,7 @@ import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { useToast } from "../components/ui/Toast";
+import { RequestDialog } from "../components/requests/RequestDialog";
 import { OfficeTeamCard } from "../components/account/OfficeTeam";
 import {
   inviteColleague,
@@ -134,7 +134,7 @@ export async function action({ request }: ActionFunctionArgs) {
       const r = await reinviteColleague(t.id, Number(form.get("colleague")));
       return r.mailed
         ? { ok: "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus." }
-        : { error: "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Pro." };
+        : { error: "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco." };
     }
     if (intent === "commit-on" || intent === "commit-off") {
       await setColleagueCommit(t.id, Number(form.get("colleague")), intent === "commit-on");
@@ -308,7 +308,7 @@ function FilePick({
 }
 
 export default function Cabinet() {
-  const { t, tx } = useT();
+  const { t, tx, list } = useT();
   const { firm, missing, missingFields, who, locked, team, house, readOnly, back, issue: stored } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -335,6 +335,7 @@ export default function Cabinet() {
     return focus ? sectionOf(focus) : "identite";
   });
   const [dirty, setDirty] = useState(false);
+  const [asking, setAsking] = useState(false);
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
   const busy = useNavigation().state !== "idle";
   const removal = useRemoveWithUndo();
@@ -370,6 +371,7 @@ export default function Cabinet() {
   const termsSrc = `/app/cabinet/conditions?v=${firm.version}${suffix}`;
   const owner = team.members.find((m) => m.owner)?.name ?? "";
   const pending = Boolean(back && missing.length > 0);
+  const missingText = list(missing.map((m) => t(m)));
   return (
     <main className="workspace cabinet-page">
       {!who.own && (
@@ -394,15 +396,20 @@ export default function Cabinet() {
           <p>
             <strong>{tx("Le PDF de « {title} » attend votre fiche.", { title: back!.title })}</strong>{" "}
             {readOnly
-              ? t("Il manque {v1}. Demandez à {name} de compléter.", { v1: liste(missing), name: owner })
-              : t("Il manque {v1}.{v2} Enregistrez pour revenir au devis.", { v1: liste(missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL[issue.field]}, voir sous le champ.` : "" })}
+              ? t("Il manque {v1}. Demandez à {name} de compléter.", { v1: missingText, name: owner })
+              : t("Il manque {v1}.{v2} Enregistrez pour revenir au devis.", {
+                  v1: missingText,
+                  v2: issue
+                    ? ` ${t("À corriger aussi : {v1}, voir sous le champ.", { v1: t(ISSUE_LABEL[issue.field]) })}`
+                    : "",
+                })}
           </p>
           <Link to={back!.to}>{t("Revenir au devis")}</Link>
         </div>
       ) : (
         missing.length > 0 && (
           <p className="notice" role="status">
-            {tx("À compléter pour partager une proposition : {v1}.", { v1: liste(missing) })}
+            {tx("À compléter pour partager une proposition : {v1}.", { v1: missingText })}
           </p>
         )
       )}
@@ -524,7 +531,13 @@ export default function Cabinet() {
                   <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
                 </svg>
                 <span>
-                  {tx("Fixé à l’inscription. Une correction ? {lien}", { lien: <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a> })}
+                  {tx("Fixé à l’inscription. {lien}", {
+                    lien: (
+                      <button type="button" className="text-button" onClick={() => setAsking(true)}>
+                        {t("Demander une correction")}
+                      </button>
+                    ),
+                  })}
                 </span>
               </p>
             ) : (
@@ -743,6 +756,12 @@ export default function Cabinet() {
           busy={busy}
         />
       </div>
+      {asking && (
+        <RequestDialog
+          message={`${t("Correction du nom ou du numéro d'entreprise du bureau :")} `}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </main>
   );
 }
