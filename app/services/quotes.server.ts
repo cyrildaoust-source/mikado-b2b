@@ -26,12 +26,13 @@ export async function listQuotes(
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const states: Record<string, Prisma.Sql> = {
-    archived: Prisma.sql`q.status = 'archived'`,
+    // Constat 23 (15/12/2026) : la corbeille disparaît, ses devis sont archivés.
+    archived: Prisma.sql`q.status IN ('archived', 'deleted')`,
     // Lien client créé, jamais ouvert (Cyril, 05/12/2026).
     unopened: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."revokedAt" IS NULL) AND NOT EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
     // Lien ouvert par le client, pas encore accepté.
     viewed: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
-    deleted: Prisma.sql`q.status = 'deleted'`,
+    deleted: Prisma.sql`q.status IN ('archived', 'deleted')`,
     ordered: Prisma.sql`q.status = 'converted'`,
     // « Acceptés ou commandés » (constat 34) : même périmètre que la carte « Acceptés ».
     accepted: Prisma.sql`q.status IN ('accepted', 'converted')`,
@@ -325,6 +326,14 @@ export async function markSent(shop: string, id: number, version: number) {
   if (!result.count)
     throw Error("Cette révision est déjà transmise ou n’est pas figée.");
 }
+/** « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer. */
+export async function unmarkSent(shop: string, id: number, version: number) {
+  await getQuote(shop, id);
+  await db.revision.updateMany({
+    where: { quoteId: id, version, sentAt: { not: null } },
+    data: { sentAt: null },
+  });
+}
 export async function restoreRevision(
   shop: string,
   id: number,
@@ -358,17 +367,38 @@ export async function unarchiveQuote(
   shop: string,
   id: number,
   version: number,
+  /**
+   * « Annuler » juste après l'archivage (constat 23, 15/12/2026) : le lien
+   * client fermé par cet archivage se rouvre. Une restauration plus tardive,
+   * depuis le devis, ne le rouvre pas (constat 25).
+   */
+  { undo = false }: { undo?: boolean } = {},
 ) {
-  await getQuote(shop, id);
+  const q = await getQuote(shop, id);
   await db.$transaction(async (tx) => {
     const result = await tx.quote.updateMany({
-      where: { id, shop, version, status: "archived" },
+      // Un devis mis à la corbeille avant le 15/12/2026 se restaure de même.
+      where: { id, shop, version, status: { in: ["archived", "deleted"] } },
       // Restauré, le devis n'est plus perdu.
       data: { status: await businessStatus(tx, id), lostReason: null, lostNote: "", lostAt: null },
     });
     if (!result.count) throw Error("Ce devis a changé. Rechargez-le.");
+    const archivedAt = new Date(q.updatedAt).getTime();
+    if (undo && Date.now() - archivedAt < UNDO_WINDOW_MS)
+      await tx.quoteShare.updateMany({
+        where: {
+          quoteId: id,
+          replacedAt: null,
+          revokedAt: { gte: new Date(archivedAt - 5000) },
+          expiresAt: { gt: new Date() },
+        },
+        data: { revokedAt: null },
+      });
   });
 }
+
+/** Délai pendant lequel « Annuler » rouvre le lien fermé par l'archivage. */
+const UNDO_WINDOW_MS = 5 * 60 * 1000;
 
 // La suppression est réversible et ne détruit aucun PDF ni historique.
 export async function trashQuote(shop: string, id: number, version: number) {
