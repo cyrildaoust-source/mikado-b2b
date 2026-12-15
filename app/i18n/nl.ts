@@ -4469,4 +4469,16 @@ export const nl: Record<string, string> = {
     "Project, klant, nr., referentie of merk",
   "Demandes":
     "Aanvragen",
+  "Meilleur résultat":
+    "Beste resultaat",
+  "Chercher un devis":
+    "Offerte zoeken",
+  "Aucun devis":
+    "Geen offerte",
+  " · Architecte":
+    " · Architect",
+  "{REFERRAL_RATE}\u00a0% de la marchandise facturée au filleul pendant {REFERRAL_MONTHS} mois":
+    "{REFERRAL_RATE}\u00a0% van de aan het petekind gefactureerde goederen gedurende {REFERRAL_MONTHS} maanden",
+  "Vues vides":
+    "Lege weergaven",
 };

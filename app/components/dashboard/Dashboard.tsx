@@ -353,7 +353,7 @@ function TierCard({ tier }: { tier: ClassStatus }) {
               <span style={{ width: `${Math.max(2, tier.progress * 100)}%` }} />
             </div>
             <small>
-              {tx("Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.", { v1: money(tier.remaining), v2: money(tier.volume) })}
+              {tx("Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.", { v1: <span className="tabular-nums">{money(tier.remaining)}</span>, v2: <span className="tabular-nums">{money(tier.volume)}</span> })}
             </small>
             <TierPromise tier={tier} />
             <OrderSimulation tier={tier} />

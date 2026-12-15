@@ -386,9 +386,55 @@ function BrandList({ rows, view, sort }: { rows: Row[]; view: View; sort: Sort }
 }
 
 function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[]; sort: Sort; delivered: boolean }) {
+  // Sélection multiple dans la vue En boutique, comme À commander et En
+  // route (relecture 7, défaut 13) ; les livrés sont l'historique.
+  const selectable = !delivered;
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  useUndoAfter(f, (sent): UndoAction | null => {
+    if (sent.get("done") !== "1") return null;
+    const quotes = String(sent.get("quotes") ?? "[]");
+    const n = (JSON.parse(quotes) as unknown[]).length;
+    return {
+      label: `${n} projet${n > 1 ? "s" : ""} marqué${n > 1 ? "s" : ""} livré${n > 1 ? "s" : ""}`,
+      action: "/app/suivi",
+      data: { quotes, step: "delivered", done: "0" },
+    };
+  });
+  const ids = useMemo(() => new Set(projects.map((p) => p.quoteId)), [projects]);
+  useEffect(() => {
+    setSelected((s) => {
+      const kept = new Set([...s].filter((k) => ids.has(k)));
+      return kept.size === s.size ? s : kept;
+    });
+  }, [ids]);
+  const toggle = (ks: number[], on: boolean) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      for (const k of ks) on ? next.add(k) : next.delete(k);
+      return next;
+    });
+  const all = projects.length > 0 && projects.every((p) => selected.has(p.quoteId));
+  const some = projects.some((p) => selected.has(p.quoteId));
+  const picked = projects.filter((p) => selected.has(p.quoteId));
+  const deliver = () =>
+    f.submit(
+      { quotes: JSON.stringify(picked.map((p) => p.quoteId)), step: "delivered", done: "1" },
+      { method: "post", action: "/app/suivi" },
+    );
   return (
     <>
-      <div className="flex justify-end border-b border-border pb-2 sm:hidden">
+      <div className={cn("flex items-center gap-3 border-b border-border pb-2 sm:hidden", selectable ? "justify-between" : "justify-end")}>
+        {selectable && (
+          <label className="flex min-h-10 items-center gap-3 text-sm">
+            <Checkbox
+              className={HIT}
+              checked={all ? true : some ? "indeterminate" : false}
+              onCheckedChange={(v) => toggle(projects.map((p) => p.quoteId), v === true)}
+            />
+            Tout sélectionner
+          </label>
+        )}
         <SortSheet sort={sort} always />
       </div>
       {/* Mêmes colonnes, au même endroit, que « À commander » et « En route » :
@@ -397,7 +443,18 @@ function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[];
         <Head
           cells={
             <>
-              <td className="w-10 p-0" aria-hidden="true" />
+              {selectable ? (
+                <TableHead className="w-10 pr-0">
+                  <Checkbox
+                    className={HIT}
+                    checked={all ? true : some ? "indeterminate" : false}
+                    onCheckedChange={(v) => toggle(projects.map((p) => p.quoteId), v === true)}
+                    aria-label="Tout sélectionner"
+                  />
+                </TableHead>
+              ) : (
+                <td className="w-10 p-0" aria-hidden="true" />
+              )}
               <TableHead className="w-40 text-muted-foreground">Marques</TableHead>
               <TableHead className="text-muted-foreground">Projet</TableHead>
               <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground">
@@ -415,25 +472,41 @@ function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[];
         <tbody className="max-sm:block">
           {projects.map((p) => {
             const date = p.deliveredAt ?? p.since;
+            const checked = selected.has(p.quoteId);
             return (
               <tr
                 key={p.quoteId}
-                className="group/row border-b border-border transition-colors last:border-b-0 hover:bg-muted/50 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3"
+                data-state={checked ? "selected" : undefined}
+                className={cn(
+                  "group/row border-b border-border transition-colors last:border-b-0 hover:bg-muted/50 data-[state=selected]:bg-accent/50 max-sm:grid max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3",
+                  selectable ? "max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto]" : "max-sm:grid-cols-[minmax(0,1fr)_auto]",
+                )}
               >
-                <td className="w-10 p-0 max-sm:hidden" aria-hidden="true" />
-                <td className="w-40 p-2 align-top font-medium [overflow-wrap:anywhere] max-sm:col-start-1 max-sm:row-start-1 max-sm:p-0">
+                {selectable ? (
+                  <td className="w-10 p-2 pr-0 align-top max-sm:row-span-3 max-sm:p-0 max-sm:pt-0.5">
+                    <Checkbox
+                      className={HIT}
+                      checked={checked}
+                      onCheckedChange={(v) => toggle([p.quoteId], v === true)}
+                      aria-label={`Sélectionner ${p.number ?? p.title}`}
+                    />
+                  </td>
+                ) : (
+                  <td className="w-10 p-0 max-sm:hidden" aria-hidden="true" />
+                )}
+                <td className="w-40 p-2 align-top font-medium [overflow-wrap:anywhere] max-sm:row-start-1 max-sm:p-0">
                   {p.brands.map((b) => b.vendor).join(" · ")}
                 </td>
-                <td className="p-2 align-top max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0">
+                <td className={cn("p-2 align-top max-sm:row-start-2 max-sm:p-0", selectable ? "max-sm:col-span-2 max-sm:col-start-2" : "max-sm:col-span-2")}>
                   <ProjectLink p={p} />
                 </td>
                 <td className="w-44 p-2 align-top whitespace-nowrap text-muted-foreground max-sm:hidden">
                   {date ? orderDay(date) : "—"}
                 </td>
-                <td className="w-36 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
+                <td className="w-36 p-2 text-right align-top font-medium tabular-nums max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
                   {money(p.net)}
                 </td>
-                <td className="w-44 p-2 align-top max-sm:col-span-2 max-sm:p-0 [&_.orders-controls]:m-0 [&_.orders-row]:m-0 sm:[&_.orders-row]:justify-end">
+                <td className={cn("w-44 p-2 align-top max-sm:p-0 [&_.orders-controls]:m-0 [&_.orders-controls]:p-0 [&_.orders-row]:m-0 [&_.orders-row]:min-h-0 [&_.orders-row]:items-start [&_.orders-row]:p-0 sm:[&_.orders-row]:justify-end", selectable ? "max-sm:col-span-2 max-sm:col-start-2" : "max-sm:col-span-2")}>
                   <DeliveredControl quoteId={p.quoteId} deliveredAt={p.deliveredAt} />
                 </td>
               </tr>
@@ -441,6 +514,28 @@ function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[];
           })}
         </tbody>
       </table>
+      {selectable && picked.length > 0 && (
+        <div
+          role="region"
+          aria-label="Actions sur la sélection"
+          className="sticky bottom-[calc(var(--tabs-h)+1rem)] z-10 mx-auto mt-4 flex w-fit max-w-full flex-wrap items-center gap-3 rounded-lg border border-border bg-background p-2 pl-4 shadow-lg"
+        >
+          <span className="text-sm tabular-nums">
+            {picked.length} sélectionné{picked.length > 1 ? "s" : ""} · {money(picked.reduce((n, p) => n + p.net, 0))} prix public HTVA
+          </span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
+            Désélectionner
+          </Button>
+          <Button type="button" size="sm" disabled={f.state !== "idle"} onClick={deliver}>
+            Marquer livré
+          </Button>
+        </div>
+      )}
+      {f.data?.error && (
+        <p className="error mt-2" role="alert">
+          {f.data.error}
+        </p>
+      )}
     </>
   );
 }

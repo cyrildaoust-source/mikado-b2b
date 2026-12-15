@@ -4469,4 +4469,16 @@ export const en: Record<string, string> = {
     "Project, client, no., reference or brand",
   "Demandes":
     "Requests",
+  "Meilleur résultat":
+    "Top result",
+  "Chercher un devis":
+    "Search a quote",
+  "Aucun devis":
+    "No quote",
+  " · Architecte":
+    " · Architect",
+  "{REFERRAL_RATE}\u00a0% de la marchandise facturée au filleul pendant {REFERRAL_MONTHS} mois":
+    "{REFERRAL_RATE}\u00a0% of the goods invoiced to the referral for {REFERRAL_MONTHS} months",
+  "Vues vides":
+    "Empty views",
 };

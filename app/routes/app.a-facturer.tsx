@@ -1041,7 +1041,7 @@ function GroupRows({
           data-active={active === r.id ? "" : undefined}
           aria-current={active === r.id ? "true" : undefined}
           className={cn(
-            "data-[active]:bg-muted data-[state=selected]:bg-accent/50 max-lg:relative max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-1 max-lg:py-3",
+            "data-[active]:bg-muted data-[state=selected]:bg-accent/50 lg:[&>td]:py-1.5 max-lg:relative max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-1 max-lg:py-3",
             r.late && "shadow-[inset_3px_0_0_var(--warn)] max-lg:pl-3",
           )}
         >
@@ -1084,10 +1084,10 @@ function GroupRows({
                   <span className="break-words">{r.project}</span>
                 </Button>
                 {/* Le nom en titre, le numéro dessous (relecture 5, défaut 15) ;
-                    sans la colonne Date (moins de 1280 px), la date le suit. */}
+                    sans la colonne Date (moins de 1536 px), la date le suit. */}
                 <span className="block text-xs whitespace-nowrap text-muted-foreground">
                   {r.number}
-                  <span className="hidden lg:max-xl:inline"> · {shortDay(dateOf(r))}</span>
+                  <span className="hidden lg:max-2xl:inline"> · {shortDay(dateOf(r))}</span>
                 </span>
                 {/* Sous 1280 px : client final, puis l'architecte nommé comme tel
                     (relecture 4, défaut 7) ; au-delà, colonne Client. */}
@@ -1110,7 +1110,8 @@ function GroupRows({
               passe sous le titre. */}
           <TableCell className="align-top break-words whitespace-normal text-xs max-xl:p-0 max-lg:hidden">
             {/* Client puis architecte à la suite, sans ligne à moitié vide ;
-                l'en-tête « Client · Architecte » les nomme. */}
+                l'en-tête « Client · Architecte » les nomme. Lignes d'au plus
+                80 px (relecture 7, défaut 7). */}
             <span className="max-xl:hidden">
               {r.customer}
               {!r.direct && (
@@ -1122,8 +1123,8 @@ function GroupRows({
               )}
             </span>
           </TableCell>
-          <TableCell className="align-top text-muted-foreground tabular-nums max-xl:p-0 max-lg:hidden">
-            <span className="max-xl:hidden">{shortDay(dateOf(r))}</span>
+          <TableCell className="align-top text-muted-foreground tabular-nums max-2xl:p-0 max-lg:hidden">
+            <span className="max-2xl:hidden">{shortDay(dateOf(r))}</span>
           </TableCell>
           <TableCell className="align-top text-right max-lg:col-start-2 max-lg:row-start-2 max-lg:w-auto max-lg:self-center max-lg:p-0">
             {/* Une seule base dans la colonne : le montant à facturer ; le prix
@@ -1146,17 +1147,16 @@ function GroupRows({
           </TableCell>
           <TableCell className="align-top whitespace-normal max-lg:col-start-1 max-lg:row-start-2 max-lg:w-auto max-lg:min-w-0 max-lg:self-center max-lg:p-0 max-lg:[&_small]:hidden">
             <Status r={r} today={today} />
-            {/* Mobile : l'échéance relative sous le badge (W2 Midday). */}
-            {r.status === "invoiced" && !r.paidAt && r.dueDate && (
-              <span className="mt-1 flex text-xs text-muted-foreground lg:hidden">
-                <DueIn due={r.dueDate} today={today} />
+            {/* La facture sous le badge : pas de colonne vide dans les groupes
+                sans facture (relecture 6, défaut 3). Sur téléphone aussi, n°
+                et échéance : la carte montre ce que la recherche a trouvé
+                (relecture 7, défaut 6) ; le bouton copier passe au-dessus du
+                lien de la carte. */}
+            {r.status === "invoiced" && (
+              <span className="relative z-[1] mt-1 block max-lg:w-fit max-lg:max-w-full">
+                <InvoiceCell r={r} today={today} />
               </span>
             )}
-            {/* La facture sous le badge : pas de colonne vide dans les groupes
-                sans facture (relecture 6, défaut 3). */}
-            <span className="mt-1 block max-lg:hidden">
-              <InvoiceCell r={r} today={today} />
-            </span>
           </TableCell>
           <TableCell className="pr-0 align-top max-lg:relative max-lg:z-[1] max-lg:col-span-2 max-lg:row-start-3 max-lg:w-auto max-lg:p-0 max-lg:pt-1">
             {/* Actions alignées sur la première ligne du titre (défaut 13). */}
@@ -1285,7 +1285,7 @@ export default function ToInvoice() {
       </header>
       {/* Bandeau de trois totaux, cliquables comme filtres (défaut 43, W2 Midday). */}
       <nav aria-label="Filtrer par étape">
-        <KpiGrid className="grid-cols-1 sm:grid-cols-3">
+        <KpiGrid className="grid-cols-1 sm:grid-cols-3" rail>
         {FILTERS.map((f) => {
           const g = groups.find((x) => x.key === f.key)!;
           const total = g.rows.reduce((n, r) => n + amountOf(r), 0);
@@ -1348,7 +1348,7 @@ export default function ToInvoice() {
           </Button>
         )}
         {/* Tri en feuille tant que le tableau est en cartes ou sans colonne Date. */}
-        <span className="xl:hidden">
+        <span className="2xl:hidden">
           <SortSheet sort={sort} always />
         </span>
       </div>
@@ -1364,16 +1364,18 @@ export default function ToInvoice() {
               {/* Colonnes à la largeur de leur contenu, Projet prend le reste
                   (relecture 5, défaut 3) : même grille pour tous les groupes.
                   Client à part, facture sous le statut (relecture 6, défaut 3). */}
-              <TableHead className="w-60 text-muted-foreground max-xl:w-0 max-xl:px-0">
+              <TableHead className="w-60 text-muted-foreground max-[1439px]:w-56 max-xl:w-0 max-xl:px-0">
                 <span className="max-xl:hidden">Client · Architecte</span>
               </TableHead>
-              <SortHeader column="date" sort={sort} className="w-20 max-xl:w-0 max-xl:px-0 max-xl:[&>*]:hidden">
+              {/* Lignes d'au plus 80 px (relecture 7, défaut 7) : sous 1536 px,
+                  la date passe sous le numéro et le statut prend sa place. */}
+              <SortHeader column="date" sort={sort} className="w-20 max-2xl:w-0 max-2xl:px-0 max-2xl:[&>*]:hidden">
                 Date
               </SortHeader>
-              <SortHeader column="montant" sort={sort} className="lt-num w-36">
+              <SortHeader column="montant" sort={sort} className="lt-num w-32">
                 {BILLED}
               </SortHeader>
-              <TableHead className="w-44 text-muted-foreground max-xl:w-36">Statut</TableHead>
+              <TableHead className="w-52 text-muted-foreground max-xl:w-36">Statut</TableHead>
               {/* Largeur fixe : « Marquer payé » et « … » au même x dans tous les groupes (défaut 6). */}
               <TableHead className="w-40 pr-0">
                 <span className="sr-only">Actions</span>
@@ -1402,7 +1404,7 @@ export default function ToInvoice() {
         <EmptyState
           role="status"
           icon={<SearchX />}
-          title={`Aucune facture pour « ${q} »`}
+          title={`Rien pour « ${q} »`}
           description="N° de facture, devis, projet, client ou bureau"
           action={
             <Button variant="outline" asChild>

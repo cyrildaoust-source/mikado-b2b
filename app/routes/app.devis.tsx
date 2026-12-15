@@ -453,13 +453,19 @@ export default function Quotes() {
             <Table className="table-fixed max-[700px]:hidden" aria-busy={busy}>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
+                  {/* Lignes basses (relecture 7, défaut 3) : sous 1180 px, la date
+                      passe sous le numéro et l'architecte se lit par le filtre ;
+                      au-dessus, il tient sous le client, sans préfixe. */}
                   <SortHeader column="projet" sort={sort} className="pl-0">{t("Projet")}</SortHeader>
-                  <SortHeader column="client" sort={sort} className="w-[22%] max-[1023px]:hidden">{t("Client")}</SortHeader>
-                  <SortHeader column="statut" sort={sort} kind="step" className="w-52">{t("Statut")}</SortHeader>
-                  <SortHeader column="montant" sort={sort} className="w-36">
+                  <SortHeader column="client" sort={sort} label="Client" className="w-[22%] max-[1023px]:hidden min-[1180px]:w-[30%]">
+                    {t("Client")}
+                    {showOwner && <span className="max-[1179px]:hidden">{t(" · Architecte")}</span>}
+                  </SortHeader>
+                  <SortHeader column="statut" sort={sort} kind="step" className="w-44">{t("Statut")}</SortHeader>
+                  <SortHeader column="montant" sort={sort} className="w-32">
                     {t("Prix public HTVA")}
                   </SortHeader>
-                  <SortHeader column="date" sort={sort} className="w-28 pr-0 max-[1023px]:hidden">
+                  <SortHeader column="date" sort={sort} className="w-24 pr-0 max-[1179px]:hidden">
                     {t("Modifié")}
                   </SortHeader>
                 </TableRow>
@@ -481,7 +487,7 @@ export default function Quotes() {
                           de lire le nom entier sans colonne de 40 px. */}
                       <span className="block text-xs text-muted-foreground">
                         {q.number}
-                        <span className="tabular-nums min-[1024px]:hidden"> · {dateOf(q)}</span>
+                        <span className="tabular-nums min-[1180px]:hidden"> · {dateOf(q)}</span>
                       </span>
                       <span className="block text-sm break-words text-muted-foreground min-[1024px]:hidden">
                         {q.customer || t("Client à choisir")}
@@ -501,8 +507,8 @@ export default function Quotes() {
                       {/* « Client » = le client final ; l'architecte est nommé comme tel
                           (relecture 4, défaut 7). */}
                       {showOwner && q.owner && (
-                        <span className="block text-xs break-words text-muted-foreground">
-                          {t("Architecte : {nom}", { nom: q.owner })}
+                        <span className="block text-xs break-words text-muted-foreground max-[1179px]:hidden">
+                          {q.owner}
                         </span>
                       )}
                     </TableCell>
@@ -516,7 +522,7 @@ export default function Quotes() {
                       )}
                     </TableCell>
                     <TableCell className="py-2 text-right tabular-nums">{amountOf(q)}</TableCell>
-                    <TableCell className="py-2 pr-0 text-muted-foreground tabular-nums max-[1023px]:hidden">{dateOf(q)}</TableCell>
+                    <TableCell className="py-2 pr-0 text-muted-foreground tabular-nums max-[1179px]:hidden">{dateOf(q)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

@@ -1,7 +1,7 @@
 import { dateFiche } from "~/lib/dates";
 import db from "../db.server";
 import { readBilling } from "./decision.server";
-import { WINDOW_DAYS, visitMs } from "../domain/activity";
+import { WINDOW_DAYS, visitDates, visitMs } from "../domain/activity";
 import {
   DAY,
   DEFAULT_KPI_PERIOD,
@@ -426,16 +426,25 @@ export async function activityTrends(shop: string, now = new Date()) {
   const start = end - WINDOW_DAYS * DAY;
   const inPrevious = (d: Date) => d.getTime() >= start && d.getTime() < end;
   const before = visits.filter((v) => inPrevious(v.lastSeenAt));
+  // Visites : même source que les lignes de la page Activité (relecture 7,
+  // défaut 5) ; une présence sans session suivie compte pour une visite.
+  const visitAt = users.flatMap((u) =>
+    visitDates(
+      visits.filter((v) => v.userId === u.id),
+      [u.lastLoginAt, ...touched.filter((q) => q.ownerId === u.id).map((q) => q.updatedAt)],
+      now,
+    ).filter((d) => d >= since),
+  );
   return {
     seen: daily([...firstByDay.values()].map((at) => ({ at }))),
-    visits: daily(visits.map((v) => ({ at: v.lastSeenAt }))),
+    visits: daily(visitAt.map((at) => ({ at }))),
     time: daily(visits.map((v) => ({ at: v.lastSeenAt, value: visitMs(v) }))),
     quotes: daily(quotes.map((q) => ({ at: q.createdAt }))),
     pcon: daily(pcon.map((e) => ({ at: e.at }))),
     previous: {
       pcon: pcon.filter((e) => inPrevious(e.at)).length,
       seen: new Set(events.filter((e) => inPrevious(e.at)).map((e) => e.user)).size,
-      visits: before.length,
+      visits: visitAt.filter(inPrevious).length,
       time: before.reduce((n, v) => n + visitMs(v), 0),
       quotes: quotes.filter((q) => inPrevious(q.createdAt)).length,
     },

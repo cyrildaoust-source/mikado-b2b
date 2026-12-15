@@ -76,7 +76,7 @@ export function Journal({
               <li key={`${e.kind}-${e.quoteId}-${e.userId}-${i}`} className={`is-${JOURNAL_TONE[e.kind]}`}>
                 <span className="journal-dot" aria-hidden="true" />
                 <span className="journal-text">
-                  {e.quoteId ? <Link to={`/app/quotes/${e.quoteId}`}>{e.text}</Link> : e.text}
+                  {e.quoteId ? <Link to={`/app/quotes/${e.quoteId}`}>{amounts(e.text)}</Link> : amounts(e.text)}
                 </span>
                 <time
                   className="journal-at"
@@ -133,5 +133,24 @@ export function LinkLine({ link }: { link: { views: number; revoked: boolean; la
           ? `Lien ouvert ${link.views} fois, dernière ouverture le ${d(link.lastViewedAt ?? link.sentAt)} · lecteur non vérifié`
           : `Lien créé le ${d(link.sentAt)} · jamais ouvert`}
     </small>
+  );
+}
+
+/**
+ * Montants du fil en chiffres de largeur fixe, comme partout ailleurs
+ * (relecture 7, défaut 8) : « 1 008,00 € » garde son espace lisible.
+ */
+const AMOUNT = /(\d{1,3}(?:[\s\u202f\u00a0]\d{3})*,\d{2}[\s\u202f\u00a0]?€)/;
+export function amounts(text: string) {
+  const parts = text.split(AMOUNT);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="whitespace-nowrap tabular-nums">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
   );
 }

@@ -6,6 +6,7 @@ import {
   type QuoteState,
 } from "../../domain/quote";
 import { billingMilestones } from "../../domain/billing";
+import { tidy } from "../../domain/typography";
 import { ProjectMargin } from "./Margin";
 import { useProPricing } from "../ProPrice";
 import { proBilling } from "../../domain/pro";
@@ -89,7 +90,8 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
           {schedule.map((stage, index) => (
             <div className="sumrow" key={stage.label}>
               <span>
-                {stage.label}
+                {/* « 40 % » d'un seul tenant (relecture 7, défaut 10). */}
+                {tidy(stage.label)}
                 {base}
               </span>
               {index === 0 ? (

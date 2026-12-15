@@ -17,9 +17,10 @@
   letter-spacing: -0.02em;
 }
 /* Relecture 3, défaut 23 : la fiche devis prend la même échelle. Son titre
-   est un champ (brouillon) ou un texte (envoyé) dans h1.quote-title. */
-.pro-app main .quote-header h1.quote-title.quote-title,
-.pro-app main .quote-header h1.quote-title.quote-title :is(.quote-title-fixed, input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+   est un champ (brouillon, dans div.quote-title) ou un texte (envoyé, dans
+   h1.quote-title). */
+.pro-app main .quote-header .quote-title.quote-title,
+.pro-app main .quote-header .quote-title.quote-title :is(.quote-title-fixed, input, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
   font-size: 1.625rem;
   font-weight: 600;
   line-height: 1.2;
@@ -117,7 +118,7 @@
 .pro-app .catalogue-dock .dock-pick-quote {
   flex-grow: 1.5;
 }
-.pro-app .catalogue-dock .dock-pick > summary {
+.pro-app .catalogue-dock .dock-pick > .dock-pick-trigger {
   height: auto;
   min-height: var(--control);
   max-width: none;
@@ -127,7 +128,7 @@
   white-space: normal;
   text-align: left;
 }
-.pro-app .catalogue-dock .dock-pick > summary strong {
+.pro-app .catalogue-dock .dock-pick > .dock-pick-trigger strong {
   display: block;
   flex: 1 1 auto;
   min-width: 0;
@@ -138,9 +139,6 @@
   white-space: normal;
   overflow-wrap: break-word;
   text-align: left;
-}
-.pro-app .catalogue-dock .dock-pick > summary::after {
-  flex: none;
 }
 .pro-app .catalogue-dock .dock-status:empty {
   flex: 0 0 0;

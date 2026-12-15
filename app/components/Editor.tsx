@@ -1745,21 +1745,31 @@ export default function Editor({
       <header className="quote-header">
         <div>
           <div className="eyebrow">{q.number}</div>
-          <h1 className="quote-title">
-            {/* Devis figé : le nom se lit comme un titre, pas comme un champ
-                grisé (défaut 29). */}
-            {locked ? (
+          {/* Devis figé : le nom se lit comme un titre, pas comme un champ
+              grisé (défaut 29). Brouillon : le titre de la page est un h1
+              caché qui reprend le nom, le champ a son libellé relié ; un h1
+              ne contient plus de champ (relecture 7, défaut 22). */}
+          {locked ? (
+            <h1 className="quote-title">
               <span className="quote-title-fixed" title={s.project}>{s.project}</span>
-            ) : (
-              <TitreChamp
-                aria-label={tt("Nom du projet")}
-                value={s.project}
-                maxLength={150}
-                disabled={busy}
-                onChange={(v) => field("project", v)}
-              />
-            )}
-          </h1>
+            </h1>
+          ) : (
+            <>
+              <h1 className="visually-hidden">{s.project || tt("Sans titre")}</h1>
+              <div className="quote-title">
+                <label htmlFor="quote-project-name" className="visually-hidden">
+                  {tt("Nom du projet")}
+                </label>
+                <TitreChamp
+                  id="quote-project-name"
+                  value={s.project}
+                  maxLength={150}
+                  disabled={busy}
+                  onChange={(v) => field("project", v)}
+                />
+              </div>
+            </>
+          )}
           <div className="status-line">
             <StatusBadge status={dirty ? "draft" : statusOf(commercialStatus(q))}>
               {/* Le nouvel état arrive par un bref flou (option 3, 13/12/2026). */}
@@ -2255,27 +2265,34 @@ export default function Editor({
             {/* Constat 19 : sur téléphone, un index pour aller au client, à
                 une pièce ou au total sans tout faire défiler. */}
             <nav className="room-index" aria-label={tt("Aller à")} ref={roomIndexRef}>
-              <Button variant="outline"
-                type="button"
-                disabled={locked || busy}
-                onClick={() => {
-                  setClientDraft(draftFrom(s));
-                  setModal("client");
-                }}
-              >
-                {s.client ? tt("Client") : tt("Ajouter le client")}
-              </Button>
+              {/* Devis figé : « Client » mène aux coordonnées, au même
+                  contraste que les pièces (relecture 7, défaut 4). */}
+              {locked ? (
+                <a href="#client-et-conditions">{tt("Client")}</a>
+              ) : (
+                <Button variant="outline"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setClientDraft(draftFrom(s));
+                    setModal("client");
+                  }}
+                >
+                  {s.client ? tt("Client") : tt("Ajouter le client")}
+                </Button>
+              )}
               {sections.map((section) => (
-                // Bande collante qui défile de côté : une pastille par pièce,
-                // coupée en « … » ; le nom entier est le titre de la pièce.
-                <a key={section.id} href={`#lot-${section.id}`} title={section.title}
-                  data-coupe-admise="bande de saut collante, nom entier dans le titre de la pièce">
+                // Bande collante qui défile de côté, avec un fondu au bord :
+                // le nom entier de la pièce, sur deux lignes au besoin
+                // (relecture 7, défaut 4 ; Cyril, 10/12/2026).
+                <a key={section.id} href={`#lot-${section.id}`}>
                   <span>{section.title}</span>
                 </a>
               ))}
               <a href="#recapitulatif">{tt("Total")}</a>
             </nav>
             <details
+              id="client-et-conditions"
               className="coords-band"
               open={coordsOpen}
               onToggle={(e) => setCoordsOpen(e.currentTarget.open)}

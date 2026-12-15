@@ -175,3 +175,18 @@ test("entonnoir et prochaine étape : une étape franchie après un trou compte"
   assert.equal(h.next?.key, "signed");
   assert.equal(h.days, 2);
 });
+
+test("visites : une présence datée compte toujours (relecture 7, défaut 5)", async () => {
+  const { visitDates } = await import("../app/domain/activity");
+  const now = d("2026-12-15T12:00:00Z");
+  // Connexion aujourd'hui sans session suivie : une visite.
+  assert.equal(visitDates([], [d("2026-12-15T01:08:00Z")], now).length, 1);
+  // Connexion et devis modifié le même jour : une seule visite.
+  assert.equal(visitDates([], [d("2026-12-15T01:08:00Z"), d("2026-12-15T09:00:00Z")], now).length, 1);
+  // Un jour déjà couvert par une session suivie ne compte pas deux fois.
+  const session = { lastSeenAt: d("2026-12-15T10:00:00Z") };
+  assert.equal(visitDates([session], [d("2026-12-15T01:08:00Z")], now).length, 1);
+  // Deux jours, deux visites ; rien sans date.
+  assert.equal(visitDates([session], [d("2026-12-10T08:00:00Z"), null, undefined], now).length, 2);
+  assert.equal(visitDates([], [null], now).length, 0);
+});

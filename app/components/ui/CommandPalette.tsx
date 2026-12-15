@@ -47,7 +47,7 @@ import { useT } from "../../i18n/react";
 import { navPages, type IconKey, type NavAccess } from "../shell/sections";
 import { ICONS } from "../shell/icons";
 import type { MatchReason } from "../../domain/search-fold";
-import { bestRank, byRank, orderGroups } from "./palette-rank";
+import { bestHits, bestRank, byRank, orderGroups } from "./palette-rank";
 import {
   ArrowLeft,
   FileText,
@@ -396,13 +396,28 @@ export function CommandPalette(access: PaletteAccess) {
   const rankedArchitects = byRank(architects, rankOf.architectes);
   const rankedBrands = byRank(brands, rankOf.marques);
   const rankedProducts = byRank(products, rankOf.produits);
-  const groups = orderGroups([
-    { id: "devis", keys: rankedQuotes.map((q) => `devis-${q.id}`) },
-    { id: "commandes", keys: rankedOrders.map((o) => `commande-${o.id}`) },
-    { id: "architectes", keys: rankedArchitects.map((a) => `archi-${a.id}`) },
-    { id: "marques", keys: rankedBrands.map((b) => `marque-${b}`) },
-    { id: "produits", keys: rankedProducts.map((p) => `produit-${p.variant}`) },
-  ]).filter((g) => g.keys.length > 0);
+  // Meilleur résultat (relecture 7, défaut 1) : une entité nommée par la
+  // saisie passe en tête ; les groupes gardent ensuite leur ordre, sans elle.
+  const best = term
+    ? bestHits([
+        ...rankedQuotes.map((q) => ({ key: `devis-${q.id}`, group: "devis", rank: rankOf.devis(q) })),
+        ...rankedOrders.map((o) => ({ key: `commande-${o.id}`, group: "commandes", rank: rankOf.commandes(o) })),
+        ...rankedArchitects.map((a) => ({ key: `archi-${a.id}`, group: "architectes", rank: rankOf.architectes(a) })),
+        ...rankedBrands.map((b) => ({ key: `marque-${b}`, group: "marques", rank: rankOf.marques(b) })),
+        ...rankedProducts.map((p) => ({ key: `produit-${p.variant}`, group: "produits", rank: rankOf.produits(p) })),
+      ])
+    : [];
+  const rest = (key: string) => !best.includes(key);
+  const groups = [
+    { id: "meilleur", keys: best },
+    ...orderGroups([
+      { id: "devis", keys: rankedQuotes.map((q) => `devis-${q.id}`).filter(rest) },
+      { id: "commandes", keys: rankedOrders.map((o) => `commande-${o.id}`).filter(rest) },
+      { id: "architectes", keys: rankedArchitects.map((a) => `archi-${a.id}`).filter(rest) },
+      { id: "marques", keys: rankedBrands.map((b) => `marque-${b}`).filter(rest) },
+      { id: "produits", keys: rankedProducts.map((p) => `produit-${p.variant}`).filter(rest) },
+    ]),
+  ].filter((g) => g.keys.length > 0);
   const count =
     quotes.length +
     orders.length +
@@ -462,109 +477,74 @@ export function CommandPalette(access: PaletteAccess) {
     </CommandGroup>
   );
 
-  const architectGroup = architects.length > 0 && (
-    <CommandGroup heading={t("Architectes")}>
-      {rankedArchitects.map((a) => (
-          <CommandItem
-            key={a.id}
-            value={`archi-${a.id}`}
-            onSelect={() => go(`/app/activite/${a.id}`)}
-          >
-            <Row
-              icon={Users}
-              title={a.name}
-              sub={`${a.email}${a.active ? "" : ` · ${t("accès retiré")}`}`}
-            />
-          </CommandItem>
-        ))}
-    </CommandGroup>
-  );
-  const brandGroup = brands.length > 0 && (
-    <CommandGroup heading={t("Marques")}>
-      {rankedBrands.map((b) => (
-          <CommandItem
-            key={b}
-            value={`marque-${b}`}
-            onSelect={() =>
-              go(`/app/catalogue?marque=${encodeURIComponent(b)}`)
-            }
-          >
-            <Row icon={Tag} title={b} sub={t("Catalogue de la marque")} />
-          </CommandItem>
-        ))}
-    </CommandGroup>
-  );
-
-  const groupNodes: Record<string, ReactNode> = {
-    devis: (
-rankedQuotes.length > 0 && (
-                  <CommandGroup heading={t("Devis")}>
-                    {rankedQuotes.map((q) => (
-                      <CommandItem
-                        key={q.id}
-                        value={`devis-${q.id}`}
-                        onSelect={() => go(`/app/quotes/${q.id}`)}
-                      >
-                        <Row
-                          icon={FileText}
-                          title={q.title || t("Sans titre")}
-                          sub={[matchText(q.match), q.number, q.customer, q.owner]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )
-    ),
-    commandes: (
-rankedOrders.length > 0 && (
-                  <CommandGroup heading={t("Commandes")}>
-                    {rankedOrders.map((o) => (
-                      <CommandItem
-                        key={o.id}
-                        value={`commande-${o.id}`}
-                        onSelect={() =>
-                          go(
-                            `/app/commandes?projet=${o.id}${o.delivered ? "&vue=livres" : ""}`,
-                          )
-                        }
-                      >
-                        <Row
-                          icon={Package}
-                          title={o.title || t("Sans titre")}
-                          sub={[o.number, o.vendors.join(", ")]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )
-    ),
-    architectes: architectGroup,
-    marques: brandGroup,
-    produits: (
-rankedProducts.length > 0 && (
-                  <CommandGroup heading={t("Produits et SKU")}>
-                    {rankedProducts.map((p) => (
-                      <CommandItem
-                        key={p.variant}
-                        value={`produit-${p.variant}`}
-                        onSelect={() =>
-                          go(`/app/catalogue/${p.id}?variante=${p.variant}`)
-                        }
-                      >
-                        <Row
-                          icon={ShoppingBag}
-                          title={p.title}
-                          sub={[p.vendor, p.finish].filter(Boolean).join(" · ")}
-                        />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )
-    ),
+  // Une ligne par résultat, rangée ensuite dans « Meilleur résultat » ou
+  // dans son groupe.
+  const items: Record<string, ReactNode> = {};
+  for (const q of rankedQuotes)
+    items[`devis-${q.id}`] = (
+      <CommandItem key={q.id} value={`devis-${q.id}`} onSelect={() => go(`/app/quotes/${q.id}`)}>
+        <Row
+          icon={FileText}
+          title={q.title || t("Sans titre")}
+          sub={[matchText(q.match), q.number, q.customer, q.owner].filter(Boolean).join(" · ")}
+        />
+      </CommandItem>
+    );
+  for (const o of rankedOrders)
+    items[`commande-${o.id}`] = (
+      <CommandItem
+        key={o.id}
+        value={`commande-${o.id}`}
+        onSelect={() => go(`/app/commandes?projet=${o.id}${o.delivered ? "&vue=livres" : ""}`)}
+      >
+        <Row
+          icon={Package}
+          title={o.title || t("Sans titre")}
+          sub={[o.number, o.vendors.join(", ")].filter(Boolean).join(" · ")}
+        />
+      </CommandItem>
+    );
+  for (const a of rankedArchitects)
+    items[`archi-${a.id}`] = (
+      <CommandItem key={a.id} value={`archi-${a.id}`} onSelect={() => go(`/app/activite/${a.id}`)}>
+        <Row
+          icon={Users}
+          title={a.name}
+          sub={`${a.email}${a.active ? "" : ` · ${t("accès retiré")}`}`}
+        />
+      </CommandItem>
+    );
+  for (const b of rankedBrands)
+    items[`marque-${b}`] = (
+      <CommandItem
+        key={b}
+        value={`marque-${b}`}
+        onSelect={() => go(`/app/catalogue?marque=${encodeURIComponent(b)}`)}
+      >
+        <Row icon={Tag} title={b} sub={t("Catalogue de la marque")} />
+      </CommandItem>
+    );
+  for (const p of rankedProducts)
+    items[`produit-${p.variant}`] = (
+      <CommandItem
+        key={p.variant}
+        value={`produit-${p.variant}`}
+        onSelect={() => go(`/app/catalogue/${p.id}?variante=${p.variant}`)}
+      >
+        <Row
+          icon={ShoppingBag}
+          title={p.title}
+          sub={[p.vendor, p.finish].filter(Boolean).join(" · ")}
+        />
+      </CommandItem>
+    );
+  const headings: Record<string, string> = {
+    meilleur: t("Meilleur résultat"),
+    devis: t("Devis"),
+    commandes: t("Commandes"),
+    architectes: t("Architectes"),
+    marques: t("Marques"),
+    produits: t("Produits et SKU"),
   };
 
   return (
@@ -624,7 +604,11 @@ rankedProducts.length > 0 && (
             {term ? (
               <>
                 {groups.map((g) => (
-                  <Fragment key={g.id}>{groupNodes[g.id]}</Fragment>
+                  <CommandGroup key={g.id} heading={headings[g.id]}>
+                    {g.keys.map((k) => (
+                      <Fragment key={k}>{items[k]}</Fragment>
+                    ))}
+                  </CommandGroup>
                 ))}
                 {actionGroup}
                 {pageGroup}

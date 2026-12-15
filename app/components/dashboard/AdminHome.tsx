@@ -247,7 +247,7 @@ export function AdminHome({
                       <>
                         <span
                           className={cn(
-                            "w-24 flex-none text-xs font-semibold text-muted-foreground max-[479px]:w-20",
+                            "w-24 flex-none text-xs font-semibold text-muted-foreground max-[479px]:w-20 max-[359px]:w-full",
                             x.kind !== "receive" && TONE[x.kind],
                           )}
                         >
@@ -271,8 +271,10 @@ export function AdminHome({
                     );
                     // Verbe sur la ligne de base de la première ligne du titre,
                     // même sur trois lignes (relecture 5, défaut 10).
+                    // Sous 360 px, le verbe passe au-dessus et le titre prend
+                    // toute la largeur (relecture 7, défaut 19).
                     const cls =
-                      "flex min-h-11 min-w-0 items-baseline gap-3 rounded-md px-2 py-3 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none";
+                      "flex min-h-11 min-w-0 items-baseline gap-3 max-[359px]:flex-wrap max-[359px]:gap-y-0.5 rounded-md px-2 py-3 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none";
                     return (
                       <li key={x.key} className="min-w-0">
                         {x.external ? (

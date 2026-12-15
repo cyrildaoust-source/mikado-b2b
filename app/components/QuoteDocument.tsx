@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { tidy } from "../domain/typography";
 import {
   quoteSections,
   clientView,
@@ -56,7 +57,9 @@ export function QuoteDocument({
   // comme dans le PDF.
   const { t, money, shortDate, lang } = tools(raw.language ?? "fr");
   const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
-  const milestone = (m: BillingMilestone) =>
+  // « 40 % » d'un seul tenant (relecture 7, défaut 10).
+  const milestone = (m: BillingMilestone) => tidy(milestoneText(m));
+  const milestoneText = (m: BillingMilestone) =>
     m.kind === "deposit"
       ? m.percent === 100
         ? t("Paiement intégral à la commande")

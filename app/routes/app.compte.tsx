@@ -208,7 +208,7 @@ export default function Account() {
             </div>
             {next ? (
               <p>
-                {tx("Statut {name} ({v1}) dans {v2} HTVA.", { name: next.name, v1: percent(next.discount), v2: money(d.tier.remaining) })}
+                {tx("Statut {name} ({v1}) dans {v2} HTVA.", { name: next.name, v1: percent(next.discount), v2: <span className="tabular-nums">{money(d.tier.remaining)}</span> })}
               </p>
             ) : (
               <p>{t("Vous êtes à la remise la plus haute.")}</p>

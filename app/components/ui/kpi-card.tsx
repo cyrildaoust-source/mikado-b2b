@@ -16,7 +16,8 @@
  *     <KpiCard label="Facturé ce mois" value={money(v)} delta={{ text: "+12 %", tone: "good" }} trend={t} to="/app/a-facturer" />
  *   </KpiGrid>
  */
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, type ReactNode } from "react";
+import { useScrollHint } from "~/lib/scroll-hint";
 import { Link } from "react-router";
 import { cn } from "~/lib/utils";
 import { useT } from "~/i18n/react";
@@ -74,16 +75,54 @@ export function kpiColumns(n: number) {
   return "grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]";
 }
 
-export function KpiGrid({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
+/**
+ * `rail` (relecture 7, défauts 15 et 16) : sur téléphone, les cartes passent
+ * sur une seule rangée qui défile de côté, avec un fondu au bord, et une carte
+ * vide s'efface ; le contenu de la page vient tout de suite après.
+ */
+export function KpiGrid({
+  children,
+  className,
+  label,
+  rail = false,
+}: {
+  children: ReactNode;
+  className?: string;
+  label?: string;
+  rail?: boolean;
+}) {
   const n = Children.toArray(children).filter(isValidElement).length;
+  const ref = useScrollHint<HTMLDivElement>();
+  // Rangée qui déborde : atteignable au clavier pour la faire défiler.
+  useEffect(() => {
+    const el = ref.current;
+    if (!rail || !el || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const scrolls = el.scrollWidth - el.clientWidth > 1;
+      if (scrolls) el.setAttribute("tabindex", "0");
+      else el.removeAttribute("tabindex");
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [rail, ref]);
   return (
     <div
+      ref={rail ? ref : undefined}
       role={label ? "group" : undefined}
       aria-label={label}
       data-kpi-grid={n}
+      data-kpi-rail={rail || undefined}
       // Les colonnes viennent du nombre de cartes : une classe de colonnes
       // passée par la page ne s'applique plus (twMerge garderait la sienne).
-      className={cn("grid gap-3", className?.replace(/(^|\s)(\S*:)?grid-cols-\S+/g, ""), kpiColumns(n))}
+      className={cn(
+        "grid gap-3",
+        className?.replace(/(^|\s)(\S*:)?grid-cols-\S+/g, ""),
+        kpiColumns(n),
+        rail &&
+          "max-sm:-mx-1 max-sm:-my-1 max-sm:flex max-sm:snap-x max-sm:overflow-x-auto max-sm:px-1 max-sm:py-1 max-sm:[scrollbar-width:none] max-sm:*:w-[min(11rem,62vw)] max-sm:*:flex-none max-sm:*:snap-start max-sm:[&>[data-vide]]:hidden max-sm:focus-visible:ring-[3px] max-sm:focus-visible:ring-ring/60 max-sm:focus-visible:outline-none",
+      )}
     >
       {children}
     </div>

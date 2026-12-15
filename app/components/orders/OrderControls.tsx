@@ -399,8 +399,9 @@ export function DeliveredControl({
         </div>
       ) : (
         <div className="orders-row is-end">
-          {/* Verbe à l'infinitif, comme « Marquer commandé » (relecture 3, défaut 13). */}
-          <Button variant="outline" size="sm">Marquer livré</Button>
+          {/* Verbe à l'infinitif, comme « Marquer commandé » (relecture 3, défaut 13) ;
+              aligné sur la première ligne, comme lui (relecture 7, défaut 13). */}
+          <Button variant="outline" size="sm" className="sm:-my-1.5">Marquer livré</Button>
         </div>
       )}
       {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}

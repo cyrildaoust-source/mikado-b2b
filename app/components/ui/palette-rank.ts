@@ -66,3 +66,27 @@ export function orderGroups<G extends { id: string }>(groups: G[]): G[] {
   };
   return [...groups].sort((a, b) => at(a.id) - at(b.id));
 }
+
+/**
+ * Meilleur résultat (relecture 7, défaut 1 ; Mobbin W8, Vapi, Devin) : une
+ * entité dont le nom est la saisie, ou commence par elle (architecte, marque,
+ * produit), passe en tête, au-dessus des devis trouvés par leur contenu. Un
+ * devis ou une commande n'y monte que sur un nom ou un numéro exact. Les
+ * groupes gardent ensuite leur ordre fixe, sans ces lignes.
+ */
+export const ENTITY_GROUPS = ["architectes", "marques", "produits"] as const;
+export const BEST_MAX = 3;
+
+export function bestHits(
+  hits: { key: string; group: string; rank: number }[],
+  max = BEST_MAX,
+): string[] {
+  const at = (id: string) => (GROUP_ORDER as readonly string[]).indexOf(id);
+  const entity = (g: string) => (ENTITY_GROUPS as readonly string[]).includes(g);
+  return hits
+    .map((h, i) => ({ ...h, i }))
+    .filter((h) => h.rank === 0 || (h.rank <= 1 && entity(h.group)))
+    .sort((a, b) => a.rank - b.rank || at(a.group) - at(b.group) || a.i - b.i)
+    .slice(0, max)
+    .map((h) => h.key);
+}

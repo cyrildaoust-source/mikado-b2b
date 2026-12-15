@@ -120,7 +120,7 @@ export default function Activity() {
 
       {/* Constat 19 : une courbe sous chaque chiffre, sur les 30 jours de la page.
           Constat 17 de la relecture : l'unité dans chaque libellé, même période. */}
-      <KpiGrid className="activity-stats" label="Chiffres">
+      <KpiGrid className="activity-stats" label="Chiffres" rail>
         <KpiCard
           label="Architectes venus"
           value={`${totals.seen} / ${totals.accounts}`}

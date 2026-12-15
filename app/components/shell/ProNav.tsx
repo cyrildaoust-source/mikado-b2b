@@ -210,10 +210,10 @@ function NavTree({
                   align="start"
                   sideOffset={8}
                   className="w-48"
+                  aria-label={label}
                 >
-                  <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-                    {label}
-                  </DropdownMenuLabel>
+                  {/* Sans titre : la rubrique est déjà le premier élément
+                      (relecture 7, défaut 17). */}
                   {[s, ...subs].map((x) => {
                     const on = x === s ? self : isOn(x);
                     const XIcon = ICONS[x.icon];

@@ -62,18 +62,27 @@
 
 /* ------------------------------------------------------------------ */
 /* Bandes qui défilent de côté : onglets de pièce et rayons            */
-/* Un onglet a une largeur maximale et finit en « … » (le nom entier   */
-/* est dans l'infobulle) ; le fondu n'apparaît qu'au bord où il reste  */
-/* quelque chose à voir (data-more-start, data-more-end).              */
+/* Un onglet de pièce a une largeur maximale et son nom entier passe   */
+/* à la ligne (relecture 7, défaut 4) ; le fondu n'apparaît qu'au bord */
+/* où il reste quelque chose à voir (data-more-start, data-more-end).  */
 /* ------------------------------------------------------------------ */
+.room-index {
+  align-items: stretch;
+}
+.room-index > a,
+.room-index > button {
+  border-radius: var(--radius-field);
+}
 .room-index > a {
-  max-width: calc(var(--touch) * 5);
+  max-width: 17rem;
+  padding-block: 4px;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: left;
 }
 .room-index > a > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 @media (max-width: 700px) {
   .pro-app .room-index,
@@ -82,22 +91,38 @@
     mask-image: none;
   }
   .pro-app .room-index[data-more-end],
-  .catalogue > .catalogue-shelves[data-more-end] {
+  .catalogue > .catalogue-shelves[data-more-end],
+  [data-kpi-rail][data-more-end] {
     -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--touch)), transparent);
     mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--touch)), transparent);
   }
   .pro-app .room-index[data-more-start],
-  .catalogue > .catalogue-shelves[data-more-start] {
+  .catalogue > .catalogue-shelves[data-more-start],
+  [data-kpi-rail][data-more-start] {
     -webkit-mask-image: linear-gradient(to left, var(--ink) calc(100% - var(--touch)), transparent);
     mask-image: linear-gradient(to left, var(--ink) calc(100% - var(--touch)), transparent);
   }
   .pro-app .room-index[data-more-start][data-more-end],
-  .catalogue > .catalogue-shelves[data-more-start][data-more-end] {
+  .catalogue > .catalogue-shelves[data-more-start][data-more-end],
+  [data-kpi-rail][data-more-start][data-more-end] {
     -webkit-mask-image: linear-gradient(to right, transparent, var(--ink) var(--touch), var(--ink) calc(100% - var(--touch)), transparent);
     mask-image: linear-gradient(to right, transparent, var(--ink) var(--touch), var(--ink) calc(100% - var(--touch)), transparent);
   }
 }
 
+/* Sommaire des pièces : cartes à la largeur de leur nom, entre 160 et
+   320 px (relecture 7, défaut 20) ; un nom long ne prend plus trois lignes
+   quand la rangée a de la place. */
+.lot-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+}
+.lot-summary > div > a {
+  flex: 0 1 auto;
+  align-content: center;
+  min-width: 160px;
+  max-width: 320px;
+}
 /* Sommaire des pièces : le nom entier, à la ligne au besoin (Cyril,
    10/12/2026 : un nom se lit en entier ; plus de « … »). */
 .lot-summary > div > a:not(.lot-total) > span {
@@ -112,15 +137,11 @@
 /* défiler au-dessus de la barre.                                      */
 /* ------------------------------------------------------------------ */
 @media (max-width: 700px) {
-  .catalogue-dock .dock-pick > summary {
+  .catalogue-dock .dock-pick > .dock-pick-trigger {
     height: auto;
     min-height: var(--control);
   }
-  .catalogue-dock .dock-pick > summary strong {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+  .catalogue-dock .dock-pick > .dock-pick-trigger strong {
     white-space: normal;
     overflow-wrap: break-word;
   }

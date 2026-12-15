@@ -15,6 +15,7 @@ import {
   signals,
   topPages,
   trail,
+  visitDates,
   visitMs,
   type Journey,
 } from "../domain/activity";
@@ -319,7 +320,7 @@ export async function activityOverview(shop: string, now = new Date()) {
   const users = await architects();
   const ids = users.map((u) => u.id);
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
-  const [paths, visits, lastVisits, incidents, lastQuotes] = await Promise.all([
+  const [paths, visits, lastVisits, incidents, lastQuotes, touched] = await Promise.all([
     journeys(shop, users),
     db.proVisit.findMany({
       where: { userId: { in: ids }, lastSeenAt: { gte: since } },
@@ -346,9 +347,17 @@ export async function activityOverview(shop: string, now = new Date()) {
       where: { shop, ownerId: { in: ids } },
       _max: { updatedAt: true },
     }),
+    // Devis modifiés sur la fenêtre : une présence sans session suivie
+    // compte comme une visite (relecture 7, défaut 5).
+    db.quote.findMany({
+      where: { shop, ownerId: { in: ids }, updatedAt: { gte: since } },
+      select: { ownerId: true, updatedAt: true },
+    }),
   ]);
   const rows = users.map((u) => {
     const mine = visits.filter((v) => v.userId === u.id);
+    const presence = [u.lastLoginAt, ...touched.filter((q) => q.ownerId === u.id).map((q) => q.updatedAt)];
+    const visitCount = visitDates(mine, presence, now).filter((d) => d >= since).length;
     const time = mine.reduce((n, v) => n + visitMs(v), 0);
     const seenAt = [
       lastVisits.find((v) => v.userId === u.id)?._max.lastSeenAt,
@@ -369,7 +378,7 @@ export async function activityOverview(shop: string, now = new Date()) {
       firm: u.firm?.name || u.office?.firm?.name || "",
       active: u.active,
       lastSeen,
-      visits: mine.length,
+      visits: visitCount,
       time,
       quotes: p.quotes,
       reached: reached(p.journey),
@@ -480,7 +489,8 @@ export async function activityDetail(shop: string, userId: number, now = new Dat
     },
     lastSeen,
     logins,
-    visits30: recent.length,
+    // Même compte que la page Activité (relecture 7, défaut 5).
+    visits30: visitDates(recent, [user.lastLoginAt], now).filter((d) => d >= since).length,
     time,
     average: recent.length ? time / recent.length : 0,
     quotes: p.quotes,

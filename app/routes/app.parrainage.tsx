@@ -47,7 +47,7 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { ConfirmAction } from "../components/ui/ConfirmAction";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { UsersIcon } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
@@ -329,6 +329,9 @@ function AdminView({ data }: { data: AdminData }) {
   // Rien d'acquis à relever : le bouton reste en place, grisé, et dit
   // pourquoi au survol et au focus (relecture 3, défaut 24).
   const nothingToState = data.groups.every((g) => g.open === 0);
+  // Programme sans parrainage (relecture 7, défaut 15) : l'état vide seul ;
+  // chiffres et relevés arrivent avec le premier parrainage.
+  const none = data.groups.length === 0;
   return (
     <main id="contenu" className="workspace ref-page content-start">
       {/* La grille de la page met déjà 20 px sous l'en-tête : 4 px de plus,
@@ -336,9 +339,10 @@ function AdminView({ data }: { data: AdminData }) {
       <header className="list-header mb-1">
         <div>
           <h1>{t("Parrainage")}</h1>
-          <p>
+          {/* Sans parrainage, la règle est dans l'état vide. */}
+          {!none && <p>
             {t("Commission de {REFERRAL_RATE}\u00a0% pendant {REFERRAL_MONTHS} mois", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
-          </p>
+          </p>}
         </div>
       </header>
       {result && "error" in result && (
@@ -368,11 +372,13 @@ function AdminView({ data }: { data: AdminData }) {
         </div>
       )}
 
-      <KpiGrid className="ref-admin-stats" label={t("Chiffres")}>
-        <KpiCard label={t("Demandes à traiter")} value={data.requests.length} zero={data.requests.length === 0} />
-        <KpiCard label={t("Commissions à venir")} value={money(totalPending)} zero={totalPending === 0} foot={t("HTVA")} />
-        <KpiCard label={t("Commissions acquises")} value={money(totalEarned)} zero={totalEarned === 0} foot={t("HTVA")} />
-      </KpiGrid>
+      {!none && (
+        <KpiGrid className="ref-admin-stats" label={t("Chiffres")} rail>
+          <KpiCard label={t("Demandes à traiter")} value={data.requests.length} zero={data.requests.length === 0} />
+          <KpiCard label={t("Commissions à venir")} value={money(totalPending)} zero={totalPending === 0} foot={t("HTVA")} />
+          <KpiCard label={t("Commissions acquises")} value={money(totalEarned)} zero={totalEarned === 0} foot={t("HTVA")} />
+        </KpiGrid>
+      )}
 
       {data.requests.length > 0 && (
       <section className="list-card" aria-labelledby="ref-req-title">
@@ -462,6 +468,7 @@ function AdminView({ data }: { data: AdminData }) {
       </section>
       )}
 
+      {!none && (
       <section
         className="list-card ref-statements"
         aria-labelledby="ref-make-title"
@@ -497,14 +504,18 @@ function AdminView({ data }: { data: AdminData }) {
           )}
         </div>
       </section>
+      )}
 
       <section className="list-card" aria-labelledby="ref-groups-title">
         <div className="ref-section-head flex flex-wrap items-center justify-between gap-2">
           <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
-          {/* L'explication est dans la fenêtre qu'il ouvre (défaut 36). */}
-          <Button variant="outline" type="button" onClick={() => setDialog("link")}>
-            {t("Relier un filleul")}
-          </Button>
+          {/* L'explication est dans la fenêtre qu'il ouvre (défaut 36) ;
+              sans parrainage, le bouton est dans l'état vide. */}
+          {!none && (
+            <Button variant="outline" type="button" onClick={() => setDialog("link")}>
+              {t("Relier un filleul")}
+            </Button>
+          )}
         </div>
         {data.groups.length ? (
           <div className="ref-groups">
@@ -544,7 +555,15 @@ function AdminView({ data }: { data: AdminData }) {
                 <UsersIcon />
               </EmptyMedia>
               <EmptyTitle>{t("Aucun parrainage")}</EmptyTitle>
+              <EmptyDescription>
+                {t("{REFERRAL_RATE}\u00a0% de la marchandise facturée au filleul pendant {REFERRAL_MONTHS} mois", { REFERRAL_RATE, REFERRAL_MONTHS })}
+              </EmptyDescription>
             </EmptyHeader>
+            <EmptyContent>
+              <Button type="button" onClick={() => setDialog("link")}>
+                {t("Relier un filleul")}
+              </Button>
+            </EmptyContent>
           </Empty>
         )}
       </section>

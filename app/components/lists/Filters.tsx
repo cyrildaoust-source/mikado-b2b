@@ -30,6 +30,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 
@@ -128,7 +131,7 @@ export function ViewTabs({
   const busy = more.filter((v) => v.count !== 0);
   const idle = more.filter((v) => v.count === 0);
   const moreItem = (v: ViewTab, empty: boolean) => (
-    <DropdownMenuItem key={v.key} asChild className={empty ? "text-(--ink-3)" : undefined}>
+    <DropdownMenuItem key={v.key} asChild className={empty ? "text-muted-foreground" : undefined}>
       <Link
         to={to(v.key)}
         replace
@@ -171,7 +174,18 @@ export function ViewTabs({
             <DropdownMenuContent align="start" className="min-w-56">
               {busy.map((v) => moreItem(v, false))}
               {busy.length > 0 && idle.length > 0 && <DropdownMenuSeparator />}
-              {idle.map((v) => moreItem(v, true))}
+              {/* Vues à 0 repliées dans « Vues vides » (relecture 7, défaut 14). */}
+              {idle.length > 0 && (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger className="text-muted-foreground">
+                    <span className="flex-1">{t("Vues vides")}</span>
+                    <Count n={idle.length} />
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent className="min-w-56">
+                    {idle.map((v) => moreItem(v, true))}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -323,7 +337,9 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
             // ligne, jamais coupée par « … » (relecture 6, défaut 2).
             <span
               className={cn(
-                "inline-flex min-h-8 max-w-full min-w-0 items-center rounded-2xl border border-primary/40 bg-accent text-sm text-accent-foreground",
+                // Anneau de focus sur la puce entière, à sa forme (relecture 7,
+                // défaut 11).
+                "inline-flex min-h-8 max-w-full min-w-0 items-center rounded-2xl border border-primary/40 bg-accent text-sm text-accent-foreground has-[[data-chip-trigger]:focus-visible]:ring-[3px] has-[[data-chip-trigger]:focus-visible]:ring-ring/50",
               )}
             >
               {c.toggle ? (
@@ -333,7 +349,8 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-auto min-h-8 min-w-0 shrink justify-start rounded-l-2xl rounded-r-none bg-transparent py-1 pr-1 pl-3 text-left font-normal whitespace-normal hover:bg-transparent"
+                    data-chip-trigger=""
+                    className="h-auto min-h-8 min-w-0 shrink justify-start rounded-l-2xl rounded-r-none bg-transparent py-1 pr-2.5 pl-3 text-left font-normal whitespace-normal hover:bg-transparent focus-visible:ring-0"
                   >
                     <span className="min-w-0 break-words">
                       <span className="text-muted-foreground">{c.label} :</span> {c.value}

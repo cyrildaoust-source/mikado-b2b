@@ -77,7 +77,7 @@ export default function ArchitectActivity() {
         <SignalBadges signals={d.signals} />
       </header>
 
-      <KpiGrid className="activity-stats" label="Chiffres">
+      <KpiGrid className="activity-stats" label="Chiffres" rail>
         <KpiCard
           label="Dernière visite"
           value={seen(d.lastSeen)}

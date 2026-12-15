@@ -200,7 +200,13 @@ export default function Echantillons() {
           )}
         </div>
       </header>
-      {admin && <SamplesNav current="demandes" />}
+      {/* 16 px sous les onglets, comme Devis, Commandes et le magasin
+          (relecture 7, défaut 9). */}
+      {admin && (
+        <div className="mb-4">
+          <SamplesNav current="demandes" />
+        </div>
+      )}
       {created && (
         <p className="samples-flash" role="status">
           {tx("Demande {created} envoyée. Un e-mail suit quand c’est prêt.", { created })}

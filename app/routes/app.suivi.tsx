@@ -21,6 +21,29 @@ export async function action({ request }: ActionFunctionArgs) {
   // « Marquer commandé » ou « arrivé » sur plusieurs commandes à la fois
   // (relecture du 14/12/2026, défaut 14) : `items` = [{ quote, vendor }].
   if (form.has("items")) return many(c.shop, form);
+  // « Marquer livré » sur plusieurs projets de la vue En boutique (relecture 7,
+  // défaut 13) : `quotes` = [id, …].
+  if (form.has("quotes")) {
+    let ids: number[] = [];
+    try {
+      ids = (JSON.parse(String(form.get("quotes"))) as unknown[]).map(Number).filter(Number.isSafeInteger);
+    } catch {
+      ids = [];
+    }
+    if (!ids.length || ids.length > 200) return { error: "Aucun projet choisi." };
+    const done = form.get("done") === "1";
+    let n = 0;
+    for (const id of ids) {
+      try {
+        if (await setDelivered(c.shop, id, done, new Date(), { reason: "", actor: c.actor, purchases: () => loadPurchases(c.demo) })) n++;
+      } catch (e) {
+        if (!(e instanceof DeliveryRefused)) throw e;
+      }
+    }
+    return n
+      ? { ok: `${n} projet${n > 1 ? "s" : ""} mis à jour.` }
+      : { error: "Livraison impossible : une marque n'est pas encore arrivée." };
+  }
   const id = Number(form.get("quote")),
     step = String(form.get("step") || ""),
     done = form.get("done") === "1";

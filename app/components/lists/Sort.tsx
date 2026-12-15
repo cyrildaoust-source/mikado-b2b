@@ -110,19 +110,23 @@ function SortControl({
   kind,
   children,
   align = "left",
+  label: name,
 }: {
   column: SortKey;
   sort: Sort;
   kind: SortKind;
   children: React.ReactNode;
   align?: "left" | "right";
+  label?: string;
 }) {
   const { t } = useT();
   const href = useSortHref();
   const active = sort.key === column;
   const next: Sort = { key: column, dir: active ? (sort.dir === "desc" ? "asc" : "desc") : firstDir(kind) };
-  const label = typeof children === "string" ? children : column;
+  const label = name ?? (typeof children === "string" ? children : column);
   const Arrow = active ? (sort.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+  // Premier en-tête, au bord du tableau : sans marge négative, l'anneau de
+  // focus n'est plus rogné par le conteneur défilant (relecture 7, défaut 21).
   return (
     <Link
       to={href(next)}
@@ -130,7 +134,7 @@ function SortControl({
       preventScrollReset
       title={sortLabel({ key: column, label, kind }, next.dir, t)}
       className={cn(
-        "-mx-1 inline-flex min-h-6 items-center gap-1 rounded-sm px-1 text-inherit no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60",
+        "-mx-1 inline-flex min-h-6 [th:first-child>&]:ml-0 items-center gap-1 rounded-sm px-1 text-inherit no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/60",
         align === "right" && "justify-end",
         active && "text-foreground",
       )}
@@ -149,10 +153,13 @@ export function SortHeader({
   className,
   kind,
   align,
+  label,
 }: {
   column: SortKey;
   sort: Sort;
   children: React.ReactNode;
+  /** Nom de la colonne pour l'infobulle, quand l'en-tête n'est pas un texte seul. */
+  label?: string;
   className?: string;
   /** Nature de la colonne ; par défaut, lue dans la clé (montant, date, sinon texte). */
   kind?: SortKind;
@@ -170,7 +177,7 @@ export function SortHeader({
       className={cn(right && "text-right", className)}
       aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
     >
-      <SortControl column={column} sort={sort} kind={k} align={right ? "right" : "left"}>
+      <SortControl column={column} sort={sort} kind={k} align={right ? "right" : "left"} label={label}>
         {children}
       </SortControl>
     </TableHead>

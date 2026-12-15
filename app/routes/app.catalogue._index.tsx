@@ -37,7 +37,24 @@ import { sized, widths } from "../components/catalog/image";
 import { FilterChips, type Chip } from "../components/lists/Filters";
 import { SearchField } from "~/components/ui/search-field";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
-import { ChevronDownIcon, ChevronUpIcon, SearchXIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronsUpDownIcon, ChevronUpIcon, SearchXIcon } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "~/components/ui/command";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
@@ -270,6 +287,7 @@ export default function Catalogue() {
       { method: "post", action: "/app/catalogue?index" },
     );
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
+  const [pickQuote, setPickQuote] = useState(false);
   // Ajout rapide au devis ouvert (dernière pièce), puis « Annuler ».
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
@@ -857,93 +875,127 @@ export default function Catalogue() {
           </Button>
           {/* Un seul sélecteur de devis, la pièce juste à côté (Cyril, 04/12/2026).
               Les noms se lisent en entier, sur plusieurs lignes au besoin
-              (relecture 5, défaut 1 ; Cyril, 10/12/2026). */}
-          <details className="action-menu dock-menu dock-pick dock-pick-quote">
-            <summary title={tt("Changer de devis")}>
-              <small>{tt("Devis")}</small>
-              <strong>{openQuote ? openQuote.title : tt("Choisir…")}</strong>
-            </summary>
-            <div>
-              {openQuote && (
-                <button type="button" className="active" aria-pressed="true" onClick={(e) => {
-                  e.currentTarget.closest("details")!.open = false;
-                }}>
-                  <span>
-                    {openQuote.title}
-                    <small>
-                      {[
-                        ...(() => {
-                          const q = quotes.find((x) => x.id === openQuote.id);
-                          return q ? [q.customer, q.number] : [];
-                        })(),
-                        `${money(openQuote.total)} HTVA`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </span>
+              (relecture 5, défaut 1 ; Cyril, 10/12/2026). Popover et Command
+              de l'outil, navigables aux flèches, avec recherche pour le devis ;
+              menu radio pour la pièce (relecture 7, défaut 2). */}
+          <Popover open={pickQuote} onOpenChange={setPickQuote}>
+            <div className="dock-pick dock-pick-quote">
+              <PopoverTrigger asChild>
+                <button type="button" className="dock-pick-trigger" title={tt("Changer de devis")}>
+                  <small>{tt("Devis")}</small>
+                  <strong>{openQuote ? openQuote.title : tt("Choisir…")}</strong>
+                  <ChevronsUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 </button>
-              )}
-              {otherQuotes.map((q) => (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.closest("details")!.open = false;
-                    chooseQuote(q.id);
-                  }}
-                >
-                  <span>
-                    {q.title}
-                    {/* Le numéro distingue deux devis du même nom. */}
-                    <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
-                  </span>
-                </button>
-              ))}
-              {openQuote && (
-                <button
-                  type="button"
-                  className="dock-pick-leave"
-                  onClick={(e) => {
-                    e.currentTarget.closest("details")!.open = false;
-                    chooseQuote(null);
-                  }}
-                >
-                  {tt("Ne plus ajouter à ce devis")}
-                </button>
-              )}
+              </PopoverTrigger>
             </div>
-          </details>
+            <PopoverContent
+              side="top"
+              align="start"
+              className="w-[min(380px,calc(100vw-2rem))] p-0"
+              onOpenAutoFocus={(e) => {
+                // Sans champ de recherche, le focus va à la liste : les
+                // flèches choisissent un devis.
+                const root = (e.currentTarget as HTMLElement).querySelector<HTMLElement>("[cmdk-root]");
+                if (root && !root.querySelector("input")) {
+                  e.preventDefault();
+                  root.focus();
+                }
+              }}
+            >
+              <Command tabIndex={-1} className="outline-none">
+                {quotes.length > 6 && (
+                  <CommandInput
+                    className="min-h-0 border-0 bg-transparent px-0 shadow-none"
+                    placeholder={tt("Chercher un devis")}
+                    aria-label={tt("Chercher un devis")}
+                  />
+                )}
+                <CommandList className="max-h-[min(60vh,420px)]">
+                  <CommandEmpty>{tt("Aucun devis")}</CommandEmpty>
+                  <CommandGroup heading={tt("Devis en cours")}>
+                    {(openQuote ? [quotes.find((x) => x.id === openQuote.id) ?? null, ...otherQuotes] : otherQuotes).map((q) => {
+                      const current = !q || q.id === openQuote?.id;
+                      const title = q ? q.title : openQuote!.title;
+                      return (
+                        <CommandItem
+                          key={q ? q.id : "courant"}
+                          value={`${q ? q.id : openQuote!.id} ${title} ${q?.customer ?? ""} ${q?.number ?? ""}`}
+                          onSelect={() => {
+                            setPickQuote(false);
+                            if (!current) chooseQuote(q!.id);
+                          }}
+                          className="items-start"
+                        >
+                          <span className="grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
+                            <span className={current ? "font-medium" : undefined}>{title}</span>
+                            {/* Le numéro distingue deux devis du même nom. */}
+                            <span className="text-xs text-muted-foreground">
+                              {[q?.customer, q?.number].filter(Boolean).join(" · ")}
+                              {current && openQuote && (
+                                <>
+                                  {q?.customer || q?.number ? " · " : ""}
+                                  <span className="whitespace-nowrap tabular-nums">{money(openQuote.total)} HTVA</span>
+                                </>
+                              )}
+                            </span>
+                          </span>
+                          <CheckIcon aria-hidden="true" className={current ? "text-foreground" : "invisible"} />
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                  {openQuote && (
+                    <>
+                      <CommandSeparator />
+                      <CommandGroup>
+                        <CommandItem
+                          value="ne-plus-ajouter"
+                          onSelect={() => {
+                            setPickQuote(false);
+                            chooseQuote(null);
+                          }}
+                        >
+                          {tt("Ne plus ajouter à ce devis")}
+                        </CommandItem>
+                      </CommandGroup>
+                    </>
+                  )}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
           {openQuote && room && openQuote.sections.length > 0 && (
-            <details className="action-menu dock-menu dock-pick dock-pick-room">
-              <summary title={tt("Changer de pièce")}>
-                <small>{tt("Pièce")}</small>
-                <strong>{room.title}</strong>
-              </summary>
-              <div>
-                {openQuote.sections.map((section) => (
-                  <button
-                    key={section.id}
-                    type="button"
-                    aria-pressed={section.id === room.id}
-                    className={section.id === room.id ? "active" : ""}
-                    onClick={(e) => {
-                      e.currentTarget.closest("details")!.open = false;
-                      chooseRoom(section.id);
-                    }}
-                  >
-                    <span>
-                      {section.title}
-                      <small>
-                        {section.groups.length
-                          ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
-                          : tt("Vide")}
-                      </small>
-                    </span>
+            <DropdownMenu modal={false}>
+              <div className="dock-pick dock-pick-room">
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="dock-pick-trigger" title={tt("Changer de pièce")}>
+                    <small>{tt("Pièce")}</small>
+                    <strong>{room.title}</strong>
+                    <ChevronsUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                   </button>
-                ))}
+                </DropdownMenuTrigger>
               </div>
-            </details>
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                className="w-[min(320px,calc(100vw-2rem))]"
+              >
+                <DropdownMenuRadioGroup value={room.id} onValueChange={chooseRoom}>
+                  {openQuote.sections.map((section) => (
+                    <DropdownMenuRadioItem key={section.id} value={section.id} className="items-start">
+                      <span className="grid min-w-0 gap-0.5 [overflow-wrap:anywhere]">
+                        <span>{section.title}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {section.groups.length
+                            ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
+                            : tt("Vide")}
+                        </span>
+                      </span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           <span className="dock-status" role="status" {...addedPause}>
             {dragCard && openQuote ? (

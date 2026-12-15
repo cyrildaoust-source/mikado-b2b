@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { bestRank, byRank, nameRank, orderGroups } from "../app/components/ui/palette-rank";
+import { bestHits, bestRank, byRank, nameRank, orderGroups } from "../app/components/ui/palette-rank";
 import { kpiColumns, kpiEmpty } from "../app/components/ui/kpi-card";
 import { morePages } from "../app/components/shell/ProNav";
 import { navSections } from "../app/components/shell/sections";
@@ -25,9 +25,16 @@ test("barre du catalogue : noms du devis et de la pièce entiers, barre repliabl
   assert.doesNotMatch(dock, /data-coupe-admise/);
   assert.match(dock, /aria-expanded=\{!folded\}/);
   const css = read("app/styles/design.css");
-  assert.match(css, /\.catalogue-dock \.dock-pick > summary strong \{[^}]*white-space: normal;[^}]*\}/s);
+  assert.match(css, /\.catalogue-dock \.dock-pick > \.dock-pick-trigger strong \{[^}]*white-space: normal;[^}]*\}/s);
   assert.match(css, /-webkit-line-clamp: none;/);
   assert.match(css, /var\(--dock-h/);
+  // Relecture 7, défaut 2 : plus de menu fait main en <details>.
+  assert.doesNotMatch(dock, /<details|<summary/);
+  assert.match(dock, /<PopoverTrigger asChild>/);
+  assert.match(dock, /<DropdownMenuRadioGroup value=\{room\.id\}/);
+  const prix = read("app/components/PriceViewMenu.tsx");
+  assert.doesNotMatch(prix, /<details|<summary/);
+  assert.match(prix, /<DropdownMenuRadioGroup/);
 });
 
 test("palette : titre et sous-titre entiers, liste remise en haut à chaque frappe", () => {
@@ -57,6 +64,34 @@ test("palette : début de mot avant milieu de mot, groupes dans un ordre fixe", 
   ]);
   assert.deepEqual(groups.map((g) => g.id), ["devis", "commandes", "marques", "produits"]);
   assert.deepEqual(byRank(["b", "a", "c"], (x) => (x === "c" ? 0 : 1)), ["c", "b", "a"]);
+});
+
+test("palette : une entité nommée par la saisie passe en tête (relecture 7, défaut 1)", () => {
+  // « Verpan » : 7 devis et 4 commandes la citent dans leur contenu ; la
+  // marque dont c'est le nom exact monte dans « Meilleur résultat ».
+  const hits = [
+    ...Array.from({ length: 7 }, (_, i) => ({ key: `devis-${i}`, group: "devis", rank: bestRank(["Maison"], "Verpan", ["Verpan"]) })),
+    ...Array.from({ length: 4 }, (_, i) => ({ key: `commande-${i}`, group: "commandes", rank: bestRank(["Loft"], "Verpan", ["Verpan"]) })),
+    { key: "marque-Verpan", group: "marques", rank: bestRank(["Verpan"], "Verpan") },
+    { key: "produit-1", group: "produits", rank: bestRank(["Panthella"], "Verpan", ["Verpan"]) },
+  ];
+  assert.deepEqual(bestHits(hits), ["marque-Verpan"]);
+  // Début de nom : la marque d'abord, puis les produits ; trois au plus.
+  const ver = [
+    { key: "devis-1", group: "devis", rank: bestRank(["Cuisine ouverte"], "Ver") },
+    { key: "produit-1", group: "produits", rank: bestRank(["Verre soufflé"], "Ver") },
+    { key: "marque-Verpan", group: "marques", rank: bestRank(["Verpan"], "Ver") },
+    { key: "produit-2", group: "produits", rank: bestRank(["Vertigo"], "Ver") },
+    { key: "produit-3", group: "produits", rank: bestRank(["Verso"], "Ver") },
+  ];
+  assert.deepEqual(bestHits(ver), ["marque-Verpan", "produit-1", "produit-2"]);
+  // Un devis n'y monte que sur un nom ou un numéro exact.
+  assert.deepEqual(bestHits([{ key: "devis-1", group: "devis", rank: bestRank(["Maison Coghen"], "Maison") }]), []);
+  assert.deepEqual(bestHits([{ key: "devis-1", group: "devis", rank: bestRank(["Maison", "D-2026-014"], "d-2026-014") }]), ["devis-1"]);
+  // Le reste garde l'ordre fixe des groupes, sans les lignes montées.
+  const src = read("app/components/ui/CommandPalette.tsx");
+  assert.match(src, /\{ id: "meilleur", keys: best \},\s*\.\.\.orderGroups\(/);
+  assert.match(src, /\.filter\(rest\)/);
 });
 
 test("chiffres de largeur fixe : jamais sur un texte qui porte un nom ou un numéro", () => {

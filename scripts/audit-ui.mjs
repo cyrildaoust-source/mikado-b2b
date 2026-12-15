@@ -74,10 +74,10 @@ const ETATS = args["sans-etats"]
   ? []
   : [
       ["archi", "/app", [320, 390], ".shell-menu", "menu"],
-      ["archi", "/app/catalogue", null, ".price-view-menu > summary", "prix"],
-      ["archi", "/app/catalogue/:fiche", null, ".price-view-menu > summary", "prix"],
+      ["archi", "/app/catalogue", null, ".price-view-trigger", "prix"],
+      ["archi", "/app/catalogue/:fiche", null, ".price-view-trigger", "prix"],
       ["archi", "/app/quotes/:devis", null, ".header-actions .header-more", "autres-actions"],
-      ["archi", "/app/catalogue", null, ".dock-pick-quote > summary", "dock-devis"],
+      ["archi", "/app/catalogue", null, ".dock-pick-quote > .dock-pick-trigger", "dock-devis"],
       ["admin", "/app", [320, 390], ".shell-menu", "menu"],
       // Menu replié en icônes : en dernier, le choix reste dans le navigateur.
       ["archi", "/app", [1280, 1440], ".shell-side [aria-label='Réduire le menu']", "menu-replie"],

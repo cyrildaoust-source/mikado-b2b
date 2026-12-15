@@ -71,6 +71,31 @@ export function duration(ms: number): string {
 export const visitMs = (v: { startedAt: Date; lastSeenAt: Date }) =>
   Math.max(0, v.lastSeenAt.getTime() - v.startedAt.getTime());
 
+/**
+ * Visites d'un architecte, une date par visite (relecture 7, défaut 5) : une
+ * par session suivie, et une par jour où l'architecte s'est montrée
+ * (connexion, devis modifié) sans session suivie ce jour-là. « Dernière
+ * visite », « Architectes venus » et « Visites » lisent ainsi la même
+ * présence : une visite datée compte toujours dans le nombre.
+ */
+export function visitDates(
+  sessions: { lastSeenAt: Date }[],
+  presence: (Date | null | undefined)[],
+  now: Date,
+): Date[] {
+  const day = (d: Date) => Math.floor((now.getTime() - d.getTime()) / 86_400_000);
+  const covered = new Set(sessions.map((v) => day(v.lastSeenAt)));
+  const extra = new Map<number, Date>();
+  for (const at of presence) {
+    if (!at || at.getTime() > now.getTime()) continue;
+    const k = day(at);
+    if (covered.has(k)) continue;
+    const kept = extra.get(k);
+    if (!kept || at > kept) extra.set(k, at);
+  }
+  return [...sessions.map((v) => v.lastSeenAt), ...extra.values()];
+}
+
 /** La visite en cours se prolonge-t-elle, ou faut-il en ouvrir une autre ? */
 export const continues = (lastSeenAt: Date, now: Date) =>
   now.getTime() - lastSeenAt.getTime() < VISIT_GAP_MS;
