@@ -4,6 +4,9 @@ import { safeNext } from "../services/auth.server";
 import { PRESENTATION_COOKIE } from "../domain/pro";
 
 /**
+ * Mode présentation retiré de l'interface sur décision de Cyril du 07/12/2026 ;
+ * route et lecture du cookie gardées pour le jour où il reviendrait (audit, constat 34).
+ *
  * Constat 13 : entrer en mode présentation, ou en sortir sur une action
  * explicite (case cochée). Un cookie de l'appareil, gardé 30 jours.
  */

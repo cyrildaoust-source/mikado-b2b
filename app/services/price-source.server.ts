@@ -2,6 +2,7 @@ import { cents, type QuoteState } from "../domain/quote";
 import { demoProducts } from "./catalog.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
 import { catalogueKeys, type Snapshot } from "../domain/quote-check";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Source tarifaire de confiance (audit, constat 66). Le prix d'une ligne du
@@ -13,7 +14,7 @@ import { catalogueKeys, type Snapshot } from "../domain/quote-check";
  * référence au catalogue) garde son prix : elle n'est pas facturée par
  * Mikado Deco.
  */
-export class PriceUnverified extends Error {}
+export class PriceUnverified extends KeyedError {}
 
 type Trusted = { sourcePrice: number; sourceIncludesTax: boolean; sourceVatRate: number | null };
 type AnyLine = {
@@ -90,10 +91,14 @@ export async function verifyCataloguePrices<S extends QuoteState>(admin: Admin |
   });
   if (missing.length)
     throw new PriceUnverified(
-      `Prix introuvable au catalogue pour ${missing
-        .slice(0, 3)
-        .map((l) => `« ${l.name} »`)
-        .join(", ")}${missing.length > 3 ? "…" : ""}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.`,
+      "Prix introuvable au catalogue pour {names}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.",
+      {
+        names:
+          missing
+            .slice(0, 3)
+            .map((l) => `« ${l.name} »`)
+            .join(", ") + (missing.length > 3 ? "…" : ""),
+      },
     );
   const fix = <L extends AnyLine>(l: L): L => {
     const k = catalogueKey(l, demo);
@@ -129,7 +134,7 @@ export async function assertFrozenPricesTrusted(admin: Admin | null, state: Quot
   const verified = await verifyCataloguePrices(admin, state);
   if (sourceFingerprint(verified) !== sourceFingerprint(state))
     throw new PriceUnverified(
-      "Les prix de cette version ne correspondent plus au catalogue. Préparez une nouvelle version avant de vous engager.",
+      "Les prix de cette version ne correspondent plus au catalogue. Figez une nouvelle version avant de vous engager.",
     );
 }
 

@@ -33,7 +33,7 @@ export function seen(d: Date | string | null | undefined, now = new Date()) {
   const days = Math.floor((now.getTime() - at.getTime()) / DAY);
   return (
     <span title={`${date(at)} à ${hour(at)}`}>
-      {days < 31 ? `il y a ${days} jours` : date(at)}
+      {days < 31 ? `il y a ${days} ${days < 2 ? "jour" : "jours"}` : date(at)}
     </span>
   );
 }
@@ -50,7 +50,7 @@ export function Steps({
     <span
       className="activity-steps"
       role="img"
-      aria-label={`${reached} étapes sur ${steps.length}`}
+      aria-label={`${reached} ${reached < 2 ? "étape" : "étapes"} sur ${steps.length}`}
     >
       {steps.map((s, i) => (
         <span

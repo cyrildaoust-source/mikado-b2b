@@ -2,8 +2,9 @@
 // catalogues, sa mediabox, son délai habituel et sa bibliothèque 3D.
 //
 // Valeurs par défaut reprises de l'importateur, jamais devinées :
-// - délais : estimations de Cyril du 11/10/2026, mikado-importer
-//   config/lead_times.yaml (« stock », commande à réception en boutique) ;
+// - délais : estimations de Cyril, publiées par l'importateur dans le
+//   métachamp de boutique mikado.pro_lead_times (domain/brand-data.ts) et
+//   passées en `usualLead` ;
 // - mediabox : banques d'images publiques relevées par l'importateur
 //   (config/brands_registry.yaml et ses preuves), sans portail revendeur ;
 // - bibliothèques 3D : BRAND_LIBRARIES (app/domain/models3d.ts).
@@ -13,40 +14,6 @@
 import { BRAND_LIBRARIES, type BrandLibrary, type ModelAccess } from "./models3d";
 
 export type Catalogue = { label: string; url: string };
-
-/** Délai habituel par marque, article en stock chez la marque. */
-export const DEFAULT_LEAD_TIMES: Record<string, string> = {
-  "&Tradition": "5-7 jours ouvrés",
-  Alessi: "7-10 jours ouvrés",
-  Blomus: "2-3 jours ouvrés",
-  Charolles: "4-5 semaines",
-  "Compagnie de Provence": "2-3 jours ouvrés",
-  Esteban: "4-5 jours ouvrés",
-  "Ester & Erik": "3-4 semaines",
-  "Fabula Living": "10-15 jours ouvrés",
-  Fatboy: "2-3 jours ouvrés",
-  "Ferm Living": "7 jours ouvrés",
-  Fermob: "3-5 semaines",
-  HAY: "7-10 jours ouvrés",
-  HKliving: "7-10 jours ouvrés",
-  HomeSpirit: "6-8 semaines",
-  "Ichendorf Milano": "10-14 jours ouvrés",
-  Iittala: "7-10 jours ouvrés",
-  Kriptonite: "12-15 semaines",
-  "LIND DNA": "2-3 jours ouvrés",
-  "Linie Design": "3-4 semaines",
-  Marimekko: "5-7 jours ouvrés",
-  Muuto: "5-7 jours ouvrés",
-  "Pols Potten": "4-5 jours ouvrés",
-  Relaxound: "5-7 jours ouvrés",
-  Remember: "10-15 jours ouvrés",
-  Serax: "7-10 jours ouvrés",
-  Softline: "7-10 jours ouvrés",
-  "Stoff Nagel": "3-5 jours ouvrés",
-  "String Furniture": "2-3 semaines",
-  Vitra: "2-3 semaines",
-  "Volta Mobiles": "5-7 jours ouvrés",
-};
 
 /** Banques d'images publiques des marques (photos, fiches, fichiers techniques). */
 export const DEFAULT_MEDIABOXES: Record<string, string> = {
@@ -176,13 +143,13 @@ const pick = (own: string | null | undefined, fallback: string | undefined) =>
   own == null ? fallback || "" : own;
 
 /** Fiche d'une marque telle que la page la montre. */
-export function brandPage(vendor: string, row?: BrandRow): BrandPage {
+export function brandPage(vendor: string, row?: BrandRow, usualLead = ""): BrandPage {
   return {
     vendor,
     visible: row?.visible ?? true,
     catalogues: parseCatalogues(row?.catalogues),
     mediabox: httpsUrl(pick(row?.mediabox, DEFAULT_MEDIABOXES[vendor])),
-    leadTime: clean(pick(row?.leadTime, DEFAULT_LEAD_TIMES[vendor]), 60),
+    leadTime: clean(pick(row?.leadTime, usualLead), 60),
     library: brandLibrary(row, vendor),
     productFiles: PRODUCT_FILE_BRANDS.has(vendor),
     note: clean(row?.note, 280),
@@ -201,6 +168,7 @@ export function readBrandForm(
   vendor: string,
   get: (name: string) => string,
   getAll: (name: string) => string[],
+  usualLead = "",
 ): { error: string } | { data: Omit<BrandRow, "vendor" | "visible"> } {
   const labels = getAll("catalogueLabel"),
     urls = getAll("catalogueUrl");
@@ -233,7 +201,7 @@ export function readBrandForm(
     data: {
       catalogues: catalogues.length ? JSON.stringify(catalogues) : null,
       mediabox: same(mediabox, httpsUrl(DEFAULT_MEDIABOXES[vendor] || "")),
-      leadTime: same(clean(get("leadTime"), 60), DEFAULT_LEAD_TIMES[vendor]),
+      leadTime: same(clean(get("leadTime"), 60), usualLead),
       library3d: libSame ? null : library3d,
       library3dAccess: libSame || !library3d ? null : ACCESS.has(access as ModelAccess) ? access : "public",
       library3dFormats: libSame || !library3d ? null : formats,

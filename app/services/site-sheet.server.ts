@@ -31,7 +31,7 @@ export async function siteSheet(shop: string, quoteId: number, mode: SheetMode) 
       )
     : quoteSchema.parse(JSON.parse(q.state));
   const statut = d
-    ? `${d.direct ? "Commande directe" : "Accepté par le client"} le ${day(d.acceptedAt)}${d.revision.publishedNumber ? `, révision R${d.revision.publishedNumber}` : ""}`
+    ? `${d.direct ? "Commande directe" : "Accepté par le client"} le ${day(d.acceptedAt)}${d.revision.publishedNumber ? `, version R${d.revision.publishedNumber}` : ""}`
     : "Non accepté : sélection actuelle du devis";
   const discount =
     mode === "interne" && q.ownerId

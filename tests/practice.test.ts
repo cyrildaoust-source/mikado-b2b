@@ -77,3 +77,14 @@ test("questionnaire : les cases inconnues sont ignorées, les doublons retirés"
 test("questionnaire : la profession reste obligatoire", () => {
   assert.throws(() => readPractice(form([["styles", "classique"]])), PracticeError);
 });
+
+test("Ma pratique : une réponse s'enregistre seule, même sans profession encore choisie", () => {
+  const p = readPractice(form([["styles", "classique"]]), { professionRequired: false });
+  assert.equal(p.profession, "");
+  assert.deepEqual(p.styles, ["classique"]);
+  // « Autre » sans précision reste refusé.
+  assert.throws(
+    () => readPractice(form([["profession", "autre"]]), { professionRequired: false }),
+    PracticeError,
+  );
+});

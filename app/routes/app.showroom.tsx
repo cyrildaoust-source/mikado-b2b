@@ -1,3 +1,5 @@
+// Visites au showroom masquées sur décision de Cyril du 11/12/2026 (trop peu
+// de pièces exposées) ; code gardé pour rouvrir : SHOWROOM_ENABLED, domain/showroom.ts.
 import { tidy } from "../domain/typography";
 import {
   Form,

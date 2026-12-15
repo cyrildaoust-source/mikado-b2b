@@ -28,9 +28,10 @@ import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
-import { publicMessage } from "../services/errors.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
+import { publishStatusAfter } from "../services/program-status.server";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -186,7 +187,7 @@ export async function action({ request }: ActionFunctionArgs) {
     try {
       n = await purgeQuotes(c.shop, c.actor);
     } catch (e) {
-      if (e instanceof PurgeRefused) return { error: e.message };
+      if (e instanceof PurgeRefused) return publicError(e, "purge");
       throw e;
     }
     return {
@@ -219,6 +220,7 @@ export async function action({ request }: ActionFunctionArgs) {
       return { error: "Statut ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
     if (done.count) await audit({ kind: "account.class", actor: c.actor, ref: id, detail: { classId } });
+    if (done.count) publishStatusAfter(c.shop, c.admin, { userId: id });
     return done.count
       ? { ok: "Statut enregistré." }
       : { error: "Accès introuvable." };
