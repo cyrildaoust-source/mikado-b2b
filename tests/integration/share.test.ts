@@ -140,10 +140,15 @@ async function sharedQuote() {
 }
 
 test("archives et corbeille : le lien client se ferme et ne se rouvre pas", async () => {
-  const { archiveQuote, unarchiveQuote, trashQuote, restoreTrashedQuote } = await import("../../app/services/quotes.server");
+  const { archiveQuote, unarchiveQuote } = await import("../../app/services/quotes.server");
+  // Ancienne corbeille : le statut seul, plus aucun geste n'y met un devis.
+  const trash = async (shop: string, id: number, _version?: number) => {
+    await db.quote.update({ where: { id }, data: { status: "deleted" } });
+    await db.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+  };
   const { resolveShare: resolve, sharePdf: pdfOf, createShare: share } = await import("../../app/services/share.server");
   const { acceptProposal } = await import("../../app/services/decision.server");
-  for (const [put, back] of [[archiveQuote, unarchiveQuote], [trashQuote, restoreTrashedQuote]] as const) {
+  for (const [put, back] of [[archiveQuote, unarchiveQuote], [trash, unarchiveQuote]] as const) {
     const { q, token, u } = await sharedQuote();
     assert.equal((await resolve(token, false)).status, "open");
     const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
@@ -173,10 +178,10 @@ test("archiver puis annuler : le devis revient, son lien client aussi", async ()
 
 // Un devis de l'ancienne corbeille se restaure comme un devis archivé.
 test("ancienne corbeille : restaurée par « Restaurer »", async () => {
-  const { trashQuote, unarchiveQuote } = await import("../../app/services/quotes.server");
+  const { unarchiveQuote } = await import("../../app/services/quotes.server");
   const { q } = await sharedQuote();
   const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
-  await trashQuote(shop, q.id, v);
+  await db.quote.update({ where: { id: q.id }, data: { status: "deleted" } });
   await unarchiveQuote(shop, q.id, v);
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
 });
@@ -215,4 +220,28 @@ test("remplacer un lien vivant se confirme ; la copie est notée une fois", asyn
   });
   const fresh = await createShare(shop, q.id, 1, u.id, false);
   assert.equal((await resolveShare(fresh.token, false)).status, "open");
+});
+
+// Relecture du 15/12/2026 : « Partager › E-mail » remplace le lien puis
+// l'envoie. Si l'envoi échoue, le nouveau lien est le seul valable et
+// l'écran le dit.
+test("partager par e-mail : envoi refusé, le nouveau lien reste à copier", async () => {
+  const { createAndSendShare } = await import("../../app/services/share-mail.server");
+  const { q, token, u } = await sharedQuote();
+  // Le client du devis n'a pas d'e-mail : l'envoi est refusé.
+  const r = await createAndSendShare(shop, q.id, 1, u.id, "https://pro.test", "Bonjour");
+  assert.equal(r.sent, false);
+  if (r.sent) return;
+  assert.equal(r.replaced, true, "l'ancien lien était actif");
+  assert.match(String((r.error as Error).message), /e-mail du client/);
+  assert.equal((await resolveShare(token, false)).status, "closed", "l'ancien lien est fermé");
+  const fresh = r.url.split("/d/")[1];
+  assert.match(r.url, /^https:\/\/pro\.test\/d\//);
+  assert.equal((await resolveShare(fresh, false)).status, "open", "le nouveau lien s'ouvre");
+  assert.equal((await activeShare(q.id))?.mailedAt, null, "rien n'est noté envoyé");
+
+  // Sans lien actif, rien n'est fermé : l'écran ne parle pas d'ancien lien.
+  await revokeShares(shop, q.id);
+  const again = await createAndSendShare(shop, q.id, 1, u.id, "https://pro.test", "");
+  assert.equal(!again.sent && again.replaced, false);
 });

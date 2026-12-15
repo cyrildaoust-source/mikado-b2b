@@ -73,12 +73,14 @@ export async function action({ request }: ActionFunctionArgs) {
   if (!c.user) throw redirect("/app");
   const form = await request.formData();
   if (form.get("intent") === "margin-alert") {
-    if (c.user.role === "admin") return { error: "Ce réglage appartient au bureau." };
+    if (c.user.role === "admin") return { marginError: "Ce réglage appartient au bureau." };
     if (!(await officeTeam(c.user.id)).isOwner)
-      return { error: "Seule la personne qui a créé le bureau règle ce seuil." };
+      return { marginError: "Seule la personne qui a créé le bureau règle ce seuil." };
     try {
       const v = await saveMarginAlert(c.user.id, form.get("marginAlert"));
-      return { ok: v === null ? "Alerte de marge retirée." : `Alerte sous ${v} % de marge enregistrée.` };
+      return v === null
+        ? { ok: "Alerte de marge retirée." }
+        : { ok: "Alerte sous {v} % de marge enregistrée.", vars: { v } };
     } catch (e) {
       return { marginError: e instanceof Error ? e.message : "Seuil refusé." };
     }
@@ -103,7 +105,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
   const { t } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state === "submitting";
-  const error = result && "error" in result ? result.error : "";
+  const error = result && "error" in result && result.error ? t(result.error) : "";
   const [open, setOpen] = useState(Boolean(error));
   return (
     <section className="account-block account-password" aria-labelledby="password-title">
@@ -209,9 +211,9 @@ function MarginAlert({ value, editable }: { value: number | null; editable: bool
   const toast = useToast();
   const data = fetcher.data;
   useEffect(() => {
-    if (data && "ok" in data && data.ok) toast(t(data.ok));
+    if (data && "ok" in data && data.ok) toast(t(data.ok, "vars" in data ? data.vars : undefined));
   }, [data, toast, t]);
-  const error = data && "marginError" in data ? data.marginError : "";
+  const error = data && "marginError" in data && data.marginError ? t(data.marginError) : "";
   return (
     <section className="account-block account-margin" aria-labelledby="margin-title">
       <h2 id="margin-title">{t("Alerte de marge")}</h2>

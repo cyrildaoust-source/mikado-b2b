@@ -684,6 +684,69 @@ export function removeLine(s: QuoteState, id: string): QuoteState {
     ),
   };
 }
+/**
+ * « Annuler » après une suppression : remet la ligne retirée à sa place dans
+ * le devis actuel, sans toucher aux retouches faites depuis (relecture du
+ * 15/12/2026 : rendre l'instantané d'avant perdait une quantité changée).
+ */
+export function restoreLine(current: QuoteState, before: QuoteState, id: string): QuoteState {
+  const insert = <T extends { id: string }>(list: T[], item: T, at: number) =>
+    list.some((x) => x.id === item.id)
+      ? list
+      : [...list.slice(0, at), item, ...list.slice(at)];
+  const extraAt = before.extras.findIndex((e) => e.id === id);
+  if (extraAt >= 0) return { ...current, extras: insert(current.extras, before.extras[extraAt], extraAt) };
+  const lot = before.groups.flatMap((g) => g.items).find((i) => i.parts?.some((p) => p.id === id));
+  const live = lot && current.groups.flatMap((g) => g.items).find((i) => i.id === lot.id);
+  if (lot && live) {
+    const part = lot.parts!.find((p) => p.id === id)!;
+    const at = lot.parts!.indexOf(part);
+    return {
+      ...current,
+      groups: current.groups.map((g) => ({
+        ...g,
+        items: g.items.map((i) =>
+          i.id === lot.id ? syncLot({ ...i, parts: insert(i.parts ?? [], part, at) }) : i,
+        ),
+      })),
+    };
+  }
+  // Un lot vidé part avec son dernier produit : c'est le lot qui revient.
+  const itemId = lot?.id ?? id;
+  const group = before.groups.find((g) => g.items.some((i) => i.id === itemId));
+  if (!group) return current;
+  const item = group.items.find((i) => i.id === itemId)!;
+  const kept = current.groups.find((g) => g.id === group.id);
+  if (kept)
+    return {
+      ...current,
+      groups: current.groups.map((g) =>
+        g.id === group.id
+          ? {
+              ...g,
+              items: insert(g.items, item, group.items.indexOf(item)),
+              selected: group.selected === itemId ? itemId : g.selected,
+            }
+          : g,
+      ),
+    };
+  // Produit entier retiré : il revient après le produit qui le précédait,
+  // avec ses options.
+  const at = before.groups.indexOf(group);
+  const previous = before.groups
+    .slice(0, at)
+    .reverse()
+    .find((g) => current.groups.some((x) => x.id === g.id));
+  const index = previous ? current.groups.findIndex((g) => g.id === previous.id) + 1 : 0;
+  const options = before.extras.filter(
+    (e) => e.parent === group.id && !current.extras.some((x) => x.id === e.id),
+  );
+  return {
+    ...current,
+    groups: insert(current.groups, group, index),
+    extras: [...current.extras, ...options],
+  };
+}
 /** Options rattachées à un produit du devis. */
 export const optionsOf = (s: QuoteState, groupId: string) =>
   s.extras.filter((e) => e.parent === groupId);

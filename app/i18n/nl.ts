@@ -180,8 +180,6 @@ export const nl: Record<string, string> = {
     "Professioneel inrichtingsvoorstel",
   "Révision {n}":
     "Versie {n}",
-  "BROUILLON":
-    "ONTWERP",
   "Émis le {date}":
     "Uitgegeven op {date}",
   "CLIENT":
@@ -4868,8 +4866,6 @@ export const nl: Record<string, string> = {
     "Onderwerp: {gras}",
   "Copié. La R{n} est marquée envoyée.":
     "Gekopieerd. R{n} is als verstuurd gemarkeerd.",
-  "Ce lien ne s’affiche qu’une fois.":
-    "Deze link wordt maar één keer getoond.",
   "Lien de la R{n} actif jusqu’au {v1} · {v2}":
     "Link van R{n} actief tot {v1} · {v2}",
   "Un lien privé, sans compte : {client} ouvre la R{n} et peut l’accepter en ligne.":
@@ -5008,4 +5004,107 @@ export const nl: Record<string, string> = {
     "Bibliotheek op volledig scherm",
   "Demander une marque":
     "Een merk aanvragen",
+  // Tour 2 R1 : messages du devis, du mood board et des réglages.
+  "Le devis a changé depuis : ce geste ne s’annule plus.":
+    "De offerte is intussen gewijzigd: deze stap kan niet meer ongedaan worden.",
+  "Devis trop volumineux.":
+    "Offerte te groot.",
+  "Complétez la fiche depuis « Mon bureau ».":
+    "Vul de fiche aan via ‘Mijn bureau’.",
+  "Il manque encore {missing}.":
+    "Nog ontbrekend: {missing}.",
+  "Version figée. Son PDF est prêt.":
+    "Versie vastgelegd. De pdf is klaar.",
+  "Version figée. Son PDF est en préparation et se télécharge dans un instant.":
+    "Versie vastgelegd. De pdf wordt aangemaakt en is zo te downloaden.",
+  "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».":
+    "Versie vastgelegd, maar de pdf kon nog niet worden aangemaakt: probeer opnieuw via ‘Project › Exporteren’.",
+  "Devis enregistré.":
+    "Offerte opgeslagen.",
+  "Contresigné. Mikado Deco a reçu la commande pour facturation.":
+    "Medeondertekend. Mikado Deco heeft de bestelling ontvangen voor facturatie.",
+  "Commande transmise à Mikado Deco pour facturation.":
+    "Bestelling doorgestuurd naar Mikado Deco voor facturatie.",
+  "Devis rouvert. Le lien est retiré ; préparez une nouvelle version.":
+    "Offerte heropend. De link is ingetrokken; maak een nieuwe versie.",
+  "Lien retiré. Le client ne peut plus ouvrir la proposition.":
+    "Link ingetrokken. De klant kan het voorstel niet meer openen.",
+  "Révision figée. Son PDF est disponible.":
+    "Versie vastgelegd. De pdf is beschikbaar.",
+  "Version marquée comme envoyée.":
+    "Versie gemarkeerd als verstuurd.",
+  "Version de nouveau à envoyer.":
+    "Versie opnieuw te versturen.",
+  "Calcul terminé. Vérifiez les montants avant création.":
+    "Berekening klaar. Controleer de bedragen voor u aanmaakt.",
+  "Commande provisoire créée.":
+    "Voorlopige bestelling aangemaakt.",
+  "Commande retrouvée.":
+    "Bestelling teruggevonden.",
+  "Action inconnue.":
+    "Onbekende actie.",
+  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
+    "De nieuwe link is aangemaakt en de oude is gesloten, maar de e-mail is niet vertrokken: {reason} Kopieer de link hieronder.",
+  "Le lien est créé, mais l’e-mail n’est pas parti : {reason} Copiez le lien ci-dessous.":
+    "De link is aangemaakt, maar de e-mail is niet vertrokken: {reason} Kopieer de link hieronder.",
+  "L'e-mail n'a pas pu partir. Copiez le lien et envoyez-le vous-même.":
+    "De e-mail kon niet vertrekken. Kopieer de link en verstuur hem zelf.",
+  "Lien illisible : créez un nouveau lien.":
+    "Onleesbare link: maak een nieuwe link.",
+  "Ce lien n'est plus actif : créez un nouveau lien.":
+    "Deze link is niet meer actief: maak een nieuwe link.",
+  "Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.":
+    "Voeg het e-mailadres van de klant toe in ‘Klant en voorwaarden’ en verstuur opnieuw.",
+  "Cette adresse ne peut pas recevoir d'e-mail : son domaine n'existe pas. Corrigez l'e-mail du client dans « Client et conditions ».":
+    "Dit adres kan geen e-mail ontvangen: het domein bestaat niet. Verbeter het e-mailadres van de klant in ‘Klant en voorwaarden’.",
+  "le nom du bureau":
+    "de naam van het bureau",
+  "la forme juridique":
+    "de rechtsvorm",
+  "le numéro d'entreprise":
+    "het ondernemingsnummer",
+  "l'adresse":
+    "het adres",
+  "l'IBAN du compte qui reçoit les acomptes":
+    "het IBAN van de rekening die de voorschotten ontvangt",
+  "Alerte sous {v} % de marge enregistrée.":
+    "Melding onder {v} % marge opgeslagen.",
+  "Ce réglage appartient au bureau.":
+    "Deze instelling hoort bij het bureau.",
+  "Seule la personne qui a créé le bureau règle ce seuil.":
+    "Alleen wie het bureau heeft aangemaakt, stelt deze drempel in.",
+  "Seuil refusé.":
+    "Drempel geweigerd.",
+  "Seuil en pour cent entier, de 0 à 90, ou vide.":
+    "Drempel in hele procenten, van 0 tot 90, of leeg.",
+  "Démonstration : le mot de passe ne se change pas ici.":
+    "Demonstratie: het wachtwoord wijzigt u hier niet.",
+  "Les deux nouveaux mots de passe ne sont pas identiques.":
+    "De twee nieuwe wachtwoorden zijn niet gelijk.",
+  "Le mot de passe n'a pas changé.":
+    "Het wachtwoord is niet gewijzigd.",
+  "Aucun échantillon à demander.":
+    "Geen stalen om aan te vragen.",
+  "Trente échantillons au plus par demande.":
+    "Hoogstens dertig stalen per aanvraag.",
+  "Finition illisible. Rechargez la page.":
+    "Onleesbare afwerking. Herlaad de pagina.",
+  "Cochez au moins une finition.":
+    "Vink minstens één afwerking aan.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
+    "U hebt vandaag al tien aanvragen verstuurd. Schrijf naar shop@mikadodeco.be als het dringend is.",
+  "Seule la personne qui a créé le bureau modifie sa fiche.":
+    "Alleen wie het bureau heeft aangemaakt, wijzigt de fiche.",
+  "Ajouté à la planche « {title} ».":
+    "Toegevoegd aan de plaat ‘{title}’.",
+  "Ajouté à la planche.":
+    "Toegevoegd aan de plaat.",
+  "Planche « {title} » recomposée depuis le devis.":
+    "Plaat ‘{title}’ opnieuw samengesteld vanuit de offerte.",
+  "Page supprimée.":
+    "Pagina verwijderd.",
+  "R{n}":
+    "R{n}",
+  "Brouillon repris.":
+    "Concept teruggezet.",
 };

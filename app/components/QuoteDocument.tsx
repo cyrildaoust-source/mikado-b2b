@@ -231,7 +231,7 @@ export function QuoteDocument({
           {/* Le numéro ne se coupe pas aux tirets (« MD-2026- / 0002 », audit du 11/12/2026). */}
           <strong style={{ whiteSpace: "nowrap" }}>{number}</strong>
           <br />
-          {issuedAt ? t("Révision {n}", { n: version }) : t("BROUILLON")}
+          {issuedAt ? t("R{n}", { n: version }) : t("Brouillon")}
           <br />
           {issuedAt && t("Émis le {date}", { date: shortDate(issuedAt) })}
         </div>

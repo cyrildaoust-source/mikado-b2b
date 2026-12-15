@@ -726,15 +726,6 @@ button.mood-material:focus-visible {
   outline-offset: 3px;
 }
 
-/* ——— Mot de confirmation quand la planche est hors de l'écran ——— */
-.mood-toast {
-  padding-left: 16px;
-}
-.mood-toast button.text-button {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* ================================================================== */
 /* Page Matières                                                       */
 /* ================================================================== */

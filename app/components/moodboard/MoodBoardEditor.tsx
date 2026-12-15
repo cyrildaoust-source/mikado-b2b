@@ -14,7 +14,7 @@ import { BoardView } from "./BoardView";
 import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
 import { Presenter } from "./Presenter";
-import { SORTIE_MS } from "../useAutoDismiss";
+import { useToast } from "../ui/Toast";
 import { RowMenu } from "../ui/RowMenu";
 import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
 import {
@@ -260,8 +260,7 @@ export function MoodBoardEditor({
     text: string;
     save?: boolean;
   } | null>(null);
-  // Ajout fait pendant que la planche est hors de l'écran (téléphone) : un mot en bas le confirme.
-  const [toast, setToast] = useState<string | null>(null);
+  const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -285,7 +284,6 @@ export function MoodBoardEditor({
   const [cropping, setCropping] = useState<string | null>(null);
   // Remplacement : la prochaine photo ou matière choisie prend la place de cet élément.
   const [replacing, setReplacing] = useState<string | null>(null);
-  const [undoToast, setUndoToast] = useState<string | null>(null);
   const libraryRef = useRef<HTMLElement>(null);
 
   const section = sections.find((s) => s.key === key);
@@ -331,11 +329,6 @@ export function MoodBoardEditor({
       /* rien */
     }
   };
-  useEffect(() => {
-    if (!undoToast) return;
-    const t = setTimeout(() => setUndoToast(null), 8000);
-    return () => clearTimeout(t);
-  }, [undoToast]);
   // Remplacement en cours : il s'arrête si l'élément n'est plus choisi.
   useEffect(() => {
     if (replacing && selected !== replacing) setReplacing(null);
@@ -347,18 +340,6 @@ export function MoodBoardEditor({
     const t = setTimeout(() => setMessage(null), 6000);
     return () => clearTimeout(t);
   }, [message]);
-  // Le mot de confirmation part en fondu, plus vite qu'il n'est venu.
-  const [toastOut, setToastOut] = useState(false);
-  useEffect(() => {
-    setToastOut(false);
-    if (!toast) return;
-    const out = setTimeout(() => setToastOut(true), 4000 - SORTIE_MS);
-    const t = setTimeout(() => setToast(null), 4000);
-    return () => {
-      clearTimeout(out);
-      clearTimeout(t);
-    };
-  }, [toast]);
 
   const resolve = useCallback(
     (src: string) =>
@@ -484,6 +465,9 @@ export function MoodBoardEditor({
     setSelected(null);
     setEditing(null);
   };
+  // « Annuler » d'un message : le retour en arrière de l'état le plus récent.
+  const undoLatest = useRef(undo);
+  undoLatest.current = undo;
   const redo = () => {
     if (!future.length) return;
     const next = future[0];
@@ -604,7 +588,8 @@ export function MoodBoardEditor({
     setSelected(it.id);
     const r = boardRef.current?.getBoundingClientRect();
     if (r && (r.bottom < 120 || r.top > innerHeight - 120))
-      setToast(`Ajouté à la planche${section ? ` « ${section.title} »` : ""}.`);
+      // Ajout fait pendant que la planche est hors de l'écran (téléphone).
+      toast(section ? tt("Ajouté à la planche « {title} ».", { title: section.title }) : tt("Ajouté à la planche."));
     return it;
   };
   /** Remplace la photo d'un cadre : place et taille gardées. */
@@ -783,7 +768,7 @@ export function MoodBoardEditor({
       ...(b.room ? { room: b.room } : {}),
     }));
     setSelected(null);
-    setUndoToast(`Planche « ${section.title} » recomposée depuis le devis.`);
+    toast(tt("Planche « {title} » recomposée depuis le devis.", { title: section.title }), () => undoLatest.current());
   };
   const cropItem = board.items.find((i) => i.id === cropping);
 
@@ -821,7 +806,7 @@ export function MoodBoardEditor({
     setPage(page === key ? key : pages[Math.max(0, at - 1)].key);
     setSelected(null);
     setEditing(null);
-    setUndoToast("Page supprimée.");
+    toast(tt("Page supprimée."), () => undoLatest.current());
   };
   // Une page disparue (annuler, suppression) : retour à la première de la pièce.
   useEffect(() => {
@@ -2301,41 +2286,6 @@ export function MoodBoardEditor({
                   ? tt("Replier la bibliothèque")
                   : tt("Ouvrir la bibliothèque")}
               </span>
-            </button>
-          )}
-        </div>
-      )}
-      {(toast || undoToast) && (
-        <div
-          className="catalogue-toast mood-toast mbe-toast"
-          role="status"
-          data-sortie={toastOut && !undoToast ? "" : undefined}
-        >
-          <span>{undoToast || toast}</span>
-          {undoToast ? (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                setUndoToast(null);
-                undo();
-              }}
-            >
-              {tt("Annuler")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                setToast(null);
-                boardRef.current?.scrollIntoView({
-                  block: "center",
-                  behavior: "smooth",
-                });
-              }}
-            >
-              {tt("Voir")}
             </button>
           )}
         </div>

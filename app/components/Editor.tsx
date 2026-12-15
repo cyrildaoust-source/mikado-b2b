@@ -7,7 +7,6 @@ import { FirmFields } from "./quote/FirmFields";
 import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
 import { clientLeadText } from "../domain/lead-time";
-import { useAutoDismiss } from "./useAutoDismiss";
 import { useChangement, useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
@@ -52,6 +51,7 @@ import {
   moveRoom,
   fillRoom,
   removeLine,
+  restoreLine,
   setChargeMode,
   setQuantity,
   money,
@@ -93,7 +93,7 @@ import { LotRow } from "./quote/LotRow";
 import { Financier } from "./quote/QuoteSummary";
 import { LIBELLES } from "../i18n/libelles";
 import { quoteIssues, type QuoteIssue } from "../domain/quote";
-import { withFeedbackChoices } from "../domain/feedback";
+import { undoFeedbackChoices, withFeedbackChoices } from "../domain/feedback";
 import { ProductInfo } from "./quote/ProductInfo";
 import { QuoteSummary } from "./quote/QuoteSummary";
 import { PaymentTerms } from "./quote/PaymentTerms";
@@ -112,13 +112,9 @@ import {
 import { useT } from "../i18n/react";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
-/** Résultats déjà annoncés par un message : l'éditeur remonté ne les répète pas. */
-const toasted = new WeakSet<object>();
-/**
- * « Partager » sur un brouillon : le devis à partager une fois sa version
- * figée. Hors de l'état du composant, que la nouvelle version remonte.
- */
-let shareAfterFreeze: number | null = null;
+/** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
+const withoutLines = (lines: Line[]) => (current: QuoteState) =>
+  lines.reduce((x, l) => removeLine(x, l.id), current);
 type Target = {
   kind: "products" | "customers";
   group?: string;
@@ -171,6 +167,7 @@ export default function Editor({
   shop,
   actor,
   result,
+  handled,
   share = null,
   decision = null,
   signPreview = null,
@@ -234,7 +231,16 @@ export default function Editor({
     frozen?: boolean;
     firm?: boolean;
     undo?: Record<string, string | number | undefined>;
+    /** Variables du message, traduit à l'écran. */
+    vars?: Record<string, string | number>;
+    /** Version figée depuis « Partager » : la fenêtre de partage s'ouvre. */
+    share?: boolean;
   };
+  /**
+   * Résultats déjà traités, gardés par la page : une version figée remonte
+   * l'éditeur, qui ne doit pas rouvrir « Partager » ni répéter un message.
+   */
+  handled: WeakSet<object>;
 }) {
   const { t: tt, tx, parts } = useT();
   // Constat 13 : en mode présentation, ni commande directe ni prix pro.
@@ -248,7 +254,6 @@ export default function Editor({
     { state: s, dirty, change } = draft;
   // Livraison estimée : recalculée à chaque choix de produit (Cyril, 11/12/2026).
   const delivery = quoteDelivery(s, leadTimes.leads, new Date());
-  const undoPause = useAutoDismiss(draft.undoToken, draft.dismissUndo);
   // Constat 59 : saisie récupérée dans ce nouveau devis, la copie locale de
   // l'ancien n'a plus lieu d'être.
   useEffect(() => {
@@ -318,6 +323,7 @@ export default function Editor({
   const clientCheck = useVerification();
   // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
+  const [shareNext, setShareNext] = useState(false);
   const busy = navigation.state !== "idle" || working,
     // Création de la version PDF : les étapes du serveur, dans l'ordre
     // (relecture des prix, version figée, rendu), au lieu d'une attente muette.
@@ -356,18 +362,18 @@ export default function Editor({
   useEffect(() => {
     if (result?.ok === "Devis enregistré." || result?.frozen) {
       draft.saved();
-      // La version figée remonte l'éditeur : la fenêtre s'ouvre dans le nouveau.
-      setModal(result.frozen && shareAfterFreeze === q.id ? "share" : null);
+      setModal(null);
     }
-  }, [result]);
-  // Geste réversible (constat 1) : un message avec « Annuler » qui le défait.
-  useEffect(() => {
-    if (!result?.ok || !result.undo || toasted.has(result)) return;
-    toasted.add(result);
-    const undo = Object.fromEntries(
-      Object.entries(result.undo).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])),
-    );
-    toast(result.ok, () => submit(undo, { method: "post" }));
+    if (!result || handled.has(result)) return;
+    handled.add(result);
+    if (result.frozen && result.share) setModal("share");
+    // Geste réversible (constat 1) : un message avec « Annuler » qui le défait.
+    if (result.ok && result.undo) {
+      const undo = Object.fromEntries(
+        Object.entries(result.undo).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])),
+      );
+      toast(tt(result.ok, result.vars), () => submit(undo, { method: "post" }));
+    }
   }, [result]);
   // Hors Shopify, chaque modification s'enregistre seule, sans bouton.
   const autosave = useFetcher<{
@@ -497,28 +503,52 @@ export default function Editor({
       );
     } else submit({ intent, version: q.version, ...extra }, { method: "post" });
   }
+  // Geste réversible (constat 1) : un message avec « Annuler » qui défait ce
+  // geste seul. Sans inverse propre, « Annuler » rend l'état d'avant tant que
+  // rien n'a changé depuis (relecture du 15/12/2026).
+  function undoable(
+    message: string,
+    next: QuoteState | ((current: QuoteState) => QuoteState),
+    inverse?: (current: QuoteState) => QuoteState,
+    after?: () => void,
+  ) {
+    const before = s;
+    change(next);
+    const mark = draft.revision();
+    toast(message, () => {
+      if (inverse) change(inverse);
+      else if (draft.revision() === mark) change(before);
+      else return toast(tt("Le devis a changé depuis : ce geste ne s’annule plus."));
+      after?.();
+    });
+  }
   // Constat 32 : les choix du client se posent sur le brouillon actuel ; le
-  // retour est marqué « repris ». « Annuler » rend le brouillon d'avant.
+  // retour est marqué « repris ».
   const feedbackMark = useFetcher();
   function applyFeedback(fb: QuoteFeedbackView) {
-    const before = s;
-    const mark = (applied: boolean) =>
+    const before = s,
+      applied = withFeedbackChoices(s, fb.choices);
+    const mark = (on: boolean) =>
       feedbackMark.submit(
-        { intent: "feedback-applied", feedback: String(fb.id), applied: applied ? "1" : "0", version: String(q.version) },
+        { intent: "feedback-applied", feedback: String(fb.id), applied: on ? "1" : "0", version: String(q.version) },
         { method: "post" },
       );
-    change(withFeedbackChoices(s, fb.choices));
+    undoable(
+      tt("Choix de {name} repris dans le devis.", { name: fb.name }),
+      applied,
+      (current) => undoFeedbackChoices(current, before, applied),
+      () => mark(false),
+    );
     mark(true);
-    toast(tt("Choix de {name} repris dans le devis.", { name: fb.name }), () => {
-      change(before);
-      mark(false);
-    });
   }
   // Constat 5 : « Supprimer » part tout de suite ; « Annuler » remet la ligne.
   function remove(id: string, name: string) {
     const before = s;
-    change((current) => removeLine(current, id));
-    toast(tt("« {name} » retiré du devis.", { name }), () => change(before));
+    undoable(
+      tt("« {name} » retiré du devis.", { name }),
+      (current) => removeLine(current, id),
+      (current) => restoreLine(current, before, id),
+    );
   }
   function add(items: (Line | Customer)[], target: Target, reversible = false) {
     if (target.kind === "customers") {
@@ -546,7 +576,9 @@ export default function Editor({
         );
         return;
       }
-      change((previous) => addToLot(previous, target.lot!, lines), reversible);
+      const next = (previous: QuoteState) => addToLot(previous, target.lot!, lines);
+      if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
+      else change(next);
       setPicker(null);
       return;
     }
@@ -576,7 +608,7 @@ export default function Editor({
       );
       return;
     }
-    change((previous) => {
+    const next = (previous: QuoteState): QuoteState => {
       if (target.extra)
         return {
           ...previous,
@@ -628,7 +660,9 @@ export default function Editor({
       if (insertAfter >= 0) groups.splice(insertAfter + 1, 0, ...newGroups);
       else groups.push(...newGroups);
       return fillRoom({ ...previous, groups }, sectionId);
-    }, reversible);
+    };
+    if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
+    else change(next);
     setPicker(null);
   }
   // Catalogue à gauche du devis : une carte glissée ou ajoutée par +.
@@ -727,7 +761,7 @@ export default function Editor({
   function startLot(item: Line) {
     const id = crypto.randomUUID();
     const next = makeLot(s, item.id, id);
-    change(next, true);
+    undoable(tt("Modification appliquée."), next);
     const lot = next.groups.flatMap((g) => g.items).find((i) => i.id === id);
     if (lot) aimLot(lot);
   }
@@ -861,7 +895,7 @@ export default function Editor({
         e.stopPropagation();
         const next = dropOnQuote(s, source, target);
         if (next !== s)
-          change((current) => dropOnQuote(current, source, target), true);
+          undoable(tt("Modification appliquée."), (current) => dropOnQuote(current, source, target));
         dragRef.current = null;
         setDragging(null);
         setDropAt(null);
@@ -892,7 +926,9 @@ export default function Editor({
       />
     );
   }
-  function prepare() {
+  // `share` : la version figée s'ouvre ensuite dans « Partager ».
+  function prepare(share = false) {
+    setShareNext(share);
     // Fiche du bureau incomplète : la fenêtre demande les seuls champs qui
     // manquent (constat 13, 15/12/2026). Un collègue, qui ne modifie pas la
     // fiche, va la voir dans « Mon bureau ».
@@ -1148,7 +1184,7 @@ export default function Editor({
                   disabled={sectionIndex === 0}
                   aria-label={tt("Monter la pièce {title}", { title: section.title })}
                   title={tt("Monter la pièce")}
-                  onClick={() => change(moveRoom(s, section.id, -1), true)}
+                  onClick={() => undoable(tt("Modification appliquée."), moveRoom(s, section.id, -1))}
                 >
                   ↑
                 </button>
@@ -1158,7 +1194,7 @@ export default function Editor({
                   disabled={sectionIndex === sections.length - 1}
                   aria-label={tt("Descendre la pièce {title}", { title: section.title })}
                   title={tt("Descendre la pièce")}
-                  onClick={() => change(moveRoom(s, section.id, 1), true)}
+                  onClick={() => undoable(tt("Modification appliquée."), moveRoom(s, section.id, 1))}
                 >
                   ↓
                 </button>
@@ -1169,13 +1205,10 @@ export default function Editor({
                 type="button"
                 className="text-button lot-remove"
                 onClick={() =>
-                  change(
-                    {
-                      ...s,
-                      rooms: s.rooms?.filter((r) => r.id !== section.id),
-                    },
-                    true,
-                  )
+                  undoable(tt("Modification appliquée."), {
+                    ...s,
+                    rooms: s.rooms?.filter((r) => r.id !== section.id),
+                  })
                 }
               >
                 {tt("Retirer la pièce")}
@@ -1639,8 +1672,7 @@ export default function Editor({
       setModal("share");
       return;
     }
-    shareAfterFreeze = q.id;
-    prepare();
+    prepare(true);
   };
   // Dossier complet : préparé côté serveur, le bouton dit qu'il travaille.
   async function exportZip() {
@@ -1833,12 +1865,12 @@ export default function Editor({
           plus sous trois cartes (audit du 11/12/2026). */}
       {(error || result?.error) && (
         <p role="alert" className="error">
-          {error || result?.error}
+          {error || (result?.error && tt(result.error, result.vars))}
         </p>
       )}
       {result?.ok && !result.undo && !result.firm && !dirty && (
         <p role="status" className="success">
-          {result.ok}
+          {tt(result.ok, result.vars)}
         </p>
       )}
       {pdfWait && (
@@ -1944,14 +1976,6 @@ export default function Editor({
         <p className="notice" role="alert">
           {tt("Pas de copie de secours sur cet appareil (stockage plein ou navigation privée). L’enregistrement en ligne continue.")}
         </p>
-      )}
-      {draft.undo && (
-        <div role="status" className="undo-notice" {...undoPause}>
-          {tt("Modification appliquée.")}
-          <button className="text-button" onClick={draft.undo}>
-            {tt("Annuler")}
-          </button>
-        </div>
       )}
       {!active && (
         <div className="notice">
@@ -2431,7 +2455,7 @@ export default function Editor({
                 id = crypto.randomUUID();
               setNewLot(false);
               const next = addRoom(s, title, id);
-              change(next, true);
+              undoable(tt("Modification appliquée."), next);
               // Le catalogue ajoute désormais dans cette pièce (Cyril, 06/12/2026) :
               // sans cela, « + » visait la dernière pièce affichée.
               aimRoom(
@@ -2491,17 +2515,14 @@ export default function Editor({
         <Modal
           title={tt("Figer la R{n}", { n: nextNumber })}
           wide
-          onClose={() => {
-            shareAfterFreeze = null;
-            setModal(null);
-          }}
+          onClose={() => setModal(null)}
         >
           <p>
             {tt("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: nextNumber })}
           </p>
           {(error || result?.error) && (
             <p role="alert" className="error">
-              {error || result?.error}
+              {error || (result?.error && tt(result.error, result.vars))}
             </p>
           )}
           {!s.client.trim() && (
@@ -2548,7 +2569,7 @@ export default function Editor({
                 className="primary"
                 disabled={busy || locked || !fiscal.complete}
                 aria-busy={busy || undefined}
-                onClick={() => send("prepare")}
+                onClick={() => send("prepare", shareNext ? { then: "share" } : {})}
               >
                 {busy ? prepareStep : tt("Figer la R{n}", { n: nextNumber })}
               </button>
@@ -2584,7 +2605,7 @@ export default function Editor({
             <button
               className="primary"
               onClick={() => {
-                change(policy, true);
+                undoable(tt("Modification appliquée."), policy);
                 setModal(null);
               }}
             >
@@ -2623,7 +2644,7 @@ export default function Editor({
           frozen={ready}
           onClose={() => setModal(null)}
           onApply={(next, summary) => {
-            change(next, true);
+            undoable(tt("Modification appliquée."), next);
             setModal(null);
             setCheckNote(
               `${summary} ${ready ? tt("Partagez la nouvelle version pour l’envoyer.") : ""}`.trim(),
@@ -2698,10 +2719,7 @@ export default function Editor({
           }}
           onDownload={() => download(q.version)}
           onMarkSent={() => send("sent")}
-          onClose={() => {
-            shareAfterFreeze = null;
-            setModal(null);
-          }}
+          onClose={() => setModal(null)}
         />
       )}
       {modal === "unshare" && (
@@ -2796,7 +2814,7 @@ export default function Editor({
             const valid = quoteSchema.safeParse(s);
             if (!valid.success) {
               setModal(null);
-              setError(valid.error.issues.map((i) => i.message).join(" "));
+              reject(quoteIssues(s, valid.error.issues));
               return;
             }
             setModal("pdf");

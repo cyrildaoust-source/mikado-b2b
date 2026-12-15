@@ -55,8 +55,9 @@ export function useDraft(
     [recovery, setRecovery] = useState<Found | null>(null),
     [conflict, setConflict] = useState<Found | null>(null),
     [storageError, setStorageError] = useState(false),
-    [lastSync, setLastSync] = useState<string | null>(savedAt),
-    [undo, setUndo] = useState<QuoteState | null>(null);
+    [lastSync, setLastSync] = useState<string | null>(savedAt);
+  // Compte des modifications : « Annuler » sait si le devis a bougé depuis un geste.
+  const revision = useRef(0);
   const own = useRef<string | null>(null);
   // Version sur laquelle la saisie en cours a commencé. Une relecture de la
   // page (autre onglet, collègue) peut avancer `version` sous une saisie
@@ -100,18 +101,10 @@ export function useDraft(
       e.returnValue = "";
     }
   });
-  function change(
-    next: QuoteState | ((s: QuoteState) => QuoteState),
-    reversible = false,
-  ) {
+  function change(next: QuoteState | ((s: QuoteState) => QuoteState)) {
     if (start.current === null) start.current = version;
-    // Un autre geste après une suppression : « Annuler » le défairait aussi,
-    // le bandeau s'en va.
-    if (!reversible) setUndo(null);
-    setState((s) => {
-      if (reversible) setUndo(s);
-      return repriceExtras(typeof next === "function" ? next(s) : next);
-    });
+    revision.current += 1;
+    setState((s) => repriceExtras(typeof next === "function" ? next(s) : next));
     setDirty(true);
   }
   const dropOwn = () => own.current && removeEntry(storage(), own.current);
@@ -145,27 +138,17 @@ export function useDraft(
     saved: () => {
       start.current = null;
       setDirty(false);
-      // Le bandeau « Annuler » survit à l'enregistrement automatique, qui
-      // part 0,7 s après le geste : il disparaissait presque aussitôt
-      // (Cyril, 08/12/2026). Il se ferme seul, voir useAutoDismiss.
       setLastSync(new Date().toISOString());
       dropOwn();
     },
     discard: () => {
       start.current = null;
+      revision.current += 1;
       setState(quoteSchema.parse(JSON.parse(initial)));
       setDirty(false);
-      setUndo(null);
       dropOwn();
     },
-    undo: undo
-      ? () => {
-          change(undo);
-          setUndo(null);
-        }
-      : null,
-    /** Instantané que « Annuler » rétablirait ; change à chaque suppression. */
-    undoToken: undo,
-    dismissUndo: () => setUndo(null),
+    /** Nombre de modifications depuis l'ouverture. */
+    revision: () => revision.current,
   };
 }

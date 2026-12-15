@@ -879,8 +879,7 @@ details > summary::-webkit-details-marker {
 /* Messages */
 .notice,
 .success,
-.error,
-.undo-notice {
+.error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -895,8 +894,7 @@ details > summary::-webkit-details-marker {
   background: var(--warn-bg);
   color: var(--warn);
 }
-.success,
-.undo-notice {
+.success {
   background: var(--ok-bg);
   color: var(--ok);
 }
@@ -905,11 +903,9 @@ details > summary::-webkit-details-marker {
   color: var(--error);
   overflow-wrap: anywhere;
 }
-.notice button,
-.undo-notice button {
+.notice button {
   min-height: var(--compact);
 }
-.undo-notice .text-button,
 .list-undo .text-button {
   color: var(--ok);
   text-decoration: underline;
@@ -3590,7 +3586,6 @@ html:has(.quote-workspace) {
   border-color: var(--line-hover);
 }
 /* Messages de l'éditeur : en bas de l'écran, visibles où qu'on soit */
-.quote-editor > .undo-notice,
 .quote-editor > .error[role="alert"] {
   position: fixed;
   z-index: 60;
@@ -3600,16 +3595,6 @@ html:has(.quote-workspace) {
   max-width: calc(100vw - 32px);
   margin: 0;
   box-shadow: var(--shadow-float);
-}
-.quote-editor > .undo-notice {
-  background: var(--ink);
-  color: #fff;
-}
-.quote-editor > .undo-notice .text-button {
-  color: #fff;
-}
-.quote-editor > .undo-notice .text-button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
 }
 .quote-editor > .error[role="alert"] {
   bottom: max(76px, env(safe-area-inset-bottom));

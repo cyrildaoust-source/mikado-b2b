@@ -1,4 +1,4 @@
-import type { QuoteState } from "./quote";
+import { repriceExtras, type QuoteState } from "./quote";
 import { choosableOptions, selectChoices, type Choices } from "./proposal";
 
 /** Un changement que la reprise des choix du client ferait au brouillon. */
@@ -31,3 +31,28 @@ export function feedbackChanges(s: QuoteState, choices: Partial<Choices>): Feedb
 /** Brouillon avec les choix du client posés dessus. */
 export const withFeedbackChoices = (s: QuoteState, choices: Partial<Choices>) =>
   selectChoices(s, choices);
+
+/**
+ * « Annuler » la reprise des choix : chaque alternative ou option que la
+ * reprise a changée revient à son état d'avant, sauf si l'architecte l'a
+ * retouchée depuis. Le reste du brouillon actuel est gardé.
+ */
+export function undoFeedbackChoices(current: QuoteState, before: QuoteState, applied: QuoteState): QuoteState {
+  const was = new Map(before.groups.map((g) => [g.id, g.selected]));
+  const set = new Map(applied.groups.map((g) => [g.id, g.selected]));
+  const wasOn = new Map(before.extras.map((e) => [e.id, e.selected]));
+  const setOn = new Map(applied.extras.map((e) => [e.id, e.selected]));
+  return repriceExtras({
+    ...current,
+    groups: current.groups.map((g) =>
+      was.has(g.id) && was.get(g.id) !== set.get(g.id) && g.selected === set.get(g.id)
+        ? { ...g, selected: was.get(g.id)! }
+        : g,
+    ),
+    extras: current.extras.map((e) =>
+      wasOn.has(e.id) && wasOn.get(e.id) !== setOn.get(e.id) && e.selected === setOn.get(e.id)
+        ? { ...e, selected: wasOn.get(e.id)! }
+        : e,
+    ),
+  });
+}
