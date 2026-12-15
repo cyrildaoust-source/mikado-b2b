@@ -695,7 +695,7 @@ export default function Catalogue() {
                           : p.variantTitle}
                     </span>
                     <span className="catalogue-price">
-                      <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />
+                      <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} className="inline" />
                     </span>
                   </span>
                   {stocked ? (

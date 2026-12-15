@@ -4315,4 +4315,32 @@ export const en: Record<string, string> = {
     "From the samples in our shop",
   "Ce que nous avons en main à Uccle":
     "What we have on hand in Uccle",
+  "Shopify non connecté":
+    "Shopify not connected",
+  "Commande Shopify {draftName}":
+    "Shopify order {draftName}",
+  "Préparez d’abord le PDF":
+    "Prepare the PDF first",
+  "Devis commandé : lignes figées":
+    "Quote ordered: lines locked",
+  "Devis accepté : lignes figées":
+    "Quote accepted: lines locked",
+  "Dupliquer pour modifier":
+    "Duplicate to edit",
+  "Documents":
+    "Documents",
+  "Contresignature du devis {number}":
+    "Countersignature of quote {number}",
+  "Relancer l’architecte":
+    "Remind the architect",
+  "Facturer":
+    "Invoice",
+  "Noter le paiement":
+    "Record payment",
+  "Version acceptée : {v1} HTVA · Version actuelle : {v2} HTVA":
+    "Accepted version: {v1} excl. VAT · Current version: {v2} excl. VAT",
+  "Version acceptée : {v1} TVAC · Version actuelle : {v2} TVAC":
+    "Accepted version: {v1} incl. VAT · Current version: {v2} incl. VAT",
+  "Actions pour {name}":
+    "Actions for {name}",
 };

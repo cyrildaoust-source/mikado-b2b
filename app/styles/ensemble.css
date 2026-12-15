@@ -58,5 +58,7 @@
 @import "./coquille.css";
 /* Système de design, tour 2 : titres, en-tête de page, boutons, cases. */
 @import "./design.css";
+/* Fiche devis et catalogue, relecture du 14/12/2026 (tour 2, lot E). */
+@import "./fiche-devis.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

@@ -397,7 +397,6 @@ export default function Product() {
           { label: product.title },
         ]}
       />
-      {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <div className={panel ? "product-layout with-quote" : "product-layout"}>
         <section className="product-gallery" aria-label={tt("Photos")}>
           <div className="product-photo">

@@ -134,6 +134,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     leadTimes,
     directOrder,
     issues,
+    owner,
   ] = await Promise.all([
     // Bureau en franchise de TVA : l'éditeur compte sans TVA dès l'ouverture.
     ownerVatFranchise(full.ownerId),
@@ -164,6 +165,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       : null,
     // Problèmes à la livraison signalés sur ce projet (14/12/2026).
     quoteIssues(full.id).catch(() => []),
+    // Relance de la contresignature (vue Mikado Deco) : l'adresse de l'architecte.
+    (c.embedded || c.user?.role === "admin") && full.ownerId
+      ? db.user.findUnique({ where: { id: full.ownerId }, select: { name: true, email: true } })
+      : null,
   ]);
   // Chaque enregistrement automatique ajoute une version : la page ne reçoit
   // que les 20 dernières et celles qui portent un PDF ou une révision, pour
@@ -208,6 +213,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     previewSeller: seller,
     leadTimes,
     directOrder,
+    owner,
   }, { headers });
 }
 /** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */

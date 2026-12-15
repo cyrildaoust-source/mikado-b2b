@@ -9,6 +9,7 @@ import type {
   SignPreview,
 } from "../../services/decision.server";
 import { splitName } from "../../domain/person";
+import { acceptedVersusCurrent, type Montants } from "../../domain/fiche-devis";
 import { useT } from "../../i18n/react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
@@ -37,7 +38,10 @@ export function DecisionPanel({
   signerName,
   canSign,
   drift = false,
+  current = null,
 }: {
+  /** Montants du devis tel qu'il est maintenant, comparés au figé (défaut 2). */
+  current?: Montants | null;
   /** Le devis a changé après l'envoi de la révision acceptée (offer-drift.ts). */
   drift?: boolean;
   decision: CurrentDecision;
@@ -54,13 +58,18 @@ export function DecisionPanel({
   // Le bouton déclenché dit ce qui se passe ; prénom, nom et case restent
   // remplis si la requête échoue, pour réessayer tel quel.
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
+  // Devis changé depuis l'acceptation : les deux montants, nommés.
+  const versions = current
+    ? acceptedVersusCurrent({ net: d.net, gross: d.gross }, current)
+    : null;
+  const htva = versions && versions.accepted.net !== versions.current.net;
   return (
     <section
       className={`decision-panel${d.late ? " is-late" : ""}`}
       aria-label={d.direct ? t("Commande directe") : t("Réponse du client")}
     >
       <div className="decision-head">
-        <strong>
+        <strong className="tabular-nums">
           {d.direct
             ? t("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null && !presenting ? ` · ${money(d.billedNet)} HTVA au prix pro` : "" })
             : t("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: money(d.gross) })}
@@ -70,6 +79,19 @@ export function DecisionPanel({
           {when(d.acceptedAt)}
         </span>
       </div>
+      {versions && (
+        <p className="decision-versions tabular-nums">
+          {htva
+            ? t("Version acceptée : {v1} HTVA · Version actuelle : {v2} HTVA", {
+                v1: money(versions.accepted.net),
+                v2: money(versions.current.net),
+              })
+            : t("Version acceptée : {v1} TVAC · Version actuelle : {v2} TVAC", {
+                v1: money(versions.accepted.gross),
+                v2: money(versions.current.gross),
+              })}
+        </p>
+      )}
       {(d.termsAccepted || d.firmOrder) && (
         <p className="muted decision-consents">
           {[
@@ -86,7 +108,7 @@ export function DecisionPanel({
       {/* Constat 32 : la vente finale, distincte de l'offre initiale. */}
       {d.lines.length > 0 && (
         <details className="decision-lines" open={d.status === "accepted"}>
-          <summary>
+          <summary className="tabular-nums">
             {d.direct
               ? t("Sélection commandée")
               : t("Lignes retenues")}
@@ -102,7 +124,7 @@ export function DecisionPanel({
                     {l.name}
                     {l.sku && <span className="muted">{` · ${l.sku}`}</span>}
                   </td>
-                  <td className="num">{money(l.net)}</td>
+                  <td className="num tabular-nums">{money(l.net)}</td>
                 </tr>
               ))}
             </tbody>

@@ -1,8 +1,8 @@
 import { screenLangNow, translateLead } from "../../i18n/core";
-import { NumberField } from "./NumberField";
+import type { ReactNode } from "react";
+import { MoneyField, NumberField } from "./NumberField";
+import { ProductThumb } from "./ProductThumb";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
-import { safeImage } from "../QuoteDocument";
-import { sized } from "../catalog/image";
 import { ProPrice } from "../ProPrice";
 import { LineMargin } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
@@ -19,7 +19,13 @@ export function ProductRow({
   priceLocked = false,
   onInfo,
   lead = null,
+  menu = null,
+  readOnly = false,
 }: {
+  /** Menu « … » de la ligne (fiche, alternative, option, lot, retirer). */
+  menu?: ReactNode;
+  /** Devis figé : montants en texte, sans menu (défaut 29). */
+  readOnly?: boolean;
   /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »). */
   lead?: string | null;
   /** Ouvre la fiche résumée du produit (photo, marque, dimensions, lien). */
@@ -38,10 +44,17 @@ export function ProductRow({
   const { t, tx } = useT();
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
-  const info = fromCatalogue ? onInfo : undefined;
+  const info = fromCatalogue && !readOnly ? onInfo : undefined;
+  // Devis figé : les montants se lisent, ils ne se saisissent plus.
+  const fixed = (label: string, value: ReactNode) => (
+    <div className="line-fixed-price">
+      <span className="field-label">{label}</span>
+      <span>{value}</span>
+    </div>
+  );
   return (
     <div
-      className={`product-row ${base ? "alternative-row" : ""}${
+      className={`product-row ${base ? "alternative-row" : ""}${readOnly ? " is-fixed" : ""}${
         option
           ? ` option-row${selected ? "" : " not-included"}`
           : selected
@@ -74,20 +87,10 @@ export function ProductRow({
             aria-label={t("Voir la fiche de {name}", { name: i.name })}
             tabIndex={-1}
           >
-            {safeImage(i.image) ? (
-              <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
-            ) : (
-              <span className="product-placeholder" aria-hidden="true">
-                ◇
-              </span>
-            )}
+            <ProductThumb image={i.image} />
           </button>
-        ) : safeImage(i.image) ? (
-          <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
         ) : (
-          <span className="product-placeholder" aria-hidden="true">
-            ◇
-          </span>
+          <ProductThumb image={i.image} />
         )}
         <div className="product-name">
           {info ? (
@@ -127,9 +130,18 @@ export function ProductRow({
           )}
         </div>
       </div>
+      {readOnly ? (
+        <>
+          {fixed(t("Quantité"), i.qty)}
+          {fixed(t("Prix HTVA"), money(i.price))}
+          {fixed(t("Remise %"), i.discount ? `${i.discount} %` : "—")}
+        </>
+      ) : (
+        <>
       <label>
         <span className="field-label">{t("Quantité")}</span>
         <NumberField
+          className="text-right tabular-nums"
           aria-label={t("Quantité {name}", { name: i.name })}
           type="number"
           min={1}
@@ -147,6 +159,7 @@ export function ProductRow({
           <label>
             <span className="field-label">{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</span>
             <NumberField
+              className="text-right tabular-nums"
               aria-label={t("Remise {name}", { name: i.name })}
               type="number"
               min={0}
@@ -161,16 +174,12 @@ export function ProductRow({
         <>
           <label>
             <span className="field-label">{t("Prix HTVA")}</span>
-            <NumberField
+            <MoneyField
               aria-label={t("Prix {name}", { name: i.name })}
-              type="number"
-              min={0}
-              max={1000000}
-              step=".01"
               value={i.price / 100}
-              onChange={(e) =>
+              onValue={(euros) =>
                 onChange({
-                  price: Math.round(Number(e.target.value) * 100),
+                  price: Math.round(euros * 100),
                   priceConfirmed: true,
                 })
               }
@@ -179,6 +188,7 @@ export function ProductRow({
           <label>
             <span className="field-label">{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</span>
             <NumberField
+              className="text-right tabular-nums"
               aria-label={t("Remise {name}", { name: i.name })}
               type="number"
               min={0}
@@ -193,16 +203,12 @@ export function ProductRow({
         <>
           <label>
             <span className="field-label">{t("Prix HTVA")}</span>
-            <NumberField
+            <MoneyField
               aria-label={t("Prix {name}", { name: i.name })}
-              type="number"
-              min={0}
-              max={1000000}
-              step=".01"
               value={i.price / 100}
-              onChange={(e) =>
+              onValue={(euros) =>
                 onChange({
-                  price: Math.round(Number(e.target.value) * 100),
+                  price: Math.round(euros * 100),
                   priceConfirmed: true,
                 })
               }
@@ -211,6 +217,7 @@ export function ProductRow({
           <label>
             <span className="field-label">{t("Remise %")}</span>
             <NumberField
+              className="text-right tabular-nums"
               aria-label={t("Remise {name}", { name: i.name })}
               type="number"
               min={0}
@@ -222,6 +229,8 @@ export function ProductRow({
           </label>
         </>
       )}
+        </>
+      )}
       <div className="line-amount">
         <span>{t("Total HTVA")}</span>
         <strong>{money(lineTotal(i))}</strong>
@@ -230,22 +239,25 @@ export function ProductRow({
         )}
         {i.sourcePrice !== null && <LineMargin line={i} />}
       </div>
-      <button
-        className="icon-button"
-        aria-label={t("Retirer {name}", { name: i.name })}
-        title={t("Retirer")}
-        onClick={onRemove}
-        type="button"
-      >
-        ×
-      </button>
-      <div className="product-details">
-        {/* Produit du catalogue : sa fiche résumée. Ligne libre : sa description. */}
-        {info ? (
-          <button type="button" className="text-button product-info-open" onClick={info}>
-            {t("Voir la fiche")}
+      {readOnly ? (
+        <span aria-hidden="true" className="line-menu-slot" />
+      ) : (
+        menu ?? (
+          <button
+            className="icon-button"
+            aria-label={t("Retirer {name}", { name: i.name })}
+            title={t("Retirer")}
+            onClick={onRemove}
+            type="button"
+          >
+            ×
           </button>
-        ) : fromCatalogue ? null : (
+        )
+      )}
+      <div className="product-details">
+        {/* Produit du catalogue : sa fiche s'ouvre par son nom ou par le menu
+            « … ». Ligne libre : sa description. */}
+        {fromCatalogue || readOnly ? null : (
           <details>
             <summary>{t("Description")}</summary>
             <label>

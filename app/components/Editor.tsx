@@ -29,8 +29,9 @@ import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
 import { ProPrice, usePresentation } from "./ProPrice";
-import { proBilling, publicMerchandise } from "../domain/pro";
-import { NumberField } from "./quote/NumberField";
+import { isCataloguePrice, proBilling, publicMerchandise } from "../domain/pro";
+import { ChevronDown, ImageIcon, Lock, MoreHorizontal } from "lucide-react";
+import { MoneyField, NumberField } from "./quote/NumberField";
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -91,6 +92,7 @@ import { fetchPdf } from "../lib/pdf-download";
 import { DraftConflict, SyncLine } from "./quote/DraftConflict";
 import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
+import { LineMenu } from "./quote/LineMenu";
 import { LotRow } from "./quote/LotRow";
 import { ProductInfo } from "./quote/ProductInfo";
 import { QuoteSummary } from "./quote/QuoteSummary";
@@ -113,6 +115,14 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 import { NativeSelect } from "~/components/ui/native-select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
+import { acceptedVersusCurrent, lockedReason, primaryAction } from "../domain/fiche-devis";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 type Target = {
@@ -185,7 +195,10 @@ export default function Editor({
   previewSeller = null,
   leadTimes = { labels: {}, leads: {}, delivery: null },
   canQuote = true,
+  owner = null,
 }: {
+  /** Architecte propriétaire, pour la relance (vue Mikado Deco seulement). */
+  owner?: { name: string; email: string } | null;
   /** Le compte peut créer des devis (le compte Mikado Deco, non). */
   canQuote?: boolean;
   /** Délai par variante Shopify (référence en démo) : libellé, délai lu, livraison estimée. */
@@ -328,6 +341,18 @@ export default function Editor({
     // Test de la variante (14/12/2026) : client et architecte ne voient pas la même offre.
     olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
     drift = !!decision && decision.offer !== offerFingerprint(s);
+  const primary = primaryAction({
+    status: q.status,
+    pdfReady: ready && !dirty,
+    admin,
+    ownerEmail: owner?.email,
+    decision,
+  });
+  const lockReason = lockedReason({
+    status: q.status,
+    legacy,
+    conversion: q.conversion?.status,
+  });
   useEffect(() => {
     if (
       result?.ok === "Devis enregistré." ||
@@ -865,23 +890,100 @@ export default function Editor({
     if (!firmMissing.length) prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Menu « … » d'une ligne (défaut 28) : le premier produit du groupe porte
+  // les ajouts et le rangement, une alternative seulement sa fiche et son retrait.
+  function lineMenu(
+    g: QuoteState["groups"][number],
+    i: Line,
+    n: number,
+    sectionId: string,
+  ) {
+    if (locked) return null;
+    const info =
+      !i.parts && (Boolean(i.variantId) || isCataloguePrice(i))
+        ? () => setInfoLine(i)
+        : undefined;
+    if (n > 0)
+      return <LineMenu name={i.name} onInfo={info} onRemove={() => remove(i.id)} />;
+    const at = s.groups.findIndex((x) => x.id === g.id);
+    return (
+      <LineMenu
+        name={i.name}
+        onInfo={info}
+        onAlternative={() =>
+          onCatalogueTarget
+            ? aim(g, "alternative")
+            : pick({ kind: "products", group: g.id })
+        }
+        onOption={() =>
+          onCatalogueTarget
+            ? aim(g, "option")
+            : pick({ kind: "products", extra: true, parent: g.id })
+        }
+        onLot={i.parts ? undefined : () => startLot(i)}
+        ownQuantities={
+          g.items.length > 1
+            ? {
+                checked: !g.syncQty,
+                onChange: (own) =>
+                  change({
+                    ...s,
+                    groups: s.groups.map((x) =>
+                      x.id === g.id
+                        ? {
+                            ...x,
+                            syncQty: !own,
+                            items: own
+                              ? x.items
+                              : x.items.map((item) => ({ ...item, qty: x.items[0].qty })),
+                          }
+                        : x,
+                    ),
+                  }),
+              }
+            : undefined
+        }
+        rooms={{
+          current: sectionId,
+          list: sections.map((x) => ({ id: x.id, title: x.title })),
+          onMove: (id) => {
+            const target = sections.find((x) => x.id === id);
+            if (!target) return;
+            change({
+              ...s,
+              groups: s.groups.map((x) =>
+                x.id === g.id
+                  ? { ...x, sectionId: target.id, section: target.title }
+                  : x,
+              ),
+            });
+          },
+        }}
+        onUp={at > 0 ? () => move(g.id, -1) : null}
+        onDown={at < s.groups.length - 1 ? () => move(g.id, 1) : null}
+        onRemove={() => remove(i.id)}
+      />
+    );
+  }
   // Les blocs du devis, assemblés différemment selon l'écran : colonne
   // de droite dans l'admin Shopify, espace de travail dans l'outil pro.
   const productsSection = (
     <s-section>
-      <div className="section-toolbar">
-        <span className="muted">{tt("Prix unitaires HTVA")}</span>
-        <div>
-          <Button variant="outline" onClick={() => setNewLot(true)}>{tt("Ajouter une pièce")}</Button>
-          <Button variant="outline"
-            onClick={() =>
-              aimRoom(sections.at(-1)) || pick({ kind: "products" })
-            }
-          >
-            {tt("Ajouter des produits")}
-          </Button>
+      {!locked && (
+        <div className="section-toolbar">
+          <span className="muted">{tt("Prix unitaires HTVA")}</span>
+          <div>
+            <Button variant="outline" onClick={() => setNewLot(true)}>{tt("Ajouter une pièce")}</Button>
+            <Button variant="outline"
+              onClick={() =>
+                aimRoom(sections.at(-1)) || pick({ kind: "products" })
+              }
+            >
+              {tt("Ajouter des produits")}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
       {!sections.length && (
         <div
           className={`empty-state${dropAt === "vide" ? " drop-over" : ""}`}
@@ -891,7 +993,7 @@ export default function Editor({
             title: "",
           })}
         >
-          <span className="empty-symbol">◇</span>
+          <span className="empty-symbol" aria-hidden="true"><ImageIcon className="size-6" strokeWidth={1.5} /></span>
           <h3>{tt("Composez votre proposition")}</h3>
           <p>
             {tt("Une pièce par espace, puis ses produits.")}
@@ -920,6 +1022,9 @@ export default function Editor({
           })}
         >
           <div className="lot-heading">
+            {locked ? (
+              <h2 className="lot-title-fixed">{section.groups[0]?.section || section.title}</h2>
+            ) : (
             <TitreChamp
               aria-label={tt("Nom de la pièce {title}", { title: section.title })}
               value={section.groups[0]?.section ?? section.title}
@@ -952,6 +1057,7 @@ export default function Editor({
                     })
               }
             />
+            )}
             {sections.length > 1 && !locked && (
               <span className="room-move">
                 <Button variant="link"
@@ -974,7 +1080,7 @@ export default function Editor({
                 </Button>
               </span>
             )}
-            {section.groups.length === 0 && (
+            {section.groups.length === 0 && !locked && (
               <button
                 type="button"
                 className="text-button lot-remove"
@@ -1058,6 +1164,8 @@ export default function Editor({
                       onRemovePart={(id) => remove(id)}
                       onAddPart={() => aimLot(i)}
                       onPartInfo={(p) => setInfoLine(p)}
+                      readOnly={locked}
+                      menu={lineMenu(g, i, n, section.id)}
                       adding={
                         catalogueTarget?.mode === "lot" &&
                         catalogueTarget.group === i.id
@@ -1084,6 +1192,8 @@ export default function Editor({
                       onRemove={() => remove(i.id)}
                       onInfo={() => setInfoLine(i)}
                       lead={leadTimes.labels[i.variantId || i.sku] ?? null}
+                      readOnly={locked}
+                      menu={lineMenu(g, i, n, section.id)}
                     />
                   )}
                 </div>
@@ -1102,11 +1212,21 @@ export default function Editor({
                     onRemove={() => remove(e.id)}
                     onInfo={() => setInfoLine(e)}
                     lead={leadTimes.labels[e.variantId || e.sku] ?? null}
+                    readOnly={locked}
+                    menu={
+                      <LineMenu
+                        name={e.name}
+                        onInfo={e.variantId || isCataloguePrice(e) ? () => setInfoLine(e) : undefined}
+                        onRemove={() => remove(e.id)}
+                      />
+                    }
                   />
                 </div>
               ))}
-              <div className="group-footer">
-                {catalogueTarget?.group === g.id ? (
+              {/* Les actions du produit vivent dans son menu « … » ; le pied du
+                  groupe ne sert plus qu'à la consigne du catalogue ouvert. */}
+              {catalogueTarget?.group === g.id && (
+                <div className="group-footer">
                   <p className="alternative-hint" role="status">
                     {catalogueTarget.mode === "option"
                       ? tt("Choisissez l’option dans le catalogue")
@@ -1133,169 +1253,52 @@ export default function Editor({
                       {tt("Annuler")}
                     </Button>
                   </p>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="add-action"
-                      aria-label={tt("Proposer une alternative")}
-                      onClick={() =>
-                        onCatalogueTarget
-                          ? aim(g, "alternative")
-                          : pick({ kind: "products", group: g.id })
-                      }
-                    >
-                      <span>
-                        {tx("{el}alternative", { el: <span className="wide-only">{tt("Proposer une")}{" "} </span> })}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="add-action"
-                      aria-label={tt("Ajouter une option")}
-                      onClick={() =>
-                        onCatalogueTarget
-                          ? aim(g, "option")
-                          : pick({
-                              kind: "products",
-                              extra: true,
-                              parent: g.id,
-                            })
-                      }
-                    >
-                      <span>
-                        {tx("{el}option", { el: <span className="wide-only">{tt("Ajouter une")}{" "} </span> })}
-                      </span>
-                    </button>
-                    {!g.items[0].parts && (
-                      <button
-                        type="button"
-                        className="add-action"
-                        aria-label={tt("Faire un lot")}
-                        title={tt("Vendre en lot")}
-                        onClick={() => startLot(g.items[0])}
-                      >
-                        <span>
-                          {tx("{el}lot", { el: <span className="wide-only">{tt("Faire un")}{" "} </span> })}
-                        </span>
-                      </button>
-                    )}
-                  </>
-                )}
-                <details>
-                  <summary>{tt("Organiser")}</summary>
-                  <div className="group-settings">
-                    {g.items.length > 1 && (
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={!g.syncQty}
-                          onChange={(e) =>
-                            change({
-                              ...s,
-                              groups: s.groups.map((x) =>
-                                x.id === g.id
-                                  ? {
-                                      ...x,
-                                      syncQty: !e.target.checked,
-                                      items: e.target.checked
-                                        ? x.items
-                                        : x.items.map((i) => ({
-                                            ...i,
-                                            qty: x.items[0].qty,
-                                          })),
-                                    }
-                                  : x,
-                              ),
-                            })
-                          }
-                        />
-                        {tt("Utiliser des quantités différentes")}
-                      </label>
-                    )}
-                    <label>
-                      {tt("Déplacer vers la pièce")}
-                      <NativeSelect
-                        value={section.id}
-                        onChange={(e) => {
-                          const target = sections.find(
-                            (x) => x.id === e.target.value,
-                          )!;
-                          change({
-                            ...s,
-                            groups: s.groups.map((x) =>
-                              x.id === g.id
-                                ? {
-                                    ...x,
-                                    sectionId: target.id,
-                                    section: target.title,
-                                  }
-                                : x,
-                            ),
-                          });
-                        }}
-                      >
-                        {sections.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.title}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                    </label>
-                    <div className="button-row">
-                      <button
-                        disabled={s.groups[0].id === g.id}
-                        onClick={() => move(g.id, -1)}
-                      >
-                        {tt("Monter")}
-                      </button>
-                      <button
-                        disabled={s.groups.at(-1)!.id === g.id}
-                        onClick={() => move(g.id, 1)}
-                      >
-                        {tt("Descendre")}
-                      </button>
-                    </div>
-                  </div>
-                </details>
-              </div>
+                </div>
+              )}
             </div>
           ))}
-          <div className="lot-footer">
-            <button
-              className="add-action"
-              onClick={() =>
-                aimRoom(section) ||
-                pick({ kind: "products", section: section.id })
-              }
-            >
-              {tt("Ajouter un produit")}
-            </button>
-          </div>
+          {!locked && (
+            <div className="lot-footer">
+              <button
+                className="add-action"
+                onClick={() =>
+                  aimRoom(section) ||
+                  pick({ kind: "products", section: section.id })
+                }
+              >
+                {tt("Ajouter un produit")}
+              </button>
+            </div>
+          )}
         </div>
       ))}
-      <button
-        className="add-action"
-        onClick={() => setCustom({ kind: "products" })}
-      >
-        {tt("Ajouter une ligne personnalisée")}
-      </button>
+      {!locked && (
+        <button
+          className="add-action"
+          onClick={() => setCustom({ kind: "products" })}
+        >
+          {tt("Ajouter une ligne personnalisée")}
+        </button>
+      )}
     </s-section>
   );
-  const optionsSection = (
+  // Devis figé sans prestation : la section n'a rien à montrer (défaut 29).
+  const optionsSection = (!locked || services(s).length > 0) && (
     <s-section heading={tt("Prestations")}>
-      <div className="section-toolbar">
-        <p className="muted">
-          {tt("Pose, menuiserie, peinture… Seules les lignes cochées comptent dans le total.")}
-        </p>
-        {/* Prestations saisies librement, à vos prix : plus de
-                    catalogue ici (Cyril, 03/12/2026). */}
-        <div>
-          <Button variant="outline" onClick={() => setCustom({ kind: "products", extra: true })}>
-            {tt("Ajouter une prestation")}
-          </Button>
+      {!locked && (
+        <div className="section-toolbar">
+          <p className="muted">
+            {tt("Pose, menuiserie, peinture… Seules les lignes cochées comptent dans le total.")}
+          </p>
+          {/* Prestations saisies librement, à vos prix : plus de
+                      catalogue ici (Cyril, 03/12/2026). */}
+          <div>
+            <Button variant="outline" onClick={() => setCustom({ kind: "products", extra: true })}>
+              {tt("Ajouter une prestation")}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
       {services(s).map((e) => (
         <div
           className={`optional-row ${e.selected ? "" : "not-included"}`}
@@ -1319,13 +1322,15 @@ export default function Editor({
               <strong>{e.name}</strong>
             </label>
             <span>{e.selected ? tt("Incluse") : tt("Non comprise")}</span>
-            <button
-              className="icon-button"
-              aria-label={tt("Retirer {name}", { name: e.name })}
-              onClick={() => remove(e.id)}
-            >
-              ×
-            </button>
+            {!locked && (
+              <button
+                className="icon-button"
+                aria-label={tt("Retirer {name}", { name: e.name })}
+                onClick={() => remove(e.id)}
+              >
+                ×
+              </button>
+            )}
           </div>
           <div className="option-fields">
             {!e.variantId && (
@@ -1365,15 +1370,12 @@ export default function Editor({
                 </label>
                 <label>
                   {tt("Prix HTVA")}
-                  <NumberField
+                  <MoneyField
                     aria-label={tt("Prix {name}", { name: e.name })}
-                    type="number"
-                    min={0}
-                    step=".01"
                     value={e.price / 100}
-                    onChange={(ev) =>
+                    onValue={(euros) =>
                       patch(e.id, {
-                        price: Math.round(Number(ev.target.value) * 100),
+                        price: Math.round(euros * 100),
                         priceConfirmed: true,
                       })
                     }
@@ -1570,17 +1572,22 @@ export default function Editor({
       )}
     </s-section>
   );
+  // Shopify (défaut 81) : une ligne discrète, pas une carte. Démo ou devis
+  // figé sans commande : rien à faire ici, une ligne au plus.
+  const converting = ["creating", "uncertain"].includes(q.conversion?.status || "");
   const shopifySection = admin && (
-    <s-section heading={tt("Shopify")}>
-      {q.conversion?.status === "uncertain" && (
+    <div className="shopify-line" aria-label={tt("Shopify")} role="group">
+      {converting && (
         <p role="alert" className="error">
-          {q.conversion.error ||
-            tt("À vérifier d’abord.")}
+          {q.conversion?.error || tt("À vérifier d’abord.")}
         </p>
       )}
-      {q.conversion?.draftId ? (
-        <>
-          <p>{tx("Commande {draftName}", { draftName: q.conversion.draftName })}</p>
+      {demo ? (
+        <span className="text-sm text-muted-foreground">{tt("Shopify non connecté")}</span>
+      ) : q.conversion?.draftId ? (
+        <span className="text-sm">
+          {tx("Commande Shopify {draftName}", { draftName: q.conversion.draftName })}
+          {" · "}
           <a
             href={`https://${shop}/admin/draft_orders/${q.conversion.draftId.split("/").at(-1)}`}
             target="_blank"
@@ -1588,32 +1595,26 @@ export default function Editor({
           >
             {tt("Ouvrir dans Shopify")}
           </a>
-        </>
-      ) : (
-        <p className="muted">
-          {tt("Client décidé ? Créez la commande provisoire.")}
-        </p>
-      )}
-      {["creating", "uncertain"].includes(q.conversion?.status || "") ? (
-        <Button variant="outline" disabled={busy} onClick={() => send("reconcile")}>
+        </span>
+      ) : converting ? (
+        <Button variant="outline" size="sm" disabled={busy} onClick={() => send("reconcile")}>
           {tt("Vérifier dans Shopify")}
         </Button>
-      ) : (
-        !q.conversion?.draftId && (
-          <Button variant="outline"
-            disabled={demo || busy || dirty || !ready || locked}
+      ) : locked ? null : (
+        <>
+          <span className="text-sm text-muted-foreground">
+            {tt("Client décidé ? Créez la commande provisoire.")}
+          </span>
+          <Button variant="outline" size="sm"
+            disabled={busy || dirty || !ready}
+            title={!ready ? tt("Préparez d’abord le PDF") : undefined}
             onClick={() => setModal("convert")}
           >
             {tt("Créer la commande provisoire")}
           </Button>
-        )
+        </>
       )}
-      {demo && (
-        <small className="muted">
-          {tt("Boutique non connectée.")}
-        </small>
-      )}
-    </s-section>
+    </div>
   );
   const coordinates = (
     <>
@@ -1622,6 +1623,28 @@ export default function Editor({
         {paymentSection}
       </fieldset>
     </>
+  );
+  // Défaut 29 : un devis figé le dit, au-dessus de ses lignes, avec la seule
+  // action possible ; ses lignes se lisent en contraste normal.
+  const lockBanner = lockReason && (
+    <div className="lock-banner" role="note">
+      <Lock aria-hidden="true" className="size-4 shrink-0" />
+      <span>
+        {lockReason === "converted"
+          ? tt("Devis commandé : lignes figées")
+          : tt("Devis accepté : lignes figées")}
+      </span>
+      {canQuote && (
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || dirty}
+          onClick={() => send("duplicate")}
+        >
+          {tt("Dupliquer pour modifier")}
+        </Button>
+      )}
+    </div>
   );
   // Conditions essentielles : ouvre « Client et conditions » sur le premier champ qui manque.
   const completeEssentials = () => {
@@ -1681,13 +1704,19 @@ export default function Editor({
         <div>
           <div className="eyebrow">{q.number}</div>
           <h1 className="quote-title">
-            <TitreChamp
-              aria-label={tt("Nom du projet")}
-              value={s.project}
-              maxLength={150}
-              disabled={busy || locked}
-              onChange={(v) => field("project", v)}
-            />
+            {/* Devis figé : le nom se lit comme un titre, pas comme un champ
+                grisé (défaut 29). */}
+            {locked ? (
+              <span className="quote-title-fixed">{s.project}</span>
+            ) : (
+              <TitreChamp
+                aria-label={tt("Nom du projet")}
+                value={s.project}
+                maxLength={150}
+                disabled={busy}
+                onChange={(v) => field("project", v)}
+              />
+            )}
           </h1>
           <div className="status-line">
             <StatusBadge status={dirty ? "draft" : statusOf(commercialStatus(q))}>
@@ -1708,196 +1737,149 @@ export default function Editor({
           </div>
         </div>
         <div className="header-actions">
+          {/* Défaut 30 : Mood board, Carnet et Présentations sous un seul
+              menu « Documents », une fois dans la page (plus de copie pour
+              téléphone). */}
           {!embedded && q.status !== "deleted" && (
-            <Link
-              to={`/app/quotes/${q.id}/moodboard`}
-              className="button header-project-link"
-              onClick={(e) => {
-                if (dirty) {
-                  e.preventDefault();
-                  setLeaveTo(`/app/quotes/${q.id}/moodboard`);
-                  setModal("leave");
-                }
-              }}
-            >
-              {tt("Mood board")}
-            </Link>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="header-documents">
+                  {tt("Documents")}
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-48">
+                {(["moodboard", "carnet"] as const).map((k) => {
+                  const to = `/app/quotes/${q.id}/${k}`;
+                  return (
+                    <DropdownMenuItem key={k} asChild>
+                      <Link
+                        to={to}
+                        onClick={(e) => {
+                          if (dirty) {
+                            e.preventDefault();
+                            setLeaveTo(to);
+                            setModal("leave");
+                          }
+                        }}
+                      >
+                        {k === "moodboard" ? tt("Mood board") : tt("Carnet")}
+                      </Link>
+                    </DropdownMenuItem>
+                  );
+                })}
+                {/* Présentations PDF : inspiration, devis commercial, fiche
+                    fournisseur, depuis la version enregistrée (Cyril, 10/12/2026). */}
+                {!legacy && (
+                  <DropdownMenuItem disabled={busy} onSelect={() => setModal("documents")}>
+                    {tt("Présentations")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-          {/* Carnet du projet : notes, photos et documents (Cyril, 10/12/2026). */}
-          {!embedded && q.status !== "deleted" && (
-            <Link
-              to={`/app/quotes/${q.id}/carnet`}
-              className="button header-project-link"
-              onClick={(e) => {
-                if (dirty) {
-                  e.preventDefault();
-                  setLeaveTo(`/app/quotes/${q.id}/carnet`);
-                  setModal("leave");
-                }
-              }}
-            >
-              {tt("Carnet")}
-            </Link>
-          )}
-          {/* Présentations PDF : inspiration, devis commercial, fiche
-              fournisseur, depuis la version enregistrée (Cyril, 10/12/2026). */}
-          {!embedded && !legacy && q.status !== "deleted" && (
-            <button
-              className="header-project-link"
-              disabled={busy}
-              onClick={() => setModal("documents")}
-            >
-              {tt("Présentations")}
-            </button>
-          )}
-          {q.status === "draft" && ready && !current?.sentAt && (
-            <button
-              className="header-project-link"
-              disabled={busy || dirty}
-              onClick={() => send("sent")}
-            >
-              {tt("Marquer comme envoyé")}
-            </button>
-          )}
-          <details className="action-menu">
-            <summary>{tt("Autres actions")}</summary>
-            {/* Un choix fait, le menu se referme. */}
-            <div
-              onClick={(e) => {
-                if ((e.target as HTMLElement).closest("button"))
-                  (e.currentTarget.parentElement as HTMLDetailsElement).open =
-                    false;
-              }}
-            >
-              {/* Téléphone : Mood board, Carnet, Présentations et « Marquer
-                  comme envoyé » passent dans ce menu, pour que les produits
-                  du devis se voient au premier écran (audit du 11/12/2026). */}
-              {!embedded && q.status !== "deleted" && (
-                <div className="menu-phone-only">
-                  {(["moodboard", "carnet"] as const).map((k) => (
-                    <button
-                      key={k}
-                      onClick={() => {
-                        const to = `/app/quotes/${q.id}/${k}`;
-                        if (dirty) {
-                          setLeaveTo(to);
-                          setModal("leave");
-                        } else navigate(to);
-                      }}
-                    >
-                      {k === "moodboard" ? tt("Mood board") : tt("Carnet")}
-                    </button>
-                  ))}
-                  {!legacy && (
-                    <button disabled={busy} onClick={() => setModal("documents")}>
-                      {tt("Présentations")}
-                    </button>
-                  )}
-                  {q.status === "draft" && ready && !current?.sentAt && (
-                    <button disabled={busy || dirty} onClick={() => send("sent")}>
-                      {tt("Marquer comme envoyé")}
-                    </button>
-                  )}
-                </div>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                className="header-more"
+                aria-label={tt("Autres actions")}
+                title={tt("Autres actions")}
+              >
+                <MoreHorizontal aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-60">
+              {q.status === "draft" && ready && !current?.sentAt && (
+                <DropdownMenuItem disabled={busy || dirty} onSelect={() => send("sent")}>
+                  {tt("Marquer comme envoyé")}
+                </DropdownMenuItem>
               )}
               {/* Visite au showroom avec les produits du devis (11/12/2026). */}
               {SHOWROOM_ENABLED && canQuote && !embedded && q.status !== "deleted" && (
-                <Link to={`/app/showroom?devis=${q.id}`} className="action-link">
-                  {tt("Visite au showroom")}
-                </Link>
+                <DropdownMenuItem asChild>
+                  <Link to={`/app/showroom?devis=${q.id}`}>{tt("Visite au showroom")}</Link>
+                </DropdownMenuItem>
               )}
               {/* Le compte Mikado Deco ne crée pas de devis : le bouton menait
                   à une erreur 403 (07/12/2026). */}
               {canQuote && (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => send("duplicate")}
-                >
+                <DropdownMenuItem disabled={busy || dirty} onSelect={() => send("duplicate")}>
                   {legacy ? tt("Créer une copie B2B") : tt("Dupliquer le devis")}
-                </button>
+                </DropdownMenuItem>
               )}
               {!locked && (
-                <button
-                  onClick={() => {
+                <DropdownMenuItem
+                  onSelect={() => {
                     checker.refresh();
                     setModal("check");
                   }}
                 >
                   {tt("Vérifier le devis")}
-                </button>
+                </DropdownMenuItem>
               )}
               {ready && !locked && (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => send("refresh-pdf")}
-                >
+                <DropdownMenuItem disabled={busy || dirty} onSelect={() => send("refresh-pdf")}>
                   {tt("Préparer une nouvelle version PDF")}
-                </button>
+                </DropdownMenuItem>
               )}
               {admin && !demo && !locked && (
-                <button disabled={busy || dirty} onClick={() => send("photos")}>
+                <DropdownMenuItem disabled={busy || dirty} onSelect={() => send("photos")}>
                   {tt("Compléter les photos Shopify")}
-                </button>
+                </DropdownMenuItem>
               )}
-              <button
-                onClick={() => {
+              <DropdownMenuItem
+                onSelect={() => {
                   setShowHistory(!showHistory);
                   if (!showHistory)
                     requestAnimationFrame(() =>
                       document
                         .getElementById("historique")
-                        ?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        }),
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
                     );
                 }}
               >
                 {showHistory ? tt("Masquer l’historique") : tt("Afficher l’historique")}
-              </button>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               {q.status === "deleted" ? (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => send("restore-trash")}
-                >
+                <DropdownMenuItem disabled={busy || dirty} onSelect={() => send("restore-trash")}>
                   {tt("Restaurer depuis la corbeille")}
-                </button>
+                </DropdownMenuItem>
               ) : q.status === "archived" ? (
-                <button onClick={() => send("unarchive")}>
+                <DropdownMenuItem onSelect={() => send("unarchive")}>
                   {tt("Restaurer le devis")}
-                </button>
+                </DropdownMenuItem>
               ) : (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => setModal("archive")}
-                >
+                <DropdownMenuItem disabled={busy || dirty} onSelect={() => setModal("archive")}>
                   {tt("Archiver")}
-                </button>
+                </DropdownMenuItem>
               )}
               {q.status !== "deleted" &&
                 q.status !== "converted" &&
                 !["creating", "uncertain", "complete"].includes(
                   q.conversion?.status || "",
                 ) && (
-                  <button
-                    className="danger"
+                  <DropdownMenuItem
+                    variant="destructive"
                     disabled={busy || dirty}
-                    onClick={() => setModal("trash")}
+                    onSelect={() => setModal("trash")}
                   >
                     {tt("Mettre à la corbeille")}
-                  </button>
+                  </DropdownMenuItem>
                 )}
-            </div>
-          </details>
-          <button
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {/* Le PDF passe en secondaire dès qu'une autre action fait avancer
+              le dossier (défaut 30) ; PDF prêt, « Créer le lien » est la
+              seule action bleue de l'écran (audit du 11/12/2026). */}
+          <Button
+            variant={primary === "prepare" ? "default" : "outline"}
+            className="pdf-action"
             disabled={busy}
             aria-busy={working || undefined}
             onClick={ready && !dirty ? () => download(q.version) : prepare}
-            // PDF prêt : « Créer le lien » devient la seule action bleue de
-            // l'écran (audit du 11/12/2026).
-            className={
-              ready && !dirty && q.status === "draft" ? "pdf-action" : "primary pdf-action"
-            }
           >
             {working
               ? pdfWait
@@ -1906,7 +1888,25 @@ export default function Editor({
               : ready && !dirty
                 ? tt("Télécharger le PDF")
                 : tt("Préparer le PDF")}
-          </button>
+          </Button>
+          {primary === "remind" && owner && (
+            <Button asChild>
+              <a
+                href={`mailto:${owner.email}?subject=${encodeURIComponent(
+                  tt("Contresignature du devis {number}", { number: q.number ?? "" }),
+                )}`}
+              >
+                {tt("Relancer l’architecte")}
+              </a>
+            </Button>
+          )}
+          {(primary === "invoice" || primary === "collect") && (
+            <Button asChild>
+              <Link to={`/app/a-facturer?q=${encodeURIComponent(q.number ?? "")}`}>
+                {primary === "invoice" ? tt("Facturer") : tt("Noter le paiement")}
+              </Link>
+            </Button>
+          )}
         </div>
       </header>
       {/* Le résultat d'une action s'affiche sous les boutons qui l'ont lancée,
@@ -1954,6 +1954,7 @@ export default function Editor({
       )}
       {decision && (
         <DecisionPanel
+          current={{ net: fiscal.net, gross: fiscal.gross }}
           drift={drift}
           decision={decision}
           signPreview={signPreview}
@@ -2032,11 +2033,7 @@ export default function Editor({
             leadText={clientLeadText(delivery, screenLangNow())}
           />
         )}
-      {demo && (
-        <div className="demo-ribbon">
-          {tt("Démonstration · catalogue fictif")}
-        </div>
-      )}
+      {/* Mode démo : signalé une fois, dans le menu de l'application (défaut 80). */}
       {draft.recovery && (
         <div className="notice">
           {tt("Saisie non enregistrée trouvée.")}
@@ -2185,6 +2182,7 @@ export default function Editor({
       {embedded ? (
         <div className="editor-grid">
           <div className="editor-main">
+            {lockBanner}
             <fieldset disabled={busy || locked} className="unframed">
               {productsSection}
               {optionsSection}
@@ -2251,6 +2249,7 @@ export default function Editor({
               </summary>
               <div className="coords-body">{coordinates}</div>
             </details>
+            {lockBanner}
             <fieldset disabled={busy || locked} className="unframed">
               {productsSection}
               {optionsSection}
