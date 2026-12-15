@@ -175,6 +175,12 @@
 .user-table td small {
   overflow-wrap: anywhere;
 }
+/* « Fiche bureau », « Pratique » : des cibles de 24 px au moins (WCAG 2.5.8). */
+.user-table td small > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
 .user-table td,
 .user-table th {
   vertical-align: middle;
@@ -452,15 +458,7 @@
   }
 }
 
-/* Accès : « Fiche cabinet » se touche sans viser, en-têtes alignés */
-@media (max-width: 900px) {
-  .user-table td small a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch);
-    margin: -4px 0 -8px;
-  }
-}
+/* Accès : en-têtes alignés */
 @media (max-width: 700px) {
   .class-head {
     padding-left: 16px;
