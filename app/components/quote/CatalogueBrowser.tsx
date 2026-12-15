@@ -179,9 +179,10 @@ export function CatalogueBrowser({
       `(min-width: ${jeton("--rupture-1001")}) and (max-width: ${jeton("--rupture-1180")}) and (max-height: ${jeton("--rupture-720")})`,
     );
     let root = compact.matches ? panel : list;
+    let width = list.clientWidth;
     let anchor: { card: Element; offset: number } | undefined;
     const remember = () => {
-      if (compact.matches !== (root === panel)) return;
+      if (width !== list.clientWidth || compact.matches !== (root === panel)) return;
       anchor = undefined;
       if (!root.scrollTop) return;
       const cards = list.getElementsByClassName("catalogue-item");
@@ -208,10 +209,16 @@ export function CatalogueBrowser({
       io.observe(el);
     };
     const rotate = () => {
+      // Sur tablette, la grille peut changer de colonnes tout en gardant
+      // la même zone de défilement. Le clavier seul ne change pas sa largeur.
+      const next = compact.matches ? panel : list;
+      if (next === root && width === list.clientWidth) return;
+      width = list.clientWidth;
+      if (next === root && !anchor?.card.isConnected) return;
       io?.disconnect();
       root.removeEventListener("scroll", remember);
       root.scrollTop = 0;
-      root = compact.matches ? panel : list;
+      root = next;
       if (anchor?.card.isConnected) {
         const rect = anchor.card.getBoundingClientRect();
         root.scrollTop += rect.top - root.getBoundingClientRect().top - rect.height * anchor.offset;
@@ -223,9 +230,12 @@ export function CatalogueBrowser({
     observe();
     root.addEventListener("scroll", remember, { passive: true });
     compact.addEventListener("change", rotate);
+    const size = new ResizeObserver(rotate);
+    size.observe(list);
     return () => {
       root.removeEventListener("scroll", remember);
       compact.removeEventListener("change", rotate);
+      size.disconnect();
       io?.disconnect();
     };
   });

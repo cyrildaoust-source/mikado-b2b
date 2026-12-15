@@ -1931,29 +1931,47 @@ await parcours(390, 680, "/app/catalogue", "catalogue · clavier tactile et list
   if (Math.abs((await position()) - before) > 2) throw new Error("champ déplacé à l’effacement");
 });
 
+await parcours(1350, 1060, "/app/catalogue", "catalogue · retour de fiche dans une fenêtre moins haute", async (page) => {
+  const card = page.locator(".catalogue-card").nth(15);
+  await page.evaluate(() => window.scrollTo(0, 920));
+  const href = await card.getAttribute("href");
+  await checkCard(page, card, href);
+  await card.click();
+  await page.locator(".product-photo").waitFor();
+  await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+  await page.setViewportSize({ width: 1350, height: 455 });
+  await page.goBack();
+  await card.waitFor();
+  await checkCard(page, card, href);
+});
+
 if (ouvert) {
-  await parcours(390, 844, "/app/quotes/:ouvert", "devis · retrouver le produit après rotation", async (page) => {
-    await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
-    const pane = page.locator(".catalogue-pane");
-    const list = pane.locator(".pane-scroll");
-    await pane.locator(".catalogue-sheet").first().waitFor();
-    await list.evaluate((s) => s.scrollTo(0, 2450));
-    await page.waitForTimeout(300);
-    const visible = () => list.evaluate((s) => {
-      const top = Math.max(s.parentElement.getBoundingClientRect().top, s.getBoundingClientRect().top);
-      return Array.from(s.querySelectorAll(".catalogue-item")).findIndex((card) => {
-        const r = card.getBoundingClientRect();
-        return r.bottom > top && r.top < innerHeight;
-      });
-    });
-    const first = await visible();
-    if (first < 1) throw new Error("défilement initial du catalogue impossible");
-    for (const [width, height] of [[844, 390], [390, 844]]) {
-      await page.setViewportSize({ width, height });
+  for (const [w, h] of [[390, 844], [768, 1024], [900, 1440]]) {
+    await parcours(w, h, "/app/quotes/:ouvert", "devis · retrouver le produit après rotation", async (page) => {
+      await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+      const pane = page.locator(".catalogue-pane");
+      const list = pane.locator(".pane-scroll");
+      await pane.locator(".catalogue-sheet").first().waitFor();
+      await list.evaluate((s, y) => s.scrollTo(0, y), w === 390 ? 2450 : 2300);
       await page.waitForTimeout(300);
-      if (await visible() !== first) throw new Error("produit perdu pendant la rotation");
-    }
-  });
+      const visible = () => list.evaluate((s) => {
+        const top = Math.max(s.parentElement.getBoundingClientRect().top, s.getBoundingClientRect().top);
+        return Array.from(s.querySelectorAll(".catalogue-item")).flatMap((card, index) => {
+          const r = card.getBoundingClientRect();
+          return r.bottom > top && r.top < innerHeight ? [index] : [];
+        });
+      });
+      const [first] = await visible();
+      if (!(first > 0)) throw new Error("défilement initial du catalogue impossible");
+      for (const [width, height] of [[h, w], [w, h]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForTimeout(300);
+        const shown = await visible();
+        if (!shown.includes(first) || (w === 390 && shown[0] !== first))
+          throw new Error(`produit ${first + 1} perdu pendant la rotation, première carte ${shown[0] + 1}`);
+      }
+    });
+  }
 
   await parcours(1024, 720, "/app/quotes/:ouvert", "devis · filtrage dans le volet défilant", async (page, row) => {
     const pane = page.locator(".catalogue-pane");

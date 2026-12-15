@@ -5,7 +5,7 @@ const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLay
 
 // Hauteur des listes quittées, limitée aux dernières entrées de cet onglet.
 type OpenedLink = { href: string; keyboard: boolean };
-const saved = new Map<string, { width: number; height: string; link?: OpenedLink }>();
+const saved = new Map<string, { width: number; viewportHeight: number; height: string; link?: OpenedLink }>();
 
 /** preventScrollReset ne peut pas conserver la position si les résultats
  * deviennent plus courts que la partie de la page déjà parcourue. */
@@ -50,9 +50,10 @@ export function useStableFilters(shelf = "") {
     if (main && previous) {
       // Réduire le menu modifie la largeur disponible sans redimensionner la fenêtre.
       const resized = previous.width !== main.clientWidth;
+      const shorter = window.innerHeight < previous.viewportHeight;
       if (!resized) main.style.minHeight = previous.height;
       const link = previous.link;
-      if (link && (resized || link.keyboard)) {
+      if (link && (resized || shorter || link.keyboard)) {
         const card = [...main.querySelectorAll<HTMLAnchorElement>("a[href]")]
           .find((a) => a.getAttribute("href") === link.href);
         // La nouvelle rangée peut attendre sa dernière carte. Montrer les
@@ -62,15 +63,23 @@ export function useStableFilters(shelf = "") {
         if (link.keyboard) card?.focus({ preventScroll: true });
         // Après rotation, l'ancienne ordonnée peut désigner une autre rangée.
         // Recentrer la carte après ScrollRestoration, avant le premier affichage.
-        if (resized && card) queueMicrotask(() => {
-          if (card.isConnected) card.scrollIntoView({ block: "center", behavior: "instant" });
+        if ((resized || shorter) && card) queueMicrotask(() => {
+          if (!card.isConnected) return;
+          if (!resized) {
+            const rect = card.getBoundingClientRect();
+            const bottom = main.querySelector(".catalogue-dock")?.getBoundingClientRect().top ?? window.innerHeight;
+            if (rect.top + rect.height / 2 < bottom) return;
+          }
+          card.scrollIntoView({ block: "center", behavior: "instant" });
         });
       }
     }
     return () => {
       const link = openedLink.current;
       if (!main || (!main.style.minHeight && !link)) return;
-      saved.set(key, { width: main.clientWidth, height: main.style.minHeight, link });
+      saved.set(key, {
+        width: main.clientWidth, viewportHeight: window.innerHeight, height: main.style.minHeight, link,
+      });
       if (saved.size > 32) saved.delete(saved.keys().next().value!);
     };
   }, [key, navigationType, search, shelf]);
