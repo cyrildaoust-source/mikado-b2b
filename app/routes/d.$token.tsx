@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import { OrderAddressError } from "../domain/order-address";
 import { ClientProposal } from "../components/ClientProposal";
+import { z } from "zod";
 import { keepFormOnNetworkError } from "../lib/offline";
 import { hasShareTerms, resolveShare } from "../services/share.server";
 import { askForNewLink } from "../services/share-mail.server";
@@ -31,9 +32,9 @@ import { clientQuote, fromClientQuote } from "../domain/client-quote";
 import { clientView } from "../domain/quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
 import { shareDelivery } from "../services/lead-times.server";
-import { publicMessage } from "../services/errors.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
-import { translate, type Lang } from "../i18n/core";
+import { translate, type Lang, type Vars } from "../i18n/core";
 
 const PRIVATE = {
   "Cache-Control": "private, no-store",
@@ -122,8 +123,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       feedback,
       confirmTo: confirmTarget(share.state.email),
       pending: decision ? null : await pendingCode(share.shareId),
+      // Virement de l'acompte (14/12/2026), une seule communication structurée
+      // dès l'accord (audit du 15/12/2026) ; le QR code une fois la commande confirmée.
       transfer: await (async () => {
-        if (!decision?.confirmedAt) return null;
+        if (!decision) return null;
         const t = transferFor(decision, share.state, share.seller);
         return t
           ? {
@@ -133,7 +136,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
               amount: t.amount,
               label: t.label,
               reference: t.reference,
-              qr: await transferQrSvg(t),
+              qr: decision.confirmedAt ? await transferQrSvg(t) : null,
             }
           : null;
       })(),
@@ -145,6 +148,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
 export const clientAction = (args: ClientActionFunctionArgs) =>
   keepFormOnNetworkError<Awaited<ReturnType<typeof action>>>(args);
+
+/** Message d'échec de la demande de nouveau lien, "" s'il manque. */
+const relinkError = z.object({ error: z.string() }).catch({ error: "" });
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const origin = request.headers.get("origin");
@@ -188,7 +194,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       return data({ ok: true as const, signed: true }, { headers: PRIVATE });
     } catch (e) {
       return data(
-        { ok: false as const, error: publicMessage(e, "d.code"), field: "code" },
+        { ok: false as const, ...publicError(e, "d.code"), field: "code" },
         { status: 400, headers: PRIVATE },
       );
     }
@@ -201,18 +207,21 @@ export async function action({ request, params }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof OrderAddressError)
       return data(
-        { ok: false as const, error: e.message, field: e.field },
+        { ok: false as const, ...publicError(e, "accord"), field: e.field },
         { status: 400, headers: PRIVATE },
       );
     const error =
       e instanceof ZodError
-        ? e.issues[0]?.message || "Vérifiez le formulaire."
-        : publicMessage(e, "d.accept");
-    return data({ ok: false as const, error }, { status: 400, headers: PRIVATE });
+        ? { error: e.issues[0]?.message || "Vérifiez le formulaire." }
+        : publicError(e, "d.accept");
+    return data({ ok: false as const, ...error }, { status: 400, headers: PRIVATE });
   }
 }
 
-const isFeedback = (r: object) =>
+type ActionResult = NonNullable<ReturnType<typeof useActionData<typeof clientAction>>>;
+
+/** Réponse à l'envoi des remarques (et non à l'acceptation). */
+const isFeedback = (r: ActionResult) =>
   "feedback" in r || ("intent" in r && r.intent === "feedback");
 
 export default function SharedQuote() {
@@ -244,7 +253,7 @@ export default function SharedQuote() {
               </p>
             ) : (
               <p role="alert" className="error">
-                {t((result as { error?: string }).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
+                {t(relinkError.parse(result).error || "Le message n'a pas pu partir. Réessayez plus tard.")}
               </p>
             )
           ) : (
@@ -316,6 +325,8 @@ export default function SharedQuote() {
         pending={result && result.ok && "pending" in result ? result.pending : d.pending}
         transfer={d.transfer}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
+        // SAFETY: les refus de l'action portent leurs variables de traduction en Vars.
+        errorVars={result && !result.ok && "vars" in result ? (result.vars as Vars | undefined) : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />
     </main>

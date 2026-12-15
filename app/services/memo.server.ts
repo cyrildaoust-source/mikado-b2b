@@ -7,7 +7,7 @@ export function memo<T>(
 ): Promise<T> {
   const now = Date.now(),
     hit = store.get(key);
-  if (hit && now - hit.at < ttlMs) return hit.value as Promise<T>;
+  if (hit && now - hit.at < ttlMs) return /* SAFETY: la valeur mise en cache sous cette clé est celle de fn, de type T. */ hit.value as Promise<T>;
   const value = load();
   store.set(key, { at: now, value });
   value.catch(() => {

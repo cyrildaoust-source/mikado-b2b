@@ -88,7 +88,7 @@ function SupplierBody({
         </p>
       )}
       {open.length > 0 && (
-        <table className="dash-table supplier-table">
+        <table className="dash-table">
           <thead>
             <tr>
               <th>{t("Marque")}</th>

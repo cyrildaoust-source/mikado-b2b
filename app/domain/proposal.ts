@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   clientView,
   optionsOf,
@@ -10,6 +11,23 @@ export type Choices = {
   options: Record<string, boolean>;
 };
 
+/** Choix envoyés par le navigateur : identifiants bornés, champs absents vides. */
+export const choicesSchema = z.object({
+  groups: z.record(z.string().max(100), z.string().max(100)).default({}),
+  options: z.record(z.string().max(100), z.boolean()).default({}),
+}) satisfies z.ZodType<Choices, unknown>;
+
+/** Choix enregistrés en base, relus sans les bornes de saisie. */
+const storedChoicesSchema = z.object({
+  groups: z.record(z.string(), z.string()).default({}),
+  options: z.record(z.string(), z.boolean()).default({}),
+}) satisfies z.ZodType<Choices, unknown>;
+
+/** Relit la colonne `choices` d'une décision ou d'un retour client. */
+export const readChoices = (raw: string): Choices =>
+  storedChoicesSchema.parse(JSON.parse(raw));
+
+/** Options que le client peut cocher : celles rattachées à un produit. */
 export const choosableOptions = (s: QuoteState) =>
   s.extras.filter(
     (e) => !e.deliveryFee && s.groups.some((g) => g.id === e.parent),
@@ -39,7 +57,7 @@ export function selectChoices(s: QuoteState, choices: Partial<Choices>): QuoteSt
         : g;
     }),
     extras: s.extras.map((e) =>
-      allowed.has(e.id) && typeof choices.options?.[e.id] === "boolean"
+      allowed.has(e.id) && choices.options?.[e.id] !== undefined
         ? { ...e, selected: choices.options[e.id] }
         : e,
     ),
@@ -67,7 +85,7 @@ export function choiceChanges(s: QuoteState, choices: Partial<Choices>): string[
   }
   for (const e of choosableOptions(s)) {
     const v = choices.options?.[e.id];
-    if (typeof v === "boolean" && v !== init.options[e.id])
+    if (v !== undefined && v !== init.options[e.id])
       out.push(v ? `Ajoute l'option ${e.name}` : `Retire l'option ${e.name}`);
   }
   return out;

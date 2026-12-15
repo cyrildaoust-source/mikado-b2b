@@ -1,4 +1,70 @@
+// Contrôle visuel de l'outil pro : ouvre chaque page sur ordinateur, iPad et
+// téléphone et relève les défauts de mise en page qu'un œil voit tout de suite.
+//
+//   npm run controle:visuel -- [--base http://localhost:3001] [--admin http://localhost:3000]
+//                              [--pages /app,/app/devis] [--formats ordi,ipad,tel]
+//                              [--devis <id>] [--partage <jeton de page client>]
+//                              [--langue nl-BE] (langue du navigateur, fr-BE par défaut)
+//
+// Défauts relevés (une ligne par défaut, code de sortie 1 s'il y en a) :
+//   coin-coupe      un texte touche le coin arrondi d'un cadre qui masque ce qui dépasse
+//   texte-coupe     un texte dépasse de son cadre masqué sans points de suspension
+//   recouvert       un bouton, un lien ou un champ est caché par un autre élément
+//   debord-page     la page défile de côté : un élément sort de la fenêtre (liste
+//                   des éléments fautifs ; html et body ne masquent plus rien)
+//   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
+//   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
+//   rangee          deux commandes côte à côte ont la même boîte, mais le texte ou
+//                   l'icône de l'une est plus haut ou plus bas que chez l'autre
+//   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
+//   champ-style     des champs à remplir d'une même page n'ont pas le même fond
+//   texte-deborde   le libellé d'un bouton dépasse du bouton et passe sur ses voisins
+//   hors-ecran      un bouton, un lien ou un champ sort de l'écran sur le côté, même
+//                   quand la page masque ce qui dépasse (barre du haut coupée à 1280 px)
+//   tronque         un texte est coupé par des points de suspension ou limité en lignes
+//                   (sauf data-coupe-admise="raison" : barre compacte, nom entier ailleurs)
+//   chevauche       deux textes d'une même couche sont posés l'un sur l'autre
+//   mot-coupe       un mot est partagé sur deux lignes (sauf un mot plus large que sa colonne)
+//   ligne-longue    une ligne de texte dépasse la mesure du design system (--mesure)
+//   (data-apercu : page de carnet ou planche dessinée, textes posés librement,
+//   exclue des contrôles de texte)
+//   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
+//   redirection     la page renvoie ailleurs (rôle erroné, session absente)
+//   attendu         un contenu attendu manque (titre, message du lien expiré)
+//   action-absente  le bouton d'un état à ouvrir est introuvable
+//   devis-absent    aucun devis : les pages de devis n'ont pas été contrôlées
+//   axe             violation d'accessibilité sérieuse ou critique relevée par axe-core
+//                   (WCAG 2.2 A et AA) ; --axe - saute ce contrôle
+//
+// Un contrôle qui saute une vue échoue (audit, constat 85). Pour vérifier le
+// contrôle lui-même : --ajouter <page,…> ajoute des pages, --etat <page,sélecteur>
+// ajoute un état à ouvrir ; une page en erreur ou un bouton absent le fait échouer.
+//
+// Base aux noms longs et deux serveurs de démo en une commande, comme sur chaque
+// PR : npm run controle:visuel:complet (scripts/controle-visuel-complet.sh).
+//
+// Le serveur doit tourner en mode démo (APP_DEMO_MODE=true). --base sert la vue
+// architecte (APP_DEMO_AS), --admin la vue Mikado Deco ; l'un ou l'autre peut manquer.
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { chromium, devices } from "playwright";
+
+// Constat 28 (audit du 14/12/2026) : axe-core tourne sur chaque vue.
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** Violations sérieuses ou critiques de la vue ouverte, une ligne par règle. */
+async function accessibilite(page) {
+  // Évalué par le protocole du navigateur : la CSP de l'outil ne s'y applique pas.
+  await page.evaluate(AXE);
+  const violations = await page.evaluate(
+    (tags) => window.axe.run(document, { runOnly: { type: "tag", values: tags }, resultTypes: ["violations"] }).then((r) => r.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => n.target.join(" ")) }))),
+    AXE_TAGS,
+  );
+  return violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => ["axe", `${v.id} (${v.impact}) : ${v.help} · ${v.nodes.slice(0, 3).join(", ")}${v.nodes.length > 3 ? ` et ${v.nodes.length - 3} autres` : ""}`]);
+}
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, all) => {
@@ -71,6 +137,9 @@ function inspect() {
   const modal = [...document.querySelectorAll("dialog[open]")].find((d) => d.matches(":modal"));
   const visible = (e) => {
     if (modal && !modal.contains(e)) return false;
+    // Menu de navigation ouvert (constat 52) : la page derrière est inerte, hors
+    // d'atteinte comme derrière une fenêtre modale. Elle n'est pas contrôlée.
+    if (e.closest("[inert]")) return false;
     const cs = getComputedStyle(e);
     if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
     const r = e.getBoundingClientRect();
@@ -83,6 +152,8 @@ function inspect() {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!n.textContent.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+      // Page de carnet, planche : textes posés librement par l'architecte.
+      if (n.parentElement.closest("[data-apercu]")) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) rects.push({ r, node: n.parentElement });
@@ -108,8 +179,10 @@ function inspect() {
     for (const { r, node } of textRects(e)) {
       if (reported) break;
       if (node !== e && node.closest("[style*='overflow'], .ellipsis")) continue;
+      // ignorer ce qui est sous un autre cadre masquant plus proche (il est contrôlé à son
+      // tour) ou dans une zone qui défile (on y fait défiler le texte jusqu'à soi)
       let p = node, inner = false;
-      while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v === "hidden" || v === "clip")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
+      while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v !== "visible")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
       if (inner) continue;
       const tol = 1.5;
       if ((cs.overflowX === "hidden" || cs.overflowX === "clip") && (r.left < box.l - tol || r.right > box.r + tol) && r.right > box.l && r.left < box.r) {
@@ -235,12 +308,26 @@ function inspect() {
     out.push(["hors-ecran", `${label(e)} sort de l'écran (${Math.round(r.left)}–${Math.round(r.right)} px pour ${vw} px)`]);
   }
 
+  // 4. défilement horizontal de la page (constat 9) : html et body ne masquent
+  // plus ce qui dépasse, la page défile dès qu'un élément sort de la fenêtre.
+  // On nomme les éléments fautifs les plus hauts (pas leurs enfants), hors des
+  // zones qui défilent ou masquent elles-mêmes.
   const sw = document.documentElement.scrollWidth;
-  if (sw > vw + 1) {
-    const wide = [...document.querySelectorAll("body *")].filter((e) => visible(e) && e.getBoundingClientRect().right > vw + 1)
-      .filter((e) => { let p = e.parentElement; while (p) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return false; p = p.parentElement; } return true; })
-      .slice(-1);
-    out.push(["debord-page", `la page défile de ${sw - vw}px de côté${wide.length ? ` (${label(wide[0])})` : ""}`]);
+  if (sw > window.innerWidth) {
+    const contained = (e) => {
+      for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        const o = getComputedStyle(p).overflowX;
+        if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true;
+      }
+      return false;
+    };
+    const over = (e) => visible(e) && e.getBoundingClientRect().right > window.innerWidth + 1 && !contained(e);
+    const wide = [...document.querySelectorAll("body *")].filter((e) => over(e) && !(e.parentElement && over(e.parentElement)));
+    const list = wide.slice(0, 5).map((e) => `${label(e)} jusqu'à ${Math.round(e.getBoundingClientRect().right)} px`);
+    out.push([
+      "debord-page",
+      `la page défile de ${sw - window.innerWidth}px de côté${list.length ? ` : ${list.join(" ; ")}${wide.length > 5 ? ` (+ ${wide.length - 5})` : ""}` : ""}`,
+    ]);
   }
 
   const btns = [...document.querySelectorAll("button, a.button, label.button, summary")].filter((e) => {
@@ -281,13 +368,16 @@ function inspect() {
 
   const inner = (e) => {
     const parts = textRects(e).filter(({ node }) => !node.closest("svg")).map(({ r }) => r);
-    for (const g of e.querySelectorAll("svg, img")) if (visible(g)) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
+    for (const g of e.querySelectorAll("svg, img")) if (visible(g) && !g.closest("[data-apercu]")) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
     if (!parts.length) return null;
     return (Math.min(...parts.map((r) => r.top)) + Math.max(...parts.map((r) => r.bottom))) / 2;
   };
-  const ctrls = [...document.querySelectorAll("button, a[href], summary")].filter((e) => visible(e) && e.getBoundingClientRect().height <= 64)
-    .map((e) => { const r = e.getBoundingClientRect(); return { e, r, mid: (r.top + r.bottom) / 2, c: inner(e) }; })
-    .filter((x) => x.c !== null);
+  const ctrls = [...document.querySelectorAll("button, a[href], summary")].flatMap((e) => {
+    if (!visible(e) || e.getBoundingClientRect().height > 64) return [];
+    const r = e.getBoundingClientRect();
+    const c = inner(e);
+    return c === null ? [] : [{ e, r, mid: (r.top + r.bottom) / 2, c }];
+  });
   const seenRow = new Set();
   for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
     const a = ctrls[i], b = ctrls[j];
@@ -305,7 +395,7 @@ function inspect() {
   }
 
   for (const e of document.querySelectorAll("body *")) {
-    if (!visible(e) || e.closest("[data-coupe-admise]")) continue;
+    if (!visible(e) || e.closest("[data-coupe-admise], [data-apercu]")) continue;
     const cs = getComputedStyle(e);
     const ellipsis = cs.textOverflow === "ellipsis" && [cs.overflowX].some((v) => v === "hidden" || v === "clip");
     const clamp = cs.webkitLineClamp !== "none" && cs.webkitLineClamp !== "" && cs.overflowY !== "visible";
@@ -365,20 +455,69 @@ function inspect() {
   const seenWord = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || !n.textContent.trim() || !visible(el) || el.closest("svg, script, style, [data-coupe-admise]")) continue;
+    if (!el || !n.textContent.trim() || !visible(el) || el.closest("svg, script, style, [data-coupe-admise], [data-apercu]")) continue;
     const r0 = el.getBoundingClientRect();
     if (r0.bottom < 0 || r0.top > vh) continue;
     for (const m of n.textContent.matchAll(/[\p{L}\p{N}]{4,}/gu)) {
       const range = document.createRange();
       range.setStart(n, m.index);
       range.setEnd(n, m.index + m[0].length);
-      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top)));
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0.5);
+      const tops = new Set(rects.map((r) => Math.round(r.top)));
       if (tops.size < 2) continue;
+      // Un mot saisi plus large que sa colonne doit passer à la ligne (constat 9).
+      let box = el;
+      while (box.parentElement && getComputedStyle(box).display.startsWith("inline")) box = box.parentElement;
+      if (rects.reduce((w, r) => w + r.width, 0) > box.clientWidth + 1) continue;
       const k = `${label(el)}|${m[0]}`;
       if (seenWord.has(k)) continue;
       seenWord.add(k);
       out.push(["mot-coupe", `« ${m[0]} » est coupé sur deux lignes dans ${label(el)}`]);
     }
+  }
+
+  // 11. lignes trop longues (Cyril, 14/12/2026 : « un texte qui s'étale sur une
+  // longueur aussi grande, c'est pas responsive »). Une ligne de texte ne passe
+  // pas la mesure du design system (--mesure, en ch de sa propre police).
+  const mesure = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mesure")) || 60;
+  const seenLong = new Set();
+  const unCh = new Map();
+  const lines = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = lines.nextNode(); n; n = lines.nextNode()) {
+    const el = n.parentElement;
+    // Le texte posé sur une planche (mood board) et sa miniature est mis en page
+    // par l'architecte.
+    if (!el || n.textContent.trim().length < mesure || !visible(el) || el.closest("svg, script, style, [data-planche], .mood-board, .mbe-page-thumb")) continue;
+    // 1ch tel que le navigateur le compte pour cet élément (le « 0 » de sa police).
+    let ch = unCh.get(el);
+    if (ch === undefined) {
+      const sonde = document.createElement("span");
+      sonde.style.cssText = "display:inline-block;flex:none;width:1ch;min-width:1ch;height:0;padding:0;border:0;margin:0";
+      el.append(sonde);
+      ch = sonde.getBoundingClientRect().width || 8;
+      sonde.remove();
+      unCh.set(el, ch);
+    }
+    // Le texte coupé par son bloc (une ligne et des points de suspension) ne
+    // s'affiche que sur la largeur du bloc.
+    let boite = el;
+    while (boite.parentElement && getComputedStyle(boite).display.startsWith("inline")) boite = boite.parentElement;
+    const largeur = boite.getBoundingClientRect().width;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    // Largeur de chaque ligne : les rectangles d'un même haut forment une ligne.
+    const parLigne = new Map();
+    for (const r of range.getClientRects()) {
+      const k = Math.round(r.top);
+      parLigne.set(k, (parLigne.get(k) ?? 0) + r.width);
+    }
+    const plus = Math.min(largeur, Math.max(0, ...parLigne.values()));
+    if (plus / ch <= mesure + 2) continue;
+    const bloc = el.closest("p, li, dd, dt, td, th, label, h1, h2, h3, h4, blockquote, figcaption, div, section, small, span") ?? el;
+    const k = label(bloc);
+    if (seenLong.has(k)) continue;
+    seenLong.add(k);
+    out.push(["ligne-longue", `${label(bloc)} : ligne de ${Math.round(plus / ch)} ch, la mesure est ${mesure} ch (max-width: var(--mesure))`]);
   }
   return out;
 }
@@ -502,6 +641,10 @@ for (const [role, base, pages] of targets) {
       if (only && !only.includes(path)) continue;
       const res = await page.goto(base + path, { waitUntil: "networkidle" }).catch(() => null);
       if (!res || res.status() >= 400) { defaut("page-erreur", `réponse ${res?.status() ?? "injoignable"}`, `${role} ${path}`, f); continue; }
+      // La page reprend la position de défilement de la visite précédente : chaque
+      // vue part du haut, sinon le résultat dépend de l'ordre des visites.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      // Souris hors du menu : sur grand écran, il s'ouvre au survol.
       await page.mouse.move((page.viewportSize()?.width ?? 1200) - 5, (page.viewportSize()?.height ?? 800) - 5);
       await page.waitForTimeout(300);
       if (await page.locator(".error-page").count()) { defaut("page-erreur", "page d'erreur de l'outil affichée", `${role} ${path}`, f); continue; }
@@ -519,6 +662,9 @@ for (const [role, base, pages] of targets) {
       pagesSeen++;
       const seen = new Set();
       const label = click ? `${path} (${click} ouvert)` : path;
+      if (args.axe !== "-")
+        for (const [kind, msg] of await accessibilite(page).catch((e) => [["axe", `axe n'a pas tourné : ${e.message.split("\n")[0]}`]]))
+          defaut(kind, msg, `${role} ${label}`, f);
       for (const y of click ? [null] : await scrollSteps(page)) {
         if (y !== null) await page.evaluate((y) => window.scrollTo(0, y), y);
         await page.waitForTimeout(120);

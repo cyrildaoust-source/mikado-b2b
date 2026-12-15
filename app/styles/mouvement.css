@@ -1,82 +1,143 @@
+/*
+ * Mouvements de l'outil pro (Cyril, 13/12/2026 : conseils retenus parmi une
+ * liste de 56). Tous courts et discrets : un outil de travail, pas une vitrine.
+ *
+ * - bandeaux passagers : entrée en 200 ms, sortie plus rapide, en 120 ms
+ *   (`useAutoDismiss` pose `data-sortie` avant de retirer le bandeau) ;
+ * - menus : ils s'ouvrent depuis leur bouton ;
+ * - silhouettes : photos et résultats du catalogue pendant le chargement ;
+ * - bouton occupé (`aria-busy`) : un petit indicateur devant son libellé ;
+ * - acceptation par le client : la coche se dessine ;
+ * - total du devis dans la barre du catalogue : il réagit à chaque ajout.
+ *
+ * Deuxième passe (Cyril, 14/12/2026, d'après un article sur le mouvement des
+ * interfaces) : des ressorts au lieu de courbes symétriques, un retour au
+ * toucher, des changements d'état en fondu croisé plutôt qu'un échange sec,
+ * des chiffres à chasse fixe. Une seule action visible à la fois.
+ * Rien sur la page client du devis (`.shared-quote`).
+ *
+ * Troisième passe (14/12/2026, skill animate d'Emil Kowalski,
+ * .claude/skills/animate) : courbes et durées prises dans ses tables, jamais
+ * de `ease-in`, transitions plutôt qu'images-clés pour ce qui se déclenche
+ * souvent (bandeaux, menus), une sortie par le chemin de l'entrée (fenêtres),
+ * survol animé seulement à la souris, appui en 160 ms.
+ *
+ * Le réglage « réduire les animations » du système garde les fondus et retire
+ * tout déplacement (fin de fichier). Le contrôle visuel coupe tout avant de
+ * mesurer.
+ */
+
 :root {
-  --mvt-entree: 200ms;
-  --mvt-sortie: 120ms;
-  --mvt-courbe: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --mvt-ressort: linear(
-    0,
-    0.088,
-    0.279,
-    0.495,
-    0.69,
-    0.842,
-    0.948,
-    1.012,
-    1.044,
-    1.054,
-    1.051,
-    1.041,
-    1.029,
-    1.018,
-    1.01,
-    1.004,
-    1,
-    0.998,
-    0.997,
-    0.997,
-    1
-  );
+  --mvt-entree: var(--duree-200ms);
+  --mvt-sortie: var(--duree-120ms);
+  /* Les trois courbes du skill animate : entrer et sortir, se déplacer à
+     l'écran, tiroir. Aucune autre courbe ne s'invente dans l'outil. */
+  --mvt-courbe: var(--courbe-5);
+  --mvt-glisse: var(--courbe-7);
+  --mvt-tiroir: var(--courbe-6);
+  /* Ressort amorti : un seul léger dépassement (5 %) avant de se poser.
+     Réservé à l'interrupteur, objet physique qu'on fait basculer.
+     Un navigateur sans linear() retombe sur la courbe par défaut. */
+  --mvt-ressort: var(--courbe-3);
 }
 
+/* ------------------------------------------------------------------ */
+/* Message passager (« Ajouté · Annuler », « Modification appliquée ») */
+/* ------------------------------------------------------------------ */
+/* Transitions, pas d'images-clés : un message relancé pendant qu'il entre ou
+   sort repart de là où il en est au lieu de recommencer à zéro.
+   `translate` et non `transform` : le message est centré par transform. */
+.app-toast {
+  transition:
+    opacity var(--mvt-entree) var(--mvt-courbe),
+    translate var(--mvt-entree) var(--mvt-courbe),
+    background-color var(--duree-0-12s),
+    color var(--duree-0-12s);
+}
+@starting-style {
+  .app-toast {
+    opacity: 0;
+    translate: 0 var(--espace-6);
+  }
+}
+/* Sortie par le chemin de l'entrée, plus vite. */
+.app-toast[data-sortie] {
+  opacity: 0;
+  translate: 0 var(--espace-4);
+  transition-duration: var(--mvt-sortie);
+}
+/* Barre du catalogue, iPad et ordinateur : la bulle « … ajouté · Annuler »
+   naît au-dessus de la barre et entre d'un bloc. La barre existe déjà,
+   @starting-style ne verrait rien : une image-clé, en `translate` pour ne
+   pas toucher au `transform` des éléments. */
 @keyframes mvt-bandeau-entree {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 var(--espace-6);
   }
 }
 @keyframes mvt-bandeau-sortie {
   to {
     opacity: 0;
-    transform: translateY(4px);
+    translate: 0 var(--espace-4);
   }
 }
-.list-undo,
-.undo-notice,
-.mood-toast,
-.dock-status > .dock-added,
-.dock-status > .dock-added + .text-button {
-  animation: mvt-bandeau-entree var(--mvt-entree) var(--mvt-courbe);
+@media (min-width: 701px) {
+  .catalogue-dock .dock-status:has(> .dock-added) {
+    animation: mvt-bandeau-entree var(--mvt-entree) var(--mvt-courbe);
+  }
 }
-.list-undo[data-sortie],
-.undo-notice[data-sortie],
-.mood-toast[data-sortie],
-.dock-status[data-sortie] > * {
-  animation: mvt-bandeau-sortie var(--mvt-sortie) ease-in forwards;
+/* Téléphone : la bulle est déjà là (« Ajout de… ») ; seul son texte change,
+   en fondu, sans glisser dans un cadre immobile. */
+@starting-style {
+  .dock-status > .dock-added,
+  .dock-status > .dock-added + .text-button {
+    opacity: 0;
+  }
+}
+@media (max-width: 700px) {
+  .dock-status > .dock-added,
+  .dock-status > .dock-added + .text-button {
+    transition: opacity var(--duree-160ms) var(--mvt-courbe);
+  }
+}
+/* La sortie emporte la bulle entière, d'un coup, plus vite que l'entrée. */
+.catalogue-dock .dock-status[data-sortie]:has(> .dock-added) {
+  animation: mvt-bandeau-sortie var(--mvt-sortie) var(--mvt-courbe) forwards;
 }
 
-@keyframes mvt-menu {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-}
+/* ------------------------------------------------------------------ */
+/* Menus : ils se déploient depuis le bouton qui les ouvre              */
+/* ------------------------------------------------------------------ */
+/* Menu déroulant : 200 ms, depuis le coin du bouton (skill animate). */
 .action-menu[open] > div,
 .brand-picker[open] > .brand-picker-list {
   transform-origin: top right;
-  animation: mvt-menu 140ms var(--mvt-courbe);
+  transition:
+    opacity var(--duree-200ms) var(--mvt-courbe),
+    translate var(--duree-200ms) var(--mvt-courbe),
+    scale var(--duree-200ms) var(--mvt-courbe);
+}
+@starting-style {
+  .action-menu[open] > div,
+  .brand-picker[open] > .brand-picker-list {
+    opacity: 0;
+    translate: 0 var(--espace-moins-4);
+    scale: var(--echelle-0-97);
+  }
 }
 .brand-picker[open] > .brand-picker-list,
 .action-menu[open] > div.flip {
   transform-origin: top left;
 }
-@keyframes mvt-menu-haut {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.98);
-  }
-}
+/* Barre du bas du catalogue : les menus « Devis » et « Pièce » s'ouvrent vers le haut. */
 .catalogue-dock .action-menu[open] > div {
   transform-origin: bottom left;
-  animation-name: mvt-menu-haut;
+}
+@starting-style {
+  .catalogue-dock .action-menu[open] > div {
+    translate: 0 var(--espace-4);
+  }
 }
 
 @keyframes mvt-lueur {
@@ -92,19 +153,19 @@
 .catalogue-photo:has(> img:not([data-charge])) {
   background-color: var(--ground);
   background-image: linear-gradient(
-    100deg,
+    var(--angle-100deg),
     transparent 30%,
-    rgba(255, 255, 255, 0.55) 50%,
+    var(--couleur-ffffff-a55) 50%,
     transparent 70%
   );
   background-size: 250% 100%;
-  animation: mvt-lueur 1.4s linear infinite;
+  animation: mvt-lueur var(--duree-1-4s) linear infinite;
 }
 :is(.squelette-cartes, .squelette-lignes) .squelette-ligne {
   display: block;
-  height: 10px;
-  margin: 4px 0;
-  border-radius: 4px;
+  height: var(--taille-10);
+  margin: var(--espace-4) 0;
+  border-radius: var(--rayon-4);
 }
 .squelette-cartes .squelette-court {
   width: 40%;
@@ -113,7 +174,7 @@
   width: 65%;
 }
 .squelette-lignes .picker-text {
-  gap: 2px;
+  gap: var(--espace-2);
 }
 .squelette-lignes .squelette-ligne {
   width: 60%;
@@ -124,82 +185,54 @@
 @keyframes mvt-apparition {
   from {
     opacity: 0;
-    filter: blur(2px);
+    filter: blur(var(--espace-2));
   }
 }
 .squelette-suite {
-  animation: mvt-apparition 220ms ease-out;
+  animation: mvt-apparition var(--duree-220ms) var(--mvt-courbe);
 }
 
 @keyframes mvt-tour {
   to {
-    transform: rotate(360deg);
+    rotate: var(--angle-360deg);
   }
 }
 button[aria-busy="true"]:not(.text-button)::before {
   content: "";
   display: inline-block;
   flex: none;
-  width: 12px;
-  height: 12px;
-  margin-right: 8px;
-  border: 1.5px solid currentColor;
+  width: var(--taille-12);
+  height: var(--taille-12);
+  margin-right: var(--espace-8);
+  border: var(--trait-1-5) solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  vertical-align: -2px;
-  animation: mvt-tour 0.7s linear infinite;
+  vertical-align: var(--taille-moins-2);
+  animation: mvt-tour var(--duree-0-7s) linear infinite;
 }
 button[aria-busy="true"] {
   cursor: progress;
 }
 
-.cp-accepted-coche {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
-  vertical-align: -3px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.cp-accepted-coche circle {
-  stroke-width: 1.5;
-}
-@keyframes mvt-trait {
-  from {
-    stroke-dashoffset: var(--longueur);
-  }
-}
-.cp-accepted-coche.is-nouvelle circle {
-  --longueur: 57;
-  stroke-dasharray: 57;
-  animation: mvt-trait 420ms ease-out both;
-}
-.cp-accepted-coche.is-nouvelle path {
-  --longueur: 14;
-  stroke-dasharray: 14;
-  animation: mvt-trait 260ms 360ms ease-out both;
-}
-
+/* ------------------------------------------------------------------ */
+/* Total du devis dans la barre du catalogue : il réagit à l'ajout      */
+/* ------------------------------------------------------------------ */
+/* Couleur seule : les chiffres qui défilent disent déjà que le montant
+   bouge, et un ajout répété ne doit pas faire sauter le total. */
 @keyframes mvt-pouls {
   40% {
-    transform: scale(1.08);
     color: var(--mikado);
   }
 }
 @keyframes mvt-pouls-bis {
   40% {
-    transform: scale(1.08);
     color: var(--mikado);
   }
 }
 .dock-total strong.is-change,
 .dock-total strong.is-change-bis {
   display: inline-block;
-  animation: mvt-pouls 360ms var(--mvt-courbe);
+  animation: mvt-pouls var(--duree-300ms) ease;
 }
 .dock-total strong.is-change-bis {
   animation-name: mvt-pouls-bis;
@@ -210,17 +243,54 @@ button[aria-busy="true"] {
   animation: none;
 }
 ::view-transition-group(fiche-photo) {
-  animation-duration: 280ms;
+  animation-duration: var(--duree-280ms);
   animation-timing-function: var(--mvt-courbe);
 }
-.product-photo img {
+/* Le nom va au bouton, pas à l'image : il porte la marge de 6 % et la photo
+   d'attente, l'arrivée a le cadre de la grande photo même avant qu'elle soit
+   chargée (15/12/2026). */
+.product-photo > button.product-photo-open {
   view-transition-name: fiche-photo;
 }
-button.product-photo-open {
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
+/* La carte laisse 8 % de marge autour du produit, la fiche 6 % : pendant le
+   fondu, chaque image est mise à l'échelle de l'autre (84 % contre 88 % du
+   cadre), le produit garde une seule taille au lieu de se dédoubler
+   (15/12/2026). */
+/* Le raccourci « animation » retire aussi le mélange du navigateur
+   (plus-lighter) : remis, sans lui la photo pâlit pendant le fondu. */
+::view-transition-old(fiche-photo) {
+  animation: mvt-photo-depart var(--duree-280ms) var(--mvt-courbe) both;
+  mix-blend-mode: plus-lighter;
 }
+::view-transition-new(fiche-photo) {
+  animation: mvt-photo-arrivee var(--duree-280ms) var(--mvt-courbe) both;
+  mix-blend-mode: plus-lighter;
+}
+@keyframes mvt-photo-depart {
+  from {
+    opacity: var(--opacite-1);
+    scale: var(--echelle-1);
+  }
+  to {
+    opacity: 0;
+    scale: calc(var(--echelle-88) / var(--echelle-84));
+  }
+}
+@keyframes mvt-photo-arrivee {
+  from {
+    opacity: 0;
+    scale: calc(var(--echelle-84) / var(--echelle-88));
+  }
+  to {
+    opacity: var(--opacite-1);
+    scale: var(--echelle-1);
+  }
+}
+/* La loupe « Agrandir » n'est pas du voyage : elle apparaît à sa place. */
+.product-photo-zoom {
+  view-transition-name: fiche-loupe;
+}
+/* La photo de la carte, déjà chargée, tient la place de la grande. */
 button.product-photo-open:has(> img[data-charge]) {
   background-image: none !important;
 }
@@ -228,7 +298,7 @@ button.product-photo-open:has(> img[data-charge]) {
 @keyframes mvt-chiffre {
   from {
     opacity: 0;
-    transform: translateY(0.45em);
+    translate: 0 var(--espace-0-45em);
   }
 }
 .chiffres-roulants {
@@ -241,61 +311,75 @@ button.product-photo-open:has(> img[data-charge]) {
   white-space: pre;
 }
 .chiffres-roulants > .is-change {
-  animation: mvt-chiffre 260ms var(--mvt-courbe) both;
-  animation-delay: calc(var(--rang, 0) * 30ms);
+  /* Décalages qui se resserrent (0, 25, 40, 50… ms, 60 au plus), posés par
+     ChiffresRoulants : une vague, pas un métronome ; fini en 300 ms. */
+  animation: mvt-chiffre var(--duree-240ms) var(--mvt-courbe) both;
+  animation-delay: var(--delai, 0ms);
 }
 
 @keyframes mvt-etat {
   from {
     opacity: 0;
-    filter: blur(3px);
+    filter: blur(var(--espace-3));
   }
 }
 .status-line .etat-change {
   display: inline-block;
-  animation: mvt-etat 240ms ease-out;
+  animation: mvt-etat var(--duree-240ms) var(--mvt-courbe);
 }
 
 .dash-section-head > a::after {
   content: "›";
   display: inline-block;
-  margin-left: 4px;
-  transition: transform 150ms var(--mvt-courbe);
+  margin-left: var(--espace-4);
+  transition: transform var(--duree-150ms) var(--mvt-courbe);
 }
-.dash-section-head > a:hover::after,
 .dash-section-head > a:focus-visible::after {
-  transform: translateX(3px);
+  transform: translateX(var(--espace-3));
+}
+@media (hover: hover) and (pointer: fine) {
+  .dash-section-head > a:hover::after {
+    transform: translateX(var(--espace-3));
+  }
 }
 .ref-teaser .ref-teaser-go {
-  transition: transform 150ms var(--mvt-courbe);
+  transition: transform var(--duree-150ms) var(--mvt-courbe);
 }
-.ref-teaser:hover .ref-teaser-go,
 .ref-teaser:focus-visible .ref-teaser-go {
-  transform: translateX(3px);
+  transform: translateX(var(--espace-3));
+}
+/* Au doigt, un survol fantôme suit chaque toucher : souris seulement. */
+@media (hover: hover) and (pointer: fine) {
+  .dash-section-head > a:hover::after,
+  .ref-teaser:hover .ref-teaser-go {
+    transform: translateX(var(--espace-3));
+  }
 }
 
-.action-menu[open] > div,
-.brand-picker[open] > .brand-picker-list {
-  animation-duration: 260ms;
-  animation-timing-function: var(--mvt-ressort);
-}
-.list-undo,
-.undo-notice,
-.mood-toast,
-.dock-status > .dock-added,
-.dock-status > .dock-added + .text-button {
-  animation-duration: 320ms;
-  animation-timing-function: var(--mvt-ressort);
+/* ================================================================== */
+/* Deuxième passe (14/12/2026)                                          */
+/* ================================================================== */
+
+/* Chevron des menus : il tourne avec le menu qu'il ouvre, même durée, même
+   courbe (skill choreograph) ; il revient vite à la fermeture. */
+.action-menu[open] > summary::after,
+.brand-picker[open] > summary::after {
+  transition-duration: var(--duree-200ms);
 }
 
+/* ------------------------------------------------------------------ */
+/* Toucher : le bouton s'enfonce un peu sous le doigt et revient,       */
+/* 160 ms dans les deux sens. `scale` seul, sans toucher aux            */
+/* transformations.                                                     */
+/* ------------------------------------------------------------------ */
 button,
 .button {
   transition:
-    background-color 0.12s,
-    border-color 0.12s,
-    box-shadow 0.12s,
-    color 0.12s,
-    scale 380ms var(--mvt-ressort);
+    background-color var(--duree-0-12s),
+    border-color var(--duree-0-12s),
+    box-shadow var(--duree-0-12s),
+    color var(--duree-0-12s),
+    scale var(--duree-160ms) var(--mvt-courbe);
 }
 :is(button, .button):active:not(
     :disabled,
@@ -304,24 +388,22 @@ button,
     [draggable="true"],
     .shared-quote *
   ) {
-  scale: 0.96;
-  transition-duration: 0.12s, 0.12s, 0.12s, 0.12s, 80ms;
+  scale: var(--echelle-0-97);
 }
 
 .catalogue-photo > img {
-  transition: scale 520ms var(--mvt-ressort);
+  transition: scale var(--duree-200ms) ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .catalogue-card:hover .catalogue-photo > img {
-    scale: 1.035;
+    scale: var(--echelle-1-035);
   }
 }
 .catalogue-card {
-  transition: scale 380ms var(--mvt-ressort);
+  transition: scale var(--duree-160ms) var(--mvt-courbe);
 }
 .catalogue-card:active {
-  scale: 0.985;
-  transition-duration: 80ms;
+  scale: var(--echelle-0-985);
 }
 
 button.catalogue-add {
@@ -331,39 +413,45 @@ button.catalogue-add {
 button.catalogue-add > * {
   grid-area: 1 / 1;
   transition:
-    opacity 160ms ease-out,
-    scale 420ms var(--mvt-ressort),
-    rotate 420ms var(--mvt-ressort);
+    opacity var(--duree-160ms) var(--mvt-courbe),
+    scale var(--duree-200ms) var(--mvt-courbe),
+    rotate var(--duree-200ms) var(--mvt-courbe);
 }
 .catalogue-add-coche {
-  width: 18px;
-  height: 18px;
+  width: var(--taille-18);
+  height: var(--taille-18);
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: var(--nombre-2);
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0;
-  scale: 0.5;
+  scale: var(--echelle-0-5);
 }
 .catalogue-add-coche path {
-  stroke-dasharray: 14;
-  stroke-dashoffset: 14;
+  stroke-dasharray: var(--nombre-14);
+  stroke-dashoffset: var(--nombre-14);
 }
-button.catalogue-add.is-ajoute,
-button.catalogue-add.is-ajoute:hover:not(:disabled) {
+button.catalogue-add.is-ajoute {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--couleur-ffffff);
+}
+@media (hover: hover) and (pointer: fine) {
+  button.catalogue-add.is-ajoute:hover:not(:disabled) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--couleur-ffffff);
+  }
 }
 .catalogue-add.is-ajoute > .catalogue-add-signe {
   opacity: 0;
-  scale: 0.5;
-  rotate: 90deg;
+  scale: var(--echelle-0-5);
+  rotate: var(--angle-90deg);
 }
 .catalogue-add.is-ajoute > .catalogue-add-coche {
-  opacity: 1;
-  scale: 1;
+  opacity: var(--opacite-1);
+  scale: var(--echelle-1);
 }
 @keyframes mvt-coche-carte {
   to {
@@ -371,44 +459,67 @@ button.catalogue-add.is-ajoute:hover:not(:disabled) {
   }
 }
 .catalogue-add.is-ajoute > .catalogue-add-coche path {
-  animation: mvt-coche-carte 240ms 60ms ease-out forwards;
+  animation: mvt-coche-carte var(--duree-240ms) var(--duree-60ms) var(--mvt-courbe) forwards;
 }
 
-@keyframes mvt-fenetre {
-  from {
-    opacity: 0;
-    scale: 0.96;
-  }
-}
+/* ------------------------------------------------------------------ */
+/* Fenêtres : elles se posent en 250 ms depuis 96 %, le fond s'assombrit */
+/* avec elles, et elles repartent par le même chemin, plus vite.        */
+/* La visionneuse plein écran apparaît et part en fondu seul.           */
+/* Un navigateur qui ne sait pas animer la fermeture ferme d'un coup.   */
+/* ------------------------------------------------------------------ */
 @keyframes mvt-fondu {
   from {
     opacity: 0;
   }
 }
-dialog[open]:not(.photo-viewer):not(.cp-zoom) {
-  animation:
-    mvt-fondu 140ms ease-out,
-    mvt-fenetre 340ms var(--mvt-ressort);
+dialog:not(.cp-zoom),
+dialog:not(.photo-viewer, .cp-zoom)::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--duree-150ms) var(--mvt-courbe),
+    scale var(--duree-150ms) var(--mvt-courbe),
+    overlay var(--duree-150ms) allow-discrete,
+    display var(--duree-150ms) allow-discrete;
 }
-dialog[open]:not(.photo-viewer):not(.cp-zoom)::backdrop,
-dialog.photo-viewer[open] {
-  animation: mvt-fondu 180ms ease-out;
+dialog:not(.photo-viewer, .cp-zoom) {
+  scale: var(--echelle-0-96);
+}
+dialog[open]:not(.cp-zoom),
+dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
+  opacity: var(--opacite-1);
+  scale: var(--echelle-1);
+  transition-duration: var(--duree-250ms);
+}
+@starting-style {
+  dialog[open]:not(.cp-zoom),
+  dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
+    opacity: 0;
+  }
+  dialog[open]:not(.photo-viewer, .cp-zoom) {
+    scale: var(--echelle-0-96);
+  }
 }
 
+/* ------------------------------------------------------------------ */
+/* Interrupteur (Marques) : la pastille glisse sur un ressort et        */
+/* s'étire sous le doigt, comme un interrupteur physique.               */
+/* ------------------------------------------------------------------ */
+/* L'étirement passe par `scale`, depuis le bord d'où part la pastille :
+   animer `width` recalculerait la mise en page à chaque image. */
 .switch input[type="checkbox"]::after {
+  transform-origin: left center;
   transition:
-    translate 360ms var(--mvt-ressort),
-    width 200ms var(--mvt-courbe);
+    translate var(--duree-300ms) var(--mvt-ressort),
+    scale var(--duree-160ms) var(--mvt-courbe);
 }
 .switch input[type="checkbox"]:checked::after {
   transform: none;
-  translate: 16px 0;
+  transform-origin: right center;
+  translate: var(--espace-16) 0;
 }
 .switch input[type="checkbox"]:active::after {
-  width: 20px;
-}
-.switch input[type="checkbox"]:checked:active::after {
-  translate: 12px 0;
+  scale: var(--echelle-1-25) var(--echelle-1);
 }
 
 @supports (interpolate-size: allow-keywords) {
@@ -418,13 +529,16 @@ dialog.photo-viewer[open] {
   details:not(.action-menu, .brand-picker, .cp-detail)::details-content {
     block-size: 0;
     overflow: clip;
-    overflow-clip-margin: 6px;
+    overflow-clip-margin: var(--taille-6);
+    opacity: 0;
     transition:
-      block-size 280ms var(--mvt-courbe),
-      content-visibility 280ms allow-discrete;
+      block-size var(--duree-200ms) var(--mvt-courbe),
+      opacity var(--duree-200ms) var(--mvt-courbe),
+      content-visibility var(--duree-200ms) allow-discrete;
   }
   details[open]:not(.action-menu, .brand-picker, .cp-detail)::details-content {
     block-size: auto;
+    opacity: var(--opacite-1);
   }
 }
 
@@ -435,24 +549,34 @@ dialog.photo-viewer[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .list-undo,
-  .undo-notice,
-  .mood-toast,
-  .dock-status > *,
+  /* Moins de mouvement, pas zéro : les fondus restent, ils aident à suivre
+     ce qui change ; les déplacements et les agrandissements partent. */
+  .app-toast,
   .action-menu[open] > div,
-  .brand-picker[open] > .brand-picker-list,
+  .brand-picker[open] > .brand-picker-list {
+    transition-property: opacity, background-color, color;
+  }
+  /* Bulle du catalogue : elle s'affiche et s'efface sans glisser. */
+  .catalogue-dock .dock-status {
+    animation: none !important;
+  }
+  dialog:not(.cp-zoom),
+  dialog:not(.photo-viewer, .cp-zoom)::backdrop {
+    transition:
+      opacity var(--duree-150ms) var(--mvt-courbe),
+      overlay var(--duree-150ms) allow-discrete,
+      display var(--duree-150ms) allow-discrete;
+  }
+  .squelette-suite,
+  .chiffres-roulants > *,
+  .status-line .etat-change {
+    animation-name: mvt-fondu !important;
+  }
   .squelette-photo,
   .squelette-ligne,
   .catalogue-photo,
-  .squelette-suite,
-  .cp-accepted-coche *,
   .dock-total strong,
-  .chiffres-roulants > *,
-  .status-line .etat-change,
-  .catalogue-add-coche path,
-  dialog[open],
-  dialog[open]::backdrop,
-  dialog.photo-viewer {
+  .catalogue-add-coche path {
     animation: none !important;
   }
   button,
@@ -464,21 +588,41 @@ dialog.photo-viewer[open] {
     transition-property:
       background-color, border-color, box-shadow, color, opacity;
   }
+  .switch input[type="checkbox"]:active::after {
+    scale: none;
+  }
   :is(button, .button, .catalogue-card, .catalogue-photo > img) {
     scale: none !important;
   }
   details::details-content {
-    transition: none !important;
+    transition-property: opacity !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-new(*),
+  ::view-transition-group(fiche-photo),
+  ::view-transition-old(fiche-photo),
+  ::view-transition-new(fiche-photo) {
     animation: none !important;
   }
   .dash-section-head > a::after,
   .ref-teaser .ref-teaser-go {
     transition: none;
   }
+  /* Panneau de dépôt et tiroir du catalogue sur tablette : ils apparaissent
+     en place, sans glisser. Chevrons des volets : ils basculent d'un coup. */
+  .drop-panel,
+  .drop-panel.open,
+  .catalogue-pane,
+  .catalogue-open .catalogue-pane {
+    transition-property: opacity, visibility;
+  }
+  summary::before,
+  summary::after,
+  summary strong::before {
+    transition: none;
+  }
+  /* L'indicateur reste, immobile : il dit encore que le bouton travaille. */
   button[aria-busy="true"]:not(.text-button)::before {
     animation: none;
     border-right-color: currentColor;
@@ -488,5 +632,5 @@ dialog.photo-viewer[open] {
 
 .auth-card > .auth-fields {
   display: grid;
-  gap: 16px;
+  gap: var(--espace-16);
 }

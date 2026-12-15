@@ -108,13 +108,15 @@ test("commande directe et retour du client passent aussi par la file", async () 
     const direct = await db.mailOutbox.findUniqueOrThrow({ where: { key: `direct-mikado-${d.id}` } });
     assert.ok(direct.sentAt && direct.providerId);
     const m = sent.find((x) => x.idempotencyKey === `direct-mikado-${d.id}`)!;
-    assert.match(m.text, /révision R1/);
-    assert.match(m.text, new RegExp(`a-facturer#decision-${d.id}`));
+    // Constat 94 : référence et révision dans les deux formats, dossier exact.
+    assert.match(m.text, /version R1/);
+    assert.match(m.text, new RegExp(`a-facturer\\?dossier=${d.id}#decision-${d.id}`));
     assert.match(m.text, /Montant pro (à facturer|avant crédit)/);
 
     const fb = await sendFeedback(b.token, { firstName: "Gaëlle", lastName: "Reconnaissable", message: REMARK, choices: "{}" });
     const fm = sent.find((x) => x.idempotencyKey === `feedback-architect-${fb.id}`)!;
-    assert.match(fm.subject, /^Révision demandée · /);
+    // Un mot sans changement de choix : une question, pas une révision (15/12/2026).
+    assert.match(fm.subject, /^Question du client · /);
     assert.ok(!fm.subject.includes("Gaëlle") && !fm.subject.includes("Villa"));
   } finally {
     setMailTransport(null);
@@ -147,8 +149,10 @@ test("Resend : 200 sans identifiant n'est pas un envoi", async () => {
   const quiet = console.error;
   console.error = () => {};
   try {
+    // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
     globalThis.fetch = (async () => new Response("{}", { status: 200 })) as typeof fetch;
     assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: false, reason: "no-id" });
+    // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
     globalThis.fetch = (async () => new Response(JSON.stringify({ id: "em_1" }), { status: 200 })) as typeof fetch;
     assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: true, id: "em_1" });
   } finally {

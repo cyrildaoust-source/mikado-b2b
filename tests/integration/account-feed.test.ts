@@ -80,7 +80,9 @@ test("journal du compte : dossier ancien, règlement, avoir, crédit, pagination
 
   const first = await loadFeed(shop, u.id, now, 1);
   assert.equal(first.total, 213, "210 envois + règlement + avoir + crédit");
-  assert.equal(first.pages, 8);
+  assert.equal(first.pages, 1);
+  assert.equal(first.events.length, 30);
+  assert.equal(first.more, true);
   assert.equal(first.windowDays, 90);
   assert.deepEqual(
     first.events
@@ -96,16 +98,24 @@ test("journal du compte : dossier ancien, règlement, avoir, crédit, pagination
       ],
     ],
   );
-  const all = [];
-  for (let p = 1; p <= first.pages; p++)
-    all.push(...(await loadFeed(shop, u.id, now, p)).events);
+  // « Voir plus » : chaque tranche reprend la précédente et ajoute la suivante,
+  // sans doublon ni trou, ordre décroissant ; la dernière dit qu'il n'en reste plus.
+  const all = (await loadFeed(shop, u.id, now, 8)).events;
   assert.equal(all.length, 213);
+  assert.deepEqual(
+    (await loadFeed(shop, u.id, now, 2)).events,
+    all.slice(0, 60),
+  );
+  assert.equal((await loadFeed(shop, u.id, now, 7)).more, true);
+  assert.equal((await loadFeed(shop, u.id, now, 8)).more, false);
   assert.equal(
     new Set(all.map((e) => `${e.quoteId}-${e.kind}-${e.at}-${e.text}`)).size,
     213,
   );
   for (let i = 1; i < all.length; i++) assert.ok(all[i - 1].at >= all[i].at);
-  assert.equal((await loadFeed(shop, u.id, now, 99)).page, 8);
+  // Tranche hors limites : ramenée à la dernière.
+  assert.equal((await loadFeed(shop, u.id, now, 99)).pages, 8);
+  // Filtre par auteur : Mikado Deco (règlement, avoir, crédit), l'architecte (envois).
   assert.equal((await loadFeed(shop, u.id, now, 1, "mikado")).total, 3);
   const mine = await loadFeed(shop, u.id, now, 2, "vous");
   assert.equal(mine.total, 210);

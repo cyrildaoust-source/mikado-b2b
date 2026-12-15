@@ -1,3 +1,9 @@
+// Présentations PDF d'un même devis (Cyril, 10/12/2026) : une présentation
+// inspiration, le devis commercial et une fiche de commande fournisseur, avec
+// leurs réglages (couverture, photos, descriptions, références, sous-totaux,
+// détail des prix). Rien n'est enregistré : les réglages voyagent dans l'adresse
+// du PDF, et le devis commercial aux réglages d'origine reste le PDF figé.
+import { isOneOf } from "./one-of";
 import { expandLine, lineTotal, quoteSections, type Line, type QuoteState } from "./quote";
 import { findDimensions, splitFinish } from "./site-sheet";
 
@@ -108,7 +114,7 @@ export const GROUPING_LABELS: Record<Grouping, string> = {
 };
 
 export function isDocumentKind(v: unknown): v is DocumentKind {
-  return typeof v === "string" && (DOCUMENT_KINDS as readonly string[]).includes(v);
+  return isOneOf(DOCUMENT_KINDS, v);
 }
 
 const BOOLEAN_KEYS = ["cover", "descriptions", "references", "subtotals", "alternatives", "moodboard"] as const;
@@ -120,12 +126,12 @@ export function readOptions(kind: DocumentKind, params: URLSearchParams): Docume
     const v = params.get(k);
     if (m.options.includes(k) && (v === "1" || v === "0")) o[k] = v === "1";
   }
-  const images = params.get("images") as ImageSize | null;
-  if (m.options.includes("images") && images && m.images.includes(images)) o.images = images;
-  const prices = params.get("prices") as PriceDetail | null;
-  if (m.options.includes("prices") && prices && m.prices.includes(prices)) o.prices = prices;
-  const groupBy = params.get("groupBy") as Grouping | null;
-  if (m.options.includes("groupBy") && groupBy && (GROUPINGS as readonly string[]).includes(groupBy)) o.groupBy = groupBy;
+  const images = params.get("images");
+  if (m.options.includes("images") && isOneOf(m.images, images)) o.images = images;
+  const prices = params.get("prices");
+  if (m.options.includes("prices") && isOneOf(m.prices, prices)) o.prices = prices;
+  const groupBy = params.get("groupBy");
+  if (m.options.includes("groupBy") && isOneOf(GROUPINGS, groupBy)) o.groupBy = groupBy;
   return o;
 }
 
@@ -135,7 +141,7 @@ export function optionsQuery(kind: DocumentKind, o: DocumentOptions): string {
   for (const k of m.options) {
     const v = o[k];
     if (v === m.defaults[k]) continue;
-    p.set(k, typeof v === "boolean" ? (v ? "1" : "0") : v);
+    p.set(k, v === true ? "1" : v === false ? "0" : v);
   }
   return p.toString();
 }
@@ -150,11 +156,11 @@ export function showsSubtotals(o: DocumentOptions) {
   return o.prices === "lines" ? o.subtotals : o.prices === "rooms";
 }
 
-const ENTITIES: Record<string, string> = {
+const ENTITIES: ReadonlyMap<string, string> = new Map(Object.entries({
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", eacute: "é", egrave: "è",
   agrave: "à", ccedil: "ç", ecirc: "ê", ocirc: "ô", rsquo: "’", lsquo: "‘", hellip: "…",
   laquo: "«", raquo: "»", ndash: "–", mdash: "—", deg: "°", times: "×",
-};
+}));
 
 export function plainText(html: string, max = 420): string {
   const text = html
@@ -163,7 +169,7 @@ export function plainText(html: string, max = 420): string {
     .replace(/<li[^>]*>/gi, "· ")
     .replace(/<[^>]+>/g, " ")
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&([a-z]+);/gi, (all, n: string) => ENTITIES[n.toLowerCase()] ?? all)
+    .replace(/&([a-z]+);/gi, (all, n: string) => ENTITIES.get(n.toLowerCase()) ?? all)
     .replace(/[ \t ]+/g, " ")
     .replace(/ *\n */g, "\n")
     .replace(/\n{2,}/g, "\n")

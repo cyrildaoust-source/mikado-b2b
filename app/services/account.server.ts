@@ -19,7 +19,7 @@ export async function loadFeed(
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
   const after = { gte: since };
   const credits = {
-    ...(ownerId === null ? {} : { referrerId: Array.isArray(ownerId) ? { in: ownerId } : ownerId }),
+    referrerId: ownerId === null ? undefined : Array.isArray(ownerId) ? { in: ownerId } : ownerId,
     OR: [{ createdAt: after }, { cancelledAt: after }],
   };
   const quotes = await db.quote.findMany({

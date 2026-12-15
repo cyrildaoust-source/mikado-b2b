@@ -3,8 +3,9 @@ import { purgeActivity, purgeSecurityTraces } from "./activity.server";
 import { pdfSelfCheck } from "./browser.server";
 import { runJob } from "./jobs.server";
 import { retryOutbox } from "./outbox.server";
-import { standaloneAdmin } from "./admin-client.server";
+import { standaloneAdmin, standaloneShop } from "./admin-client.server";
 import { warmSamples } from "./sample-stock.server";
+import { publishAllStatuses } from "./program-status.server";
 import { registerMailBuilders } from "./mail-builders.server";
 
 export async function runDailyJobs() {
@@ -14,6 +15,8 @@ export async function runDailyJobs() {
   const purge = await runJob("purge", async () => (await purgeActivity()) + (await purgeSecurityTraces()));
   const pdf = await runJob("pdf", () => pdfSelfCheck());
   const samples = await warmSamples(standaloneAdmin(), true).catch(() => null);
+  // Audit S2 : statut du programme publié sur l'entreprise Shopify quand il change.
+  const statuses = await (async () => publishAllStatuses(standaloneShop(), standaloneAdmin()))().catch(() => null);
   const ok = reminders.ok && receipts.ok && purge.ok && pdf.ok;
   return {
     ok,
@@ -23,6 +26,7 @@ export async function runDailyJobs() {
       purged: purge.ok ? purge.result : null,
       pdf: pdf.ok,
       samples,
+      statuses,
       failed: [!reminders.ok && "reminders", !receipts.ok && "receipts", !purge.ok && "purge", !pdf.ok && "pdf"].filter(Boolean),
     },
   };

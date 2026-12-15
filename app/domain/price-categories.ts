@@ -4,10 +4,11 @@ export type PriceCategories = { title: string; rows: PriceCategory[] };
 const HEADING = /(Tissus|Revêtements)\s+par\s+catégorie\s+de\s+prix\s*:\s*/i;
 const ROW = /\s*([A-ZÀ-Ý][\p{L}-]*(?:\s[\p{L}-]+)?\s+catégorie\s+[\p{L}\d]+)\s*:\s*([^.:]+?)\s*(?:\.|$)/uy;
 
-export function splitPriceCategories(text: string): {
-  categories: PriceCategories | null;
-  rest: string;
-} {
+/** Sépare le tableau des catégories du reste du texte. Sans titre reconnu ou
+ * sans ligne lisible, le texte reste tel quel et `categories` vaut null. */
+export type SplitCategories = { categories: PriceCategories | null; rest: string };
+
+export function splitPriceCategories(text: string): SplitCategories {
   const head = HEADING.exec(text);
   if (!head) return { categories: null, rest: text };
   const rows: PriceCategory[] = [];

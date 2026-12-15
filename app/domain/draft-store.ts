@@ -1,3 +1,9 @@
+// Constat 59 : copie locale d'une saisie pas encore enregistrée. Gardée sur
+// l'appareil (tous les onglets), 7 jours au plus ; une copie partie d'une
+// version dépassée n'écrase jamais rien : elle se compare et se récupère
+// dans un nouveau devis.
+import { z } from "zod";
+import { decodeJson } from "./json-tree";
 import { quoteSchema, type QuoteState } from "./quote";
 
 export const DRAFT_PREFIX = "mikado-draft:";
@@ -6,15 +12,18 @@ export const DRAFT_TTL = 7 * 24 * 3600 * 1000;
 export type DraftEntry = { version: number; savedAt: number; state: QuoteState };
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
+/** Brouillon gardé : version et date en nombres, devis conforme au schéma. */
+const entrySchema = z.object({ version: z.number(), savedAt: z.number(), state: quoteSchema });
+
 export function readEntry(store: Store | null, key: string): DraftEntry | null {
+  let raw: string | null;
   try {
-    const r = JSON.parse(store?.getItem(key) || "null");
-    if (!r || typeof r.version !== "number" || typeof r.savedAt !== "number") return null;
-    const p = quoteSchema.safeParse(r.state);
-    return p.success ? { version: r.version, savedAt: r.savedAt, state: p.data } : null;
+    raw = store?.getItem(key) ?? null;
   } catch {
     return null;
   }
+  const p = entrySchema.safeParse(decodeJson(raw || "null"));
+  return p.success ? p.data : null;
 }
 
 export function writeEntry(store: Store | null, key: string, entry: DraftEntry): boolean {
@@ -74,8 +83,8 @@ export function classify(e: DraftEntry | null, version: number, current: QuoteSt
 export function draftDiff(local: QuoteState, saved: QuoteState): string[] {
   const out: string[] = [];
   for (const [k, label] of [["project", "Projet"], ["client", "Client"], ["note", "Note"]] as const) {
-    const a = String((local as Record<string, unknown>)[k] ?? "");
-    const b = String((saved as Record<string, unknown>)[k] ?? "");
+    const a = String(local[k] ?? "");
+    const b = String(saved[k] ?? "");
     if (a !== b) out.push(`${label} : « ${a || "vide"} » sur cet appareil, « ${b || "vide"} » enregistré`);
   }
   const lines = (s: QuoteState) =>

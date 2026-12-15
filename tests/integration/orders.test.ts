@@ -14,14 +14,15 @@ import {
   setDelivered,
 } from "../../app/services/orders.server";
 import {
-  applyFeedback,
+  markFeedbackApplied,
   feedbackForShare,
   quoteFeedbacks,
   sendFeedback,
 } from "../../app/services/feedback.server";
+import type { Line } from "../../app/domain/quote";
 
 const shop = `orders-${Date.now()}.local`;
-const line = (id: string, price: number, extra: object = {}) =>
+const line = (id: string, price: number, extra: Partial<Line> = {}) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price, ...extra });
 
 function state(): QuoteState {
@@ -85,7 +86,8 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
     choices: JSON.stringify({ groups: { g: "b" } }),
   });
   assert.equal(mails.length, 2);
-  assert.match(mails[1].text, /changements proposés par votre client/);
+  assert.match(mails[1].text, /^Anne demande des changements\./);
+  assert.match(mails[1].text, /Préfère b à a/);
   await db.quoteFeedback.deleteMany({ where: { quoteId: q.id, message: "" } });
   mails.pop();
 
@@ -95,12 +97,15 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
   const share = await db.quoteShare.findFirstOrThrow({ where: { quoteId: q.id } });
   assert.equal((await feedbackForShare(share.id))?.name, "Anne");
 
-  await assert.rejects(() => applyFeedback("autre.local", q.id, 1, fb.id), /introuvable/);
-  const v = await applyFeedback(shop, q.id, 1, fb.id);
-  const saved = JSON.parse((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).state);
-  assert.equal(v, 2);
-  assert.equal(saved.groups[0].selected, "b");
-  assert.equal(saved.extras.find((e: { id: string }) => e.id === "opt").selected, true);
+  // L'architecte reprend ses choix à l'écran ; le retour est marqué « repris »,
+  // puis « Annuler » retire la marque (constat 32).
+  assert.deepEqual(fb.choices.groups, { g: "b" });
+  assert.equal(fb.applied, false);
+  await assert.rejects(() => markFeedbackApplied("autre.local", q.id, fb.id, true), /introuvable/);
+  await markFeedbackApplied(shop, q.id, fb.id, true);
+  assert.equal((await quoteFeedbacks(q.id))[0].applied, true);
+  await markFeedbackApplied(shop, q.id, fb.id, false);
+  assert.equal((await quoteFeedbacks(q.id))[0].applied, false);
   setMailTransport(null);
 });
 
@@ -210,9 +215,10 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
     assert.equal(p.brands[0].revisedAt?.slice(0, 10), "2027-02-20");
     assert.equal(p.brands[0].delayCause, "Rupture chez la marque");
-    const delay = sent.filter((m) => m.subject.startsWith("Nouveau délai chez Vitra"));
+    const delay = sent.filter((m) => m.subject.startsWith("Arrivée repoussée au 20 février 2027"));
     assert.equal(delay.length, 1);
     assert.deepEqual(delay[0].to, [u.email]);
+    assert.match(delay[0].text, /Vitra, pour « /);
     assert.match(delay[0].text, /Rupture chez la marque/);
 
     await assert.rejects(() => setDelivered(shop, q.id, true), /Pas encore arrivé chez Mikado Deco : Vitra, Kvadrat/);
@@ -246,11 +252,16 @@ test("plafond : commande ancienne visible, livrés comptés sur l'ensemble", asy
   assert.equal(o.deliveredTotal, n);
   assert.equal(o.deliveredShown, DELIVERED_SHOWN);
   assert.equal(o.projects.filter((p) => p.deliveredAt).length, DELIVERED_SHOWN);
+  // « Voir plus » (14/12/2026) : la page « Livrés » demande sa tranche.
+  const t = await loadOrders(local, null, { delivered: 26 });
+  assert.equal(t.projects.filter((p) => p.deliveredAt).length, 26);
+  assert.ok(t.projects.some((p) => p.quoteId === old.id), "les projets en cours restent tous là");
 });
 
 test("accès changé après accord : pas d'écriture en place", async () => {
   const { q } = await signed();
   const cur = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
+  // SAFETY: state est le QuoteState enregistré par le test.
   const s = JSON.parse(cur.state) as QuoteState;
   s.access = { ...s.access, floor: "5e" };
   await assert.rejects(() => saveQuote(shop, q.id, cur.version, s), /a changé/);

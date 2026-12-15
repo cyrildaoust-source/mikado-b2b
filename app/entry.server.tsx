@@ -17,8 +17,10 @@ export default async function handleRequest(
   reactRouterContext: EntryContext,
 ) {
   const nonce = randomBytes(16).toString("base64");
+  // Aucune page ne s'affiche dans le cadre d'un autre site.
   responseHeaders.set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
   responseHeaders.set("X-Frame-Options", "DENY");
+  // Constat 98 : politique de scripts en observation, jeton par réponse.
   responseHeaders.set("Content-Security-Policy-Report-Only", cspReportOnly(nonce));
   const userAgent = request.headers.get("user-agent");
   const callbackName = isbot(userAgent ?? "") ? "onAllReady" : "onShellReady";

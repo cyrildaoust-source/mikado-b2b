@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { emptyQuote, lineSchema, type QuoteState } from "../../app/domain/quote";
-import { archiveQuote, createQuote, restoreTrashedQuote, trashQuote, unarchiveQuote } from "../../app/services/quotes.server";
+import { archiveQuote, createQuote, unarchiveQuote } from "../../app/services/quotes.server";
 import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
 import { directOrderPreview, invoiceQueue, markInvoiced, markPaid, orderDirect } from "../../app/services/decision.server";
@@ -46,10 +46,9 @@ test("devis payé : archiver puis restaurer ne rouvre pas le brouillon", async (
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "accepted");
   assert.equal(await directOrderPreview(shop, q.id, 1, u.id), null);
   await assert.rejects(() => orderDirect(shop, q.id, 1, me, { ...order, seal }));
-  await archiveQuote(shop, q.id, v);
-  await trashQuote(shop, q.id, v).catch(() => null);
-  const st = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status;
-  if (st === "deleted") await restoreTrashedQuote(shop, q.id, v);
+  // Ancienne corbeille puis restauration : même règle.
+  await db.quote.update({ where: { id: q.id }, data: { status: "deleted" } });
+  await unarchiveQuote(shop, q.id, v);
   assert.notEqual((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
 
   const decisions = await db.quoteDecision.findMany({ where: { quoteId: q.id } });

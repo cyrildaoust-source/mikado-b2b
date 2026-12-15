@@ -1,12 +1,31 @@
 import db from "../db.server";
-import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
+import { brandData } from "./brand-data.server";
 import { ESTIMATE_PREFIX, usualLeadTimes } from "../domain/lead-time";
 
+/**
+ * Règles de délai : délai habituel de chaque marque (page Marques, sinon celui
+ * publié par l'importateur) et marques dont le délai de la fiche vient d'un
+ * document de la marque. Base indisponible : les délais de l'importateur seuls.
+ */
+export async function loadLeadRules(): Promise<{
+  usual: Record<string, string>;
+  sourced: ReadonlySet<string>;
+}> {
+  const [rows, data] = await Promise.all([
+    db.brandSetting.findMany({ select: { vendor: true, leadTime: true } }).catch(() => []),
+    brandData(),
+  ]);
+  return { usual: usualLeadTimes(rows, data.usualLeadTimes), sourced: data.sourcedLeadTimes };
+}
+
+/** Délai habituel de chaque marque. */
 export async function loadUsualLeadTimes(): Promise<Record<string, string>> {
-  const rows = await db.brandSetting
-    .findMany({ select: { vendor: true, leadTime: true } })
-    .catch(() => []);
-  return usualLeadTimes(rows, DEFAULT_LEAD_TIMES);
+  return (await loadLeadRules()).usual;
+}
+
+/** Marques dont `custom.lead_time` s'affiche « Délai marque ». */
+export async function sourcedBrands(): Promise<ReadonlySet<string>> {
+  return (await brandData()).sourcedLeadTimes;
 }
 
 export function withUsualLead<T extends { vendor: string; leadTime: string | null }>(

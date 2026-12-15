@@ -1,3 +1,4 @@
+import { rawText, type FormValue, type Received } from "../domain/form-value";
 import { z } from "zod";
 import db from "../db.server";
 import { officeOwnerId } from "./office.server";
@@ -16,6 +17,8 @@ import {
   postalCodeValid,
 } from "../domain/postal-address";
 import { citiesFor } from "./postcodes.server";
+import { translate } from "../i18n/core";
+import { KeyedError } from "../lib/keyed-error";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 
@@ -51,7 +54,7 @@ export const firmSchema = z
       .transform((v) => v.toUpperCase().replace(/\s/g, "")),
     orderNumber: text(30),
     phone: z.string().trim().max(40),
-    email: z.union([z.literal(""), z.string().trim().email().max(250)]),
+    email: z.union([z.literal(""), z.string().trim().email("Indiquez une adresse e-mail valable.").max(250)]),
     website: z.string().trim().max(250),
     salesTermsUrl: z
       .string()
@@ -141,7 +144,7 @@ export async function getFirm(userId: number): Promise<Firm> {
   const parsed = !rest.street && rest.address ? parseLegacyAddress(rest.address) : null;
   return {
     ...rest,
-    ...(parsed ?? {}),
+    ...parsed,
     hasLogo: !!logoMime,
     version: updatedAt.getTime(),
     person,
@@ -177,18 +180,72 @@ export function firmMissingFields(f: Required) {
     .map(([k]) => (k === "address" ? "street" : k));
 }
 
-export class FirmIssueError extends Error {
+/** Champs qu'on complète depuis la fenêtre du PDF (constat 13, 15/12/2026). */
+export const FIRM_QUICK_FIELDS = ["name", "legalForm", "vat", "street", "box", "postalCode", "city", "country", "iban"] as const;
+
+/**
+ * Fiche actuelle, complétée des seuls champs envoyés par la fenêtre du PDF.
+ * Le reste de « Mon bureau » ne bouge pas.
+ */
+export function withFirmFields(
+  { address: legacyAddress, ...firm }: Omit<FirmInput, "address"> & Partial<Pick<Firm, "address" | "rpm">>,
+  form: { get(name: string): FormValue },
+) {
+  const typed = Object.fromEntries(
+    FIRM_QUICK_FIELDS.flatMap((k) => {
+      const v = rawText(form.get(k));
+      return v === null ? [] : [[k, v]];
+    }),
+  );
+  return { ...firm, legacyAddress, ...typed };
+}
+
+/**
+ * Champs que la fenêtre du PDF demande : ceux qui manquent, et l'adresse ou
+ * l'IBAN que la validation de « Mon bureau » refuserait à l'enregistrement.
+ */
+export function firmQuickFields(f: Firm) {
+  const fields = new Set(firmMissingFields(f));
+  if (fields.size) {
+    const issue = storedFirmIssue(f)?.field;
+    if (issue === "iban") fields.add("iban");
+    if (issue === "street" || issue === "postalCode" || issue === "city") fields.add("street");
+  }
+  return [...fields];
+}
+
+/**
+ * Enregistre les champs manquants depuis un devis, avec la validation de
+ * « Mon bureau » ; seule la personne qui a créé le bureau modifie sa fiche.
+ */
+export async function completeFirm(userId: number, form: { get(name: string): FormValue }) {
+  if ((await officeOwnerId(userId)) !== userId)
+    throw Error("Seule la personne qui a créé le bureau modifie sa fiche.");
+  await saveFirm(userId, withFirmFields(await getFirm(userId), form), { lockIdentity: true });
+  return firmMissing(await getFirm(userId));
+}
+
+/** Refus d'enregistrement qui nomme le champ à corriger. */
+export class FirmIssueError extends KeyedError {
   constructor(
     readonly field: FirmField,
-    message: string,
+    key: string,
+    vars?: Record<string, string>,
   ) {
-    super(message);
+    super(key, vars);
   }
 }
 
 export type FirmField = "iban" | "bic" | "street" | "postalCode" | "city";
 
-export function firmIssue(f: FirmInput): { field: FirmField; message: string } | null {
+/**
+ * Contrôle d'une fiche avant l'enregistrement : le premier problème et le champ
+ * qu'il vise, pour l'afficher sous ce champ (audit du 11/12/2026 : l'erreur
+ * tombait en haut de page, sans dire où corriger).
+ */
+export function firmIssue(
+  f: FirmInput,
+): { field: FirmField; message: string; vars?: Record<string, string> } | null {
   const iban = ibanProblem(f.iban);
   if (iban) return { field: "iban", message: iban };
   if (!bicValid(f.bic)) return { field: "bic", message: "BIC : 8 ou 11 caractères, par exemple GEBABEBB." };
@@ -206,17 +263,23 @@ export function firmIssue(f: FirmInput): { field: FirmField; message: string } |
           f.country === "BE" ? "Le code postal belge a quatre chiffres." : "Vérifiez le code postal.",
       };
     if (f.country === "BE" && !citiesFor(f.postalCode).length)
-      return { field: "postalCode", message: `Le code postal ${f.postalCode} n'existe pas en Belgique.` };
+      return {
+        field: "postalCode",
+        message: "Le code postal {cp} n'existe pas en Belgique.",
+        vars: { cp: f.postalCode },
+      };
     if (!f.city) return { field: "city", message: "Indiquez la commune." };
   }
   return null;
 }
 
 export function firmProblem(f: FirmInput): string | null {
-  return firmIssue(f)?.message ?? null;
+  const issue = firmIssue(f);
+  return issue ? translate("fr", issue.message, issue.vars) : null;
 }
 
-export function storedFirmIssue(f: unknown) {
+/** Le problème d'une fiche déjà enregistrée, avant toute saisie. */
+export function storedFirmIssue(f: Received) {
   const parsed = firmSchema.safeParse(f);
   return parsed.success ? firmIssue(parsed.data) : null;
 }
@@ -233,7 +296,7 @@ export function lockedFields(f: Pick<Firm, "name" | "vat">) {
 
 export async function saveFirm(
   userId: number,
-  raw: unknown,
+  raw: Received,
   {
     lockIdentity = false,
     vatActive,
@@ -242,7 +305,8 @@ export async function saveFirm(
   userId = await officeOwnerId(userId);
   const data: FirmInput & { vatActive?: boolean } = firmSchema.parse(raw);
   const issue = firmIssue(data);
-  if (issue) throw new FirmIssueError(issue.field, issue.message);
+  if (issue) throw new FirmIssueError(issue.field, issue.message, issue.vars);
+  // Seul Mikado Deco change ce drapeau, depuis la fiche ouverte par « Accès ».
   if (vatActive !== undefined) data.vatActive = vatActive;
   if (lockIdentity) {
     const now = await db.firmProfile.findUnique({
@@ -333,7 +397,8 @@ export async function getLogo(userId: number) {
   return f?.logo && f.logoMime ? { data: f.logo, mime: f.logoMime } : null;
 }
 
-export async function saveMarginAlert(userId: number, raw: unknown) {
+/** Constat 14 : seuil d'alerte de marge du bureau, privé, en %. null : aucun. */
+export async function saveMarginAlert(userId: number, raw: FormValue) {
   userId = await officeOwnerId(userId);
   const text = String(raw ?? "").trim().replace(",", ".");
   const value = text === "" ? null : Number(text);

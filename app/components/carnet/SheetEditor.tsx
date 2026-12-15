@@ -123,6 +123,7 @@ export function SheetEditor({
     const el = sheet.current;
     if (!el) return;
     const block = (e: TouchEvent) => {
+      // SAFETY: touchType n'existe que sous Safari iPadOS ; ailleurs il vaut undefined.
       const stylus = Array.from(e.touches).some((t) => (t as Touch & { touchType?: string }).touchType === "stylus");
       if ((stylus || penDown.current) && e.cancelable) e.preventDefault();
     };
@@ -177,6 +178,7 @@ export function SheetEditor({
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // SAFETY: le pointerdown vient d'un élément de la feuille.
     if ((e.target as Element).closest(".cn-sel-bar, textarea")) return;
     if (e.pointerType === "pen") {
       penDown.current = true;
@@ -206,9 +208,9 @@ export function SheetEditor({
         tool,
         color: s.color,
         size: s.size,
-        ...(e.pointerType === "pen" ? { pr: true } : {}),
         pts: [round1(p.x), round1(p.y), round2(pressure)],
       };
+      if (e.pointerType === "pen") item.pr = true;
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("fill", s.color);
       if (tool === "marker") path.setAttribute("class", "cn-marker");
@@ -298,7 +300,24 @@ export function SheetEditor({
       next = { ...orig, w: round1(w), h: round1((w * orig.h) / orig.w) };
     } else if (orig.t === "text") next = { ...orig, w: round1(Math.min(PAGE_W, Math.max(60, orig.w + dx))) };
     else return;
-    onPreview(page.id, { ...g.before, items: g.before.items.map((i) => (i.id === orig.id ? next : i)) });
+    // Un rendu par image affichée : le stylet envoie jusqu'à 240 événements par seconde.
+    preview.current = { ...g.before, items: g.before.items.map((i) => (i.id === orig.id ? next : i)) };
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      const p = preview.current;
+      preview.current = null;
+      if (p) onPreview(page.id, p);
+    });
+  };
+  const preview = useRef<PageContent | null>(null);
+  const frame = useRef(0);
+  const takePreview = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    const p = preview.current;
+    preview.current = null;
+    return p;
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -323,7 +342,8 @@ export function SheetEditor({
       return;
     }
     if (g.kind === "move" || g.kind === "resize") {
-      if (contentRef.current !== g.before) onCommit(page.id, contentRef.current, g.before);
+      const final = takePreview() ?? contentRef.current;
+      if (final !== g.before) onCommit(page.id, final, g.before);
       return;
     }
     if (g.kind !== "tap" || g.moved || e.type === "pointercancel") return;
@@ -336,6 +356,7 @@ export function SheetEditor({
     const g = gesture.current;
     if (!g || g.kind === "pan" || g.pointer !== e.pointerId) return;
     if (g.kind === "move" || g.kind === "resize") {
+      takePreview();
       onPreview(page.id, g.before);
       gesture.current = null;
       return;
@@ -476,7 +497,7 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
       onChange={(e) => onChange({ ...item, text: e.target.value })}
       onBlur={onDone}
       onKeyDown={(e) => {
-        if (e.key === "Escape") (e.target as HTMLTextAreaElement).blur();
+        if (e.key === "Escape") /* SAFETY: l'événement vient de ce textarea. */ (e.target as HTMLTextAreaElement).blur();
       }}
     />
   );

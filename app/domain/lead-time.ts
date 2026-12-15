@@ -1,3 +1,18 @@
+/**
+ * Délais affichés dans l'outil pro.
+ *
+ * - Délai publié par la marque, référence par référence, posé par
+ *   l'importateur sur la fiche Shopify (`custom.lead_time`) : « Délai marque :
+ *   4-5 semaines ». Seulement pour les marques dont l'importateur lit le
+ *   délai dans un document de la marque (Cyril, 05/12/2026) : la liste vient
+ *   du métachamp de boutique mikado.pro_lead_times (domain/brand-data.ts).
+ * - À défaut, le délai habituel de la marque (page Marques, sinon celui
+ *   publié par l'importateur dans le même métachamp), marqué « estimation »
+ *   (Cyril, 11/12/2026, choix
+ *   « Délai habituel en secours », qui remplace la règle du 05/12 « rien
+ *   d'autre que le délai publié »).
+ * - Sinon, rien. Jamais d'« En stock ».
+ */
 import { INTL, translate, type Lang } from "../i18n/core";
 import {
   addWorkingDays,
@@ -7,8 +22,7 @@ import {
 import { selectedLines, type QuoteState } from "./quote";
 import { brandOverride, type BrandOverrideColumn } from "./brand-page";
 
-export const BRAND_SOURCED_LEAD_TIMES = new Set(["HKliving", "Fermob"]);
-
+/** Libellé d'une estimation par le délai habituel de la marque. */
 export const ESTIMATE_PREFIX = "Estimation : ";
 
 export type ProductLead = { time: LeadTime; estimated: boolean; vendor: string };
@@ -16,8 +30,8 @@ export type ProductLead = { time: LeadTime; estimated: boolean; vendor: string }
 export function productLead(
   raw: string | null | undefined,
   vendor: string | null | undefined,
-  usual: string | null | undefined = null,
-  sourced: ReadonlySet<string> = BRAND_SOURCED_LEAD_TIMES,
+  usual: string | null | undefined,
+  sourced: ReadonlySet<string>,
 ): ProductLead | null {
   if (!vendor) return null;
   const own = sourced.has(vendor) ? parseLeadTime(raw) : null;
@@ -36,7 +50,7 @@ export function leadLabel(l: ProductLead | null): string | null {
 export function leadTimeLabel(
   raw: string | null | undefined,
   vendor: string | null | undefined,
-  sourced: ReadonlySet<string> = BRAND_SOURCED_LEAD_TIMES,
+  sourced: ReadonlySet<string>,
   usual: string | null | undefined = null,
 ): string | null {
   return leadLabel(productLead(raw, vendor, usual, sourced));
@@ -44,9 +58,9 @@ export function leadTimeLabel(
 
 export function usualLeadTimes(
   settings: { vendor: string; leadTime: BrandOverrideColumn }[],
-  defaults: Record<string, string>,
-): Record<string, string> {
-  const out: Record<string, string> = { ...defaults };
+  defaults: Readonly<Record<string, string>>,
+) {
+  const out = { ...defaults };
   for (const s of settings) {
     const o = brandOverride(s.leadTime);
     if (o.kind === "set") out[s.vendor] = o.value;
@@ -160,7 +174,7 @@ export function clientLeadText(d: DeliveryEstimate | null, lang: Lang = "fr"): s
         : t("{n} semaine", { n: b })
       : t("{a} à {b} semaines", { a, b });
   return t(
-    "Environ {span} après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.",
+    "Environ {span} après l'acompte, livraison comprise. Estimation des fabricants, confirmée à la commande.",
     { span },
   );
 }

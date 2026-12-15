@@ -10,12 +10,12 @@ export function hasDictionary(lang: Lang) {
 }
 
 export function loadDictionary(lang: Lang): Promise<void> {
-  if (loaded.has(lang)) return Promise.resolve();
+  if (lang === "fr" || loaded.has(lang)) return Promise.resolve();
   let p = pending.get(lang);
   if (!p) {
     p = (lang === "nl" ? import("./nl").then((m) => m.nl) : import("./en").then((m) => m.en))
       .then((dict) => {
-        Object.assign(DICTIONARIES[lang as Exclude<Lang, "fr">], dict);
+        Object.assign(DICTIONARIES[lang], dict);
         loaded.add(lang);
       })
       .finally(() => pending.delete(lang));

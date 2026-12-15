@@ -15,7 +15,11 @@ import {
 
 const swatch = (id: string): BoardItem => ({ id, kind: "color", x: 0, y: 0, w: 0.1, h: 0.1, color: "#000000", label: "" });
 
-const page = (key: string, room?: string): Board => ({ key, ...(room ? { room } : {}), background: "#ffffff", itemsBackToFront: [] });
+const page = (key: string, room?: string): Board => {
+  const board: Board = { key, background: "#ffffff", itemsBackToFront: [] };
+  if (room) board.room = room;
+  return board;
+};
 
 test("une pièce a plusieurs pages, dans l'ordre", () => {
   const boards = [page("salon"), page("sam"), page("salon#pb", "salon"), page("salon#pc", "salon")];

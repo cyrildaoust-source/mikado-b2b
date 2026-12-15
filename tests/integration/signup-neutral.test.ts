@@ -32,7 +32,7 @@ test("inscription : même réponse pour une adresse connue et une adresse neuve"
 
     const toHolder = sent.filter((m) => m.to.includes(known.email));
     assert.equal(toHolder.length, 1);
-    assert.match(toHolder[0].text, /déjà un accès/);
+    assert.match(toHolder[0].text, /avec votre adresse : vous en avez déjà un\./);
     assert.match(toHolder[0].text, /mot-de-passe-oublie/);
     await handleSignup(request(known.email, "10.9.0.3"), null);
     assert.equal(sent.filter((m) => m.to.includes(known.email)).length, 1);

@@ -4,6 +4,7 @@ import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet";
 import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
 import { useT } from "../../i18n/react";
+import { z } from "zod";
 
 export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
 
@@ -35,6 +36,10 @@ export function CarnetGrid({
   );
 }
 
+/** Délai d'attente d'un second clic sur le nom avant d'ouvrir le carnet. */
+/** Titre que la carte vient d'envoyer au serveur ("" s'il manque). */
+const sentTitle = z.object({ title: z.string().catch("") }).catch({ title: "" });
+
 const DOUBLE_MS = 280;
 const LONG_MS = 500;
 
@@ -52,7 +57,9 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const press = useRef<{ x: number; y: number; fired: boolean } | null>(null);
   const done = useRef(false);
 
-  const pending = fetcher.state !== "idle" && fetcher.json ? String((fetcher.json as { title?: unknown }).title ?? "") : null;
+  // Titre affiché : celui qui part au serveur, puis celui du chargeur.
+  const pending =
+    fetcher.state !== "idle" && fetcher.json ? sentTitle.parse(fetcher.json).title : null;
   const failed = fetcher.state === "idle" && fetcher.data?.error;
   const title = displayTitle(pending ?? n.title, n.createdAt);
 
@@ -164,7 +171,8 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
         ) : (
           <strong
             className="cn-card-title"
-            title={t("Double-cliquer pour renommer")}
+            data-coupe-admise="nom entier dans le carnet"
+            title={`${title}\n${t("Double-cliquer pour renommer")}`}
             onClick={onTitleClick}
             onDoubleClick={(e) => e.preventDefault()}
             onPointerDown={onPointerDown}
@@ -196,7 +204,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   );
 
   // Pendant la saisie, la carte n'est plus un lien : un champ ne peut pas vivre dans un <a>.
-  if (editing) return <div className="cn-card is-renaming">{body}</div>;
+  if (editing) return <div className="cn-card">{body}</div>;
   return (
     <Link ref={link} to={href} className="cn-card" onKeyDown={onCardKey} aria-keyshortcuts="F2">
       {body}

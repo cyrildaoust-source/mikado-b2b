@@ -1,4 +1,12 @@
 import { expandLine } from "./lot";
+import { isOneOf } from "./one-of";
+/**
+ * Prix pro de l'architecte : le prix public moins la remise de sa classe
+ * (palier). C'est la seule réduction du portail pro, sans promotion ni autre
+ * remise (Cyril, 26/11/2026). Un pourcentage donne le même résultat HTVA ou
+ * TVAC. L'affichage est un choix de l'architecte : il ne change ni le devis
+ * ni le PDF.
+ */
 export type ProPricing = {
   discount: number | null;
   className: string | null;
@@ -17,7 +25,7 @@ export function readPriceView(cookieHeader: string | null): PriceView {
   const raw = parts
     .find((p) => p.startsWith(`${PRICE_VIEW_COOKIE}=`))
     ?.slice(PRICE_VIEW_COOKIE.length + 1);
-  if (raw && (PRICE_VIEWS as string[]).includes(raw)) return raw as PriceView;
+  if (isOneOf(PRICE_VIEWS, raw)) return raw;
   return parts.includes(`${LEGACY_PRO_COOKIE}=1`) ? "pro" : "htva";
 }
 
@@ -41,11 +49,20 @@ export function shopGrossFromNet(net: number, rate = DISPLAY_VAT) {
   );
 }
 
+/**
+ * Prix catalogue (public HTVA) dans la vue choisie. Sans remise connue, la
+ * vue pro garde le prix public et le dit.
+ */
+/** Prix figé d'une ligne de catalogue, et ses produits de lot. */
+type LockedPrice<L> = { price?: number; priceConfirmed?: boolean; parts?: L[] };
+
+export type ViewedPrice = { cents: number; kind: string; pending?: boolean };
+
 export function viewPrice(
   cents: number,
   view: PriceView,
   pro: ProPricing | null | undefined,
-): { cents: number; kind: string; pending?: boolean } {
+): ViewedPrice {
   if (view === "tvac") return { cents: shopGrossFromNet(cents), kind: "TVAC" };
   if (view === "pro" && pro) {
     if (pro.discount === null)
@@ -127,17 +144,19 @@ export function lockPrices<
 >(s: S): S {
   const lock = (l: L): L => {
     const catalogue = isCataloguePrice(l);
+    // SAFETY: une ligne de devis peut porter des produits de lot, de même forme qu'elle.
     const parts = (l as L & { parts?: (L & { qty: number })[] }).parts;
-    return {
-      ...l,
-      ...(catalogue ? { price: publicUnitPrice(l), priceConfirmed: true } : {}),
-      ...(parts?.length
-        ? {
-            parts: parts.map(lock),
-            price: parts.reduce((n, p) => n + lock(p).price * p.qty, 0),
-          }
-        : {}),
-    };
+    const locked: LockedPrice<L> = {};
+    if (catalogue) {
+      locked.price = publicUnitPrice(l);
+      locked.priceConfirmed = true;
+    }
+    // Lot : chaque produit garde son prix du catalogue, le lot en fait la somme.
+    if (parts?.length) {
+      locked.parts = parts.map(lock);
+      locked.price = parts.reduce((n, p) => n + lock(p).price * p.qty, 0);
+    }
+    return { ...l, ...locked };
   };
   return {
     ...s,
@@ -163,6 +182,7 @@ export function proBilling(
   const lines: Taxed[] = [
     ...s.groups.flatMap((g) => {
       const l = g.items.find((i) => i.id === g.selected);
+      // SAFETY: expandLine garde les champs de taxe de la ligne.
       return l ? (expandLine(l) as Taxed[]) : [];
     }),
     ...s.extras.filter(

@@ -40,7 +40,10 @@ test("51 dossiers échus : tous rappelés en un passage, du plus ancien, une seu
     const before = await backlogHealth(base);
     assert.ok(before.overdue >= 51);
     await remindOverdue(base);
-    const keys = sent.map((m) => m.idempotencyKey!).filter((k) => mine.has(Number(k.split("-")[1])));
+    const keys = sent.flatMap((m) => {
+      const k = m.idempotencyKey!;
+      return mine.has(Number(k.split("-")[1])) ? [k] : [];
+    });
     assert.equal(keys.filter((k) => k.endsWith("-architect") || k.endsWith("-mikado")).length, 51, "un rappel par dossier (Mikado Deco, pas d'architecte)");
     const order = keys.map((k) => Number(k.split("-")[1]));
     assert.equal(order[0], ds[50].id);
@@ -67,7 +70,7 @@ test("avant l'échéance : un avis la veille, puis le rappel après ; heure d'é
   );
   const sent: Mail[] = [];
   setMailTransport(async (m) => (sent.push(m), { sent: true, id: `sim-${sent.length}` }));
-  const mine = () => sent.filter((m) => m.idempotencyKey?.startsWith(`decision-${d.id}-`)).map((m) => m.idempotencyKey);
+  const mine = () => sent.flatMap((m) => (m.idempotencyKey?.startsWith(`decision-${d.id}-`) ? [m.idempotencyKey] : []));
   try {
     await remindOverdue(new Date("2027-03-27T07:00:00Z"));
     assert.deepEqual(mine(), []);

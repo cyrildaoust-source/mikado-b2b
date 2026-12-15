@@ -44,7 +44,10 @@ export function lineHits(s: QuoteState, search: string, version: string): LineHi
   return hits;
 }
 
-export function mergeHits(lists: LineHit[][], max = 3): { hits: LineHit[]; more: number } {
+/** Fusionne les mêmes lignes vues dans plusieurs versions, dans l'ordre donné. */
+export type MergedHits = { hits: LineHit[]; more: number };
+
+export function mergeHits(lists: LineHit[][], max = 3): MergedHits {
   const byKey = new Map<string, LineHit>();
   for (const list of lists)
     for (const h of list) {

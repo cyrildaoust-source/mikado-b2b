@@ -1,3 +1,4 @@
+import { decodeJson, objectOf } from "./json-tree";
 import { services, selectedLines, type Line, type QuoteState } from "./quote";
 
 export const NO_BRAND = "Sans marque";
@@ -19,12 +20,7 @@ export type BrandOrderView = {
 };
 
 export function withReceived(lines: Omit<OrderLine, "received">[], raw: string): OrderLine[] {
-  let saved: Record<string, unknown> = {};
-  try {
-    saved = JSON.parse(raw || "{}") ?? {};
-  } catch {
-    saved = {};
-  }
+  const saved = objectOf(decodeJson(raw || "{}")) ?? {};
   return lines.map((l) => {
     const n = Number(saved[l.key]);
     return { ...l, received: Number.isFinite(n) ? Math.max(0, Math.min(l.qty, Math.floor(n))) : 0 };
@@ -64,9 +60,13 @@ export function brandStep(b: { orderedAt: unknown; arrivedAt: unknown }): BrandS
   return "todo";
 }
 
+/** Date posée (objet Date côté serveur, texte une fois sérialisée), ou rien. */
+type Moment = Date | string | null | undefined;
+
+/** Où en est le projet, pour l'architecte et le client. */
 export function projectProgress(
-  brands: { orderedAt: unknown; arrivedAt: unknown }[],
-  deliveredAt: unknown,
+  brands: { orderedAt: Moment; arrivedAt: Moment }[],
+  deliveredAt: Moment,
 ) {
   const total = brands.length;
   const ordered = brands.filter((b) => b.orderedAt || b.arrivedAt).length;

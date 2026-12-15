@@ -20,11 +20,14 @@ import {
   signPreview,
   decisionForShare,
 } from "../../app/services/decision.server";
+import type { Line } from "../../app/domain/quote";
+import type { FormFields } from "../../app/domain/form-value";
+import type { JsonInputObject } from "../../app/domain/json-tree";
 
 const shop = `decision-${Date.now()}.local`;
 const sealOf = async (quoteId: number, actor: { id: number; role: string; name: string } | null) =>
   (await signPreview(shop, quoteId, actor))?.seal ?? "";
-const line = (id: string, price: number, extra: object = {}) =>
+const line = (id: string, price: number, extra: Partial<Line> = {}) =>
   lineSchema.parse({ id, name: id, qty: 1, price, discount: 0, vatRate: 21, sourcePrice: price, ...extra });
 
 function state(): QuoteState {
@@ -55,7 +58,7 @@ async function setup() {
   return { u, q, token };
 }
 
-const form = (choices: object, extra: object = {}) => ({
+const form = (choices: JsonInputObject, extra: FormFields = {}) => ({
   firstName: "Anne",
   lastName: "Dupont",
   terms: "on",
@@ -187,6 +190,7 @@ test("commande directe : l'architecte commande sans son client, au prix pro", as
   assert.equal(d.direct, true);
   assert.equal(d.architectName, "Archi Test");
   assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "accepted");
+  // Le lien client est retiré : le client ne peut plus accepter par-dessus.
   await assert.rejects(() => acceptProposal(token, form({})), /Lien périmé/);
   await assert.rejects(() => orderDirect(shop, q.id, 1, me, order), /déjà reçu une réponse/);
 
@@ -364,7 +368,7 @@ test("conditions essentielles manquantes : pas d'acceptation ferme", async () =>
   await publishQuote(shop, q2.id, 1, null);
   await db.revision.update({ where: { quoteId_version: { quoteId: q2.id, version: 1 } }, data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") } });
   const { token } = await createShare(shop, q2.id, 1, u.id);
-  await assert.rejects(() => acceptProposal(token, form({})), /modalités de paiement, la date de livraison souhaitée restent/);
+  await assert.rejects(() => acceptProposal(token, form({})), /modalités de paiement et la date de livraison souhaitée restent/);
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q2.id } }), 0);
   const { sendFeedback } = await import("../../app/services/feedback.server");
   await sendFeedback(token, { name: "Anne Dupont", message: "D'accord sur le principe.", choices: "{}" });
@@ -424,9 +428,16 @@ test("PDF signé : sélection acceptée en tête, annexe datée, sans IP dans la
   assert.match(p1, /Salon · opt/);
   assert.doesNotMatch(p1, /Salon · a\b/);
   assert.match(p1, /1 270,50|1270,50/);
-  assert.match(p1, /Annexe : la proposition initiale R1/);
   assert.doesNotMatch(p1, /203\.0\.113\.9/);
-  assert.match(page(2), /PROPOSITION INITIALE/);
+  // Page des signatures (15/12/2026) : les deux signatures, puis le journal
+  // daté en annexe, sans IP dans la copie du lien ; la proposition initiale suit.
+  const p2 = page(2);
+  assert.match(p2, /Signatures/);
+  assert.match(p2, /Annexe : journal de signature/);
+  assert.match(p2, /Heure de l'accord : \d{4}-\d{2}-\d{2}T/);
+  assert.match(p2, /Annexe : la proposition initiale R1/);
+  assert.doesNotMatch(p2, /203\.0\.113\.9|Adresse IP/);
+  assert.match(page(3), /PROPOSITION INITIALE/);
   void u;
 });
 
@@ -515,6 +526,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
   const terms = await PDFDocument.create();
   terms.addPage();
   terms.addPage();
+  // SAFETY: pdf-lib renvoie un Uint8Array sur un ArrayBuffer.
   await saveTermsPdf(u.id, new File([(await terms.save()) as Uint8Array<ArrayBuffer>], "cgv.pdf", { type: "application/pdf" }));
   const q = await createQuote(shop, { ...state(), depositPercent: 30, email: "client@example.test" }, u.id);
   await publishQuote(shop, q.id, 1, null);
@@ -550,7 +562,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     assert.equal(receipt.idempotencyKey, `client-accepted-${d.id}`);
     assert.match(receipt.text, /Zoé Client/);
     assert.match(receipt.text, /heure de Bruxelles/);
-    assert.match(receipt.text, /Atelier Reçu doit encore confirmer la commande/);
+    assert.match(receipt.text, /Prochaine étape : la confirmation de la commande/);
     assert.equal(receipt.attachments?.length, 1);
     assert.match(receipt.attachments![0].filename, /-signe\.pdf$/);
     const signed = receipt.attachments![0].content.toString("latin1");
@@ -588,7 +600,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
     await acceptProposal(s3.token, form({}));
     await reopenDecision(shop, q3.id, me);
     assert.match(toClient().at(-1)!.subject, /Proposition rouverte/);
-    assert.match(toClient().at(-1)!.text, /l’ancien lien est fermé/);
+    assert.match(toClient().at(-1)!.text, /L’ancien lien ne permet plus de signer/);
   } finally {
     setMailTransport(null);
   }

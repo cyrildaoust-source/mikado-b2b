@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { leadInfo, leadRequest } from "../app/domain/lead-source";
+import { leadInfo } from "../app/domain/lead-source";
 
 test("délai : fiche, marque réglée, défaut de l'outil, inconnu", () => {
   const defaults = { HAY: "7-10 jours ouvrés" };
@@ -37,6 +37,4 @@ test("délai : fiche, marque réglée, défaut de l'outil, inconnu", () => {
   assert.deepEqual(leadInfo({ vendor: "HAY" }, { leadTime: "", updatedAt: on }, defaults), {
     kind: "unknown",
   });
-  const href = decodeURIComponent(leadRequest("Chaise CH24", "CH24-OAK", 6));
-  assert.match(href, /6 × Chaise CH24 \(réf\. CH24-OAK\), livré sur chantier/);
 });

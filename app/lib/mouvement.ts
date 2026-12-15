@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { jeton } from "../design/jetons";
 
 const reduit = () =>
   typeof window !== "undefined" &&
@@ -22,13 +23,14 @@ export function secouer(...elements: (Element | null | undefined)[]) {
     el?.animate?.(
       [
         { transform: "translateX(0)" },
-        { transform: "translateX(-6px)" },
-        { transform: "translateX(5px)" },
-        { transform: "translateX(-3px)" },
-        { transform: "translateX(1px)" },
+        { transform: `translateX(${jeton("--espace-moins-6")})` },
+        { transform: `translateX(${jeton("--espace-5")})` },
+        { transform: `translateX(${jeton("--espace-moins-3")})` },
+        { transform: `translateX(${jeton("--espace-1")})` },
         { transform: "translateX(0)" },
       ],
-      { duration: 320, easing: "ease-out" },
+      // Courbe et durée du skill animate (--mvt-courbe, sous 300 ms).
+      { duration: 300, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
     );
 }
 
@@ -43,7 +45,11 @@ export function useEtapes(actif: boolean, etapes: string[], every = 1500) {
   return etapes[n];
 }
 
-export function useChangement(valeur: unknown) {
+/**
+ * Vrai pendant un rendu chaque fois que `valeur` change après le premier
+ * affichage : sert de clé pour rejouer un mouvement (total du devis).
+ */
+export function useChangement<T>(valeur: T) {
   const premier = useRef(valeur);
   const [fois, setFois] = useState(0);
   useEffect(() => {
@@ -60,7 +66,25 @@ export function nommerPhoto(e: { currentTarget: Element }) {
   document
     .querySelectorAll<HTMLElement>(".catalogue-photo img[style*='view-transition-name']")
     .forEach((img) => img.style.removeProperty("view-transition-name"));
-  e.currentTarget
-    .querySelector<HTMLElement>(".catalogue-photo img")
-    ?.style.setProperty("view-transition-name", PHOTO_FICHE);
+  const img = e.currentTarget.querySelector<HTMLImageElement>(".catalogue-photo img");
+  img?.style.setProperty("view-transition-name", PHOTO_FICHE);
+  // La taille que la carte a vraiment chargée (300, 450 ou 600 px selon
+  // l'écran) : la fiche la reprend comme photo d'attente, déjà en cache.
+  photoCarte = img?.currentSrc || null;
+}
+
+let photoCarte: string | null = null;
+const sansTaille = (url: string) => {
+  try {
+    const u = new URL(url, "http://x");
+    u.searchParams.delete("width");
+    return u.toString();
+  } catch {
+    return url;
+  }
+};
+/** Photo de la carte d'où l'on vient, si c'est la même image que `url`. */
+export function photoDeCarte(url: string | undefined): string | null {
+  if (!url || !photoCarte) return null;
+  return sansTaille(photoCarte) === sansTaille(url) ? photoCarte : null;
 }

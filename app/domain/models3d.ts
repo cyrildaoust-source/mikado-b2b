@@ -1,3 +1,16 @@
+// Modèles 3D d'une fiche, pour les plans des architectes.
+//
+// Deux sources, dans cet ordre :
+// 1. le métachamp produit `custom.models_3d` (JSON) posé par l'importateur, avec les
+//    fichiers propres au produit : { "files": [{ "format": "DWG", "url": "https://…" }],
+//    "page": "https://…" } ; `page` est la page de téléchargement de la marque pour ce
+//    produit, quand les fichiers n'ont pas d'adresse directe ;
+// 2. à défaut, la bibliothèque 3D de la marque (BRAND_LIBRARIES), où l'architecte
+//    cherche le produit lui-même.
+// Aucune adresse n'est devinée : une marque sans source vérifiée n'a pas d'entrée.
+
+import { z } from "zod";
+import { decodeJson, listOf, objectOf, textOf, type Json } from "./json-tree";
 import type { RawMetafield } from "./specs";
 
 export type ModelFile = { format: string; url: string };
@@ -17,112 +30,113 @@ export type Models3d = {
 
 export const MODELS_3D_KEY = { namespace: "custom", key: "models_3d" } as const;
 
-export const BRAND_LIBRARIES: Record<string, BrandLibrary> = {
-  Flos: {
-    url: "https://professional.flos.com/en/global/product-downloads/planning-aids/",
-    access: "public",
-    formats: ["2D", "3D", "LDT"],
-  },
-  Artemide: {
-    url: "https://artemide.com/en/download",
-    access: "public",
-    formats: ["DWG", "DXF", "3DS", "STP", "IES"],
-  },
-  "Martinelli Luce": {
-    url: "https://martinelliluce.it/en/pCon",
-    access: "public",
-    formats: ["3D", "pCon"],
-  },
-  "Louis Poulsen": {
-    url: "https://www.louispoulsen.com/en/download-center",
-    access: "public",
-    formats: ["Revit", "DXF", "FBX", "IFC", "LDT"],
-  },
-  Muuto: {
-    url: "https://download.muuto.com/digitalshowroom/#/gallery/2D%252C-3D-%2526-revit-files",
-    access: "public",
-    formats: ["DWG", "3DS", "OBJ", "SKP", "RFA"],
-  },
-  Fatboy: {
-    url: "https://business.fatboy.com/productinformation/productinformation_7.3dfiles",
-    access: "public",
-    formats: [],
-  },
-  Knoll: {
-    url: "https://www.knoll.com/design-plan/resources/furniture-symbols/showcase-symbols",
-    access: "public",
-    formats: ["RFA", "DWG", "SKP"],
-  },
-  HAY: {
-    url: "https://www.hay.com/professionals/planning",
-    access: "public",
-    formats: ["pCon"],
-  },
-  Softline: {
-    url: "https://softline.presscloud.com/digitalshowroom/#/gallery/3D-files",
-    access: "public",
-    formats: [],
-  },
-  Ethnicraft: {
-    url: "https://sheprd.app/ethnicraft",
-    access: "dealer_login",
-    formats: ["DWG", "SKP"],
-  },
-  // Relevée le 14/12/2026 : Serax renvoie ses architectes vers son portail média
-  // (serax.com, page architectes). Fermob ne publie ses modèles que dans pCon.catalog :
-  // le bouton « Ouvrir dans pCon » (PCON_CATALOGS) en tient lieu.
-  Serax: {
-    url: "https://media.serax.com/",
-    access: "public",
-    formats: ["2D", "3D"],
-  },
-  "Audo Copenhagen": {
-    url: "https://audo.presscloud.com/digitalshowroom/#/gallery/2D-3D-Files",
-    access: "public",
-    formats: ["2D", "3D", "Revit"],
-  },
-  "Normann Copenhagen": {
-    url: "https://normann-copenhagen.presscloud.com/digitalshowroom/#/gallery/Technical-Files-Collections",
-    access: "public",
-    formats: ["2D", "3D"],
-  },
-};
+/** Bibliothèques 3D par marque, relevées le 26/11/2026 (confiance moyenne ou haute).
+ * Relevé complet : /mnt/project-files/modeles-3d/sources/ du projet. */
+export const BRAND_LIBRARIES: ReadonlyMap<string, BrandLibrary> = new Map(
+  Object.entries({
+    Flos: {
+      url: "https://professional.flos.com/en/global/product-downloads/planning-aids/",
+      access: "public",
+      formats: ["2D", "3D", "LDT"],
+    },
+    Artemide: {
+      url: "https://artemide.com/en/download",
+      access: "public",
+      formats: ["DWG", "DXF", "3DS", "STP", "IES"],
+    },
+    "Martinelli Luce": {
+      url: "https://martinelliluce.it/en/pCon",
+      access: "public",
+      formats: ["3D", "pCon"],
+    },
+    "Louis Poulsen": {
+      url: "https://www.louispoulsen.com/en/download-center",
+      access: "public",
+      formats: ["Revit", "DXF", "FBX", "IFC", "LDT"],
+    },
+    Muuto: {
+      url: "https://download.muuto.com/digitalshowroom/#/gallery/2D%252C-3D-%2526-revit-files",
+      access: "public",
+      formats: ["DWG", "3DS", "OBJ", "SKP", "RFA"],
+    },
+    Fatboy: {
+      url: "https://business.fatboy.com/productinformation/productinformation_7.3dfiles",
+      access: "public",
+      formats: [],
+    },
+    Knoll: {
+      url: "https://www.knoll.com/design-plan/resources/furniture-symbols/showcase-symbols",
+      access: "public",
+      formats: ["RFA", "DWG", "SKP"],
+    },
+    HAY: {
+      url: "https://www.hay.com/professionals/planning",
+      access: "public",
+      formats: ["pCon"],
+    },
+    Softline: {
+      url: "https://softline.presscloud.com/digitalshowroom/#/gallery/3D-files",
+      access: "public",
+      formats: [],
+    },
+    Ethnicraft: {
+      url: "https://sheprd.app/ethnicraft",
+      access: "dealer_login",
+      formats: ["DWG", "SKP"],
+    },
+    // Relevée le 14/12/2026 : Serax renvoie ses architectes vers son portail média
+    // (serax.com, page architectes). Fermob ne publie ses modèles que dans pCon.catalog :
+    // le bouton « Ouvrir dans pCon » (PCON_CATALOGS) en tient lieu.
+    Serax: {
+      url: "https://media.serax.com/",
+      access: "public",
+      formats: ["2D", "3D"],
+    },
+    // Relevées le 30/11/2026 depuis le menu des pages produit de chaque marque.
+    "Audo Copenhagen": {
+      url: "https://audo.presscloud.com/digitalshowroom/#/gallery/2D-3D-Files",
+      access: "public",
+      formats: ["2D", "3D", "Revit"],
+    },
+    "Normann Copenhagen": {
+      url: "https://normann-copenhagen.presscloud.com/digitalshowroom/#/gallery/Technical-Files-Collections",
+      access: "public",
+      formats: ["2D", "3D"],
+    },
+  } satisfies Record<string, BrandLibrary>),
+);
 
-const httpsUrl = (v: unknown) => {
-  if (typeof v !== "string") return "";
+/** Lien https normalisé, ou "" pour tout le reste. */
+export function httpsUrl(v: Json | undefined): string {
+  const text = textOf(v);
+  if (text === null || !text.trim()) return "";
   try {
-    const u = new URL(v.trim());
+    const u = new URL(text.trim());
     return u.protocol === "https:" ? u.toString() : "";
   } catch {
     return "";
   }
-};
+}
 
 const FORMAT = /^[A-Za-z0-9 .+/-]{1,24}$/;
 
 export function parseModels3d(raw: string | null | undefined): Omit<Models3d, "library"> {
   if (!raw) return { files: [] };
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return { files: [] };
-  }
-  const obj = (Array.isArray(data) ? { files: data } : data) as {
-    files?: unknown;
-    page?: unknown;
-  } | null;
-  if (!obj || typeof obj !== "object") return { files: [] };
+  const data = decodeJson(raw);
+  const list = listOf(data);
+  const obj = objectOf(data);
+  if (!list && !obj) return { files: [] };
   const seen = new Set<string>();
   const files: ModelFile[] = [];
-  for (const f of Array.isArray(obj.files) ? obj.files : []) {
-    const url = httpsUrl((f as { url?: unknown })?.url);
-    const format = String((f as { format?: unknown })?.format ?? "").trim();
+  for (const entry of list ?? listOf(obj?.files) ?? []) {
+    const f = objectOf(entry);
+    const url = httpsUrl(f?.url);
+    const format = String(f?.format ?? "").trim();
     if (!url || !FORMAT.test(format) || seen.has(url)) continue;
     seen.add(url);
     files.push({ format: format.toUpperCase(), url });
   }
-  const page = httpsUrl(obj.page);
+  const page = httpsUrl(obj?.page);
   return page ? { files, page } : { files };
 }
 
@@ -144,16 +158,26 @@ export const MODEL_REQUEST_FORMATS = [
 
 export type Models3dRequestError = "formats" | "limit" | "mail";
 
-export function parseModelRequestFormats(raw: unknown): string[] {
+const requestFormatSchema = z.string();
+
+/** Formats cochés dans le formulaire, connus et sans doublon. */
+export function parseModelRequestFormats(raw: Json | FormDataEntryValue[] | undefined): string[] {
   const values = Array.isArray(raw) ? raw : raw == null ? [] : [raw];
   const known = new Set<string>(MODEL_REQUEST_FORMATS.map((f) => f.id));
-  return [...new Set(values.filter((v): v is string => typeof v === "string" && known.has(v)))];
+  return [
+    ...new Set(
+      values.flatMap((v) => {
+        const id = requestFormatSchema.safeParse(v);
+        return id.success && known.has(id.data) ? [id.data] : [];
+      }),
+    ),
+  ];
 }
 
 export function productModels3d(
   fields: RawMetafield[],
   vendor: string,
-  libraries: Record<string, BrandLibrary> = BRAND_LIBRARIES,
+  libraries: ReadonlyMap<string, BrandLibrary> = BRAND_LIBRARIES,
 ): Models3d | null {
   const models = ownOrLibrary(fields, vendor, libraries);
   if (!isPconVendor(vendor)) return models;
@@ -163,7 +187,7 @@ export function productModels3d(
 function ownOrLibrary(
   fields: RawMetafield[],
   vendor: string,
-  libraries: Record<string, BrandLibrary>,
+  libraries: ReadonlyMap<string, BrandLibrary>,
 ): Models3d | null {
   const field = fields.find(
     (m) => m.namespace === MODELS_3D_KEY.namespace && m.key === MODELS_3D_KEY.key,
@@ -171,7 +195,7 @@ function ownOrLibrary(
   const own = parseModels3d(field?.value);
   if (own.files.length || own.page) return own;
   if (ON_REQUEST_VENDORS.has(vendor)) return { files: [], onRequest: { vendor } };
-  const library = libraries[vendor];
+  const library = libraries.get(vendor);
   if (!library) return null;
   return library.access === "dealer_login"
     ? { files: [], library: { ...library, vendor }, onRequest: { vendor } }

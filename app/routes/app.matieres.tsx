@@ -14,11 +14,12 @@ import {
   parseKvadratProduct,
   parseSwatchName,
   type LibraryEntry,
-  type LibraryRow,
+  libraryRowsSchema,
 } from "../domain/library";
 
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
+import { useConfirmation } from "../components/Confirmation";
 
 export const meta = () => [{ title: pageTitle("Matières") }];
 
@@ -47,9 +48,10 @@ async function shrink(file: File): Promise<File> {
   return new File([blob], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" });
 }
 
-function errorText(e: unknown, fallback: string) {
-  if (e instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
-  return e instanceof Error && e.message ? e.message : fallback;
+/** Message d'erreur lisible : une coupure réseau ne s'affiche pas en anglais. */
+function errorText(cause: unknown, fallback: string) {
+  if (cause instanceof TypeError) return "Connexion interrompue. Vérifiez votre réseau, puis réessayez.";
+  return cause instanceof Error && cause.message ? cause.message : fallback;
 }
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
@@ -62,13 +64,16 @@ async function post(body: FormData) {
 
 export default function Materials() {
   const { head, totals, count } = useLoaderData<typeof loader>();
+  const { ask, dialog } = useConfirmation();
+  // Bibliothèque entière : lue une fois qu'on en a besoin, puis relue après
+  // chaque ajout, retrait ou correction (le chargeur renvoie un nouveau début).
   const [all, setAll] = useState<LibraryEntry[] | null>(null);
   const wanted = useRef(false);
   const loadAll = useCallback(async () => {
     wanted.current = true;
     const r = await fetch(`/app/matieres/liste?frais=${Date.now()}`, { credentials: "same-origin" });
     if (!r.ok) throw Error("Bibliothèque indisponible.");
-    const list = ((await r.json()) as LibraryRow[]).map(fromLibraryRow);
+    const list = libraryRowsSchema.parse(await r.json()).map(fromLibraryRow);
     setAll(list);
     return list;
   }, []);
@@ -211,10 +216,15 @@ export default function Materials() {
   }
 
   async function remove(ids: string[], label: string, all = false) {
-    const question = all
-      ? `Retirer ${label} de la bibliothèque ? Elles disparaîtront aussi des mood boards.`
-      : `Retirer ${label} de la bibliothèque ? Cette matière disparaîtra aussi des mood boards.`;
-    if (!window.confirm(question)) return;
+    const ok = await ask({
+      title: `Retirer ${label} de la bibliothèque ?`,
+      detail: all
+        ? "Elles disparaîtront aussi des mood boards."
+        : "Cette matière disparaîtra aussi des mood boards.",
+      confirm: "Retirer",
+      danger: true,
+    });
+    if (!ok) return;
     const body = new FormData();
     body.set("intent", "delete");
     ids.forEach((id) => body.append("id", id));
@@ -309,6 +319,7 @@ export default function Materials() {
           setDropping(!busy);
         }}
         onDragLeave={(e) => {
+          // SAFETY: relatedTarget d'un dragleave est un Node du document ou null.
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
         }}
         onDrop={(e) => {
@@ -575,6 +586,7 @@ export default function Materials() {
           ))
         )}
       </section>
+      {dialog}
     </main>
   );
 }

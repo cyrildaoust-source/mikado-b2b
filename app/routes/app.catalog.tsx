@@ -13,6 +13,8 @@ import {
   visibilityQuery,
 } from "../services/catalog.server";
 import { lineFor } from "../services/catalog-quote.server";
+import { publicError } from "../services/errors.server";
+import { categoryOfProduct } from "../domain/categories";
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request),
     u = new URL(request.url),
@@ -81,6 +83,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
             title: product.title,
             vendor: product.vendor,
             family: product.productType,
+            // Catégorie du catalogue : le lien « Famille » ouvre sa page.
+            category: product.productType ? categoryOfProduct(product) : "",
             image: v?.image || product.image,
             finish: v?.title && v.title !== "Default Title" ? v.title : "",
             sku: v?.sku || "",
@@ -149,7 +153,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       );
     } catch (e) {
       return Response.json(
-        { error: e instanceof Error ? e.message : "Produit indisponible." },
+        publicError(e, "catalog", "Produit indisponible."),
         { status: 404 },
       );
     }

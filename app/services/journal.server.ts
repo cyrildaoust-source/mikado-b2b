@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { buildJournal, JOURNAL_DAYS } from "../domain/journal";
+import { LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 export { JOURNAL_DAYS };
 
@@ -12,7 +13,7 @@ export async function adminJournal(
   const quotes = await db.quote.findMany({
     where: {
       shop,
-      ...(userId ? { ownerId: userId } : {}),
+      ownerId: userId || undefined,
       OR: [
         { updatedAt: after },
         { shares: { some: { OR: [{ createdAt: after }, { lastViewedAt: after }] } } },
@@ -71,21 +72,22 @@ export async function adminJournal(
     where: {
       role: "architect",
       createdAt: after,
-      ...(userId ? { id: userId } : {}),
+      id: userId || undefined,
     },
     select: { id: true, name: true, createdAt: true, house: true },
   });
   return { since, entries: buildJournal(quotes, accounts, since, limit) };
 }
 
-export async function architectQuotes(shop: string, userId: number) {
+/** Devis d'un architecte pour sa fiche d'activité, avec l'état de leur lien client. */
+export async function architectQuotes(shop: string, userId: number, take = 50) {
   return db.quote.findMany({
     where: { shop, ownerId: userId, status: { not: "deleted" } },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-    take: 50,
+    take,
     include: {
       conversion: { select: { status: true } },
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },

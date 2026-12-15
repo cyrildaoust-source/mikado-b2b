@@ -20,7 +20,8 @@ test("nouvelle invitation : le responsable du bureau est prévenu, réponse iden
   await requestNewInvite(req("10.0.0.1"), colleague.email.toUpperCase());
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].to, [owner.email]);
-  assert.match(sent[0].text, /Bob Collègue .* n'a pas pu ouvrir son accès/);
+  assert.match(sent[0].text, /^Bob Collègue demande une nouvelle invitation/);
+  assert.ok(sent[0].text.includes(`${colleague.email} n'a pas pu ouvrir son accès`));
   assert.ok(!sent[0].text.includes("/invitation/"));
 
   const t0 = Date.now();

@@ -1,3 +1,4 @@
+import type { Received } from "../domain/form-value";
 import { sniffImage } from "./firm.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -6,22 +7,24 @@ import db from "../db.server";
 import { quoteSchema, quoteSections, type QuoteState } from "../domain/quote";
 import {
   BOARD_RATIO,
-  TEXT_STYLES,
-  WHOLE_PROJECT,
-  moodSchema,
-  sized,
+  frameRatio,
   isDark,
   materialCaption,
-  frameRatio,
+  MAX_UPLOADS,
+  moodSchema,
+  sized,
   sourceRatio,
-  visibleCrop,
+  sourceRef,
+  TEXT_STYLES,
   type Board,
   type BoardSection,
   type MaterialItem,
-  type PhotoItem,
   type MoodState,
   type PaletteItem,
-  MAX_UPLOADS,
+  type PhotoItem,
+  uploadId,
+  visibleCrop,
+  WHOLE_PROJECT,
 } from "../domain/moodboard";
 import { BoardView } from "../components/moodboard/BoardView";
 import { TEXTURE_SOURCE } from "../domain/materials";
@@ -31,8 +34,14 @@ import { demoProducts } from "./catalog.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { launchBrowser } from "./pdf.server";
 import { imageSize } from "./image-size";
+import { KeyedError } from "../lib/keyed-error";
+import { jeton } from "../design/jetons";
 export { imageSize };
 
+/** Ligne du devis et le rôle de sa photo sur la planche. */
+type TaggedLine<L> = { line: L; tag: PaletteItem["tag"] };
+
+/** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
 export const MAX_UPLOAD = 3_000_000;
 export { MAX_UPLOADS };
 const MIMES = ["image/jpeg", "image/png", "image/webp"];
@@ -44,7 +53,7 @@ export async function getMood(quoteId: number): Promise<MoodState> {
   return parsed.success ? parsed.data : { boards: [] };
 }
 
-export async function saveMood(quoteId: number, raw: unknown) {
+export async function saveMood(quoteId: number, raw: Received) {
   const state = moodSchema.parse(raw);
   const uploads = new Set(
     (
@@ -52,9 +61,10 @@ export async function saveMood(quoteId: number, raw: unknown) {
     ).map((i) => i.id),
   );
   for (const b of state.boards)
-    for (const i of b.itemsBackToFront)
-      if ((i.kind === "photo" || i.kind === "material") && i.src.startsWith("upload:") && !uploads.has(i.src.slice(7)))
-        throw Error("Une photo ajoutée n'est plus disponible.");
+    for (const i of b.itemsBackToFront) {
+      const upload = i.kind === "photo" || i.kind === "material" ? uploadId(i.src) : null;
+      if (upload !== null && !uploads.has(upload)) throw Error("Une photo ajoutée n'est plus disponible.");
+    }
   const json = JSON.stringify(state);
   await db.moodBoard.upsert({
     where: { quoteId },
@@ -75,7 +85,7 @@ export async function addUpload(quoteId: number, file: File) {
   if (!MIMES.includes(file.type)) throw Error("Format accepté : JPEG, PNG ou WebP.");
   if (file.size > MAX_UPLOAD) throw Error("Photo trop lourde (3 Mo au plus).");
   if ((await db.moodImage.count({ where: { quoteId } })) >= MAX_UPLOADS)
-    throw Error(`${MAX_UPLOADS} photos ajoutées au plus par devis.`);
+    throw new KeyedError("{n} photos ajoutées au plus par devis.", { n: MAX_UPLOADS });
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mime = sniffImage(bytes);
   const size = mime && MIMES.includes(mime) ? imageSize(bytes, mime) : null;
@@ -118,7 +128,8 @@ async function productPhotos(admin: Admin | null, variantIds: string[]) {
   const out = new Map<string, { photos: { url: string; alt: string }[]; swatches: Swatch[] }>();
   if (!variantIds.length) return out;
   if (!admin) {
-    const tones = ["#b9a68a", "#6f7d72", "#3e4247", "#c8b9a6"];
+    // Démonstration : les finitions deviennent des pastilles de couleur.
+    const tones = [jeton("--couleur-b9a68a"), jeton("--couleur-6f7d72"), jeton("--couleur-3e4247"), jeton("--couleur-c8b9a6")];
     for (const p of demoProducts)
       for (const v of p.productVariants)
         if (variantIds.includes(v.id))
@@ -202,9 +213,9 @@ export async function boardSections(
     const groupIds = new Set(section.groups.map((g) => g.id));
     const lines = section.groups.flatMap((g) =>
       g.items.flatMap((i) =>
-        (i.parts?.length ? i.parts : [i]).map((line) => ({
+        (i.parts?.length ? i.parts : [i]).map((line): TaggedLine<typeof line> => ({
           line,
-          tag: (i.id === g.selected ? "produit" : "alternative") as PaletteItem["tag"],
+          tag: i.id === g.selected ? "produit" : "alternative",
         })),
       ),
     );
@@ -247,12 +258,13 @@ async function embed(quoteId: number, src: string, width: number) {
       : Buffer.from(decodeURIComponent(src.slice(src.indexOf(",") + 1)));
     return { mime: "image/svg+xml", data: svg };
   }
-  if (src.startsWith("upload:")) {
-    const img = await getUpload(quoteId, src.slice(7));
+  const ref = sourceRef(src);
+  if (ref?.kind === "upload") {
+    const img = await getUpload(quoteId, ref.id);
     return img ? { mime: img.mime, data: Buffer.from(img.data) } : null;
   }
   if (LIBRARY_SOURCE.test(src)) {
-    const img = await getLibraryImageSized(src.slice(8), 1600);
+    const img = await getLibraryImageSized(ref!.id, 1600);
     return img ? { mime: img.mime, data: Buffer.from(img.data) } : null;
   }
   const u = new URL(TEXTURE_SOURCE.test(src) ? src : sized(src, width));
@@ -290,7 +302,7 @@ async function embedAll(quoteId: number, boards: Board[], width: number) {
 const dataUrl = (e: { mime: string; data: Buffer }) =>
   `data:${e.mime};base64,${e.data.toString("base64")}`;
 
-const FONT_CSS = `@font-face{font-family:"Inter";font-weight:400;src:url(${inter400}) format("woff2")}`;
+const FONT_CSS = `@font-face{font-family:"Inter";font-weight:${jeton("--graisse-400")};src:url(${inter400}) format("woff2")}`;
 
 async function boardsHtml(quoteId: number, boards: Board[]) {
   const images = await embedAll(quoteId, boards, 2400);
@@ -313,9 +325,9 @@ async function boardsHtml(quoteId: number, boards: Board[]) {
     )
     .join("");
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${FONT_CSS}
-@page{size:1920px 1080px;margin:0}
+@page{size:${jeton("--taille-1920")} ${jeton("--taille-1080")};margin:0}
 *{box-sizing:border-box}html,body{margin:0;padding:0}
-.page{width:1920px;height:1080px;overflow:hidden;break-after:page}
+.page{width:${jeton("--taille-1920")};height:${jeton("--taille-1080")};overflow:hidden;break-after:page}
 .page:last-child{break-after:auto}
 </style></head><body>${markup}</body></html>`;
 }
@@ -341,7 +353,7 @@ async function withPage<T>(html: string, fn: (page: import("playwright").Page) =
 export async function moodPdf(quoteId: number, boards: Board[]) {
   const html = await boardsHtml(quoteId, boards);
   return withPage(html, (page) =>
-    page.pdf({ width: "1920px", height: "1080px", printBackground: true, pageRanges: "" }),
+    page.pdf({ width: jeton("--taille-1920"), height: jeton("--taille-1080"), printBackground: true, pageRanges: "" }),
   );
 }
 
@@ -543,5 +555,6 @@ export async function moodPptx(
     }
   }
   const out = await pptx.write({ outputType: "nodebuffer" });
+  // SAFETY: sharp renvoie un Buffer pour une sortie en mémoire.
   return out as Buffer;
 }

@@ -38,3 +38,17 @@ export function parsePlaceAddress(place: {
     country: get("country"),
   };
 }
+
+/**
+ * Suggestion choisie (constat 35) : code postal et commune ne remplacent pas
+ * ce que la personne a déjà saisi ; ils remplissent seulement les champs vides.
+ */
+export function fillEmpty(
+  current: { zip: string; city: string },
+  picked: Pick<PlaceAddress, "zip" | "city">,
+) {
+  return {
+    zip: current.zip.trim() ? current.zip : picked.zip,
+    city: current.city.trim() ? current.city : picked.city,
+  };
+}

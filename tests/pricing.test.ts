@@ -1,3 +1,4 @@
+import type { JsonInputObject } from "../app/domain/json-tree";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -33,7 +34,6 @@ import {
   verifyCreatedDraft,
 } from "../app/services/shopify-api.server";
 import { conversionTag } from "../app/services/conversion.server";
-import { billingMilestones } from "../app/domain/billing";
 export function fixture() {
   const s = emptyQuote();
   s.taxPolicy = "historical";
@@ -175,13 +175,14 @@ test("la préparation Shopify absorbe un écart d’arrondi dans la livraison", 
     presentmentMoney: { amount: (value / 100).toFixed(2), currencyCode: "EUR" },
   });
   const admin = {
-    graphql: async (query: string, options?: { variables?: Record<string, unknown> }) => {
+    graphql: async (query: string, options?: { variables?: JsonInputObject }) => {
       if (query.includes("shop {"))
         return Response.json({
           data: {
             shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true },
           },
         });
+      // SAFETY: variables envoyées par draftInput, relues par le test.
       const input = options?.variables?.input as ReturnType<typeof draftInput>;
       const delivery = input.lineItems.find((line) => line.uuid === "install")!;
       const deliveryPrice = Math.round(

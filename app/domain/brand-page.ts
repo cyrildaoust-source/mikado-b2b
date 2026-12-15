@@ -1,57 +1,44 @@
-import { BRAND_LIBRARIES, type BrandLibrary, type ModelAccess } from "./models3d";
+// Page « Marques » de Mikado Pro (Cyril, 03/12/2026) : pour chaque marque, ses
+// catalogues, sa mediabox, son délai habituel et sa bibliothèque 3D.
+//
+// Valeurs par défaut reprises de l'importateur, jamais devinées :
+// - délais : estimations de Cyril, publiées par l'importateur dans le
+//   métachamp de boutique mikado.pro_lead_times (domain/brand-data.ts) et
+//   passées en `usualLead` ;
+// - mediabox : banques d'images publiques relevées par l'importateur
+//   (config/brands_registry.yaml et ses preuves), sans portail revendeur ;
+// - bibliothèques 3D : BRAND_LIBRARIES (app/domain/models3d.ts).
+// Cyril les remplace ou les retire depuis la page ; un champ resté à null en base
+// garde la valeur par défaut, une chaîne vide la retire.
+
+import { decodeJson, listOf, objectOf, textOf, type Json } from "./json-tree";
+import { BRAND_LIBRARIES, httpsUrl, type BrandLibrary, type ModelAccess } from "./models3d";
+
+export { httpsUrl };
+import { isOneOf } from "./one-of";
 
 export type Catalogue = { label: string; url: string };
 
-export const DEFAULT_LEAD_TIMES: Record<string, string> = {
-  "&Tradition": "5-7 jours ouvrés",
-  Alessi: "7-10 jours ouvrés",
-  Blomus: "2-3 jours ouvrés",
-  Charolles: "4-5 semaines",
-  "Compagnie de Provence": "2-3 jours ouvrés",
-  Esteban: "4-5 jours ouvrés",
-  "Ester & Erik": "3-4 semaines",
-  "Fabula Living": "10-15 jours ouvrés",
-  Fatboy: "2-3 jours ouvrés",
-  "Ferm Living": "7 jours ouvrés",
-  Fermob: "3-5 semaines",
-  HAY: "7-10 jours ouvrés",
-  HKliving: "7-10 jours ouvrés",
-  HomeSpirit: "6-8 semaines",
-  "Ichendorf Milano": "10-14 jours ouvrés",
-  Iittala: "7-10 jours ouvrés",
-  Kriptonite: "12-15 semaines",
-  "LIND DNA": "2-3 jours ouvrés",
-  "Linie Design": "3-4 semaines",
-  Marimekko: "5-7 jours ouvrés",
-  Muuto: "5-7 jours ouvrés",
-  "Pols Potten": "4-5 jours ouvrés",
-  Relaxound: "5-7 jours ouvrés",
-  Remember: "10-15 jours ouvrés",
-  Serax: "7-10 jours ouvrés",
-  Softline: "7-10 jours ouvrés",
-  "Stoff Nagel": "3-5 jours ouvrés",
-  "String Furniture": "2-3 semaines",
-  Vitra: "2-3 semaines",
-  "Volta Mobiles": "5-7 jours ouvrés",
-};
-
-export const DEFAULT_MEDIABOXES: Record<string, string> = {
-  "&Tradition": "https://www.assetslibrary.com/web/9239f3ce3cb9f3a9/assets-library----tradition/",
-  "Audo Copenhagen": "https://audo.presscloud.com/digitalshowroom/",
-  "Ester & Erik": "https://ester-erik.presscloud.com/digitalshowroom/",
-  Fermob: "https://www.fermob.media/",
-  Frandsen: "https://frandsen.presscloud.com/digitalshowroom/",
-  "Fritz Hansen": "https://fritzhansen.presscloud.com/digitalshowroom/",
-  "LIND DNA": "https://linddna.kontainer.com/folder/27634",
-  Marimekko: "https://mediabank.marimekko.fi/search",
-  Muuto: "https://download.muuto.com/digitalshowroom/",
-  "Normann Copenhagen": "https://normann-copenhagen.presscloud.com/digitalshowroom/",
-  Softline: "https://softline.presscloud.com/digitalshowroom/",
-  Tiptoe: "https://tiptoe.presscloud.com/digitalshowroom",
-  Treku: "https://treku.kontainer.com/files/folders/372819/10390226915cc7fe3d3cb0f/",
-  Verpan: "https://verpan.presscloud.com/digitalshowroom/#/gallery",
-  "Zone Denmark": "https://public.skyfish.com/p/fh/1266938",
-};
+/** Banques d'images publiques des marques (photos, fiches, fichiers techniques). */
+export const DEFAULT_MEDIABOXES: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    "&Tradition": "https://www.assetslibrary.com/web/9239f3ce3cb9f3a9/assets-library----tradition/",
+    "Audo Copenhagen": "https://audo.presscloud.com/digitalshowroom/",
+    "Ester & Erik": "https://ester-erik.presscloud.com/digitalshowroom/",
+    Fermob: "https://www.fermob.media/",
+    Frandsen: "https://frandsen.presscloud.com/digitalshowroom/",
+    "Fritz Hansen": "https://fritzhansen.presscloud.com/digitalshowroom/",
+    "LIND DNA": "https://linddna.kontainer.com/folder/27634",
+    Marimekko: "https://mediabank.marimekko.fi/search",
+    Muuto: "https://download.muuto.com/digitalshowroom/",
+    "Normann Copenhagen": "https://normann-copenhagen.presscloud.com/digitalshowroom/",
+    Softline: "https://softline.presscloud.com/digitalshowroom/",
+    Tiptoe: "https://tiptoe.presscloud.com/digitalshowroom",
+    Treku: "https://treku.kontainer.com/files/folders/372819/10390226915cc7fe3d3cb0f/",
+    Verpan: "https://verpan.presscloud.com/digitalshowroom/#/gallery",
+    "Zone Denmark": "https://public.skyfish.com/p/fh/1266938",
+  }),
+);
 
 export const PRODUCT_FILE_BRANDS = new Set([
   "&Tradition",
@@ -117,49 +104,33 @@ export type BrandPage = {
   note: string;
 };
 
-export function httpsUrl(v: unknown): string {
-  if (typeof v !== "string" || !v.trim()) return "";
-  try {
-    const u = new URL(v.trim());
-    return u.protocol === "https:" ? u.toString() : "";
-  } catch {
-    return "";
-  }
-}
-
-const clean = (v: unknown, max: number) =>
-  typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+const clean = (v: Json | undefined, max: number) => {
+  const text = textOf(v);
+  return text !== null ? text.replace(/\s+/g, " ").trim().slice(0, max) : "";
+};
 
 export function parseCatalogues(raw: string | null | undefined): Catalogue[] {
   if (!raw) return [];
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(data)) return [];
   const out: Catalogue[] = [];
-  for (const c of data) {
-    const url = httpsUrl((c as { url?: unknown })?.url);
+  for (const entry of listOf(decodeJson(raw)) ?? []) {
+    const c = objectOf(entry);
+    const url = httpsUrl(c?.url);
     if (!url || out.some((x) => x.url === url)) continue;
-    out.push({ url, label: clean((c as { label?: unknown })?.label, 80) || "Catalogue" });
+    out.push({ url, label: clean(c?.label, 80) || "Catalogue" });
   }
   return out.slice(0, 12);
 }
 
-const ACCESS = new Set<ModelAccess>(["public", "free_account", "dealer_login"]);
+const ACCESS: readonly ModelAccess[] = ["public", "free_account", "dealer_login"];
 
 export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLibrary | null {
-  const fallback = BRAND_LIBRARIES[vendor] || null;
+  const fallback = BRAND_LIBRARIES.get(vendor) || null;
   const own = brandOverride(row?.library3d);
   if (own.kind === "default") return fallback;
   if (own.kind === "removed") return null;
   const url = httpsUrl(own.value);
   if (!url) return null;
-  const access = ACCESS.has(row?.library3dAccess as ModelAccess)
-    ? (row?.library3dAccess as ModelAccess)
-    : "public";
+  const access = isOneOf(ACCESS, row?.library3dAccess) ? row.library3dAccess : "public";
   const formats = overrideValue(row?.library3dFormats, fallback?.formats.join(", "))
     .split(/[,;]/)
     .map((f) => f.trim().toUpperCase())
@@ -168,23 +139,25 @@ export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLi
   return { url, access, formats };
 }
 
-export function brandLibraries(rows: BrandRow[]): Record<string, BrandLibrary> {
-  const out: Record<string, BrandLibrary> = { ...BRAND_LIBRARIES };
+/** Bibliothèques 3D de toutes les marques, réglages de Cyril compris. */
+export function brandLibraries(rows: BrandRow[]): ReadonlyMap<string, BrandLibrary> {
+  const out = new Map(BRAND_LIBRARIES);
   for (const r of rows) {
     const lib = brandLibrary(r, r.vendor);
-    if (lib) out[r.vendor] = lib;
-    else delete out[r.vendor];
+    if (lib) out.set(r.vendor, lib);
+    else out.delete(r.vendor);
   }
   return out;
 }
 
-export function brandPage(vendor: string, row?: BrandRow): BrandPage {
+/** Fiche d'une marque telle que la page la montre. */
+export function brandPage(vendor: string, row?: BrandRow, usualLead = ""): BrandPage {
   return {
     vendor,
     visible: row?.visible ?? true,
     catalogues: parseCatalogues(row?.catalogues),
-    mediabox: httpsUrl(overrideValue(row?.mediabox, DEFAULT_MEDIABOXES[vendor])),
-    leadTime: clean(overrideValue(row?.leadTime, DEFAULT_LEAD_TIMES[vendor]), 60),
+    mediabox: httpsUrl(overrideValue(row?.mediabox, DEFAULT_MEDIABOXES.get(vendor))),
+    leadTime: clean(overrideValue(row?.leadTime, usualLead), 60),
     library: brandLibrary(row, vendor),
     productFiles: PRODUCT_FILE_BRANDS.has(vendor),
     note: clean(row?.note, 280),
@@ -201,6 +174,7 @@ export function readBrandForm(
   vendor: string,
   get: (name: string) => string,
   getAll: (name: string) => string[],
+  usualLead = "",
 ): { error: string } | { data: Omit<BrandRow, "vendor" | "visible"> } {
   const labels = getAll("catalogueLabel"),
     urls = getAll("catalogueUrl");
@@ -212,17 +186,20 @@ export function readBrandForm(
     if (!url) return { error: `Catalogue : « ${raw.slice(0, 60)} » n'est pas un lien https.` };
     catalogues.push({ url, label: clean(labels[i], 80) || "Catalogue" });
   }
-  const link = (name: string, label: string): string | { error: string } => {
+  const link = (name: string, label: string): { url: string } | { error: string } => {
     const raw = get(name).trim();
-    if (!raw) return "";
-    return httpsUrl(raw) || { error: `${label} : le lien doit commencer par https://.` };
+    if (!raw) return { url: "" };
+    const url = httpsUrl(raw);
+    return url ? { url } : { error: `${label} : le lien doit commencer par https://.` };
   };
-  const mediabox = link("mediabox", "Mediabox");
-  if (typeof mediabox !== "string") return mediabox;
-  const library3d = link("library3d", "Bibliothèque 3D");
-  if (typeof library3d !== "string") return library3d;
+  const mediaboxLink = link("mediabox", "Mediabox");
+  if ("error" in mediaboxLink) return mediaboxLink;
+  const mediabox = mediaboxLink.url;
+  const library3dLink = link("library3d", "Bibliothèque 3D");
+  if ("error" in library3dLink) return library3dLink;
+  const library3d = library3dLink.url;
   const access = get("library3dAccess");
-  const lib = BRAND_LIBRARIES[vendor];
+  const lib = BRAND_LIBRARIES.get(vendor);
   const chosen = (v: string, importerDefault: string | undefined): BrandOverride =>
     v === (importerDefault || "")
       ? { kind: "default" }
@@ -236,10 +213,10 @@ export function readBrandForm(
   return {
     data: {
       catalogues: catalogues.length ? JSON.stringify(catalogues) : null,
-      mediabox: overrideColumn(chosen(mediabox, httpsUrl(DEFAULT_MEDIABOXES[vendor] || ""))),
-      leadTime: overrideColumn(chosen(clean(get("leadTime"), 60), DEFAULT_LEAD_TIMES[vendor])),
+      mediabox: overrideColumn(chosen(mediabox, httpsUrl(DEFAULT_MEDIABOXES.get(vendor) || ""))),
+      leadTime: overrideColumn(chosen(clean(get("leadTime"), 60), usualLead)),
       library3d: libSame ? null : library3d,
-      library3dAccess: libSame || !library3d ? null : ACCESS.has(access as ModelAccess) ? access : "public",
+      library3dAccess: libSame || !library3d ? null : isOneOf(ACCESS, access) ? access : "public",
       library3dFormats: libSame || !library3d ? null : formats,
       note: clean(get("note"), 280) || null,
     },
@@ -247,7 +224,7 @@ export function readBrandForm(
 }
 
 export function BRAND_LIBRARY_DEFAULTS(vendor: string) {
-  const lib = BRAND_LIBRARIES[vendor];
+  const lib = BRAND_LIBRARIES.get(vendor);
   return {
     url: lib?.url || "",
     access: lib?.access || "public",

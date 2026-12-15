@@ -1,4 +1,5 @@
-import { Prisma, PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
+import { errorFields } from "./domain/fields";
 
 // Neon fournit DATABASE_URL ; une autre base Vercel peut ne fournir que POSTGRES_URL.
 process.env.DATABASE_URL ||= process.env.POSTGRES_URL;
@@ -22,14 +23,18 @@ export function withWakeTimeout(url: string | undefined, seconds = 20) {
 }
 process.env.DATABASE_URL = withWakeTimeout(process.env.DATABASE_URL);
 
-export function isUnreachable(e: unknown) {
-  if (!e || typeof e !== "object") return false;
-  const err = e as { name?: string; code?: string; errorCode?: string; message?: string };
+/**
+ * Un échec de connexion (la requête n'est jamais partie) se retente une fois.
+ * Une autre erreur, ou une requête partie puis coupée, remonte telle quelle :
+ * une écriture ne se rejoue jamais.
+ */
+export function isUnreachable(cause: unknown) {
+  const e = errorFields(cause);
   return (
-    err.name === "PrismaClientInitializationError" ||
-    err.code === "P1001" ||
-    err.errorCode === "P1001" ||
-    /Can't reach database server/i.test(err.message ?? "")
+    e.name === "PrismaClientInitializationError" ||
+    e.code === "P1001" ||
+    e.errorCode === "P1001" ||
+    /Can't reach database server/i.test(e.message)
   );
 }
 
@@ -48,6 +53,7 @@ export async function lockQuote(tx: Prisma.TransactionClient, quoteId: number) {
 }
 
 function createClient() {
+  // SAFETY: le client étendu garde les méthodes de PrismaClient ; l'extension ne fait que relancer une requête.
   return new PrismaClient().$extends({
     query: {
       $allOperations: ({ args, query }) => retryOnceIfUnreachable(() => query(args)),

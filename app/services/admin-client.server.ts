@@ -1,4 +1,7 @@
 import { shopifyTimeout, type Admin } from "./shopify-api.server";
+import { z } from "zod";
+
+const tokenSchema = z.object({ access_token: z.string(), expires_in: z.number() });
 
 const API_VERSION = "2026-07";
 let cached: { token: string; expires: number } | null = null;
@@ -28,7 +31,7 @@ async function fetchToken(): Promise<string> {
     signal: AbortSignal.timeout(shopifyTimeout(false)),
   });
   if (!r.ok) throw Error(`Jeton Shopify refusé (${r.status}).`);
-  const body = (await r.json()) as { access_token: string; expires_in: number };
+  const body = tokenSchema.parse(await r.json());
   cached = {
     token: body.access_token,
     expires: Date.now() + Math.max(60, body.expires_in - 3600) * 1000,

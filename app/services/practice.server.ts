@@ -12,7 +12,7 @@ export async function getPractice(userId: number) {
   const row = await db.practiceProfile.findUnique({ where: { userId } });
   if (!row) return { practice: EMPTY_PRACTICE, completedAt: null, skippedAt: null };
   const { userId: _u, completedAt, skippedAt, updatedAt: _d, ...practice } = row;
-  return { practice: practice as Practice, completedAt, skippedAt };
+  return { practice: practice satisfies Practice, completedAt, skippedAt };
 }
 
 export async function savePractice(userId: number, practice: Practice) {

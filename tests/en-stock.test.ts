@@ -21,7 +21,7 @@ test("la carte présente la finition qui est au magasin", () => {
   ];
   assert.deepEqual(stockedFirst(v).map((x) => x.id), ["c", "a", "b"]);
   assert.deepEqual(stockedFirst([{ id: "a", inventoryQuantity: 1 }]).map((x) => x.id), ["a"]);
-  assert.deepEqual(stockedFirst([{ id: "a" } as { id: string; inventoryQuantity?: number }]).map((x) => x.id), ["a"]);
+  assert.deepEqual(stockedFirst([{ id: "a", inventoryQuantity: undefined }]).map((x) => x.id), ["a"]);
 });
 
 test("démonstration : l'onglet En stock ne montre que le stock, sans pièce détachée", async () => {

@@ -18,9 +18,9 @@ const field = (value: string): RawMetafield => ({
   value,
   definition: { name: "Modèles 3D" },
 });
-const libraries = {
-  HAY: { url: "https://hay.example/3d", access: "public" as const, formats: ["DWG"] },
-};
+const libraries = new Map([
+  ["HAY", { url: "https://hay.example/3d", access: "public" as const, formats: ["DWG"] }],
+]);
 
 test("fichiers du métachamp : https seulement, formats en capitales, doublons retirés", () => {
   const m = parseModels3d(
@@ -76,8 +76,8 @@ test("la page Muuto de la médiathèque garde son fragment", () => {
 });
 
 test("Serax a une bibliothèque 3D, Fermob passe par pCon", () => {
-  assert.equal(BRAND_LIBRARIES.Serax.url, "https://media.serax.com/");
-  assert.equal(BRAND_LIBRARIES.Fermob, undefined);
+  assert.equal(BRAND_LIBRARIES.get("Serax")?.url, "https://media.serax.com/");
+  assert.equal(BRAND_LIBRARIES.get("Fermob"), undefined);
   assert.deepEqual(productModels3d([], "Fermob"), { files: [], pcon: { vendor: "Fermob" } });
 });
 

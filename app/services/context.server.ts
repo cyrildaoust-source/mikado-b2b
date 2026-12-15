@@ -16,6 +16,7 @@ export type Context = {
   admin: Admin | null;
   demo: boolean;
   actor: string | null;
+  /** Compte de l'outil pro ; null en démonstration anonyme. */
   user: SessionUser | null;
 };
 
@@ -34,13 +35,14 @@ async function demoAs(): Promise<SessionUser | null> {
   if (!u) return null;
   const { houseTeam } = await import("./auth.server");
   const team = await houseTeam(u);
-  return {
+  const user: SessionUser = {
     id: u.id,
     email: u.email,
     name: u.name,
     role: u.role === "admin" ? "admin" : "architect",
-    ...(team ? { team } : {}),
   };
+  if (team) user.team = team;
+  return user;
 }
 
 export async function context(request: Request): Promise<Context> {
@@ -100,6 +102,14 @@ export function canCreateQuotes(c: Context) {
 
 export function catalogReadOnly(c: Context) {
   return !canCreateQuotes(c);
+}
+
+/**
+ * Bureau Mikado Deco : un compte admin connecté, hors démo anonyme. Il gère
+ * les échantillons, le magasin et les visites du showroom des architectes.
+ */
+export function isMikadoDesk(c: Context) {
+  return c.user?.role === "admin" && !canCreateQuotes(c);
 }
 
 export function requireCanCreateQuotes(c: Context) {

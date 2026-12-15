@@ -1,5 +1,7 @@
+import { z } from "zod";
 import db from "../db.server";
 import { HAY, hayProposals } from "../domain/hay-samples";
+import { brandData } from "./brand-data.server";
 import { audit } from "./audit-log.server";
 import { memo } from "./memo.server";
 import { cached, recache } from "./read-cache.server";
@@ -10,6 +12,7 @@ import {
   KVADRAT_COLLECTIONS,
   norm,
   PRIORITY_VENDORS,
+  STOCK_KINDS,
   kvadratProposals,
   proposalsOf,
   stockKey,
@@ -20,7 +23,18 @@ import {
   type StockInput,
 } from "../domain/sample-stock";
 
-const PAGES = 15;
+const thumbEntriesSchema = z.array(z.tuple([z.string(), z.string()]));
+const proposalsSchema = z.array(
+  z.object({ model: z.string(), finish: z.string(), group: z.string(), kind: z.enum(STOCK_KINDS) }),
+) satisfies z.ZodType<Proposal[]>;
+
+/**
+ * Échantillons en main (11/12/2026). Mikado Deco coche, marque par marque, ce
+ * qu'il a au magasin ; la liste à cocher vient des fiches Shopify, lues sans
+ * rien y écrire. Les architectes voient le résultat.
+ */
+
+const PAGES = 15; // 1 500 fiches par marque au plus
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
 
@@ -75,7 +89,7 @@ type ThumbNode = {
 
 export function stockThumbs(admin: Admin | null, vendor: string, model: string): Promise<Map<string, string>> {
   if (!admin) return Promise.resolve(new Map());
-  const entries = cached(`samples:thumbs:${vendor}|${model.toLowerCase()}`, 6 * 3600000, async () => {
+  const entries = cached(`samples:thumbs:${vendor}|${model.toLowerCase()}`, 6 * 3600000, thumbEntriesSchema, async () => {
     const data: { products: { nodes: ThumbNode[] } } = await gql(
       admin,
       `query SampleStockThumbs($query: String!) {
@@ -107,8 +121,11 @@ export function stockThumbs(admin: Admin | null, vendor: string, model: string):
 }
 
 export async function vendorProposals(admin: Admin | null, vendor: string): Promise<Proposal[]> {
-  if (norm(vendor) === norm(HAY)) return hayProposals();
-  return admin ? cached(proposalsKey(vendor), 3600000, () => readProposals(admin, vendor)) : readProposals(admin, vendor);
+  if (norm(vendor) === norm(HAY)) return hayProposals((await brandData()).haySamples);
+  // Liste gardée en base, pour toutes les instances : la relire demande
+  // jusqu'à quinze pages de fiches Shopify (6 à 12 s). Périmée après une heure,
+  // elle est encore servie tout de suite et relue en arrière-plan.
+  return admin ? cached(proposalsKey(vendor), 3600000, proposalsSchema, () => readProposals(admin, vendor)) : readProposals(admin, vendor);
 }
 
 const proposalsKey = (vendor: string) => `samples:proposals:${vendor}`;
@@ -239,12 +256,12 @@ const COUNT_FRESH = 6 * 3600000;
 const countKey = (q: string) => `samples:products:${norm(q)}`;
 
 export async function sampleProductCounts(admin: Admin | null, queries: string[]): Promise<Record<string, number>> {
-  const wanted = [...new Set(queries.map((q) => q.trim()).filter(Boolean))];
+  const wanted = [...new Set(queries.flatMap((q) => q.trim() || []))];
   if (!admin) return catalogCounts(null, wanted);
   const out: Record<string, number> = {};
   const rows = await db.readCache
     .findMany({ where: { key: { in: wanted.map(countKey) } } })
-    .catch(() => [] as { key: string; value: string; at: Date }[]);
+    .catch(() => new Array<{ key: string; value: string; at: Date }>());
   const known = new Map(rows.map((r) => [r.key, r]));
   const missing: string[] = [];
   for (const q of wanted) {

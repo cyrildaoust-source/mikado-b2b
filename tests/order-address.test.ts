@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { FormFields } from "../app/domain/form-value";
 
 test("adresse à la commande : chaque champ refusé nomme le champ à corriger", async () => {
   const { readOrderAddress, OrderAddressError } =
@@ -19,7 +20,7 @@ test("adresse à la commande : chaque champ refusé nomme le champ à corriger",
     countryCode: "BE",
     phone: "0470 12 34 56",
   });
-  const field = (raw: Record<string, unknown>) => {
+  const field = (raw: FormFields) => {
     try {
       readOrderAddress(raw);
       return "";

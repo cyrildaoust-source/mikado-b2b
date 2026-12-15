@@ -1,13 +1,13 @@
 import { INTL, type Lang } from "../../i18n/core";
-import { useEffect, useState } from "react";
-import { Form, useNavigation } from "react-router";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Form, useNavigation, useSubmit } from "react-router";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import type {
   Credit,
   FilleulSummary,
   Statement,
 } from "../../services/referral.server";
 import {
-  REFERRAL_MONTHS,
   REFERRAL_RATE,
   STAGES,
   simulate,
@@ -38,7 +38,7 @@ export type ReferralData = {
 };
 
 export function ReferralSections({ data }: { data: ReferralData }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   const count = data.filleuls.length;
   return (
     <>
@@ -91,16 +91,9 @@ export function ReferralSections({ data }: { data: ReferralData }) {
             {t("Mikado Pro ouvre son accès, avec ses prix pro.")}
           </span>
         </li>
-        <li>
-          <span className="ref-step-n">3</span>
-          <strong>{tx("Vous touchez {REFERRAL_RATE} %", { REFERRAL_RATE: REFERRAL_RATE })}</strong>
-          <span>
-            {tx("Sur la marchandise HTVA de ses devis signés pendant {REFERRAL_MONTHS} mois, acquise à sa facture payée.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
-          </span>
-        </li>
       </ol>
 
-      <section className="list-card ref-list" aria-labelledby="ref-list-title">
+      <section className="list-card" aria-labelledby="ref-list-title">
         <div className="ref-section-head">
           <h2 id="ref-list-title">{t("Vos filleuls")}</h2>
           {count > 0 && (
@@ -117,12 +110,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           </ul>
         ) : (
           <div className="empty-state ref-empty">
-            <p>
-              <strong>{t("Pas encore de filleul.")}</strong>
-            </p>
-            <p className="muted">
-              {t("Pensez aux bureaux avec qui vous partagez des chantiers.")}
-            </p>
+            <p>{t("Pas encore de filleul.")}</p>
           </div>
         )}
       </section>
@@ -138,7 +126,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
               {money(data.credit.balance + data.open)}
             </span>
           </div>
-          <p className="muted ref-credit-help">
+          <p className="muted">
             {t("Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.")}
           </p>
           <CreditLedger
@@ -167,6 +155,7 @@ export function CreditLedger({
 }) {
   const { t, tx, lang } = useT();
   const busy = useNavigation().state !== "idle";
+  const ask = useFormConfirm();
   const moves = [
     ...statements.map((st) => ({
       key: `s${st.id}`,
@@ -219,14 +208,8 @@ export function CreditLedger({
         <Form
           method="post"
           className="ref-st-settle ref-payout"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                `Noter le versement de tout le crédit, ${money(credit.balance + open)} ? Le crédit passe à zéro.`,
-              )
-            )
-              e.preventDefault();
-          }}
+          ref={ask.ref}
+          onSubmit={ask.onSubmit}
         >
           <input type="hidden" name="intent" value="payout" />
           <input type="hidden" name="id" value={payout} />
@@ -240,21 +223,101 @@ export function CreditLedger({
           <button disabled={busy}>
             {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
           </button>
+          {ask.open && (
+            <ConfirmDialog
+              title={t("Noter le versement ?")}
+              confirmLabel={t("Noter le versement")}
+              busy={busy}
+              onConfirm={ask.confirm}
+              onClose={ask.close}
+            >
+              {t("Tout le crédit, {v1}, est noté comme versé : il passe à zéro. Aucun message ne part.", { v1: money(credit.balance + open) })}
+            </ConfirmDialog>
+          )}
         </Form>
       )}
     </>
   );
 }
 
+/**
+ * Formulaire à confirmer (constat 1) : l'envoi ouvre la fenêtre de
+ * confirmation, qui soumet le formulaire tel qu'il est rempli.
+ */
+export function useFormConfirm() {
+  const submit = useSubmit();
+  const ref = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  return {
+    ref,
+    open,
+    onSubmit: (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      setOpen(true);
+    },
+    close: () => setOpen(false),
+    confirm: () => {
+      if (ref.current) submit(ref.current);
+      setOpen(false);
+    },
+  };
+}
+
+/** Bouton dont l'action part après confirmation, avec les données données. */
+export function ConfirmButton({
+  data,
+  label,
+  className,
+  title,
+  confirmLabel,
+  danger = false,
+  children,
+}: {
+  data: Record<string, string>;
+  label: string;
+  className?: string;
+  title: string;
+  confirmLabel: string;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  const submit = useSubmit();
+  const busy = useNavigation().state !== "idle";
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} disabled={busy} onClick={() => setOpen(true)}>
+        {label}
+      </button>
+      {open && (
+        <ConfirmDialog
+          title={title}
+          confirmLabel={confirmLabel}
+          busy={busy}
+          danger={danger}
+          onConfirm={() => {
+            submit(data, { method: "post" });
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        >
+          {children}
+        </ConfirmDialog>
+      )}
+    </>
+  );
+}
+
+/** Le lien, et les façons de l'envoyer. */
 export function ShareLink({ link, first }: { link: string; first: string }) {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
-  useEffect(() => setCanShare(typeof navigator.share === "function"), []);
+  useEffect(() => setCanShare("share" in navigator), []);
   const message = `Bonjour, je travaille avec Mikado Pro pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
   const subject = `${first ? `${first} t'invite` : "Invitation"} sur ${APP_NAME}`;
   return (
-    <div className="ref-share">
+    <div>
       <div className="ref-link">
         <input
           readOnly
@@ -383,7 +446,6 @@ function Simulator() {
   return (
     <section className="ref-sim" aria-labelledby="ref-sim-title">
       <div className="ref-sim-controls">
-        <p className="ref-sim-tag">{t("Exemple, pas un relevé")}</p>
         <h2 id="ref-sim-title">{t("Et si vous parrainiez…")}</h2>
         <label className="ref-sim-range">
           <span>

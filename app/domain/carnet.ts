@@ -1,4 +1,13 @@
+/**
+ * Carnet libre (Cyril, 10/12/2026) : des pages blanches où l'on écrit, dessine
+ * au doigt ou au stylet et pose des photos. Un carnet naît sans projet et se
+ * rattache plus tard à un devis, ou jamais. Règles communes au navigateur et
+ * au serveur.
+ */
+import { rawText, type FormValue } from "./form-value";
+import { decodeJson, type JsonInput } from "./json-tree";
 import { z } from "zod";
+import { jeton } from "../design/jetons";
 
 export const PAGE_W = 1000;
 export const PAGE_H = 1414;
@@ -19,16 +28,16 @@ export const PAPERS = [
 export type Paper = (typeof PAPERS)[number]["value"];
 
 export const PEN_COLORS = [
-  { value: "#1d1d1f", label: "Noir" },
-  { value: "#1a3f8e", label: "Bleu" },
-  { value: "#b42318", label: "Rouge" },
-  { value: "#2e6b3a", label: "Vert" },
+  { value: jeton("--couleur-1d1d1f"), label: "Noir" },
+  { value: jeton("--mikado"), label: "Bleu" },
+  { value: jeton("--couleur-b42318"), label: "Rouge" },
+  { value: jeton("--couleur-2e6b3a"), label: "Vert" },
 ] as const;
 export const MARKER_COLORS = [
-  { value: "#ffd84d", label: "Jaune" },
-  { value: "#8fe3a0", label: "Vert" },
-  { value: "#ff9ecb", label: "Rose" },
-  { value: "#9cc9ff", label: "Bleu" },
+  { value: jeton("--couleur-ffd84d"), label: "Jaune" },
+  { value: jeton("--couleur-8fe3a0"), label: "Vert" },
+  { value: jeton("--couleur-ff9ecb"), label: "Rose" },
+  { value: jeton("--mikado-clair"), label: "Bleu" },
 ] as const;
 export const PEN_SIZES = [3, 5, 9] as const;
 export const MARKER_SIZES = [16, 26, 40] as const;
@@ -91,21 +100,15 @@ export function readPage(raw: string): PageContent {
   }
 }
 
-export function parsePage(raw: unknown): PageContent {
-  const value = typeof raw === "string" ? safeJson(raw) : raw;
-  const parsed = pageSchema.safeParse(value);
+/** Page envoyée par le navigateur : refusée si elle n'est pas conforme. */
+export function parsePage(raw: FormValue | JsonInput): PageContent {
+  const text = rawText(raw);
+  const parsed = pageSchema.safeParse(text === null ? raw : decodeJson(text));
   if (!parsed.success) throw Error("Page illisible : rechargez le carnet.");
   return parsed.data;
 }
 
-function safeJson(raw: string) {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
+/** Photos posées sur une page. */
 export function photoIds(page: PageContent) {
   return page.items.flatMap((i) => (i.t === "photo" ? [i.file] : []));
 }
@@ -122,7 +125,7 @@ export function displayTitle(title: string, createdAt: Date | string) {
   return `Note du ${d}`;
 }
 
-export const cleanTitle = (t: unknown) =>
+export const cleanTitle = (t: FormValue | JsonInput) =>
   String(t ?? "")
     .replace(/\s+/g, " ")
     .trim()
@@ -143,7 +146,7 @@ export function updatedLabel(date: Date | string, now: Date) {
     timeZone: zone,
     day: "numeric",
     month: "long",
-    ...(day(d).slice(0, 4) === day(now).slice(0, 4) ? {} : { year: "numeric" }),
+    year: day(d).slice(0, 4) === day(now).slice(0, 4) ? undefined : "numeric",
   }).format(d);
 }
 

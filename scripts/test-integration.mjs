@@ -20,7 +20,8 @@ const env = {
 const run = (args) =>
   spawnSync(process.execPath, args, { env, stdio: "inherit" }).status;
 try {
-  const files = readdirSync("tests/integration")
+  // Tous les fichiers du dossier : un test ajouté tourne sans retoucher ce script.
+  const only = process.env.ONLY; const files = readdirSync("tests/integration").filter((f) => !only || f.includes(only))
     .filter((f) => f.endsWith(".test.ts"))
     .sort()
     .map((f) => `tests/integration/${f}`);

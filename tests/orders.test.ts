@@ -13,7 +13,7 @@ test("lignes par marque : ordre du devis, ligne sans marque à part", () => {
 });
 
 test("avancement du projet", () => {
-  const b = (o: boolean, a: boolean) => ({ orderedAt: o ? 1 : null, arrivedAt: a ? 1 : null });
+  const b = (o: boolean, a: boolean) => ({ orderedAt: o ? new Date() : null, arrivedAt: a ? new Date() : null });
   assert.equal(projectProgress([], null).step, "todo");
   assert.equal(projectProgress([b(false, false), b(false, false)], null).step, "todo");
   assert.equal(projectProgress([b(true, false), b(false, false)], null).step, "partial");

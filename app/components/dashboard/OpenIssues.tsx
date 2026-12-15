@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useLang } from "../../i18n/react";
 import { orderDay } from "../orders/OrderControls";
 
 export type OpenIssue = {
@@ -14,6 +15,7 @@ export type OpenIssue = {
 };
 
 export function OpenIssuesSection({ issues }: { issues: OpenIssue[] }) {
+  const lang = useLang();
   if (!issues.length) return null;
   return (
     <section className="list-card dash-section" aria-labelledby="dash-issues">
@@ -50,7 +52,7 @@ export function OpenIssuesSection({ issues }: { issues: OpenIssue[] }) {
                 {i.product && <small>{i.product}</small>}
               </td>
               <td data-label="Statut">{i.statusLabel}</td>
-              <td data-label="Signalé">{orderDay(i.createdAt)}</td>
+              <td data-label="Signalé">{orderDay(lang, i.createdAt)}</td>
             </tr>
           ))}
         </tbody>
