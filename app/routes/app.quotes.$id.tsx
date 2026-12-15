@@ -457,7 +457,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       return { ok: "Version marquée comme envoyée.", undo: { intent: "unsent", version } };
     }
     if (intent === "unsent") {
-      await unmarkSent(c.shop, id, version);
+      if (!(await unmarkSent(c.shop, id, version)))
+        return { error: "Cette version a été transmise au client : elle reste envoyée." };
       return { ok: "Version de nouveau à envoyer." };
     }
     if (intent === "restore") {

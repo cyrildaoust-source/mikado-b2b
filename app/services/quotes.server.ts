@@ -326,13 +326,29 @@ export async function markSent(shop: string, id: number, version: number) {
   if (!result.count)
     throw Error("Cette révision est déjà transmise ou n’est pas figée.");
 }
-/** « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer. */
-export async function unmarkSent(shop: string, id: number, version: number) {
+/**
+ * Délai pendant lequel « Annuler » défait « Marquer comme envoyé » : le
+ * message dure 10 s, plus longtemps sous la souris.
+ */
+export const UNSEND_WINDOW_MS = 5 * 60_000;
+
+/**
+ * « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer.
+ * Seulement un envoi déclaré à la main, dans le délai : un lien copié ou un
+ * e-mail parti reste un envoi (relecture du 15/12/2026). Rend false sinon.
+ */
+export async function unmarkSent(shop: string, id: number, version: number, now = new Date()) {
   await getQuote(shop, id);
-  await db.revision.updateMany({
-    where: { quoteId: id, version, sentAt: { not: null } },
+  const result = await db.revision.updateMany({
+    where: {
+      quoteId: id,
+      version,
+      sentAt: { gte: new Date(now.getTime() - UNSEND_WINDOW_MS) },
+      shares: { none: { OR: [{ copiedAt: { not: null } }, { mailedAt: { not: null } }] } },
+    },
     data: { sentAt: null },
   });
+  return result.count > 0;
 }
 export async function restoreRevision(
   shop: string,

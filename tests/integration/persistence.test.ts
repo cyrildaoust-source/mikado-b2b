@@ -396,11 +396,24 @@ test("statuts commerciaux, corbeille et restauration conservent les versions", a
     assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
     // « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer.
     await assert.rejects(() => unmarkSent("other-shop", q.id, 1));
-    await unmarkSent(tenant, q.id, 1);
+    assert.equal(await unmarkSent(tenant, q.id, 1), true);
     assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Prêt à envoyer · R1");
-    await unmarkSent(tenant, q.id, 1);
+    assert.equal(await unmarkSent(tenant, q.id, 1), false);
     await markSent(tenant, q.id, 1);
     assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
+    // Relecture du 15/12/2026 : passé le délai, ou une fois le lien copié ou
+    // l'e-mail parti, « Annuler » ne défait plus l'envoi.
+    const later = new Date(Date.now() + 6 * 60_000);
+    assert.equal(await unmarkSent(tenant, q.id, 1, later), false);
+    const rev = await db.revision.findUniqueOrThrow({ where: { quoteId_version: { quoteId: q.id, version: 1 } } });
+    const share = await db.quoteShare.create({
+      data: { quoteId: q.id, revisionId: rev.id, tokenHash: `t-${q.id}-${Date.now()}`, expiresAt: later, copiedAt: new Date() },
+    });
+    assert.equal(await unmarkSent(tenant, q.id, 1), false);
+    assert.equal(commercialStatus(await getQuote(tenant, q.id)), "Envoyé · R1");
+    await db.quoteShare.update({ where: { id: share.id }, data: { copiedAt: null, mailedAt: new Date() } });
+    assert.equal(await unmarkSent(tenant, q.id, 1), false);
+    await db.quoteShare.delete({ where: { id: share.id } });
     // Ancienne corbeille : plus aucun geste n'y met un devis, ceux qui y
     // sont restent lisibles et se restaurent.
     await db.quote.update({ where: { id: q.id }, data: { status: "deleted" } });
