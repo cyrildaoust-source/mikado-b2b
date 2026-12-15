@@ -1219,8 +1219,8 @@ html:has(dialog.photo-viewer[open]) {
 }
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
    les autres boutons bleus, au lieu de passer en blanc. */
-.pro-app a.button.primary:hover:not(.active, .is-active, [aria-current="page"]),
-.pro-app button.primary:hover:not(:disabled, .active, .is-active) {
+.pro-app a.button.primary:hover:not(:active, .active, .is-active, [aria-current="page"]),
+.pro-app button.primary:hover:not(:active, :disabled, .active, .is-active) {
   border-color: var(--bouton-principal-survol-filet);
   background: var(--bouton-principal-survol-fond);
   color: var(--bouton-principal-survol-texte);
@@ -1343,7 +1343,7 @@ html:has(dialog.photo-viewer[open]) {
 }
 /* Accès, statuts : « Supprimer » en rouge comme les autres actions qui
    suppriment. */
-.class-table .row-actions button.danger:not(.text-button):not(.primary) {
+.class-table .row-actions button.danger:not(.text-button, .primary, :hover, :active) {
   border-color: var(--bouton-danger-filet);
   background: var(--bouton-danger-fond);
   color: var(--bouton-danger-texte);

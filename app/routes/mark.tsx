@@ -15,7 +15,6 @@ import { context, requireAdmin } from "../services/context.server";
 import {
   applicables,
   boutonsAPart,
-  emplois,
   empreinte,
   enregistrer,
   historique,
@@ -33,12 +32,14 @@ import {
   COMMUNS,
   FIXES,
   NB_TEINTES,
+  horsReglesParEcran,
+  nomTeinte,
   GROUPES,
   GROUPES_MESURES,
   HERITE,
   JETONS,
   MESURES,
-  OPACITES,
+  OPACITES_DESACTIVE,
   PAIRES,
   PROPRIETES,
   SEUIL,
@@ -57,6 +58,7 @@ import {
   exporter,
   focus,
   fondReel,
+  FONDS_AUTOUR,
   libelle,
   liees,
   lisible,
@@ -95,12 +97,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   } catch {
     // Table pas encore créée : la page montre les valeurs du code.
   }
+  const { ecartees, aucune } = applicables(enregistrees);
   return {
     enregistrees,
     versions,
-    emplois: emplois(),
     base: empreinte(enregistrees),
-    ecartees: applicables(enregistrees).ecartees,
+    ecartees,
+    aucune,
     aPart: boutonsAPart(),
   };
 }
@@ -115,7 +118,10 @@ export async function action({ request }: ActionFunctionArgs) {
     if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error();
     brutes = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x)]));
   } catch {
-    return { ok: false, refus: [{ cle: "", message: "Envoi illisible : recharge la page." }] };
+    return {
+      ok: false,
+      refus: [{ cle: "", message: "Envoi illisible : recharge la page." }],
+    };
   }
   const par = c.user?.email ?? c.actor;
   const { refus, avant, apres } = await enregistrer(brutes, par, String(form.get("base") ?? ""));
@@ -129,12 +135,26 @@ export async function action({ request }: ActionFunctionArgs) {
   return { ok: true, refus: [] as Constat[] };
 }
 
-
 /**
  * Valeurs en cours d'essai : posées sur les seules zones d'aperçu, jamais sur
  * la page elle-même, pour que l'éditeur reste lisible quoi qu'on essaie.
  */
 const ApercuStyle = createContext<CSSProperties>({});
+/** Éléments posés sur le fond de page, pas sur une carte. */
+const SUR_LA_PAGE = new Set(["navigation", "selection"]);
+/** Messages des règles qui ne passent pas, par clé : chacun s'affiche sous sa carte. */
+const Messages = createContext<Map<string, string[]>>(new Map());
+
+/** Les problèmes d'une règle, sous la carte qui la règle. */
+function MessagesErreur({ cles }: { cles: string[] }) {
+  const tous = useContext(Messages);
+  const liste = cles.flatMap((k) => tous.get(k) ?? []);
+  return liste.map((m) => (
+    <span key={m} className="mark-refus">
+      {m}
+    </span>
+  ));
+}
 const useApercu = () => useContext(ApercuStyle);
 
 const SECTIONS = [
@@ -160,7 +180,8 @@ const ID_MESURES: Record<string, string> = {
 };
 
 const DESCRIPTIONS: Record<string, string> = {
-  Marque: "Le bleu Mikado dit ce qu'on peut faire : boutons principaux, cases cochées, liens d'action, information Mikado.",
+  Marque:
+    "Le bleu Mikado marque ce qui se clique pour avancer : bouton principal, case cochée, lien d'action. Avec la case ci-dessus cochée, ses nuances de survol et d'appui le suivent.",
   Fonds: "Les surfaces sur lesquelles tout se pose.",
   "Fonds accentués": "Un fond teinté porte toujours son propre texte : le carré « Aa » montre le couple.",
   Textes: "Les couleurs du texte. Le texte principal marque aussi ce qui est choisi : onglet, filtre, langue.",
@@ -193,13 +214,10 @@ const plat = (t: string) =>
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
 
-const tech = (variable: string, n: number | undefined) =>
-  n === undefined ? variable : `${variable}, citée ${n} fois dans les feuilles de style`;
-
 const pluriel = (n: number, sing: string, plur: string) => `${n} ${n > 1 ? plur : sing}`;
 
 export default function Mark() {
-  const { enregistrees, versions, emplois: usages, base, ecartees, aPart } = useLoaderData<typeof loader>();
+  const { enregistrees, versions, base, ecartees, aucune, aPart } = useLoaderData<typeof loader>();
   const resultat = useActionData<typeof action>();
   const nav = useNavigation();
   const [s, setS] = useState<Surcharges>(enregistrees);
@@ -217,6 +235,11 @@ export default function Mark() {
   const avant = useMemo(() => couleurs(enregistrees), [enregistrees]);
   const refus = useMemo(() => constats(s), [s]);
   const enErreur = useMemo(() => new Set(refus.map((r) => r.cle)), [refus]);
+  const messages = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const r of refus) m.set(r.cle, [...(m.get(r.cle) ?? []), r.message]);
+    return m;
+  }, [refus]);
   const style = useMemo(() => styleApercu(s) as CSSProperties, [s]);
 
   const cles = [...new Set([...Object.keys(s), ...Object.keys(enregistrees)])];
@@ -228,6 +251,7 @@ export default function Mark() {
       .filter((k) => k.startsWith("jeton:"))
       .flatMap((k) => liees(k.slice(6)).map((x) => [cleJeton(x), nomCouleur(k.slice(6))] as const)),
   );
+  const nuancesSuivies = changements.filter((k) => suiveurs.has(k)).length;
   const enBase = Object.keys(enregistrees).length;
 
   // Quitter la page avec des changements non enregistrés : on demande.
@@ -276,7 +300,14 @@ export default function Mark() {
     });
 
   const n = plat(q.trim());
-  const voit = (...textes: (string | undefined)[]) => !n || textes.some((t) => t && plat(t).includes(n));
+  // Chaque mot cherché doit commencer un mot : « ord » ne trouve pas « bordure ».
+  const mots = n.split(/\s+/).filter(Boolean);
+  const voit = (...textes: (string | undefined)[]) =>
+    !n ||
+    textes.some((t) => {
+      const debuts = t ? plat(t).split(/[^\p{L}\p{N}]+/u) : [];
+      return mots.every((m) => debuts.some((d) => d.startsWith(m)));
+    });
   const voitBouton = (b: Bouton) =>
     voit(
       b.nom,
@@ -295,7 +326,9 @@ export default function Mark() {
   const voitCases = voit(SYNONYMES.composants, "case cochée choix");
 
   const [actif, aller] = useSectionActive();
-  const jetonsVus = JETONS.filter((j) => voit(j.nom, j.role, j.cle, j.groupe, SYNONYMES.couleurs));
+  const jetonsVus = JETONS.filter((j) =>
+    voit(j.nom, j.role, j.cle, j.groupe, nomTeinte(c.get(j.cle) ?? ""), SYNONYMES.couleurs),
+  );
   const mesuresVues = MESURES.filter((m) => voit(m.nom, m.note, m.cle, m.groupe));
   const fixesVues = voit("Règles fixes", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
   const vues: Record<string, boolean> = {
@@ -314,323 +347,357 @@ export default function Mark() {
 
   return (
     <ApercuStyle.Provider value={style}>
-    <div className="mark">
-      <header className="mark-tete">
-        <Link to="/app" className="mark-retour">
-          ← Retour à l'outil
-        </Link>
-        <div className="mark-tete-ligne">
-          <div>
-            <h1>Règles du design</h1>
-            <p className="mark-chapeau">
-              Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, écran et PDF des devis
-              compris. Ce qui ne se règle pas encore ici est listé <a href="#hors">en bas de la page</a>.
-            </p>
-          </div>
-          <label className="mark-recherche">
-            <span className="visually-hidden">Chercher une règle</span>
-            <input
-              type="search"
-              placeholder="Chercher : survol, pastille, rayon…"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
-        </div>
-      </header>
+      <Messages.Provider value={messages}>
+        <div className="mark">
+          <header className="mark-tete">
+            <Link to="/app" className="mark-retour">
+              ← Retour à l'outil
+            </Link>
+            <div className="mark-tete-ligne">
+              <div>
+                <h1>Règles du design</h1>
+                <p className="mark-chapeau">
+                  Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, écran et PDF des devis
+                  compris. Ce qui ne se règle pas encore ici est listé <a href="#hors">en bas de la page</a>.
+                </p>
+                <p className="mark-legende">
+                  <span data-change>Trait bleu : valeur changée</span>
+                  <span data-erreur>Trait rouge : à corriger avant d'enregistrer</span>
+                </p>
+              </div>
+              <label className="mark-recherche">
+                <span className="visually-hidden">Chercher une règle</span>
+                <input
+                  type="search"
+                  placeholder="Chercher : survol, pastille, rayon…"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+            </div>
+          </header>
 
-      <nav className="mark-sommaire" aria-label="Sections">
-        {SECTIONS.filter(([id]) => vues[id]).map(([id, nom]) => (
-          <a
-            key={id}
-            href={`#${id}`}
-            data-section={id}
-            aria-current={actif === id ? "true" : undefined}
-            onClick={() => aller(id)}
-          >
-            {nom}
-          </a>
-        ))}
-      </nav>
+          <nav className="mark-sommaire" aria-label="Sections">
+            {SECTIONS.filter(([id]) => vues[id]).map(([id, nom]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                data-section={id}
+                aria-current={actif === id ? "true" : undefined}
+                onClick={() => aller(id)}
+              >
+                {nom}
+              </a>
+            ))}
+          </nav>
 
-      <main className="mark-corps">
-        {ecartees.length > 0 && (
-          <div className="mark-bandeau" data-grave role="alert">
-            <strong>L'outil n'applique pas {pluriel(ecartees.length, "règle enregistrée", "règles enregistrées")}</strong>{" "}
-            : le code a changé depuis. {ecartees.map((e) => e.message).join(" · ")}. Corrige-{ecartees.length > 1 ? "les" : "la"}{" "}
-            puis enregistre ; les autres règles s'appliquent normalement.
-          </div>
-        )}
-        {enBase > 0 && !modifie && (
-          <div className="mark-bandeau" role="status">
-            <strong>
-              {pluriel(enBase, "réglage fait ici s'applique", "réglages faits ici s'appliquent")} déjà à l'outil
-            </strong>
-            , mais {enBase > 1 ? "ils ne sont" : "il n'est"} pas encore recopié{enBase > 1 ? "s" : ""} dans le code. Demande
-            à Claude de le faire depuis <a href="#code">Pour le code</a>, pour que les prochaines modifications du code
-            {enBase > 1 ? " les" : " le"} respectent.
-          </div>
-        )}
-        {rien ? (
-          <p className="mark-desc mark-vide">Aucune règle ne correspond à « {q.trim()} ».</p>
-        ) : (
-          !!n && (
-            <p className="mark-desc mark-compte" role="status">
-              « {q.trim()} » : {pluriel(trouvees, "section affichée", "sections affichées")}, les autres sont masquées.{" "}
-              <button type="button" className="text-button" onClick={() => setQ("")}>
-                Tout afficher
-              </button>
-            </p>
-          )
-        )}
+          <main className="mark-corps">
+            {(ecartees.length > 0 || aucune) && (
+              <div className="mark-bandeau" data-grave role="alert">
+                {aucune ? (
+                  <strong>L'outil n'applique aucune des règles enregistrées ici et garde les valeurs du code</strong>
+                ) : (
+                  <strong>
+                    L'outil n'applique pas {pluriel(ecartees.length, "règle enregistrée", "règles enregistrées")}
+                  </strong>
+                )}{" "}
+                : le code a changé depuis. {ecartees.map((e) => e.message).join(" · ")}. Corrige
+                {aucune || ecartees.length > 1 ? " ces règles" : " cette règle"} puis enregistre
+                {aucune ? "." : " ; les autres règles s'appliquent normalement."}
+              </div>
+            )}
+            {enBase > 0 && !modifie && (
+              <div className="mark-bandeau" role="status">
+                <strong>
+                  {pluriel(enBase, "réglage fait ici s'applique", "réglages faits ici s'appliquent")} déjà à l'outil
+                </strong>
+                , mais {enBase > 1 ? "ils ne sont" : "il n'est"} pas encore recopié{enBase > 1 ? "s" : ""} dans le code.
+                Demande à Claude de le faire depuis <a href="#code">Pour le code</a>, pour que les prochaines
+                modifications du code
+                {enBase > 1 ? " les" : " le"} respectent.
+              </div>
+            )}
+            {rien ? (
+              <p className="mark-desc mark-vide">Aucune règle ne correspond à « {q.trim()} ».</p>
+            ) : (
+              !!n && (
+                <p className="mark-desc mark-compte" role="status">
+                  « {q.trim()} » : {pluriel(trouvees, "section affichée", "sections affichées")}, les autres sont
+                  masquées.{" "}
+                  <button type="button" className="text-button" onClick={() => setQ("")}>
+                    Tout afficher
+                  </button>
+                </p>
+              )
+            )}
 
-        {vues.couleurs && (
-          <Section id="couleurs" titre="Couleurs">
-            <label className="check mark-recalcul">
-              <input type="checkbox" checked={recalculer} onChange={(e) => setRecalculer(e.target.checked)} />
-              Quand je change une couleur, ses nuances suivent (survol, appuyé, fond teinté, bordure)
-            </label>
-            {GROUPES.map((g) => {
-              const liste = jetonsVus.filter((j) => j.groupe === g);
+            {vues.couleurs && (
+              <Section id="couleurs" titre="Couleurs">
+                <label className="check mark-recalcul">
+                  <input type="checkbox" checked={recalculer} onChange={(e) => setRecalculer(e.target.checked)} />
+                  Quand je change une couleur, ses nuances suivent (survol, appuyé, fond teinté, bordure)
+                </label>
+                {GROUPES.map((g) => {
+                  const liste = jetonsVus.filter((j) => j.groupe === g);
+                  if (!liste.length) return null;
+                  return (
+                    <div key={g} className="mark-groupe">
+                      <h3>{g}</h3>
+                      <p className="mark-desc">{DESCRIPTIONS[g]}</p>
+                      <div className="mark-lignes">
+                        {liste.map((j) => (
+                          <LigneCouleur
+                            key={j.cle}
+                            j={j}
+                            s={s}
+                            c={c}
+                            erreur={enErreur.has(cleJeton(j.cle))}
+                            recalculer={recalculer}
+                            poser={poserCouleur}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </Section>
+            )}
+
+            {(boutons.length > 0 || voitCommuns) && (
+              <Section id="boutons" titre="Boutons">
+                <p className="mark-desc">
+                  Chaque case se choisit parmi les couleurs ci-dessus, jamais une couleur libre. Un texte illisible sur
+                  son fond bloque l'enregistrement.
+                </p>
+                {boutons.map((b) => (
+                  <RegleBouton
+                    key={b.cle}
+                    b={b}
+                    s={s}
+                    c={c}
+                    enErreur={enErreur}
+                    ouvert={b.cle === "principal" || !!n}
+                    poser={poser}
+                    retablir={retablir}
+                  />
+                ))}
+                {voitCommuns && <Communs s={s} enErreur={enErreur} poser={poser} />}
+              </Section>
+            )}
+
+            {(autres.length > 0 || voitCases) && (
+              <Section id="composants" titre="Champs, pastilles, liens">
+                <p className="mark-desc">
+                  Les règles des autres éléments de l'outil, chacune montrée sur le vrai composant.
+                </p>
+                {autres.map((b) => (
+                  <RegleBouton
+                    key={b.cle}
+                    b={b}
+                    s={s}
+                    c={c}
+                    enErreur={enErreur}
+                    ouvert={!!n}
+                    poser={poser}
+                    retablir={retablir}
+                  />
+                ))}
+                {voitCases && <Cases />}
+              </Section>
+            )}
+
+            {GROUPES_MESURES.map((g) => {
+              const liste = mesuresVues.filter((m) => m.groupe === g);
               if (!liste.length) return null;
               return (
-                <div key={g} className="mark-groupe">
-                  <h3>{g}</h3>
+                <Section key={g} id={ID_MESURES[g] ?? g} titre={g}>
                   <p className="mark-desc">{DESCRIPTIONS[g]}</p>
-                  <div className="mark-lignes">
-                    {liste.map((j) => (
-                      <LigneCouleur
-                        key={j.cle}
-                        j={j}
-                        s={s}
-                        c={c}
-                        erreur={enErreur.has(cleJeton(j.cle))}
-                        emplois={usages[j.variable]}
-                        recalculer={recalculer}
-                        poser={poserCouleur}
-                      />
-                    ))}
+                  <div className="mark-mesures">
+                    {liste.map((m) =>
+                      m.apercu === "ombre" ? (
+                        <Ombres key={m.cle} m={m} s={s} poser={poser} />
+                      ) : (
+                        <LigneMesure key={m.cle} m={m} s={s} poser={poser} />
+                      ),
+                    )}
                   </div>
-                </div>
+                </Section>
               );
             })}
-          </Section>
-        )}
 
-        {(boutons.length > 0 || voitCommuns) && (
-          <Section id="boutons" titre="Boutons">
-            <p className="mark-desc">
-              Chaque case se choisit parmi les couleurs ci-dessus, jamais une couleur libre. Un texte illisible sur son
-              fond bloque l'enregistrement.
-            </p>
-            {boutons.map((b) => (
-              <RegleBouton
-                key={b.cle}
-                b={b}
-                s={s}
-                c={c}
-                enErreur={enErreur}
-                ouvert={b.cle === "principal" || !!n}
-                emplois={usages[`bouton:${b.cle}`]}
-                poser={poser}
-                retablir={retablir}
-              />
-            ))}
-            {voitCommuns && <Communs s={s} c={c} enErreur={enErreur} poser={poser} />}
-          </Section>
-        )}
+            {vues.lisibilite && (
+              <Section id="lisibilite" titre="Lisibilité">
+                <p className="mark-desc">
+                  Chaque texte doit se lire sur son fond : {virgule(SEUIL)} pour 1 au moins. Ces couples sont vérifiés à
+                  chaque enregistrement.
+                </p>
+                <div className="mark-paires" style={style}>
+                  {PAIRES.map(([encre, fond]) => {
+                    const r = contraste(c.get(encre) ?? "", c.get(fond) ?? "");
+                    return (
+                      <div
+                        key={`${encre}-${fond}`}
+                        className="mark-paire"
+                        data-erreur={r < SEUIL || undefined}
+                        style={{
+                          background: `var(--${fond})`,
+                          color: `var(--${encre})`,
+                        }}
+                      >
+                        <strong>{nomCouleur(encre)}</strong>
+                        <span>posé sur : {minuscule(nomCouleur(fond))}</span>
+                        <span className="mark-ratio">
+                          {r < SEUIL ? `Illisible : ${virgule(r)} pour 1` : `${virgule(r)} pour 1`}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Section>
+            )}
 
-        {(autres.length > 0 || voitCases) && (
-          <Section id="composants" titre="Champs, pastilles, liens">
-            <p className="mark-desc">
-              Les règles des autres éléments de l'outil, chacune montrée sur le vrai composant.
-            </p>
-            {autres.map((b) => (
-              <RegleBouton
-                key={b.cle}
-                b={b}
-                s={s}
-                c={c}
-                enErreur={enErreur}
-                ouvert={!!n}
-                emplois={usages[`bouton:${b.cle}`]}
-                poser={poser}
-                retablir={retablir}
-              />
-            ))}
-            {voitCases && <Cases />}
-          </Section>
-        )}
+            {vues.fixes && (
+              <Section id="fixes" titre="Règles fixes">
+                <p className="mark-desc">Elles ne se règlent pas ici. Chacune dit ce qui la fait respecter.</p>
+                <ul className="mark-fixes">
+                  {fixesVues.map((f) => (
+                    <li key={f.regle}>
+                      <span>{f.regle}</span>
+                      <span className="mark-note">{f.controle}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
 
-        {GROUPES_MESURES.map((g) => {
-          const liste = mesuresVues.filter((m) => m.groupe === g);
-          if (!liste.length) return null;
-          return (
-            <Section key={g} id={ID_MESURES[g] ?? g} titre={g}>
-              <p className="mark-desc">{DESCRIPTIONS[g]}</p>
-              <div className="mark-mesures">
-                {liste.map((m) =>
-                  m.apercu === "ombre" ? (
-                    <Ombres key={m.cle} m={m} s={s} emplois={usages[`--${m.cle}`]} poser={poser} />
-                  ) : (
-                    <LigneMesure key={m.cle} m={m} s={s} emplois={usages[`--${m.cle}`]} poser={poser} />
-                  ),
-                )}
-              </div>
-            </Section>
-          );
-        })}
+            {vues.hors && (
+              <Section id="hors" titre="Ce qui ne se règle pas ici">
+                <HorsReglage aPart={aPart} />
+              </Section>
+            )}
 
-        {vues.lisibilite && (
-          <Section id="lisibilite" titre="Lisibilité">
-            <p className="mark-desc">
-              Chaque texte doit se lire sur son fond : {virgule(SEUIL)} pour 1 au moins. Ces couples sont vérifiés à
-              chaque enregistrement.
-            </p>
-            <div className="mark-paires" style={style}>
-              {PAIRES.map(([encre, fond]) => {
-                const r = contraste(c.get(encre) ?? "", c.get(fond) ?? "");
-                return (
-                  <div
-                    key={`${encre}-${fond}`}
-                    className="mark-paire"
-                    data-erreur={r < SEUIL || undefined}
-                    style={{ background: `var(--${fond})`, color: `var(--${encre})` }}
-                  >
-                    <strong>{nomCouleur(encre)}</strong>
-                    <span>posé sur : {minuscule(nomCouleur(fond))}</span>
-                    <span className="mark-ratio">{r < SEUIL ? `Illisible : ${virgule(r)} pour 1` : `${virgule(r)} pour 1`}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </Section>
-        )}
+            {vues.historique && (
+              <Section id="historique" titre="Historique">
+                <Historique versions={versions} courant={s} enBase={enBase} charger={(r) => setS(r)} />
+              </Section>
+            )}
 
-        {vues.fixes && (
-          <Section id="fixes" titre="Règles fixes">
-            <p className="mark-desc">Elles ne se règlent pas ici. Chacune dit ce qui la fait respecter.</p>
-            <ul className="mark-fixes">
-              {fixesVues.map((f) => (
-                <li key={f.regle}>
-                  <span>{f.regle}</span>
-                  <span className="mark-note">{f.controle}</span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
+            {vues.code && (
+              <Section id="code" titre="Pour le code">
+                <PourLeCode enregistrees={enregistrees} essai={changements.length} />
+              </Section>
+            )}
+          </main>
 
-        {vues.hors && (
-          <Section id="hors" titre="Ce qui ne se règle pas ici">
-            <HorsReglage aPart={aPart} />
-          </Section>
-        )}
-
-        {vues.historique && (
-          <Section id="historique" titre="Historique">
-            <Historique versions={versions} courant={s} enBase={enBase} charger={(r) => setS(r)} />
-          </Section>
-        )}
-
-        {vues.code && (
-          <Section id="code" titre="Pour le code">
-            <PourLeCode enregistrees={enregistrees} s={s} />
-          </Section>
-        )}
-      </main>
-
-      <Form
-        method="post"
-        className="mark-barre"
-        aria-live="polite"
-        data-vide={(!modifie && refus.length === 0 && !resultat) || undefined}
-      >
-        <input type="hidden" name="regles" value={JSON.stringify(s)} />
-        <input type="hidden" name="base" value={base} />
-        <div className="mark-etat">
-          {refus.length > 0 ? (
-            <Problemes refus={refus} />
-          ) : resultat && !resultat.ok ? (
-            <span className="mark-refus">{resultat.refus[0]?.message}</span>
-          ) : modifie ? (
-            <span>
-              <strong>{pluriel(changements.length, "changement", "changements")}</strong> à l'essai sur cette page. Le
-              reste de l'outil ne change qu'à l'enregistrement.
-            </span>
-          ) : resultat?.ok ? (
-            <span className="mark-ok">Enregistré : tout l'outil suit ces règles.</span>
-          ) : (
-            <span>Tout l'outil suit ces règles.</span>
-          )}
-        </div>
-        {modifie && (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                if (annuler) {
-                  setS(enregistrees);
-                  setAnnuler(false);
-                } else setAnnuler(true);
-              }}
-              onBlur={() => setAnnuler(false)}
-            >
-              {annuler ? `Oui, annuler ${pluriel(changements.length, "changement", "changements")}` : "Annuler les changements"}
-            </button>
-            <button type="button" className="primary" disabled={refus.length > 0} onClick={() => setConfirmer(true)}>
-              Enregistrer…
-            </button>
-          </>
-        )}
-        <Fenetre ouverte={confirmer && modifie} fermer={() => setConfirmer(false)} titre="Appliquer à tout l'outil ?">
-          <p className="mark-desc">
-            {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} sur tous les écrans de Mikado Pro,
-            dans la minute. L'historique permet d'y revenir.
-          </p>
-          <ul className="mark-diff">
-            {changements.map((k) => (
-              <li key={k}>
+          <Form
+            method="post"
+            className="mark-barre"
+            aria-live="polite"
+            data-vide={(!modifie && refus.length === 0 && !resultat) || undefined}
+          >
+            <input type="hidden" name="regles" value={JSON.stringify(s)} />
+            <input type="hidden" name="base" value={base} />
+            <div className="mark-etat">
+              {refus.length > 0 ? (
+                <Problemes refus={refus} />
+              ) : resultat && !resultat.ok ? (
+                <span className="mark-refus">{resultat.refus[0]?.message}</span>
+              ) : modifie ? (
                 <span>
-                  {libelle(k)}
-                  {suiveurs.has(k) && <span className="mark-note"> (suit {minuscule(suiveurs.get(k)!)})</span>}
+                  <strong>{pluriel(changements.length, "changement", "changements")}</strong>
+                  {nuancesSuivies > 0 &&
+                    ` (dont ${pluriel(nuancesSuivies, "nuance recalculée", "nuances recalculées")})`}{" "}
+                  à l'essai sur cette page. Le reste de l'outil ne change qu'à l'enregistrement.
                 </span>
-                <Valeur v={enregistrees[k] ?? valeurCode(k)} c={avant} barre />
-                <span aria-hidden>→</span>
-                <Valeur v={s[k] ?? valeurCode(k)} c={c} />
-              </li>
-            ))}
-          </ul>
-          <div className="mark-rangee mark-fenetre-actions">
-            <button type="button" onClick={() => setConfirmer(false)}>
-              Revenir à la page
-            </button>
-            <button className="primary" disabled={nav.state !== "idle"}>
-              {nav.state === "submitting" ? "Enregistrement…" : "Appliquer à tout l'outil"}
-            </button>
-          </div>
-        </Fenetre>
-      </Form>
+              ) : resultat?.ok ? (
+                <span className="mark-ok">
+                  Enregistré. Tout l'outil suit ces règles, sauf <a href="#hors">ce qui ne se règle pas ici</a>.
+                </span>
+              ) : (
+                <span>
+                  Tout l'outil suit ces règles, sauf <a href="#hors">ce qui ne se règle pas ici</a>.
+                </span>
+              )}
+            </div>
+            {modifie && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (annuler) {
+                      setS(enregistrees);
+                      setAnnuler(false);
+                    } else setAnnuler(true);
+                  }}
+                  onBlur={() => setAnnuler(false)}
+                >
+                  {annuler
+                    ? `Oui, annuler ${pluriel(changements.length, "changement", "changements")}`
+                    : "Annuler les changements"}
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={refus.length > 0}
+                  onClick={() => setConfirmer(true)}
+                >
+                  Enregistrer…
+                </button>
+              </>
+            )}
+            <Fenetre
+              ouverte={confirmer && modifie}
+              fermer={() => setConfirmer(false)}
+              titre="Appliquer à tout l'outil ?"
+            >
+              <p className="mark-desc">
+                {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} sur tous les écrans de Mikado
+                Pro, dans la minute. L'historique permet d'y revenir.
+              </p>
+              <ul className="mark-diff">
+                {changements.map((k) => (
+                  <li key={k}>
+                    <span>
+                      {libelle(k)}
+                      {suiveurs.has(k) && <span className="mark-note"> (suit {minuscule(suiveurs.get(k)!)})</span>}
+                    </span>
+                    <Valeur v={enregistrees[k] ?? valeurCode(k)} c={avant} barre />
+                    <span aria-hidden>→</span>
+                    <Valeur v={s[k] ?? valeurCode(k)} c={c} />
+                  </li>
+                ))}
+              </ul>
+              <div className="mark-rangee mark-fenetre-actions">
+                <button type="button" onClick={() => setConfirmer(false)}>
+                  Revenir à la page
+                </button>
+                <button className="primary" disabled={nav.state !== "idle"}>
+                  {nav.state === "submitting" ? "Enregistrement…" : "Appliquer à tout l'outil"}
+                </button>
+              </div>
+            </Fenetre>
+          </Form>
 
-      <Fenetre
-        ouverte={blocage.state === "blocked"}
-        fermer={() => blocage.reset?.()}
-        titre="Quitter sans enregistrer ?"
-      >
-        <p className="mark-desc">
-          {pluriel(changements.length, "changement n'est", "changements ne sont")} pas enregistré
-          {changements.length > 1 ? "s" : ""}. En quittant, tu les perds.
-        </p>
-        <div className="mark-rangee mark-fenetre-actions">
-          <button type="button" onClick={() => blocage.reset?.()}>
-            Rester sur la page
-          </button>
-          <button type="button" className="danger" onClick={() => blocage.proceed?.()}>
-            Quitter sans enregistrer
-          </button>
+          <Fenetre
+            ouverte={blocage.state === "blocked"}
+            fermer={() => blocage.reset?.()}
+            titre="Quitter sans enregistrer ?"
+          >
+            <p className="mark-desc">
+              {pluriel(changements.length, "changement n'est", "changements ne sont")} pas enregistré
+              {changements.length > 1 ? "s" : ""}. En quittant, tu les perds.
+            </p>
+            <div className="mark-rangee mark-fenetre-actions">
+              <button type="button" onClick={() => blocage.reset?.()}>
+                Rester sur la page
+              </button>
+              <button type="button" className="danger" onClick={() => blocage.proceed?.()}>
+                Quitter sans enregistrer
+              </button>
+            </div>
+          </Fenetre>
         </div>
-      </Fenetre>
-    </div>
+      </Messages.Provider>
     </ApercuStyle.Provider>
   );
 }
@@ -673,7 +740,10 @@ function useSectionActive(): [string, (id: string) => void] {
     const nav = document.querySelector<HTMLElement>(".mark-sommaire");
     const lien = nav?.querySelector<HTMLElement>(`[data-section="${actif}"]`);
     if (!nav || !lien || nav.scrollWidth <= nav.clientWidth) return;
-    nav.scrollTo({ left: lien.offsetLeft - (nav.clientWidth - lien.offsetWidth) / 2, behavior: "smooth" });
+    nav.scrollTo({
+      left: lien.offsetLeft - (nav.clientWidth - lien.offsetWidth) / 2,
+      behavior: "smooth",
+    });
   }, [actif]);
   const aller = (id: string) => {
     impose.current = { id, jusqua: Date.now() + 1000 };
@@ -733,7 +803,12 @@ function Valeur({ v, c, barre }: { v: string; c: Map<string, string>; barre?: bo
   return (
     <span className={barre ? "mark-avant" : "mark-apres"}>
       {(hex || v === TRANSPARENT) && (
-        <span className="mark-point" data-vide={v === TRANSPARENT || undefined} style={hex ? { background: hex } : undefined} aria-hidden />
+        <span
+          className="mark-point"
+          data-vide={v === TRANSPARENT || undefined}
+          style={hex ? { background: hex } : undefined}
+          aria-hidden
+        />
       )}
       {lisible(v)}
     </span>
@@ -787,7 +862,6 @@ function LigneCouleur({
   s,
   c,
   erreur,
-  emplois,
   recalculer,
   poser,
 }: {
@@ -795,7 +869,6 @@ function LigneCouleur({
   s: Surcharges;
   c: Map<string, string>;
   erreur: boolean;
-  emplois?: number;
   recalculer: boolean;
   poser: (cle: string, v: string | null) => void;
 }) {
@@ -807,7 +880,7 @@ function LigneCouleur({
   const apercu = useApercu();
   return (
     <div id={ancre(cle)} className="mark-ligne" data-change={change || undefined} data-erreur={erreur || undefined}>
-      <label className="mark-pastille" style={{ ...apercu, background: `var(${j.variable})` }} title="Choisir la couleur">
+      <label className="mark-pastille" style={{ ...apercu, background: `var(${j.variable})` }}>
         <input
           type="color"
           className="visually-hidden"
@@ -820,7 +893,7 @@ function LigneCouleur({
         </span>
       </label>
       <div className="mark-ligne-texte">
-        <strong title={tech(j.variable, emplois)}>{j.nom}</strong>
+        <strong>{j.nom}</strong>
         <span className="mark-role">{j.role}</span>
         {suivent.length > 0 && (
           <span className="mark-note">
@@ -832,19 +905,25 @@ function LigneCouleur({
         <span className="mark-echantillon-bloc">
           <span
             className="mark-echantillon"
-            style={{ ...apercu, background: `var(${j.variable})`, color: `var(--${j.encre})` }}
+            style={{
+              ...apercu,
+              background: `var(${j.variable})`,
+              color: `var(--${j.encre})`,
+            }}
             aria-hidden
           >
             Aa
           </span>
-          <span className={r < SEUIL ? "mark-refus" : "mark-note"}>
-            {virgule(r)} pour 1
-          </span>
+          <span className={r < SEUIL ? "mark-refus" : "mark-note"}>{virgule(r)} pour 1</span>
         </span>
       )}
+      {!j.encre && <span className="mark-echantillon-bloc" aria-hidden />}
       <div className="mark-valeur">
         <ChampHex label={j.nom} valeur={v} onValide={(x) => poser(j.cle, x)} />
         {change && <Retablir code={j.valeur} onClick={() => poser(j.cle, null)} />}
+      </div>
+      <div className="mark-ligne-erreurs">
+        <MessagesErreur cles={[cle]} />
       </div>
     </div>
   );
@@ -870,7 +949,6 @@ function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; 
         className="mark-hex"
         aria-label={`Code couleur : ${label}`}
         aria-invalid={!valide || undefined}
-        title="# suivi de 6 caractères, de 0 à 9 et de a à f"
         value={brouillon}
         spellCheck={false}
         maxLength={8}
@@ -1085,7 +1163,6 @@ function RegleBouton({
   c,
   enErreur,
   ouvert,
-  emplois,
   poser,
   retablir,
 }: {
@@ -1094,7 +1171,6 @@ function RegleBouton({
   c: Map<string, string>;
   enErreur: Set<string>;
   ouvert: boolean;
-  emplois?: number;
   poser: (cle: string, v: string | null) => void;
   retablir: (cles: string[]) => void;
 }) {
@@ -1105,14 +1181,22 @@ function RegleBouton({
   const erreurs = etats.flatMap((e) => clesDe(e.cle)).filter((k) => enErreur.has(k)).length;
   const apercuStyle = useApercu();
   return (
-    <details className="mark-bouton" open={ouvert || undefined} data-erreur={erreurs > 0 || undefined}>
+    <details
+      className="mark-bouton"
+      open={ouvert || undefined}
+      data-erreur={erreurs > 0 || undefined}
+      // Sur téléphone, une seule scène : celle où l'élément vit vraiment.
+      data-fond={SUR_LA_PAGE.has(b.cle) ? "page" : "carte"}
+    >
       <summary>
         <span className="mark-bouton-titre">
           <strong className="mark-h3">{b.nom}</strong>
           <span className="mark-role">{b.usage}</span>
         </span>
         <span className="mark-bouton-resume">
-          {changees.length > 0 && <span className="mark-note">{pluriel(changees.length, "changement", "changements")}</span>}
+          {changees.length > 0 && (
+            <span className="mark-note">{pluriel(changees.length, "changement", "changements")}</span>
+          )}
           {erreurs > 0 && <span className="mark-refus">{pluriel(erreurs, "problème", "problèmes")}</span>}
           <span className="mark-scene-fond" aria-hidden style={apercuStyle}>
             <Apercu
@@ -1122,8 +1206,12 @@ function RegleBouton({
                 background: `var(${varBouton(b.cle, etats[0].cle, "fond")})`,
                 color: `var(${varBouton(b.cle, etats[0].cle, "texte")})`,
                 ...(souligne
-                  ? { textDecorationColor: `var(${varBouton(b.cle, etats[0].cle, "filet")})` }
-                  : { borderColor: `var(${varBouton(b.cle, etats[0].cle, "filet")})` }),
+                  ? {
+                      textDecorationColor: `var(${varBouton(b.cle, etats[0].cle, "filet")})`,
+                    }
+                  : {
+                      borderColor: `var(${varBouton(b.cle, etats[0].cle, "filet")})`,
+                    }),
               }}
             />
           </span>
@@ -1131,7 +1219,7 @@ function RegleBouton({
       </summary>
       <div className="mark-bouton-corps">
         {(b.note || changees.length > 0) && (
-          <p className="mark-note" title={b.classe ? `Classe CSS : ${b.classe}${emplois ? `, ${emplois} règles` : ""}` : undefined}>
+          <p className="mark-note">
             {b.note}
             {b.note && changees.length > 0 ? " " : ""}
             {changees.length > 0 && (
@@ -1141,13 +1229,17 @@ function RegleBouton({
         )}
         {(b.section ?? "boutons") === "boutons" && (
           <p className="mark-note">
-            Focus et désactivé : communs à tous les boutons, <a href={`#${ancre(CLE_FOCUS)}`}>réglés plus bas</a>.
+            Contour au clavier et désactivé : communs à tous les boutons, <a href={`#${ancre(CLE_FOCUS)}`}>réglés plus bas</a>.
           </p>
         )}
         <div className="mark-etats">
           {etats.map((e, i) => {
             const texte = teinte(b, e.cle, "texte", c, s);
-            const r = contraste(texte, fondReel(b, e.cle, c, s) ?? "");
+            // Le pire des deux fonds : une carte, le fond de page.
+            const [pire, r] = FONDS_AUTOUR.map(
+              (f) => [f, contraste(texte, fondReel(b, e.cle, c, s, f) ?? "")] as const,
+            ).reduce((a, x) => (x[1] < a[1] ? x : a));
+            const sansFond = valeurBouton(b, e.cle, "fond", s) === TRANSPARENT;
             const apercu: CSSProperties = {
               background: `var(${varBouton(b.cle, e.cle, "fond")})`,
               color: `var(${varBouton(b.cle, e.cle, "texte")})`,
@@ -1194,12 +1286,17 @@ function RegleBouton({
                   );
                 })}
                 {r < SEUIL ? (
-                  <span className="mark-refus">Texte illisible : {virgule(r)} pour 1, il faut {virgule(SEUIL)}</span>
+                  <span className="mark-refus">
+                    Texte illisible
+                    {sansFond ? (pire === "ground" ? " sur le fond de page" : " sur une carte") : ""} : {virgule(r)}{" "}
+                    pour 1, il faut {virgule(SEUIL)}
+                  </span>
                 ) : rapport === "egal" ? (
                   <span className="mark-note">Identique à « {minuscule(precedent!.nom)} » : rien ne bouge.</span>
                 ) : rapport === "proche" ? (
                   <span className="mark-attention">Se distingue à peine de « {minuscule(precedent!.nom)} ».</span>
                 ) : null}
+                <MessagesErreur cles={[cleBouton(b.cle, e.cle, "fond"), cleBouton(b.cle, e.cle, "filet")]} />
                 {changeesEtat.length > 0 && (
                   <Retablir quoi="Rétablir cet état" onClick={() => retablir(changeesEtat)} />
                 )}
@@ -1223,16 +1320,13 @@ function RegleBouton({
 
 function Communs({
   s,
-  c,
   enErreur,
   poser,
 }: {
   s: Surcharges;
-  c: Map<string, string>;
   enErreur: Set<string>;
   poser: (cle: string, v: string | null) => void;
 }) {
-  const r = contraste(c.get(focus(s)) ?? "", c.get("surface") ?? "");
   const variantes = BOUTONS.filter((b) => (b.section ?? "boutons") === "boutons");
   const apercu = useApercu();
   return (
@@ -1255,7 +1349,7 @@ function Communs({
           propriete="filet"
           onChange={(v) => poser(CLE_FOCUS, v)}
         />
-        {r < 3 && <span className="mark-refus">Trop pâle : {virgule(r)} pour 1, il faut {virgule(3)}</span>}
+        <MessagesErreur cles={[CLE_FOCUS]} />
         {s[CLE_FOCUS] !== undefined && (
           <Retablir code={nomCouleur(COMMUNS.focus.jeton)} onClick={() => poser(CLE_FOCUS, null)} />
         )}
@@ -1274,13 +1368,14 @@ function Communs({
           <span className="mark-choix-nom">Opacité</span>
           <span aria-hidden />
           <select value={desactive(s)} onChange={(e) => poser(CLE_DESACTIVE, e.target.value)}>
-            {OPACITES.map((o) => (
+            {OPACITES_DESACTIVE.map((o) => (
               <option key={o.variable} value={o.variable}>
                 {lisible(o.variable)}
               </option>
             ))}
           </select>
         </label>
+        <MessagesErreur cles={[CLE_DESACTIVE]} />
         {s[CLE_DESACTIVE] !== undefined && (
           <Retablir code={lisible(`--${COMMUNS.desactive.jeton}`)} onClick={() => poser(CLE_DESACTIVE, null)} />
         )}
@@ -1324,7 +1419,11 @@ function DessinMesure({ m }: { m: Mesure }) {
     case "radius-field":
       return <input readOnly tabIndex={-1} aria-hidden value="Villa Uccle" style={{ borderRadius: v }} />;
     case "radius-card":
-      return <span className="mark-carte" style={{ borderRadius: v }}>Carte</span>;
+      return (
+        <span className="mark-carte" style={{ borderRadius: v }}>
+          Carte
+        </span>
+      );
     case "control-pad":
     case "compact-pad":
       return (
@@ -1340,21 +1439,20 @@ function DessinMesure({ m }: { m: Mesure }) {
         </span>
       );
     default:
-      return m.apercu === "texte" ? <span style={{ fontSize: v }}>{m.exemple}</span> : null;
+      return m.apercu === "texte" ? (
+        <span
+          style={{
+            fontSize: v,
+            fontWeight: m.graisse ? `var(--${m.graisse})` : undefined,
+          }}
+        >
+          {m.exemple}
+        </span>
+      ) : null;
   }
 }
 
-function LigneMesure({
-  m,
-  s,
-  emplois,
-  poser,
-}: {
-  m: Mesure;
-  s: Surcharges;
-  emplois?: number;
-  poser: (cle: string, v: string | null) => void;
-}) {
+function LigneMesure({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: string, v: string | null) => void }) {
   const cle = cleMesure(m.cle);
   const code = primitiveMesure(m);
   const v = s[cle] ?? code;
@@ -1362,7 +1460,7 @@ function LigneMesure({
   return (
     <div id={ancre(cle)} className="mark-mesure" data-change={s[cle] !== undefined || undefined}>
       <div className="mark-ligne-texte">
-        <strong title={tech(`--${m.cle}`, emplois)}>{m.nom}</strong>
+        <strong>{m.nom}</strong>
         {m.note && <span className="mark-role">{m.note}</span>}
       </div>
       <div className="mark-dessin" data-apercu={m.apercu} style={apercu}>
@@ -1384,24 +1482,14 @@ function LigneMesure({
 }
 
 /** Ombres : des vignettes nommées, on clique sur celle qu'on veut. */
-function Ombres({
-  m,
-  s,
-  emplois,
-  poser,
-}: {
-  m: Mesure;
-  s: Surcharges;
-  emplois?: number;
-  poser: (cle: string, v: string | null) => void;
-}) {
+function Ombres({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: string, v: string | null) => void }) {
   const cle = cleMesure(m.cle);
   const code = primitiveMesure(m);
   const v = s[cle] ?? code;
   const apercu = useApercu();
   return (
     <fieldset id={ancre(cle)} className="mark-ombres" data-change={s[cle] !== undefined || undefined}>
-      <legend title={tech(`--${m.cle}`, emplois)}>{m.nom}</legend>
+      <legend>{m.nom}</legend>
       <div className="mark-vignettes" style={apercu}>
         {choixMesure(m).map((o) => (
           <label key={o.variable} className="mark-vignette" data-choisi={o.variable === v || undefined}>
@@ -1449,44 +1537,53 @@ function Cases() {
 }
 
 function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
-  const total = Object.values(aPart).reduce((a, b) => a + b, 0);
-  const feuilles = Object.entries(aPart).sort((a, b) => b[1] - a[1]);
+  const ecrans = horsReglesParEcran(aPart);
+  const total = ecrans.reduce((a, [, n]) => a + n, 0);
   return (
     <div className="mark-hors">
       <p className="mark-desc">
-        Ces éléments suivent le code tel qu'il est écrit. Pour les changer, il faut le demander à Claude.
+        Ces éléments suivent l'outil tel qu'il est programmé. Pour les changer, demande-le à Claude.
       </p>
-      <h3>Des boutons anciens</h3>
+      <h3>Des boutons qui ne suivent pas encore ces règles</h3>
       <p>
-        <strong>{pluriel(total, "couleur de bouton posée", "couleurs de bouton posées")} à la main</strong> ne
-        {total > 1 ? " suivent" : " suit"} pas encore ces règles : icônes, articles de menu déroulant, sélecteur de prix,
-        quantité − +, bouton de repli du menu. Un test refuse toute nouvelle couleur de ce genre ; elles seront reprises
-        avec le passage de l'outil aux composants shadcn/ui.
+        <strong>{pluriel(total, "couleur de bouton posée", "couleurs de bouton posées")} à la main</strong>, sur des
+        boutons faits avant cette page : icônes (crayon, corbeille, croix), articles des menus déroulants, sélecteur de
+        prix, quantité − +, bouton qui replie le menu, Agrandir et vignettes des photos. Claude ne peut plus en ajouter
+        : une vérification automatique le refuse. Ils seront repris un à un avec les nouveaux composants de l'outil.
       </p>
       <details className="mark-fichiers">
-        <summary>Feuille par feuille</summary>
+        <summary>Écran par écran</summary>
         <ul className="mark-diff">
-          {feuilles.map(([f, n]) => (
-            <li key={f}>
-              <span>{f}</span>
+          {ecrans.map(([e, n]) => (
+            <li key={e}>
+              <span>{e}</span>
               <span>{n}</span>
             </li>
           ))}
         </ul>
       </details>
-      <h3>Figé dans le code</h3>
+      <h3>Ce qui reste fixe</h3>
       <ul className="mark-fixes">
-        <li>Les {NB_TEINTES} teintes de base du code : chaque couleur ci-dessus en choisit une, les autres servent aux
-          illustrations, aux transparences et aux anciens écrans.</li>
-        <li>Les interlignes, l'espacement des lettres, les épaisseurs de trait.</li>
-        <li>L'épaisseur (2 px) et le décalage (2 px) de l'anneau de focus ; seule sa couleur se règle.</li>
-        <li>Le désactivé : seule son opacité se règle, il garde les couleurs de son bouton.</li>
-        <li>Les cases à cocher et boutons radio : ils prennent la couleur d'action.</li>
-        <li>Les espacements entre les blocs et dans les cartes, la taille des icônes.</li>
-        <li>Les durées et courbes des animations, l'ordre d'empilement des fenêtres, les largeurs où la mise en page
-          change (tablette, téléphone).</li>
-        <li>Les bandeaux et messages, les tableaux, les infobulles : ils emploient les couleurs ci-dessus, sans
-          règle propre.</li>
+        <li>
+          Les {NB_TEINTES} teintes de base : chaque couleur ci-dessus en choisit une, les autres servent aux
+          illustrations, aux transparences et aux anciens écrans.
+        </li>
+        <li>La hauteur des lignes de texte, l'espace entre les lettres, l'épaisseur des traits.</li>
+        <li>
+          L'épaisseur (2 px) et l'écart (2 px) du contour qui montre où est le clavier ; seule sa couleur se règle.
+        </li>
+        <li>Un bouton désactivé garde les couleurs de son bouton ; seule sa transparence se règle.</li>
+        <li>
+          Les espaces propres à chaque écran (entre deux blocs, autour d'une photo) et la taille des icônes. Les marges
+          des boutons, des champs et des cartes se règlent plus haut, dans Espacements.
+        </li>
+        <li>
+          La vitesse des animations, et les largeurs d'écran où la mise en page passe en tablette ou en téléphone.
+        </li>
+        <li>
+          Les bandeaux de message, les tableaux et les bulles d'aide : ils prennent les couleurs ci-dessus, sans règle à
+          eux.
+        </li>
       </ul>
     </div>
   );
@@ -1505,7 +1602,11 @@ function Historique({
 }) {
   const [tout, setTout] = useState(false);
   const date = (iso: string) =>
-    new Date(iso).toLocaleString("fr-BE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Brussels" });
+    new Date(iso).toLocaleString("fr-BE", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Europe/Brussels",
+    });
   // Deux enregistrements identiques qui se suivent n'en font qu'un.
   const uniques = versions.filter(
     (v, i) => i === 0 || JSON.stringify(v.regles) !== JSON.stringify(versions[i - 1].regles),
@@ -1537,6 +1638,13 @@ function Historique({
             );
             const cAvant = couleurs(avant);
             const cApres = couleurs(v.regles);
+            const ligne = (k: string) => (
+              <li key={k}>
+                {libelle(k)} : <Valeur v={avant[k] ?? valeurCode(k)} c={cAvant} barre />
+                {" → "}
+                <Valeur v={v.regles[k] ?? valeurCode(k)} c={cApres} />
+              </li>
+            );
             return (
               <li key={v.id}>
                 <span className="mark-version-qui">
@@ -1545,28 +1653,18 @@ function Historique({
                   {i === 0 && <s-badge tone="success">En service</s-badge>}
                 </span>
                 <ul className="mark-version-diff">
-                  {Object.keys(v.regles).length === 0 && <li>Retour aux valeurs d'origine</li>}
-                  {Object.keys(v.regles).length > 0 &&
-                    diff.slice(0, 4).map((k) => (
-                      <li key={k}>
-                        {libelle(k)} : <Valeur v={avant[k] ?? valeurCode(k)} c={cAvant} barre />
-                        {" → "}
-                        <Valeur v={v.regles[k] ?? valeurCode(k)} c={cApres} />
-                      </li>
-                    ))}
+                  {Object.keys(v.regles).length === 0 && (
+                    <li>
+                      <strong>Retour aux valeurs d'origine</strong>
+                      {diff.length > 0 && ", ce qui a annulé :"}
+                    </li>
+                  )}
+                  {diff.slice(0, 4).map(ligne)}
                   {diff.length > 4 && (
                     <li>
                       <details>
                         <summary>et {pluriel(diff.length - 4, "autre", "autres")}</summary>
-                        <ul className="mark-version-diff">
-                          {diff.slice(4).map((k) => (
-                            <li key={k}>
-                              {libelle(k)} : <Valeur v={avant[k] ?? valeurCode(k)} c={cAvant} barre />
-                              {" → "}
-                              <Valeur v={v.regles[k] ?? valeurCode(k)} c={cApres} />
-                            </li>
-                          ))}
-                        </ul>
+                        <ul className="mark-version-diff">{diff.slice(4).map(ligne)}</ul>
                       </details>
                     </li>
                   )}
@@ -1588,7 +1686,8 @@ function Historique({
   );
 }
 
-function PourLeCode({ enregistrees, s }: { enregistrees: Surcharges; s: Surcharges }) {
+/** Ce qui est enregistré, jamais l'essai en cours : le code reçoit ce que l'outil applique. */
+function PourLeCode({ enregistrees, essai }: { enregistrees: Surcharges; essai: number }) {
   const [copie, setCopie] = useState("");
   const n = Object.keys(enregistrees).length;
   const demande = [
@@ -1597,11 +1696,17 @@ function PourLeCode({ enregistrees, s }: { enregistrees: Surcharges; s: Surcharg
     "",
     JSON.stringify(enregistrees, null, 2),
   ].join("\n");
-  const { jetons, composants } = useMemo(() => exporter(s), [s]);
+  const { jetons, composants } = useMemo(() => exporter(enregistrees), [enregistrees]);
   const copier = (nom: string, texte: string) => void navigator.clipboard?.writeText(texte).then(() => setCopie(nom));
   const pl = (sing: string, plur: string) => (n > 1 ? plur : sing);
   return (
     <div className="mark-code">
+      {essai > 0 && (
+        <p className="mark-note">
+          {pluriel(essai, "changement à l'essai n'est", "changements à l'essai ne sont")} pas compté
+          {essai > 1 ? "s" : ""} ici : enregistre d'abord.
+        </p>
+      )}
       {n === 0 ? (
         <p className="mark-desc">Rien à reporter : l'outil suit exactement les règles du code.</p>
       ) : (
@@ -1633,7 +1738,11 @@ function PourLeCode({ enregistrees, s }: { enregistrees: Surcharges; s: Surcharg
       <details className="mark-fichiers">
         <summary>Fichiers complets, pour un développeur</summary>
         <div className="mark-rangee">
-          <button type="button" className="small" onClick={() => copier("jetons", JSON.stringify(jetons, null, 2) + "\n")}>
+          <button
+            type="button"
+            className="small"
+            onClick={() => copier("jetons", JSON.stringify(jetons, null, 2) + "\n")}
+          >
             {copie === "jetons" ? "Copié" : "Copier app/design/jetons.json"}
           </button>
           <button

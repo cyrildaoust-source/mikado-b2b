@@ -1465,8 +1465,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-d9d9d5",
-      "valeur": "#d9d9d5",
+      "variable": "--couleur-d2d2cd",
+      "valeur": "#d2d2cd",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -5174,7 +5174,7 @@
     },
     {
       "variable": "--nav-actif",
-      "valeur": "var(--couleur-d9d9d5)",
+      "valeur": "var(--couleur-d2d2cd)",
       "groupe": "Fonds",
       "role": "Menu de gauche : rubrique de la page en cours"
     },

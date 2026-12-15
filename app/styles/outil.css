@@ -351,8 +351,8 @@ button,
     box-shadow var(--duree-0-12s),
     color var(--duree-0-12s);
 }
-button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+.button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
   background: var(--paper);
   border-color: var(--line-hover);
 }
@@ -1441,7 +1441,7 @@ button.catalogue-add:hover:not(:disabled) {
   box-shadow: none;
   font-weight: var(--graisse-400);
 }
-.product-values button:hover:not(:disabled, [aria-pressed="true"]) {
+.product-values button:hover:not(:disabled, :active, [aria-pressed="true"]) {
   border-color: var(--line-hover);
   background: var(--surface);
 }
@@ -2580,7 +2580,7 @@ dialog > p {
   box-shadow: none;
   font-weight: var(--graisse-400);
 }
-.row-actions button:hover:not(:disabled) {
+.row-actions button:hover:not(:disabled, :active) {
   background: var(--ground);
 }
 .user-form {

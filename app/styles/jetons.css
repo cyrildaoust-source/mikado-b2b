@@ -248,7 +248,7 @@
   --couleur-ffffff-a92: rgba(255, 255, 255, 0.92);
   --couleur-ffffff-a94: rgba(255, 255, 255, 0.94);
   --couleur-ffffff-a96: rgba(255, 255, 255, 0.96);
-  --couleur-d9d9d5: #d9d9d5;
+  --couleur-d2d2cd: #d2d2cd;
   --couleur-e1e1dd: #e1e1dd;
   --couleur-0a2560: #0a2560;
   /* Espacements */
@@ -894,7 +894,7 @@
   /* Fonds */
   --ground: var(--couleur-ecece8);
   --nav-survol: var(--couleur-e1e1dd);
-  --nav-actif: var(--couleur-d9d9d5);
+  --nav-actif: var(--couleur-d2d2cd);
   /* Commandes et mise en page */
   --gutter: var(--espace-32);
   /* États */

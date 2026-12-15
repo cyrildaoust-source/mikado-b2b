@@ -232,12 +232,12 @@
       "classe": "",
       "section": "composants",
       "alias": "link a souligné",
-      "usage": "Un lien dans une phrase : couleur du texte autour, souligné au survol (la bordure est le soulignement).",
+      "usage": "Un lien dans une phrase : couleur du texte autour, toujours souligné ; le soulignement fonce au survol.",
       "etats": {
         "repos": {
           "fond": "transparent",
           "texte": "herite",
-          "filet": "transparent"
+          "filet": "line-hover"
         },
         "survol": {
           "fond": "transparent",
@@ -329,9 +329,9 @@
   ],
   "communs": {
     "focus": {
-      "nom": "Anneau de focus",
+      "nom": "Contour au clavier",
       "jeton": "mikado",
-      "usage": "Au clavier, tout ce qui se clique prend le même anneau de 2 px, décalé de 2 px."
+      "usage": "Quand on avance avec la touche Tab, ce qui est atteint prend ce contour de 2 px, décalé de 2 px. Il part de la couleur d'action ; il peut en prendre une autre."
     },
     "desactive": {
       "nom": "Désactivé",
@@ -343,7 +343,7 @@
     "mikado": {
       "nom": "Couleur d'action",
       "groupe": "Marque",
-      "role": "Le bleu Mikado : bouton principal, case cochée, anneau de focus, lien d'action."
+      "role": "Le bleu Mikado : bouton principal, case cochée, lien d'action."
     },
     "mikado-hover": {
       "nom": "Action au survol",
@@ -589,7 +589,7 @@
         "--graisse-400",
         "--graisse-500"
       ],
-      "note": "Change toute la graisse 400 de l'outil."
+      "note": "L'épaisseur de tout le texte courant : phrases, valeurs des tableaux, champs."
     },
     {
       "cle": "graisse-500",
@@ -603,7 +603,7 @@
         "--graisse-500",
         "--graisse-600"
       ],
-      "note": "Change toute la graisse 500 de l'outil."
+      "note": "L'épaisseur des libellés de boutons, des onglets et des noms dans les listes."
     },
     {
       "cle": "graisse-600",
@@ -612,7 +612,7 @@
       "famille": "Graisses",
       "apercu": "graisse",
       "exemple": "Pièces du projet",
-      "note": "Change toute la graisse 600 de l'outil : titres et noms mis en avant.",
+      "note": "L'épaisseur des titres de page et de section, et des noms mis en avant.",
       "echelle": [
         "--graisse-500",
         "--graisse-600",
@@ -639,7 +639,8 @@
         "--texte-24",
         "--texte-28",
         "--texte-32"
-      ]
+      ],
+      "graisse": "graisse-600"
     },
     {
       "cle": "t-section",
@@ -661,7 +662,8 @@
         "--texte-24",
         "--texte-28",
         "--texte-32"
-      ]
+      ],
+      "graisse": "graisse-600"
     },
     {
       "cle": "t-name",
@@ -683,7 +685,8 @@
         "--texte-24",
         "--texte-28",
         "--texte-32"
-      ]
+      ],
+      "graisse": "graisse-600"
     },
     {
       "cle": "t-body",
@@ -705,7 +708,8 @@
         "--texte-24",
         "--texte-28",
         "--texte-32"
-      ]
+      ],
+      "graisse": "graisse-400"
     },
     {
       "cle": "t-small",
@@ -727,7 +731,8 @@
         "--texte-24",
         "--texte-28",
         "--texte-32"
-      ]
+      ],
+      "graisse": "graisse-400"
     },
     {
       "cle": "control-font",
@@ -749,7 +754,8 @@
         "--texte-24",
         "--texte-28",
         "--texte-32"
-      ]
+      ],
+      "graisse": "graisse-500"
     },
     {
       "cle": "control",
@@ -1034,7 +1040,7 @@
       "controle": "Refusé par les tests de chaque PR."
     },
     {
-      "regle": "Tout texte se lit sur son fond : 4,5 pour 1 au moins, 3 pour 1 pour l'anneau de focus.",
+      "regle": "Tout texte se lit sur son fond : 4,5 pour 1 au moins, 3 pour 1 pour le contour au clavier.",
       "controle": "Bloque l'enregistrement sur cette page."
     },
     {

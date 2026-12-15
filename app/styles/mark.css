@@ -154,7 +154,8 @@
 }
 .mark-ligne {
   display: grid;
-  grid-template-columns: var(--taille-44) minmax(0, 1fr) auto auto;
+  /* Colonnes fixes : les carrés « Aa » et les codes s'alignent d'une ligne à l'autre. */
+  grid-template-columns: var(--taille-44) minmax(0, 1fr) var(--taille-64) var(--taille-140);
   align-items: center;
   gap: var(--espace-12);
   padding: var(--espace-10) var(--espace-12);
@@ -419,7 +420,11 @@
   border-radius: 50%;
 }
 .mark-point[data-vide] {
-  background: repeating-linear-gradient(var(--angle-45deg), var(--surface) 0 var(--taille-2), var(--line-strong) var(--taille-2) var(--taille-3));
+  background: repeating-linear-gradient(
+    var(--angle-45deg),
+    var(--surface) 0 var(--taille-2),
+    var(--line-strong) var(--taille-2) var(--taille-3)
+  );
 }
 .mark .mark-choix select {
   width: 100%;
@@ -755,10 +760,41 @@
   color: var(--ink-3);
   text-decoration: line-through;
 }
-.mark-fichiers summary {
-  color: var(--ink-2);
-  font-size: var(--t-small);
+/* Volets repliés : un chevron et une cible de 44 px, comme les boutons. */
+.mark-fichiers > summary,
+.mark-problemes > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  min-height: var(--touch);
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: var(--graisse-500);
   cursor: pointer;
+  list-style: none;
+}
+.mark-fichiers > summary::-webkit-details-marker,
+.mark-problemes > summary::-webkit-details-marker {
+  display: none;
+}
+.mark-fichiers > summary::before,
+.mark-problemes > summary::before {
+  content: "›";
+  flex: none;
+  width: var(--taille-16);
+  color: var(--ink-3);
+  font-size: var(--texte-18);
+}
+.mark-problemes > summary {
+  color: var(--danger);
+}
+.mark-fichiers[open] > summary::before,
+.mark-problemes[open] > summary::before {
+  transform: rotate(var(--angle-90deg));
+}
+.mark-fichiers > summary:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--line-hover);
 }
 .mark-fichiers .mark-rangee {
   margin-top: var(--espace-8);
@@ -783,10 +819,6 @@
   flex: 1 1 var(--taille-320);
   min-width: 0;
   color: var(--ink-2);
-  font-size: var(--t-body);
-}
-.mark-problemes summary {
-  cursor: pointer;
   font-size: var(--t-body);
 }
 .mark-problemes ul {
@@ -858,6 +890,10 @@
   .mark .mark-compte .text-button {
     min-height: var(--touch);
   }
+  /* Liens dans le texte : la zone de toucher grandit sans bouger les lignes. */
+  .mark :where(p, li, span) > a {
+    padding-block: var(--espace-12);
+  }
 }
 @media (max-width: 760px) {
   .mark.mark {
@@ -905,7 +941,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .mark-ligne {
-    grid-template-columns: var(--taille-44) minmax(0, 1fr) auto;
+    grid-template-columns: var(--taille-44) minmax(0, 1fr) var(--taille-64);
   }
   .mark-ligne .mark-valeur {
     grid-column: 2 / -1;
@@ -914,8 +950,36 @@
     display: none;
   }
 
+  /* Un état à la fois : on glisse de l'un à l'autre. */
   .mark-etats {
+    grid-template-columns: none;
+    grid-auto-columns: 86%;
+    grid-auto-flow: column;
+    overflow-x: auto;
+    padding-bottom: var(--espace-8);
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+  }
+  .mark-etats > .mark-etat-case {
+    scroll-snap-align: start;
+  }
+  .mark-bouton[data-fond="carte"] .mark-scene-fond[data-retrait],
+  .mark-bouton[data-fond="page"] .mark-scene > .mark-scene-fond:not([data-retrait]) {
+    display: none;
+  }
+  .mark-scene {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .mark-barre {
+    gap: var(--espace-6);
+    padding: var(--espace-8) var(--espace-12);
+  }
+  .mark-barre .mark-etat {
+    flex-basis: 100%;
+    font-size: var(--t-small);
+  }
+  .mark-barre > button {
+    flex: 1;
   }
   .mark-communs,
   .mark-composants {
@@ -987,4 +1051,31 @@
 }
 .mark-vignettes {
   padding: var(--espace-4);
+}
+
+/* Problèmes d'une couleur : sous sa ligne, sur toute la largeur. */
+.mark-ligne-erreurs {
+  display: grid;
+  grid-column: 2 / -1;
+  gap: var(--espace-2);
+}
+.mark-ligne-erreurs:empty {
+  display: none;
+}
+
+/* Légende des traits de gauche, sous le chapeau. */
+.mark-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-6) var(--espace-16);
+  margin: var(--espace-8) 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.mark-legende > span {
+  padding-left: var(--espace-8);
+  box-shadow: inset var(--espace-3) 0 0 var(--mikado);
+}
+.mark-legende > span[data-erreur] {
+  box-shadow: inset var(--espace-3) 0 0 var(--danger);
 }

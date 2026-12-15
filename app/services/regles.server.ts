@@ -1,16 +1,5 @@
 import db from "../db.server";
-import {
-  BOUTONS,
-  JETONS,
-  MESURES,
-  alias,
-  constats,
-  cssSurcharges,
-  horsRegles,
-  nettoyer,
-  type Constat,
-  type Surcharges,
-} from "../domain/regles";
+import { constats, cssSurcharges, horsRegles, nettoyer, type Constat, type Surcharges } from "../domain/regles";
 
 // Les surcharges sont lues à chaque page (root.tsx) : gardées 30 s en mémoire
 // pour ne pas ajouter une requête à chaque chargement. Un enregistrement sur
@@ -19,7 +8,9 @@ const DUREE = 30_000;
 let cache: { at: number; css: string } | null = null;
 
 export async function surcharges(): Promise<Surcharges> {
-  const rows = await db.regleDesign.findMany({ select: { cle: true, valeur: true } });
+  const rows = await db.regleDesign.findMany({
+    select: { cle: true, valeur: true },
+  });
   return Object.fromEntries(rows.map((r) => [r.cle, r.valeur]));
 }
 
@@ -43,7 +34,11 @@ export async function cssRegles(): Promise<string> {
  * parce que le code a changé depuis (jeton retiré, contraste devenu
  * insuffisant). /mark affiche les écartées.
  */
-export function applicables(enregistrees: Surcharges): { s: Surcharges; ecartees: Constat[] } {
+export function applicables(enregistrees: Surcharges): {
+  s: Surcharges;
+  ecartees: Constat[];
+  aucune: boolean;
+} {
   let s = { ...enregistrees };
   const ecartees: Constat[] = [];
   for (let tour = 0; tour < 5; tour++) {
@@ -56,7 +51,14 @@ export function applicables(enregistrees: Surcharges): { s: Surcharges; ecartees
     if (Object.keys(reste).length === Object.keys(s).length) break;
     s = reste;
   }
-  return { s: constats(s).length ? {} : s, ecartees };
+  // Un défaut qui reste vient du code lui-même : on n'applique alors aucune
+  // règle enregistrée, l'outil garde les valeurs du code.
+  const aucune = constats(s).length > 0;
+  return {
+    s: aucune ? {} : s,
+    ecartees,
+    aucune: aucune && Object.keys(enregistrees).length > 0,
+  };
 }
 
 /**
@@ -76,14 +78,25 @@ export async function enregistrer(
   // Une autre fenêtre a enregistré depuis le chargement de la page : on n'écrase pas.
   if (base !== undefined && base !== empreinte(avant))
     return {
-      refus: [{ cle: "", message: "Quelqu'un a enregistré d'autres règles entre-temps : recharge la page pour les voir." }],
+      refus: [
+        {
+          cle: "",
+          message: "Quelqu'un a enregistré d'autres règles entre-temps : recharge la page pour les voir.",
+        },
+      ],
       avant,
       apres,
     };
   await db.$transaction([
-    db.regleDesign.deleteMany({ where: { cle: { notIn: Object.keys(apres) } } }),
+    db.regleDesign.deleteMany({
+      where: { cle: { notIn: Object.keys(apres) } },
+    }),
     ...Object.entries(apres).map(([cle, valeur]) =>
-      db.regleDesign.upsert({ where: { cle }, create: { cle, valeur, par }, update: { valeur, par } }),
+      db.regleDesign.upsert({
+        where: { cle },
+        create: { cle, valeur, par },
+        update: { valeur, par },
+      }),
     ),
   ]);
   cache = null;
@@ -94,7 +107,13 @@ export async function enregistrer(
 export const empreinte = (s: Surcharges) =>
   JSON.stringify(Object.fromEntries(Object.entries(s).sort(([a], [b]) => a.localeCompare(b))));
 
-export type Version = { id: number; le: string; par: string | null; regles: Surcharges; nombre: number };
+export type Version = {
+  id: number;
+  le: string;
+  par: string | null;
+  regles: Surcharges;
+  nombre: number;
+};
 
 /** Les trente derniers enregistrements (la page en montre dix, sans doublons). */
 export async function historique(): Promise<Version[]> {
@@ -111,32 +130,24 @@ export async function historique(): Promise<Version[]> {
     } catch {
       regles = {};
     }
-    return { id: r.id, le: r.at.toISOString(), par: r.actor, regles, nombre: Object.keys(regles).length };
+    return {
+      id: r.id,
+      le: r.at.toISOString(),
+      par: r.actor,
+      regles,
+      nombre: Object.keys(regles).length,
+    };
   });
 }
 
 // Feuilles de l'outil, lues à la construction : « où c'est utilisé ».
-const FEUILLES = import.meta.glob("../styles/*.css", { query: "?raw", import: "default", eager: true }) as Record<
-  string,
-  string
->;
+const FEUILLES = import.meta.glob("../styles/*.css", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
 
 /** Couleurs de bouton posées à la main hors des règles, par feuille. */
 export function boutonsAPart(): Record<string, number> {
   return horsRegles(Object.fromEntries(Object.entries(FEUILLES).map(([f, t]) => [f.split("/").pop()!, t])));
-}
-
-/** Nombre d'emplois de chaque règle dans les feuilles (alias compris). */
-export function emplois(): Record<string, number> {
-  const texte = Object.entries(FEUILLES)
-    .filter(([f]) => !/\/(jetons|mark)\.css$/.test(f))
-    .map(([, t]) => t)
-    .join("\n");
-  const compter = (v: string) => texte.split(`var(${v})`).length - 1 + texte.split(`var(${v},`).length - 1;
-  const out: Record<string, number> = {};
-  const total = (v: string) => [v, ...alias(v)].reduce((n, x) => n + compter(x), 0);
-  for (const j of JETONS) out[j.variable] = total(j.variable);
-  for (const m of MESURES) out[`--${m.cle}`] = total(`--${m.cle}`);
-  for (const b of BOUTONS) out[`bouton:${b.cle}`] = texte.split(`var(--bouton-${b.cle}`).length - 1;
-  return out;
 }

@@ -14,7 +14,12 @@
 import jetonsJson from "../design/jetons.json";
 import composantsJson from "../design/composants.json";
 
-type JetonBrut = { variable: string; valeur: string; role?: string; groupe?: string };
+type JetonBrut = {
+  variable: string;
+  valeur: string;
+  role?: string;
+  groupe?: string;
+};
 const BRUTS = (jetonsJson as { jetons: JetonBrut[] }).jetons;
 const PAR_VARIABLE = new Map(BRUTS.map((j) => [j.variable, j.valeur]));
 
@@ -133,6 +138,8 @@ export type Mesure = {
   exemple?: string;
   note?: string;
   echelle?: string[];
+  /** Graisse avec laquelle ce texte s'affiche dans l'outil, pour l'aperçu. */
+  graisse?: string;
 };
 export const MESURES = composantsJson.mesures as Mesure[];
 export const GROUPES_MESURES = [...new Set(MESURES.map((m) => m.groupe))];
@@ -181,6 +188,9 @@ export const OPACITES = BRUTS.filter((j) => j.groupe === "Opacités").map((j) =>
   variable: j.variable,
   valeur: j.valeur,
 }));
+
+/** Un désactivé doit se distinguer de l'actif (au plus 0,6) et rester lisible (au moins 0,3). */
+export const OPACITES_DESACTIVE = OPACITES.filter((o) => Number(o.valeur) >= 0.3 && Number(o.valeur) <= 0.6);
 
 const refJeton = (cle: string) => {
   if (cle === TRANSPARENT) return TRANSPARENT;
@@ -301,9 +311,11 @@ export function contraste(a: string, b: string): number {
 export const SEUIL = 4.5;
 
 /** Fond réel d'un bouton : le sien, ou la surface s'il est transparent. */
-export function fondReel(b: Bouton, etat: string, c: Map<string, string>, s: Surcharges) {
+/** Fonds sur lesquels un bouton se pose : une carte, le fond de page. */
+export const FONDS_AUTOUR = ["surface", "ground"] as const;
+export function fondReel(b: Bouton, etat: string, c: Map<string, string>, s: Surcharges, autour = "surface") {
   const f = valeurBouton(b, etat, "fond", s);
-  return c.get(f === TRANSPARENT ? "surface" : f);
+  return c.get(f === TRANSPARENT ? autour : f);
 }
 
 export type Constat = { cle: string; message: string };
@@ -318,6 +330,9 @@ export const minuscule = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
  * Ce qui empêche d'enregistrer : valeur mal formée, jeton inconnu, texte
  * illisible sur son fond. Une règle qui ne passe pas ne s'applique pas.
  */
+/** Contraste minimal du soulignement d'un lien sur une carte. */
+export const SOULIGNE = 2;
+
 export function constats(s: Surcharges): Constat[] {
   const out: Constat[] = [];
   const cles = new Set(JETONS.map((j) => j.cle));
@@ -325,23 +340,36 @@ export function constats(s: Surcharges): Constat[] {
     if (k.startsWith("jeton:")) {
       if (!cles.has(k.slice(6))) out.push({ cle: k, message: `Couleur inconnue : ${k.slice(6)}` });
       else if (!HEX.test(v))
-        out.push({ cle: k, message: `${nomCouleur(k.slice(6))} : « ${v} » n'est pas une couleur (#rrggbb)` });
+        out.push({
+          cle: k,
+          message: `${nomCouleur(k.slice(6))} : « ${v} » n'est pas une couleur (#rrggbb)`,
+        });
     } else if (k.startsWith("bouton:")) {
       const [b, e, p] = k.slice(7).split(".");
       const bt = BOUTONS.find((x) => x.cle === b);
       if (!bt || !bt.etats[e] || !PROPRIETES.some((x) => x.cle === p))
         out.push({ cle: k, message: `Règle inconnue : ${k.slice(7)}` });
       else if (v !== TRANSPARENT && !(v === HERITE && p === "texte") && !cles.has(v))
-        out.push({ cle: k, message: `${libelle(k)} : « ${v} » n'est pas une couleur de la charte` });
+        out.push({
+          cle: k,
+          message: `${libelle(k)} : « ${v} » n'est pas une couleur de la charte`,
+        });
     } else if (k.startsWith("mesure:")) {
       const m = MESURES.find((x) => x.cle === k.slice(7));
       if (!m || !choixMesure(m).some((c) => c.variable === v))
         out.push({ cle: k, message: `Mesure inconnue : ${k.slice(7)} = ${v}` });
     } else if (k === CLE_FOCUS) {
-      if (!cles.has(v)) out.push({ cle: k, message: `Anneau de focus : « ${v} » n'est pas une couleur de la charte` });
+      if (!cles.has(v))
+        out.push({
+          cle: k,
+          message: `${COMMUNS.focus.nom} : « ${v} » n'est pas une couleur de la charte`,
+        });
     } else if (k === CLE_DESACTIVE) {
-      if (!OPACITES.some((o) => o.variable === v))
-        out.push({ cle: k, message: `Désactivé : « ${v} » n'est pas une opacité de la charte` });
+      if (!OPACITES_DESACTIVE.some((o) => o.variable === v))
+        out.push({
+          cle: k,
+          message: `Désactivé : « ${v} » n'est pas une opacité permise (de 0,3 à 0,6)`,
+        });
     } else out.push({ cle: k, message: `Clé inconnue : ${k}` });
   }
   if (out.length) return out;
@@ -350,19 +378,36 @@ export function constats(s: Surcharges): Constat[] {
     for (const e of etatsDe(b)) {
       if (valeurBouton(b, e.cle, "texte", s) === HERITE) continue;
       const texte = c.get(valeurBouton(b, e.cle, "texte", s));
-      const fond = fondReel(b, e.cle, c, s);
       const cle = cleBouton(b.cle, e.cle, "texte");
-      if (!texte || !fond) {
-        out.push({ cle, message: `${b.nom} (${e.nom.toLowerCase()}) : le texte ne peut pas être transparent` });
+      // Sans fond propre, le bouton se pose sur une carte ou sur le fond de page : les deux comptent.
+      const fonds = FONDS_AUTOUR.map((f) => [f, fondReel(b, e.cle, c, s, f)] as const);
+      if (!texte || fonds.some(([, f]) => !f)) {
+        out.push({
+          cle,
+          message: `${b.nom} (${e.nom.toLowerCase()}) : le texte ne peut pas être transparent`,
+        });
         continue;
       }
-      const r = contraste(texte, fond);
+      const [pire, r] = fonds
+        .map(([f, x]) => [f, contraste(texte, x!)] as const)
+        .reduce((a, x) => (x[1] < a[1] ? x : a));
       if (r < SEUIL)
         out.push({
           cle,
-          message: `${b.nom} (${e.nom.toLowerCase()}) : texte illisible, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
+          message: `${b.nom} (${e.nom.toLowerCase()}) : texte illisible${valeurBouton(b, e.cle, "fond", s) === TRANSPARENT ? ` ${pire === "ground" ? "sur le fond de page" : "sur une carte"}` : ""}, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
         });
     }
+  // Un lien prend la couleur du texte autour : seul son soulignement le montre.
+  const lien = BOUTONS.find((x) => x.cle === "lien");
+  if (lien) {
+    const trait = valeurBouton(lien, "repos", "filet", s);
+    const r = trait === TRANSPARENT ? 1 : contraste(c.get(trait) ?? "", c.get("surface") ?? "");
+    if (r < SOULIGNE)
+      out.push({
+        cle: cleBouton("lien", "repos", "filet"),
+        message: `${lien.nom} (au repos) : soulignement ${trait === TRANSPARENT ? "absent" : `trop pâle, ${virgule(r)} pour 1`}, le lien se confond avec le texte (il faut ${virgule(SOULIGNE)})`,
+      });
+  }
   for (const [encre, fond] of PAIRES) {
     const r = contraste(c.get(encre) ?? "", c.get(fond) ?? "");
     if (r < SEUIL)
@@ -379,8 +424,14 @@ export function constats(s: Surcharges): Constat[] {
         message: `${j.nom} se confond avec le fond des cartes (${virgule(r)} pour 1, il faut ${virgule(ECART)})`,
       });
   }
-  if (contraste(c.get(focus(s)) ?? "", c.get("surface") ?? "") < 3)
-    out.push({ cle: CLE_FOCUS, message: "Anneau de focus : trop pâle sur le fond des cartes (3 pour 1 au moins)" });
+  for (const f of FONDS_AUTOUR)
+    if (contraste(c.get(focus(s)) ?? "", c.get(f) ?? "") < 3) {
+      out.push({
+        cle: CLE_FOCUS,
+        message: `${COMMUNS.focus.nom} : trop pâle ${f === "ground" ? "sur le fond de page" : "sur une carte"} (3 pour 1 au moins)`,
+      });
+      break;
+    }
   return out;
 }
 
@@ -468,11 +519,6 @@ export function exporter(s: Surcharges) {
   return { jetons, composants };
 }
 
-/** Alias d'un jeton (--primary et --brass pour --mikado) : ils le suivent partout. */
-export function alias(variable: string): string[] {
-  return BRUTS.filter((j) => j.valeur === `var(${variable})`).map((j) => j.variable);
-}
-
 /* ------------------------------------------------------------------ */
 /* Nuances liées : changer le bleu recalcule son survol, son appui…     */
 /* ------------------------------------------------------------------ */
@@ -488,11 +534,40 @@ function versHsl(hex: string): Hsl {
   const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [h * 60, sat, l];
 }
+/** Nom courant d'une teinte, pour chercher « gris » ou « rouge » sur /mark. */
+export function nomTeinte(hex: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return "";
+  const [h, sat, l] = versHsl(hex.toLowerCase());
+  if (l > 0.94) return "blanc clair";
+  if (l < 0.12) return "noir foncé";
+  if (sat < 0.12) return l > 0.6 ? "gris clair" : "gris foncé";
+  const nom =
+    h < 15 || h >= 345
+      ? "rouge"
+      : h < 45
+        ? "orange"
+        : h < 70
+          ? "jaune"
+          : h < 170
+            ? "vert"
+            : h < 260
+              ? "bleu"
+              : h < 300
+                ? "violet"
+                : "rose";
+  return `${nom} ${l > 0.7 ? "clair" : l < 0.35 ? "foncé" : ""}`.trim();
+}
 function versHex([h, sat, l]: Hsl): string {
   const k = (n: number) => (n + h / 30) % 12;
   const a = sat * Math.min(l, 1 - l);
   const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-  return `#${[0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, "0")).join("")}`;
+  return `#${[0, 8, 4]
+    .map((n) =>
+      Math.round(f(n) * 255)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 const borne = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -524,8 +599,8 @@ export function nuances(cle: string, apres: string): Surcharges {
 
 /** Écart de clarté entre deux couleurs : en dessous, deux états se confondent (deux couleurs égales comprises). */
 export const distincts = (a: string, b: string) => contraste(a, b) >= ECART;
-/** Écart minimal entre deux états ou entre un fond teinté et la carte : 1,06 pour 1. */
-export const ECART = 1.06;
+/** Écart minimal entre deux états ou entre un fond teinté et la carte : 1,1 pour 1. */
+export const ECART = 1.1;
 
 /**
  * Couleurs de bouton posées à la main hors de la charte, feuille par feuille :
@@ -547,5 +622,31 @@ export function horsRegles(feuilles: Record<string, string>): Record<string, num
     }
   }
   return out;
+}
+/** Écran de l'outil que touche chaque feuille, dit comme Cyril le voit. */
+const ECRANS: Record<string, string> = {
+  "outil.css": "Partout : menus déroulants, icônes, listes",
+  "systeme.css": "Partout : menus déroulants, icônes, listes",
+  "studio.css": "Inscription, PDF et onglets des commandes",
+  "ecrans.css": "Catalogue, fiche produit et devis",
+  "finition-pages.css": "Barre du haut, liste des devis, Marques, Accès",
+  "finition-devis.css": "Fenêtres du devis",
+  "moodboard-editeur.css": "Moodboards",
+  "finition-moodboard.css": "Moodboards",
+  "carnet.css": "Carnets",
+  "parrainage.css": "Parrainage",
+  "mouvement.css": "Photos du catalogue et boutons pendant un envoi",
+  "app.css": "Écrans d'administration",
+  "refonte.css": "Écrans d'administration",
+  "pro.css": "Écrans d'administration",
+};
+/** horsRegles regroupé par écran, du plus touché au moins touché. */
+export function horsReglesParEcran(parFeuille: Record<string, number>): [string, number][] {
+  const out: Record<string, number> = {};
+  for (const [f, n] of Object.entries(parFeuille)) {
+    const e = ECRANS[f] ?? "Autres écrans";
+    out[e] = (out[e] ?? 0) + n;
+  }
+  return Object.entries(out).sort((a, b) => b[1] - a[1]);
 }
 export const NB_TEINTES = BRUTS.filter((j) => j.groupe === "Couleurs").length;

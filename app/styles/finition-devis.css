@@ -8,7 +8,7 @@
   background: var(--bouton-danger-fond);
   color: var(--bouton-danger-texte);
 }
-.modal-actions > button.danger:hover:not(:disabled) {
+.modal-actions > button.danger:hover:not(:disabled, :active) {
   border-color: var(--bouton-danger-survol-filet);
   background: var(--bouton-danger-survol-fond);
   color: var(--bouton-danger-survol-texte);

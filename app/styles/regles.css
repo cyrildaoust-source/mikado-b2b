@@ -59,7 +59,7 @@
   --bouton-selection-choisi-filet: var(--ink);
   --bouton-lien-fond: transparent;
   --bouton-lien-texte: inherit;
-  --bouton-lien-filet: transparent;
+  --bouton-lien-filet: var(--line-hover);
   --bouton-lien-survol-fond: transparent;
   --bouton-lien-survol-texte: inherit;
   --bouton-lien-survol-filet: var(--ink);

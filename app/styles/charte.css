@@ -49,8 +49,8 @@ button,
 }
 /* Survol : un choix sélectionné (pastille d'option, onglet, filtre) garde son
    marquage sous la souris, sinon on ne sait plus ce qu'on a choisi. */
-button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
-.button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
+button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active),
+.button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
   border-color: var(--bouton-secondaire-survol-filet);
   background: var(--bouton-secondaire-survol-fond);
   color: var(--bouton-secondaire-survol-texte);
@@ -87,7 +87,8 @@ button.primary.signup-submit:hover:not(:disabled) {
 }
 button.primary:active:not(:disabled),
 .button.primary:active,
-a.button.primary:active {
+a.button.primary:active,
+.pro-nav .pro-new-quote button:active:not(:disabled) {
   border-color: var(--bouton-principal-appuye-filet);
   background: var(--bouton-principal-appuye-fond);
   color: var(--bouton-principal-appuye-texte);
@@ -429,18 +430,24 @@ s-badge[tone="critical"] {
 /* ------------------------------------------------------------------ */
 /* Actions encore en noir dans les feuilles d'écran                    */
 /* ------------------------------------------------------------------ */
-.class-table .row-actions button.primary,
-.cp a.cp-to-accept,
-.cp-to-accept {
+.class-table .row-actions button.primary:not(:hover, :active),
+.cp a.cp-to-accept:not(:hover, :active),
+.cp-to-accept:not(:hover, :active) {
   border-color: var(--bouton-principal-filet);
   background: var(--bouton-principal-fond);
   color: var(--bouton-principal-texte);
 }
-.class-table .row-actions button.primary:hover:not(:disabled),
-.cp a.cp-to-accept:hover {
+.class-table .row-actions button.primary:hover:not(:disabled, :active),
+.cp a.cp-to-accept:hover:not(:active) {
   border-color: var(--bouton-principal-survol-filet);
   background: var(--bouton-principal-survol-fond);
   color: var(--bouton-principal-survol-texte);
+}
+.class-table .row-actions button.primary:active:not(:disabled),
+.cp a.cp-to-accept:active {
+  border-color: var(--bouton-principal-appuye-filet);
+  background: var(--bouton-principal-appuye-fond);
+  color: var(--bouton-principal-appuye-texte);
 }
 .cp a.cp-to-accept,
 .cp-to-accept {
@@ -536,20 +543,6 @@ button.catalogue-add:hover:not(:disabled),
 /* Audit du 04/12/2026 (« il reste énormément de problèmes d'UI »)      */
 /* ------------------------------------------------------------------ */
 
-/* Appui : le bouton garde sa couleur, plus foncée, sans flash noir ni
-   gris (outil.css posait #000 sur le bleu). */
-button:active:not(:disabled),
-.button:active {
-  border-color: var(--bouton-secondaire-appuye-filet);
-  background: var(--bouton-secondaire-appuye-fond);
-}
-button.primary:active:not(:disabled),
-.button.primary:active,
-.pro-nav .pro-new-quote button:active:not(:disabled) {
-  border-color: var(--bouton-principal-appuye-filet);
-  background: var(--bouton-principal-appuye-fond);
-  color: var(--bouton-principal-appuye-texte);
-}
 /* Un bouton dont le libellé change pendant l'envoi garde sa largeur
    (app/lib/steady-buttons.ts) : le texte se centre dans la place prise. */
 button[data-steady],
@@ -999,8 +992,8 @@ dialog.photo-viewer::backdrop {
   background: var(--bouton-danger-fond);
   color: var(--bouton-danger-texte);
 }
-.row-actions button.danger:hover:not(:disabled),
-.office-actions button.danger:hover:not(:disabled) {
+.row-actions button.danger:hover:not(:disabled, :active),
+.office-actions button.danger:hover:not(:disabled, :active) {
   border-color: var(--bouton-danger-survol-filet);
   background: var(--bouton-danger-survol-fond);
   color: var(--bouton-danger-survol-texte);

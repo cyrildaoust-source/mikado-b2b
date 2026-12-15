@@ -60,13 +60,18 @@
   margin: 0;
 }
 .class-table .row-actions button:not(.text-button):not(.primary) {
-  border: var(--trait-1) solid var(--bouton-secondaire-filet);
-  background: var(--bouton-secondaire-fond);
-  color: var(--bouton-secondaire-texte);
+  border-width: var(--trait-1);
+  border-style: solid;
   box-shadow: var(--shadow-control);
   font-weight: var(--graisse-500);
 }
-.class-table .row-actions button.primary {
+/* Au repos seulement : le survol et l'appui restent ceux de la charte (/mark). */
+.class-table .row-actions button:not(.text-button, .primary, .danger, :hover, :active) {
+  border-color: var(--bouton-secondaire-filet);
+  background: var(--bouton-secondaire-fond);
+  color: var(--bouton-secondaire-texte);
+}
+.class-table .row-actions button.primary:not(:hover, :active) {
   background: var(--bouton-principal-fond);
   border-color: var(--bouton-principal-filet);
   color: var(--bouton-principal-texte);
