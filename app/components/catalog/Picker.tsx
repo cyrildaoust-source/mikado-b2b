@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
-import { useCloseOffscreen } from "../useMenus";
+import { useCloseOffscreen } from "../useCloseOffscreen";
 
 export function Picker({
   className,

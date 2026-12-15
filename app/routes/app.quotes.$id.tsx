@@ -50,6 +50,7 @@ import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
 import Editor from "../components/Editor";
+import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import {
   CatalogueBrowser,
   type CatalogueTarget,
@@ -588,6 +589,7 @@ export default function Quote() {
     />
   );
   return (
+    <>
     <div
       ref={workspace}
       className={`quote-workspace${catalogue ? " catalogue-open" : ""}`}
@@ -617,5 +619,7 @@ export default function Quote() {
         {editor}
       </div>
     </div>
+    <FinishChooserHost />
+    </>
   );
 }

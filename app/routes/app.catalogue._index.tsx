@@ -33,7 +33,7 @@ import { Picker } from "../components/catalog/Picker";
 import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
-import { chooseFinish } from "../components/catalog/FinishChooser";
+import { chooseFinish, FinishChooserHost } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
@@ -169,12 +169,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
  */
 export function shouldRevalidate({
   currentUrl,
+  nextUrl,
   formMethod,
   formAction,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) {
   if (!formMethod || formMethod.toUpperCase() === "GET")
     return defaultShouldRevalidate;
+  // Un tarif seul ne change pas les produits. Si sa redirection reprend
+  // des filtres en attente, il faut aussi charger la nouvelle grille.
+  if (formAction?.startsWith("/app/prix-pro"))
+    return currentUrl.search !== nextUrl.search && defaultShouldRevalidate;
   if (!formAction?.startsWith("/app/catalogue")) return false;
   const fetcher =
     currentUrl.searchParams.has("apres") || currentUrl.searchParams.has("index");
@@ -207,7 +212,7 @@ export default function Catalogue() {
     error,
   } = useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
-  const { page, apply, beforeAppend } = useStableFilters(`${filters.rayon}/${filters.univers ?? ""}`);
+  const { page, apply, beforeAppend, takePendingFilters } = useStableFilters(`${filters.rayon}/${filters.univers ?? ""}`);
   const champ = useRef<HTMLInputElement>(null);
   const aideLongue = pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…");
   useAideCourte(
@@ -243,19 +248,21 @@ export default function Catalogue() {
     params.set(QUOTE_PARAM, target);
     return `${url}?${params}`;
   };
-  const withQuote = (id: number | null) => {
-    // Une recherche peut encore être en attente quand on change de devis.
+  const withFilters = (id?: number | null) => {
+    // En changeant de tarif, conserver l'adresse exacte si le catalogue
+    // est à jour. Sinon reprendre la saisie, comme au changement de devis.
+    if (id === undefined && !takePendingFilters()) return location.pathname + location.search;
     const form = champ.current?.form;
     const p = new URLSearchParams(form ? "" : location.search);
     if (form) for (const [name, value] of new FormData(form))
       if (typeof value === "string" && value) p.append(name, value);
     p.delete("apres");
-    p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
-    return `/app/catalogue?${p}`;
+    if (id !== undefined) p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
+    return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
   const navigate = useNavigate();
   const chooseQuote = (id: number | null) =>
-    navigate(withQuote(id), { replace: true, preventScrollReset: true });
+    navigate(withFilters(id), { replace: true, preventScrollReset: true });
   // Le devis suit sur la fiche ouverte depuis une carte.
   const devis = openQuote ? `${QUOTE_PARAM}=${openQuote.id}` : target === NO_QUOTE ? `${QUOTE_PARAM}=${NO_QUOTE}` : "";
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
@@ -454,10 +461,11 @@ export default function Catalogue() {
   });
   const shown = extra ? [...items, ...extra.items] : items;
   return (
+    <>
     <main ref={page} className="workspace catalogue">
       <header className="catalogue-head">
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
-        <PriceViewMenu />
+        <PriceViewMenu returnTo={withFilters} />
         {reset("catalogue-reset catalogue-head-reset")}
       </header>
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
@@ -949,5 +957,7 @@ export default function Catalogue() {
         </div>
       )}
     </main>
+    <FinishChooserHost />
+    </>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
 import type { PriceView } from "../domain/pro";
 import { useT } from "../i18n/react";
-import { useCloseOffscreen } from "./useMenus";
+import { useCloseOffscreen } from "./useCloseOffscreen";
 
 type AppLoader = typeof import("../routes/app").loader;
 
@@ -17,10 +17,12 @@ type AppLoader = typeof import("../routes/app").loader;
 export function PriceViewMenu({
   className = "",
   inQuote = false,
+  returnTo,
 }: {
   className?: string;
   /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
   inQuote?: boolean;
+  returnTo?: () => string;
 }) {
   const { t } = useT();
   const data = useRouteLoaderData<AppLoader>("routes/app");
@@ -81,7 +83,7 @@ export function PriceViewMenu({
   const send = (fields: Record<string, string>, action: string) => {
     if (menu.current) menu.current.open = false;
     submit(
-      { ...fields, next: pathname + search },
+      { ...fields, next: returnTo?.() ?? pathname + search },
       { method: "post", action, preventScrollReset: true },
     );
   };

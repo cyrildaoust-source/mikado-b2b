@@ -27,7 +27,6 @@ import {
   proPricing,
 } from "../services/pro-price.server";
 import { presentationBlocks } from "../domain/pro";
-import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
@@ -89,7 +88,6 @@ export default function App() {
         />
       )}
       <Outlet />
-      <FinishChooserHost />
     </div>
   );
 }

@@ -84,10 +84,15 @@ export function useStableFilters(shelf = "") {
     };
   }, [key, navigationType, search, shelf]);
 
+  function cancelDelay() {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  }
+
   // Un clic vers la fiche ou un autre rayon pendant la frappe doit
   // l'emporter sur la recherche encore en attente.
   useEffect(() => {
-    if (destination) clearTimeout(timer.current);
+    if (destination) cancelDelay();
   }, [destination]);
 
   function reserve() {
@@ -110,7 +115,7 @@ export function useStableFilters(shelf = "") {
       if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const link = event.target instanceof Element && event.target.closest("a[href]");
       if (!link || link.matches('[target="_blank"], [download]')) return;
-      clearTimeout(timer.current);
+      cancelDelay();
       openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
         ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
         : undefined;
@@ -165,7 +170,7 @@ export function useStableFilters(shelf = "") {
     window.addEventListener("scroll", scroll, { passive: true });
     return () => {
       pending.current = undefined;
-      clearTimeout(timer.current);
+      cancelDelay();
       document.removeEventListener("click", followLink, true);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", scroll);
@@ -193,8 +198,9 @@ export function useStableFilters(shelf = "") {
   });
 
   function apply(form: HTMLFormElement | null, delay = 0) {
-    clearTimeout(timer.current);
+    cancelDelay();
     timer.current = setTimeout(async () => {
+      timer.current = undefined;
       if (!form?.isConnected) return;
       reserve();
       const request = submit(form, { replace: true, preventScrollReset: true });
@@ -206,5 +212,13 @@ export function useStableFilters(shelf = "") {
       }
     }, delay);
   }
-  return { page, apply, beforeAppend };
+  // Un changement de tarif peut reprendre les filtres avant la fin du
+  // délai de frappe ou pendant le chargement de la grille.
+  function takePendingFilters() {
+    if (timer.current === undefined && !pending.current) return false;
+    cancelDelay();
+    reserve();
+    return true;
+  }
+  return { page, apply, beforeAppend, takePendingFilters };
 }

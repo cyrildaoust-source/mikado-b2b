@@ -60,6 +60,8 @@ export function FinishChooserHost() {
     };
     return () => {
       show = null;
+      done.current?.(null);
+      done.current = null;
     };
   }, []);
   useEffect(() => {

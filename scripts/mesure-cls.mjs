@@ -1247,6 +1247,36 @@ for (const w of [340, 1224]) {
     row.scroll = await scrollY(page) - 620;
   });
 }
+// Le changement de tarif interrompt la requête des filtres. Le catalogue
+// doit tout de même montrer les produits demandés, avec le tarif choisi.
+await parcours(1024, 850, "/app/catalogue?devis=aucun", "catalogue · tarif pendant une recherche lente", async (page, row) => {
+  const search = page.locator(".catalogue-filters input[name=q]");
+  const menu = page.locator(".price-view-menu");
+  const pro = menu.locator("button").nth(1);
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  const request = /catalogue\.data\?.*q=Wave/;
+  await page.route(request, async (route) => {
+    await gate;
+    await route.continue().catch(() => null);
+  }, { times: 1 });
+  const y = await scrollY(page);
+  try {
+    await Promise.all([page.waitForRequest(request), search.fill("Wave")]);
+    await menu.locator("summary").click();
+    await pro.click();
+    await page.waitForFunction((b) => b.getAttribute("aria-pressed") === "true", await pro.elementHandle());
+  } finally {
+    release();
+  }
+  await page.waitForLoadState("networkidle");
+  const params = new URL(page.url()).searchParams;
+  const cards = await page.locator(".catalogue-card").allInnerTexts();
+  if (params.get("devis") !== "aucun" || params.get("q") !== "Wave" || await search.inputValue() !== "Wave" ||
+      cards.length !== 3 || cards.some((text) => !text.includes("Wave")))
+    throw new Error("le changement de tarif perd la recherche ou le devis sélectionné");
+  row.scroll = await scrollY(page) - y;
+});
 // Selon la langue, le libellé du tarif pro faisait passer le sélecteur
 // sous le montant, décalant toutes les options de la fiche de 38 px.
 if (fiche) for (const [w, lang] of [[1100, "fr-BE"], [1440, "nl-BE"], [1440, "en-GB"]]) {
