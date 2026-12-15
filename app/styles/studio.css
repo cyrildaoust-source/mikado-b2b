@@ -1375,13 +1375,6 @@ dialog::backdrop {
   display: grid;
   gap: 2px;
 }
-.dash-tier-label {
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 .dash-tier-now strong {
   font-size: 40px;
   font-weight: 500;

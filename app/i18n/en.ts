@@ -4079,4 +4079,131 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  // Lot C : accueil, marques, accessibilité
+  "Relancer":
+    "Follow up",
+  "Valider":
+    "Confirm",
+  "Envoyer":
+    "Send",
+  "Commande à vérifier par Mikado Pro":
+    "Order to be checked by Mikado Pro",
+  "Accepté par le client : à contresigner":
+    "Accepted by the client: to countersign",
+  "Choix et remarques du client : préparez une nouvelle version":
+    "Client's choices and comments: prepare a new version",
+  "Validité dépassée : préparez une nouvelle version":
+    "Validity expired: prepare a new version",
+  "Dernier jour de validité":
+    "Last day of validity",
+  "Fin de validité dans {n} jours":
+    "Validity ends in {n} days",
+  "Fin de validité demain":
+    "Validity ends tomorrow",
+  "Envoyé il y a {n} jours, sans réponse":
+    "Sent {n} days ago, no reply",
+  "PDF prêt : envoyez la révision R{n}":
+    "PDF ready: send revision R{n}",
+  "PDF prêt : à envoyer au client":
+    "PDF ready: to send to the client",
+  "Brouillon à compléter":
+    "Draft to complete",
+  "{n} produits sans délai":
+    "{n} products without lead time",
+  "{n} produit sans délai":
+    "{n} product without lead time",
+  "Remise garantie jusqu'au {v1}.":
+    "Discount guaranteed until {v1}.",
+  "Statut acquis 12 mois.":
+    "Tier kept for 12 months.",
+  "×2 sur votre premier devis accepté avant le {v1}.":
+    "×2 on your first quote accepted before {v1}.",
+  "×2 sur votre premier devis accepté dans les 60 jours.":
+    "×2 on your first quote accepted within 60 days.",
+  "{name} à {v1}":
+    "{name} from {v1}",
+  "remise la plus haute":
+    "highest discount",
+  "Aucun devis pour l’instant.":
+    "No quotes yet.",
+  "dont {v1} prêts à envoyer":
+    "{v1} ready to send",
+  "dont {v1} à contresigner":
+    "{v1} to countersign",
+  "Rien à faire.":
+    "Nothing to do.",
+  "Commandes en cours":
+    "Orders in progress",
+  "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
+    "Lead time of the slowest product, in working days. Mikado Pro confirms the date.",
+  "Aucun devis.":
+    "No quotes.",
+  "Aucun devis ouvert.":
+    "No open quotes.",
+  "Aucun devis à relancer.":
+    "No quotes to follow up.",
+  "Aucun devis accepté.":
+    "No accepted quotes.",
+  "Aucun brouillon.":
+    "No drafts.",
+  "Aucun devis prêt à envoyer.":
+    "No quotes ready to send.",
+  "Aucun devis envoyé.":
+    "No sent quotes.",
+  "Aucun lien en attente.":
+    "No pending links.",
+  "Aucun lien ouvert en attente.":
+    "No opened links pending.",
+  "Aucune commande.":
+    "No orders.",
+  "Aucun devis archivé.":
+    "No archived quotes.",
+  "La corbeille est vide.":
+    "The bin is empty.",
+  "Chercher une marque":
+    "Search for a brand",
+  "Aucune marque ne correspond à « {q} ».":
+    "No brand matches “{q}”.",
+  "Vouliez-vous dire {marque} ?":
+    "Did you mean {marque}?",
+  "Comment lire le délai habituel ?":
+    "How to read the usual lead time?",
+  "Délai indicatif de la marque jusqu'à notre showroom, pièce en stock chez elle. Nous le confirmons sur chaque devis.":
+    "The brand's indicative lead time to our showroom, when the piece is in stock with the brand. We confirm it on every quote.",
+  "Une marque vous manque ?":
+    "Missing a brand?",
+  "Nous comptons les demandes pour choisir les prochaines marques.":
+    "We count requests to choose the next brands.",
+  "Par exemple : Bolia":
+    "For example: Bolia",
+  "Pour quel produit ou quel projet ? (facultatif)":
+    "For which product or project? (optional)",
+  "Demander cette marque":
+    "Request this brand",
+  "{brand} : déjà demandée, merci. Nous vous tenons au courant.":
+    "{brand}: already requested, thank you. We will keep you posted.",
+  "{brand} : demande enregistrée. Nous vous tenons au courant.":
+    "{brand}: request saved. We will keep you posted.",
+  "Délai habituel : {v1}":
+    "Usual lead time: {v1}",
+  "Les fichiers 3D se téléchargent sur chaque fiche produit de la marque":
+    "3D files are downloaded from each of the brand's product pages",
+  "Fichiers 3D sur les fiches produit":
+    "3D files on the product pages",
+  "Bibliothèque 3D":
+    "3D library",
+  "Fichiers 3D réservés aux revendeurs : demandez-nous le modèle, nous vous l'envoyons.":
+    "3D files for dealers only: ask us for the model and we will send it to you.",
+  "La bibliothèque 3D demande un compte gratuit.":
+    "The 3D library requires a free account.",
+  "Téléchargement libre sur le site de la marque.":
+    "Free download on the brand's website.",
+  "La marque demande un compte gratuit.":
+    "The brand requires a free account.",
+  "Espace réservé aux revendeurs.":
+    "Dealers-only area.",
+  "Indiquez le nom de la marque.":
+    "Enter the brand name.",
+  "Merci, nous avons déjà vos demandes du jour.":
+    "Thank you, we already have your requests for today.",
 };
