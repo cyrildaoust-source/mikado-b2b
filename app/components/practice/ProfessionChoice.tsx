@@ -60,16 +60,13 @@ export function ProfessionChoice({
   initial = "",
   initialOther = "",
   errors = {},
-  markRequired = false,
 }: {
   initial?: string;
   initialOther?: string;
   /** Erreurs par champ (profession, professionOther), affichées sous le choix. */
   errors?: Record<string, string>;
-  /** Mention « obligatoire » à côté de « Vous êtes ». */
-  markRequired?: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   const [value, setValue] = useState(initial);
   const error = errors.profession;
   return (
@@ -79,7 +76,7 @@ export function ProfessionChoice({
       aria-describedby={error ? "profession-erreur" : undefined}
     >
       <legend>
-        {tx("Vous êtes{v1}", { v1: markRequired && <span className="field-required">{t("obligatoire")}</span> })}
+        {t("Vous êtes")}
       </legend>
       <ChoiceChips
         name="profession"
@@ -99,7 +96,6 @@ export function ProfessionChoice({
         <Champ
           label={t("Précisez votre profession")}
           className="pq-other"
-          requis={markRequired}
           aide={t("Ex. paysagiste, home stager")}
           erreur={errors.professionOther}
         >

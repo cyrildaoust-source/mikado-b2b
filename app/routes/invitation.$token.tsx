@@ -19,7 +19,7 @@ import {
 } from "../services/auth.server";
 import { MIKADO_CONTACT } from "../domain/seller";
 import { pageTitle, APP_NAME } from "../domain/brand";
-import { PasswordField } from "../components/PasswordField";
+import { ChoosePassword } from "../components/signup/ChoosePassword";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { publicMessage } from "../services/errors.server";
@@ -45,16 +45,10 @@ export async function action({ request, params }: ActionFunctionArgs) {
     await requestNewInvite(request, String(form.get("email") || ""));
     return { asked: true as const };
   }
-  const password = String(form.get("password") || ""),
-    confirm = String(form.get("confirm") || "");
-  // Erreurs posées sous le champ concerné (Cyril, 13/12/2026).
+  const password = String(form.get("password") || "");
+  // Erreur posée sous le champ (Cyril, 13/12/2026).
   const problem = passwordProblem(password);
   if (problem) return { error: problem, field: "password" };
-  if (password !== confirm)
-    return {
-      error: "Les deux mots de passe diffèrent.",
-      field: "confirm",
-    };
   try {
     const userId = await acceptInvite(String(params.token), password);
     // Premier accès d'un architecte : le questionnaire de pratique d'abord,
@@ -95,36 +89,7 @@ export default function Invitation() {
             <p className="muted">
               {tx("Mot de passe pour {email}.", { email: data.email })}
             </p>
-            <Champ
-              label={t("Mot de passe")}
-              requis
-              erreur={check.erreurs.password}
-              aide={t("10 caractères au moins, ex. « Salon bleu 2027 ».")}
-            >
-              <PasswordField
-                name="password"
-                autoComplete="new-password"
-                minLength={10}
-                required
-                data-requis={t("10 caractères au moins.")}
-                data-format={t("Ajoutez des caractères : 10 au moins.")}
-              />
-            </Champ>
-            <Champ
-              label={t("Confirmer le mot de passe")}
-              requis
-              erreur={check.erreurs.confirm}
-              aide={t("Le même, une seconde fois.")}
-            >
-              <PasswordField
-                name="confirm"
-                autoComplete="new-password"
-                minLength={10}
-                required
-                data-requis={t("Retapez votre mot de passe.")}
-                data-format={t("Les deux mots de passe diffèrent.")}
-              />
-            </Champ>
+            <ChoosePassword email={data.email} erreur={check.erreurs.password} autoFocus />
             {refused && !fieldError && (
               <p role="alert" className="error">
                 {refused.error}
@@ -134,7 +99,7 @@ export default function Invitation() {
               {busy ? t("Ouverture…") : t("Ouvrir mon accès")}
             </button>
             <p className="auth-terms">
-              {tx("En ouvrant votre accès, vous acceptez les {lien}, dont le suivi de votre utilisation de l'outil par Mikado Deco.", { lien: <a href="/conditions" target="_blank" rel="noreferrer">
+              {tx("En ouvrant votre accès, vous acceptez les {lien}, suivi compris.", { lien: <a href="/conditions" target="_blank" rel="noreferrer">
                 {t("conditions d'utilisation")}
               </a> })}
             </p>
@@ -154,7 +119,6 @@ export default function Invitation() {
                 <input type="hidden" name="intent" value="reask" />
                 <Champ
                   label={t("Votre adresse e-mail professionnelle")}
-                  requis
                   erreur={reask.erreurs.email}
                   aide={t("L’adresse de l’invitation, ex. nom@cabinet.be.")}
                 >

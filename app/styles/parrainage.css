@@ -698,3 +698,69 @@
   margin-top: 3px;
   flex: none;
 }
+
+/* ---- Lot D (audit du 15/12/2026) : inscription, le formulaire d'abord.
+   Ordinateur : titre et présentation à gauche, formulaire à droite.
+   Téléphone : titre, formulaire, puis la présentation et la notice. */
+.ref-landing .ref-landing-inner {
+  grid-template-areas:
+    "head card"
+    "intro card";
+  grid-template-rows: auto 1fr;
+  row-gap: 16px;
+}
+.ref-landing-head {
+  grid-area: head;
+  display: grid;
+  gap: 12px;
+  padding-top: 8px;
+}
+.ref-landing-head > h1 {
+  margin: 0;
+  font-size: 36px;
+  overflow-wrap: anywhere;
+}
+.ref-landing-head > .ref-landing-from {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ref-landing .ref-landing-card {
+  grid-area: card;
+}
+.ref-landing .ref-landing-intro {
+  grid-area: intro;
+  align-content: start;
+  padding-top: 0;
+}
+.signup-more {
+  margin: -4px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.signup-more > summary {
+  min-height: 24px;
+  cursor: pointer;
+  color: var(--mikado);
+}
+.signup-more > ul.signup-outcomes {
+  margin: 8px 0 0;
+}
+@media (max-width: 1000px) {
+  .ref-landing .ref-landing-inner {
+    grid-template-areas:
+      "head"
+      "card"
+      "intro";
+    grid-template-rows: none;
+    row-gap: 24px;
+  }
+}
+@media (max-width: 700px) {
+  /* Le choix FR / NL / EN est en haut à droite : le titre passe dessous. */
+  .ref-landing-head {
+    padding-top: 36px;
+  }
+  .ref-landing-head > h1 {
+    font-size: 26px;
+  }
+}
