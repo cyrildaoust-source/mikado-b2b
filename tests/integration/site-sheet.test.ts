@@ -37,7 +37,7 @@ test("bordereau : choix du client après accord, brouillon sinon", async () => {
   await db.quote.update({ where: { id: q.id }, data: { state: state("a") } });
   ({ csv } = await siteSheet(shop, q.id, "chantier"));
   assert.ok(csv.includes("Accepté par le client le"));
-  assert.ok(csv.includes("révision R1"));
+  assert.ok(csv.includes("version R1"));
   assert.ok(csv.includes(";Velours;"));
   assert.ok(!csv.includes(";Lin;"));
 });

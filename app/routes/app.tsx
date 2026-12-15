@@ -1,4 +1,4 @@
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -19,8 +19,6 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
-import { boundary } from "@shopify/shopify-app-react-router/server";
 import { canCreateQuotes, context } from "../services/context.server";
 import {
   presentation,
@@ -28,14 +26,14 @@ import {
   proPricing,
 } from "../services/pro-price.server";
 import { presentationBlocks } from "../domain/pro";
-import type { PriceView } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
+import { LIBELLES } from "../i18n/libelles";
+import { CommandPalette } from "../components/CommandPalette";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -43,29 +41,25 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   // Constat 13 : en présentation, seules les pages sans données d'autres
   // clients ni prix d'achat s'ouvrent ; le reste ramène au catalogue.
-  const showing = !c.embedded && presentation(request);
+  const showing = presentation(request);
   if (showing && presentationBlocks(new URL(request.url).pathname))
     throw redirect("/app/catalogue");
   return {
     presentation: showing,
-    apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
-    embedded: c.embedded,
     user: c.user,
     canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
-    view: c.embedded ? ("htva" as PriceView) : priceView(request),
+    view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
-    track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
+    track: !c.demo && !!c.user && c.user.role !== "admin",
     // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
     vat: process.env.SELLER_VAT || "",
   };
 }
 export default function App() {
   const {
-    apiKey,
     demo,
-    embedded,
     user,
     canQuote,
     track,
@@ -78,13 +72,6 @@ export default function App() {
   const editor = useMatches().some(
     (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
   );
-  if (embedded)
-    return (
-      <AppProvider embedded apiKey={apiKey}>
-        <Outlet />
-        <FinishChooserHost />
-      </AppProvider>
-    );
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       {presentation ? (
@@ -114,7 +101,7 @@ function PresentationBar() {
     <header className="presentation-bar" role="banner">
       <span className="presentation-mark">{t("Mode présentation")}</span>
       <span className="muted">
-        {t("Prix publics seulement · ni prix d'achat, ni remise, ni autres clients")}
+        {t("Prix publics seulement")}
       </span>
       <nav aria-label={t("Pages ouvertes")}>
         <NavLink to="/app/catalogue">{t("Catalogue")}</NavLink>
@@ -139,7 +126,8 @@ function PresentationBar() {
 }
 
 /** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
- * application. Le détail est dans « Mon compte ». */
+ * application. La langue se choisit dans « Mon compte » seulement (audit du
+ * 15/12/2026). */
 function ProFooter({ vat }: { vat: string }) {
   const { t } = useT();
   return (
@@ -153,7 +141,6 @@ function ProFooter({ vat }: { vat: string }) {
       <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
         {t("Conditions de vente")}
       </a>
-      <LangSwitch />
     </footer>
   );
 }
@@ -439,7 +426,7 @@ function ProNav({
   // Mobilier, Luminaires et Objets sont des onglets du catalogue, pas du menu
   // (Cyril, 11/12/2026) : le lien Catalogue reste actif sur ces pages.
   const inShelf = inPieces;
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLElement>(null);
   useEffect(() => {
     navReady = true;
   }, []);
@@ -493,6 +480,45 @@ function ProNav({
   useMenus();
   const ahead = useNavPrefetch();
   const account = demo ? t("Mode local · catalogue fictif") : user?.name;
+  // Pages de la palette ⌘K : celles du menu, selon le compte.
+  const palettePages = [
+    { label: t("Accueil"), to: "/app", words: "tableau de bord" },
+    { label: admin ? t("Devis") : t("Mes devis"), to: "/app/devis" },
+    ...(canQuote ? [{ label: t("Carnets"), to: "/app/carnets", words: "notes" }] : []),
+    ...(admin
+      ? [
+          { label: t("Commandes"), to: "/app/commandes" },
+          { label: t("À facturer"), to: "/app/a-facturer", words: "factures" },
+        ]
+      : []),
+    ...(canQuote || admin ? [{ label: t("Catalogue"), to: "/app/catalogue", words: "produits" }] : []),
+    { label: t("Marques"), to: "/app/marques" },
+    ...(canQuote
+      ? [
+          { label: t("Sélection"), to: "/app/selection", words: "favoris" },
+          { label: t("Échantillons"), to: "/app/echantillons" },
+        ]
+      : []),
+    ...(canQuote || admin
+      ? [{ label: t("Pièces détachées"), to: "/app/catalogue?rayon=pieces" }]
+      : []),
+    ...(admin
+      ? [
+          { label: t("Échantillons"), to: "/app/echantillons" },
+          { label: t("Matières"), to: "/app/matieres", words: "tissus" },
+          { label: t("Activité"), to: "/app/activite" },
+          { label: t("Accès"), to: "/app/utilisateurs", words: "utilisateurs comptes" },
+        ]
+      : []),
+    ...(user ? [{ label: tt("Parrainage"), to: "/app/parrainage" }] : []),
+    ...(user && !admin
+      ? [
+          { label: t("Mon compte"), to: "/app/compte", words: "profil" },
+          { label: t("Mon bureau"), to: "/app/cabinet", words: "logo conditions" },
+          { label: t("Ma pratique"), to: "/app/pratique" },
+        ]
+      : []),
+  ];
   return (
     <nav
       ref={navRef}
@@ -536,6 +562,19 @@ function ProNav({
         </button>
       )}
       <div className="pro-nav-links" id="pro-nav-links">
+        {user && (
+          <CommandPalette
+            pages={palettePages}
+            canQuote={canQuote}
+            collapsed={collapsed}
+            icon={
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="m10.5 10.5 3.5 3.5" />
+              </svg>
+            }
+          />
+        )}
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
@@ -638,6 +677,7 @@ function ProNav({
             {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
           </NavSub>
         )}
+        {user && <NavLink to="/app/demandes" title={t("Demandes")} className={() => (within("/app/demandes") ? "active" : undefined)}><svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v7H6l-3 2.5v-2.5H2z" /></svg><span className="nav-label">{t("Demandes")}</span></NavLink>}
         {admin && (
           <>
             <span className="nav-section">{t("Gestion")}</span>
@@ -731,7 +771,7 @@ function ProNav({
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label={t("Nouveau devis")} disabled={creating}>
+            <button aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
@@ -745,16 +785,21 @@ function ProNav({
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
-        <button
-          ref={toggle}
-          type="button"
-          className="pro-nav-toggle"
-          aria-expanded={open}
-          aria-controls="pro-nav-links"
-          onClick={() => setOpen(!open)}
+        {/* Constat 19 : « Menu » s'ouvre avant le JavaScript (details natif ;
+            les règles .menu-open valent aussi pour details[open]). */}
+        <details
+          className="pro-nav-menu"
+          open={open}
+          onToggle={(e) => setOpen(e.currentTarget.open)}
         >
-          {open ? t("Fermer") : t("Menu")}
-        </button>
+          <summary
+            ref={toggle}
+            className="pro-nav-toggle button"
+            aria-controls="pro-nav-links"
+          >
+            {open ? t(LIBELLES.fermer) : t("Menu")}
+          </summary>
+        </details>
       </div>
       {open && (
         <div
@@ -822,13 +867,6 @@ function useMenus() {
 }
 export function ErrorBoundary() {
   const error = useRouteError();
-  if (
-    isRouteErrorResponse(error) &&
-    typeof error.data === "string" &&
-    error.data.includes("<")
-  )
-    // Les réponses d'authentification Shopify portent du HTML à exécuter.
-    return boundary.error(error);
   return <ErrorPage error={error} />;
 }
 
@@ -861,11 +899,11 @@ function ErrorPage({ error }: { error: unknown }) {
   const text =
     status === 404
       ? detail && detail !== "Not Found"
-        ? `${t(detail)}. ${t("Il a peut-être été supprimé, ou le lien est incomplet.")}`
-        : t("Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.")
+        ? `${t(detail)}. ${t("Supprimé, ou lien incomplet.")}`
+        : t("Le lien est peut-être incomplet.")
       : status === 403 || status === 401
         ? t(detail || "Cette page est réservée à Mikado Deco.")
-        : t("Rechargez la page. Si le problème persiste, prévenez Mikado Pro.");
+        : t("Rechargez la page, ou prévenez Mikado Pro.");
   const body = (
     <main className="workspace error-page">
       <div className="error-card">
@@ -877,7 +915,7 @@ function ErrorPage({ error }: { error: unknown }) {
         <div className="error-actions">
           <a
             className="button primary"
-            href={app && !app.embedded ? "/app/devis" : "/app"}
+            href="/app/devis"
           >
             {t("Voir les devis")}
           </a>
@@ -890,7 +928,7 @@ function ErrorPage({ error }: { error: unknown }) {
       </div>
     </main>
   );
-  if (!app || app.embedded) return body;
+  if (!app) return body;
   return (
     <div className="pro-app">
       <ProNav
@@ -902,4 +940,3 @@ function ErrorPage({ error }: { error: unknown }) {
     </div>
   );
 }
-export const headers: HeadersFunction = (args) => boundary.headers(args);

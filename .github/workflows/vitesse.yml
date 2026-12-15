@@ -1,0 +1,64 @@
+# Vitesse de l'outil pro sur chaque PR (Cyril, 14/12/2026 : « comment tu peux améliorer
+# un truc que tu ne peux pas mesurer ? »). Construit l'app, ouvre les pages de l'architecte
+# et de Mikado Deco sur deux serveurs de démo, mesure le JavaScript de chaque page
+# (scripts/poids-js.mjs) et passe chaque page dans Lighthouse, sur téléphone et sur
+# ordinateur (scripts/mesure-vitesse.mjs). La PR échoue si une page dépasse un plafond
+# de scripts/vitesse-budgets.json. Le tableau s'affiche dans le résumé de l'exécution ;
+# les rapports Lighthouse complets sont joints (« vitesse »).
+name: Vitesse
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: vitesse-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vitesse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mikado_vitesse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/mikado_vitesse
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres@127.0.0.1:5432/mikado_vitesse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Navigateur de la mesure
+        run: npx playwright install --with-deps chromium
+      - name: Mesure (poids JS, Lighthouse, temps serveur)
+        run: bash scripts/mesure-vitesse-complet.sh
+      - name: Résumé
+        if: always()
+        run: |
+          [ -f vitesse.md ] && cat vitesse.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f poids-js.txt ]; then
+            { echo; echo "### Poids JS par page"; echo; echo '```'; cat poids-js.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitesse
+          path: |
+            vitesse.md
+            vitesse.json
+            vitesse-rapports/
+            poids-js.json
+            poids-js.txt
+          if-no-files-found: ignore

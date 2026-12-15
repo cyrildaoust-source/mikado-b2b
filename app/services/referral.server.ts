@@ -8,6 +8,7 @@ import { z } from "zod";
 import db from "../db.server";
 import { createInvite, normalizeEmail } from "./auth.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { renderMail } from "./mail-layout.server";
 import { checkVies } from "./vies.server";
 import { officeOwnerId } from "./office.server";
 import {
@@ -451,7 +452,7 @@ export async function createReferralRequest(
     });
     if (recent >= 5)
       throw new ReferralRefused(
-        "Trop de demandes depuis cette connexion. Réessayez dans une heure.",
+        "Trop de demandes. Réessayez dans une heure.",
       );
   }
   // Constat 64 : une adresse qui a déjà un accès reçoit la marche à suivre par
@@ -471,21 +472,25 @@ export async function createReferralRequest(
     });
     if (!already) {
       await audit({ kind: "signup.known", ref: known.id });
-      const tt = (src: string, v?: Record<string, string>) => translate(asLang(known.locale, lang), src, v);
+      const kLang = asLang(known.locale, lang);
+      const tt = (src: string, v?: Record<string, string>) => translate(kLang, src, v);
       await sendMail({
         to: [email],
         subject: tt("Votre accès à {app}", { app: APP_NAME }),
-        text: [
-          tt("Bonjour {name},", { name: firstName(known.name) || "" }).replace(" ,", ","),
-          "",
-          tt("Une demande d'accès à {app} vient d'être faite avec votre adresse. Vous avez déjà un accès.", { app: APP_NAME }),
-          tt("Connectez-vous : {link}", { link: `${appUrl()}/connexion` }),
-          tt("Mot de passe oublié : {link}", { link: `${appUrl()}/mot-de-passe-oublie` }),
-          "",
-          tt("Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."),
-          "",
-          "Mikado Pro",
-        ].join("\n"),
+        // Une réponse arrive chez Mikado Deco, pas à noreply (audit du 15/12/2026).
+        replyTo: mikadoAlertEmail(),
+        ...renderMail({
+          lang: kLang,
+          preheader: tt("Vous avez déjà un accès."),
+          title: tt("Quelqu'un a demandé un accès avec votre adresse : vous en avez déjà un."),
+          blocks: [
+            { kind: "button", label: tt("Se connecter"), href: `${appUrl()}/connexion` },
+            {
+              kind: "note",
+              text: `${tt("Mot de passe oublié : {link}", { link: `${appUrl()}/mot-de-passe-oublie` })}\n${tt("Ce n'était pas vous ? Ignorez ce message.")}`,
+            },
+          ],
+        }),
       }).catch((e) => console.error("[inscription] e-mail au titulaire", e));
     }
     return { outcome: "known" };
@@ -554,15 +559,15 @@ export async function createReferralRequest(
     await sendMail({
       to: [email],
       subject: t("Demande d’accès reçue · n° {id}", { id: r.id }),
-      text: [
-        t("Bonjour {name},", { name: firstName(input.name) || input.name }),
-        "",
-        t("Mikado Pro a bien reçu votre demande d'accès à {app} (référence n° {id}).", { app: APP_NAME, id: r.id }),
-        t("Elle est vérifiée à la main. Vous recevrez la réponse par e-mail, à cette adresse."),
-        t("Une question ? Répondez simplement à cet e-mail."),
-        "",
-        "Mikado Pro",
-      ].join("\n"),
+      ...renderMail({
+        lang,
+        preheader: t("Nous la vérifions et vous répondons ici."),
+        title: t("Votre demande d'accès est bien reçue (n° {id}).", { id: r.id }),
+        blocks: [
+          { kind: "text", text: t("Nous la vérifions et vous répondons ici.") },
+          { kind: "note", text: t("Une question ? Répondez à cet e-mail.") },
+        ],
+      }),
       replyTo: mikadoAlertEmail(),
       idempotencyKey: `referral-ack-${r.id}`,
       tag: `referral-ack-${r.id}`,
@@ -624,18 +629,7 @@ export async function createReferralRequest(
   const welcome = await sendMail({
     to: [email],
     subject: t("Votre accès à {app} est ouvert", { app: APP_NAME }),
-    text: [
-      t("Bonjour {name},", { name: firstName(input.name) || input.name }),
-      "",
-      t("Votre accès à {app} est prêt.", { app: APP_NAME }),
-      t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
-      link,
-      "",
-      ...(await startingRate(user.id, lang)),
-      t("Une question ? Répondez simplement à cet e-mail."),
-      "",
-      "Mikado Pro",
-    ].join("\n"),
+    ...(await welcomeMail(user.id, lang, firstName(input.name) || input.name, link, t("Votre accès à {app} est ouvert", { app: APP_NAME }))),
     replyTo: mikadoAlertEmail(),
     idempotencyKey: `referral-welcome-${requestId}`,
   });
@@ -745,18 +739,7 @@ export async function inviteFromRequest(id: number) {
   const sent = await sendMail({
     to: [r.email],
     subject: t("Votre accès à {app} est ouvert · demande n° {id}", { app: APP_NAME, id: r.id }),
-    text: [
-      t("Bonjour {name},", { name: firstName(r.name) || r.name }),
-      "",
-      t("Votre demande d'accès à {app} (référence n° {id}) est acceptée.", { app: APP_NAME, id: r.id }),
-      t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
-      `${appUrl()}/invitation/${token}`,
-      "",
-      ...(await startingRate(user.id, lang)),
-      t("Une question ? Répondez simplement à cet e-mail."),
-      "",
-      "Mikado Pro",
-    ].join("\n"),
+    ...(await welcomeMail(user.id, lang, firstName(r.name) || r.name, `${appUrl()}/invitation/${token}`, t("Votre demande est acceptée."))),
     replyTo: mikadoAlertEmail(),
     idempotencyKey: `referral-invited-${r.id}`,
     tag: `referral-invited-${r.id}`,
@@ -785,18 +768,18 @@ export async function dismissRequest(id: number, notify = true) {
   });
   if (!done.count || !r) throw new ReferralRefused("Demande déjà traitée.");
   if (!notify) return { mailed: false };
-  const tr = (src: string, v?: Record<string, string | number>) => translate(asLang(r.locale), src, v);
+  const rLang = asLang(r.locale);
+  const tr = (src: string, v?: Record<string, string | number>) => translate(rLang, src, v);
+  const title = tr("{app} ne donne pas suite à votre demande d’accès (n° {id}).", { app: APP_NAME, id });
   const sent = await sendMail({
     to: [r.email],
-    subject: tr("Votre demande d’accès · n° {id}", { id }),
-    text: [
-      tr("Bonjour {name},", { name: firstName(r.name) || r.name }),
-      "",
-      tr("Mikado Pro n'ouvre pas d'accès à {app} pour votre demande (référence n° {id}).", { app: APP_NAME, id }),
-      tr("Pour en parler, répondez simplement à cet e-mail."),
-      "",
-      "Mikado Pro",
-    ].join("\n"),
+    subject: tr("Demande d’accès non retenue · n° {id}", { id }),
+    ...renderMail({
+      lang: rLang,
+      preheader: tr("Pour en parler, répondez à cet e-mail."),
+      title,
+      blocks: [{ kind: "note", text: tr("Pour en parler, répondez à cet e-mail.") }],
+    }),
     replyTo: mikadoAlertEmail(),
     idempotencyKey: `referral-dismissed-${id}`,
     tag: `referral-dismissed-${id}`,
@@ -1372,12 +1355,24 @@ export async function startingRate(userId: number, lang: Lang = "fr") {
   const c = status?.current;
   return [
     c
-      ? t("Votre statut de départ : {name}, {rate} de remise sur le prix public HTVA.", { name: c.name, rate: percent(c.discount) })
-      : t("Votre statut pro sera confirmé par Mikado Pro ; d'ici là, les prix affichés sont les prix publics."),
-    t("À la première connexion, l'outil affiche le prix public HTVA. Pour voir votre prix pro :"),
-    t("- sur ordinateur et tablette, cliquez sur « Prix public HTVA » en haut à droite, puis choisissez « Votre prix pro HTVA » ;"),
-    t("- sur téléphone, ouvrez le menu (☰), puis choisissez « Votre prix pro HTVA » dans la liste des prix."),
-    t("Ce choix est gardé sur l'appareil."),
-    "",
+      ? t("Statut de départ : {name}, {rate} de remise.", { name: c.name, rate: percent(c.discount) })
+      : t("Prix publics affichés jusqu’à la confirmation de votre statut."),
+    t("Pour voir vos prix pro, choisissez « Votre prix pro HTVA » dans le sélecteur de prix."),
   ];
+}
+
+/** Bienvenue d'un nouveau compte : le lien du mot de passe, le statut, les prix pro. */
+async function welcomeMail(userId: number, lang: Lang, name: string, link: string, title: string) {
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
+  return renderMail({
+    lang,
+    preheader: t("Choisissez votre mot de passe (lien valable 7 jours)."),
+    title,
+    lead: `${t("Bonjour {name},", { name })} ${t("choisissez votre mot de passe (lien valable 7 jours).")}`,
+    blocks: [
+      { kind: "button", label: t("Choisir mon mot de passe"), href: link },
+      ...(await startingRate(userId, lang)).map((text) => ({ kind: "text" as const, text })),
+      { kind: "note", text: t("Une question ? Répondez à cet e-mail.") },
+    ],
+  });
 }

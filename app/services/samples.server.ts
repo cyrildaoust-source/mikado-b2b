@@ -1,3 +1,4 @@
+import { APP_NAME } from "../domain/brand";
 import { asLang, translator } from "../i18n/core";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
@@ -134,35 +135,33 @@ export async function moveSampleRequest(
     const t = translator(asLang(r.user.locale));
     const title =
       to === "ready"
-        ? t("Vos échantillons sont prêts au magasin")
+        ? t("Vos échantillons sont prêts")
         : to === "sent"
           ? t("Vos échantillons sont partis")
           : t("Demande d'échantillons annulée");
     const lead =
       to === "ready"
-        ? n > 1
-          ? t("{n} échantillons vous attendent chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.", { n })
-          : t("1 échantillon vous attend chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.")
+        ? t("À retirer rue du Doyenné 75, 1180 Uccle.")
         : to === "sent"
           ? n > 1
             ? t("{n} échantillons sont en route.", { n })
             : t("1 échantillon est en route.")
-          : t("Mikado Pro a annulé cette demande.");
+          : t("Cette demande est annulée.");
     const text = answer.trim();
     const mail = renderMail({
       lang: t.lang,
-      preheader: title,
+      preheader: lead,
       meta: [sampleNumber(id)],
       title,
       lead,
       blocks: [
-        ...(text ? [{ kind: "quote" as const, text, by: "Mikado Pro" }] : []),
+        ...(text ? [{ kind: "quote" as const, text, by: APP_NAME }] : []),
         {
           kind: "list",
           items: r.items.map((i) => `${i.vendor} · ${i.title}${i.finish ? ` - ${i.finish}` : ""}`),
         },
         ...(to !== "cancelled"
-          ? [{ kind: "note" as const, text: t("Merci de les rapporter dans les 30 jours, ou de nous dire si vous les gardez pour le projet.") }]
+          ? [{ kind: "note" as const, text: t("À rapporter sous 30 jours, sauf s'ils restent pour le projet.") }]
           : []),
         { kind: "button", label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons` },
       ],

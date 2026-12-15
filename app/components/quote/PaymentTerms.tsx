@@ -142,7 +142,7 @@ export function PaymentTerms({
             />
           </label>
           <p className="muted full-width">
-            {t("Pour afficher un acompte chiffré, choisissez une modalité d’acompte. Les conditions libres n’ajoutent pas d’échéance automatique.")}
+            {t("Choisissez une modalité d’acompte pour afficher son montant.")}
           </p>
         </>
       )}
@@ -177,7 +177,7 @@ export function PaymentTerms({
           </label>
         ))}
         <p className="muted">
-          {t("Pourcentage du montant des produits retenus après remise, hors TVA. Il se recalcule lorsque les produits changent.")}
+          {t("Sur les produits retenus après remise, HTVA.")}
         </p>
         {fee && (
           <strong>
@@ -201,7 +201,7 @@ export function PaymentTerms({
         <span className="field-label">{t("Valable jusqu’au")}</span>
         <span className="validity-date">{longDay(s.validity)}</span>
         <small className="muted">
-          {t("Un mois, recompté à chaque version PDF : les prix des marques peuvent changer.")}
+          {t("1 mois par version")}
         </small>
       </div>
     </div>
@@ -308,7 +308,7 @@ function AccessFields({
       </label>
       {/* Ce qui manque est déjà dans l'en-tête : la phrase ne le répète pas. */}
       <p className="muted full-width">
-        {t("Mikado Pro relit ces informations avant de fixer la date.")}
+        {t("Mikado Pro vérifie avant de fixer la date.")}
       </p>
     </fieldset>
     </Disclosure>

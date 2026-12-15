@@ -128,7 +128,7 @@ export function CropDialog({
           </div>
         </div>
         {frame ? (
-          <p className="muted mbe-crop-note">{t("L'échantillon garde son cadre : choisissez la partie de la photo à montrer.")}</p>
+          <p className="muted mbe-crop-note">{t("Choisissez la partie de la photo à montrer.")}</p>
         ) : (
           <div className="mbe-crop-ratios" role="group" aria-label={t("Proportions")}>
             {RATIOS.map((r) => (

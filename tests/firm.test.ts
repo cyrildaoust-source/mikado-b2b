@@ -97,3 +97,23 @@ test("indépendant : son nom tient lieu de nom de bureau (Cyril, 05/12/2026)", (
   // Une société garde sa dénomination, jamais le nom de la personne.
   assert.equal(displayName({ ...f, name: "", legalForm: "SRL" }, "Jeanne Dupont"), "");
 });
+
+// Constat 13 (15/12/2026) : la fenêtre du PDF complète seulement les champs manquants.
+test("bureau : la fenêtre du PDF ne change que les champs envoyés", async () => {
+  const { withFirmFields } = await import("../app/services/firm.server");
+  const firm = {
+    name: "Atelier", street: "Rue Haute 1", box: "", postalCode: "1000", city: "Bruxelles", country: "BE",
+    vat: "BE0123456789", legalForm: "", rpm: "Bruxelles", iban: "", bic: "GEBABEBB", orderNumber: "",
+    phone: "02 000 00 00", email: "a@b.be", website: "", salesTermsUrl: "",
+  };
+  const form = new FormData();
+  form.set("legalForm", "SRL");
+  form.set("iban", "BE68 5390 0754 7034");
+  form.set("phone", "pirate");
+  const out = withFirmFields(firm, form);
+  assert.equal(out.legalForm, "SRL");
+  assert.equal(out.iban, "BE68 5390 0754 7034");
+  assert.equal(out.phone, "02 000 00 00", "un champ hors de la fenêtre ne bouge pas");
+  assert.equal(out.rpm, "Bruxelles");
+  assert.equal(out.name, "Atelier");
+});

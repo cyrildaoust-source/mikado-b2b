@@ -13,20 +13,24 @@ import {
 } from "../app/domain/lead-time";
 import { parseLeadTime } from "../app/domain/dashboard";
 
+
+/** Marques dont l'importateur lit le délai à la source (métachamp mikado.pro_lead_times). */
+const SOURCED = new Set(["HKliving", "Fermob"]);
+
 test("délai publié par la marque, sinon délai habituel en estimation", () => {
-  assert.equal(leadTimeLabel("4-5 semaines", "HKliving"), "Délai marque : 4-5 semaines");
+  assert.equal(leadTimeLabel("4-5 semaines", "HKliving", SOURCED), "Délai marque : 4-5 semaines");
   // Marque qui ne publie pas : le métachamp est ignoré, le délai habituel sert.
   assert.equal(
-    leadTimeLabel("1 semaine", "Serax", undefined, "6-8 semaines"),
+    leadTimeLabel("1 semaine", "Serax", SOURCED, "6-8 semaines"),
     "Estimation : 6-8 semaines",
   );
   // Marque qui publie, fiche sans délai : délai habituel.
   assert.equal(
-    leadTimeLabel(null, "Fermob", undefined, "3-5 semaines"),
+    leadTimeLabel(null, "Fermob", SOURCED, "3-5 semaines"),
     "Estimation : 3-5 semaines",
   );
-  assert.equal(leadTimeLabel(null, "Serax"), null);
-  assert.equal(leadTimeLabel(null, "Serax", undefined, "bientôt"), null);
+  assert.equal(leadTimeLabel(null, "Serax", SOURCED), null);
+  assert.equal(leadTimeLabel(null, "Serax", SOURCED, "bientôt"), null);
 });
 
 test("le réglage de la page Marques remplace la liste par défaut", () => {
@@ -45,8 +49,8 @@ test("livraison estimée : délai le plus long, en jours ouvrés depuis aujourd'
   const today = new Date("2026-12-11T10:00:00Z"); // vendredi
   const d = deliveryEstimate(
     [
-      productLead("7-10 jours ouvrés", "HKliving"),
-      productLead(null, "HomeSpirit", "6-8 semaines"),
+      productLead("7-10 jours ouvrés", "HKliving", null, SOURCED),
+      productLead(null, "HomeSpirit", "6-8 semaines", SOURCED),
       null,
     ],
     today,
@@ -69,7 +73,7 @@ test("livraison estimée : délai le plus long, en jours ouvrés depuis aujourd'
 test("« sur demande » l'emporte, rien de connu : pas d'estimation", () => {
   const today = new Date("2026-12-11T10:00:00Z");
   const d = deliveryEstimate(
-    [productLead("sur demande", "Fermob"), productLead("2 semaines", "HKliving")],
+    [productLead("sur demande", "Fermob", null, SOURCED), productLead("2 semaines", "HKliving", null, SOURCED)],
     today,
   );
   assert.deepEqual(d, { kind: "onRequest", vendor: "Fermob", missing: 0 });
@@ -78,7 +82,7 @@ test("« sur demande » l'emporte, rien de connu : pas d'estimation", () => {
 
 test("à délai égal, le délai publié l'emporte sur l'estimation", () => {
   const d = deliveryEstimate(
-    [productLead(null, "HAY", "3 semaines"), productLead("3 semaines", "HKliving")],
+    [productLead(null, "HAY", "3 semaines", SOURCED), productLead("3 semaines", "HKliving", null, SOURCED)],
     new Date("2026-12-11T00:00:00Z"),
   );
   assert.ok(d && d.kind === "dates");
@@ -135,22 +139,22 @@ test("devis : seulement les produits retenus, une fois par variante", () => {
 /* Règle du 05/12/2026, toujours en vigueur pour les marques qui publient leurs délais. */
 
 test("marque qui publie ses délais : le délai de la fiche s'affiche tel quel", () => {
-  assert.equal(leadTimeLabel("4-5 semaines", "Fermob"), "Délai marque : 4-5 semaines");
-  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HKliving"), "Délai marque : 7-10 jours ouvrés");
-  assert.equal(leadTimeLabel("Sur demande", "Fermob"), "Délai marque : sur demande");
+  assert.equal(leadTimeLabel("4-5 semaines", "Fermob", SOURCED), "Délai marque : 4-5 semaines");
+  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HKliving", SOURCED), "Délai marque : 7-10 jours ouvrés");
+  assert.equal(leadTimeLabel("Sur demande", "Fermob", SOURCED), "Délai marque : sur demande");
 });
 
 test("marque qui ne publie pas, sans délai habituel : rien ne s'affiche", () => {
-  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HAY"), null);
-  assert.equal(leadTimeLabel("2-3 semaines", "Vitra"), null);
-  assert.equal(leadTimeLabel("4-5 semaines", null), null);
+  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HAY", SOURCED), null);
+  assert.equal(leadTimeLabel("2-3 semaines", "Vitra", SOURCED), null);
+  assert.equal(leadTimeLabel("4-5 semaines", null, SOURCED), null);
 });
 
 test("sans délai lisible sur la fiche, rien ne s'affiche", () => {
-  assert.equal(leadTimeLabel(null, "HKliving"), null);
-  assert.equal(leadTimeLabel("", "HKliving"), null);
-  assert.equal(leadTimeLabel("En stock", "HKliving"), null);
-  assert.equal(leadTimeLabel("10-5 semaines", "Fermob"), null);
+  assert.equal(leadTimeLabel(null, "HKliving", SOURCED), null);
+  assert.equal(leadTimeLabel("", "HKliving", SOURCED), null);
+  assert.equal(leadTimeLabel("En stock", "HKliving", SOURCED), null);
+  assert.equal(leadTimeLabel("10-5 semaines", "Fermob", SOURCED), null);
 });
 
 test("le délai quitte les caractéristiques : il est sous le prix", () => {
@@ -197,12 +201,12 @@ test("devis de démonstration : le délai suit la référence, une fiche sans d�
 
 test("délai pour le client : en semaines, jamais une date", () => {
   const d = deliveryEstimate(
-    [productLead(null, "Serax", "7-10 jours ouvrés")],
+    [productLead(null, "Serax", "7-10 jours ouvrés", SOURCED)],
     new Date("2026-12-12T10:00:00Z"),
   );
   assert.equal(
     clientLeadText(d),
-    "Environ 3 à 4 semaines après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.",
+    "Environ 3 à 4 semaines après l'acompte, livraison comprise. Estimation des fabricants, confirmée à la commande.",
   );
   assert.match(clientLeadText(null), /^À confirmer/);
   assert.match(
