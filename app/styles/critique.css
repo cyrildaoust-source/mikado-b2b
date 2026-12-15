@@ -52,13 +52,6 @@ details > summary::-webkit-details-marker { display: none; }
 .pro-nav-end { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .pro-nav-end form { margin: 0px; }
 .pro-nav-end { min-width: 0px; }
-.pro-nav-end .pro-user { min-width: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 900px) {
-.pro-nav-end .pro-user { display: none; }
-}
-.pro-nav .pro-user { color: var(--ink-2); font-size: var(--t-small); white-space: nowrap; }
-.pro-nav .pro-user::before { content: ""; display: inline-block; width: 1px; height: 16px; margin-right: 12px; vertical-align: middle; background: var(--line); }
-.pro-nav .pro-logout { color: var(--ink-2); font-weight: 400; }
 .pro-nav-toggle { display: none; }
 @media (min-width: 1181px) {
 .pro-nav-menu { display: none; }
@@ -86,7 +79,7 @@ dialog > button, dialog > p { margin-bottom: 16px; }
 .pro-nav { flex-wrap: wrap; gap: 8px; padding: 8px var(--gutter); }
 .pro-nav .pro-brand, .pro-nav .pro-brand:hover, .pro-nav .pro-brand.active { margin-right: auto; }
 .pro-nav-toggle { display: inline-flex; }
-.pro-nav-links, .pro-nav-end .pro-user, .pro-nav-end .pro-logout-form, .pro-nav-end .pro-price-toggle { display: none; }
+.pro-nav-links { display: none; }
 .pro-nav-end { gap: 8px; margin-left: 0px; }
 .pro-nav-end button { padding: 0px 12px; }
 .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links { order: 3; flex-basis: 100%; display: grid; gap: 2px; padding: 8px 0px 4px; border-top: 1px solid var(--line); }
@@ -95,10 +88,10 @@ dialog > button, dialog > p { margin-bottom: 16px; }
 .workspace { padding-top: 20px; }
 }
 @media (pointer: coarse) {
-.action-menu > div button, .brand-picker-list label, .pro-nav a, .catalogue-toast button.text-button, .quote-panel button.text-button, .product-row > label input:not([type="checkbox"]):not([type="radio"]), .product-row > .line-amount > strong { min-height: var(--touch); height: auto; }
+.action-menu > div button, .brand-picker-list label, .pro-nav a, .catalogue-toast button.text-button, .product-row > label input:not([type="checkbox"]):not([type="radio"]), .product-row > .line-amount > strong { min-height: var(--touch); height: auto; }
 }
 @media (max-width: 420px) {
-.pro-brand-suffix, .nav-new-suffix { display: none; }
+.nav-new-suffix { display: none; }
 .pro-nav { flex-wrap: wrap; }
 }
 .finish-dialog { width: 720px; }
@@ -106,7 +99,7 @@ dialog > button, dialog > p { margin-bottom: 16px; }
 .cp-head { display: grid; gap: 6px; margin-bottom: 24px; }
 .cp-from { margin: 0px; color: var(--ink-2); font-weight: 600; }
 .cp-head h1 { margin: 0px; font-size: 26px; line-height: 1.2; }
-.cp-meta, .cp-validity { margin: 0px; color: var(--ink-3); font-size: var(--t-body); }
+.cp-meta { margin: 0px; color: var(--ink-3); font-size: var(--t-body); }
 .cp-section { margin-bottom: 24px; }
 .cp-section h2 { margin: 0px 0px 12px; font-size: var(--t-section); }
 .cp-product { display: grid; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
@@ -147,15 +140,11 @@ dialog > button, dialog > p { margin-bottom: 16px; }
 .dash-simulation { display: grid; gap: 6px; margin-top: 12px; font-size: 0.85rem; }
 .dash-simulation input { max-width: 160px; }
 .pro-nav-scrim { display: none; }
-.pro-nav .pro-user { max-width: 220px; }
-@media (max-width: 1440px) {
-.pro-nav-end .pro-user, .pro-nav-end .price-switch-label { display: none; }
-}
 @media (min-width: 701px) and (max-width: 1180px) {
 .pro-nav { flex-wrap: wrap; gap: 8px; }
 .pro-nav .pro-brand, .pro-nav .pro-brand:hover, .pro-nav .pro-brand.active { margin-right: auto; }
 .pro-nav-toggle { display: inline-flex; align-items: center; }
-.pro-nav-links, .pro-nav-end .pro-user, .pro-nav-end .pro-logout-form, .pro-nav-end .pro-price-toggle { display: none; }
+.pro-nav-links { display: none; }
 .pro-nav-end { gap: 8px; margin-left: 0px; }
 .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a { min-height: var(--touch); display: flex; align-items: center; }
 }
@@ -302,10 +291,10 @@ html:has(main.shared-quote, main.shared-closed), body:has(main.shared-quote, mai
 }
 .ref-landing .ref-landing-inner { grid-template-areas: "head card" "intro card"; grid-template-rows: auto 1fr; row-gap: 16px; }
 .ref-landing-head { grid-area: head; display: grid; gap: 12px; padding-top: 8px; }
-.ref-landing-head > h1 { margin: 0px; font-size: 36px; overflow-wrap: anywhere; }
+.ref-landing-head > h1 { margin: 0px; font-size: var(--t-display); overflow-wrap: anywhere; }
 .ref-landing .ref-landing-card { grid-area: card; }
 .ref-landing .ref-landing-intro { grid-area: intro; align-content: start; padding-top: 0px; }
-.signup-more { margin: -4px 0px 0px; color: var(--ink-2); font-size: 13px; }
+.signup-more { margin: -4px 0px 0px; color: var(--ink-2); font-size: var(--t-meta); }
 .signup-more > summary { min-height: 24px; cursor: pointer; color: var(--mikado); }
 .signup-more > ul.signup-outcomes { margin: 8px 0px 0px; }
 @media (max-width: 1000px) {
@@ -313,7 +302,7 @@ html:has(main.shared-quote, main.shared-closed), body:has(main.shared-quote, mai
 }
 @media (max-width: 700px) {
 .ref-landing-head { padding-top: 36px; }
-.ref-landing-head > h1 { font-size: 26px; }
+.ref-landing-head > h1 { font-size: var(--t-display-phone); }
 }
 :root { --paper: #ffffff; --surface: #ffffff; --ground: #f5f6f8; --line: #ebeef1; --line-strong: #d8dee4; --line-hover: #b9c2cc; --ink: #1a1b25; --ink-hover: #30313d; --ink-2: #596171; --ink-3: #6c7688; --brass: #8a6a3d; --brass-bg: #f5f6f8; --ok: #217005; --ok-bg: #eaf7e4; --warn: #a8500a; --warn-bg: #fdf3e2; --error: #c0123c; --error-bg: #fdeef2; --info: #0b5cab; --info-bg: #e9f2fc; --t-title: 28px; --t-section: 16px; --t-name: 14px; --t-body: 14px; --t-small: 12px; --radius: 6px; --radius-small: 4px; --control: 36px; --compact: 28px; --gutter: 32px; --shadow-control: 0 1px 1px rgba(26, 27, 37, .06); --shadow-float: 0 0 0 1px rgba(26, 27, 37, .06), 0 8px 24px rgba(26, 27, 37, .12); --side: 0px; --nav-h: 57px; }
 @media (max-width: 700px) {
@@ -347,13 +336,6 @@ button.primary, .button.primary { box-shadow: var(--shadow-control),inset 0 1px 
 .pro-nav .pro-nav-links a { gap: 8px; min-height: 32px; padding: 0px 8px; color: var(--ink-2); font-size: 14px; font-weight: 500; }
 .pro-nav .pro-nav-links a:hover { background: var(--ground); color: var(--ink); }
 .pro-nav .pro-nav-links a.active { background: var(--ground); color: var(--ink); font-weight: 600; }
-.pro-nav .pro-price-toggle { order: 3; margin: auto 0px 0px; padding-top: 16px; }
-.pro-nav .pro-price-toggle .price-switch { display: flex; width: 100%; }
-.pro-nav .pro-price-toggle .price-switch button { flex: 1 1 0%; }
-.pro-nav .pro-user { order: 4; margin-top: 12px; padding: 12px 8px 0px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 500; color: var(--ink); }
-.pro-nav .pro-user::before { display: none; }
-.pro-nav .pro-logout-form { order: 5; padding: 0px 8px; }
-.pro-nav .pro-logout { min-height: 28px; padding: 0px; font-size: 13px; }
 }
 .workspace { max-width: 1280px; padding-top: 32px; }
 .demo-ribbon { border-style: solid; border-color: var(--line); background: var(--ground); color: var(--ink-2); font-size: 12px; font-weight: 500; }
@@ -402,14 +384,13 @@ input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:f
 .pro-nav { min-height: 64px; padding: 12px var(--gutter); border-bottom: 0px; background: rgba(255, 255, 255, 0.92); backdrop-filter: saturate(1.6) blur(16px); gap: 12px; }
 .pro-nav .pro-brand, .pro-nav .pro-brand:hover, .pro-nav .pro-brand.active { min-height: 40px; margin-right: 4px; padding: 0px; background: none; font-size: 14px; font-weight: 500; letter-spacing: -0.01em; }
 .pro-nav .pro-brand > span::before { content: "M"; display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 12px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: 0px; vertical-align: middle; }
-.pro-nav .pro-brand-suffix { color: var(--ink-3); }
 .pro-nav-toggle { min-height: 40px; border-color: var(--line); }
 .pro-nav .pro-new-quote button { min-height: 32px; padding: 0px 14px; border-color: var(--ink); background: var(--ink); color: rgb(255, 255, 255); font-size: 13px; }
 .pro-nav .pro-new-quote button:hover:not(:disabled) { background: var(--ink-hover); }
 .pro-nav-end { gap: 8px; }
 .workspace { padding-top: 24px; }
 .list-header h1, .catalogue-head h1, .dash-head h1, .dash-name { font-size: var(--t-title); font-weight: 500; letter-spacing: -0.015em; }
-s-section, .list-card, .share-panel, .dash-tier, .dash-stats, .quote-lot { border-color: var(--line); border-radius: 12px; box-shadow: none; }
+s-section, .list-card, .dash-stats, .quote-lot { border-color: var(--line); border-radius: 12px; box-shadow: none; }
 .dash-head { margin-bottom: 32px; }
 .dash-tier-bar { height: 4px; border-radius: var(--pill); background: rgb(230, 230, 227); }
 .dash-stats { gap: 12px; border: 0px; background: none; overflow: visible; }
@@ -435,9 +416,6 @@ dialog::backdrop { background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(2
 @media (max-width: 700px) {
 .pro-nav .pro-brand .mk-wordmark { font-size: 14px; letter-spacing: 0.16em; }
 }
-.pro-nav .price-menu > summary { min-height: 32px; padding: 0px 14px; border: 1px solid var(--line-strong); border-radius: var(--pill); background: var(--surface); font-size: 13px; font-weight: 500; }
-.pro-nav-account .price-menu-inline { display: grid; gap: 4px; width: 100%; }
-.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .price-menu-list button { min-height: var(--touch, 44px); }
 .pro-nav .account-link, .pro-nav .account-link:hover, .pro-nav .account-link.active { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0px 12px 0px 2px; border: 1px solid transparent; border-radius: var(--pill); background: none; color: var(--ink); font-size: 13px; font-weight: 500; }
 .pro-nav .account-link:hover, .pro-nav .account-link.active { border-color: var(--line-strong); }
 .account-initials { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--mikado); color: rgb(255, 255, 255); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
@@ -479,21 +457,21 @@ dialog::backdrop { background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(2
 .signup-perks li { position: relative; padding-left: 28px; font-size: 16px; line-height: 1.45; color: var(--ink); }
 .signup-perks li::before { content: ""; position: absolute; left: 2px; top: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--mikado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
 .auth-signup { margin: 4px 0px 0px; text-align: center; font-size: 14px; }
-.auth-signup a, .signup-login a { color: var(--mikado); font-weight: 500; }
+.auth-signup a { color: var(--mikado); font-weight: 500; }
 .auth-terms { margin: 0px; font-size: var(--t-small); color: var(--ink-3); }
 .auth-terms a { color: inherit; }
-:root { --mikado: #1a3f8e; --mikado-hover: #15336f; --mikado-soft: #eef2f9; --mikado-ring: rgba(26, 63, 142, .18); --primary: var(--mikado); --primary-hover: var(--mikado-hover); --brass: var(--mikado); --brass-bg: var(--mikado-soft); --danger: #b42318; --danger-soft: #fdf0ee; --error: var(--danger); --error-bg: var(--danger-soft); --ok: #2f6b4a; --ok-bg: #e9f2ec; --pill: 999px; --radius-field: 10px; --radius-card: 14px; --radius: var(--radius-field); --field-radius: var(--radius-field); --control: 36px; --compact: 30px; --control-pad: 16px; --compact-pad: 12px; --control-font: 13px; }
+:root { --mikado: #1a3f8e; --mikado-hover: #15336f; --mikado-soft: #eef2f9; --mikado-ring: rgba(26, 63, 142, .18); --primary: var(--mikado); --primary-hover: var(--mikado-hover); --brass: var(--mikado); --brass-bg: var(--mikado-soft); --danger: #b42318; --danger-soft: #fdf0ee; --error: var(--danger); --error-bg: var(--danger-soft); --ok: #2f6b4a; --ok-bg: #e9f2ec; --pill: 999px; --radius-field: 10px; --radius-card: 14px; --radius: var(--radius-field); --field-radius: var(--radius-field); --control: 36px; --compact: 30px; --control-pad: 16px; --compact-pad: 12px; --control-font: 13px; --t-tiny: 11px; --t-meta: 13px; --t-display: 36px; --t-display-phone: 26px; --shadow-sheet: 0 0 0 1px rgba(16, 24, 40, .06), 0 4px 16px rgba(16, 24, 40, .08); }
 @media (pointer: coarse) {
 :root { --control: var(--touch, 44px); --compact: var(--touch, 44px); }
 }
 button, .button { min-height: var(--control); padding: 0 var(--control-pad); border: 1px solid var(--line-strong); border-radius: var(--pill); background: var(--surface); color: var(--ink); font-size: var(--control-font); font-weight: 500; box-shadow: none; }
 button:hover:not(:disabled, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active), .button:hover:not([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) { border-color: var(--line-hover); background: var(--surface); color: var(--ink); }
-button.primary, .button.primary, a.button.primary, .pro-nav .pro-new-quote button, button.primary.pdf-action, button.primary.signup-submit { border-color: var(--primary); background: var(--primary); color: rgb(255, 255, 255); font-weight: 500; }
-button.primary:hover:not(:disabled), .button.primary:hover, a.button.primary:hover, .pro-nav .pro-new-quote button:hover:not(:disabled), button.primary.pdf-action:hover:not(:disabled), button.primary.signup-submit:hover:not(:disabled) { border-color: var(--primary-hover); background: var(--primary-hover); color: rgb(255, 255, 255); }
+button.primary, .button.primary, a.button.primary, .pro-nav .pro-new-quote button, button.primary.signup-submit { border-color: var(--primary); background: var(--primary); color: rgb(255, 255, 255); font-weight: 500; }
+button.primary:hover:not(:disabled), .button.primary:hover, a.button.primary:hover, .pro-nav .pro-new-quote button:hover:not(:disabled), button.primary.signup-submit:hover:not(:disabled) { border-color: var(--primary-hover); background: var(--primary-hover); color: rgb(255, 255, 255); }
 button:disabled, .button[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
-.pro-nav .pro-new-quote button, .pro-nav .price-menu > summary { min-height: var(--control); padding: 0 var(--control-pad); }
-button.text-button, .text-button, button.link-button { min-height: 0px; padding: 0px; border: 0px; border-radius: 0px; background: none; color: var(--ink-2); font-size: inherit; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: var(--line-hover); text-underline-offset: 3px; }
-button.text-button, a.text-button, button.link-button { display: inline-flex; align-items: center; min-height: 24px; }
+.pro-nav .pro-new-quote button { min-height: var(--control); padding: 0 var(--control-pad); }
+button.text-button, .text-button { min-height: 0px; padding: 0px; border: 0px; border-radius: 0px; background: none; color: var(--ink-2); font-size: inherit; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: var(--line-hover); text-underline-offset: 3px; }
+button.text-button, a.text-button { display: inline-flex; align-items: center; min-height: 24px; }
 :where(button, a, summary, [tabindex], input, select, textarea):focus-visible { outline: 2px solid var(--mikado); outline-offset: 2px; }
 html { scroll-padding-top: calc(var(--nav-h, 0px) + 16px); }
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]), select, textarea { border-radius: var(--radius-field); }
@@ -503,7 +481,7 @@ label input:not([type="checkbox"]):not([type="radio"]), label select, label text
 .field-optional { margin-left: 4px; color: var(--ink-3); font-size: 11px; }
 input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--mikado); }
 input[type="checkbox"]:not(.switch *), input[type="radio"] { width: 20px; height: 20px; margin: 2px; }
-.list-card, .dash-tier, .firm-needed, .lot-total, .coords-band, .ref-card { border-radius: var(--radius-card); }
+.list-card, .firm-needed, .coords-band { border-radius: var(--radius-card); }
 .list-card:is(.dash-section, :has(> table), :has(> .list-toolbar)) { border-radius: 0px; overflow: visible; }
 button:active:not(:disabled), .button:active { background: var(--paper); border-color: var(--line-hover); }
 button.primary:active:not(:disabled), .button.primary:active, .pro-nav .pro-new-quote button:active:not(:disabled) { border-color: var(--mikado-hover); background: var(--mikado-hover); color: rgb(255, 255, 255); }
