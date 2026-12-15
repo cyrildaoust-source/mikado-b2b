@@ -453,6 +453,13 @@ function ProNav({
   // Menu ouvert : la page derrière ne défile pas.
   useEffect(() => {
     if (!open) return;
+    // Le tiroir passe devant tout : une liste restée ouverte derrière le
+    // voile se ferme, et Échap ferme alors le tiroir du premier coup.
+    document
+      .querySelectorAll<HTMLDetailsElement>(
+        "details.action-menu[open], details.brand-picker[open], details.organiser-menu[open]",
+      )
+      .forEach((d) => (d.open = false));
     const root = document.documentElement;
     const before = root.style.overflow;
     root.style.overflow = "hidden";
@@ -469,7 +476,7 @@ function ProNav({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape") return;
       setOpen(false);
       toggle.current?.focus();
     };
@@ -800,11 +807,9 @@ function useMenus(enabled: boolean) {
       // Échap ferme la liste ouverte, rien d'autre : le volet du catalogue
       // qui la contient (téléphone, tablette) reste ouvert.
       // stopImmediatePropagation : le tiroir du menu écoute aussi
-      // `document` ; preventDefault le prévient si son écouteur passe avant.
-      if (open.length) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
+      // `document`, après cet écouteur. Pas de preventDefault : Échap doit
+      // encore vider la recherche de la liste.
+      if (open.length) e.stopImmediatePropagation();
       open.forEach((d) => {
         d.open = false;
         d.querySelector("summary")?.focus({ preventScroll: true });

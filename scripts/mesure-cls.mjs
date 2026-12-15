@@ -37,6 +37,8 @@
 //   menu-reduit  menu réduit aux icônes (témoin) : rien ne bouge au chargement
 //   marge        premier élément visible de chaque page à 28 px au moins du haut
 //                (390, 820, 1440)
+//   clavier      Entrée dans les recherches (page descendue), Échap dans la
+//                recherche d'une liste, Échap avec le tiroir du menu ouvert
 //   photo        fiche : photo d'attente et grande photo dans le même cadre, et la
 //                photo qui voyage depuis la carte est ce cadre (géométrie seule :
 //                l'allure du fondu se regarde, ralenti, à l'œil)
@@ -99,6 +101,9 @@ const MENU =
   "details.action-menu, details.brand-picker, details.organiser-menu";
 const COMMANDES =
   "select, details > summary, [role=combobox], .catalogue-instock-toggle input";
+
+// « Ajouter des produits » dans les trois langues.
+const AJOUTER = /Ajouter des produits|Add products|Producten toevoegen/;
 
 // Observateur posé avant tout script de la page.
 const INIT = () => {
@@ -496,12 +501,25 @@ for (const w of WIDTHS) {
           return !!r && r.left >= 0 && r.right <= innerWidth && r.width > 0;
         })
         .catch(() => false);
-      const bouton = page.locator("button.catalogue-toggle");
+      // Bouton du catalogue à côté du devis, ou, sur téléphone et tablette
+      // où il est caché, « Ajouter des produits » sous les lignes du devis.
+      let bouton = page.locator("button.catalogue-toggle");
+      if (!(await bouton.isVisible().catch(() => false)))
+        bouton = page.locator(".section-toolbar button", { hasText: AJOUTER }).first();
       if (!dans && (await bouton.isVisible().catch(() => false))) {
         await bouton.click().catch(() => null);
         await page.waitForTimeout(600);
         await take(page);
       }
+      const ouvertOk = await page
+        .evaluate(() => {
+          const f = document.querySelector(".catalogue-pane .catalogue-filters");
+          const r = f?.getBoundingClientRect();
+          return !!r && r.left >= 0 && r.right <= innerWidth && r.width > 0;
+        })
+        .catch(() => false);
+      if (!ouvertOk)
+        note({ w, kind: "chargement", what: `${raw} · volet du catalogue`, cls: 0, top: [], unusable: "volet du catalogue introuvable" });
     }
     return res?.status() ?? 0;
   };
@@ -941,6 +959,107 @@ if (fiche) {
             ? "la photo qui voyage n'est pas le bouton"
             : "",
   });
+  await ctx.close();
+}
+// 8. Clavier, téléphone (375) et ordinateur (1440) :
+// - Entrée dans la recherche du catalogue et de la liste des devis (la touche
+//   « Rechercher » du téléphone), page descendue : la page reste où elle est ;
+// - Échap dans la recherche d'une liste : la liste se ferme et sa recherche
+//   est vidée (rouverte, elle montre tout) ;
+// - liste ouverte puis tiroir du menu : un seul Échap ferme le tiroir.
+for (const w of [375, 1440]) {
+  const ctx = await browser.newContext({
+    locale,
+    viewport: { width: w, height: w < 700 ? 780 : 900 },
+    isMobile: w < 1024,
+    hasTouch: w < 1024,
+  });
+  await ctx.addInitScript(INIT);
+  const page = await ctx.newPage();
+  for (const [raw, champ] of [
+    ["/app/catalogue", ".catalogue > .catalogue-filters input[type=search]"],
+    ["/app/devis", ".list-toolbar input[type=search]"],
+  ]) {
+    await page.goto(base + raw, { waitUntil: "load" }).catch(() => null);
+    await settle(page);
+    const input = page.locator(champ).first();
+    if (!(await input.count())) {
+      note({ w, kind: "commande", what: `${raw} · Entrée dans la recherche`, cls: 0, top: [], unusable: "recherche introuvable" });
+      continue;
+    }
+    // Page descendue jusqu'à la recherche, juste sous la barre du haut.
+    await page.evaluate((sel) => {
+      const e = document.querySelector(sel);
+      const bar = document.querySelector(".pro-nav");
+      const h = bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().height : 0;
+      window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + scrollY - h - 12));
+    }, champ);
+    await page.waitForTimeout(300);
+    const avant = await scrollY(page);
+    await take(page);
+    await input.focus();
+    await page.keyboard.type("a", { delay: 30 });
+    await page.keyboard.press("Enter");
+    await settle(page, 1200);
+    const s = await take(page);
+    note({
+      w,
+      kind: "commande",
+      what: `${raw} · Entrée dans la recherche (page à ${avant}px)`,
+      cls: sum(s, true),
+      moved: moved(s, true),
+      scroll: (await scrollY(page)) - avant,
+      top: top(s),
+    });
+  }
+  // Échap dans la recherche d'une liste.
+  await page.goto(base + "/app/catalogue", { waitUntil: "load" }).catch(() => null);
+  await settle(page);
+  const liste = page.locator(".catalogue > .catalogue-filters details.brand-picker:not(.is-disabled):has(input.picker-search)").first();
+  const recherche = liste.locator("input.picker-search");
+  await liste.locator("summary").click().catch(() => null);
+  await page.waitForTimeout(300);
+  if (await recherche.isVisible().catch(() => false)) {
+    await recherche.fill("zzz");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    const fermee = !(await liste.evaluate((d) => d.open).catch(() => true));
+    await liste.locator("summary").click().catch(() => null);
+    await page.waitForTimeout(300);
+    const reste = await recherche.inputValue().catch(() => "?");
+    note({
+      w,
+      kind: "commande",
+      what: "/app/catalogue · Échap dans la recherche d'une liste",
+      cls: 0,
+      top: [],
+      unusable: !fermee ? "Échap ne ferme pas la liste" : reste ? `recherche de la liste gardée (« ${reste} »)` : "",
+    });
+    await page.keyboard.press("Escape");
+  } else {
+    note({ w, kind: "commande", what: "/app/catalogue · Échap dans la recherche d'une liste", cls: 0, top: [], unusable: "liste à recherche introuvable" });
+  }
+  // Liste ouverte, puis tiroir du menu (téléphone) : un seul Échap le ferme.
+  const tiroir = page.locator("button.pro-nav-toggle");
+  if (await tiroir.isVisible().catch(() => false)) {
+    await liste.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    await tiroir.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    const encore = (await tiroir.getAttribute("aria-expanded").catch(() => "?")) === "true";
+    note({
+      w,
+      kind: "commande",
+      what: "tiroir du menu ouvert par-dessus une liste · un Échap",
+      cls: 0,
+      top: [],
+      unusable: encore ? "le tiroir reste ouvert après Échap" : "",
+    });
+  }
   await ctx.close();
 }
 await browser.close();

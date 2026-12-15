@@ -555,7 +555,16 @@ export default function Catalogue() {
         </Link>
       </nav>
       {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
-      <Form method="get" className="catalogue-filters">
+      {/* Entrée (« Rechercher » au clavier du téléphone) passe par apply :
+          la page ne remonte pas en haut et garde sa hauteur. */}
+      <Form
+        method="get"
+        className="catalogue-filters"
+        onSubmit={(e) => {
+          e.preventDefault();
+          apply(e.currentTarget);
+        }}
+      >
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
         <input

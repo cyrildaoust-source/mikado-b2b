@@ -2444,7 +2444,7 @@ export const en: Record<string, string> = {
   "À la fin du devis": "At the end of the quote",
   "Stock d’Uccle, quantité confirmée au devis.": "Uccle stock, confirmed on the quote.",
   "Produit, designer…": "Product, designer…",
-  "Projet, client, n°…": "Project, client, no.…",
+  "Projet, client…": "Project, client…",
   "Rechercher…": "Search…",
   "Pièce, référence…": "Part, reference…",
   "Pas d'autre emplacement dans ce devis": "No other placement in this quote",

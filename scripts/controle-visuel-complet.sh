@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Contrôle visuel complet, tel qu'il tourne sur chaque PR (.github/workflows/controle-visuel.yml) :
 # base de démo aux noms longs, construction, deux serveurs de démo (architecte sur 3001,
-# Mikado Deco sur 3000), puis scripts/controle-visuel.mjs sur toutes les largeurs.
+# Mikado Deco sur 3000), puis scripts/controle-visuel.mjs sur toutes les largeurs et
+# scripts/mesure-cls.mjs (sauts de mise en page) à 375 et 1440 px.
 #
 #   DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/mikado_controle bash scripts/controle-visuel-complet.sh
 #
@@ -33,5 +34,12 @@ for port in 3001 3000; do
   done
 done
 
-node scripts/controle-visuel.mjs --admin http://localhost:3000 "$@" 2>&1 | tee controle-visuel.txt
-exit "${PIPESTATUS[0]}"
+visuel=0
+node scripts/controle-visuel.mjs --admin http://localhost:3000 "$@" 2>&1 | tee controle-visuel.txt || visuel=$?
+# Sauts de mise en page côté architecte (chargement, navigation, listes,
+# clavier), sur un téléphone et un ordinateur : la mesure complète, à sept
+# largeurs, se lance à part (usage en tête de scripts/mesure-cls.mjs).
+sauts=0
+node scripts/mesure-cls.mjs --largeurs 375,1440 --sortie /tmp/mesure-cls 2>&1 | tee -a controle-visuel.txt || sauts=$?
+[ "$visuel" -ne 0 ] && exit "$visuel"
+exit "$sauts"

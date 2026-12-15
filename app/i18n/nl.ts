@@ -2444,7 +2444,7 @@ export const nl: Record<string, string> = {
   "À la fin du devis": "Aan het einde van de offerte",
   "Stock d’Uccle, quantité confirmée au devis.": "Voorraad Ukkel, bevestigd bij offerte.",
   "Produit, designer…": "Product, ontwerper…",
-  "Projet, client, n°…": "Project, klant, nr.…",
+  "Projet, client…": "Project, klant…",
   "Rechercher…": "Zoeken…",
   "Pièce, référence…": "Onderdeel, referentie…",
   "Pas d'autre emplacement dans ce devis": "Geen andere plaats in deze offerte",

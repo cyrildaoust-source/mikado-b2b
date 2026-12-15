@@ -184,7 +184,7 @@ export default function Quotes() {
   const timer = useRef<ReturnType<typeof setTimeout>>();
   // Petit téléphone : texte d'aide raccourci plutôt que coupé.
   const champ = useRef<HTMLInputElement>(null);
-  useAideCourte(champ, [t("Projet, client, n°, référence, marque"), t("Projet, client, n°…"), t("Rechercher…")]);
+  useAideCourte(champ, [t("Projet, client, n°, référence, marque"), t("Projet, client…"), t("Rechercher…")]);
   const busy =
     navigation.state === "loading" && navigation.location?.pathname === base;
   function apply(form: HTMLFormElement | null, delay = 0) {
@@ -248,7 +248,15 @@ export default function Quotes() {
         </div>
       )}
       <div className="list-card">
-        <Form method="get" className="list-toolbar">
+        <Form
+          method="get"
+          className="list-toolbar"
+          onSubmit={(e) => {
+            // Entrée : même envoi que la frappe, sans remonter en haut.
+            e.preventDefault();
+            apply(e.currentTarget);
+          }}
+        >
           <input
             type="search"
             onChange={(e) => apply(e.currentTarget.form, 250)}
