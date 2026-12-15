@@ -1122,8 +1122,6 @@ export const nl: Record<string, string> = {
     "Andere beperkingen",
   "Cage d'escalier étroite, porte de 80 cm…":
     "Smalle traphal, deur van 80 cm…",
-  "À préciser : {v1}.":
-    "Aan te vullen: {v1}.",
   "Mikado Pro vérifie avant de fixer la date.":
     "Mikado Pro controleert dit vóór de datum.",
   "Modèle":

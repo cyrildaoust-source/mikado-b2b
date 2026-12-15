@@ -118,6 +118,7 @@ import {
   type Customer,
 } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
+import { Disclosure } from "./Disclosure";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
 /** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
@@ -1547,8 +1548,7 @@ export default function Editor({
             )}
             <strong>{tx("{v1} HTVA", { v1: money(lineTotal(e)) })}</strong>
           </div>
-          <details>
-            <summary>{tt("Description")}</summary>
+          <Disclosure title={tt("Description")}>
             {e.variantId ? (
               <p className="preline">
                 {e.detail || tt("Aucune description dans Shopify.")}
@@ -1563,7 +1563,7 @@ export default function Editor({
                 />
               </label>
             )}
-          </details>
+          </Disclosure>
         </div>
       ))}
     </s-section>
@@ -1580,15 +1580,14 @@ export default function Editor({
             : tt("Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.")
         }
       />
-      <details className="notes-details">
-        <summary>{tt("Note visible sur le devis")}</summary>
+      <Disclosure className="notes-details" title={tt("Note visible sur le devis")}>
         <textarea
           aria-label={tt("Note visible sur le devis")}
           value={s.note}
           maxLength={4000}
           onChange={(e) => field("note", e.target.value)}
         />
-      </details>
+      </Disclosure>
     </s-section>
   );
   const clientSection = (
