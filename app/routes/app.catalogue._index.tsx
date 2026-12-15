@@ -4,24 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
   Link,
-  data,
   useFetcher,
   useLoaderData,
   useLocation,
+  useNavigate,
   useNavigation,
   useSubmit,
-  type ActionFunctionArgs,
   type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 import { catalogReadOnly, context, ownerScope } from "../services/context.server";
-import {
-  currentQuotePanel,
-  quotePanel,
-  rememberQuote,
-} from "../services/current-quote.server";
+import { currentQuotePanel } from "../services/current-quote.server";
 import { openQuotes } from "../services/catalog-quote.server";
-import { readForm } from "../services/form.server";
 import {
   brandFamilies,
   catalogFacets,
@@ -40,6 +34,7 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
+import { NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/add-target";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
@@ -183,22 +178,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
 }
 
-// Choisir le devis sur lequel on travaille depuis le catalogue (ou le fermer).
-export async function action({ request }: ActionFunctionArgs) {
-  const c = await context(request);
-  if (catalogReadOnly(c))
-    return { ok: false, error: "Le compte Mikado Deco consulte le catalogue sans devis." };
-  const form = await readForm(request);
-  if (form.get("intent") === "close")
-    return data({ ok: true }, { headers: { "Set-Cookie": await rememberQuote(null) } });
-  const id = Number(form.get("quote"));
-  const panel = Number.isSafeInteger(id)
-    ? await quotePanel(c.shop, id, ownerScope(c))
-    : null;
-  if (!panel) return { ok: false, error: "Ce devis n'est plus modifiable." };
-  return data({ ok: true }, { headers: { "Set-Cookie": await rememberQuote(panel.id) } });
-}
-
 /**
  * La liste ne dépend que de son adresse. Un enregistrement du devis (toutes les
  * 700 ms pendant la saisie) ne la recharge pas : elle reprenait sinon ses trois
@@ -255,12 +234,20 @@ export default function Catalogue() {
     filters.vendors.forEach((v) => p.append("marque", v));
     return `/app/catalogue?${p}`;
   })();
-  const chooser = useFetcher<{ ok: boolean; error?: string }>();
+  // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
+  // ouverts sur deux devis ne se mélangent plus.
+  const location = useLocation();
+  const withQuote = (id: number | null) => {
+    const p = new URLSearchParams(location.search);
+    p.delete("apres");
+    p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
+    return `/app/catalogue?${p}`;
+  };
+  const navigate = useNavigate();
   const chooseQuote = (id: number | null) =>
-    chooser.submit(
-      id === null ? { intent: "close" } : { intent: "use", quote: String(id) },
-      { method: "post", action: "/app/catalogue?index" },
-    );
+    navigate(withQuote(id), { replace: true, preventScrollReset: true });
+  // Le devis suit sur la fiche ouverte depuis une carte.
+  const devis = openQuote ? `${QUOTE_PARAM}=${openQuote.id}` : "";
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   // Ajout rapide au devis ouvert (dernière pièce), puis « Annuler ».
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
@@ -269,11 +256,11 @@ export default function Catalogue() {
   // Pièce où « + » ajoute : celle choisie dans la barre du bas, sinon la
   // dernière du devis.
   const [roomId, setRoomId] = useState("");
+  // Même règle que la fiche : la pièce choisie en dernier, sinon la dernière.
   useEffect(() => {
-    setRoomId(openQuote ? readRoom(openQuote.id) : "");
+    setRoomId(openQuote ? targetRoomId(openQuote.sections, readRoom(openQuote.id)) : "");
   }, [openQuote?.id]);
-  const room =
-    openQuote?.sections.find((s) => s.id === roomId) ?? openQuote?.sections.at(-1);
+  const room = openQuote?.sections.find((s) => s.id === roomId);
   const lastRoom = room?.title || "";
   const chooseRoom = (id: string) => {
     if (!openQuote) return;
@@ -636,29 +623,44 @@ export default function Catalogue() {
               }}
             >
               {openQuote && !p.group && (
-                <button
-                  type="button"
-                  // Le « + » devient une coche le temps du bandeau « Ajouté »
-                  // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
-                  className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
-                  aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
-                  title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
-                  disabled={adder.state !== "idle"}
-                  onClick={() => void quickAdd(p)}
+                // Formulaire serveur (constat 19) : le + marche avant que le
+                // JavaScript soit chargé ; il ajoute alors la finition affichée.
+                <Form
+                  method="post"
+                  action={`/app/catalogue/${p.numericId}`}
+                  className="catalogue-add-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void quickAdd(p);
+                  }}
                 >
-                  <span aria-hidden="true" className="catalogue-add-signe">
-                    +
-                  </span>
-                  <svg aria-hidden="true" className="catalogue-add-coche" viewBox="0 0 20 20">
-                    <path d="M5.5 10.5l3 3 6-7" />
-                  </svg>
-                </button>
+                  <input type="hidden" name="variant" value={p.id} />
+                  <input type="hidden" name="qty" value="1" />
+                  <input type="hidden" name="quote" value={openQuote.id} />
+                  <input type="hidden" name="placement" value={room ? `section:${room.id}` : "end"} />
+                  <input type="hidden" name="retour" value={`/app/catalogue${location.search}`} />
+                  <button
+                    // Le « + » devient une coche le temps du bandeau « Ajouté »
+                    // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
+                    className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
+                    aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
+                    title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
+                    disabled={adder.state !== "idle"}
+                  >
+                    <span aria-hidden="true" className="catalogue-add-signe">
+                      +
+                    </span>
+                    <svg aria-hidden="true" className="catalogue-add-coche" viewBox="0 0 20 20">
+                      <path d="M5.5 10.5l3 3 6-7" />
+                    </svg>
+                  </button>
+                </Form>
               )}
               <Link
                 to={
                   p.group
                     ? link({ model: p.group.model })
-                    : `/app/catalogue/${p.numericId}${p.variants > 1 && !p.variantTitle ? "" : `?variante=${p.variantNumericId}`}`
+                    : `/app/catalogue/${p.numericId}?${[p.variants > 1 && !p.variantTitle ? "" : `variante=${p.variantNumericId}`, devis].filter(Boolean).join("&")}`
                 }
                 className={p.group ? "catalogue-card is-group" : "catalogue-card"}
                 draggable={p.group ? false : undefined}
@@ -706,10 +708,9 @@ export default function Catalogue() {
                       <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />
                     </span>
                   </span>
-                  {stocked ? (
+                  {/* Délai sur la fiche seulement (audit architecte, constat 15). */}
+                  {stocked && (
                     <small className="catalogue-lead catalogue-instock">{tt("En stock")}</small>
-                  ) : (
-                    p.leadTime && <small className="catalogue-lead">{p.leadTime}</small>
                   )}
                 </div>
               </Link>
@@ -919,8 +920,6 @@ export default function Catalogue() {
                   </button>
                 </>
               )
-            ) : chooser.data?.error ? (
-              <span className="dock-error">{chooser.data.error}</span>
             ) : openQuote ? null : (
               <span className="dock-hint">
                 {tt("Choisissez le devis en cours pour y ajouter des produits.")}
