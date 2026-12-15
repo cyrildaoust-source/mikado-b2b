@@ -48,7 +48,8 @@ export function useStableFilters(shelf = "") {
     // Suivant puis Précédent peut rouvrir cette fiche sans nouveau clic.
     openedLink.current = previous?.link;
     if (main && previous) {
-      const resized = previous.width !== window.innerWidth;
+      // Réduire le menu modifie la largeur disponible sans redimensionner la fenêtre.
+      const resized = previous.width !== main.clientWidth;
       if (!resized) main.style.minHeight = previous.height;
       const link = previous.link;
       if (link && (resized || link.keyboard)) {
@@ -69,7 +70,7 @@ export function useStableFilters(shelf = "") {
     return () => {
       const link = openedLink.current;
       if (!main || (!main.style.minHeight && !link)) return;
-      saved.set(key, { width: window.innerWidth, height: main.style.minHeight, link });
+      saved.set(key, { width: main.clientWidth, height: main.style.minHeight, link });
       if (saved.size > 32) saved.delete(saved.keys().next().value!);
     };
   }, [key, navigationType, search, shelf]);

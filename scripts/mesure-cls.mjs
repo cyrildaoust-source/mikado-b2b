@@ -1199,6 +1199,16 @@ for (const w of [375, 1440]) {
   await ctx.close();
 }
 // 9. Changements de devis et de hauteur d'écran.
+async function checkCard(page, card, href) {
+  // Pendant la transition, elementFromPoint renvoie la racine du document.
+  await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+  const visible = await card.evaluate((a) => {
+    const rect = a.getBoundingClientRect();
+    return a.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  });
+  if (!visible || await card.getAttribute("href") !== href)
+    throw new Error("carte inaccessible au retour de fiche");
+}
 async function parcours(w, height, raw, what, run, origin = base) {
   const page = await browser.newPage({
     locale, viewport: { width: w, height }, isMobile: w < 1024, hasTouch: w < 1024,
@@ -1313,6 +1323,35 @@ await parcours(1440, 840, "/app/catalogue", "catalogue · barre du devis après 
   const shifts = await take(page);
   row.cls = sum(shifts, true);
   row.top = top(shifts);
+});
+await parcours(412, 786, "/app/catalogue", "catalogue · liste cachée par la barre de navigation", async (page, row) => {
+  const picker = page.locator(".catalogue-filters details.brand-picker").nth(1);
+  const dock = page.locator(".catalogue-dock");
+  await dock.waitFor();
+  await picker.locator("summary").tap();
+  const panel = picker.locator(".brand-picker-list");
+  await panel.waitFor();
+  const list = await panel.boundingBox();
+  const nav = await page.locator(".pro-nav").boundingBox();
+  const y = Math.round(await scrollY(page) + list.y + list.height - nav.height / 2);
+  await page.evaluate((top) => window.scrollTo(0, top), y);
+  await page.waitForTimeout(300);
+  if (!(await dock.isVisible())) throw new Error("liste masquée derrière la navigation, devis inaccessible");
+  row.scroll = await scrollY(page) - y;
+});
+await parcours(1280, 508, "/app/catalogue", "catalogue · retour de fiche après réduction du menu", async (page) => {
+  const card = page.locator(".catalogue-card").nth(-2);
+  await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+  const href = await card.getAttribute("href");
+  await card.click();
+  await page.locator(".product-photo").waitFor();
+  await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+  await page.locator(".nav-collapse").click();
+  await page.locator(".pro-nav.is-collapsed").waitFor();
+  await settle(page, 300);
+  await page.goBack();
+  await card.waitFor();
+  await checkCard(page, card, href);
 });
 await parcours(1440, 900, "/app/catalogue", "catalogue · passer des prix aux marques en un clic", async (page) => {
   await page.locator(".price-view-menu summary").click();
@@ -1648,14 +1687,7 @@ if (args.pagination) {
       await page.goBack();
       await card.waitFor();
       await settle(page, 300);
-      // Pendant la transition, elementFromPoint renvoie la racine du document.
-      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
-      const visible = await card.evaluate((a) => {
-        const rect = a.getBoundingClientRect();
-        return a.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-      });
-      if (!visible || await card.getAttribute("href") !== href)
-        throw new Error("carte perdue au retour de fiche après rotation");
+      await checkCard(page, card, href);
     }, args.pagination);
   }
   await parcours(390, 720, "/app/catalogue?devis=:ouvert", "catalogue · même recherche à deux profondeurs", async (page, row) => {

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
+import { stickyBarBottom } from "../../lib/barre";
 
 export function Picker({
   className,
@@ -53,7 +54,7 @@ export function Picker({
         else visible.delete(entry.target);
       }
       if (!visible.size) picker.open = false;
-    });
+    }, { rootMargin: `-${stickyBarBottom()}px 0px 0px` });
     for (const part of picker.children) observer.observe(part);
     return () => observer.disconnect();
   }, [searchAtOpen]);
