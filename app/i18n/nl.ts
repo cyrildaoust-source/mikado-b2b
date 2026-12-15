@@ -4206,4 +4206,28 @@ export const nl: Record<string, string> = {
     "Geef de naam van het merk op.",
   "Merci, nous avons déjà vos demandes du jour.":
     "Bedankt, we hebben uw aanvragen van vandaag al.",
+  "Noter le versement ?":
+    "Uitbetaling noteren?",
+  "Noter le versement":
+    "Uitbetaling noteren",
+  "Tout le crédit, {v1}, est noté comme versé : il passe à zéro. Aucun message ne part.":
+    "Het volledige tegoed, {v1}, wordt als uitbetaald genoteerd en staat dan op nul. Er vertrekt geen bericht.",
+  "Parrainage de {name}":
+    "Peterschap van {name}",
+  "Tous les parrains":
+    "Alle peters",
+  "Créer l'accès de {name} ?":
+    "Toegang voor {name} aanmaken?",
+  "Le lien du mot de passe part par e-mail à {email}.":
+    "De wachtwoordlink wordt gemaild naar {email}.",
+  "Écarter la demande de {name} ?":
+    "Aanvraag van {name} afwijzen?",
+  "La demande quitte la liste et un e-mail part à {email} pour le prévenir.":
+    "De aanvraag verdwijnt uit de lijst en {email} krijgt een e-mail ter verwittiging.",
+  "La demande quitte la liste. Aucun message ne part.":
+    "De aanvraag verdwijnt uit de lijst. Er vertrekt geen bericht.",
+  "Établir les relevés ?":
+    "Overzichten opmaken?",
+  "Les relevés de tous les parrains sont figés. Aucun message ne part.":
+    "De overzichten van alle peters worden vastgelegd. Er vertrekt geen bericht.",
 };

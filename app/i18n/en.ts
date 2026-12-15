@@ -4206,4 +4206,28 @@ export const en: Record<string, string> = {
     "Enter the brand name.",
   "Merci, nous avons déjà vos demandes du jour.":
     "Thank you, we already have your requests for today.",
+  "Noter le versement ?":
+    "Record the payout?",
+  "Noter le versement":
+    "Record the payout",
+  "Tout le crédit, {v1}, est noté comme versé : il passe à zéro. Aucun message ne part.":
+    "The whole credit, {v1}, is recorded as paid out and goes to zero. No message is sent.",
+  "Parrainage de {name}":
+    "{name}'s referrals",
+  "Tous les parrains":
+    "All referrers",
+  "Créer l'accès de {name} ?":
+    "Create access for {name}?",
+  "Le lien du mot de passe part par e-mail à {email}.":
+    "The password link is emailed to {email}.",
+  "Écarter la demande de {name} ?":
+    "Dismiss {name}'s request?",
+  "La demande quitte la liste et un e-mail part à {email} pour le prévenir.":
+    "The request leaves the list and an email is sent to {email} to let them know.",
+  "La demande quitte la liste. Aucun message ne part.":
+    "The request leaves the list. No message is sent.",
+  "Établir les relevés ?":
+    "Issue the statements?",
+  "Les relevés de tous les parrains sont figés. Aucun message ne part.":
+    "Every referrer's statement is locked. No message is sent.",
 };
