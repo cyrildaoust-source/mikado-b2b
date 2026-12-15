@@ -134,3 +134,21 @@ test("pages les plus vues et suite d'une visite", () => {
   assert.deepEqual(topPages(paths)[0], { label: "Catalogue", count: 2 });
   assert.deepEqual(trail(paths), ["Accueil", "Catalogue", "Fiche produit", "Devis"]);
 });
+
+// Relecture du 14/12/2026, constat 17 : un compte ouvert avant le suivi n'a
+// pas de date d'ouverture ; ses devis et acceptations comptent quand même.
+test("entonnoir et prochaine étape : une étape franchie après un trou compte", () => {
+  const j: Journey = {
+    ...empty,
+    invited: d("2026-11-01"),
+    quote: d("2026-11-05"),
+    accepted: d("2026-11-10"),
+  };
+  const f = funnel([j]);
+  assert.equal(f.find((s) => s.key === "quote")?.count, 1);
+  assert.equal(f.find((s) => s.key === "opened")?.count, 0);
+  const h = halt(j, d("2026-11-12T12:00:00Z"));
+  assert.equal(h.last?.key, "accepted");
+  assert.equal(h.next?.key, "signed");
+  assert.equal(h.days, 2);
+});

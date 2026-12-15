@@ -1,5 +1,8 @@
 import { professionLabel } from "../domain/practice";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Modal } from "../components/quote/Modal";
+import { Champ } from "../components/form/Champ";
 import {
   Form,
   Link,
@@ -176,10 +179,12 @@ function LinkForm({
   architects,
   busy,
   result,
+  onCancel,
 }: {
   architects: { id: number; name: string; referredById: number | null }[];
   busy: boolean;
   result: ReturnType<typeof useActionData<typeof action>>;
+  onCancel: () => void;
 }) {
   const { t } = useT();
   const [user, setUser] = useState("");
@@ -189,10 +194,10 @@ function LinkForm({
     !!current && String(current.referredById ?? "") === referrer;
   const name = (id: number | null) => architects.find((a) => a.id === id)?.name;
   return (
-    <Form method="post" className="ref-link-form-body">
+    <Form method="post" className="grid gap-4">
       <input type="hidden" name="intent" value="link" />
-      <div className="ref-link-row">
-        <label>
+      <div className="grid gap-4">
+        <label className="grid gap-2 text-sm font-medium">
           {t("Filleul")}
           <NativeSelect
             name="user"
@@ -214,7 +219,7 @@ function LinkForm({
             ))}
           </NativeSelect>
         </label>
-        <label>
+        <label className="grid gap-2 text-sm font-medium">
           {t("Parrain")}
           <NativeSelect
             name="referrer"
@@ -232,7 +237,6 @@ function LinkForm({
               ))}
           </NativeSelect>
         </label>
-        <Button variant="outline" disabled={busy || !user || unchanged}>{t("Relier")}</Button>
       </div>
       {current && (
         <p className="muted ref-link-now">
@@ -246,11 +250,12 @@ function LinkForm({
           {result.linkError}
         </p>
       )}
-      {result && "linkOk" in result && (
-        <p role="status" className="success">
-          {result.linkOk}
-        </p>
-      )}
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button variant="outline" type="button" onClick={onCancel}>
+          {t("Annuler")}
+        </Button>
+        <Button disabled={busy || !user || unchanged}>{t("Relier")}</Button>
+      </div>
     </Form>
   );
 }
@@ -303,14 +308,25 @@ function AdminView({ data }: { data: AdminData }) {
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const totalEarned = data.groups.reduce((n, g) => n + g.earned, 0);
+  // Relevés et lien parrain-filleul : des boutons qui ouvrent une fenêtre
+  // (relecture du 14/12/2026, constat 59).
+  const [dialog, setDialog] = useState<"statements" | "link" | null>(null);
+  useEffect(() => {
+    if (!result) return;
+    if ("ok" in result) setDialog(null);
+    if ("linkOk" in result) {
+      setDialog(null);
+      toast.success(result.linkOk);
+    }
+  }, [result]);
   const totalPending = data.groups.reduce((n, g) => n + g.pending, 0);
   return (
-    <main className="workspace ref-page">
+    <main className="workspace ref-page content-start">
       <header className="list-header">
         <div>
           <h1>{t("Parrainage")}</h1>
           <p>
-            {tx("Commission {REFERRAL_RATE}\u00a0%, {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {t("Commission de {REFERRAL_RATE}\u00a0% pendant {REFERRAL_MONTHS} mois", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>
@@ -448,46 +464,35 @@ function AdminView({ data }: { data: AdminData }) {
         className="list-card ref-statements"
         aria-labelledby="ref-make-title"
       >
-        <div className="ref-section-head">
-          <h2 id="ref-make-title">{t("Relevés")}</h2>
-          <span className="muted">
-            {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
-          </span>
-        </div>
-        <p
-          className="muted"
-          title={t("Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.")}
-        >
-          {t("Automatique à la facturation. À lancer en fin d'année.")}
-        </p>
-        <Form method="post" className="ref-link-row">
-          <input type="hidden" name="intent" value="statements" />
-          <label>
-            {t("Payé jusqu'au")}
-            <Input
-              type="date"
-              name="until"
-              required
-              defaultValue={new Date().toISOString().slice(0, 10)}
-              max={new Date().toISOString().slice(0, 10)}
-            />
-          </label>
-          <ConfirmAction
-            disabled={busy}
-            title={t("Établir les relevés ?")}
-            description={(form) =>
-              t("Les relevés de tous les parrains sont figés jusqu'au {date}. Une commission n'entre jamais sur deux relevés.", { date: String(form.get("until") || "") })
-            }
-            confirmLabel={t("Établir et figer")}
-          >
+        <div className="ref-section-head flex flex-wrap items-center justify-between gap-2 border-b-0">
+          <div className="grid gap-1">
+            <h2 id="ref-make-title">{t("Relevés")}</h2>
+            <p
+              className="muted"
+              title={t("Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.")}
+            >
+              {t("Les commissions s'accumulent à chaque paiement. Établissez les relevés une fois par an")}
+              {" · "}
+              {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
+            </p>
+          </div>
+          <Button variant="outline" type="button" onClick={() => setDialog("statements")}>
             {t("Établir les relevés")}
-          </ConfirmAction>
-        </Form>
+          </Button>
+        </div>
       </section>
 
       <section className="list-card" aria-labelledby="ref-groups-title">
-        <div className="ref-section-head">
+        <div className="ref-section-head flex flex-wrap items-center justify-between gap-2">
           <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
+          <Button
+            variant="outline"
+            type="button"
+            title={t("Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            onClick={() => setDialog("link")}
+          >
+            {t("Relier un filleul")}
+          </Button>
         </div>
         {data.groups.length ? (
           <div className="ref-groups">
@@ -529,20 +534,50 @@ function AdminView({ data }: { data: AdminData }) {
         )}
       </section>
 
-      <section
-        className="list-card ref-link-form"
-        aria-labelledby="ref-link-title"
-      >
-        <div className="ref-section-head">
-          <h2
-            id="ref-link-title"
-            title={t("Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
-          >
-            {t("Relier un filleul")}
-          </h2>
-        </div>
-        <LinkForm architects={data.architects} busy={busy} result={result} />
-      </section>
+      {dialog === "statements" && (
+        <Modal title={t("Établir les relevés")} onClose={() => setDialog(null)}>
+          <Form method="post" className="grid gap-4">
+            <input type="hidden" name="intent" value="statements" />
+            <p className="text-sm text-muted-foreground">
+              {t("Chaque parrain reçoit le relevé des commissions payées jusqu'à cette date. Il est figé.")}
+            </p>
+            <Champ label={t("Payé jusqu'au")}>
+              <Input
+                type="date"
+                name="until"
+                required
+                lang="fr-BE"
+                defaultValue={new Date().toISOString().slice(0, 10)}
+                max={new Date().toISOString().slice(0, 10)}
+              />
+            </Champ>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="outline" type="button" onClick={() => setDialog(null)}>
+                {t("Annuler")}
+              </Button>
+              <ConfirmAction
+                disabled={busy}
+                className="inline-flex h-9 min-h-0 items-center justify-center rounded-md border-0 bg-primary px-4 py-0 text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90 disabled:opacity-50"
+                title={t("Établir les relevés ?")}
+                description={(form) =>
+                  t("Les relevés de tous les parrains sont figés jusqu'au {date}. Une commission n'entre jamais sur deux relevés.", { date: String(form.get("until") || "") })
+                }
+                confirmLabel={t("Établir et figer")}
+              >
+                {t("Établir les relevés")}
+              </ConfirmAction>
+            </div>
+          </Form>
+        </Modal>
+      )}
+      {dialog === "link" && (
+        <Modal title={t("Relier un filleul")} onClose={() => setDialog(null)}>
+          <p className="text-sm text-muted-foreground">
+            {t("Pour un bureau arrivé sans passer par le lien de son parrain")}
+          </p>
+          <LinkForm architects={data.architects} busy={busy} result={result} onCancel={() => setDialog(null)} />
+        </Modal>
+      )}
     </main>
   );
 }

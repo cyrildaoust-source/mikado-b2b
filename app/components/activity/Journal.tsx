@@ -2,15 +2,24 @@ import { Link } from "react-router";
 import { JOURNAL_TONE, type JournalKind, type LinkState } from "../../domain/journal";
 import { date, hour } from "./Activity";
 
-const day = (d: Date) => d.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
+const day = (d: Date) => d.toLocaleDateString("fr-CA", { timeZone: "Europe/Brussels" });
 
-/** « aujourd'hui, 14:05 », « hier, 09:12 », sinon « 3 déc. 2026, 17:40 ». */
-function when(raw: Date | string, now = new Date()) {
+/**
+ * Intertitre d'un jour du fil (relecture du 14/12/2026, constat 76, modèle
+ * W6 Basecamp/Vercel) : « Aujourd'hui », « Hier », « 11 décembre »,
+ * « 28 novembre 2025 » pour une autre année.
+ */
+export function dayTitle(raw: Date | string, now = new Date()) {
   const at = new Date(raw);
   const k = day(at);
-  if (k === day(now)) return `aujourd'hui, ${hour(at)}`;
-  if (k === day(new Date(now.getTime() - 86_400_000))) return `hier, ${hour(at)}`;
-  return `${date(at)}, ${hour(at)}`;
+  if (k === day(now)) return "Aujourd'hui";
+  if (k === day(new Date(now.getTime() - 86_400_000))) return "Hier";
+  return at.toLocaleDateString("fr-BE", {
+    timeZone: "Europe/Brussels",
+    day: "numeric",
+    month: "long",
+    ...(k.slice(0, 4) === day(now).slice(0, 4) ? {} : { year: "numeric" }),
+  });
 }
 
 type Entry = {
@@ -21,23 +30,41 @@ type Entry = {
   quoteId: number | null;
 };
 
-/** Fil d'activité : un fait par ligne, la date à droite, le devis d'un clic. */
+/** Fil d'activité : groupé par jour, un fait par ligne, l'heure à droite, le devis d'un clic. */
 export function Journal({ entries, empty }: { entries: Entry[]; empty: string }) {
   if (!entries.length) return <p className="dash-empty">{empty}</p>;
+  const groups: { key: string; title: string; items: Entry[] }[] = [];
+  for (const e of entries) {
+    const key = day(new Date(e.at));
+    const last = groups.at(-1);
+    if (last?.key === key) last.items.push(e);
+    else groups.push({ key, title: dayTitle(e.at), items: [e] });
+  }
   return (
-    <ol className="journal">
-      {entries.map((e, i) => (
-        <li key={`${e.kind}-${e.quoteId}-${e.userId}-${i}`} className={`is-${JOURNAL_TONE[e.kind]}`}>
-          <span className="journal-dot" aria-hidden="true" />
-          <span className="journal-text">
-            {e.quoteId ? <Link to={`/app/quotes/${e.quoteId}`}>{e.text}</Link> : e.text}
-          </span>
-          <time className="journal-at" dateTime={new Date(e.at).toISOString()}>
-            {when(e.at)}
-          </time>
-        </li>
+    <div className="grid gap-5">
+      {groups.map((g) => (
+        <section key={g.key} aria-label={g.title} className="grid gap-1">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground">{g.title}</h3>
+          <ol className="journal">
+            {g.items.map((e, i) => (
+              <li key={`${e.kind}-${e.quoteId}-${e.userId}-${i}`} className={`is-${JOURNAL_TONE[e.kind]}`}>
+                <span className="journal-dot" aria-hidden="true" />
+                <span className="journal-text">
+                  {e.quoteId ? <Link to={`/app/quotes/${e.quoteId}`}>{e.text}</Link> : e.text}
+                </span>
+                <time
+                  className="journal-at"
+                  dateTime={new Date(e.at).toISOString()}
+                  title={`${date(e.at)}, ${hour(e.at)}`}
+                >
+                  {hour(e.at)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </section>
       ))}
-    </ol>
+    </div>
   );
 }
 

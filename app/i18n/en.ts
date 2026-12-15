@@ -4265,4 +4265,22 @@ export const en: Record<string, string> = {
     "Ordered",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  "Commission de {REFERRAL_RATE} % pendant {REFERRAL_MONTHS} mois":
+    "{REFERRAL_RATE}% commission for {REFERRAL_MONTHS} months",
+  "Les commissions s'accumulent à chaque paiement. Établissez les relevés une fois par an":
+    "Commissions build up with every payment. Issue the statements once a year",
+  "Chaque parrain reçoit le relevé des commissions payées jusqu'à cette date. Il est figé.":
+    "Each referrer gets a statement of the commissions paid up to this date. It is then frozen.",
+  "Pour un bureau arrivé sans passer par le lien de son parrain":
+    "For a firm that signed up without its referrer's link",
+  "Nouvelle demande":
+    "New request",
+  "Depuis ma sélection":
+    "From my selection",
+  "Les finitions ajoutées depuis le catalogue":
+    "Finishes added from the catalogue",
+  "Parmi les échantillons du magasin":
+    "From the samples in our shop",
+  "Ce que nous avons en main à Uccle":
+    "What we have on hand in Uccle",
 };

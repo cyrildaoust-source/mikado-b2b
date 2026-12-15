@@ -27,6 +27,9 @@ const SOCIETE = new Set([
   "app/routes/premier-acces.tsx",
   "app/components/LegacyQuoteDocument.tsx",
   "app/components/QuoteDocument.tsx",
+  // Réglages (relecture du 14/12/2026, constat 10) : coordonnées de la société
+  // et préfixe de ses numéros de devis.
+  "app/routes/app.reglages.tsx",
   // Traductions (13/12/2026) : chaque entrée reprend un texte français déjà
   // contrôlé ici dans son fichier d'origine.
   "app/i18n/nl.ts",

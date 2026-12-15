@@ -62,6 +62,7 @@ export async function adminJournal(
           clientLastName: true,
           acceptedAt: true,
           gross: true,
+          net: true,
           architectName: true,
           architectSignedAt: true,
           invoicedAt: true,
