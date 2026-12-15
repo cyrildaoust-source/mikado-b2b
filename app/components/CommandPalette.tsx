@@ -58,7 +58,7 @@ export function CommandPalette({
         type="button"
         className="nav-search"
         title={`${t("Rechercher")} (${shortcut})`}
-        aria-label={`${t("Rechercher")} (${shortcut})`}
+        aria-label={collapsed ? `${t("Rechercher")} (${shortcut})` : undefined}
         aria-haspopup="dialog"
         aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
         onClick={() => setOpen(true)}
