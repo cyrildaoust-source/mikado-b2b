@@ -19,9 +19,9 @@ const content = {
 test("e-mail : HTML du gabarit commun, valeurs échappées", () => {
   const { html } = renderMail(content);
   assert.match(html, /^<!DOCTYPE html>/);
-  // Gabarit sobre (audit du 15/12/2026) : ni capitales espacées ni « Mikado Pro » en tête.
+  // Gabarit sobre (audit du 15/12/2026) : le nom de l'outil sans capitales espacées.
   assert.doesNotMatch(html, /text-transform:uppercase|MIKADO PRO/);
-  assert.match(html, />Mikado Deco<\/span>/);
+  assert.match(html, />Mikado Pro<\/span>/);
   assert.match(html, /Il ne manque que votre contresignature\./);
   assert.match(html, /MD-2026-0014/);
   // Rien de ce qu'écrit une personne n'entre comme balise.

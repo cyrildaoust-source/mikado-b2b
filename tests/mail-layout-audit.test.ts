@@ -22,5 +22,5 @@ test("texte brut : la référence dans le pied d'une ligne, signature unique", (
 
 test("pied d'une ligne, lisible et cliquable", () => {
   const { html } = renderMail(c);
-  assert.match(html, /color:#6b6e74;">MD-2026-0001 · révision R2 · Mikado Deco · Uccle, Bruxelles · <a href="mailto:shop@mikadodeco\.be"/);
+  assert.match(html, /color:#6b6e74;[^"]*">MD-2026-0001 · révision R2 · Mikado Deco · Uccle, Bruxelles · <a href="mailto:shop@mikadodeco\.be"/);
 });

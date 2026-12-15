@@ -1,3 +1,4 @@
+import { APP_NAME } from "../domain/brand";
 import { safeLogo, type Seller } from "../domain/seller";
 
 /**
@@ -66,8 +67,8 @@ const FONT =
 const FOOTER_NAME = "Mikado Deco · Uccle, Bruxelles";
 const FOOTER_EMAIL = "shop@mikadodeco.be";
 export const FOOTER = `${FOOTER_NAME} · ${FOOTER_EMAIL}`;
-/** Marque en tête des messages de Mikado Deco, faute de logo image. */
-const WORDMARK = "Mikado Deco";
+/** Nom de l'outil en tête des messages sans bureau, faute de logo image. */
+const WORDMARK = APP_NAME;
 
 function footerHtml(sender: MailSender | undefined, meta: string[]) {
   const name = sender ? sender.name : FOOTER_NAME;
@@ -117,7 +118,7 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
       return `<tr><td class="mk-pad" style="${pad}padding-bottom:28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"${follows ? "" : ` style="border-top:1px solid ${LINE};"`}>${b.rows
         .map(
           (r) =>
-            `<tr><td style="padding:13px 12px 13px 0;border-bottom:1px solid ${LINE};font:14px/1.4 ${FONT};color:${MUTE};vertical-align:top;">${html(r.label)}</td><td align="right" style="padding:13px 0;border-bottom:1px solid ${LINE};font:${r.strong ? "600 16px" : "14px"}/1.4 ${FONT};color:${r.muted ? MUTE : INK};text-align:right;vertical-align:top;">${html(r.value)}</td></tr>`,
+            `<tr><td style="padding:13px 12px 13px 0;border-bottom:1px solid ${LINE};font:14px/1.4 ${FONT};color:${MUTE};vertical-align:top;">${html(r.label)}</td><td align="right" style="padding:13px 0;border-bottom:1px solid ${LINE};font:${r.strong ? "600 16px" : "14px"}/1.4 ${FONT};color:${r.muted ? MUTE : INK};text-align:right;vertical-align:top;overflow-wrap:anywhere;word-break:break-word;">${html(r.value)}</td></tr>`,
         )
         .join("")}</table></td></tr>`;
     case "list":
@@ -160,17 +161,17 @@ export function renderMailHtml(c: MailContent, logo = false): string {
   const head = headerHtml(c, logo);
   return `<!DOCTYPE html>
 <html lang="${c.lang ?? "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(c.title)}</title>
-<style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:22px!important;padding-right:22px!important}.mk-h{font-size:22px!important}}</style>
+<style>@media (max-width:620px){.mk-card{width:100%!important}.mk-pad{padding-left:22px!important;padding-right:22px!important}.mk-h{font-size:22px!important}.mk-outer{padding:12px 6px!important}}</style>
 </head><body style="margin:0;padding:0;background:#f1f1ef;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(c.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f1ef;"><tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f1ef;"><tr><td class="mk-outer" align="center" style="padding:28px 12px;">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" class="mk-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:6px;">
 ${head ? `<tr><td class="mk-pad" style="${pad}padding-top:32px;">${head}</td></tr>` : ""}
 <tr><td class="mk-h mk-pad" style="${pad}padding-top:${head ? 28 : 36}px;padding-bottom:14px;font:600 24px/1.25 ${FONT};color:${INK};">${html(c.title)}</td></tr>
 ${c.lead ? `<tr><td class="mk-pad" style="${pad}padding-bottom:24px;font:15.5px/1.6 ${FONT};color:${BODY};">${html(c.lead)}</td></tr>` : ""}
 ${c.blocks.map((b, i) => block(b, c.blocks[i + 1], c.blocks[i - 1])).join("\n")}
-<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:16px;font:13px/1.6 ${FONT};color:${MUTE};">${footerHtml(c.sender, meta)}</td></tr></table></td></tr>
+<tr><td class="mk-pad" style="${pad}padding-bottom:30px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINE};padding-top:16px;font:13px/1.6 ${FONT};color:${MUTE};overflow-wrap:anywhere;word-break:break-word;">${footerHtml(c.sender, meta)}</td></tr></table></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
