@@ -225,6 +225,9 @@ export function CatalogueBrowser({
   const filtered = !!(query.get("q") || vendors.length || types.length);
   const busy = first.state !== "idle";
 
+  const roomBanner =
+    alternative?.mode === "room" ||
+    (!alternative && Boolean(onTarget) && savedRooms.length > 1);
   return (
     <>
     {/* Volet ouvert sur tablette et téléphone : un voile sur le devis, qui
@@ -237,7 +240,8 @@ export function CatalogueBrowser({
     >
       <header className="pane-head">
         <h2>{tt("Catalogue")}</h2>
-        <small>{tt("Glissez ou utilisez +")}</small>
+        {/* Le bandeau « Ajouter dans » donne déjà la consigne (« + ou glisser »). */}
+        {!roomBanner && <small>{tt("Glissez ou utilisez +")}</small>}
         <PriceViewMenu className="pane-price-view" />
         <button
           type="button"
@@ -247,7 +251,7 @@ export function CatalogueBrowser({
           {tt("Fermer")}
         </button>
       </header>
-      {(alternative?.mode === "room" || (!alternative && onTarget && savedRooms.length > 1)) && (
+      {roomBanner && (
         <div className="alternative-banner room-banner" role="status">
           <p>
             {/* Plusieurs pièces : on change de pièce ici, sans fermer le

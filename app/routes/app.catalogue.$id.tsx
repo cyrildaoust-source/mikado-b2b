@@ -927,7 +927,7 @@ function LeadLine({
         {tx("Délai habituel {vendor} : {text}{el}", { vendor: lead.vendor, text: lead.text, el: <small className="muted">
           {" "}{tx("· estimation de la marque{v1}. {lien}", { v1: lead.setOn
             ? t(", notée le {v1}", { v1: dayFr(lead.setOn) })
-            : t(", valeur par défaut de l'outil"), lien: <a href={leadRequest(title, sku, 1)}>{t("Demander un délai ferme")}</a> })}
+            : "", lien: <a href={leadRequest(title, sku, 1)}>{t("Demander un délai ferme")}</a> })}
         </small> })}
       </p>
     );

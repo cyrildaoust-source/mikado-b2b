@@ -2175,7 +2175,7 @@ export default function Editor({
           </div>
           {delivery && (
             <p className="lot-delivery">
-              {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
+              {tx("Livraison prévue : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
                 (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
             </p>
           )}

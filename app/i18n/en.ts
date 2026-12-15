@@ -4091,4 +4091,8 @@ export const en: Record<string, string> = {
     "Record the payout",
   "Établir et figer les relevés de tous les parrains ?":
     "Issue and lock the statements of all referrers?",
+  "Livraison prévue : {gras}{v1}{v2}":
+    "Expected delivery: {gras}{v1}{v2}",
+  "Livraison prévue{v1}":
+    "Expected delivery{v1}",
 };

@@ -4091,4 +4091,8 @@ export const nl: Record<string, string> = {
     "Uitbetaling noteren",
   "Établir et figer les relevés de tous les parrains ?":
     "De overzichten van alle peters opmaken en vastzetten?",
+  "Livraison prévue : {gras}{v1}{v2}":
+    "Verwachte levering: {gras}{v1}{v2}",
+  "Livraison prévue{v1}":
+    "Verwachte levering{v1}",
 };

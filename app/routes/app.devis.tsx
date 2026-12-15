@@ -207,7 +207,6 @@ export default function Quotes() {
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
-          <p>{t("Vos projets.")}</p>
         </div>
       </header>
       {demo && <p className="demo-ribbon">{t("Démonstration · données fictives")}</p>}
