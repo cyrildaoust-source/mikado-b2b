@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lineSchema } from "../app/domain/quote";
-import { NO_BRAND, brandItems, brandNet, linesByBrand, projectProgress } from "../app/domain/orders";
+import { NO_BRAND, brandItems, brandNet, linesByBrand, projectProgress, receivedOf, settled } from "../app/domain/orders";
 
 const line = (id: string, vendor?: string) =>
   lineSchema.parse({ id, name: id, qty: 1, price: 100, discount: 0, vendor });
@@ -23,4 +23,35 @@ test("avancement du projet", () => {
   assert.equal(projectProgress([b(true, false), b(true, true)], null).step, "ordered");
   assert.equal(projectProgress([b(true, true), b(true, true)], null).step, "arrived");
   assert.equal(projectProgress([b(false, false)], new Date()).step, "delivered");
+});
+
+// Relecture du 15/12/2026, défaut 3 : une marque arrivée ne dit plus en même
+// temps « Reçu 0 / 1 » et « Arrivée annoncée le … ».
+test("marque arrivée : tout reçu, plus de date annoncée", () => {
+  const brand = {
+    vendor: "&Tradition",
+    lines: [
+      { key: "a#0", name: "a", sku: "A", qty: 2, net: 100, received: 0 },
+      { key: "b#0", name: "b", sku: "B", qty: 1, net: 50, received: 1 },
+    ],
+    orderedAt: "2026-12-01T10:00:00Z",
+    reference: "",
+    arrivedAt: "2026-12-15T10:00:00Z",
+    expectedAt: "2026-12-24T10:00:00Z",
+    revisedAt: "2026-12-28T10:00:00Z",
+    delayCause: "rupture",
+  };
+  const s = settled(brand);
+  assert.deepEqual(receivedOf(s), { received: 3, total: 3, partial: false });
+  assert.equal(s.expectedAt, null);
+  assert.equal(s.revisedAt, null);
+  assert.equal(s.delayCause, "");
+  assert.equal(s.orderedAt, "2026-12-01T10:00:00Z");
+  // Arrivée saisie sans commande : la frise ne montre pas « Arrivé » avant « Commandé ».
+  assert.equal(settled({ ...brand, orderedAt: null }).orderedAt, brand.arrivedAt);
+  // Pas encore arrivée : quantités et dates gardées telles quelles.
+  const open = settled({ ...brand, arrivedAt: null });
+  assert.equal(open, settled(open));
+  assert.deepEqual(receivedOf(open), { received: 1, total: 3, partial: true });
+  assert.equal(open.expectedAt, "2026-12-24T10:00:00Z");
 });

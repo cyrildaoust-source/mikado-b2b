@@ -57,6 +57,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip
 import { useUndoAfter } from "../components/ui/undo";
 import { SortHeader, SortSheet, onlySortChanged, sortRows, useSort, type Sort } from "../components/lists/Sort";
 import { InvoiceNumber } from "../components/orders/InvoiceNumber";
+import { Steps, type Step } from "../components/orders/Steps";
 import { useNarrow } from "../components/orders/useNarrow";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -780,7 +781,7 @@ function RowMenu({ r, open, odoo }: { r: Row; open: (o: Open) => void; odoo: boo
 
 /** Frise Accepté → Contresigné → Facturé → Payé, datée (W4 Midday, M3 On). */
 function Timeline({ r, today }: { r: Row; today: string }) {
-  const steps: { label: string; at: string | null; note?: string; warn?: boolean }[] = [
+  const steps: Step[] = [
     { label: r.direct ? "Commandé par le client" : "Accepté par le client", at: r.acceptedAt, note: r.client },
     r.direct
       ? { label: "Commande directe", at: r.acceptedAt }
@@ -806,38 +807,7 @@ function Timeline({ r, today }: { r: Row; today: string }) {
       warn: overdue(r, today),
     },
   ];
-  const current = steps.findIndex((s) => !s.at);
-  return (
-    <ol className="m-0 grid list-none gap-0 p-0">
-      {steps.map((s, i) => {
-        const done = !!s.at;
-        const now = i === current;
-        return (
-          <li key={s.label} className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-x-3 pb-4 last:pb-0">
-            {i < steps.length - 1 && (
-              <span aria-hidden="true" className={cn("absolute top-4 bottom-0 left-[calc(0.5rem-0.5px)] w-px", done ? "bg-primary" : "bg-border")} />
-            )}
-            <span
-              aria-hidden="true"
-              className={cn(
-                "relative mt-0.5 size-4 rounded-full border-2",
-                done ? "border-primary bg-primary" : now ? (s.warn ? "border-(--warn) bg-background" : "border-primary bg-background") : "border-border bg-background",
-              )}
-            />
-            <div className="min-w-0">
-              <p className={cn("text-sm", done || now ? "font-medium text-foreground" : "text-muted-foreground")}>
-                {s.label}
-                <span className="sr-only">{done ? " : fait" : now ? " : étape en cours" : " : à venir"}</span>
-              </p>
-              <p className={cn("text-xs text-muted-foreground", s.warn && "font-medium text-(--warn)")}>
-                {[s.at ? day(s.at) : null, s.note].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
+  return <Steps steps={steps} day={day} />;
 }
 
 /** Tiroir du détail (défaut 4) : à droite, ou du bas sous 640 px. */

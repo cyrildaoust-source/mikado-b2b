@@ -1222,6 +1222,8 @@ export const nl: Record<string, string> = {
     "zonder boekhoudnummer",
   ", échéance le {v1}":
     ", vervaldag {v1}",
+  "Payé":
+    "Betaald",
   "Facturé":
     "Gefactureerd",
   "Avoirs sur la marchandise":

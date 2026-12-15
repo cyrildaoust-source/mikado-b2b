@@ -987,7 +987,7 @@ export function commercialStatus(q: {
   deliveredAt?: Date | string | null;
   conversion?: { status: string } | null;
   /** Décisions en cours : commande directe, contresignature, facture (constat 34). */
-  decisions?: { direct: boolean; status?: string }[];
+  decisions?: { direct: boolean; status?: string; paidAt?: Date | string | null }[];
   revisions?: {
     version: number;
     publishedNumber: number | null;
@@ -1000,12 +1000,13 @@ export function commercialStatus(q: {
   if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
     return "À vérifier";
   // Lexique fixe des étapes (audit du 14/12/2026, constat 7) : Envoyé,
-  // Accepté, Contresigné, Facturé, Commandé, Livré.
+  // Accepté, Contresigné, Facturé, Payé, Commandé, Livré. Une facture réglée
+  // dit « Payé », comme le tiroir d'À facturer (relecture du 15/12/2026, défaut 3).
   if (q.deliveredAt && ["accepted", "converted"].includes(q.status)) return "Livré";
   if (q.status === "converted") return "Commandé";
   if (q.status === "accepted") {
     const d = q.decisions?.[0];
-    if (d?.status === "invoiced") return "Facturé";
+    if (d?.status === "invoiced") return d.paidAt ? "Payé" : "Facturé";
     // Une commande directe naît contresignée.
     if (d?.status === "signed" || q.decisions?.some((x) => x.direct)) return "Contresigné";
     return "Accepté";

@@ -591,9 +591,9 @@ export default function Quote() {
           .querySelector<HTMLInputElement>('.catalogue-pane input[type="search"]')
           ?.focus({ preventScroll: true }),
       );
-    } else if (matchMedia("(max-width: 1000px)").matches) setCatalogue(false);
+    } else if (matchMedia("(max-width: 1599px)").matches) setCatalogue(false);
   };
-  // Catalogue en volet (iPad vertical, téléphone) : Échap le referme, sauf
+  // Catalogue en volet (sous 1 600 px, défaut 26) : Échap le referme, sauf
   // si une fenêtre ou un menu déroulant est ouvert par-dessus.
   useEffect(() => {
     if (!catalogue) return;
@@ -601,7 +601,7 @@ export default function Quote() {
       if (
         e.key !== "Escape" ||
         e.defaultPrevented ||
-        !matchMedia("(max-width: 1000px)").matches ||
+        !matchMedia("(max-width: 1599px)").matches ||
         document.querySelector("dialog[open], .catalogue-pane details[open]")
       )
         return;

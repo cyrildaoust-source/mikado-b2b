@@ -13,6 +13,7 @@ import {
   goods,
   linesByBrand,
   projectProgress,
+  settled,
   withPurchase,
   withReceived,
   type BrandOrderView,
@@ -197,7 +198,9 @@ async function finish(
       const b = saved.get(vendor);
       const lines = withReceived(grouped.get(vendor) ?? [], b?.received ?? "{}");
       const reference = b?.reference ?? "";
-      return withPurchase(
+      // Défaut 3 (relecture du 15/12/2026) : l'arrivée, saisie ou lue sur
+      // le bon Shopify, règle les quantités reçues et les dates annoncées.
+      return settled(withPurchase(
         {
           vendor,
           lines,
@@ -217,7 +220,7 @@ async function finish(
             )
           : null,
         !!pos,
-      );
+      ));
     });
     return {
       quoteId: q.id,

@@ -1222,6 +1222,8 @@ export const en: Record<string, string> = {
     "without an accounting number",
   ", échéance le {v1}":
     ", due on {v1}",
+  "Payé":
+    "Paid",
   "Facturé":
     "Invoiced",
   "Avoirs sur la marchandise":

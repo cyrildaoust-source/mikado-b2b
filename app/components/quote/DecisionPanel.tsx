@@ -107,12 +107,12 @@ export function DecisionPanel({
       )}
       {/* Constat 32 : la vente finale, distincte de l'offre initiale. */}
       {d.lines.length > 0 && (
-        <details className="decision-lines" open={d.status === "accepted"}>
+        <details className="decision-lines">
           <summary className="tabular-nums">
             {d.direct
               ? t("Sélection commandée")
               : t("Lignes retenues")}
-            {t(" · {v1} HTVA", { v1: money(d.net) })}
+            {/* Défaut 17 : le total vit dans le récapitulatif, pas ici. */}
           </summary>
           <table>
             <tbody>
