@@ -10,7 +10,8 @@
 //   coin-coupe      un texte touche le coin arrondi d'un cadre qui masque ce qui dépasse
 //   texte-coupe     un texte dépasse de son cadre masqué sans points de suspension
 //   recouvert       un bouton, un lien ou un champ est caché par un autre élément
-//   debord-page     la page défile de côté
+//   debord-page     la page défile de côté : un élément sort de la fenêtre (liste
+//                   des éléments fautifs ; html et body ne masquent plus rien)
 //   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
 //   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
 //   rangee          deux commandes côte à côte ont la même boîte, mais le texte ou
@@ -315,13 +316,26 @@ function inspect() {
     out.push(["hors-ecran", `${label(e)} sort de l'écran (${Math.round(r.left)}–${Math.round(r.right)} px pour ${vw} px)`]);
   }
 
-  // 4. défilement horizontal de la page
+  // 4. défilement horizontal de la page (constat 9) : html et body ne masquent
+  // plus ce qui dépasse, la page défile dès qu'un élément sort de la fenêtre.
+  // On nomme les éléments fautifs les plus hauts (pas leurs enfants), hors des
+  // zones qui défilent ou masquent elles-mêmes.
   const sw = document.documentElement.scrollWidth;
-  if (sw > vw + 1) {
-    const wide = [...document.querySelectorAll("body *")].filter((e) => visible(e) && e.getBoundingClientRect().right > vw + 1)
-      .filter((e) => { let p = e.parentElement; while (p) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return false; p = p.parentElement; } return true; })
-      .slice(-1);
-    out.push(["debord-page", `la page défile de ${sw - vw}px de côté${wide.length ? ` (${label(wide[0])})` : ""}`]);
+  if (sw > window.innerWidth) {
+    const contained = (e) => {
+      for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        const o = getComputedStyle(p).overflowX;
+        if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true;
+      }
+      return false;
+    };
+    const over = (e) => visible(e) && e.getBoundingClientRect().right > window.innerWidth + 1 && !contained(e);
+    const wide = [...document.querySelectorAll("body *")].filter((e) => over(e) && !(e.parentElement && over(e.parentElement)));
+    const list = wide.slice(0, 5).map((e) => `${label(e)} jusqu'à ${Math.round(e.getBoundingClientRect().right)} px`);
+    out.push([
+      "debord-page",
+      `la page défile de ${sw - window.innerWidth}px de côté${list.length ? ` : ${list.join(" ; ")}${wide.length > 5 ? ` (+ ${wide.length - 5})` : ""}` : ""}`,
+    ]);
   }
 
   // 5. boutons d'une même rangée de hauteurs différentes

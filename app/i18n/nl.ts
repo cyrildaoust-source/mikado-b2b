@@ -4100,4 +4100,10 @@ export const nl: Record<string, string> = {
     "Dit notitieboek verwijderen?",
   "« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.":
     "‘{shownTitle}’ wordt definitief gewist, met alle pagina's, foto's en documenten.",
+  "Tous":
+    "Alle",
+  "Rattachés à un projet":
+    "Gekoppeld aan een project",
+  "Aucun carnet.":
+    "Geen notitieboeken.",
 };

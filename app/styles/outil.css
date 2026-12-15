@@ -73,11 +73,10 @@
 *::after {
   box-sizing: border-box;
 }
-/* L'écran ne glisse jamais de côté : rien ne dépasse à droite ou à gauche,
-   et un geste horizontal ne fait pas bouger la page. */
+/* Un geste horizontal ne fait pas bouger la page. Ce qui dépasse n'est plus
+   masqué (constat 9) : le contrôle visuel le signale (debord-page). */
 html,
 body {
-  overflow-x: clip;
   overscroll-behavior-x: none;
 }
 html {
@@ -2617,6 +2616,23 @@ dialog > p {
 }
 .quote-table:not(.brand-table) tbody tr:hover {
   background: var(--paper);
+}
+/* Mes devis (constat 9) : un nom saisi passe à la ligne au lieu de pousser
+   le tableau hors de l'écran ; le titre tient sur deux lignes, en entier
+   dans le devis qu'il ouvre ; les deux dernières colonnes gardent leur largeur. */
+.devis-list td {
+  overflow-wrap: anywhere;
+}
+.devis-list td:first-child > a {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.devis-list td:nth-child(5),
+.devis-list th:nth-child(5) {
+  white-space: nowrap;
 }
 .pagination {
   display: flex;

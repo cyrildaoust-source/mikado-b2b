@@ -4100,4 +4100,10 @@ export const en: Record<string, string> = {
     "Delete this notebook?",
   "« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.":
     "“{shownTitle}” and all its pages, photos and documents will be permanently deleted.",
+  "Tous":
+    "All",
+  "Rattachés à un projet":
+    "Linked to a project",
+  "Aucun carnet.":
+    "No notebooks.",
 };

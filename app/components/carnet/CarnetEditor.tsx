@@ -707,7 +707,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             {quote ? (
               <>
                 {quote.number && <span className="cn-project-number">{quote.number}</span>}
-                <span className="cn-project-name">{quote.title}</span>
+                <span className="cn-project-name" data-coupe-admise="nom entier dans « Rattacher à un projet »">{quote.title}</span>
               </>
             ) : (
               tt("Sans projet · Rattacher à un projet")

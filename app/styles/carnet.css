@@ -22,13 +22,6 @@
   font-weight: 500;
   letter-spacing: -0.01em;
 }
-.cn-lede {
-  max-width: 60ch;
-  margin: 6px 0 0;
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.5;
-}
 .cn-head-actions {
   display: flex;
   flex: none;
@@ -135,12 +128,22 @@
   gap: 2px;
   min-width: 0;
 }
+/* Nom sur deux lignes au plus, en entier dans l'infobulle et dans le carnet ;
+   le projet passe à la ligne (constat 9). */
+.cn-card-project {
+  overflow-wrap: anywhere;
+}
 .cn-card-title {
+  display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.cn-card-title {
   font-size: 14px;
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .cn-card-title {
   justify-self: start;
@@ -170,11 +173,8 @@
   font-size: 12px;
 }
 .cn-card-project {
-  overflow: hidden;
   color: var(--mikado);
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .cn-card-project.none {
   color: var(--ink-3);
@@ -182,21 +182,6 @@
 .cn-card-meta {
   color: var(--ink-3);
   font-size: 12px;
-}
-.cn-empty {
-  max-width: 520px;
-  margin: 48px auto;
-  text-align: center;
-}
-.cn-empty h2 {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 500;
-}
-.cn-empty p {
-  margin: 0 0 20px;
-  color: var(--ink-2);
-  line-height: 1.5;
 }
 .cn-none {
   color: var(--ink-3);
@@ -1036,6 +1021,12 @@ body:has(.cn-editor) {
 }
 .cn-attach-menu > div button {
   gap: 12px;
+  height: auto;
+  min-height: 36px;
+  max-width: min(420px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
 }
 .cn-menu-when {
   margin-left: auto;
