@@ -1,7 +1,7 @@
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
-import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
@@ -89,13 +89,7 @@ export function CatalogueBrowser({
   const more = useFetcher<Page>();
   const [query, setQuery] = useState(() => new URLSearchParams());
   const [redraw, setRedraw] = useState(0);
-  const [extra, setExtra] = useState<{
-    items: Page["items"];
-    next: string | null;
-  }>({
-    items: [],
-    next: null,
-  });
+  const [pages, setPages] = useState<(Pick<Page, "items" | "next"> & { scope: string }) | null>(null);
   const [dragId, setDragId] = useState("");
   const [preview, setPreview] = useState<{
     card: Page["items"][number];
@@ -134,19 +128,26 @@ export function CatalogueBrowser({
   };
   const data = first.data;
   const grille = data && catalogSearch(data.filters).toString();
-  // La recherche et sa première page peuvent changer pendant le chargement
-  // de la suite. Un curseur ne vaut que pour la liste qui l'a fourni.
+  // Tant que la première page reste affichée, garder ses rangées et son
+  // bouton de pagination. La prochaine réponse les remplace en un seul rendu.
+  const scope = useMemo(
+    () => JSON.stringify([grille, data?.next, data?.items.map((i) => i.id)]),
+    [data, grille],
+  );
+  const extra = pages?.scope === scope ? pages : null;
+  const nextPage = extra ? extra.next : data?.next;
   const current = grille === catalogSearch(parseCatalogQuery(query)).toString();
-  const cursor = current && first.state === "idle"
-    ? extra.items.length ? extra.next : data?.next
-    : null;
+  const cursor = current && first.state === "idle" ? nextPage : null;
   const requested = useRef<string>();
   const reading = useRef<{ card: Element; offset: number; scrollTop: number }>();
   useEffect(() => {
     requested.current = undefined;
     first.load(url(query));
-    setExtra({ items: [], next: null });
   }, [query]);
+  useEffect(() => {
+    requested.current = undefined;
+    setPages(null);
+  }, [scope]);
   // Pendant la recherche, on peut encore descendre dans les anciens
   // résultats. Sur écran bas, c’est le volet entier qui défile. À la
   // réponse, remonter jusqu'à la première carte sans déplacer les filtres
@@ -165,18 +166,18 @@ export function CatalogueBrowser({
     const d = more.data;
     if (!d || more.state !== "idle" || !cursor || d.filters.after !== cursor || requested.current !== cursor) return;
     if (catalogSearch({ ...d.filters, after: undefined }).toString() !== grille) return;
-    setExtra((e) => {
-      const known = new Set(
-        [...(first.data?.items || []), ...e.items].map((i) => i.id),
-      );
+    setPages((p) => {
+      const previous = p?.scope === scope ? p.items : [];
+      const known = new Set([...(data?.items || []), ...previous].map((i) => i.id));
       return {
-        items: [...e.items, ...d.items.filter((i) => !known.has(i.id))],
+        scope,
+        items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
         next: d.next,
       };
     });
   }, [more.data, more.state]);
 
-  const items = [...(data?.items || []), ...extra.items];
+  const items = [...(data?.items || []), ...(extra?.items ?? [])];
   const loadMore = () => {
     if (!cursor || more.state !== "idle" || requested.current === cursor) return;
     requested.current = cursor;
@@ -655,12 +656,12 @@ export function CatalogueBrowser({
             )}
           </div>
         )}
-        {cursor && (
+        {nextPage && (
           <div className="catalogue-more" ref={sentinel}>
             <button
               type="button"
               onClick={loadMore}
-              disabled={more.state !== "idle"}
+              disabled={!cursor || more.state !== "idle"}
             >
               {more.state !== "idle"
                 ? tt("Chargement…")

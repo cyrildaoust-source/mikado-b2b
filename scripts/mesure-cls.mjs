@@ -1662,6 +1662,44 @@ if (args.pagination) {
     await settle(page, 200);
     row.moved = Math.abs((await position()) - y);
   }, args.pagination);
+  if (ouvert) await parcours(1390, 800, "/app/quotes/:ouvert", "devis · garder la dernière page pendant la recherche", async (page, row) => {
+    const pane = page.locator(".catalogue-pane");
+    const cards = pane.locator(".catalogue-item");
+    const list = pane.locator(".pane-scroll");
+    const search = pane.locator('input[name="q"]');
+    await cards.first().waitFor();
+    while (await cards.count() < 34) {
+      const n = await cards.count();
+      await list.evaluate((s) => s.scrollTo(0, s.scrollHeight));
+      await cards.nth(n).waitFor({ state: "attached" });
+    }
+    await list.evaluate((s) => s.scrollTo(0, s.scrollHeight));
+    await settle(page, 250);
+    const position = () => list.evaluate((s) => s.scrollTop);
+    const y = await position();
+    if (y < 1000) throw new Error("dernière page inaccessible");
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    const table = (url) => url.searchParams.get("q") === "Table";
+    await page.route(table, async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    try {
+      await search.press("Enter");
+      await settle(page, 500);
+      if (await cards.count() !== 34 || Math.abs(await position() - y) > 2)
+        throw new Error("dernière carte perdue en validant la même recherche");
+      await Promise.all([page.waitForRequest((r) => table(new URL(r.url()))), search.fill("Table")]);
+      await page.waitForTimeout(200);
+      row.scroll = await position() - y;
+      if (await cards.count() !== 34) throw new Error("dernière page retirée avant les résultats");
+    } finally {
+      release();
+    }
+    await page.waitForFunction(() => document.querySelectorAll(".catalogue-pane .catalogue-item").length === 6);
+    if (await position() > 2) throw new Error("premier résultat masqué");
+  }, args.pagination);
   if (ouvert) await parcours(1440, 900, "/app", "devis · page précédente reçue après une recherche vide", async (page) => {
     let release;
     const gate = new Promise((ok) => { release = ok; });
