@@ -121,42 +121,69 @@ test("erreurs du serveur : le motif reconnaît les formes brutes", () => {
 const GABARIT = "gabarit `${…}` : écrire une KeyedError(clé, variables)";
 
 /**
- * Textes d'erreur et de confirmation du serveur : `Error("…")`,
- * `KeyedError("…")`, et la valeur de `error:` ou `ok:` (chaînes de premier
- * niveau, une alternative comprise). Un gabarit à variables sort en GABARIT.
+ * Classes d'erreur de app/ (relecture du tour 6, 15/12/2026) : nom → parent et
+ * fichier. Une sous-classe de KeyedError lève son texte comme une clé.
  */
-function serverTexts(text: string): { key: string; at: number }[] {
-  const out: { key: string; at: number }[] = [];
-  for (const m of text.matchAll(/\b(?:Keyed)?Error\(\s*(?:"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`)/g))
-    out.push({
-      key: m[1] !== undefined ? JSON.parse(`"${m[1]}"`) : m[2].includes("${") ? GABARIT : m[2],
-      at: m.index,
-    });
-  for (const m of text.matchAll(/\b(?:error|ok)\s*:\s*/g)) {
-    let i = m.index + m[0].length,
-      depth = 0;
-    for (; i < text.length; i++) {
-      const c = text[i];
-      if (c === '"' || c === "'" || c === "`") {
-        let j = i + 1;
-        while (j < text.length && text[j] !== c) j += text[j] === "\\" ? 2 : 1;
-        const raw = text.slice(i + 1, j);
-        // Une chaîne comparée (`x === "failed"`) n'est pas un texte.
-        const compared =
-          /[=!]=\s*$/.test(text.slice(0, i)) || /^\s*(?:[=!]==?|in\b)/.test(text.slice(j + 1));
-        if (depth === 0 && !compared)
-          out.push({
-            key: c === '"' ? JSON.parse(`"${raw}"`) : c === "`" && raw.includes("${") ? GABARIT : raw,
-            at: m.index,
-          });
-        i = j;
-      } else if ("([{".includes(c)) depth++;
-      else if (")]}".includes(c)) {
-        if (depth === 0) break;
-        depth--;
-      } else if ((c === "," || c === ";") && depth === 0) break;
-    }
+function errorClasses() {
+  const found = new Map<string, { parent: string; file: string }>();
+  for (const f of files("app", /\.tsx?$/))
+    for (const m of readFileSync(f, "utf8").matchAll(/\bclass ([\w$]+) extends ([\w$]+)/g))
+      found.set(m[1], { parent: m[2], file: f });
+  const chain = (name: string): string[] => {
+    const c = found.get(name);
+    return c ? [name, ...chain(c.parent)] : [name];
+  };
+  return { found, chain };
+}
+
+const CLASSES = errorClasses();
+const isError = (name: string) => CLASSES.chain(name).includes("Error");
+const isKeyed = (name: string) => CLASSES.chain(name).includes("KeyedError");
+
+/** Classes qui gardent un texte libre : refus lus par l'équipe seulement. */
+const CLASSES_EQUIPE = new Map([
+  ["DeliveryRefused", "livraison cochée par l'équipe (app.suivi)"],
+  ["ReferralRefused", "gestes de l'équipe sur le parrainage (app.parrainage)"],
+]);
+
+/** Ce qui lève un texte : Error, KeyedError et ses sous-classes, et leur super(). */
+const THROWERS = ["Error", "KeyedError", "super", ...[...CLASSES.found.keys()].filter(isKeyed)];
+
+/** Chaînes de premier niveau du premier argument, à partir de `i` (alternatives comprises). */
+function literals(text: string, i: number): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  for (; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c) j += text[j] === "\\" ? 2 : 1;
+      const raw = text.slice(i + 1, j);
+      // Une chaîne comparée (`x === "failed"`) n'est pas un texte.
+      const compared =
+        /[=!]=\s*$/.test(text.slice(0, i)) || /^\s*(?:[=!]==?|in\b)/.test(text.slice(j + 1));
+      if (depth === 0 && !compared)
+        out.push(c === '"' ? JSON.parse(`"${raw}"`) : c === "`" && raw.includes("${") ? GABARIT : raw);
+      i = j;
+    } else if ("([{".includes(c)) depth++;
+    else if (")]}".includes(c)) {
+      if (depth === 0) break;
+      depth--;
+    } else if ((c === "," || c === ";") && depth === 0) break;
   }
+  return out;
+}
+
+/**
+ * Textes d'erreur et de confirmation du serveur : premier argument d'un
+ * lanceur (THROWERS), et la valeur de `error:` ou `ok:`. Un gabarit à
+ * variables sort en GABARIT.
+ */
+function serverTexts(text: string, throwers = THROWERS): { key: string; at: number }[] {
+  const out: { key: string; at: number }[] = [];
+  const re = new RegExp(`\\b(?:${throwers.join("|")})\\(|\\b(?:error|ok)\\s*:\\s*`, "g");
+  for (const m of text.matchAll(re))
+    for (const key of literals(text, m.index + m[0].length)) out.push({ key, at: m.index });
   return out.filter((x) => /[A-Za-zÀ-ÿ]/.test(x.key));
 }
 
@@ -184,6 +211,19 @@ test("erreurs du serveur : le relevé voit les formes courantes", () => {
   assert.deepEqual(keys("throw new KeyedError(\"{n} pages au plus.\", { n })"), ["{n} pages au plus."]);
   assert.deepEqual(keys("throw Error(`Sans variable.`)"), ["Sans variable."]);
   assert.deepEqual(keys(`return { ok: s === "failed" ? "E." : "F." }`), ["E.", "F."]);
+  const sub = (s: string) => serverTexts(s, [...THROWERS, "Refus"]).map((x) => x.key);
+  assert.deepEqual(sub(`throw new Refus("G.")`), ["G."]);
+  assert.deepEqual(sub(`super(write ? "H." : "I.")`), ["H.", "I."]);
+  assert.deepEqual(sub("throw new Refus(`Prix introuvable pour ${names}.`)"), [GABARIT]);
+});
+
+test("erreurs du serveur : toute classe d'erreur hérite de KeyedError", () => {
+  const plain = [...CLASSES.found]
+    .filter(([name, c]) => isError(name) && !isKeyed(name) && name !== "KeyedError")
+    .filter(([name, c]) => !CLASSES_EQUIPE.has(name) && !EQUIPE.has(c.file))
+    .map(([name, c]) => `${c.file} ${name}`);
+  assert.deepEqual(plain, [], "Écrire `extends KeyedError` : son texte est une clé, ses variables vont à l'écran.");
+  for (const name of CLASSES_EQUIPE.keys()) assert.ok(CLASSES.found.has(name), name);
 });
 
 /**
@@ -232,13 +272,15 @@ function browserTexts(text: string): { key: string; at: number }[] {
 
 test("erreurs du navigateur : chaque texte a sa clé en néerlandais et en anglais", () => {
   const missing: string[] = [];
-  for (const f of files("app/components")) {
-    const text = readFileSync(f, "utf8");
-    for (const { key, at } of browserTexts(text)) {
-      if (exempt(f, text, at) || (key in nl && key in en)) continue;
-      missing.push(`${f}:${lineOf(text, at)} ${key}`);
+  for (const dir of ["app/components", "app/routes"])
+    for (const f of files(dir)) {
+      const text = readFileSync(f, "utf8");
+      for (const { key, at } of browserTexts(text)) {
+        if (dir === "app/routes" && !browserPart(owner(text, at))) continue;
+        if (exempt(f, text, at) || (key in nl && key in en)) continue;
+        missing.push(`${f}:${lineOf(text, at)} ${key}`);
+      }
     }
-  }
   assert.deepEqual(missing, [], "Ajouter la clé dans nl.ts et en.ts ; une variable passe par KeyedError.");
 });
 
@@ -252,6 +294,36 @@ test("erreurs du navigateur : le relevé voit les formes courantes", () => {
   assert.deepEqual(keys(`throw new KeyedError("« {name} » dépasse 4 Mo.", { name })`), ["« {name} » dépasse 4 Mo."]);
   assert.deepEqual(keys(`setError("")`), []);
   assert.deepEqual(keys(`setNotice({ text: "E {n}.", vars: { n } })`), ["E {n}."]);
+});
+
+/**
+ * Refus du serveur relancé dans le navigateur (relecture du tour 6) : une
+ * seule convention, `KeyedError(data.error, data.vars)`, que shownError lit.
+ * Un `Error(variable)` perdrait les variables, ou montrerait un texte anglais
+ * (`r.statusText`).
+ */
+const RELANCE = /\bError\(\s*(?![\s)"'`])/g;
+
+test("erreurs du navigateur : un refus du serveur se relance en KeyedError", () => {
+  const found: string[] = [];
+  for (const dir of ["app/components", "app/routes"])
+    for (const f of files(dir))
+      for (const m of readFileSync(f, "utf8").matchAll(RELANCE)) {
+        const text = readFileSync(f, "utf8");
+        if (dir === "app/routes" && !browserPart(owner(text, m.index))) continue;
+        if (!exempt(f, text, m.index)) found.push(`${f}:${lineOf(text, m.index)}`);
+      }
+  assert.deepEqual(found, [], "Écrire throw new KeyedError(data.error || \"Repli.\", data.vars).");
+});
+
+test("erreurs du navigateur : le motif de relance", () => {
+  const relance = (s: string) => [...s.matchAll(RELANCE)].length > 0;
+  assert.ok(relance("throw Error(d.error || \"\")"));
+  assert.ok(relance("throw Error(\n  r.status === 404 ? \"A.\" : \"B.\")"));
+  assert.ok(relance("throw Error(r.statusText)"));
+  assert.ok(!relance("throw Error(\"A.\")"));
+  assert.ok(!relance("throw Error()"));
+  assert.ok(!relance("throw new KeyedError(d.error, d.vars)"));
 });
 
 test("erreurs du serveur : chaque exception existe encore", () => {
