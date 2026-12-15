@@ -7,11 +7,9 @@ import {
   applyChoices,
   choiceChanges,
   hasChoices,
-  selectChoices,
   type Choices,
 } from "../domain/proposal";
 import { resolveShare } from "./share.server";
-import { saveQuote } from "./quotes.server";
 import { appUrl } from "./mail.server";
 import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { renderMail } from "./mail-layout.server";
@@ -231,6 +229,9 @@ export async function quoteFeedbacks(quoteId: number) {
       choosable,
       /** Sur la dernière révision envoyée : pas encore de nouvelle version. */
       current: rev?.id === latest?.id,
+      /** Choix du client, repris dans le brouillon depuis l'écran du devis. */
+      choices: readChoices(f.choices),
+      applied: f.appliedAt !== null,
     };
   });
 }
@@ -238,24 +239,33 @@ export type QuoteFeedbackView = Awaited<
   ReturnType<typeof quoteFeedbacks>
 >[number];
 
-/** L'architecte reprend les choix du client dans le devis en cours. */
-export async function applyFeedback(
+function readChoices(raw: string): Choices {
+  try {
+    const c = JSON.parse(raw) as Partial<Choices>;
+    return { groups: c.groups ?? {}, options: c.options ?? {} };
+  } catch {
+    return { groups: {}, options: {} };
+  }
+}
+
+/**
+ * Constat 32 : les choix se reprennent dans le brouillon, à l'écran, comparés
+ * au brouillon actuel ; le serveur garde seulement la trace « repris », que
+ * « Annuler » retire.
+ */
+export async function markFeedbackApplied(
   shop: string,
   quoteId: number,
-  version: number,
   feedbackId: number,
+  applied: boolean,
 ) {
   const fb = await db.quoteFeedback.findFirst({
     where: { id: feedbackId, quoteId, quote: { shop } },
+    select: { id: true },
   });
   if (!fb) throw Error("Retour introuvable.");
-  const q = await db.quote.findFirstOrThrow({
-    where: { id: quoteId, shop },
-    select: { state: true },
+  await db.quoteFeedback.update({
+    where: { id: fb.id },
+    data: { appliedAt: applied ? new Date() : null },
   });
-  const next = selectChoices(
-    quoteSchema.parse(JSON.parse(q.state)),
-    JSON.parse(fb.choices) as Choices,
-  );
-  return saveQuote(shop, quoteId, version, next);
 }
