@@ -646,6 +646,15 @@ dialog.sample-basket-panel {
   display: grid;
   gap: 14px;
 }
+/* Ma sélection : la carte a ses marges, rien ne touche son coin arrondi. */
+.selection-page > .list-card {
+  padding: 24px;
+}
+@media (max-width: 600px) {
+  .selection-page > .list-card {
+    padding: 16px;
+  }
+}
 .sample-basket-items {
   display: grid;
   gap: 8px;
