@@ -260,7 +260,7 @@ body:has(.mbe) {
   box-shadow: none;
 }
 .mbe button.mbe-library-close svg {
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .mbe.mbe-library-closed button.mbe-library-close svg {
   transform: rotate(180deg);
@@ -299,7 +299,7 @@ body:has(.mbe) {
   left: 0;
 }
 .mbe button.mbe-library-edge svg {
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .mbe.mbe-library-closed button.mbe-library-edge svg {
   transform: rotate(180deg);

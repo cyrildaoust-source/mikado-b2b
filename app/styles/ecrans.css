@@ -2612,7 +2612,7 @@ label > .field-hint,
    un menu ouvert vingt fois par jour (skill choreograph, 14/12/2026). */
 .pro-nav .nav-sub.nav-sub-opening {
   overflow: hidden;
-  animation: nav-sub-unfold 0.24s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: nav-sub-unfold 200ms var(--mvt-courbe) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .pro-nav .nav-sub.nav-sub-opening {

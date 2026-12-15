@@ -347,7 +347,7 @@ label.inline input:not([type="checkbox"]):not([type="radio"]) {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .switch input[type="checkbox"]:checked {
   background: var(--ink);
@@ -536,7 +536,7 @@ details > summary::-webkit-details-marker {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
-  transition: transform 0.12s;
+  transition: transform 0.12s var(--mvt-courbe);
 }
 .action-menu[open] > summary::after,
 .brand-picker[open] > summary::after {
@@ -1081,10 +1081,6 @@ s-badge[tone="critical"] {
 }
 .catalogue-photo img {
   padding: 8%;
-  transition: transform 0.3s ease;
-}
-.catalogue-card:hover .catalogue-photo img {
-  transform: scale(1.03);
 }
 .catalogue-photo:has(.catalogue-nophoto) {
   background: var(--ground);
@@ -2184,7 +2180,7 @@ s-section details > summary::before {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);
-  transition: transform 0.12s;
+  transition: transform 0.12s var(--mvt-courbe);
 }
 details[open] > summary::before {
   transform: rotate(45deg);
@@ -2761,8 +2757,8 @@ dialog > p {
   opacity: 0;
   transform: translateX(16px);
   transition:
-    opacity 0.15s,
-    transform 0.15s,
+    opacity 0.15s var(--mvt-courbe),
+    transform 0.15s var(--mvt-courbe),
     visibility 0s 0.15s;
 }
 .drop-panel.open {
@@ -2770,8 +2766,8 @@ dialog > p {
   opacity: 1;
   transform: none;
   transition:
-    opacity 0.15s,
-    transform 0.15s;
+    opacity 0.15s var(--mvt-courbe),
+    transform 0.15s var(--mvt-courbe);
 }
 .drop-panel header {
   display: grid;
@@ -3436,7 +3432,7 @@ html:has(.quote-workspace) {
   border-right: 1.5px solid currentColor;
   border-bottom: 1.5px solid currentColor;
   transform: rotate(-45deg);
-  transition: transform 0.12s;
+  transition: transform 0.12s var(--mvt-courbe);
 }
 .coords-band[open] > summary::before {
   transform: rotate(45deg);
@@ -3582,13 +3578,13 @@ html:has(.quote-workspace) {
     transform: translateX(-102%);
     visibility: hidden;
     transition:
-      transform 0.2s ease,
-      visibility 0s 0.2s;
+      transform 300ms var(--mvt-tiroir),
+      visibility 0s 300ms;
   }
   .catalogue-open .catalogue-pane {
     transform: none;
     visibility: visible;
-    transition: transform 0.2s ease;
+    transition: transform 300ms var(--mvt-tiroir);
   }
   .pane-head .pane-close {
     display: inline-flex;
@@ -4355,7 +4351,7 @@ button.mood-swatch.active:hover:not(:disabled) {
   height: 12px;
   border-radius: 50%;
   background: #fff;
-  transition: transform 0.12s;
+  transition: transform 0.12s var(--mvt-courbe);
 }
 [aria-pressed="true"] > .pro-switch {
   background: var(--brass);
