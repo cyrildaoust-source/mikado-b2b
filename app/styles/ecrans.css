@@ -446,6 +446,8 @@
   .pro-app .pro-nav.pro-nav .nav-sub a {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
+    width: auto;
     height: var(--taille-28);
     min-height: var(--taille-28);
     margin: 0;
@@ -878,26 +880,11 @@ select {
   left: auto;
   right: 0;
 }
-/* Tablette et téléphone : la liste s'ouvre dans le flux, sous son bouton.
-   Posée par-dessus, elle cachait à moitié les filtres ou les finitions
-   voisines, laissant des cibles de moins de 24 px (WCAG 2.5.8). */
 @media (max-width: 900px) {
-  .price-view-menu > .price-view-list {
-    position: static;
-    margin-top: var(--espace-4);
-  }
-  /* Le menu passe sous le titre du catalogue, comme sur téléphone : ouvert,
-     il pousse les rayons sans décaler le titre. */
   .catalogue-head > .price-view {
     flex-basis: 100%;
     margin-left: 0;
   }
-}
-/* Fiche produit, à toutes les largeurs : la liste s'ouvre dans le flux. Posée
-   par-dessus, elle cachait les finitions dessous dès 1024 px (WCAG 2.5.8). */
-.product-price-row .price-view-menu > .price-view-list {
-  position: static;
-  margin-top: var(--espace-4);
 }
 @media (min-width: 701px) {
   .selection-page > .list-header {
@@ -938,10 +925,6 @@ dialog.photo-viewer[open] {
     padding-left: var(--espace-12);
     padding-right: var(--espace-12);
   }
-}
-html:has(dialog.photo-viewer[open]) {
-  overflow: hidden;
-  scrollbar-gutter: auto;
 }
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
    les autres boutons bleus, au lieu de passer en blanc. */
@@ -1552,9 +1535,18 @@ button.catalogue-sheet {
 .quote-pane .catalogue-photo {
   cursor: pointer;
 }
+/* L’aperçu s’allonge vers le bas quand la fiche arrive. La photo, le prix
+   et l’action restent à la même place, même si une barre de défilement apparaît. */
+dialog.product-summary-dialog {
+  margin-block-start: max(var(--espace-16), (var(--taille-100svh) - var(--taille-760)) / 2);
+  max-height: min(var(--taille-760), var(--taille-100svh) - var(--taille-32));
+  scrollbar-gutter: stable;
+}
+.product-summary-body {
+  align-self: start;
+}
 .product-summary .product-summary-add {
   align-self: flex-start;
-  margin-top: auto;
 }
 .product-summary a.product-summary-more {
   align-self: flex-start;

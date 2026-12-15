@@ -1,0 +1,304 @@
+.pro-app > main.workspace {
+  padding-top: var(--espace-32);
+}
+@media (min-width: 1181px) {
+  .pro-app > main.workspace {
+    padding-top: var(--espace-40);
+  }
+}
+
+/* Garder la grille et sa pagination ensemble. Quand la recherche réduit
+   la liste, les cartes restent visibles et la suite peut se charger. */
+.workspace.catalogue > :is(.empty-state, .catalogue-results) {
+  position: sticky;
+  top: var(--espace-80);
+}
+/* Tant que la suite arrive, attendre une rangée complète dès le premier
+   affichage. La première rangée reste visible même si elle est incomplète.
+   Les seuils suivent les colonnes de .catalogue-grid dans outil.css. */
+/* Au retour de fiche après rotation, préserver la rangée déjà consultée
+   jusqu'à ce que le produit marqué ne soit plus le dernier. */
+.catalogue-grid:has(+ .catalogue-more):not(:has(> [data-reprise]:last-child)) {
+  @media (max-width: 700px) {
+    & > .catalogue-item:nth-child(2n+3):last-child {
+      display: none;
+    }
+  }
+  @media (700px < width <= 1100px) {
+    & > .catalogue-item:nth-child(3n+4):nth-last-child(-n+2),
+    & > .catalogue-item:nth-child(3n+4):nth-last-child(-n+2) ~ .catalogue-item {
+      display: none;
+    }
+  }
+  @media (1100px < width < 1360px) {
+    & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3),
+    & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3) ~ .catalogue-item {
+      display: none;
+    }
+  }
+  @media (min-width: 1360px) {
+    & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4),
+    & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4) ~ .catalogue-item {
+      display: none;
+    }
+  }
+}
+
+.workspace.devis-page > .list-card {
+  position: sticky;
+  top: var(--nav-h);
+}
+
+.action-menu > div,
+.brand-picker > .brand-picker-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.brand-picker-list:has(> .picker-find) {
+  scroll-padding-top: var(--taille-48);
+}
+.action-menu[open] > div.menu-up,
+.brand-picker[open] > .brand-picker-list.menu-up {
+  top: auto;
+  bottom: calc(100% + var(--espace-4));
+  transform-origin: bottom right;
+}
+.action-menu[open] > div.menu-up.flip,
+.brand-picker[open] > .brand-picker-list.menu-up.flip {
+  transform-origin: bottom left;
+}
+
+@supports (field-sizing: content) {
+  .quote-title textarea.titre-champ,
+  .lot-heading textarea.titre-champ {
+    field-sizing: content;
+  }
+  .lot-heading textarea.titre-champ {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+html.menus-places
+  :is(.action-menu, .brand-picker)[open]
+  > div:first-of-type:not(.menu-placed) {
+  visibility: hidden;
+}
+
+.brand-picker > summary > .picker-label {
+  display: inline-grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.brand-picker > summary > .picker-label > span {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brand-picker > summary > .picker-label > span:first-child {
+  width: 0;
+  min-width: 100%;
+}
+.price-view-current > [aria-hidden="true"],
+.price-view-note[aria-hidden="true"],
+.brand-picker > summary > .picker-label > .picker-label-ghost {
+  visibility: hidden;
+}
+
+.catalogue-filters .catalogue-reset {
+  display: none;
+}
+.pane-reset.is-empty,
+.catalogue-reset.is-empty {
+  visibility: hidden;
+}
+
+.catalogue > .catalogue-stock-note > .stock-note-short {
+  display: none;
+}
+
+@media (min-width: 701px) {
+  .catalogue form.catalogue-filters {
+    flex-wrap: wrap;
+  }
+  .catalogue form.catalogue-filters > input[type="search"] {
+    order: 1;
+    flex: 1 1 66%;
+    max-width: none;
+    min-width: 0;
+  }
+  .catalogue form.catalogue-filters > .catalogue-instock-toggle {
+    order: 2;
+    flex: none;
+  }
+  .catalogue form.catalogue-filters:not(:has(> .catalogue-instock-toggle)) > input[type="search"] {
+    flex-basis: 100%;
+  }
+  .catalogue form.catalogue-filters > .brand-picker {
+    order: 3;
+    flex: 1 1 26%;
+    min-width: 0;
+  }
+  .catalogue form.catalogue-filters > .brand-picker > summary {
+    width: 100%;
+  }
+  .catalogue-head > .catalogue-head-reset {
+    order: 1;
+    margin: 0 var(--espace-16) 0 auto;
+    display: inline-flex;
+    justify-content: flex-end;
+    box-sizing: border-box;
+    width: var(--taille-8-5em);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: var(--graisse-500);
+  }
+  .catalogue-head > .price-view:has(+ .catalogue-head-reset) {
+    order: 2;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .catalogue-head {
+    flex-wrap: wrap;
+  }
+  .catalogue-head > .price-view {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .catalogue-head > .catalogue-head-reset {
+    display: none;
+  }
+  .catalogue form.catalogue-filters > input[type="search"] {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .catalogue form.catalogue-filters > .catalogue-instock-toggle {
+    flex: none;
+  }
+  .catalogue form.catalogue-filters::after {
+    content: "";
+    order: 2;
+    flex-basis: 100%;
+    height: 0;
+    margin-top: var(--espace-moins-8);
+  }
+  .catalogue .catalogue-filters > .picker-designer {
+    order: 98;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .catalogue .catalogue-filters > .catalogue-reset {
+    display: inline-flex;
+    order: 99;
+    flex: none;
+    margin-left: auto;
+    box-sizing: border-box;
+    width: var(--taille-8-5em);
+    padding: 0;
+    justify-content: center;
+  }
+  .catalogue .catalogue-filters > .catalogue-reset.is-empty {
+    visibility: visible;
+    opacity: var(--opacite-0-45);
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+  }
+  .catalogue > .catalogue-stock-note {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .catalogue > .catalogue-stock-note > .stock-note-long {
+    display: none;
+  }
+  .catalogue > .catalogue-stock-note > .stock-note-short {
+    display: inline;
+  }
+}
+
+.brand-picker.is-disabled > summary {
+  cursor: default;
+  opacity: var(--opacite-0-45);
+}
+@media (hover: hover) and (pointer: fine) {
+  .brand-picker.is-disabled > summary:hover {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+}
+
+.price-view-menu > summary {
+  min-width: 0;
+}
+.price-view-menu > summary > .price-view-current {
+  display: inline-grid;
+  min-width: 0;
+  overflow: hidden;
+  grid-template-columns: minmax(0, max-content);
+}
+.price-view-menu > summary > .price-view-current > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pro-app .quote-pane .quote-editor,
+.pro-app .catalogue-pane > .pane-head {
+  padding-top: var(--espace-32);
+}
+@media (min-width: 1181px) {
+  .pro-app .quote-pane .quote-editor,
+  .pro-app .catalogue-pane > .pane-head {
+    padding-top: var(--espace-40);
+  }
+}
+
+.catalogue-pane .catalogue-filters {
+  position: relative;
+}
+.catalogue-pane form.catalogue-filters {
+  flex-wrap: wrap;
+}
+.catalogue-pane form.catalogue-filters > .catalogue-search {
+  flex: 1 1 100%;
+}
+.catalogue-pane form.catalogue-filters > .brand-picker {
+  flex: 1 1 0;
+  min-width: 0;
+}
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .catalogue-pane form.catalogue-filters > .brand-picker {
+    flex-basis: 100%;
+  }
+}
+.catalogue-pane .catalogue-filters > .pane-reset {
+  position: absolute;
+  top: 0;
+  right: var(--espace-20);
+  font-size: var(--t-small);
+  line-height: inherit;
+  padding: var(--espace-6) 0;
+  margin-top: var(--espace-moins-6);
+}
+
+.pro-app .mbe .mbe-top {
+  height: auto;
+  min-height: var(--taille-64);
+  padding-top: var(--espace-14);
+  padding-bottom: var(--espace-14);
+}
+
+@media (min-width: 1001px) {
+  .pro-app .brands-head > .brands-search {
+    margin-top: 0;
+  }
+}

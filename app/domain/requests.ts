@@ -5,7 +5,7 @@
  * livraison et les demandes d'échantillons, gardés dans leurs propres tables,
  * y apparaissent aussi. Fonctions pures, sans base ni réseau.
  */
-import { BRAND_NOTE_MAX, cleanBrand } from "./brand-demand";
+import { BRAND_NOTE_MAX, cleanBrand } from "./brand-request";
 import { MODEL_REQUEST_FORMATS, parseModelRequestFormats } from "./models3d";
 import type { FormValue } from "./form-value";
 import { isOneOf } from "./one-of";

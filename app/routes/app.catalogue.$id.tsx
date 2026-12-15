@@ -2,7 +2,7 @@ import { rawText, type FormValue } from "../domain/form-value";
 import { screenDay } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
 import {
   Link,
@@ -41,7 +41,7 @@ import { leadInfo, type LeadInfo } from "../domain/lead-source";
 import { placementFromForm } from "../domain/add-target";
 import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
-import { marquerChargee } from "../lib/mouvement";
+import { photoDeCarte } from "../lib/mouvement";
 import { ProductDetails, designerOf } from "../components/catalog/Specs";
 import { brandHref, categoryHref, designerHref } from "../domain/relations";
 import { FinishPicker } from "../components/catalog/FinishPicker";
@@ -51,7 +51,6 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { AddToQuote, type AddResult } from "../components/catalog/AddToQuote";
-import { RequestDialog } from "../components/requests/RequestDialog";
 import { SampleBasketPanel, useSampleBasket } from "../components/samples/SampleBasket";
 import type { RequestKind } from "../domain/requests";
 import { stockForProduct } from "../services/sample-stock.server";
@@ -59,6 +58,10 @@ import { stockFor } from "../domain/sample-stock";
 import { useT } from "../i18n/react";
 import type { SampleItemInput } from "../domain/samples";
 import { jeton } from "../design/jetons";
+
+const RequestDialog = lazy(() =>
+  import("../components/requests/RequestDialog").then((m) => ({ default: m.RequestDialog })),
+);
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -124,6 +127,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     product.productVariants[0]?.id;
   return {
     product,
+    category: product.productType ? categoryOfProduct(product) : "",
     quotes: shown,
     panels,
     initial,
@@ -208,15 +212,21 @@ export async function action({ request, params }: ActionFunctionArgs) {
 
 const sameImage = (a: string, b: string) => a.split("?")[0] === b.split("?")[0];
 
+// En cas d'échec réseau, conserver la photo déjà visible sur la carte.
+function photoChargee(image: HTMLImageElement | null) {
+  if (!image?.complete) return;
+  image.toggleAttribute("data-charge", image.naturalWidth > 0);
+  image.style.display = image.naturalWidth ? "" : "none";
+}
+
 export default function Product() {
   const { t: tt, tx } = useT();
-  const { product, quotes, panels, initial, lead, samples, demo, canQuote, canSample, readOnly } =
+  const { product, category, quotes, panels, initial, lead, samples, demo, canQuote, canSample, readOnly } =
     useLoaderData<typeof loader>();
   // Envoi sans JavaScript : la page revient avec le résultat.
   const result: AddResult | undefined = useActionData<typeof action>();
   // Pages liées : marque, catégorie et designer (domain/relations.ts).
   const rayon = { pieces: product.sparePart };
-  const category = product.productType ? categoryOfProduct(product) : "";
   const designer = designerOf(product.specs);
   const [variantId, setVariantId] = useState(initial);
   const [qty, setQty] = useState(1);
@@ -251,7 +261,8 @@ export default function Product() {
   }, [addBox.current]);
   const [shown, setShown] = useState<number | null>(null);
   const photo = images[shown ?? 0];
-  const [viewer, setViewer] = useState(false);
+  const preview = photo && (photoDeCarte(photo.url) ?? sized(photo.url, 600));
+  const [viewer, setViewer] = useState<{ url: string; src: string }>();
   const [asking, setAsking] = useState<RequestKind | null>(null);
   const canAdd = !readOnly && (panels.length > 0 || quotes.length > 0 || canQuote);
 
@@ -277,12 +288,18 @@ export default function Product() {
               <button
                 type="button"
                 className="product-photo-open"
-                onClick={() => setViewer(true)}
+                onClick={(e) => {
+                  const image = e.currentTarget.querySelector<HTMLImageElement>("img[data-charge]");
+                  setViewer({ url: photo.url, src: image?.currentSrc || preview });
+                }}
                 aria-label={tt("Agrandir la photo de {title}", { title: product.title })}
-                style={{ backgroundImage: `url("${sized(photo.url, 600)}")` }}
+                style={{ backgroundImage: `url("${preview}")` }}
               >
                 <img
-                  ref={marquerChargee}
+                  key={photo.url}
+                  ref={photoChargee}
+                  onLoad={(e) => photoChargee(e.currentTarget)}
+                  onError={(e) => photoChargee(e.currentTarget)}
                   src={sized(photo.url, 1200)}
                   srcSet={widths(photo.url, [700, 1200])}
                   sizes={`(max-width: ${jeton("--rupture-820")}) ${jeton("--taille-100vw")}, ${jeton("--taille-700")}`}
@@ -471,20 +488,23 @@ export default function Product() {
         <PhotoViewer
           images={images}
           index={shown ?? 0}
+          preview={viewer.url === photo?.url ? viewer.src : undefined}
           onIndex={setShown}
-          onClose={() => setViewer(false)}
+          onClose={() => setViewer(undefined)}
           title={product.title}
         />
       )}
       {asking && (
-        <RequestDialog
-          kind={asking}
-          kinds={[asking]}
-          product={{ id: product.numericId, title: variant && variant.title !== "Default Title" ? `${product.title} · ${variant.title}` : product.title }}
-          quotes={quotes.map((q) => ({ id: q.id, title: q.title }))}
-          quote={panels[0] ? String(panels[0].id) : ""}
-          onClose={() => setAsking(null)}
-        />
+        <Suspense fallback={null}>
+          <RequestDialog
+            kind={asking}
+            kinds={[asking]}
+            product={{ id: product.numericId, title: variant && variant.title !== "Default Title" ? `${product.title} · ${variant.title}` : product.title }}
+            quotes={quotes.map((q) => ({ id: q.id, title: q.title }))}
+            quote={panels[0] ? String(panels[0].id) : ""}
+            onClose={() => setAsking(null)}
+          />
+        </Suspense>
       )}
     </main>
   );

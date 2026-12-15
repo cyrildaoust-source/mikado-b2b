@@ -79,7 +79,7 @@ export function ProductInfo({
       : `/app/catalogue/${info.numericId}${info.variantNumericId ? `?variante=${info.variantNumericId}` : ""}`
     : "";
   return (
-    <Modal title={info?.title || line.name} onClose={onClose}>
+    <Modal className="product-summary-dialog" title={line.name} onClose={onClose}>
       <div className="product-summary">
         <div className="product-summary-photo">
           {image ? (
@@ -89,17 +89,48 @@ export function ProductInfo({
           )}
         </div>
         <div className="product-summary-body">
+          <dl>
+            <div>
+              <dt>{price ? t("Prix") : t("Prix public HTVA")}</dt>
+              <dd>{price ?? money(publicUnitPrice(/* SAFETY: la ligne affichée a les champs de prix de Line (catalogue ou devis). */ line as Line))}</dd>
+            </div>
+            {lead && (
+              <div>
+                <dt>{t("Délai")}</dt>
+                <dd>{translateLead(screenLangNow(), lead)}</dd>
+              </div>
+            )}
+          </dl>
+          {action}
+          {state === "loading" && <p className="muted" role="status">{t("Chargement de la fiche…")}</p>}
+          {state === "error" && (
+            <p className="muted">{t("Fiche non chargée. Réessayez.")}</p>
+          )}
+          {state === "none" && !line.variantId && (
+            <p className="muted">{t("Ligne manuelle, sans fiche.")}</p>
+          )}
+          {state === "none" && line.variantId && (
+            <p className="muted">{t("Ce produit n’est plus au catalogue.")}</p>
+          )}
+          {href && (
+            <a
+              className={action ? "product-summary-more" : "button primary product-summary-link"}
+              href={href}
+              target="_blank"
+              rel="noopener"
+            >
+              {admin ? t("Ouvrir dans Shopify") : action ? t("Voir la fiche complète") : t("Ouvrir la fiche produit")}
+            </a>
+          )}
           {info?.vendor && (
             <p className="product-summary-vendor">
               <BrandLink vendor={info.vendor} />
             </p>
           )}
-          {/* Le titre de la fenêtre porte déjà le nom : on ne le répète que
-              s'il diffère (ligne renommée, finition dans le nom). */}
-          {line.name !== (info?.title || line.name) && (
-            <p className="product-summary-name">{line.name}</p>
+          {info?.title && info.title !== line.name && (
+            <p className="product-summary-name">{info.title}</p>
           )}
-          <dl>
+          {state !== "loading" && (info?.finish || info?.sku || line.sku || info?.family) && <dl>
             {info?.finish && (
               <div>
                 <dt>{t("Finition")}</dt>
@@ -124,38 +155,7 @@ export function ProductInfo({
                 </dd>
               </div>
             )}
-            <div>
-              <dt>{price ? t("Prix") : t("Prix public HTVA")}</dt>
-              <dd>{price ?? money(publicUnitPrice(/* SAFETY: la ligne affichée a les champs de prix de Line (catalogue ou devis). */ line as Line))}</dd>
-            </div>
-            {lead && (
-              <div>
-                <dt>{t("Délai")}</dt>
-                <dd>{translateLead(screenLangNow(), lead)}</dd>
-              </div>
-            )}
-          </dl>
-          {state === "loading" && <p className="muted">{t("Chargement de la fiche…")}</p>}
-          {state === "error" && (
-            <p className="muted">{t("Fiche non chargée. Réessayez.")}</p>
-          )}
-          {state === "none" && !line.variantId && (
-            <p className="muted">{t("Ligne manuelle, sans fiche.")}</p>
-          )}
-          {state === "none" && line.variantId && (
-            <p className="muted">{t("Ce produit n’est plus au catalogue.")}</p>
-          )}
-          {action}
-          {href && (
-            <a
-              className={action ? "product-summary-more" : "button primary product-summary-link"}
-              href={href}
-              target="_blank"
-              rel="noopener"
-            >
-              {admin ? t("Ouvrir dans Shopify") : action ? t("Voir la fiche complète") : t("Ouvrir la fiche produit")}
-            </a>
-          )}
+          </dl>}
         </div>
         {dims && dims.specs.length > 0 && (
           <section className="product-summary-specs">
@@ -183,7 +183,7 @@ export function ProductInfo({
             </dl>
           </section>
         ))}
-        {(info?.description || line.detail).trim() && (
+        {state !== "loading" && (info?.description || line.detail).trim() && (
           <details className="product-summary-description">
             <summary>{t("Description")}</summary>
             <p className="preline">{info?.description || line.detail}</p>

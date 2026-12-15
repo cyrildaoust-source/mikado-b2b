@@ -11,6 +11,7 @@ import { styleZone, type StyleZone } from "./lib/style-zone";
 import { jeton } from "./design/jetons";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
+import inter600 from "@fontsource/inter/files/inter-latin-600-normal.woff2?url";
 import {
   Links,
   Meta,
@@ -39,18 +40,19 @@ export const meta = () => [
 
 // Un seul fichier, ensemble.css, réunit les feuilles dans l'ordre.
 const STYLES = [ensembleCss];
+// Les pages publiques ont la feuille critique dans le HTML. À l'hydratation
+// on la garde sans envoyer une deuxième copie dans le JavaScript.
+const criticalStyle = import.meta.env.SSR || import.meta.env.DEV
+  ? critiqueCss
+  : document.getElementById("critique")?.textContent ?? "";
 const SHEETS: Record<StyleZone, string> = {
   outil: ensembleCss,
   client: clientCss,
   entree: entreeCss,
 };
 
-/**
- * Constat 19 (15/12/2026) : en connexion lente, la feuille complète bloquait
- * l'affichage 6 à 7 s. La page se peint avec la feuille critique (en ligne),
- * la feuille de la zone arrive en fin de page sans bloquer. Une zone déjà
- * chargée reste : passer de l'entrée à l'outil ne dépouille pas la page.
- */
+// Les pages publiques peuvent se peindre avec la feuille critique. Dans
+// l'outil, le premier écran varie par route, la feuille complète fixe sa géométrie.
 function useZoneSheets() {
   const zone = styleZone(useMatches().map((m) => m.id));
   const [seen, setSeen] = useState<StyleZone[]>([zone]);
@@ -98,6 +100,7 @@ export default function App() {
   const nonce = useNonce();
   const lang = usePageLang();
   const sheets = useZoneSheets();
+  const outil = sheets.includes(ensembleCss);
   useEffect(() => installSteadyButtons(), []);
   return (
     <html lang={lang}>
@@ -107,16 +110,17 @@ export default function App() {
         <meta name="theme-color" content={jeton("--couleur-ffffff")} />
         <meta name="color-scheme" content="light" />
         <Meta />
-        <style dangerouslySetInnerHTML={{ __html: critiqueCss }} />
-        {sheets.map((href) => (
+        {outil ? (
+          <link rel="stylesheet" href={ensembleCss} />
+        ) : (
+          <style id="critique" dangerouslySetInnerHTML={{ __html: criticalStyle }} />
+        )}
+        {sheets.filter((href) => href !== ensembleCss).map((href) => (
           <link key={href} rel="preload" as="style" href={href} />
         ))}
-        {/* Les deux graisses du texte courant partent avec la feuille de style,
-            sans attendre qu'elle soit lue : le texte s'affiche d'emblée dans
-            sa police. */}
-        {[inter400, inter500].map((href) => (
-            <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
-          ))}
+        {(outil ? [inter400, inter500, inter600] : [inter400, inter500]).map((href) => (
+          <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
+        ))}
         <Links />
         {root?.regles ? (
           <style id="regles-mark" nonce={nonce} dangerouslySetInnerHTML={{ __html: root.regles }} />
@@ -128,7 +132,7 @@ export default function App() {
             <Outlet />
           </ToastProvider>
         </LangProvider>
-        {sheets.map((href) => (
+        {sheets.filter((href) => href !== ensembleCss).map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
         {root?.insights && <MesureVitesse />}

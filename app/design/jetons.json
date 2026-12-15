@@ -2047,6 +2047,12 @@
       "role": ""
     },
     {
+      "variable": "--taille-8-5em",
+      "valeur": "8.5em",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
       "variable": "--taille-9mm",
       "valeur": "9mm",
       "groupe": "Dimensions",
@@ -4083,6 +4089,18 @@
     {
       "variable": "--echelle-1-25",
       "valeur": "1.25",
+      "groupe": "Échelles",
+      "role": ""
+    },
+    {
+      "variable": "--echelle-84",
+      "valeur": "84",
+      "groupe": "Échelles",
+      "role": ""
+    },
+    {
+      "variable": "--echelle-88",
+      "valeur": "88",
       "groupe": "Échelles",
       "role": ""
     },

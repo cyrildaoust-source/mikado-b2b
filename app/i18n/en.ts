@@ -1976,6 +1976,15 @@ export const en = {
     "{hiddenVariants} finish hidden, data incomplete.",
   "Voir la liste":
     "View list",
+  "Pas de designer à choisir pour cette marque": "No designer to choose for this brand",
+  "Choisissez d'abord une marque": "Choose a brand first",
+  "Pas de catégorie à choisir": "No category to choose",
+  "Stock d’Uccle, quantité confirmée au devis.": "Uccle stock, confirmed on the quote.",
+  "Produit, designer…": "Product, designer…",
+  "Projet, client…": "Project, client…",
+  "Rechercher…": "Search…",
+  "Pièce, référence…": "Part, reference…",
+  "Pas d'autre emplacement dans ce devis": "No other placement in this quote",
   "Moins":
     "Less",
   "Plus":

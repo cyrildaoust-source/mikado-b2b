@@ -1,0 +1,151 @@
+import { createHash } from "node:crypto";
+import sharp from "sharp";
+
+// La même mire en vert puis en magenta permet de vérifier que les deux
+// images se sont effectivement succédé et de comparer leurs bords à l'écran.
+async function cadre(page, photo, grande) {
+  const clip = await photo.boundingBox();
+  const png = await page.screenshot({ clip, animations: "disabled" });
+  const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+
+  let gauche = info.width,
+    haut = info.height,
+    droite = -1,
+    bas = -1;
+
+  for (let i = 0; i < data.length; i += 3) {
+    const r = data[i],
+      v = data[i + 1],
+      b = data[i + 2];
+
+    if (grande ? r < 200 || b < 200 || v > 30 : v < 200 || r > 30 || b > 30) continue;
+
+    const x = (i / 3) % info.width,
+      y = Math.floor(i / 3 / info.width);
+
+    gauche = Math.min(gauche, x);
+    haut = Math.min(haut, y);
+    droite = Math.max(droite, x);
+    bas = Math.max(bas, y);
+  }
+
+  if (droite <= gauche || bas <= haut)
+    throw new Error(grande ? "grande photo absente" : "photo d'attente absente");
+
+  return [clip.x + gauche, clip.y + haut, clip.x + droite, clip.y + bas];
+}
+
+// Après l’agrandissement, la fiche magenta doit rester visible jusqu’au
+// décodage de la photo HD verte, y compris si le téléchargement échoue.
+async function verifierZoom(page, photo, panne) {
+  let liberer;
+  const attente = new Promise((ok) => { liberer = ok; });
+  const hd = (url) => url.hostname === "cdn.shopify.com" && url.searchParams.get("width") === "2000";
+  const reponse = async (route) => {
+    await attente;
+    if (panne) return route.abort("failed");
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800"><rect width="1200" height="800" fill="lime"/></svg>',
+    });
+  };
+  await page.route(hd, reponse);
+  try {
+    await Promise.all([page.waitForRequest((req) => hd(new URL(req.url()))), photo.click()]);
+    const scene = page.locator(".photo-viewer-stage");
+    await scene.waitFor();
+    await page.locator(".photo-viewer[open]").evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
+    const avant = await cadre(page, scene, true);
+    liberer();
+    await page.waitForLoadState("networkidle");
+    const apres = await cadre(page, scene, panne);
+    if (apres.some((bord, i) => Math.abs(bord - avant[i]) > 2))
+      throw new Error("la photo agrandie change de cadre au chargement");
+    await page.keyboard.press("Escape");
+    await scene.waitFor({ state: "hidden" });
+  } finally {
+    liberer();
+    await page.unroute(hd, reponse);
+  }
+}
+
+export async function mesurePhoto(browser, base, w, panne = false) {
+  const page = await browser.newPage({
+    locale: "fr-BE",
+    viewport: { width: w, height: w < 700 ? 780 : 900 },
+  });
+
+  page.setDefaultTimeout(10000);
+  let liberer, carte;
+
+  const attente = new Promise((resolve) => {
+    liberer = resolve;
+  });
+
+  try {
+    // Les SVG de démo intégrés au document ne peuvent pas être ralentis.
+    // Leur donner une URL Shopify distincte permet au navigateur de choisir
+    // lui-même les tailles de la carte et de la fiche.
+    await page.route(/\/app\/catalogue.*\.data(\?|$)/, async (route) => {
+      const response = await route.fetch();
+
+      const body = (await response.text()).replace(
+        /data:image\/svg\+xml;charset=utf-8,[^"]+/g,
+        (svg) => `https://cdn.shopify.com/mesure/${createHash("sha256").update(svg).digest("hex")}.svg`,
+      );
+
+      await route.fulfill({ response, body });
+    });
+    await page.route("https://cdn.shopify.com/mesure/*", async (route) => {
+      const grande = carte && route.request().url() !== carte;
+
+      if (grande) {
+        await attente;
+        if (panne) return route.abort("failed");
+      }
+      await route.fulfill({
+        contentType: "image/svg+xml",
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="${grande ? "magenta" : "lime"}"/></svg>`,
+      });
+    });
+    await page.goto(base + "/app", { waitUntil: "networkidle" });
+    const menu = page.locator(".pro-nav-toggle");
+
+    if (await menu.isVisible()) await menu.click();
+    await page.locator('a[href="/app/catalogue"]:visible').first().click();
+    const lien = page.locator('a[href^="/app/catalogue/"]:visible').first();
+    carte = await lien.locator("img").evaluate(async (img) => {
+      await img.decode();
+
+      return img.currentSrc;
+    });
+    await lien.click();
+    const photo = page.getByRole("button", { name: /^Agrandir la photo/ });
+    await photo.waitFor();
+    // Le navigateur peut encore dessiner la carte en surimpression.
+    await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+    await page.mouse.move(1, 1);
+    const avant = await cadre(page, photo, false);
+    await photo.hover();
+    const survol = await cadre(page, photo, false);
+    if (survol.some((bord, i) => Math.abs(bord - avant[i]) > 2))
+      throw new Error("la photo d'attente se déplace sous le pointeur");
+    liberer();
+    await page.waitForLoadState("networkidle");
+    if (panne) {
+      const failed = await photo.locator("img").evaluate((img) => img.complete && !img.naturalWidth);
+      if (!failed) throw new Error("échec réseau non reproduit");
+    }
+    const apres = await cadre(page, photo, !panne);
+    const ecart = Math.max(...avant.map((bord, i) => Math.abs(bord - apres[i])));
+
+    if (ecart > 2) throw new Error(`la photo se déplace de ${ecart}px à son chargement`);
+    if (!panne) {
+      await verifierZoom(page, photo, true);
+      await verifierZoom(page, photo, false);
+    }
+  } finally {
+    liberer();
+    await page.close();
+  }
+}

@@ -13,7 +13,7 @@
   --ink: var(--couleur-16181a);
   --ink-hover: var(--couleur-2b2e31);
   --ink-2: var(--couleur-5f5d58);
-  --ink-3: var(--couleur-737069);
+  --ink-3: var(--couleur-6b6b66);
   --brass: var(--couleur-8a6a3d);
   --brass-bg: var(--couleur-f6f1e9);
   --ok: var(--couleur-2f6b4a);
@@ -673,8 +673,6 @@ details > summary::-webkit-details-marker {
   color: var(--ink-3);
 }
 .picker-foot {
-  position: sticky;
-  bottom: var(--espace-moins-4);
   display: flex;
   justify-content: flex-start;
   margin: var(--espace-4) var(--espace-moins-4) var(--espace-moins-4);
@@ -1324,9 +1322,7 @@ body:has(.catalogue-dock) .app-toast {
 .product-photo {
   aspect-ratio: 1 / 1;
 }
-.product-photo img {
-  padding: 6%;
-}
+
 .product-photo .catalogue-nophoto {
   width: 100%;
   height: 100%;

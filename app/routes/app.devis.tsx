@@ -1,5 +1,7 @@
 import { tidy } from "../domain/typography";
 import { useEffect, useRef } from "react";
+import { useStableFilters } from "../components/useStableFilters";
+import { useAideCourte } from "../components/useAideCourte";
 import { useToast } from "../components/ui/Toast";
 import {
   Form,
@@ -8,7 +10,6 @@ import {
   useLoaderData,
   useActionData,
   useNavigation,
-  useSubmit,
   type LoaderFunctionArgs,
   type ActionFunctionArgs,
   useLocation,
@@ -173,22 +174,16 @@ export default function Quotes() {
     toast(restorer.data.error ? t(restorer.data.error, restorer.data.vars) : t("Devis restauré."));
   }, [restorer.state, restorer.data]);
   // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
-  const submit = useSubmit();
+  const { page, apply } = useStableFilters();
   const navigation = useNavigation();
   const base = useLocation().pathname;
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  // Petit téléphone : texte d'aide raccourci plutôt que coupé.
+  const champ = useRef<HTMLInputElement>(null);
+  useAideCourte(champ, [t("Projet, client, n°, référence, marque"), t("Projet, client…"), t("Rechercher…")]);
   const busy =
     navigation.state === "loading" && navigation.location?.pathname === base;
-  function apply(form: HTMLFormElement | null, delay = 0) {
-    if (!form) return;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(
-      () => submit(form, { replace: true, preventScrollReset: true }),
-      delay,
-    );
-  }
   return (
-    <main className="workspace">
+    <main ref={page} className="workspace devis-page">
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
@@ -201,13 +196,22 @@ export default function Quotes() {
         </p>
       )}
       <div className="list-card">
-        <Form method="get" className="list-toolbar">
+        <Form
+          method="get"
+          className="list-toolbar"
+          onSubmit={(e) => {
+            // Entrée : même envoi que la frappe, sans remonter en haut.
+            e.preventDefault();
+            apply(e.currentTarget);
+          }}
+        >
           <input
             type="search"
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
             aria-label={t("Rechercher un devis")}
             placeholder={t("Projet, client, n°, référence, marque")}
+            ref={champ}
             defaultValue={search}
           />
           <select

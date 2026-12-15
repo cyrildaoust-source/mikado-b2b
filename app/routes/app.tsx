@@ -34,6 +34,7 @@ import { APP_NAME } from "../domain/brand";
 import { Logo } from "../components/Logo";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
+import { openMenus, useMenus } from "../components/useMenus";
 import { LIBELLES } from "../i18n/libelles";
 import { CommandPalette } from "../components/CommandPalette";
 import { useSwipeToClose } from "../components/gestures";
@@ -59,6 +60,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
     track: !c.demo && !!c.user && c.user.role !== "admin",
+    menuIcons: /(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(request.headers.get("cookie") ?? ""),
   };
 }
 export default function App() {
@@ -68,8 +70,10 @@ export default function App() {
     canQuote,
     track,
     presentation,
+    menuIcons,
   } = useLoaderData<typeof loader>();
   useActivity(track);
+  useMenus(true);
   // Éditeur (mood board) : la page prend toute la place à côté du menu.
   const editor = useMatches().some((m) => editorHandle.parse(m.handle).editor);
   return (
@@ -81,6 +85,7 @@ export default function App() {
           demo={demo}
           user={user}
           canQuote={canQuote}
+          menuIcons={menuIcons}
         />
       )}
       <Outlet />
@@ -312,27 +317,36 @@ function ProNav({
   demo,
   user,
   canQuote = true,
+  menuIcons = false,
 }: {
   demo: boolean;
   user: NavUser;
   canQuote?: boolean;
+  menuIcons?: boolean;
 }) {
   const { t: tt } = useT();
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const { t } = useT();
   const admin = user?.role === "admin";
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(menuIcons);
+  const remember = (next: boolean) => {
+    const secure = location.protocol === "https:" ? "; secure" : "";
+    document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax${secure}`;
+  };
   useEffect(() => {
+    // Ancien réglage gardé dans le navigateur : repris une fois, en témoin.
     try {
-      setCollapsed(localStorage.getItem("mikado-menu") === "icones");
+      const old = localStorage.getItem("mikado-menu");
+      // Le serveur en tiendra compte dès la prochaine ouverture, sans
+      // modifier la largeur de la page que l'on vient de peindre.
+      if (old && !document.cookie.includes("mikado-menu=")) remember(old === "icones");
+      if (document.cookie.includes("mikado-menu=")) localStorage.removeItem("mikado-menu");
     } catch {}
   }, []);
   const collapse = (next: boolean) => {
     setCollapsed(next);
-    try {
-      localStorage.setItem("mikado-menu", next ? "icones" : "ouvert");
-    } catch {}
+    remember(next);
   };
   const moving = useNavigation();
   const going =
@@ -355,6 +369,7 @@ function ProNav({
   useEffect(() => setOpen(false), [pathname, search]);
   useEffect(() => {
     if (!open) return;
+    openMenus().forEach((menu) => (menu.open = false));
     const root = document.documentElement;
     const before = root.style.overflow;
     root.style.overflow = "hidden";
@@ -372,7 +387,7 @@ function ProNav({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setOpen(false);
-      toggle.current?.focus();
+      toggle.current?.focus({ preventScroll: true });
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -383,7 +398,7 @@ function ProNav({
     const nav = navRef.current;
     if (!open || !nav) {
       if (wasOpen.current && !open && document.activeElement === document.body)
-        toggle.current?.focus();
+        toggle.current?.focus({ preventScroll: true });
       wasOpen.current = open;
       return;
     }
@@ -391,10 +406,9 @@ function ProNav({
     const links = nav.querySelector<HTMLElement>("#pro-nav-links");
     const hidden = backgroundOf(nav, [links, toggle.current]);
     hidden.forEach((el) => el.setAttribute("inert", ""));
-    links?.querySelector<HTMLElement>("a, button")?.focus();
+    links?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
     return () => hidden.forEach((el) => el.removeAttribute("inert"));
   }, [open]);
-  useMenus();
   // Tiroir de l'iPad : il se referme en le poussant vers son bord.
   const drawer = useSwipeToClose({
     panel: () => navRef.current?.querySelector<HTMLElement>("#pro-nav-links") ?? null,
@@ -484,7 +498,17 @@ function ProNav({
           </svg>
         </button>
       )}
-      <div className="pro-nav-links" id="pro-nav-links" {...(open ? drawer : {})}>
+      <div
+        className="pro-nav-links"
+        id="pro-nav-links"
+        {...(open ? drawer : {})}
+        onClick={(e) => {
+          // Ctrl, Cmd ou Maj + clic : la page ne change pas, le tiroir reste.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+          const a = e.target instanceof Element && e.target.closest("a[href]");
+          if (open && a && a.getAttribute("target") !== "_blank") setOpen(false);
+        }}
+      >
         {user && (
           <CommandPalette
             pages={palettePages}
@@ -583,7 +607,7 @@ function ProNav({
             <span className="nav-label">{t("Catalogue")}</span>
           </NavLink>
         )}
-        {user && (within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))) && (
+        {user && (!admin || within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection")) && (
           <NavSub aria-label={t("Catalogue")}>
             <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>{t("Marques")}</NavLink>
             {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>{t("Sélection")}</NavLink>}
@@ -735,56 +759,6 @@ function ProNav({
   );
 }
 
-function useMenus() {
-  useEffect(() => {
-    const menus = () =>
-      document.querySelectorAll<HTMLDetailsElement>(
-        "details.action-menu[open], details.brand-picker[open]",
-      );
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      menus().forEach((d) => {
-        d.open = false;
-        d.querySelector("summary")?.focus();
-      });
-    };
-    const onDown = (e: PointerEvent) => {
-      menus().forEach((d) => {
-        // SAFETY: un clic du document a toujours un Node pour cible.
-        if (!d.contains(e.target as Node)) d.open = false;
-      });
-    };
-    const onToggle = (e: Event) => {
-      // SAFETY: l'événement toggle vient du details du menu.
-      const d = e.target as HTMLDetailsElement;
-      if (!d.open || !d.matches?.(".action-menu, .brand-picker")) return;
-      menus().forEach((m) => m !== d && (m.open = false));
-      const pop = d.querySelector<HTMLElement>(":scope > div");
-      if (!pop) return;
-      pop.classList.remove("flip");
-      let left = 8,
-        right = window.innerWidth - 8;
-      for (let el = d.parentElement; el && el !== document.body; el = el.parentElement) {
-        const o = getComputedStyle(el);
-        if (!/auto|scroll/.test(o.overflowX + o.overflowY)) continue;
-        const b = el.getBoundingClientRect();
-        left = Math.max(left, b.left);
-        right = Math.min(right, b.right);
-        break;
-      }
-      const r = pop.getBoundingClientRect();
-      if (r.right > right || r.left < left) pop.classList.add("flip");
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("toggle", onToggle, true);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("toggle", onToggle, true);
-    };
-  }, []);
-}
 export function ErrorBoundary() {
   const error = useRouteError();
   return <ErrorPage error={error} />;
@@ -792,6 +766,7 @@ export function ErrorBoundary() {
 
 function ErrorPage({ error }: { error: unknown }) {
   const app = useRouteLoaderData<typeof loader>("routes/app");
+  useMenus(!!app);
   const { t } = useT();
   const status = isRouteErrorResponse(error) ? error.status : 500;
   const track = !!app?.track;
@@ -851,6 +826,7 @@ function ErrorPage({ error }: { error: unknown }) {
         demo={app.demo}
         user={app.user}
         canQuote={app.canQuote}
+        menuIcons={app.menuIcons}
       />
       {body}
     </div>

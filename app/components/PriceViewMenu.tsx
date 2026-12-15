@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
 import type { PriceView } from "../domain/pro";
 import { useT } from "../i18n/react";
@@ -26,6 +26,35 @@ export function PriceViewMenu({
   const { pathname, search } = useLocation();
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const trigger = menu.current;
+    const page = trigger?.closest("main");
+    const panel = trigger?.querySelector(".price-view-list");
+    if (!open || !panel || !page) return;
+    // Seules les commandes sous la liste perdent leur cible tactile.
+    const controls = page.querySelectorAll<HTMLElement>(
+      ".catalogue-filters > :not([inert]), .product-values > :not([inert])",
+    );
+    const cover = () => {
+      const box = panel.getBoundingClientRect();
+      for (const control of controls) {
+        const target = control.querySelector(':scope > input[type="checkbox"]') ?? control;
+        const rect = target.getBoundingClientRect();
+        // Une bande de 24 px suffit pour atteindre une cible (WCAG 2.5.8).
+        const visible = Math.max(box.left - rect.left, rect.right - box.right,
+          box.top - rect.top, rect.bottom - box.bottom);
+        control.inert = visible < 24 && rect.left < box.right && rect.right > box.left &&
+          rect.top < box.bottom && rect.bottom > box.top;
+      }
+    };
+    cover();
+    window.addEventListener("resize", cover);
+    return () => {
+      window.removeEventListener("resize", cover);
+      controls.forEach((element) => { element.inert = false; });
+    };
+  }, [open]);
   if (!data || data.presentation || !data.canQuote) return null;
   const pro = data.pro ?? null;
   const view = data.view ?? "htva";
@@ -56,10 +85,21 @@ export function PriceViewMenu({
   };
   return (
     <div className={`price-view ${className}`.trim()}>
-      <details ref={menu} className="action-menu price-view-menu">
+      <details
+        ref={menu}
+        className="action-menu price-view-menu"
+        onToggle={(event) => setOpen(event.currentTarget.open)}
+      >
         <summary>
           <span className="price-view-label">{t("Prix affichés")}</span>
-          <span className="price-view-current">{chosen.label}</span>
+          <span className="price-view-current">
+            <span>{chosen.label}</span>
+            {choices.map((c) => (
+              <span key={c.value} aria-hidden="true">
+                {c.label}
+              </span>
+            ))}
+          </span>
         </summary>
         <div className="price-view-list" role="group" aria-label={t("Prix affichés")}>
           {choices.map((c) => (
@@ -75,8 +115,8 @@ export function PriceViewMenu({
           ))}
         </div>
       </details>
-      {inQuote && current !== "htva" && (
-        <small className="price-view-note">{t("Le devis reste en prix public HTVA.")}</small>
+      {inQuote && (
+        <small className="price-view-note" aria-hidden={current === "htva"}>{t("Le devis reste en prix public HTVA.")}</small>
       )}
     </div>
   );

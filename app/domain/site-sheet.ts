@@ -1,5 +1,8 @@
+import { csvCell } from "./csv";
 import { proPrice, publicUnitPrice, isCataloguePrice } from "./pro";
 import { expandLine, lineTotal, quoteSections, type QuoteState } from "./quote";
+
+export { csvCell };
 
 export type SheetMode = "chantier" | "interne";
 
@@ -82,14 +85,6 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
   for (const e of s.extras.filter((x) => x.selected && !x.deliveryFee && !s.groups.some((g) => g.id === x.parent)))
     rows.push(row("Prestations", "Prestation", e, mode, discount));
   return rows;
-}
-
-/** Une cellule qui commence par = + - @ ou une tabulation n'est jamais lue
- *  comme une formule ; un nombre négatif seul (une marge) reste un nombre. */
-export function csvCell(v: string | number | null | undefined) {
-  let t = v === null || v === undefined ? "" : String(v);
-  if (/^[=+\-@\t\r]/.test(t) && !/^-\d+(,\d+)?$/.test(t)) t = `'${t}`;
-  return /[";\r\n]/.test(t) || t !== t.trim() ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
 const euros = (c: number | null | undefined) =>

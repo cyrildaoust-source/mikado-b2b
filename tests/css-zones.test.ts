@@ -27,6 +27,7 @@ const EXCLUES = {
     "logo.css",
     "fiche.css",
     "navigation.css",
+    "sans-sauts.css",
   ],
   "ensemble-entree.css": [
     "finition-moodboard.css",
@@ -44,6 +45,7 @@ const EXCLUES = {
     "voir-plus.css",
     "fiche.css",
     "navigation.css",
+    "sans-sauts.css",
   ],
 };
 

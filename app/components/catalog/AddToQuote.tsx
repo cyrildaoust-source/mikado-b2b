@@ -60,6 +60,7 @@ export function AddToQuote({
     setRoom(panel ? targetRoomId(sections, readRoom(panel.id)) : "");
   }, [quoteId, sections.length]);
   const groups = sections.find((s) => s.id === room)?.groups ?? [];
+  const hasGroups = panels.some((p) => p.sections.some((s) => s.groups.length > 0));
   const [as, setAs] = useState<"produit" | "alternative" | "option">("produit");
   const kind = groups.length ? as : "produit";
   const busy = add.state !== "idle";
@@ -130,10 +131,16 @@ export function AddToQuote({
             {canCreate && <option value="new">{t(LIBELLES.nouveauDevis)}</option>}
           </select>
         </label>
-        {quoteId !== "new" && (
+        {ordered.length > 0 && (
           <label>
             {t("Pièce")}
-            <select name="room" value={room} onChange={(e) => setRoom(e.target.value)}>
+            <select
+              name="room"
+              disabled={!panel}
+              aria-describedby={panel ? undefined : "emplacement-unique"}
+              value={room}
+              onChange={(e) => setRoom(e.target.value)}
+            >
               {sections.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
@@ -144,14 +151,19 @@ export function AddToQuote({
             </select>
           </label>
         )}
+        {ordered.length > 0 && !panel && (
+          <span id="emplacement-unique" className="visually-hidden">
+            {t("Pas d'autre emplacement dans ce devis")}
+          </span>
+        )}
         {room === NEW_ROOM && (
           <label>
             {t("Nom de la pièce")}
             <input name="roomTitle" required maxLength={120} autoComplete="off" />
           </label>
         )}
-        {groups.length > 0 && room !== NEW_ROOM && (
-          <fieldset className="product-add-as">
+        {hasGroups && (
+          <fieldset className="product-add-as" disabled={!groups.length}>
             <legend>{t("Comme")}</legend>
             {(
               [

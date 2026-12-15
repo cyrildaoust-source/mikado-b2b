@@ -1000,6 +1000,7 @@ body:has(.mbe) {
     overflow-wrap: anywhere;
   }
   .mbe .mbe-rooms .mbe-room-menu > div {
+    min-width: 0;
     right: var(--espace-8);
     left: var(--espace-8);
     width: auto;

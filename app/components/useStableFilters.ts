@@ -1,0 +1,201 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLocation, useNavigation, useNavigationType, useSubmit } from "react-router";
+
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+// Hauteur des listes quittées, limitée aux dernières entrées de cet onglet.
+type OpenedLink = { href: string; keyboard: boolean };
+const saved = new Map<string, { width: number; height: string; link?: OpenedLink }>();
+
+/** preventScrollReset ne peut pas conserver la position si les résultats
+ * deviennent plus courts que la partie de la page déjà parcourue. */
+export function useStableFilters(shelf = "") {
+  const page = useRef<HTMLElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const pending = useRef<Promise<void>>();
+  const height = useRef(0);
+  const submit = useSubmit();
+  const destination = useNavigation().location;
+  const { key, search } = useLocation();
+  const currentKey = useRef(key);
+  const currentShelf = useRef(shelf);
+  const openedLink = useRef<OpenedLink>();
+  const navigationType = useNavigationType();
+
+  // Le retour de fiche doit retrouver la hauteur avant que ScrollRestoration
+  // ne rétablisse le défilement, y compris pour un seul résultat.
+  useClientLayoutEffect(() => {
+    const main = page.current;
+    // Retirer la réserve seulement en changeant de rayon. React peut rejouer
+    // les effets après le retour et une page même brièvement plus courte
+    // ramène alors le défilement au bas de la liste.
+    if (currentShelf.current !== shelf) main?.style.removeProperty("min-height");
+    currentShelf.current = shelf;
+    // Les filtres remplacent l'adresse pendant la frappe. Un lien ou un
+    // retour dans l'historique, lui, doit restaurer les cases de cette URL.
+    if (currentKey.current !== key && navigationType !== "REPLACE") {
+      const form = main?.querySelector<HTMLFormElement>("form.catalogue-filters, form.list-toolbar");
+      form?.reset();
+      const params = new URLSearchParams(search);
+      for (const select of form?.querySelectorAll("select") ?? []) {
+        const value = params.get(select.name);
+        select.value = [...select.options].find((o) => o.value === value)?.value ?? select.options[0].value;
+      }
+    }
+    currentKey.current = key;
+    const previous = saved.get(key);
+    saved.delete(key);
+    // Suivant puis Précédent peut rouvrir cette fiche sans nouveau clic.
+    openedLink.current = previous?.link;
+    if (main && previous) {
+      // Réduire le menu modifie la largeur disponible sans redimensionner la fenêtre.
+      const resized = previous.width !== main.clientWidth;
+      if (!resized) main.style.minHeight = previous.height;
+      const link = previous.link;
+      if (link && (resized || link.keyboard)) {
+        const card = [...main.querySelectorAll<HTMLAnchorElement>("a[href]")]
+          .find((a) => a.getAttribute("href") === link.href);
+        // La nouvelle rangée peut attendre sa dernière carte. Montrer les
+        // produits déjà lus sans attendre la réponse de la page suivante.
+        if (resized && card && !card.getClientRects().length)
+          card.closest(".catalogue-grid")?.lastElementChild?.setAttribute("data-reprise", "");
+        if (link.keyboard) card?.focus({ preventScroll: true });
+        // Après rotation, l'ancienne ordonnée peut désigner une autre rangée.
+        // Recentrer la carte après ScrollRestoration, avant le premier affichage.
+        if (resized && card) queueMicrotask(() => {
+          if (card.isConnected) card.scrollIntoView({ block: "center", behavior: "instant" });
+        });
+      }
+    }
+    return () => {
+      const link = openedLink.current;
+      if (!main || (!main.style.minHeight && !link)) return;
+      saved.set(key, { width: main.clientWidth, height: main.style.minHeight, link });
+      if (saved.size > 32) saved.delete(saved.keys().next().value!);
+    };
+  }, [key, navigationType, search, shelf]);
+
+  // Un clic vers la fiche ou un autre rayon pendant la frappe doit
+  // l'emporter sur la recherche encore en attente.
+  useEffect(() => {
+    if (destination) clearTimeout(timer.current);
+  }, [destination]);
+
+  function reserve() {
+    const main = page.current;
+    if (!main) return;
+    // Le clavier virtuel peut réduire la fenêtre pendant la recherche.
+    const keep = Math.ceil(Math.max(height.current, window.innerHeight) - main.getBoundingClientRect().top);
+    if (window.scrollY <= 0) {
+      main.style.removeProperty("min-height");
+      return;
+    }
+    main.style.minHeight = `${keep}px`;
+  }
+
+  useClientLayoutEffect(() => {
+    const main = page.current;
+    // React peut différer le rendu de la prochaine route. Annuler la
+    // recherche dès le clic, avant le démarrage de cette transition.
+    const followLink = (event: MouseEvent) => {
+      if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const link = event.target instanceof Element && event.target.closest("a[href]");
+      if (!link || link.matches('[target="_blank"], [download]')) return;
+      clearTimeout(timer.current);
+      openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
+        ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
+        : undefined;
+    };
+    let width = window.innerWidth;
+    height.current = window.innerHeight;
+    function resize() {
+      if (width !== window.innerWidth) {
+        width = window.innerWidth;
+        height.current = window.innerHeight;
+        main?.style.removeProperty("min-height");
+      } else {
+        height.current = Math.max(height.current, window.innerHeight);
+        if (main?.style.minHeight) reserve();
+      }
+    }
+    let previousY = window.scrollY;
+    function scroll() {
+      const up = previousY - window.scrollY;
+      previousY = window.scrollY;
+      // Suivre la position pendant la requête, puis libérer la réserve
+      // en haut de page. Le défilement seul ne doit pas créer de hauteur.
+      if (pending.current || (window.scrollY <= 0 && main?.style.minHeight)) return reserve();
+      if (up <= 0 || !main?.style.minHeight) return;
+
+      // Une liste courte peut rester collée pendant toute la remontée.
+      // Mesurer sa place sans ancrage et retirer seulement le vide qui
+      // la précède, en conservant la distance du premier geste.
+      const list = main.querySelector<HTMLElement>(
+        ":scope > :is(.catalogue-results, .empty-state, .list-card)",
+      );
+      if (!list) return;
+      const rect = list.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(list).top);
+      if (Math.round(rect.top) !== Math.round(top)) return;
+      // Sur les listes plus grandes que l’écran, une partie du geste a
+      // déjà déplacé les cartes avant que la première rangée ne se fixe.
+      const bottom = main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+      const frozen = Math.min(up, bottom - rect.bottom);
+      if (frozen <= 0) return;
+      const inlineTop = list.style.top;
+      list.style.top = "auto";
+      const gap = rect.top - list.getBoundingClientRect().top;
+      list.style.top = inlineTop;
+      if (gap <= 0) return;
+      window.scrollTo({ top: window.scrollY - gap - frozen, behavior: "instant" });
+      previousY = window.scrollY;
+      reserve();
+    }
+    document.addEventListener("click", followLink, true);
+    window.addEventListener("resize", resize);
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      pending.current = undefined;
+      clearTimeout(timer.current);
+      document.removeEventListener("click", followLink, true);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, [shelf]);
+
+  // Lorsque la grille est retenue par le bas de la page, agrandir la
+  // réserve avant de peindre les nouvelles rangées pour garder la carte lue.
+  const anchor = useRef<{ list: HTMLElement; top: number }>();
+  function beforeAppend() {
+    const main = page.current;
+    if (!main?.style.minHeight) return;
+    const list = main.querySelector<HTMLElement>(":scope > .catalogue-results");
+    if (list) anchor.current = { list, top: list.getBoundingClientRect().top };
+  }
+  useClientLayoutEffect(() => {
+    const main = page.current;
+    const previous = anchor.current;
+    anchor.current = undefined;
+    if (!previous?.list.isConnected || !main?.style.minHeight) return;
+    const rect = previous.list.getBoundingClientRect();
+    if (rect.top >= previous.top) return;
+    const padding = parseFloat(getComputedStyle(main).paddingBottom);
+    main.style.minHeight = Math.ceil(previous.top - main.getBoundingClientRect().top + rect.height + padding) + "px";
+  });
+
+  function apply(form: HTMLFormElement | null, delay = 0) {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(async () => {
+      if (!form?.isConnected) return;
+      reserve();
+      const request = submit(form, { replace: true, preventScrollReset: true });
+      pending.current = request;
+      try {
+        await request;
+      } finally {
+        if (pending.current === request) pending.current = undefined;
+      }
+    }, delay);
+  }
+  return { page, apply, beforeAppend };
+}

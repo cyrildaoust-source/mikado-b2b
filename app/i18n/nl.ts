@@ -1976,6 +1976,15 @@ export const nl = {
     "{hiddenVariants} afwerking verborgen, gegevens onvolledig.",
   "Voir la liste":
     "Lijst bekijken",
+  "Pas de designer à choisir pour cette marque": "Geen designer te kiezen voor dit merk",
+  "Choisissez d'abord une marque": "Kies eerst een merk",
+  "Pas de catégorie à choisir": "Geen categorie te kiezen",
+  "Stock d’Uccle, quantité confirmée au devis.": "Voorraad Ukkel, bevestigd bij offerte.",
+  "Produit, designer…": "Product, ontwerper…",
+  "Projet, client…": "Project, klant…",
+  "Rechercher…": "Zoeken…",
+  "Pièce, référence…": "Onderdeel, referentie…",
+  "Pas d'autre emplacement dans ce devis": "Geen andere plaats in deze offerte",
   "Moins":
     "Minder",
   "Plus":

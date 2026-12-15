@@ -246,14 +246,51 @@ button[aria-busy="true"] {
   animation-duration: var(--duree-280ms);
   animation-timing-function: var(--mvt-courbe);
 }
-.product-photo img {
+/* Le nom va au bouton, pas à l'image : il porte la marge de 6 % et la photo
+   d'attente, l'arrivée a le cadre de la grande photo même avant qu'elle soit
+   chargée (15/12/2026). */
+.product-photo > button.product-photo-open {
   view-transition-name: fiche-photo;
 }
-button.product-photo-open {
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
+/* La carte laisse 8 % de marge autour du produit, la fiche 6 % : pendant le
+   fondu, chaque image est mise à l'échelle de l'autre (84 % contre 88 % du
+   cadre), le produit garde une seule taille au lieu de se dédoubler
+   (15/12/2026). */
+/* Le raccourci « animation » retire aussi le mélange du navigateur
+   (plus-lighter) : remis, sans lui la photo pâlit pendant le fondu. */
+::view-transition-old(fiche-photo) {
+  animation: mvt-photo-depart var(--duree-280ms) var(--mvt-courbe) both;
+  mix-blend-mode: plus-lighter;
 }
+::view-transition-new(fiche-photo) {
+  animation: mvt-photo-arrivee var(--duree-280ms) var(--mvt-courbe) both;
+  mix-blend-mode: plus-lighter;
+}
+@keyframes mvt-photo-depart {
+  from {
+    opacity: var(--opacite-1);
+    scale: var(--echelle-1);
+  }
+  to {
+    opacity: 0;
+    scale: calc(var(--echelle-88) / var(--echelle-84));
+  }
+}
+@keyframes mvt-photo-arrivee {
+  from {
+    opacity: 0;
+    scale: calc(var(--echelle-84) / var(--echelle-88));
+  }
+  to {
+    opacity: var(--opacite-1);
+    scale: var(--echelle-1);
+  }
+}
+/* La loupe « Agrandir » n'est pas du voyage : elle apparaît à sa place. */
+.product-photo-zoom {
+  view-transition-name: fiche-loupe;
+}
+/* La photo de la carte, déjà chargée, tient la place de la grande. */
 button.product-photo-open:has(> img[data-charge]) {
   background-image: none !important;
 }
@@ -562,7 +599,10 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   }
   ::view-transition-group(*),
   ::view-transition-old(*),
-  ::view-transition-new(*) {
+  ::view-transition-new(*),
+  ::view-transition-group(fiche-photo),
+  ::view-transition-old(fiche-photo),
+  ::view-transition-new(fiche-photo) {
     animation: none !important;
   }
   .dash-section-head > a::after,

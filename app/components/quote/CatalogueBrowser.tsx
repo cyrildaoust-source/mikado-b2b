@@ -10,6 +10,8 @@ import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
+import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domain/catalog-query";
+import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
 
@@ -45,6 +47,7 @@ export const catalogueDrag: MutableRefObject<CatalogueCard | null> = {
 export const CATALOGUE_ADD = "mikado:catalogue-add";
 
 type Page = {
+  filters: CatalogQuery;
   items: (CatalogueCard & {
     vendor: string;
     variantTitle: string;
@@ -78,9 +81,12 @@ export function CatalogueBrowser({
   onCancelAlternative?: () => void;
 }) {
   const { t: tt, tx } = useT();
+  const champ = useRef<HTMLInputElement>(null);
+  useAideCourte(champ, [tt("Produit, designer, référence…"), tt("Produit, designer…"), tt("Rechercher…")]);
   const first = useFetcher<Page>();
   const more = useFetcher<Page>();
   const [query, setQuery] = useState(() => new URLSearchParams());
+  const [redraw, setRedraw] = useState(0);
   const [extra, setExtra] = useState<{
     items: Page["items"];
     next: string | null;
@@ -115,6 +121,7 @@ export function CatalogueBrowser({
     const p = new URLSearchParams(query);
     p.set("famille", family);
     setQuery(p);
+    setRedraw((n) => n + 1);
   }, [pair?.mode, pair?.group, family]);
 
   const url = (q: URLSearchParams, after?: string) => {
@@ -123,14 +130,25 @@ export function CatalogueBrowser({
     if (after) p.set("apres", after);
     return `/app/catalogue?${p}`;
   };
+  const data = first.data;
+  const grille = data && catalogSearch(data.filters).toString();
+  // La recherche et sa première page peuvent changer pendant le chargement
+  // de la suite. Un curseur ne vaut que pour la liste qui l'a fourni.
+  const current = grille === catalogSearch(parseCatalogQuery(query)).toString();
+  const cursor = current && first.state === "idle"
+    ? extra.items.length ? extra.next : data?.next
+    : null;
+  const requested = useRef<string>();
   useEffect(() => {
+    requested.current = undefined;
     first.load(url(query));
     setExtra({ items: [], next: null });
     pane.current?.querySelector(".pane-scroll")?.scrollTo({ top: 0 });
   }, [query]);
   useEffect(() => {
     const d = more.data;
-    if (!d || more.state !== "idle") return;
+    if (!d || more.state !== "idle" || !cursor || d.filters.after !== cursor || requested.current !== cursor) return;
+    if (catalogSearch({ ...d.filters, after: undefined }).toString() !== grille) return;
     setExtra((e) => {
       const known = new Set(
         [...(first.data?.items || []), ...e.items].map((i) => i.id),
@@ -142,24 +160,74 @@ export function CatalogueBrowser({
     });
   }, [more.data, more.state]);
 
-  const data = first.data;
   const items = [...(data?.items || []), ...extra.items];
-  const cursor = extra.items.length ? extra.next : data?.next || null;
   const loadMore = () => {
-    if (cursor && more.state === "idle") more.load(url(query, cursor));
+    if (!cursor || more.state !== "idle" || requested.current === cursor) return;
+    requested.current = cursor;
+    more.load(url(query, cursor));
   };
   useEffect(() => {
+    const panel = pane.current;
+    const list = panel?.querySelector<HTMLElement>(".pane-scroll");
+    if (!panel || !list) return;
     const el = sentinel.current;
-    if (!el || !cursor) return;
-    const io = new IntersectionObserver(
-      (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
-      {
-        root: pane.current?.querySelector(".pane-scroll"),
-        rootMargin: `${jeton("--taille-600")} 0px`,
-      },
+    let io: IntersectionObserver | undefined;
+    // Sur un écran bas, le volet entier défile. En tournant le téléphone,
+    // conserver le produit lu, même si le nombre de colonnes change.
+    const compact = window.matchMedia(
+      `(max-height: ${jeton("--rupture-640")}), ` +
+      `(min-width: ${jeton("--rupture-1001")}) and (max-width: ${jeton("--rupture-1180")}) and (max-height: ${jeton("--rupture-720")})`,
     );
-    io.observe(el);
-    return () => io.disconnect();
+    let root = compact.matches ? panel : list;
+    let anchor: { card: Element; offset: number } | undefined;
+    const remember = () => {
+      if (compact.matches !== (root === panel)) return;
+      anchor = undefined;
+      if (!root.scrollTop) return;
+      const cards = list.getElementsByClassName("catalogue-item");
+      const top = root.getBoundingClientRect().top;
+      // Chercher la première rangée visible sans relire toute la liste.
+      let lo = 0, hi = cards.length;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (cards[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+        else hi = mid;
+      }
+      const card = cards[lo];
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.height && rect.top < top + root.clientHeight)
+        anchor = { card, offset: (rect.top - top) / rect.height };
+    };
+    const observe = () => {
+      if (!el || !cursor) return;
+      io = new IntersectionObserver(
+        (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
+        { root, rootMargin: `${jeton("--taille-600")} 0px` },
+      );
+      io.observe(el);
+    };
+    const rotate = () => {
+      io?.disconnect();
+      root.removeEventListener("scroll", remember);
+      root.scrollTop = 0;
+      root = compact.matches ? panel : list;
+      if (anchor?.card.isConnected) {
+        const rect = anchor.card.getBoundingClientRect();
+        root.scrollTop += rect.top - root.getBoundingClientRect().top - rect.height * anchor.offset;
+      } else root.scrollTop = 0;
+      root.addEventListener("scroll", remember, { passive: true });
+      observe();
+    };
+    remember();
+    observe();
+    root.addEventListener("scroll", remember, { passive: true });
+    compact.addEventListener("change", rotate);
+    return () => {
+      root.removeEventListener("scroll", remember);
+      compact.removeEventListener("change", rotate);
+      io?.disconnect();
+    };
   });
 
   const apply = (form: HTMLFormElement, delay = 0) => {
@@ -178,6 +246,7 @@ export function CatalogueBrowser({
     clearTimeout(timer.current);
     form.current?.reset();
     setQuery(new URLSearchParams());
+    setRedraw((n) => n + 1);
   };
   const vendors = query.getAll("marque");
   const types = query.getAll("famille");
@@ -305,10 +374,7 @@ export function CatalogueBrowser({
                   <button
                     type="button"
                     className="text-button"
-                    onClick={() => {
-                      form.current?.reset();
-                      setQuery(new URLSearchParams());
-                    }}
+                    onClick={clear}
                   >
                     {tt("Tout le catalogue")}
                   </button>
@@ -322,6 +388,7 @@ export function CatalogueBrowser({
                       p.delete("famille");
                       p.set("famille", family);
                       setQuery(p);
+                      setRedraw((n) => n + 1);
                     }}
                   >
                     {tx("Même catégorie : {family}", { family })}
@@ -349,11 +416,12 @@ export function CatalogueBrowser({
             name="q"
             type="search"
             placeholder={tt("Produit, designer, référence…")}
+            ref={champ}
             onChange={(e) => apply(e.currentTarget.form!, 250)}
           />
         </label>
         <Picker
-          key={`m-${vendors.join("|")}`}
+          key={`m-${redraw}`}
           name="marque"
           all="Marques"
           plural="marques"
@@ -369,27 +437,30 @@ export function CatalogueBrowser({
             apply(form);
           }}
         />
-        {families.length > 1 && (
-          <Picker
-            key={`f-${vendors.join("|")}-${types.join("|")}`}
-            name="famille"
-            all="Catégories"
-            plural="catégories"
-            options={families.map((f) => ({
-              value: f.type,
-              count: f.count,
-              group: groupOf(f.type),
-              keywords: data?.facets.keywords?.[f.type],
-            }))}
-            selected={types}
-            onChange={(form) => apply(form)}
-          />
-        )}
-        {filtered && (
-          <button type="button" className="text-button" onClick={clear}>
-            {tt("Tout effacer")}
-          </button>
-        )}
+        <Picker
+          key={`f-${vendors.join("|")}-${redraw}`}
+          name="famille"
+          all="Catégories"
+          plural="catégories"
+          options={families.map((f) => ({
+            value: f.type,
+            count: f.count,
+            group: groupOf(f.type),
+            keywords: data?.facets.keywords?.[f.type],
+          }))}
+          selected={types}
+          onChange={(form) => apply(form)}
+          disabled={!types.length && families.length < (vendors.length ? 1 : 2)}
+          hint={tt("Pas de catégorie à choisir")}
+        />
+        <button
+          type="button"
+          className={filtered ? "text-button pane-reset" : "text-button pane-reset is-empty"}
+          onClick={clear}
+          disabled={!filtered}
+        >
+          {tt("Tout effacer")}
+        </button>
       </form>
       <div className="pane-scroll">
         {data?.error && (
@@ -398,7 +469,11 @@ export function CatalogueBrowser({
           </p>
         )}
         {items.length > 0 && (
-          <ul className="catalogue-grid squelette-suite" aria-busy={busy}>
+          <ul
+            key={grille}
+            className="catalogue-grid squelette-suite"
+            aria-busy={busy}
+          >
             {items.map((p) => {
               const already =
                 !!pair &&
