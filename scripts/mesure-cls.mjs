@@ -1603,6 +1603,8 @@ if (args.pagination) {
     await page.touchscreen.tap(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
     await page.locator('.pro-nav a[href="/app/catalogue"]:visible').first().click();
     await page.waitForURL(args.pagination + "/app/catalogue");
+    const target = page.locator('.catalogue-filters input[name="devis"]');
+    await target.waitFor({ state: "detached" });
     await settle(page, 300);
     const search = page.locator('.catalogue-filters input[name="q"]');
     await search.fill("EV8H");
@@ -1612,9 +1614,13 @@ if (args.pagination) {
     await settle(page, 300);
     if (await cards.count() > 20) throw new Error("seconde grille déjà complète");
     await page.goBack();
+    // L’URL change avant le rendu du catalogue restauré. Mesurer dès
+    // son apparition puis après les éventuelles réponses de pagination.
     await page.waitForURL((u) => u.searchParams.has("devis"));
+    await target.waitFor({ state: "attached" });
+    const restored = await scrollY(page);
     await settle(page, 300);
-    row.scroll = await scrollY(page) - y;
+    row.scroll = Math.max(Math.abs(restored - y), Math.abs(await scrollY(page) - y));
     const after = await card.boundingBox();
     if (!before || !after || Math.abs(after.y - before.y) > 2)
       throw new Error("position perdue entre deux grilles de même recherche");
