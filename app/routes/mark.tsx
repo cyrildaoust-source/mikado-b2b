@@ -312,7 +312,7 @@ export default function Mark() {
 
   const n = plat(q.trim());
   // Chaque mot cherché doit commencer un mot : « ord » ne trouve pas « bordure ».
-  const mots = n.split(/\s+/).filter(Boolean);
+  const mots = n.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const voit = (...textes: (string | undefined)[]) =>
     !n ||
     // Les mots peuvent venir de textes différents d'une même règle : « texte gris ».
@@ -338,10 +338,18 @@ export default function Mark() {
 
   const [actif, aller] = useSectionActive();
   const jetonsVus = JETONS.filter((j) =>
-    voit(j.nom, j.role, j.cle, j.groupe, nomTeinte(c.get(j.cle) ?? ""), SYNONYMES.couleurs),
+    voit(j.nom, j.role, j.cle, j.groupe, nomTeinte(c.get(j.cle) ?? ""), c.get(j.cle), SYNONYMES.couleurs),
   );
   const mesuresVues = MESURES.filter((m) =>
-    voit(m.nom, m.note, m.cle, m.groupe, /radius|pill/.test(m.cle) ? "arrondi coin rayon" : undefined),
+    voit(
+      m.nom,
+      m.note,
+      m.cle,
+      m.groupe,
+      /radius/.test(m.cle) || m.cle === "pill" ? "arrondi coin rayon" : undefined,
+      m.graisse || m.cle.startsWith("graisse") ? "gras graisse" : undefined,
+      m.shadcn ? "à trancher shadcn" : undefined,
+    ),
   );
   const fixesVues = voit("Règles que tout respecte", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
   const vues: Record<string, boolean> = {
@@ -506,7 +514,8 @@ export default function Mark() {
                   Chaque case se choisit parmi les couleurs ci-dessus, jamais une couleur libre. Un texte illisible sur
                   son fond bloque l'enregistrement. Un bouton « actif » a trois sens : appuyé (pendant le clic,
                   ci-dessous), choisi (onglet, langue, option enfoncée : dans{" "}
-                  <a href="#composants">Onglets, langues et options</a>) et page en cours (dans le menu de gauche).
+                  <a href="#bouton-selection">Onglets, langues et options</a>) et page en cours (dans le menu de
+                  gauche).
                 </p>
                 {boutons.map((b) => (
                   <RegleBouton
@@ -726,7 +735,7 @@ export default function Mark() {
           >
             <p className="mark-desc">
               {pluriel(changements.length, "changement n'est", "changements ne sont")} pas enregistré
-              {changements.length > 1 ? "s" : ""}. En quittant, tu les perds.
+              {changements.length > 1 ? "s" : ""}. En quittant, tu {changements.length > 1 ? "les" : "le"} perds.
             </p>
             <div className="mark-rangee mark-fenetre-actions">
               <button type="button" onClick={() => blocage.reset?.()}>
@@ -1011,7 +1020,9 @@ function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; 
           }
         }}
       />
-      {sorti && !valide && <span className="mark-refus">Pas une couleur : la règle reste {valeur}</span>}
+      {sorti && !valide && (
+        <span className="mark-refus">Pas une couleur (six chiffres ou lettres de a à f, comme 1a2b3c) : la règle reste {valeur}</span>
+      )}
     </>
   );
 }
@@ -1106,7 +1117,7 @@ function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSPropert
     case "pastille": {
       const nom = etatsDe(b).find((e) => e.cle === etat)?.nom ?? b.nom;
       return (
-        <span className="badge" style={style}>
+        <span className="badge" style={enTrait(style)}>
           {nom}
         </span>
       );
@@ -1233,6 +1244,7 @@ function RegleBouton({
   const apercuStyle = useApercu();
   return (
     <details
+      id={`bouton-${b.cle}`}
       className="mark-bouton"
       open={ouvert || undefined}
       data-erreur={erreurs > 0 || undefined}
@@ -1303,6 +1315,8 @@ function RegleBouton({
                   }
                 : { borderColor: `var(${varBouton(b.cle, e.cle, "filet")})` }),
             };
+            // Le halo du champ en saisie suit la couleur d'action, comme dans l'outil.
+            if (b.cle === "champ" && e.cle === "focus") apercu.boxShadow = "0 0 0 var(--espace-3) var(--mikado-ring)";
             if (b.cle === "champ" && e.cle === "erreur")
               apercu.boxShadow = `0 0 0 var(--espace-1) var(${varBouton(b.cle, e.cle, "filet")})`;
             const precedent = i > 0 && ["survol", "appuye", "actif"].includes(e.cle) ? etats[i - 1] : null;
@@ -1631,7 +1645,8 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
         marque : ces écrans les prendront un par un, avec ce passage. Hauteurs des boutons et des champs, marges
         intérieures, arrondis, texte courant et petit texte d'origine sont déjà ceux de shadcn, sauf le texte des
         boutons et la hauteur compacte, marqués « À trancher ». Les titres, la marge de page, la cible au doigt et
-        l'ombre des menus sont propres à l'outil : shadcn n'en fixe pas.
+        l'ombre des menus sont propres à l'outil : shadcn n'en fixe pas. Les aperçus de cette page montrent les
+        composants d'aujourd'hui : ils changeront de forme avec ce passage, pas de couleurs.
       </p>
       <p>
         <strong>À trancher avec toi :</strong> une fois l'outil passé à shadcn, une taille réglée ici doit-elle encore

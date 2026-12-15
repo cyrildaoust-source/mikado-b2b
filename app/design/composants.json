@@ -466,7 +466,7 @@
       "role": "Bordure d'une pastille « à vérifier »."
     },
     "danger-line": {
-      "nom": "Bordure rouge",
+      "nom": "Bordure rose",
       "groupe": "Bordures",
       "role": "Bordure d'une pastille « refusé »."
     },

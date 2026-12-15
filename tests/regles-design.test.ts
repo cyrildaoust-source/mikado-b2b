@@ -131,7 +131,7 @@ test("/mark est réservé au compte Mikado Deco", () => {
 
 test("les couples encre et fond sont vérifiés, pas seulement les boutons", () => {
   const refus = constats({ [cleJeton("ink-3")]: "#c8c8c8" });
-  assert.ok(refus.some((r) => /Texte discret sur/.test(r.message)));
+  assert.ok(refus.some((r) => /« Texte discret » sur/.test(r.message)));
 });
 
 test("une mesure se règle parmi les primitives de sa famille", () => {

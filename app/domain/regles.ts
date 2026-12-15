@@ -455,7 +455,7 @@ export function constats(s: Surcharges): Constat[] {
     if (r < SEUIL)
       out.push({
         cle: cleJeton(encre),
-        message: `${nomCouleur(encre)} sur ${minuscule(nomCouleur(fond))} : illisible, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
+        message: `« ${nomCouleur(encre)} » sur « ${nomCouleur(fond)} » : illisible, ${virgule(r)} pour 1 (il faut ${virgule(SEUIL)})`,
       });
   }
   for (const j of JETONS.filter((x) => x.groupe === "Fonds accentués")) {
@@ -470,7 +470,7 @@ export function constats(s: Surcharges): Constat[] {
     if (contraste(c.get(focus(s)) ?? "", c.get(f) ?? "") < 3) {
       out.push({
         cle: CLE_FOCUS,
-        message: `${COMMUNS.focus.nom} : trop pâle ${f === "ground" ? "sur le fond de page" : "sur une carte"} (3 pour 1 au moins)`,
+        message: `${COMMUNS.focus.nom} : trop pâle ${f === "ground" ? "sur le fond de page" : "sur une carte"} (${virgule(contraste(c.get(focus(s)) ?? "", c.get(f) ?? ""))} pour 1, il faut 3)`,
       });
       break;
     }

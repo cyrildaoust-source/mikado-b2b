@@ -302,6 +302,10 @@
   align-items: center;
   gap: var(--espace-12);
 }
+/* Le champ du résumé garde sa largeur : sinon le titre passe un mot par ligne sur téléphone. */
+.mark .mark-bouton-resume .mark-faux-champ {
+  width: var(--taille-120);
+}
 .mark-bouton-resume > .mark-scene-fond {
   min-height: 0;
   padding: 0;
