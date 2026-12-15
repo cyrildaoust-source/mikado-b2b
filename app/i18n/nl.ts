@@ -4232,4 +4232,6 @@ export const nl: Record<string, string> = {
     "De overzichten van alle peters worden vastgelegd. Er vertrekt geen bericht.",
   "Connexion à {app}":
     "Aanmelden bij {app}",
+  "dont {v1} prêt à envoyer":
+    "waarvan {v1} klaar om te versturen",
 };

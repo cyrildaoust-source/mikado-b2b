@@ -30,7 +30,6 @@ const TO_REMOVE = new Set([
   "app/styles/studio.css|.quote-lot label, .product-row label, .option-fields label",
   "app/styles/studio.css|.price-menu-title",
   "app/styles/studio.css|.account-page h2",
-  "app/styles/studio.css|.feed-actor",
   "app/styles/ecrans.css|.brand-picker-list .picker-group",
   "app/styles/outil.css|.product-vendor",
   "app/styles/outil.css|.spec-group h3",

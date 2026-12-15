@@ -1919,10 +1919,8 @@ dialog::backdrop {
 }
 .feed-actor {
   justify-self: start;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-small);
+  font-weight: 500;
 }
 .feed-client .feed-actor {
   color: var(--mikado);

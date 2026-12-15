@@ -477,7 +477,9 @@ export function DashboardView({
               <strong>{counts.draft + counts.ready}</strong>
               <small>
                 {counts.ready
-                  ? tt("dont {v1} prêts à envoyer", { v1: counts.ready })
+                  ? counts.ready > 1
+                    ? tt("dont {v1} prêts à envoyer", { v1: counts.ready })
+                    : tt("dont {v1} prêt à envoyer", { v1: counts.ready })
                   : tt("brouillons et modifications")}
               </small>
             </Link>

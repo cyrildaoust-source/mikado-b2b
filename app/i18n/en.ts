@@ -4232,4 +4232,6 @@ export const en: Record<string, string> = {
     "Every referrer's statement is locked. No message is sent.",
   "Connexion à {app}":
     "Sign in to {app}",
+  "dont {v1} prêt à envoyer":
+    "{v1} ready to send",
 };
