@@ -1,7 +1,7 @@
 // Mesure des sauts de mise en page côté architecte, page par page et
 // interaction par interaction.
 //
-//   node scripts/mesure-cls.mjs [--base http://localhost:3001] [--largeurs 390,820,1200,1440]
+//   node scripts/mesure-cls.mjs [--base http://localhost:3001] [--largeurs 320,375,414,820,1100,1180,1440]
 //                               [--sortie /tmp/cls] [--pages /app,/app/quotes/:devis]
 //
 // Le serveur tourne en démo architecte (voir scripts/controle-visuel-complet.sh).
@@ -9,11 +9,14 @@
 // (/app/catalogue/:fiche, /app/quotes/:devis, /app/quotes/:ouvert : un devis
 // qui s'ouvre avec le catalogue à côté).
 //
-// Trois mesures :
+// Mesures :
 //   chargement   somme des layout-shift qui ne suivent pas un clic, page chargée
 //                (somme simple, sans les fenêtres de session du CLS des Web Vitals :
-//                elle est donc au moins égale au CLS)
-//   navigation   sauts pendant un passage d'une page à l'autre par le menu, clic
+//                elle est donc au moins égale au CLS) ; un bloc déplacé de plus de
+//                8 px, ou un champ de recherche ou une liste de filtres de moins de
+//                80 px de large (écrasé), est aussi un défaut
+//   navigation   sauts pendant un passage d'une page à l'autre par le menu, par
+//                les rayons du catalogue, ou vers une fiche ou un devis, clic
 //                compris (le navigateur ne les compte pas dans le CLS parce qu'ils
 //                suivent un clic, mais on les voit)
 //   commandes    page descendue, chaque liste, menu et volet :
@@ -31,6 +34,10 @@
 //                  mais ne compte pas comme un défaut.
 //   sans-js      une liste ouverte avant le chargement du script reste visible
 //   menu-reduit  menu réduit aux icônes (témoin) : rien ne bouge au chargement
+//   marge        titre de chaque page à 28 px au moins du haut (390, 820, 1440)
+//   photo        fiche : photo d'attente et grande photo dans le même cadre, et la
+//                photo qui voyage depuis la carte est ce cadre (géométrie seule :
+//                l'allure du fondu se regarde, ralenti, à l'œil)
 // Une page qui ne répond pas en 2xx est un défaut ; sans fiche ni devis dans
 // la démo, ou avec trop peu de mesures, le script s'arrête (code 2).
 // Code de sortie 1 s'il reste un défaut.
@@ -52,7 +59,8 @@ const out = args.sortie ?? "/tmp/cls";
 mkdirSync(out, { recursive: true });
 // 320 : petit téléphone ; 1100 et 1180 : tablette en paysage, catalogue à
 // côté du devis, juste sous le passage à la barre latérale (1181 px).
-const WIDTHS = (args.largeurs ?? "320,390,820,1100,1180,1440").split(",").map(Number);
+// 375 et 414 : les téléphones courants, de part et d'autre de 390.
+const WIDTHS = (args.largeurs ?? "320,375,414,820,1100,1180,1440").split(",").map(Number);
 const SEUIL = 0.01;
 // Au chargement, un bloc qui se déplace de plus de 8 px est un défaut même si
 // le score reste sous le seuil (un petit bloc qui descend de 44 px pèse peu).
@@ -219,6 +227,7 @@ const defects = (r) => {
   const d = [];
   if (r.cls > SEUIL) d.push(`saut ${r.cls.toFixed(4)}`);
   if ((r.moved ?? 0) > SEUIL_PX) d.push(`bloc déplacé de ${r.moved}px`);
+  if (r.crushed) d.push(`écrasé : ${r.crushed}`);
   if (Math.abs(r.scroll ?? 0) > 2) d.push(`défilement ${r.scroll}px`);
   if ((r.grow ?? 0) > 2) d.push(`page allongée ${r.grow}px`);
   if (r.unusable) d.push(r.unusable);
@@ -478,11 +487,26 @@ for (const w of WIDTHS) {
     const status = await open(raw);
     await page.waitForTimeout(600);
     const s = await take(page);
+    // Champs de filtre trop étroits pour être lus (mise en page stable mais
+    // cassée : le score ne le voit pas).
+    const crushed = await page
+      .evaluate(() =>
+        [
+          ...document.querySelectorAll(
+            ".catalogue-filters input[type=search], .catalogue-filters .brand-picker > summary",
+          ),
+        ]
+          .filter((e) => e.offsetParent && e.getBoundingClientRect().width < 80)
+          .map((e) => `${e.closest("details")?.className || e.tagName} ${Math.round(e.getBoundingClientRect().width)}px`)
+          .join(", "),
+      )
+      .catch(() => "");
     note({
       w,
       kind: "chargement",
       what: raw,
       status,
+      crushed,
       moved: moved(s),
       cls: sum(s),
       top: top(s.filter((x) => !x.input)),
@@ -691,11 +715,11 @@ for (const w of WIDTHS) {
   }
   await ctx.close();
 }
-// 7. Marge du haut (Cyril : « au-dessus de mes pages, y a pas de padding ») :
+// 6. Marge du haut (Cyril : « au-dessus de mes pages, y a pas de padding ») :
 // le titre de chaque page, et celui du catalogue à côté du devis, a au moins
 // 28 px d'air sous la barre du haut (téléphone, tablette) ou sous le bord du
 // panneau blanc (ordinateur).
-for (const w of [390, 1440]) {
+for (const w of [390, 820, 1440]) {
   const ctx = await browser.newContext({
     viewport: { width: w, height: 900 },
     isMobile: w < 1024,
@@ -748,7 +772,7 @@ for (const w of [390, 1440]) {
   }
   await ctx.close();
 }
-// 6. Fiche produit : la photo d'attente (celle de la carte, en fond du
+// 7. Fiche produit : la photo d'attente (celle de la carte, en fond du
 // bouton) et la grande occupent le même cadre, donc à l'arrivée de la grande
 // le produit ne change ni de place ni de taille. Et l'élément qui voyage
 // depuis la carte (transition de vue) est le bouton, qui porte ce cadre.

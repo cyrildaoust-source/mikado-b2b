@@ -378,6 +378,18 @@ export default function Catalogue() {
     if (!filtering.current) document.querySelector<HTMLElement>("main")?.style.removeProperty("min-height");
     filtering.current = false;
   }, [where.pathname, where.search]);
+  // Écran tourné ou fenêtre élargie : la hauteur gardée ne vaut plus. La
+  // hauteur seule (barre d'adresse du téléphone qui se replie) ne compte pas.
+  useEffect(() => {
+    let width = window.innerWidth;
+    const free = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      document.querySelector<HTMLElement>("main")?.style.removeProperty("min-height");
+    };
+    window.addEventListener("resize", free);
+    return () => window.removeEventListener("resize", free);
+  }, []);
   // « Tout effacer » : sa place est gardée même sans filtre, cocher le premier
   // filtre ne pousse plus la liste ouverte ni les produits (Cyril, 14/12/2026).
   // Grand écran : dans l'en-tête, à gauche des prix ; téléphone : sous les
@@ -580,25 +592,24 @@ export default function Catalogue() {
           hint={tt("Pas de catégorie à choisir")}
         />
         {/* Les designers dépendent de la marque. Sans choix possible, la
-            liste reste à sa place, grisée : elle n'apparaît plus d'un coup en
-            faisant passer les filtres sur deux lignes (15/12/2026). */}
-        {(designers.length > 1 || filters.designers.length > 0 || !pieces) && (
-          <Picker
-            className="picker-designer"
-            name="designer"
-            all="Tous les designers"
-            plural="designers"
-            options={designers.map((d) => ({ value: d.name, count: d.count }))}
-            selected={filters.designers}
-            onChange={(form) => apply(form)}
-            disabled={designers.length < 2 && filters.designers.length === 0}
-            hint={
-              filters.vendors.length
-                ? tt("Pas de designer à choisir pour cette marque")
-                : tt("Choisissez d'abord une marque")
-            }
-          />
-        )}
+            liste reste à sa place, grisée, dans tous les rayons : elle
+            n'apparaît plus d'un coup en faisant passer les filtres sur deux
+            lignes (15/12/2026). */}
+        <Picker
+          className="picker-designer"
+          name="designer"
+          all="Tous les designers"
+          plural="designers"
+          options={designers.map((d) => ({ value: d.name, count: d.count }))}
+          selected={filters.designers}
+          onChange={(form) => apply(form)}
+          disabled={designers.length < 2 && filters.designers.length === 0}
+          hint={
+            filters.vendors.length
+              ? tt("Pas de designer à choisir pour cette marque")
+              : tt("Choisissez d'abord une marque")
+          }
+        />
         {filters.model && <input type="hidden" name="modele" value={filters.model} />}
         {/* En stock : une case qui vaut pour tout le catalogue, le mobilier et
             les objets (Cyril, 11/12/2026). */}

@@ -882,6 +882,16 @@ function useMenus(enabled: boolean) {
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("toggle", onToggle, true);
+    // Fenêtre élargie ou rétrécie, tablette tournée : les menus ouverts sont
+    // replacés. Seulement quand la largeur change : sur téléphone, la barre
+    // d'adresse qui se replie en défilant change la hauteur à tout moment.
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      menus().forEach((d) => onToggle({ target: d } as unknown as Event));
+    };
+    window.addEventListener("resize", onResize);
     // Panneaux cachés le temps d'être placés : seulement une fois ce script
     // en route (sans lui, ou avant lui, ils s'affichent comme avant).
     document.documentElement.classList.add("menus-places");
@@ -891,6 +901,7 @@ function useMenus(enabled: boolean) {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("toggle", onToggle, true);
+      window.removeEventListener("resize", onResize);
     };
   }, [enabled]);
 }

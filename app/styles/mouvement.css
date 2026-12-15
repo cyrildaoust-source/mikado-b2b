@@ -272,11 +272,15 @@ button[aria-busy="true"] {
    fondu, chaque image est mise à l'échelle de l'autre (84 % contre 88 % du
    cadre), le produit garde une seule taille au lieu de se dédoubler
    (15/12/2026). */
+/* Le raccourci « animation » retire aussi le mélange du navigateur
+   (plus-lighter) : remis, sans lui la photo pâlit pendant le fondu. */
 ::view-transition-old(fiche-photo) {
   animation: mvt-photo-depart 280ms var(--mvt-courbe) both;
+  mix-blend-mode: plus-lighter;
 }
 ::view-transition-new(fiche-photo) {
   animation: mvt-photo-arrivee 280ms var(--mvt-courbe) both;
+  mix-blend-mode: plus-lighter;
 }
 @keyframes mvt-photo-depart {
   from {

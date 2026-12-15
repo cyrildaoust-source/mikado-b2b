@@ -332,9 +332,9 @@ html.menus-places
    entier, sur deux lignes au besoin) au lieu de le coller au bord. */
 .pro-app .mbe .mbe-top {
   height: auto;
-  min-height: 56px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  min-height: 64px;
+  padding-top: 14px;
+  padding-bottom: 14px;
 }
 
 /* Catalogue du devis : son titre à la hauteur de celui du devis (à côté), ou
@@ -368,14 +368,19 @@ html.menus-places
   }
 }
 
-/* Petit téléphone : recherche et « En stock » sur la même ligne. Avant, à
-   320 px, « En stock » passait sur la ligne suivante, et « Pièces
-   détachées », qui n'a pas cette case, avait une ligne de filtres de moins :
-   changer de rayon décalait tout de 52 px. */
+/* Téléphone : recherche et « En stock » sur la première ligne, quel que soit
+   le rayon, et rien d'autre. Avant, à 320 px, « En stock » passait sur la
+   ligne suivante, et « Pièces détachées », qui n'a pas cette case, avait une
+   ligne de filtres de moins : changer de rayon décalait tout de 52 px. La
+   base de 58 % laisse la place de la case mais pas celle d'une liste (50 %),
+   qui reste sur la ligne suivante. */
 @media (max-width: 700px) {
   .catalogue form.catalogue-filters > input[type="search"] {
-    flex: 1 1 0;
+    flex: 1 1 58%;
     min-width: 0;
+  }
+  .catalogue form.catalogue-filters:not(:has(> .catalogue-instock-toggle)) > input[type="search"] {
+    flex-basis: 100%;
   }
   .catalogue form.catalogue-filters > .catalogue-instock-toggle {
     flex: none;
