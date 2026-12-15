@@ -190,10 +190,11 @@ const DESCRIPTIONS: Record<string, string> = {
     "Le devis à l'écran et le PDF envoyé au client : texte, gris et filets propres au document, posés sur le fond du document.",
   États: "Une couleur par message : erreur, réussite, avertissement, information.",
   Typographie:
-    "Une police pour tout l'outil, et une taille par rôle. Les titres de page et de section suivent partout ; le texte courant et celui des boutons, sur une partie des écrans seulement (voir « Pas encore réglable »).",
+    "Une police pour tout l'outil, et une taille par rôle. Les titres de page et de section suivent presque partout ; le texte courant et celui des boutons, sur une partie des écrans seulement (voir « Pas encore réglable »).",
   "Tailles et arrondis":
-    "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments. Les hauteurs suivent partout ; les arrondis des cartes et des champs, sur une partie des écrans seulement (voir « Pas encore réglable »).",
-  Espacements: "Marges intérieures des boutons et marge de la page.",
+    "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments. Sur une partie des écrans seulement : beaucoup de boutons et de champs anciens gardent leur hauteur et leur arrondi (voir « Pas encore réglable »).",
+  Espacements:
+    "Marges intérieures des boutons et marge de la page, sur une partie des écrans seulement (voir « Pas encore réglable »).",
   Ombres: "Seuls les menus, les fenêtres et quelques boutons ronds flottent. Clique sur une ombre pour la choisir.",
 };
 
@@ -259,7 +260,10 @@ export default function Mark() {
       .flatMap((k) => liees(k.slice(6)).map((x) => [cleJeton(x), nomCouleur(k.slice(6))] as const)),
   );
   const nuancesSuivies = changements.filter((k) => suiveurs.has(k)).length;
-  const enBase = Object.keys(enregistrees).length;
+  // Un réglage égal au code a été recopié : il ne reste en base que pour l'historique, à ranger.
+  const recopiees = Object.keys(enregistrees).filter((k) => valeurCode(k) === enregistrees[k]);
+  const aReporter = Object.fromEntries(Object.entries(enregistrees).filter(([k]) => !recopiees.includes(k)));
+  const enBase = Object.keys(aReporter).length;
 
   // Quitter la page avec des changements non enregistrés : on demande.
   const blocage = useBlocker(
@@ -366,8 +370,9 @@ export default function Mark() {
               <div>
                 <h1>Règles du design</h1>
                 <p className="mark-chapeau">
-                  Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, écran et PDF des devis
-                  compris. Ce qui ne se règle pas encore ici est listé dans <a href="#hors">Pas encore réglable</a>.
+                  Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro et aux PDF produits
+                  ensuite (devis, présentations) ; un devis déjà publié garde ses couleurs. Ce qui ne se règle pas
+                  encore ici est listé dans <a href="#hors">Pas encore réglable</a>.
                 </p>
                 <p className="mark-legende">
                   <span data-change>Trait bleu : valeur changée</span>
@@ -414,6 +419,23 @@ export default function Mark() {
                 {aucune || ecartees.length > 1 ? " ces règles" : " cette règle"} puis enregistre
                 {aucune ? "." : " ; les autres règles s'appliquent normalement."}
               </div>
+            )}
+            {recopiees.length > 0 && !modifie && (
+              <Form method="post" className="mark-bandeau mark-bandeau-ok" role="status">
+                <input type="hidden" name="regles" value={JSON.stringify(aReporter)} />
+                <input type="hidden" name="base" value={base} />
+                <span>
+                  <strong>
+                    {pluriel(recopiees.length, "réglage fait ici est", "réglages faits ici sont")} maintenant dans le
+                    code
+                  </strong>
+                  . Range-{recopiees.length > 1 ? "les" : "le"} pour que les prochains changements du code s'appliquent
+                  ; rien ne change à l'écran.
+                </span>{" "}
+                <button type="submit" className="small">
+                  Ranger
+                </button>
+              </Form>
             )}
             {enBase > 0 && !modifie && (
               <div className="mark-bandeau" role="status">
@@ -595,7 +617,7 @@ export default function Mark() {
 
             {vues.code && (
               <Section id="code" titre="Pour le code">
-                <PourLeCode enregistrees={enregistrees} essai={changements.length} />
+                <PourLeCode enregistrees={aReporter} essai={changements.length} />
               </Section>
             )}
           </main>
@@ -663,8 +685,8 @@ export default function Mark() {
               titre="Appliquer à tout l'outil ?"
             >
               <p className="mark-desc">
-                {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} dans Mikado Pro et le PDF des
-                devis, dans la minute
+                {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} dans Mikado Pro et les PDF
+                produits ensuite, dans la minute ; les devis déjà publiés gardent leurs couleurs
                 {changements.some((k) => k.startsWith("mesure:"))
                   ? " ; une taille, un arrondi ou une ombre seulement sur les écrans déjà branchés"
                   : ""}
@@ -1265,6 +1287,7 @@ function RegleBouton({
             <a href={`#${ancre(CLE_FOCUS)}`}>réglés plus bas</a>.
           </p>
         )}
+        <p className="mark-glisse mark-note">Glisse de côté pour voir les {etats.length + 1} cases.</p>
         <div className="mark-etats">
           {etats.map((e, i) => {
             const texte = teinte(b, e.cle, "texte", c, s);
@@ -1595,16 +1618,17 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
     <div className="mark-hors">
       <p className="mark-desc">
         Ces éléments suivent l'outil tel qu'il est programmé. Pour les changer, demande-le à Claude. Une vérification
-        automatique empêche d'en ajouter de nouveaux : couleur de bouton, taille de texte, arrondi ou ombre posés à la
-        main.
+        automatique empêche d'en ajouter de nouveaux : couleur de bouton, taille de texte, hauteur, marge, arrondi ou
+        ombre posés à la main.
       </p>
-      <h3>Tailles de texte, arrondis et ombres des anciens écrans</h3>
+      <h3>Tailles, marges, arrondis et ombres des anciens écrans</h3>
       <p>
-        Les couleurs ci-dessus s'appliquent partout. Les tailles de texte, les arrondis et les ombres, en partie
-        seulement : beaucoup d'écrans faits avant cette page (cartes du catalogue, Mon compte, Marques, listes) gardent
-        les leurs. Tu as demandé que l'outil prenne les tailles, marges et arrondis standard des nouveaux composants
-        (shadcn/ui), seules les couleurs venant de la marque : ces écrans les prendront un par un, avec ce passage. Les
-        réglages de taille faits ici d'ici là ne touchent que les écrans déjà branchés.
+        Les couleurs ci-dessus s'appliquent partout. Les tailles de texte, les hauteurs des boutons et des champs, les
+        marges, les arrondis et les ombres, en partie seulement : beaucoup d'écrans faits avant cette page (cartes du
+        catalogue, Mon compte, Marques, listes) gardent les leurs. Tu as demandé que l'outil prenne les tailles, marges
+        et arrondis standard des nouveaux composants (shadcn/ui), seules les couleurs venant de la marque : ces écrans
+        les prendront un par un, avec ce passage. Les réglages de taille faits ici d'ici là ne touchent que les écrans
+        déjà branchés.
       </p>
       <h3>Des boutons qui ne suivent pas encore ces règles</h3>
       <p>
@@ -1631,7 +1655,8 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
           Les {NB_TEINTES} teintes de base de l'outil : les couleurs ci-dessus en partent, et tu peux y taper n'importe
           quel code. Les autres servent aux illustrations, aux transparences et aux anciens écrans. Quelques détails
           gardent une teinte fixe : initiales du compte, compteurs des onglets de commandes, vignettes des marques,
-          petits gris de la fiche de devis.
+          petits gris de la fiche de devis, barre du bas du catalogue, libellés des matières. Dans les PDF, l'en-tête,
+          le pied de page et la page d'acceptation ajoutée au devis signé restent en noir et gris fixes.
         </li>
         <li>La hauteur des lignes de texte, l'espace entre les lettres, l'épaisseur des traits.</li>
         <li>
@@ -1764,6 +1789,7 @@ function PourLeCode({ enregistrees, essai }: { enregistrees: Surcharges; essai: 
   const demande = [
     "Reporte dans le code de mikado-b2b les règles du design réglées sur /mark :",
     "mets à jour app/design/jetons.json et app/design/composants.json avec ces valeurs, puis npm run design:jetons et npm run regles:css, et ouvre une PR.",
+    "Une fois la PR fusionnée, je reviendrai sur /mark pour ranger ces réglages (bouton « Ranger »).",
     "",
     JSON.stringify(enregistrees, null, 2),
   ].join("\n");
@@ -1786,8 +1812,8 @@ function PourLeCode({ enregistrees, essai }: { enregistrees: Surcharges; essai: 
             <strong>
               {n} {pl("règle réglée", "règles réglées")} ici
             </strong>{" "}
-            {pl("s'applique", "s'appliquent")} déjà à l'outil, mais pas encore dans le code. Pour que les contrôles des
-            PR {pl("la", "les")} suivent, copie la demande et colle-la à Claude dans le projet.
+            {pl("s'applique", "s'appliquent")} déjà à l'outil, mais pas encore dans le code. Pour que les prochaines
+            modifications du code {pl("la", "les")} respectent, copie la demande et colle-la à Claude dans le projet.
           </p>
           <ul className="mark-diff">
             {Object.keys(enregistrees).map((k) => (

@@ -1104,3 +1104,23 @@ html:has(.mark) {
 .mark-retablir .text-button {
   white-space: nowrap;
 }
+
+/* Réglages recopiés dans le code : un bandeau neutre avec son bouton. */
+.mark-bandeau-ok {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-8);
+}
+
+/* Sur téléphone seulement : les états défilent de côté, on le dit. */
+.mark-glisse {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mark-glisse {
+    display: block;
+    margin: 0;
+  }
+}

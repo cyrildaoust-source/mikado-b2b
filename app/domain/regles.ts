@@ -663,19 +663,42 @@ export function horsRegles(feuilles: Record<string, string>): Record<string, num
  * Tailles de texte, arrondis et ombres posés sans passer par un rôle de /mark :
  * ce que les anciens écrans gardent en propre.
  */
-export function mesuresHorsRegles(feuilles: Record<string, string>): { texte: number; arrondi: number; ombre: number } {
-  const out = { texte: 0, arrondi: 0, ombre: 0 };
-  const PROP = { "font-size": "texte", "border-radius": "arrondi", "box-shadow": "ombre" } as const;
+export type MesureAPart = "texte" | "hauteur" | "marge" | "arrondi" | "ombre";
+
+export function mesuresHorsRegles(feuilles: Record<string, string>): Record<MesureAPart, number> {
+  const out: Record<MesureAPart, number> = { texte: 0, hauteur: 0, marge: 0, arrondi: 0, ombre: 0 };
+  const PROP: Record<string, MesureAPart> = {
+    "font-size": "texte",
+    height: "hauteur",
+    "min-height": "hauteur",
+    padding: "marge",
+    "padding-inline": "marge",
+    "border-radius": "arrondi",
+    "box-shadow": "ombre",
+  };
   for (const [nom, brut] of Object.entries(feuilles)) {
     if (["regles.css", "jetons.css", "mark.css"].includes(nom)) continue;
     const css = brut.replace(/\/\*[\s\S]*?\*\//g, "");
-    for (const d of css.matchAll(/(?:^|[;{])\s*(font-size|border-radius|box-shadow)\s*:\s*([^;}]+)/g)) {
+    for (const d of css.matchAll(
+      /(?:^|[;{])\s*(font-size|height|min-height|padding|padding-inline|border-radius|box-shadow)\s*:\s*([^;}]+)/g,
+    )) {
       const v = d[2].trim();
-      if (/^(inherit|initial|unset|none|0|100%|50%|1em|0\.\d+em|inherit !important)$/.test(v)) continue;
-      if (/var\(--(t-|control|compact|radius-|pill|shadow-)/.test(v)) continue;
+      if (
+        /^(inherit|initial|unset|none|auto|0|100%|50%|1em|0\.\d+em|fit-content|max-content|min-content)( !important)?$/.test(
+          v,
+        )
+      )
+        continue;
+      if (/var\(--(t-|control|compact|touch|gutter|radius-|pill|shadow-)/.test(v)) continue;
       // Un trait intérieur (filet d'une règle) ou l'anneau d'un champ ne sont pas des ombres.
       if (/^(inset )?0 0 0 var\(--(trait-|espace-)[\w-]+\) var\(--(bouton-|mikado-ring|focus)/.test(v)) continue;
-      out[PROP[d[1] as keyof typeof PROP]]++;
+      // Hauteurs et marges : seules celles des boutons et des champs ont un rôle sur /mark.
+      if (
+        (PROP[d[1]] === "hauteur" || PROP[d[1]] === "marge") &&
+        !/var\(--taille-(28|30|32|34|36|38|40|44)\)|var\(--espace-(8|10|12|14|16|18|20)\)/.test(v)
+      )
+        continue;
+      out[PROP[d[1]]]++;
     }
   }
   return out;

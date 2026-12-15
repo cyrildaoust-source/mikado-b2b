@@ -358,7 +358,7 @@
     "sur-accent": {
       "nom": "Texte sur couleur",
       "groupe": "Marque",
-      "role": "Texte posé sur le bleu Mikado et sur le fond d'un choix sélectionné."
+      "role": "Texte posé sur la couleur d'action et sur le fond d'un choix sélectionné."
     },
     "surface": {
       "nom": "Fond des cartes",

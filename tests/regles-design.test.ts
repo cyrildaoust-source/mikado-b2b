@@ -175,10 +175,10 @@ test("aucun nouveau style de bouton hors des règles de /mark", () => {
   );
 });
 
-// Tailles de texte, arrondis et ombres posés sans rôle de /mark : le compte
+// Tailles de texte, hauteurs, marges, arrondis et ombres posés sans rôle de /mark : le compte
 // ne peut que baisser, chaque écran repris passe aux tailles standard.
-const PLAFOND_MESURES_A_PART = { texte: 597, arrondi: 237, ombre: 68 };
-test("aucune nouvelle taille, aucun nouvel arrondi ni nouvelle ombre hors des règles de /mark", () => {
+const PLAFOND_MESURES_A_PART = { texte: 596, hauteur: 176, marge: 468, arrondi: 237, ombre: 68 };
+test("aucune nouvelle taille, hauteur, marge, aucun nouvel arrondi ni nouvelle ombre hors des règles de /mark", () => {
   const dossier = new URL("../app/styles/", import.meta.url);
   const feuilles = Object.fromEntries(
     readdirSync(dossier)
@@ -186,7 +186,7 @@ test("aucune nouvelle taille, aucun nouvel arrondi ni nouvelle ombre hors des r�
       .map((f) => [f, readFileSync(new URL(f, dossier), "utf8")]),
   );
   const n = mesuresHorsRegles(feuilles);
-  for (const k of ["texte", "arrondi", "ombre"] as const)
+  for (const k of ["texte", "hauteur", "marge", "arrondi", "ombre"] as const)
     assert.ok(
       n[k] <= PLAFOND_MESURES_A_PART[k],
       `${k} : ${n[k]} posés à la main (plafond ${PLAFOND_MESURES_A_PART[k]})`,
