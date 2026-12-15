@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lineSchema } from "../app/domain/quote";
-import { NO_BRAND, brandItems, brandNet, linesByBrand, projectProgress, receivedOf, settled } from "../app/domain/orders";
+import { NO_BRAND, brandItems, brandItemsLabel, brandNet, linesByBrand, projectProgress, receivedOf, settled } from "../app/domain/orders";
 
 const line = (id: string, vendor?: string) =>
   lineSchema.parse({ id, name: id, qty: 1, price: 100, discount: 0, vendor });
@@ -54,4 +54,10 @@ test("marque arrivée : tout reçu, plus de date annoncée", () => {
   assert.equal(open, settled(open));
   assert.deepEqual(receivedOf(open), { received: 1, total: 3, partial: true });
   assert.equal(open.expectedAt, "2026-12-24T10:00:00Z");
+});
+
+test("compteur d'articles : produits, puis pièces quand la quantité diffère (relecture 5, défaut 25)", () => {
+  assert.equal(brandItemsLabel({ lines: [{ qty: 2 }] }), "1 produit · 2 pièces");
+  assert.equal(brandItemsLabel({ lines: [{ qty: 1 }, { qty: 1 }, { qty: 1 }] }), "3 produits");
+  assert.equal(brandItemsLabel({ lines: [{ qty: 1 }] }), "1 produit");
 });

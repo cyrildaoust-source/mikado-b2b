@@ -100,6 +100,17 @@ export const brandNet = (b: { lines: { net: number }[] }) => b.lines.reduce((n, 
 /** Nombre d'articles commandés à une marque. */
 export const brandItems = (b: { lines: { qty: number }[] }) => b.lines.reduce((n, l) => n + l.qty, 0);
 
+/**
+ * « 1 produit · 2 pièces » (relecture 5, défaut 25) : le nombre de lignes,
+ * puis la quantité quand elle diffère ; « 3 produits » sinon.
+ */
+export function brandItemsLabel(b: { lines: { qty: number }[] }) {
+  const n = b.lines.length;
+  const q = brandItems(b);
+  const products = `${n} produit${n > 1 ? "s" : ""}`;
+  return q === n ? products : `${products} · ${q} pièce${q > 1 ? "s" : ""}`;
+}
+
 /** Reçu et attendu pour une marque : « 4 sur 6 ». */
 export function receivedOf(b: { lines: OrderLine[] }) {
   const total = b.lines.reduce((s, l) => s + l.qty, 0);

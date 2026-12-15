@@ -1,5 +1,10 @@
 import { EmptyState } from "~/components/ui/empty";
-import { Package as PackageIcon, SearchX as SearchXIcon } from "lucide-react";
+import { ChevronRightIcon, Package as PackageIcon, SearchX as SearchXIcon } from "lucide-react";
+import { SearchField } from "~/components/ui/search-field";
+import { Tabs, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { Count } from "~/components/ui/count";
+import { SamplesNav } from "../components/samples/SamplesNav";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { HAY } from "../domain/hay-samples";
 import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -339,25 +344,26 @@ function AdminList({ d }: { d: AdminData }) {
   const heldCount = held.size + d.manual.length;
   const offCount = d.list.length - held.size;
   const error = fetcher.data?.error;
+  const filters = [
+    ["all", "Tous", d.list.length + d.manual.length],
+    ["held", "Je les ai", heldCount],
+    ["off", "Je ne les ai pas", offCount],
+  ] as const;
+  // Collections ouvertes d'office pendant une recherche, sous un filtre, ou seules.
+  const openAll = !!q || filter !== "all";
   return (
     <main id="contenu" className="workspace stock-page stock-admin">
-      {/* Vue de Mikado Deco : la liste à tenir, l'ajout à la main et les
-          demandes des architectes (relecture 4, défaut 5). */}
+      {/* Vue de Mikado Deco : la liste à tenir et l'ajout à la main ; les
+          demandes des architectes dans l'onglet voisin, mêmes mots des deux
+          côtés (relecture 5, défauts 7, 23 et 24). */}
       <header className="list-header">
-        <div>
-          <h1>Échantillons au magasin</h1>
-          <p className="muted">Cochez ceux que vous avez : les architectes les voient</p>
-        </div>
-        <div className="flex flex-none flex-wrap gap-2">
-          <Button type="button" variant="outline" onClick={() => setAdding(true)} disabled={!d.vendor}>
-            Ajouter un échantillon
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/app/echantillons">Demandes</Link>
-          </Button>
-        </div>
+        <h1>Échantillons</h1>
+        <Button type="button" variant="outline" onClick={() => setAdding(true)} disabled={!d.vendor}>
+          Ajouter un échantillon
+        </Button>
       </header>
-      <Form method="get" className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
+      <SamplesNav current="magasin" />
+      <Form method="get" className="mt-4 mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
         <FormField label="Marque">
           <NativeSelect
             name="marque"
@@ -367,7 +373,7 @@ function AdminList({ d }: { d: AdminData }) {
             {d.vendors.map((v) => (
               <option key={v.name} value={v.name}>
                 {v.name}
-                {v.count ? ` (${v.count} cochés)` : ""}
+                {v.count ? ` (${v.count} coché${v.count > 1 ? "s" : ""})` : ""}
               </option>
             ))}
           </NativeSelect>
@@ -383,24 +389,25 @@ function AdminList({ d }: { d: AdminData }) {
           </Button>
         )}
       </Form>
-      <div className="stock-tabs" role="group" aria-label="Afficher">
-        {(
-          [
-            ["all", "Tous", d.list.length + d.manual.length],
-            ["held", "Je les ai", heldCount],
-            ["off", "Je ne les ai pas", offCount],
-          ] as const
-        ).map(([v, t, n]) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={filter === v}
-            className={filter === v ? "is-on" : ""}
-            onClick={() => setFilter(v)}
-          >
-            {t} <span>{n}</span>
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <SearchField
+          wrapperClassName="min-w-0 flex-1 sm:max-w-sm"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder={`Chercher dans ${d.vendor} : collection, couleur`}
+          aria-label="Chercher une collection ou une couleur"
+        />
+        {/* Tabs segmentés communs ; trop larges, ils défilent, fondus au bord (M6). */}
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as typeof filter)} className="min-w-0 max-w-full">
+          <TabsList aria-label="Afficher" className="max-w-full">
+            {filters.map(([v, label, n]) => (
+              <TabsTrigger key={v} value={v} className="flex-none px-3">
+                {label}
+                <Count className="ml-0">{n}</Count>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
       {(error || manualResult?.error) && (
         <p className="error" role="alert">
@@ -413,15 +420,6 @@ function AdminList({ d }: { d: AdminData }) {
           instant.
         </p>
       )}
-      <div className="stock-tools">
-        <Input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={`Chercher dans ${d.vendor} : collection, couleur`}
-          aria-label="Chercher une collection ou une couleur"
-        />
-      </div>
       {adding && (
         <Modal title={`Ajouter un échantillon ${d.vendor}`} onClose={() => setAdding(false)}>
           <Form method="post" className="lt-form" onSubmit={() => setAdding(false)}>
@@ -470,40 +468,58 @@ function AdminList({ d }: { d: AdminData }) {
                     ? `Tout le catalogue ${d.vendor} est coché`
                     : `Aucun échantillon proposé pour ${d.vendor}`
             }
+            action={
+              q ? (
+                <Button type="button" variant="outline" onClick={() => setQ("")}>
+                  Effacer la recherche
+                </Button>
+              ) : undefined
+            }
           />
         </section>
       ) : (
         sections.map((sec) => (
           <section key={sec.title} className="stock-section" aria-label={sec.title}>
             {sections.length > 1 && <h2 className="stock-section-title">{sec.title}</h2>}
-            {sec.groups.map(([group, rows]) => (
-              <details
-                key={group}
-                className="stock-collection"
-                open={!!q || filter !== "all" || sec.groups.length === 1}
-              >
-                <summary>
-                  <strong>{group}</strong>
-                  <span className="muted">
-                    {(() => {
-                      const all = d.list.filter((r) => (r.group || r.model || "Finitions") === group);
-                      return `${all.filter((r) => held.has(k(r))).length} sur ${all.length} cochés`;
-                    })()}
-                  </span>
-                </summary>
-                <ul className="stock-cards">
-                  {rows.map((r) => (
-                    <SampleCard
-                      key={k(r)}
-                      vendor={d.vendor}
-                      r={r}
-                      held={held.has(k(r))}
-                      onToggle={() => toggle(r)}
-                    />
-                  ))}
-                </ul>
-              </details>
-            ))}
+            {sec.groups.map(([group, rows]) => {
+              const all = d.list.filter((r) => (r.group || r.model || "Finitions") === group);
+              const n = all.filter((r) => held.has(k(r))).length;
+              return (
+                <Collapsible
+                  key={`${group}-${openAll || sec.groups.length === 1}`}
+                  defaultOpen={openAll || sec.groups.length === 1}
+                  className="border-t border-border py-2"
+                >
+                  {/* Chevron lucide du système commun, pas le triangle natif (défaut 7). */}
+                  <CollapsibleTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="-ml-2 h-auto min-h-9 max-w-full justify-start gap-2 px-2 py-1.5 text-left whitespace-normal [&[data-state=open]>svg]:rotate-90"
+                    >
+                      <ChevronRightIcon className="transition-transform" aria-hidden="true" />
+                      <span className="text-base font-medium break-words">{group}</span>
+                      <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                        {n} coché{n > 1 ? "s" : ""} sur {all.length}
+                      </span>
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <ul className="stock-cards mt-3">
+                      {rows.map((r) => (
+                        <SampleCard
+                          key={k(r)}
+                          vendor={d.vendor}
+                          r={r}
+                          held={held.has(k(r))}
+                          onToggle={() => toggle(r)}
+                        />
+                      ))}
+                    </ul>
+                  </CollapsibleContent>
+                </Collapsible>
+              );
+            })}
           </section>
         ))
       )}
@@ -519,12 +535,12 @@ function AdminList({ d }: { d: AdminData }) {
                   {r.finish}
                 </span>
                 {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
-                <Form method="post">
+                <Form method="post" className="mt-auto">
                   <input type="hidden" name="intent" value="remove" />
                   <input type="hidden" name="id" value={r.id} />
-                  <button type="submit" className="stock-card-action is-remove" disabled={busy}>
+                  <Button type="submit" variant="outline" size="sm" disabled={busy}>
                     Retirer
-                  </button>
+                  </Button>
                 </Form>
               </li>
             ))}
@@ -558,14 +574,13 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
         <div>
           <h1>Échantillons au magasin</h1>
           <p className="muted">
-            Ce que nous avons en main au magasin d'Uccle. Pour en emprunter,
-            choisissez la finition sur la fiche du catalogue, ajoutez-la à votre
-            sélection et demandez l'échantillon.
+            Pour en emprunter, choisissez la finition sur la fiche du catalogue,
+            ajoutez-la à votre sélection et demandez l'échantillon
           </p>
         </div>
-        <Link to="/app/echantillons" className="button">
-          Mes demandes
-        </Link>
+        <Button asChild variant="outline">
+          <Link to="/app/echantillons">Mes demandes</Link>
+        </Button>
       </header>
       {!rows.length ? (
         <section className="list-card">
@@ -578,8 +593,8 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
       ) : (
         <>
           <div className="stock-tools">
-            <Input
-              type="search"
+            <SearchField
+              wrapperClassName="min-w-0 flex-1 sm:max-w-sm"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Chercher une marque, une collection, une couleur"

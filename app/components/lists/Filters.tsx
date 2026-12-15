@@ -125,7 +125,8 @@ export function ViewTabs({
   const rare = more.find((v) => v.key === current);
   const shown = rare ? [...tabs, rare] : tabs;
   const scroller = useFadeScroll(current);
-  const countClass = dimCounts ? "opacity-50" : undefined;
+  // Recherche en cours : les compteurs restent lisibles (contraste AA), en italique.
+  const countClass = dimCounts ? "italic" : undefined;
   return (
     <Tabs value={current} activationMode="manual" className="min-w-0 gap-4">
       <div className="flex min-w-0 items-center gap-2">

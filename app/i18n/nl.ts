@@ -4455,4 +4455,14 @@ export const nl: Record<string, string> = {
     "Naar de inhoud",
   "Replier la barre du devis":
     "Offertebalk inklappen",
+  "0 dans {vue}":
+    "0 in {vue}",
+  "{n} dans {vue}":
+    "{n} in {vue}",
+  "Voir dans {vue}":
+    "Bekijken in {vue}",
+  "Projet, client, n°, référence ou marque":
+    "Project, klant, nr., referentie of merk",
+  "Demandes":
+    "Aanvragen",
 };

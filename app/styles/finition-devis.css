@@ -432,8 +432,11 @@ dialog:has(> .picker-search) {
   padding-top: 5px;
   padding-bottom: 5px;
 }
+/* Le titre de pièce prend toute la place libre avant les flèches et le
+   total, il ne passe à la ligne qu'au bout (relecture 5, défaut 28). */
 .lot-heading textarea.titre-champ {
   flex: 1 1 auto;
+  max-width: none;
   line-height: 1.3;
   padding-top: 7px;
   padding-bottom: 7px;

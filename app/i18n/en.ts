@@ -4455,4 +4455,14 @@ export const en: Record<string, string> = {
     "Skip to content",
   "Replier la barre du devis":
     "Collapse the quote bar",
+  "0 dans {vue}":
+    "0 in {vue}",
+  "{n} dans {vue}":
+    "{n} in {vue}",
+  "Voir dans {vue}":
+    "View in {vue}",
+  "Projet, client, n°, référence ou marque":
+    "Project, client, no., reference or brand",
+  "Demandes":
+    "Requests",
 };
