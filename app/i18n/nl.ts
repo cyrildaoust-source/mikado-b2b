@@ -4896,4 +4896,75 @@ export const nl: Record<string, string> = {
     "Offerte teruggezet.",
   "Archivés":
     "Gearchiveerd",
+  // Lot G : lignes du devis et prix
+  "Ligne à corriger : {names}.":
+    "Te corrigeren regel: {names}.",
+  "Choix de {name} repris dans le devis.":
+    "Keuzes van {name} overgenomen in de offerte.",
+  "« {name} » retiré du devis.":
+    "‘{name}’ uit de offerte verwijderd.",
+  "Déplacer":
+    "Verplaatsen",
+  "Déplacer {name}":
+    "{name} verplaatsen",
+  "Ouvrir la pièce {title}":
+    "Ruimte {title} openen",
+  "Replier la pièce {title}":
+    "Ruimte {title} inklappen",
+  "Pose, menuiserie, peinture…":
+    "Plaatsing, schrijnwerk, schilderwerk…",
+  "Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.":
+    "Mikado Deco factureert u 40/60. Hier uw voorwaarden voor uw klant.",
+  "Le devis reste en prix public HTVA.":
+    "De offerte blijft in publieke prijs excl. btw.",
+  "Comment c’est calculé ?":
+    "Hoe wordt dit berekend?",
+  "Choix repris dans le devis.":
+    "Keuzes overgenomen in de offerte.",
+  "Reprendre les choix de {name}":
+    "Keuzes van {name} overnemen",
+  "{to} retenu à la place de {from}":
+    "{to} gekozen in plaats van {from}",
+  "Option ajoutée : {name}":
+    "Optie toegevoegd: {name}",
+  "Option retirée : {name}":
+    "Optie verwijderd: {name}",
+  "Le devis contient déjà ses choix.":
+    "De offerte bevat zijn keuzes al.",
+  "Reprendre ces choix":
+    "Deze keuzes overnemen",
+  "Marquer comme repris":
+    "Markeren als overgenomen",
+  "Autres actions pour {name}":
+    "Andere acties voor {name}",
+  "1 mois par version":
+    "1 maand per versie",
+  "Financier":
+    "Financieel",
+  "Produits du catalogue, prix public HTVA":
+    "Producten uit de catalogus, publieke prijs excl. btw",
+  "Quantité maximale : 10 000.":
+    "Maximale hoeveelheid: 10.000.",
+  "Quantité minimale : 1.":
+    "Minimale hoeveelheid: 1.",
+  "Prix maximal : 1 000 000 €.":
+    "Maximale prijs: € 1.000.000.",
+  "Le prix ne peut pas être négatif.":
+    "De prijs kan niet negatief zijn.",
+  "Remise entre 0 et 100 %.":
+    "Korting tussen 0 en 100%.",
+  "La désignation est obligatoire.":
+    "De omschrijving is verplicht.",
+  "Désignation trop longue.":
+    "Omschrijving te lang.",
+  "Le projet est obligatoire.":
+    "Het project is verplicht.",
+  "Adresse e-mail du client invalide.":
+    "Ongeldig e-mailadres van de klant.",
+  "Valeur refusée sur cette ligne.":
+    "Waarde geweigerd op deze regel.",
+  "Une valeur du devis est refusée.":
+    "Een waarde in de offerte is geweigerd.",
+  "Le total du devis dépasserait 10 000 000 000 €.":
+    "Het totaal van de offerte zou € 10.000.000.000 overschrijden.",
 };

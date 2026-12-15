@@ -763,6 +763,8 @@ model QuoteFeedback {
   choices    String
   gross      Int
   createdAt  DateTime @default(now())
+  /// Choix repris dans le devis par l'architecte (constat 32) : le bouton s'en va.
+  appliedAt  DateTime?
 
   @@index([quoteId, createdAt])
   @@index([shareId])

@@ -200,7 +200,7 @@ export function PaymentTerms({
         <span className="field-label">{t("Valable jusqu’au")}</span>
         <span className="validity-date">{longDay(s.validity)}</span>
         <small className="muted">
-          {t("Un mois, recompté à chaque PDF.")}
+          {t("1 mois par version")}
         </small>
       </div>
     </div>

@@ -1,12 +1,20 @@
+import type { ReactNode } from "react";
 import { screenLangNow, translateLead } from "../../i18n/core";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
-import { ProPrice } from "../ProPrice";
-import { LineMargin } from "./Margin";
-import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
+import { isCataloguePrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
+import { RowMenu } from "../ui/RowMenu";
+
+/**
+ * Constat 5 : quantité, prix, remise et total restent visibles ; les gestes
+ * rares (alternative, option, lot, déplacer, fiche, supprimer) passent dans le
+ * menu ⋯ de la ligne. Constat 17 : la ligne montre le prix public seul, le
+ * prix pro et la marge vivent dans le volet « Financier ».
+ */
 export function ProductRow({
   line: i,
   base,
@@ -18,7 +26,13 @@ export function ProductRow({
   priceLocked = false,
   onInfo,
   lead = null,
+  actions,
+  error,
 }: {
+  /** Gestes propres à la ligne, posés en tête du menu ⋯. */
+  actions?: ReactNode;
+  /** Erreur de validation de la ligne, dite sous la ligne (constat 14). */
+  error?: string;
   /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »). */
   lead?: string | null;
   /** Ouvre la fiche résumée du produit (photo, marque, dimensions, lien). */
@@ -34,7 +48,7 @@ export function ProductRow({
   onChange: (patch: Partial<Line>) => void;
   onRemove: () => void;
 }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
@@ -95,6 +109,7 @@ export function ProductRow({
               className="product-name-button"
               onClick={info}
               title={t("Voir la fiche du produit")}
+              tabIndex={-1}
             >
               {i.name}
             </button>
@@ -127,7 +142,7 @@ export function ProductRow({
         </div>
       </div>
       <label>
-        <span className="field-label">{t("Quantité")}</span>
+        <span className="field-label">{t(LIBELLES.quantite)}</span>
         <NumberField
           aria-label={t("Quantité {name}", { name: i.name })}
           type="number"
@@ -140,11 +155,11 @@ export function ProductRow({
       {priceLocked && isCataloguePrice(i) ? (
         <>
           <div className="line-fixed-price">
-            <span className="field-label">{t("Prix HTVA")}</span>
+            <span className="field-label">{t(LIBELLES.prix)}</span>
             <span>{money(i.price)}</span>
           </div>
           <label>
-            <span className="field-label">{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</span>
+            <span className="field-label">{t(LIBELLES.remise)}</span>
             <NumberField
               aria-label={t("Remise {name}", { name: i.name })}
               type="number"
@@ -159,7 +174,7 @@ export function ProductRow({
       ) : priceLocked ? (
         <>
           <label>
-            <span className="field-label">{t("Prix HTVA")}</span>
+            <span className="field-label">{t(LIBELLES.prix)}</span>
             <NumberField
               aria-label={t("Prix {name}", { name: i.name })}
               type="number"
@@ -176,7 +191,7 @@ export function ProductRow({
             />
           </label>
           <label>
-            <span className="field-label">{tx("Remise {el}%", { el: <span className="remise-detail">{t("client")}{" "} </span> })}</span>
+            <span className="field-label">{t(LIBELLES.remise)}</span>
             <NumberField
               aria-label={t("Remise {name}", { name: i.name })}
               type="number"
@@ -191,7 +206,7 @@ export function ProductRow({
       ) : (
         <>
           <label>
-            <span className="field-label">{t("Prix HTVA")}</span>
+            <span className="field-label">{t(LIBELLES.prix)}</span>
             <NumberField
               aria-label={t("Prix {name}", { name: i.name })}
               type="number"
@@ -208,7 +223,7 @@ export function ProductRow({
             />
           </label>
           <label>
-            <span className="field-label">{t("Remise %")}</span>
+            <span className="field-label">{t(LIBELLES.remise)}</span>
             <NumberField
               aria-label={t("Remise {name}", { name: i.name })}
               type="number"
@@ -222,29 +237,22 @@ export function ProductRow({
         </>
       )}
       <div className="line-amount">
-        <span>{t("Total HTVA")}</span>
+        <span>{t(LIBELLES.total)}</span>
         <strong>{money(lineTotal(i))}</strong>
-        {i.sourcePrice !== null && (
-          <ProPrice always cents={publicUnitPrice(i) * i.qty} />
-        )}
-        {i.sourcePrice !== null && <LineMargin line={i} />}
       </div>
-      <button
-        className="icon-button"
-        aria-label={t("Retirer {name}", { name: i.name })}
-        title={t("Retirer")}
-        onClick={onRemove}
-        type="button"
-      >
-        ×
-      </button>
-      <div className="product-details">
-        {/* Produit du catalogue : sa fiche résumée. Ligne libre : sa description. */}
-        {info ? (
-          <button type="button" className="text-button product-info-open" onClick={info}>
-            {t("Voir la fiche")}
+      <RowMenu label={t("Autres actions pour {name}", { name: i.name })}>
+        {actions}
+        {info && (
+          <button type="button" onClick={info}>
+            {t(LIBELLES.voirFiche)}
           </button>
-        ) : fromCatalogue ? null : (
+        )}
+        <button type="button" className="row-menu-danger" onClick={onRemove}>
+          {t(LIBELLES.supprimer)}
+        </button>
+      </RowMenu>
+      {!fromCatalogue && (
+        <div className="product-details">
           <details>
             <summary>{t("Description")}</summary>
             <label>
@@ -257,8 +265,13 @@ export function ProductRow({
               />
             </label>
           </details>
-        )}
-      </div>
+        </div>
+      )}
+      {error && (
+        <p className="product-row-error" role="alert">
+          {t(error)}
+        </p>
+      )}
     </div>
   );
 }

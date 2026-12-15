@@ -74,7 +74,7 @@ import {
   markShareCopied,
   revokeShares,
 } from "../services/share.server";
-import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
+import { markFeedbackApplied, quoteFeedbacks } from "../services/feedback.server";
 import { loadOrders } from "../services/orders.server";
 import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
@@ -354,9 +354,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       );
       return { ok: "Devis enregistré.", version: saved };
     }
-    if (intent === "apply-feedback") {
-      await applyFeedback(c.shop, id, version, Number(form.get("feedback")));
-      return { ok: "Choix du client repris. Vérifiez le devis, puis préparez le PDF de la nouvelle version." };
+    if (intent === "feedback-applied") {
+      await markFeedbackApplied(c.shop, id, Number(form.get("feedback")), form.get("applied") === "1");
+      return { feedback: true };
     }
     // Constat 59 : saisie locale partie d'une version dépassée, gardée dans
     // un nouveau devis au lieu d'écraser celui-ci.
