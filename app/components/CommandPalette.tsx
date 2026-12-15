@@ -58,9 +58,7 @@ export function CommandPalette({
         type="button"
         className="nav-search"
         title={`${t("Rechercher")} (${shortcut})`}
-        // Replié, le bouton n'a que l'icône : il prend son nom ici. Déplié, son
-        // nom est le libellé visible, le raccourci passe par aria-keyshortcuts.
-        aria-label={collapsed ? t("Rechercher") : undefined}
+        aria-label={collapsed ? `${t("Rechercher")} (${shortcut})` : undefined}
         aria-haspopup="dialog"
         aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
         onClick={() => setOpen(true)}

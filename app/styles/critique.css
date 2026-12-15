@@ -236,8 +236,8 @@ html:has(main.shared-quote, main.shared-closed), body:has(main.shared-quote, mai
 @media (hover: hover) and (pointer: fine){
 .dash-todo-list a:hover strong { text-decoration: underline; text-underline-offset: var(--espace-3); }
 }
-.dash-todo-list strong { font-size: var(--t-name); font-weight: var(--graisse-500); overflow-wrap: anywhere; }
-.dash-todo-list a span { font-size: var(--t-body); color: var(--ink-2); overflow-wrap: anywhere; }
+.dash-todo-list strong { max-width: var(--mesure); font-size: var(--t-name); font-weight: var(--graisse-500); overflow-wrap: anywhere; }
+.dash-todo-detail { max-width: var(--mesure); font-size: var(--t-body); color: var(--ink-2); overflow-wrap: anywhere; }
 @media (max-width: 900px) {
 .dash-stats { grid-template-columns: repeat(2, minmax(0px, 1fr)); }
 }
