@@ -938,8 +938,6 @@ export const en: Record<string, string> = {
     "Balance, paid",
   "Solde à payer":
     "Balance to pay",
-  "Livraison estimée{v1}":
-    "Estimated delivery{v1}",
   "estimation":
     "estimate",
   ", livraison comprise":
@@ -4979,4 +4977,6 @@ export const en: Record<string, string> = {
     "Everything is shown",
   "Voir les plus anciens":
     "Show older",
+  "Livraison prévue{v1}":
+    "Expected delivery{v1}",
 };

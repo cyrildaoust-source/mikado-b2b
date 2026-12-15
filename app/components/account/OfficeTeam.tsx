@@ -7,6 +7,7 @@ import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
+import { useConfirmation } from "../Confirmation";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {

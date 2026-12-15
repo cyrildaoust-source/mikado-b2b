@@ -226,6 +226,9 @@ export function CatalogueBrowser({
   const filtered = !!(query.get("q") || vendors.length || types.length);
   const busy = first.state !== "idle";
 
+  const roomBanner =
+    alternative?.mode === "room" ||
+    (!alternative && Boolean(onTarget) && savedRooms.length > 1);
   return (
     <>
     {/* Volet ouvert sur tablette et téléphone : un voile sur le devis, qui
@@ -248,7 +251,7 @@ export function CatalogueBrowser({
           {tt(LIBELLES.fermer)}
         </button>
       </header>
-      {(alternative?.mode === "room" || (!alternative && onTarget && savedRooms.length > 1)) && (
+      {roomBanner && (
         <div className="alternative-banner room-banner" role="status">
           <p>
             {/* Plusieurs pièces : on change de pièce ici, sans fermer le

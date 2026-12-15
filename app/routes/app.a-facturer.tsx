@@ -26,6 +26,7 @@ import { decisionOrders, orderFromDecision } from "../services/conversion.server
 import { publishStatusAfter } from "../services/program-status.server";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useT } from "../i18n/react";
+import { useConfirmation } from "../components/Confirmation";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 
@@ -226,24 +227,24 @@ function CreditReservation({ row }: { row: Row }) {
 
 function InvoiceForm({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  const { guard, dialog } = useConfirmation();
   const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
   return (
     <>
       <f.Form
         method="post"
         className="invoice-form"
-        onSubmit={(e) => {
-          // Sans retour possible depuis l'écran : on demande confirmation.
-          const credit = row.referralCredit
-            ? `\n\nCrédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
-            : "";
-          if (
-            !window.confirm(
-              `Marquer le devis ${row.number} comme facturé ? Il quittera la liste « À facturer ».${credit}`,
-            )
-          )
-            e.preventDefault();
-        }}
+        // Sans retour possible depuis l'écran : on demande confirmation.
+        onSubmit={guard({
+          title: `Marquer le devis ${row.number} comme facturé ?`,
+          detail: [
+            "Il quittera la liste « À facturer ».",
+            row.referralCredit
+              ? `Crédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
+              : "",
+          ].join("\n"),
+          confirm: "Marquer comme facturé",
+        })}
       >
         <input type="hidden" name="id" value={row.id} />
         <input type="hidden" name="credit" value={row.referralCredit} />
@@ -274,6 +275,7 @@ function InvoiceForm({ row }: { row: Row }) {
           <CreditReservation row={row} />
         )}
       <CancelOrder row={row} />
+      {dialog}
     </>
   );
 }
@@ -285,20 +287,21 @@ function InvoiceForm({ row }: { row: Row }) {
  */
 function CancelOrder({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  const { guard, dialog } = useConfirmation();
   return (
     <details className="invoice-cancel">
       <summary>Annuler cette commande (essai ou erreur)</summary>
       <f.Form
         method="post"
         className="invoice-form"
-        onSubmit={(e) => {
-          if (
-            !window.confirm(
-              `Annuler la commande du devis ${row.number} ? Elle quitte « À facturer » et le devis est archivé. Rien n'est envoyé au client.`,
-            )
-          )
-            e.preventDefault();
-        }}
+        onSubmit={guard({
+          title: `Annuler la commande du devis ${row.number} ?`,
+          detail:
+            "Elle quitte « À facturer » et le devis est archivé. Rien n'est envoyé au client.",
+          confirm: "Annuler la commande",
+          cancel: "Garder la commande",
+          danger: true,
+        })}
       >
         <input type="hidden" name="id" value={row.id} />
         <label>
@@ -310,6 +313,8 @@ function CancelOrder({ row }: { row: Row }) {
         </button>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
+      {/* Seulement pendant la question, le volet est alors ouvert. */}
+      {dialog}
     </details>
   );
 }
@@ -382,6 +387,7 @@ function PaymentForms({ row }: { row: Row }) {
   const paid = useFetcher<{ ok?: string; error?: string }>();
   const credit = useFetcher<{ ok?: string; error?: string }>();
   const today = new Date().toISOString().slice(0, 10);
+  const { guard, dialog } = useConfirmation();
   const error = paid.data?.error || credit.data?.error;
   return (
     <div className="payment-forms">
@@ -391,14 +397,11 @@ function PaymentForms({ row }: { row: Row }) {
         <paid.Form
           method="post"
           className="invoice-form"
-          onSubmit={(e) => {
-            if (
-              !window.confirm(
-                `Noter la facture du devis ${row.number} comme payée ? La commission de parrainage devient acquise.`,
-              )
-            )
-              e.preventDefault();
-          }}
+          onSubmit={guard({
+            title: `Noter la facture du devis ${row.number} comme payée ?`,
+            detail: "La commission de parrainage devient acquise.",
+            confirm: "Noter payé",
+          })}
         >
           <input type="hidden" name="id" value={row.id} />
           <input type="hidden" name="intent" value="paid" />
@@ -439,6 +442,7 @@ function PaymentForms({ row }: { row: Row }) {
         </details>
       )}
       {error && <span className="error">{error}</span>}
+      {dialog}
     </div>
   );
 }

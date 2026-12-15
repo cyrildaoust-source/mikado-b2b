@@ -52,7 +52,7 @@ export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate 
   return (
     <div className="delivery-estimate" role="status">
       <span className="field-label">
-        {tx("Livraison estimée{v1}", { v1: delivery.kind === "dates" && delivery.anyEstimated && (
+        {tx("Livraison prévue{v1}", { v1: delivery.kind === "dates" && delivery.anyEstimated && (
           <span className="delivery-estimate-tag">{t("estimation")}</span>
         ) })}
       </span>
