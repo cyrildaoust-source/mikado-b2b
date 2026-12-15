@@ -1881,3 +1881,10 @@ main.shared-quote .order-address {
 .cp-more-info p {
   margin: 0;
 }
+/* Tiroir « Menu » : le doigt le referme vers son bord (gestures.ts) ; il
+   défile toujours à la verticale. */
+@media (max-width: 1180px) {
+  .pro-nav.menu-open .pro-nav-links {
+    touch-action: pan-y;
+  }
+}

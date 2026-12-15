@@ -754,6 +754,8 @@ body:has(.mbe) {
   outline: none;
   touch-action: pan-y;
   user-select: none;
+  /* La planche qu'on balaie sort par le bord de l'écran. */
+  overflow: clip;
 }
 .mbe-present-stage {
   display: grid;
