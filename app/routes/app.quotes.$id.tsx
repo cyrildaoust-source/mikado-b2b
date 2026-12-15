@@ -79,7 +79,7 @@ import { readFeedbackMark } from "../domain/feedback";
 import { loadOrders } from "../services/orders.server";
 import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
-import { publicMessage } from "../services/errors.server";
+import { publicError } from "../services/errors.server";
 import { useT } from "../i18n/react";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
@@ -282,7 +282,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
           ? { error: "Il manque encore {missing}.", missing, firm: true }
           : { ok: "Mon bureau est complété.", firm: true };
       } catch (e) {
-        if (e instanceof FirmIssueError) return { error: e.message, field: e.field, firm: true };
+        if (e instanceof FirmIssueError) return { ...publicError(e, "devis"), field: e.field, firm: true };
         const issue = (e as { issues?: { message?: string }[] }).issues?.[0]?.message;
         if (issue) return { error: issue, firm: true };
         throw e;
@@ -354,7 +354,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         if (!line.image && photo) { line.image = photo; count++; }
       }
       if (count) await saveQuote(c.shop, id, version, state);
-      return { ok: count ? `${count} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.` : "Aucune photo supplémentaire disponible dans Shopify." };
+      return count
+        ? { ok: "{n} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.", vars: { n: count } }
+        : { ok: "Aucune photo supplémentaire disponible dans Shopify." };
     }
     if (intent === "save") {
       const raw = String(form.get("state"));
@@ -504,12 +506,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
     // Adresse donnée en commandant : l'erreur va sous son champ (13/12/2026).
     if (e instanceof OrderAddressError) return { error: e.message, field: e.field };
-    return {
-      error:
-        e instanceof Error && e.name === "ZodError"
-          ? "Vérifiez les champs du devis."
-          : publicMessage(e, "devis"),
-    };
+    if (e instanceof Error && e.name === "ZodError") return { error: "Vérifiez les champs du devis." };
+    return publicError(e, "devis");
   }
 }
 /**

@@ -1,4 +1,5 @@
-import { shownError } from "../../lib/browser-error";
+import { shownError, type Shown } from "../../lib/browser-error";
+import { KeyedError } from "../../lib/keyed-error";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import {
@@ -34,7 +35,7 @@ import { LIBELLES } from "../../i18n/libelles";
 
 type Page = { id: string; version: number; content: PageContent };
 type Quote = { id: number; number: string | null; title: string; customer: string; updatedAt: string };
-type Status = { kind: "saved" | "saving" | "offline" | "error" | "conflict"; text?: string };
+type Status = { kind: "saved" | "saving" | "offline" | "error" | "conflict"; text?: string; vars?: Shown["vars"] };
 type Step = { page: string; before: PageContent; after: PageContent };
 
 const STASH = (page: string) => `mikado-carnet-page:${page}`;
@@ -51,7 +52,7 @@ async function api(id: string, body: Record<string, unknown> | FormData) {
   });
   const data = await res.json().catch(() => ({ error: "Réponse illisible du serveur." }));
   if (!res.ok || data.error) {
-    const err = Error(data.error || "Action impossible.") as Error & { status?: number };
+    const err = new KeyedError(data.error || "Action impossible.", data.vars) as KeyedError & { status?: number };
     err.status = res.status;
     throw err;
   }
@@ -153,10 +154,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const [readAt, setReadAt] = useState(0);
   const [selection, setSelection] = useState<Selection>(null);
   const [status, setStatus] = useState<Status>({ kind: "saved" });
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<Shown | null>(null);
   const [panel, setPanel] = useState<"" | "attach" | "files" | "style">("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [uploading, setUploading] = useState("");
+  const [uploading, setUploading] = useState<Shown | null>(null);
   const [, setTick] = useState(0);
   const undo = useRef<Step[]>([]);
   const redo = useRef<Step[]>([]);
@@ -202,7 +203,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             timer.current = setTimeout(flush, 5000);
           } else {
             halted.current = true;
-            setStatus({ kind: status === 409 ? "conflict" : "error", text: shownError(e, "Enregistrement impossible.") });
+            setStatus({ kind: status === 409 ? "conflict" : "error", ...shownError(e, "Enregistrement impossible.") });
           }
           return;
         }
@@ -246,7 +247,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       setPages((all) => all.map((p) => restored.find((r) => r.id === p.id) ?? p));
       pagesRef.current = pagesRef.current.map((p) => restored.find((r) => r.id === p.id) ?? p);
       restored.forEach((p) => schedule(p.id));
-      setNotice("Des traits pris hors ligne ont été repris de cet appareil.");
+      setNotice({ text: "Des traits pris hors ligne ont été repris de cet appareil." });
     }
     const onOnline = () => {
       if (dirty.current.size) flush();
@@ -331,12 +332,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     } catch {}
     if (chosen) return;
     chooseFinger(false);
-    setNotice("Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.");
+    setNotice({ text: "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change." });
   }, []);
 
   useEffect(() => {
     if (!notice) return;
-    const t = setTimeout(() => setNotice(""), 6000);
+    const t = setTimeout(() => setNotice(null), 6000);
     return () => clearTimeout(t);
   }, [notice]);
 
@@ -478,12 +479,16 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     const target = currentPage();
     let done = 0;
     for (const [n, raw] of chosen.entries()) {
-      setUploading(chosen.length > 1 ? `Envoi des photos ${n + 1}/${chosen.length}…` : "Envoi de la photo…");
+      setUploading(
+        chosen.length > 1
+          ? { text: "Envoi des photos {n}/{total}…", vars: { n: n + 1, total: chosen.length } }
+          : { text: "Envoi de la photo…" },
+      );
       try {
         const file = await shrink(raw);
         if (!acceptedType(file.name) || !/^image\//.test(file.type || "image/"))
-          throw Error(`« ${file.name} » n'est pas une photo lisible (JPEG, PNG ou WebP).`);
-        if (file.size > FILE_MAX_BYTES) throw Error(`« ${file.name} » dépasse 4 Mo.`);
+          throw new KeyedError("« {name} » n'est pas une photo lisible (JPEG, PNG ou WebP).", { name: file.name });
+        if (file.size > FILE_MAX_BYTES) throw new KeyedError("« {name} » dépasse 4 Mo.", { name: file.name });
         const f = await uploadOne(file);
         setFiles((all) => [...all, f]);
         const page = pagesRef.current.find((p) => p.id === target);
@@ -499,23 +504,23 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         setNotice(shownError(e, "Photo non envoyée."));
       }
     }
-    setUploading("");
+    setUploading(null);
     if (done && target) sheets.current.get(target)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   const addDocs = async (list: FileList | null) => {
     for (const raw of Array.from(list ?? [])) {
-      setUploading(`Envoi de « ${raw.name} »…`);
+      setUploading({ text: "Envoi de « {name} »…", vars: { name: raw.name } });
       try {
-        if (!acceptedType(raw.name)) throw Error(`« ${raw.name} » : format non accepté.`);
-        if (raw.size > FILE_MAX_BYTES) throw Error(`« ${raw.name} » dépasse 4 Mo.`);
+        if (!acceptedType(raw.name)) throw new KeyedError("« {name} » : format non accepté.", { name: raw.name });
+        if (raw.size > FILE_MAX_BYTES) throw new KeyedError("« {name} » dépasse 4 Mo.", { name: raw.name });
         const f = await uploadOne(raw);
         setFiles((all) => [...all, f]);
       } catch (e) {
         setNotice(shownError(e, "Document non envoyé."));
       }
     }
-    setUploading("");
+    setUploading(null);
   };
 
   // Le fichier est relu avant d'être retiré : « Annuler » le renvoie tel quel.
@@ -542,7 +547,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const toMoodBoard = async (fileId: string) => {
     try {
       await api(id, { intent: "to-moodboard", file: fileId });
-      setNotice("Photo ajoutée au mood board du projet.");
+      setNotice({ text: "Photo ajoutée au mood board du projet." });
     } catch (e) {
       setNotice(shownError(e, "Photo non ajoutée au mood board."));
     }
@@ -564,7 +569,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       const q = quotes.find((x) => x.id === quoteId);
       setQuote(q ? { id: q.id, number: q.number, title: q.title, customer: q.customer, status: "draft" } : null);
       setPanel("");
-      setNotice(q ? `Carnet rattaché à ${projectLabel(q)}.` : "Carnet détaché du projet.");
+      setNotice(q ? { text: "Carnet rattaché à {name}.", vars: { name: projectLabel(q) } } : { text: "Carnet détaché du projet." });
     } catch (e) {
       setNotice(shownError(e, "Rattachement impossible."));
     }
@@ -600,7 +605,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const styled = tool === "pen" || tool === "marker" || tool === "text";
   const documents = files.filter((f) => f.kind === "file");
   const statusText =
-    status.kind === "saved" ? tt("Enregistré") : status.kind === "saving" ? tt("Enregistrement…") : tt(status.text || "");
+    status.kind === "saved" ? tt("Enregistré") : status.kind === "saving" ? tt("Enregistrement…") : tt(status.text || "", status.vars);
   const shownTitle = title.trim() || displayTitle("", notebook.createdAt);
   const zooms = reading ? READ_ZOOMS : ZOOMS;
   const canUndo = undo.current.some(present);
@@ -889,7 +894,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
       {(notice || uploading) && (
         <p className="cn-notice" role="status">
-          {uploading || tt(notice)}
+          {uploading ? tt(uploading.text, uploading.vars) : notice && tt(notice.text, notice.vars)}
         </p>
       )}
 

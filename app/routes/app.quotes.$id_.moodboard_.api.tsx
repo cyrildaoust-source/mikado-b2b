@@ -1,6 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess } from "../services/quotes.server";
+import { publicError } from "../services/errors.server";
 import {
   addUpload,
   deleteUpload,
@@ -35,14 +36,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof Response) throw e;
     return Response.json(
-      {
-        error:
-          e instanceof Error
-            ? e.name === "ZodError"
-              ? "Planche illisible. Rechargez la page."
-              : e.message
-            : "Action impossible.",
-      },
+      e instanceof Error && e.name === "ZodError"
+        ? { error: "Planche illisible. Rechargez la page." }
+        : publicError(e, "moodboard", "Action impossible."),
       { status: 400 },
     );
   }

@@ -5,6 +5,7 @@ import type { Address } from "../../domain/postal-address";
 import { FirmAddress } from "../account/FirmAddress";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
+import type { Vars } from "../../i18n/core";
 
 /**
  * Constat 13 (15/12/2026) : il manque à « Mon bureau » ce que le PDF imprime
@@ -27,10 +28,10 @@ export function FirmFields({
   onDone: () => void;
 }) {
   const { t, list } = useT();
-  const f = useFetcher<{ ok?: string; error?: string; field?: string; missing?: string[] }>();
+  const f = useFetcher<{ ok?: string; error?: string; field?: string; missing?: string[]; vars?: Vars }>();
   // Erreur du serveur, traduite ; les champs manquants le sont un par un.
   const message = f.data?.error
-    ? t(f.data.error, f.data.missing ? { missing: list(f.data.missing.map((m) => t(m))) } : undefined)
+    ? t(f.data.error, f.data.missing ? { missing: list(f.data.missing.map((m) => t(m))) } : f.data.vars)
     : "";
   const busy = f.state !== "idle";
   useEffect(() => {

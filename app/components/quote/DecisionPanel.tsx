@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { screenIntl, type Vars } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -52,7 +52,7 @@ export function DecisionPanel({
   canSign: boolean;
 }) {
   const { t, tx } = useT();
-  const f = useFetcher<{ ok?: string; error?: string }>();
+  const f = useFetcher<{ ok?: string; error?: string; vars?: Vars }>();
   const busy = f.state !== "idle";
   // Constat 13 : devant le client, aucun montant au prix pro.
   const presenting = usePresentation();
@@ -67,7 +67,7 @@ export function DecisionPanel({
   useEffect(() => {
     if (f.state === "idle" && f.data?.ok) setAsk(null);
   }, [f.state, f.data]);
-  const failure = !busy && f.data?.error ? t(f.data.error) : "";
+  const failure = !busy && f.data?.error ? t(f.data.error, f.data.vars) : "";
   const signForm = useRef<HTMLFormElement>(null);
   return (
     <section

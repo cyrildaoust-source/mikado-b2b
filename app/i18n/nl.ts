@@ -4873,4 +4873,53 @@ export const nl: Record<string, string> = {
     "Zoeken niet beschikbaar. Probeer opnieuw.",
   "Connexion interrompue. Vérifiez votre réseau, puis réessayez.":
     "Verbinding onderbroken. Controleer uw netwerk en probeer opnieuw.",
+  // Tour 6 R8 : erreurs à variables du carnet, du mood board et de l'accord
+  "{n} pages au plus par carnet.":
+    "Hoogstens {n} pagina's per notitieboek.",
+  "« {name} » dépasse 4 Mo.":
+    "‘{name}’ is groter dan 4 MB.",
+  "« {name} » est vide.":
+    "‘{name}’ is leeg.",
+  "Ce carnet est plein ({n} photos et documents).":
+    "Dit notitieboek is vol ({n} foto's en documenten).",
+  "« {name} » est illisible ou n'est pas du format annoncé.":
+    "‘{name}’ is onleesbaar of heeft niet het opgegeven formaat.",
+  "Le mood board a déjà {n} photos ajoutées.":
+    "Het moodboard heeft al {n} toegevoegde foto's.",
+  "{n} photos ajoutées au plus par devis.":
+    "Hoogstens {n} toegevoegde foto's per offerte.",
+  "{n} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.":
+    "{n} foto('s) toegevoegd. Leg een nieuwe versie vast om ze op te nemen.",
+  "Cette proposition ne peut pas encore être acceptée ferme : {a} reste à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
+    "Dit voorstel kan nog niet definitief aanvaard worden: {a} moet nog bevestigd worden. Geef uw principieel akkoord met een opmerking; uw contactpersoon stuurt u de volledige versie.",
+  "Cette proposition ne peut pas encore être acceptée ferme : {a} et {b} restent à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
+    "Dit voorstel kan nog niet definitief aanvaard worden: {a} en {b} moeten nog bevestigd worden. Geef uw principieel akkoord met een opmerking; uw contactpersoon stuurt u de volledige versie.",
+  "Le montant a changé depuis l'affichage : {net} HTVA au prix pro, acompte {deposit}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.":
+    "Het bedrag is gewijzigd sinds de weergave: {net} excl. btw tegen pro-prijs, voorschot {deposit}. Herlaad de pagina, controleer het overzicht en bevestig opnieuw.",
+  "Le montant a changé depuis l'affichage : {net} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.":
+    "Het bedrag is gewijzigd sinds de weergave: {net} excl. btw tegen pro-prijs. Herlaad de pagina, controleer het overzicht en onderteken opnieuw mee.",
+  "« {name} » n'est pas une photo lisible (JPEG, PNG ou WebP).":
+    "‘{name}’ is geen leesbare foto (JPEG, PNG of WebP).",
+  "« {name} » : format non accepté.":
+    "‘{name}’: formaat niet aanvaard.",
+  "Document illisible.":
+    "Document onleesbaar.",
+  "Envoi des photos {n}/{total}…":
+    "Foto's verzenden {n}/{total}…",
+  "Envoi de la photo…":
+    "Foto verzenden…",
+  "Envoi de « {name} »…":
+    "‘{name}’ verzenden…",
+  "Carnet rattaché à {name}.":
+    "Notitieboek gekoppeld aan {name}.",
+  "Carnet détaché du projet.":
+    "Notitieboek losgekoppeld van het project.",
+  "Enregistrez d'abord la planche.":
+    "Sla eerst de plaat op.",
+  "{name} est téléchargé.":
+    "{name} is gedownload.",
+  "Votre texte":
+    "Uw tekst",
+  "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.":
+    "Deze aanvaarding is gewijzigd sinds de weergave. Herlaad de pagina voor u medeondertekent.",
 };

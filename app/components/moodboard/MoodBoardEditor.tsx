@@ -1,4 +1,5 @@
-import { shownError } from "../../lib/browser-error";
+import { shownError, type Shown } from "../../lib/browser-error";
+import { KeyedError } from "../../lib/keyed-error";
 import {
   memo,
   useCallback,
@@ -251,11 +252,9 @@ export function MoodBoardEditor({
   const [future, setFuture] = useState<Board[][]>([]);
   const [uploads, setUploads] = useState(initialUploads);
   const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
-  const [message, setMessage] = useState<{
-    tone: "error" | "ok";
-    text: string;
-    save?: boolean;
-  } | null>(null);
+  const [message, setMessage] = useState<
+    (Shown & { tone: "error" | "ok"; save?: boolean }) | null
+  >(null);
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -376,14 +375,14 @@ export function MoodBoardEditor({
           body,
         });
         const json = await r.json().catch(() => ({}));
-        if (!r.ok) throw Error(json.error || "Enregistrement impossible.");
+        if (!r.ok) throw new KeyedError(json.error || "Enregistrement impossible.", json.vars);
       } catch (e) {
         dirty.current = true;
         setStatus("error");
         setMessage({
           tone: "error",
           save: true,
-          text: shownError(e, "Enregistrement impossible."),
+          ...shownError(e, "Enregistrement impossible."),
         });
         return;
       }
@@ -642,7 +641,7 @@ export function MoodBoardEditor({
     const it = addItem({
       id: newId(),
       kind: "text",
-      text: "Votre texte",
+      text: tt("Votre texte"),
       style: "body",
       color: isDark(board.background) ? "#ffffff" : "#16181a",
       align: "left",
@@ -1013,7 +1012,7 @@ export function MoodBoardEditor({
         });
         const json = await r.json().catch(() => ({}));
         if (!r.ok || !json.upload)
-          throw Error(json.error || "Envoi impossible.");
+          throw new KeyedError(json.error || "Envoi impossible.", json.vars);
         const u = json.upload as Upload;
         ratios.current.set(`upload:${u.id}`, u.width / u.height);
         setUploads((cur) => [...cur, u]);
@@ -1025,7 +1024,7 @@ export function MoodBoardEditor({
         else await addPhoto({ src: `upload:${u.id}`, alt: u.name }, at);
       }
     } catch (e) {
-      setMessage({ tone: "error", text: shownError(e, "Envoi impossible.") });
+      setMessage({ tone: "error", ...shownError(e, "Envoi impossible.") });
     } finally {
       setBusy(null);
     }
@@ -1077,11 +1076,12 @@ export function MoodBoardEditor({
       const params = new URLSearchParams({ format });
       if (only) params.set("board", only);
       const r = await fetch(`/app/quotes/${id}/moodboard/export?${params}`);
+      // Un échec rend `{ error }` ; jamais le texte brut d'une page d'erreur.
       if (!r.ok)
         throw Error(
           r.status === 404
             ? "La planche est vide."
-            : (await r.text()) || "Export impossible.",
+            : (await r.json().catch(() => null))?.error || "Export impossible.",
         );
       const blob = await r.blob();
       const name =
@@ -1095,9 +1095,9 @@ export function MoodBoardEditor({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      setMessage({ tone: "ok", text: `${name} est téléchargé.` });
+      setMessage({ tone: "ok", text: "{name} est téléchargé.", vars: { name } });
     } catch (e) {
-      setMessage({ tone: "error", text: shownError(e, "Export impossible.") });
+      setMessage({ tone: "error", ...shownError(e, "Export impossible.") });
     } finally {
       setBusy(null);
     }
@@ -1821,7 +1821,7 @@ export function MoodBoardEditor({
                 role={message.tone === "error" ? "alert" : "status"}
                 className={`mood-message mbe-message ${message.tone === "error" ? "error" : "success"}`}
               >
-                <span>{tt(message.text)}</span>
+                <span>{tt(message.text, message.vars)}</span>
                 {message.tone === "error" && (
                   <span className="mood-message-actions">
                     {message.save && (

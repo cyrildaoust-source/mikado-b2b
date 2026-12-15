@@ -21,6 +21,7 @@ import {
 import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Carnets libres (Cyril, 10/12/2026). Qui voit un carnet : son auteur (et,
@@ -199,7 +200,7 @@ async function insertPage(
     orderBy: { position: "asc" },
     select: { id: true, position: true },
   });
-  if (pages.length >= MAX_PAGES) throw Error(`${MAX_PAGES} pages au plus par carnet.`);
+  if (pages.length >= MAX_PAGES) throw new KeyedError("{n} pages au plus par carnet.", { n: MAX_PAGES });
   const at = index === null || index < 0 || index > pages.length ? pages.length : index;
   for (const p of pages.slice(at).reverse())
     await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
@@ -296,13 +297,13 @@ export async function addFile(who: Who, id: string, file: File) {
   const mime = acceptedType(file.name);
   if (!mime)
     throw Error("Format non accepté. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, texte ou zip.");
-  if (file.size > FILE_MAX_BYTES) throw Error(`« ${safeName(file.name)} » dépasse 4 Mo.`);
-  if (file.size === 0) throw Error(`« ${safeName(file.name)} » est vide.`);
+  if (file.size > FILE_MAX_BYTES) throw new KeyedError("« {name} » dépasse 4 Mo.", { name: safeName(file.name) });
+  if (file.size === 0) throw new KeyedError("« {name} » est vide.", { name: safeName(file.name) });
   if ((await db.notebookFile.count({ where: { notebookId: id } })) >= MAX_FILES)
-    throw Error(`Ce carnet est plein (${MAX_FILES} photos et documents).`);
+    throw new KeyedError("Ce carnet est plein ({n} photos et documents).", { n: MAX_FILES });
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!contentMatches(bytes, mime))
-    throw Error(`« ${safeName(file.name)} » est illisible ou n'est pas du format annoncé.`);
+    throw new KeyedError("« {name} » est illisible ou n'est pas du format annoncé.", { name: safeName(file.name) });
   const kind = fileKind(mime);
   const size = kind === "photo" ? imageSize(bytes, mime) : null;
   if (kind === "photo" && !size) throw Error("Photo illisible.");
@@ -349,7 +350,7 @@ export async function photoToMoodBoard(who: Who, id: string, fileId: string, sho
   const f = await db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
   if (!f || f.kind !== "photo") throw Error("Photo introuvable.");
   if ((await db.moodImage.count({ where: { quoteId: n.quoteId } })) >= MAX_UPLOADS)
-    throw Error(`Le mood board a déjà ${MAX_UPLOADS} photos ajoutées.`);
+    throw new KeyedError("Le mood board a déjà {n} photos ajoutées.", { n: MAX_UPLOADS });
   await db.moodImage.create({
     data: { quoteId: n.quoteId, mime: f.mime, data: f.data, width: f.width ?? 1, height: f.height ?? 1, name: f.name },
   });

@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import {
   firmMissing,
   firmMissingFields,
@@ -34,7 +35,6 @@ import { OfficeTeamCard } from "../components/account/OfficeTeam";
 import {
   inviteColleague,
   officeTeam,
-  OfficeRefused,
   reinviteColleague,
   setColleagueCommit,
   transferQuotes,
@@ -208,16 +208,12 @@ export async function action({ request }: ActionFunctionArgs) {
       return redirect(`${back}?pdf=1`);
     return { ok: "Fiche enregistrée." };
   } catch (e) {
-    if (e instanceof FirmIssueError) return { error: e.key, vars: e.vars, field: e.field };
+    if (e instanceof FirmIssueError) return { ...publicError(e, "cabinet"), field: e.field };
     const message =
-      e instanceof OfficeRefused
-        ? e.message
-        : e instanceof Error && "issues" in e
-          ? ((e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
-            "Vérifiez les champs, l'e-mail notamment.")
-          : e instanceof Error
-            ? e.message
-            : "Vérifiez les champs, l'e-mail notamment.";
+      e instanceof Error && "issues" in e
+        ? ((e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
+          "Vérifiez les champs, l'e-mail notamment.")
+        : publicMessage(e, "cabinet", "Vérifiez les champs, l'e-mail notamment.");
     return { error: message };
   }
 }

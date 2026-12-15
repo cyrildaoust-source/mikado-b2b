@@ -722,7 +722,8 @@ export default function Editor({
       if (!r.ok || !d.items?.length) throw Error(d.error || "");
       add(d.items, target, true);
     } catch (e) {
-      setError(tt(shownError(e, "Ce produit n’a pas pu être ajouté. Réessayez.")));
+      const shown = shownError(e, "Ce produit n’a pas pu être ajouté. Réessayez.");
+      setError(tt(shown.text, shown.vars));
     }
   }
   // Ouvre le catalogue pour une alternative ou une option de ce produit,
@@ -855,7 +856,8 @@ export default function Editor({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(tt(shownError(e, "PDF indisponible")));
+      const shown = shownError(e, "PDF indisponible");
+      setError(tt(shown.text, shown.vars));
     } finally {
       setWorking(false);
       setPdfWait("");
@@ -2021,7 +2023,8 @@ export default function Editor({
                 setPolicy(applyMikadoPolicy(s));
                 setModal("policy");
               } catch (e) {
-                setError(tt(shownError(e, "Le réglage fiscal n’a pas pu être mis à jour.")));
+                const shown = shownError(e, "Le réglage fiscal n’a pas pu être mis à jour.");
+                setError(tt(shown.text, shown.vars));
               }
             }}
           >

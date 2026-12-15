@@ -1,5 +1,6 @@
 import type { ActionFunctionArgs } from "react-router";
 import { context } from "../services/context.server";
+import { publicError } from "../services/errors.server";
 import { FILE_MAX_BYTES } from "../domain/notebook";
 import { PAPERS, type Paper } from "../domain/carnet";
 import {
@@ -66,9 +67,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     }
   } catch (e) {
     if (e instanceof Response) throw e;
-    return Response.json(
-      { error: e instanceof Error ? e.message : "Action impossible." },
-      { status: e instanceof Conflict ? 409 : 400 },
-    );
+    return Response.json(publicError(e, "carnet", "Action impossible."), {
+      status: e instanceof Conflict ? 409 : 400,
+    });
   }
 }

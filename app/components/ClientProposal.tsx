@@ -30,6 +30,7 @@ import { splitName } from "../domain/person";
 import { Champ, useVerification } from "./form/Champ";
 import { OrderAddressFields } from "./quote/OrderAddressFields";
 import { useT } from "../i18n/react";
+import type { Vars } from "../i18n/core";
 import { LIBELLES } from "../i18n/libelles";
 import { SignCard } from "./SignCard";
 
@@ -295,6 +296,7 @@ export function ClientProposal({
   termsHref = null,
   decision = null,
   error,
+  errorVars,
   feedback = null,
   feedbackError,
   missing = [],
@@ -331,6 +333,8 @@ export function ClientProposal({
     choices: Choices;
   } | null;
   error?: string;
+  /** Variables du refus (montant, condition qui manque). */
+  errorVars?: Vars;
   state: QuoteState;
   seller: Seller | null;
   number: string;
@@ -342,12 +346,13 @@ export function ClientProposal({
   termsHref?: string | null;
 }) {
   const { t, tx, money, stamp, longDate, list } = useT();
+  const refusal = error ? t(error, errorVars) : "";
   const [picked, setChoices] = useState<Choices>(() => initialChoices(state));
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
   const principleOnly = !locked && missing.length > 0;
   const acceptCheck = useVerification(
-    error && errorField ? { error, field: errorField } : null,
+    refusal && errorField ? { error: refusal, field: errorField } : null,
   );
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
@@ -382,7 +387,7 @@ export function ClientProposal({
   const codeInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const codeCheck = useVerification(
-    error && errorField === "code" ? { error, field: "code" } : null,
+    refusal && errorField === "code" ? { error: refusal, field: "code" } : null,
   );
   useEffect(() => {
     if (!pending) return;
@@ -901,9 +906,9 @@ export function ClientProposal({
                   >
                     {sending === "code" ? t("Signature…") : t("Signer")}
                   </button>
-                  {error && !errorField && (
+                  {refusal && !errorField && (
                     <p role="alert" className="error sign-message">
-                      {t(error)}
+                      {refusal}
                     </p>
                   )}
                 </div>
@@ -1037,9 +1042,9 @@ export function ClientProposal({
                   ? t("Envoi du code…")
                   : t("Signer pour {total}", { total: `${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}` })}
               </button>
-              {error && !errorField ? (
+              {refusal && !errorField ? (
                 <p role="alert" className="error sign-message">
-                  {t(error)}
+                  {refusal}
                 </p>
               ) : (
                 (!terms || !firm) && (

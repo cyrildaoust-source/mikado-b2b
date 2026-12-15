@@ -4873,4 +4873,53 @@ export const en: Record<string, string> = {
     "Search unavailable. Try again.",
   "Connexion interrompue. Vérifiez votre réseau, puis réessayez.":
     "Connection lost. Check your network, then try again.",
+  // Tour 6 R8 : erreurs à variables du carnet, du mood board et de l'accord
+  "{n} pages au plus par carnet.":
+    "No more than {n} pages per notebook.",
+  "« {name} » dépasse 4 Mo.":
+    "‘{name}’ is over 4 MB.",
+  "« {name} » est vide.":
+    "‘{name}’ is empty.",
+  "Ce carnet est plein ({n} photos et documents).":
+    "This notebook is full ({n} photos and documents).",
+  "« {name} » est illisible ou n'est pas du format annoncé.":
+    "‘{name}’ is unreadable or not in the stated format.",
+  "Le mood board a déjà {n} photos ajoutées.":
+    "The mood board already has {n} added photos.",
+  "{n} photos ajoutées au plus par devis.":
+    "No more than {n} added photos per quote.",
+  "{n} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.":
+    "{n} photo(s) added. Save a new version to include them.",
+  "Cette proposition ne peut pas encore être acceptée ferme : {a} reste à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
+    "This proposal cannot be firmly accepted yet: {a} is still to be confirmed. Give your agreement in principle with a comment; your contact will send you the complete version.",
+  "Cette proposition ne peut pas encore être acceptée ferme : {a} et {b} restent à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
+    "This proposal cannot be firmly accepted yet: {a} and {b} are still to be confirmed. Give your agreement in principle with a comment; your contact will send you the complete version.",
+  "Le montant a changé depuis l'affichage : {net} HTVA au prix pro, acompte {deposit}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.":
+    "The amount has changed since it was shown: {net} excl. VAT at trade price, deposit {deposit}. Reload the page, check the summary and confirm again.",
+  "Le montant a changé depuis l'affichage : {net} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.":
+    "The amount has changed since it was shown: {net} excl. VAT at trade price. Reload the page, check the summary and countersign again.",
+  "« {name} » n'est pas une photo lisible (JPEG, PNG ou WebP).":
+    "‘{name}’ is not a readable photo (JPEG, PNG or WebP).",
+  "« {name} » : format non accepté.":
+    "‘{name}’: format not accepted.",
+  "Document illisible.":
+    "Document unreadable.",
+  "Envoi des photos {n}/{total}…":
+    "Uploading photos {n}/{total}…",
+  "Envoi de la photo…":
+    "Uploading the photo…",
+  "Envoi de « {name} »…":
+    "Uploading ‘{name}’…",
+  "Carnet rattaché à {name}.":
+    "Notebook linked to {name}.",
+  "Carnet détaché du projet.":
+    "Notebook unlinked from the project.",
+  "Enregistrez d'abord la planche.":
+    "Save the board first.",
+  "{name} est téléchargé.":
+    "{name} has been downloaded.",
+  "Votre texte":
+    "Your text",
+  "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.":
+    "This acceptance has changed since it was shown. Reload the page before countersigning.",
 };

@@ -10,6 +10,7 @@ import { Optional } from "../Optional";
 import { Champ, useVerification } from "../form/Champ";
 import { OrderAddressFields } from "./OrderAddressFields";
 import { useT } from "../../i18n/react";
+import type { Vars } from "../../i18n/core";
 
 /**
  * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
@@ -37,7 +38,7 @@ export function DirectOrderPanel({
   disabled?: boolean;
 }) {
   const { t, tx } = useT();
-  const f = useFetcher<{ ok?: string; error?: string; field?: string }>();
+  const f = useFetcher<{ ok?: string; error?: string; field?: string; vars?: Vars }>();
   const check = useVerification(
     f.data?.error && f.data.field ? { error: f.data.error, field: f.data.field } : null,
   );
@@ -208,7 +209,7 @@ export function DirectOrderPanel({
             {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
             {f.data?.error && !f.data.field && (
               <p role="alert" className="error">
-                {t(f.data.error)}
+                {t(f.data.error, f.data.vars)}
               </p>
             )}
           </f.Form>

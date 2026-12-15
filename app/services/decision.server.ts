@@ -11,6 +11,7 @@ import { proDepositFor } from "./pro-deposit.server";
 import type { ProDeposit } from "../domain/pro-deposit";
 import { audit } from "./audit-log.server";
 import db from "../db.server";
+import { KeyedError } from "../lib/keyed-error";
 import {
   fiscalTotals,
   missingEssentials,
@@ -118,9 +119,15 @@ export async function checkAcceptance(token: string, raw: Record<string, unknown
   // requête directe. Le client peut répondre par une remarque (accord de principe).
   const missing = missingEssentials(share.state);
   if (missing.length)
-    throw Error(
-      `Cette proposition ne peut pas encore être acceptée ferme : ${missing.join(", ")} reste${missing.length > 1 ? "nt" : ""} à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.`,
-    );
+    throw missing.length > 1
+      ? new KeyedError(
+          "Cette proposition ne peut pas encore être acceptée ferme : {a} et {b} restent à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.",
+          { a: missing[0], b: missing[1] },
+        )
+      : new KeyedError(
+          "Cette proposition ne peut pas encore être acceptée ferme : {a} reste à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.",
+          { a: missing[0] },
+        );
   // Adresse de livraison absente du devis : le client la donne ici
   // (Cyril, 13/12/2026). OrderAddressError nomme le champ à corriger.
   const deliveryAddress = needsDeliveryAddress(share.state)
@@ -415,8 +422,9 @@ export async function orderDirect(
   // Constat 75 : l'engagement porte sur le montant affiché, rien d'autre.
   const shown = { ...b.billing, deposit: proDepositFor(b.billing.net) };
   if (String(raw.seal ?? "") !== offerSeal(shown))
-    throw Error(
-      `Le montant a changé depuis l'affichage : ${money(b.billing.net)} HTVA au prix pro, acompte ${money(shown.deposit.amount)}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.`,
+    throw new KeyedError(
+      "Le montant a changé depuis l'affichage : {net} HTVA au prix pro, acompte {deposit}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.",
+      { net: money(b.billing.net), deposit: money(shown.deposit.amount) },
     );
   const now = new Date();
   const name = `${input.firstName} ${input.lastName}`;
@@ -699,11 +707,12 @@ export async function signDecision(
   // Constat 33 : l'architecte s'engage sur le coût qu'il a vu, rien d'autre.
   const computed = await signingBilling(shop, d, ownedByArchitect, house);
   if (String(raw.seal ?? "") !== offerSeal(computed))
-    throw Error(
-      computed.kind === "architect"
-        ? `Le montant a changé depuis l'affichage : ${money(computed.net)} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.`
-        : "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.",
-    );
+    throw computed.kind === "architect"
+      ? new KeyedError(
+          "Le montant a changé depuis l'affichage : {net} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.",
+          { net: money(computed.net) },
+        )
+      : new KeyedError("Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.");
   // L'acompte est figé avec le montant (audit du 12/12) : un changement du
   // seuil « petit projet » ne modifie plus une commande déjà contresignée.
   const billing = computed;

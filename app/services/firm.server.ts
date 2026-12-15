@@ -17,6 +17,7 @@ import {
 } from "../domain/postal-address";
 import { citiesFor } from "./postcodes.server";
 import { translate } from "../i18n/core";
+import { KeyedError } from "../lib/keyed-error";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 
@@ -250,14 +251,13 @@ export async function completeFirm(userId: number, form: { get(name: string): un
 }
 
 /** Refus d'enregistrement qui nomme le champ à corriger. */
-export class FirmIssueError extends Error {
+export class FirmIssueError extends KeyedError {
   constructor(
     readonly field: FirmField,
-    /** Clé de traduction et ses variables, pour l'écran. */
-    readonly key: string,
-    readonly vars?: Record<string, string>,
+    key: string,
+    vars?: Record<string, string>,
   ) {
-    super(translate("fr", key, vars));
+    super(key, vars);
   }
 }
 

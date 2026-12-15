@@ -32,6 +32,7 @@ import {
 } from "../services/catalog-quote.server";
 import { currentQuotePanel, quotePanel } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
+import { publicMessage } from "../services/errors.server";
 import { presentation } from "../services/pro-price.server";
 import db from "../db.server";
 import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
@@ -195,9 +196,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
     return {
       ok: "",
       error:
-        e instanceof Error && e.name !== "ZodError"
-          ? e.message
-          : "Ajout impossible. Rechargez la page et réessayez.",
+        e instanceof Error && e.name === "ZodError"
+          ? "Ajout impossible. Rechargez la page et réessayez."
+          : publicMessage(e, "catalogue", "Ajout impossible. Rechargez la page et réessayez."),
     };
   }
 }

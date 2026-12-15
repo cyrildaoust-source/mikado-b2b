@@ -402,7 +402,7 @@ test("conditions essentielles manquantes : pas d'acceptation ferme", async () =>
   await publishQuote(shop, q2.id, 1, null);
   await db.revision.update({ where: { quoteId_version: { quoteId: q2.id, version: 1 } }, data: { pdfGeneratedAt: new Date(), pdf: Buffer.from("pdf") } });
   const { token } = await createShare(shop, q2.id, 1, u.id);
-  await assert.rejects(() => acceptProposal(token, form({})), /modalités de paiement, la date de livraison souhaitée restent/);
+  await assert.rejects(() => acceptProposal(token, form({})), /modalités de paiement et la date de livraison souhaitée restent/);
   assert.equal(await db.quoteDecision.count({ where: { quoteId: q2.id } }), 0);
   // L'accord de principe passe par une remarque, sans engagement.
   const { sendFeedback } = await import("../../app/services/feedback.server");

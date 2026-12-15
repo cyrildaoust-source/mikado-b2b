@@ -31,9 +31,9 @@ import { clientQuote, fromClientQuote } from "../domain/client-quote";
 import { clientView } from "../domain/quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
 import { shareDelivery } from "../services/lead-times.server";
-import { publicMessage } from "../services/errors.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
-import { translate, type Lang } from "../i18n/core";
+import { translate, type Lang, type Vars } from "../i18n/core";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -216,7 +216,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       return data({ ok: true as const, signed: true }, { headers: PRIVATE });
     } catch (e) {
       return data(
-        { ok: false as const, error: publicMessage(e, "d.code"), field: "code" },
+        { ok: false as const, ...publicError(e, "d.code"), field: "code" },
         { status: 400, headers: PRIVATE },
       );
     }
@@ -237,9 +237,9 @@ export async function action({ request, params }: ActionFunctionArgs) {
       );
     const error =
       e instanceof ZodError
-        ? e.issues[0]?.message || "Vérifiez le formulaire."
-        : publicMessage(e, "d.accept");
-    return data({ ok: false as const, error }, { status: 400, headers: PRIVATE });
+        ? { error: e.issues[0]?.message || "Vérifiez le formulaire." }
+        : publicError(e, "d.accept");
+    return data({ ok: false as const, ...error }, { status: 400, headers: PRIVATE });
   }
 }
 
@@ -348,6 +348,7 @@ export default function SharedQuote() {
         pending={result && result.ok && "pending" in result ? result.pending : d.pending}
         transfer={d.transfer}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
+        errorVars={result && !result.ok && "vars" in result ? (result.vars as Vars | undefined) : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />
     </main>

@@ -1,4 +1,4 @@
-import { shownError } from "../../lib/browser-error";
+import { shownError, type Shown } from "../../lib/browser-error";
 import { dashed } from "../../domain/format";
 import { useEffect, useRef, useState } from "react";
 import { sized } from "./image";
@@ -50,7 +50,7 @@ export function FinishChooserHost() {
   const { t } = useT();
   const [req, setReq] = useState<FinishRequest | null>(null);
   const [data, setData] = useState<Loaded | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Shown | null>(null);
   const [value, setValue] = useState("");
   const done = useRef<((id: string | null) => void) | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
@@ -61,7 +61,7 @@ export function FinishChooserHost() {
       done.current = resolve;
       setReq(r);
       setData(null);
-      setError("");
+      setError(null);
       setValue(r.variantId || "");
     };
     return () => {
@@ -143,7 +143,7 @@ export function FinishChooserHost() {
           </header>
           {error ? (
             <p role="alert" className="error">
-              {t(error)}
+              {t(error.text, error.vars)}
             </p>
           ) : !data ? (
             <div className="finish-loading">
