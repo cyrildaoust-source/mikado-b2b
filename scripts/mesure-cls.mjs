@@ -2206,6 +2206,58 @@ await parcours(390, 690, "/app/catalogue", "catalogue · première carte après 
     throw new Error(`première carte masquée au retour au catalogue (y=${box?.y})`);
 });
 
+await parcours(1360, 768, "/app/catalogue", "catalogue · revenir au rayon courant pendant la recherche", async (page) => {
+  const search = page.locator('.catalogue-filters input[name="q"]');
+  const wave = (url) => url.searchParams.get("q") === "Wave";
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  await page.route(wave, async (route) => {
+    await gate;
+    await route.continue().catch(() => null);
+  });
+  try {
+    await Promise.all([page.waitForRequest((r) => wave(new URL(r.url()))), search.fill("Wave")]);
+    await page.locator('.catalogue-shelves a[aria-current="page"]').click();
+    await settle(page, 350);
+  } finally {
+    release();
+  }
+  await settle(page, 250);
+  if (await search.inputValue() || wave(new URL(page.url())))
+    throw new Error("la recherche annulée est encore affichée");
+  await page.locator(".catalogue-instock-toggle").click();
+  await page.waitForURL((url) => url.searchParams.get("stock") === "1");
+  if (wave(new URL(page.url()))) throw new Error("la recherche annulée est revenue avec le filtre de stock");
+});
+await parcours(1390, 800, "/app/catalogue", "catalogue · catégorie sélectionnée pendant le chargement des marques", async (page) => {
+  const select = async (name, value) => {
+    const input = page.locator(`.catalogue-filters input[name="${name}"][value="${value}"]`);
+    await page.locator(`.brand-picker:has(input[name="${name}"]) summary`).click();
+    await input.check();
+    await page.keyboard.press("Escape");
+    return input;
+  };
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  const brand = (url) => url.searchParams.has("marque") && !url.searchParams.has("famille");
+  await page.route(brand, async (route) => {
+    await gate;
+    await route.continue().catch(() => null);
+  });
+  try {
+    await Promise.all([page.waitForRequest((r) => brand(new URL(r.url()))), select("marque", "Serax")]);
+    const category = await select("famille", "Canapés");
+    await page.locator(".catalogue .empty-state").waitFor();
+    if (!await category.count() || !await category.isChecked())
+      throw new Error("la catégorie sélectionnée ne peut plus être décochée");
+  } finally {
+    release();
+  }
+  await page.locator('.catalogue-filters input[name="q"]').fill("A");
+  await page.waitForURL((url) => url.searchParams.get("q") === "A");
+  if (new URL(page.url()).searchParams.get("famille") !== "Canapés")
+    throw new Error("la catégorie sélectionnée a disparu pendant la saisie");
+});
 await parcours(390, 780, "/app/catalogue?devis=aucun", "catalogue · rechercher pendant un changement de rayon", async (page) => {
   const shelf = page.locator('.catalogue-shelves a[href*="univers=luminaires"]');
   const search = page.locator('.catalogue-filters input[name="q"]');
@@ -2435,6 +2487,15 @@ if (ouvert) {
       const shifts = await take(page);
       row.cls = sum(shifts, true);
       row.top = top(shifts);
+      const [product] = await Promise.all([page.waitForEvent("popup"), page.locator(".product-summary-more").click()]);
+      try {
+        product.setDefaultTimeout(8000);
+        if (await product.locator('select[name="quote"]').inputValue() !== String(ouvert) ||
+            new URL(product.url()).searchParams.get("devis") !== String(ouvert))
+          throw new Error("la fiche complète ne reprend pas le devis ouvert");
+      } finally {
+        await product.close();
+      }
     });
   }
 }

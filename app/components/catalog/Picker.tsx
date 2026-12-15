@@ -8,7 +8,7 @@ export function Picker({
   name,
   all,
   plural,
-  options,
+  options: available,
   selected,
   onChange,
   disabled = false,
@@ -28,6 +28,12 @@ export function Picker({
   const ref = useRef<HTMLDetailsElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [find, setFind] = useState("");
+  // Une réponse peut retirer une option cochée entre-temps. La garder
+  // dans le formulaire pour pouvoir la décocher, même sans résultat.
+  const missing = selected.filter((value) => !available.some((o) => o.value === value));
+  const options: typeof available = missing.length
+    ? [...available, ...missing.map((value) => ({ value, count: 0 }))]
+    : available;
   const label = selected.length
     ? selected.length === 1
       ? selected[0]

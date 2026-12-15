@@ -68,6 +68,7 @@ type Page = {
 };
 
 export function CatalogueBrowser({
+  quoteId,
   open,
   onClose,
   alternative,
@@ -75,6 +76,7 @@ export function CatalogueBrowser({
   onTarget,
   rooms: savedRooms = [],
 }: {
+  quoteId: number;
   onTarget?: (t: CatalogueTarget) => void;
   rooms?: { id: string; title: string }[];
   open: boolean;
@@ -679,6 +681,7 @@ export function CatalogueBrowser({
     </aside>
       {preview && (
         <ProductInfo
+          quoteId={quoteId}
           line={{
             variantId: preview.card.id,
             sku: "",

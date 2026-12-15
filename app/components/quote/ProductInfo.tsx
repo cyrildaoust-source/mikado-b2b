@@ -7,9 +7,10 @@ import type { SpecGroup } from "../../domain/specs";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
-import { BrandLink } from "../catalog/BrandLink";
+import { catalogueLinks } from "../../domain/add-target";
 import { Link } from "react-router";
 import { categoryHref } from "../../domain/relations";
+import { BrandLink } from "../catalog/BrandLink";
 
 type Info = {
   numericId: string;
@@ -27,6 +28,7 @@ type Info = {
 };
 
 export function ProductInfo({
+  quoteId,
   line,
   admin,
   onClose,
@@ -34,6 +36,7 @@ export function ProductInfo({
   action,
   lead,
 }: {
+  quoteId?: number;
   lead?: string | null;
   line: Pick<Line, "variantId" | "sku" | "image" | "name" | "detail"> & Partial<Line>;
   admin: boolean;
@@ -73,10 +76,11 @@ export function ProductInfo({
   const others = (info?.specs || []).filter(
     (g) => g !== dims && g.specs.length > 0 && !g.specs.every((s) => s.url),
   );
+  const keepQuote = catalogueLinks(quoteId?.toString() ?? null);
   const href = info
     ? admin
       ? info.adminUrl
-      : `/app/catalogue/${info.numericId}${info.variantNumericId ? `?variante=${info.variantNumericId}` : ""}`
+      : keepQuote(`/app/catalogue/${info.numericId}${info.variantNumericId ? `?variante=${info.variantNumericId}` : ""}`)
     : "";
   return (
     <Modal className="product-summary-dialog" title={line.name} onClose={onClose}>
@@ -124,7 +128,7 @@ export function ProductInfo({
           )}
           {info?.vendor && (
             <p className="product-summary-vendor">
-              <BrandLink vendor={info.vendor} />
+              <BrandLink vendor={info.vendor} quoteId={quoteId} />
             </p>
           )}
           {info?.title && info.title !== line.name && (
@@ -148,7 +152,7 @@ export function ProductInfo({
                 <dt>{t("Famille")}</dt>
                 <dd>
                   {info.vendor && info.category ? (
-                    <Link to={categoryHref(info.vendor, info.category)}>{info.family}</Link>
+                    <Link to={keepQuote(categoryHref(info.vendor, info.category))}>{info.family}</Link>
                   ) : (
                     info.family
                   )}

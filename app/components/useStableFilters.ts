@@ -22,6 +22,7 @@ export function useStableFilters(shelf = "") {
   const currentKey = useRef(key);
   const currentShelf = useRef(shelf);
   const openedLink = useRef<OpenedLink>();
+  const resetFromLink = useRef(false);
   const navigationType = useNavigationType();
 
   // Le retour de fiche doit retrouver la hauteur avant que ScrollRestoration
@@ -35,7 +36,7 @@ export function useStableFilters(shelf = "") {
     currentShelf.current = shelf;
     // Les filtres remplacent l'adresse pendant la frappe. Un lien ou un
     // retour dans l'historique, lui, doit restaurer les cases de cette URL.
-    if (currentKey.current !== key && navigationType !== "REPLACE") {
+    if (currentKey.current !== key && (navigationType !== "REPLACE" || resetFromLink.current)) {
       const form = main?.querySelector<HTMLFormElement>("form.catalogue-filters, form.list-toolbar");
       form?.reset();
       const params = new URLSearchParams(search);
@@ -48,6 +49,7 @@ export function useStableFilters(shelf = "") {
     // vide gardent le défilement, mais rendent à la grille sa pleine hauteur.
     if (currentKey.current !== key && navigationType === "PUSH" && main?.style.minHeight)
       reserve(main.querySelector<HTMLElement>(":scope > .catalogue-results"));
+    resetFromLink.current = false;
     currentKey.current = key;
     const previous = saved.get(key);
     saved.delete(key);
@@ -141,6 +143,9 @@ export function useStableFilters(shelf = "") {
       const link = event.target instanceof Element && event.target.closest("a[href]");
       if (!link || link.matches('[target="_blank"], [download]')) return;
       cancelDelay();
+      // Un lien vers l’adresse déjà affichée remplace l’entrée courante,
+      // mais doit aussi annuler les valeurs saisies avant le clic.
+      resetFromLink.current = link instanceof HTMLAnchorElement && link.href === window.location.href;
       openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
         ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
         : undefined;
@@ -225,6 +230,7 @@ export function useStableFilters(shelf = "") {
 
   function apply(form: HTMLFormElement | null, delay = 0) {
     cancelDelay();
+    resetFromLink.current = false;
     // Attendre le tarif ou le devis, puis lire la saisie la plus récente.
     if (changingSelection.current) {
       deferredForm.current = form;

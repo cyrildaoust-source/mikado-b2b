@@ -596,6 +596,7 @@ export default function Quote() {
       style={catalogueWidth ? catalogueStyle(catalogueWidth) : undefined}
     >
       <CatalogueBrowser
+        quoteId={data.q.id}
         open={catalogue}
         onClose={() => {
           setCatalogue(false);
