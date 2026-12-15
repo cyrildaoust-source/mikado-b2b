@@ -73,15 +73,15 @@ const PAGES = {
 const ETATS = args["sans-etats"]
   ? []
   : [
-      ["archi", "/app", [320, 390, 820, 1024], ".pro-nav-toggle", "menu"],
+      ["archi", "/app", [320, 390], ".shell-menu", "menu"],
       ["archi", "/app/catalogue", null, ".price-view-menu > summary", "prix"],
       ["archi", "/app/catalogue/:fiche", null, ".price-view-menu > summary", "prix"],
       ["archi", "/app/quotes/:devis", null, ".header-actions .action-menu > summary", "autres-actions"],
       ["archi", "/app/catalogue", null, ".dock-pick-quote > summary", "dock-devis"],
-      ["admin", "/app", [320, 390, 820, 1024], ".pro-nav-toggle", "menu"],
+      ["admin", "/app", [320, 390], ".shell-menu", "menu"],
       // Menu replié en icônes : en dernier, le choix reste dans le navigateur.
-      ["archi", "/app", [1280, 1440], ".nav-collapse", "menu-replie"],
-      ["admin", "/app", [1280, 1440], ".nav-collapse", "menu-replie"],
+      ["archi", "/app", [1280, 1440], ".shell-side [aria-label='Réduire le menu aux icônes']", "menu-replie"],
+      ["admin", "/app", [1280, 1440], ".shell-side [aria-label='Réduire le menu aux icônes']", "menu-replie"],
     ];
 
 /* ------------------------------------------------------------------ */
@@ -232,7 +232,7 @@ function inspect(CHARTE) {
       const hit = document.elementFromPoint(x, y);
       return !!hit && (hit === t.el || t.el.contains(hit) || hit.contains(t.el));
     };
-    const LAYER = "details[open] > :not(summary), dialog[open], .pro-nav-links, [role=dialog], [role=listbox]";
+    const LAYER = "details[open] > :not(summary), dialog[open], [role=dialog], [role=listbox]";
     const shown = texts.filter((t) => inView(t.c) && top(t));
     const seen = new Set();
     for (let i = 0; i < shown.length; i++) {
@@ -280,28 +280,17 @@ function inspect(CHARTE) {
   // Axe du menu de gauche (Cyril, 07/12/2026 : logo, « + », icônes et pastille
   // du compte n'étaient pas centrés entre eux, et l'audit ne le voyait pas).
   // Replié : tous les repères ont le même centre. Ouvert : le même bord gauche.
-  const rail = document.querySelector(".pro-nav");
-  if (rail && innerWidth >= 1181) {
-    const folded = rail.classList.contains("is-collapsed");
+  const rail = document.querySelector(".shell-side");
+  if (rail && rail.getBoundingClientRect().width > 0) {
+    const folded = rail.dataset.rail === "true";
     const marks = [];
     const push = (name, left, right) => marks.push([name, folded ? (left + right) / 2 : left]);
-    const wm = rail.querySelector(".mk-wordmark");
-    if (wm) {
-      // Le « M » est un pseudo-élément : on reconstitue sa boîte.
-      const r = wm.getBoundingClientRect(), b = getComputedStyle(wm, "::before"), cs = getComputedStyle(wm);
-      const bw = parseFloat(b.width) || 0, ml = parseFloat(b.marginLeft) || 0, mr = parseFloat(b.marginRight) || 0;
-      const left = cs.justifyContent === "center" ? r.left + (r.width - (bw + ml + mr)) / 2 + ml : r.left + ml;
-      push("logo", left, left + bw);
+    for (const i of rail.querySelectorAll("nav .shell-item > svg")) { const r = i.getBoundingClientRect(); if (r.width) push("icône « " + (i.parentElement.getAttribute("aria-label") || i.parentElement.textContent.trim()) + " »", r.left, r.right); }
+    if (folded) {
+      for (const b of rail.querySelectorAll(":scope > div button, :scope > div a.shell-brand")) { const r = b.getBoundingClientRect(); if (r.width) push(b.getAttribute("aria-label") || "bouton", r.left, r.right); }
     }
-    const plus = rail.querySelector(".pro-new-quote button");
-    if (plus && folded) { const r = plus.getBoundingClientRect(); push("bouton +", r.left, r.right); }
-    for (const i of rail.querySelectorAll(".pro-nav-links > a > .nav-icon")) { const r = i.getBoundingClientRect(); if (r.width) push("icône « " + (i.parentElement.title || i.parentElement.textContent.trim()) + " »", r.left, r.right); }
-    const pill = rail.querySelector(".account-initials");
-    if (pill) { const r = pill.getBoundingClientRect(); if (r.width) push("pastille du compte", r.left, r.right); }
     const ref = marks.find((m) => m[0].startsWith("icône"));
-    if (ref) for (const [name, x] of marks) if (Math.abs(x - ref[1]) > 0.6) add("alignement", "axe-menu", `menu ${folded ? "replié" : "ouvert"} : ${name} à ${(x - ref[1]).toFixed(1)} px de l'axe des icônes`);
-    const persons = [...rail.querySelectorAll(".pro-nav-links > a.nav-account")].filter((e) => e.getBoundingClientRect().width > 0);
-    if (persons.length && pill) add("coherence", "compte-en-double", "le menu montre une entrée « Mon compte » et la pastille du compte");
+    if (ref) for (const [name, x] of marks) if (Math.abs(x - ref[1]) > 0.6 && !name.startsWith("icône")) add("alignement", "axe-menu", `menu ${folded ? "replié" : "ouvert"} : ${name} à ${(x - ref[1]).toFixed(1)} px de l'axe des icônes`);
   }
   // Bord gauche visible d'un bloc sans cadre : son premier texte, ou le cadre
   // (bouton, carte) qui contient ce texte. Le libellé d'un bouton ne se compare
@@ -313,7 +302,7 @@ function inspect(CHARTE) {
     return t.r.left;
   };
   const seenAlign = new Set();
-  for (const parent of document.querySelectorAll("main, main *, .pro-nav, .pro-nav *, footer, dialog[open], dialog[open] *")) {
+  for (const parent of document.querySelectorAll("main, main *, .shell-side, .shell-side *, .shell-top, .shell-top *, dialog[open], dialog[open] *")) {
     if (!visible(parent) || parent.children.length < 2) continue;
     const pcs = styleOf(parent);
     if (pcs.display === "inline" || parent.closest("svg, table, select")) continue;
@@ -555,7 +544,7 @@ async function focusCheck(page) {
 /** Survol : un bouton ou un lien de menu répond sous la souris (ordinateur). */
 async function hoverCheck(page) {
   const out = [];
-  const handles = await page.$$("main button:not(:disabled), main a.button, main summary, .pro-nav a, .pro-nav button");
+  const handles = await page.$$("main button:not(:disabled), main a.button, main summary, .shell-side a, .shell-side button");
   const seen = new Set();
   let n = 0;
   for (const h of handles) {

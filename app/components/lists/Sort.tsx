@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 /**
  * Tri des listes (audit du 14/12/2026, constat 5) : en-têtes cliquables avec
  * flèche et aria-sort, état gardé dans l'adresse (?tri=montant-desc). Sous
@@ -109,7 +110,7 @@ export function SortSheet({ sort, always = false }: { sort: Sort; always?: boole
         aria-haspopup="dialog"
         onClick={() => ref.current?.showModal()}
       >
-        {t("Trier")} <span aria-hidden="true">▾</span>
+        {t("Trier")} <ChevronDown aria-hidden="true" className="size-4" />
       </button>
       <dialog
         ref={ref}

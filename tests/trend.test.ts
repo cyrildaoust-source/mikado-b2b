@@ -1,3 +1,4 @@
+import { navPages, navSections } from "../app/components/shell/sections";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -69,13 +70,23 @@ test("langue : plus de sélecteur dans le pied de page, nom accessible avec le t
   assert.match(sw, /aria-label=\{full \? undefined : `\$\{LANG_SHORT\[l\]\}/);
 });
 
-test("menu de l'équipe : cinq entrées", () => {
-  const app = readFileSync("app/routes/app.tsx", "utf8");
-  const admin = app.slice(app.indexOf("function AdminLinks"), app.indexOf("function ProNav"));
+test("menu de l'équipe : cinq entrées, mots du glossaire", () => {
+  const admin = navSections({ admin: true, canQuote: false, showroom: false });
   assert.deepEqual(
-    [...admin.matchAll(/label: "([^"]+)",\s*icon:/g)].map((m) => m[1]),
-    ["Aujourd'hui", "Projets", "Architectes", "Showroom", "Catalogue"],
+    admin.map((s) => s.label),
+    ["Accueil", "Devis", "Architectes", "Échantillons", "Catalogue"],
   );
-  for (const gone of ["/app/carnets", "/app/selection", "rayon=pieces"])
-    assert.ok(!admin.includes(`to: "${gone}`), `${gone} sort du menu de l'équipe`);
+  const all = navPages({ admin: true, canQuote: false, showroom: false }).map((p) => p.to);
+  for (const gone of ["/app/carnets", "/app/selection", "/app/catalogue?rayon=pieces", "/app/showroom"])
+    assert.ok(!all.includes(gone), `${gone} sort du menu de l'équipe`);
+  const pages = navPages({ admin: true, canQuote: false, showroom: false });
+  assert.equal(pages.find((p) => p.to === "/app/commandes")?.section, "Devis");
+});
+
+test("glossaire : plus de « Projets », « Accès », « Aujourd'hui » ni « Showroom » dans la coquille", () => {
+  for (const f of ["app/components/shell/ProNav.tsx", "app/components/shell/sections.ts", "app/components/ui/CommandPalette.tsx"]) {
+    const code = readFileSync(f, "utf8").replace(/^\s*(\*|\/\/).*$/gm, "");
+    for (const word of ['"Projets"', '"Accès"', '"Aujourd\'hui"', '"Showroom"'])
+      assert.ok(!code.includes(word), `${f} : ${word}`);
+  }
 });

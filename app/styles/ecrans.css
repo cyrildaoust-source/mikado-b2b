@@ -474,7 +474,7 @@
     letter-spacing: 0.16em;
   }
   .pro-app .pro-nav.pro-nav .pro-brand .mk-wordmark::before {
-    content: "M";
+    content: none;
     display: grid;
     flex: none;
     place-items: center;
@@ -2225,12 +2225,10 @@ body,
 }
 
 /* ---- Principes de mise en page (07/12/2026) ----
-   Chiffres de largeur fixe partout : les montants s'alignent d'une ligne à
-   l'autre. */
-html,
-body {
-  font-variant-numeric: tabular-nums;
-}
+   Chiffres de largeur fixe sur les montants, dates et cellules numériques
+   seulement (coquille.css) : posés sur tout le corps de page, ils élargissaient
+   les traits d'union des noms et des numéros (« AAI - 2026 », relecture du
+   14/12/2026, défaut 7). */
 /* Un espace n'a qu'un propriétaire : dans une pile réglée par un gap, les
    enfants n'ajoutent pas leur marge. */
 .product-info > .product-lead,

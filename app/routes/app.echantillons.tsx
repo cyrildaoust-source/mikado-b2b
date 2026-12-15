@@ -1,3 +1,4 @@
+import { dateFiche } from "~/lib/dates";
 import { tidy } from "../domain/typography";
 import {
   Form,
@@ -134,8 +135,7 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
+const day = (iso: string) => dateFiche(iso);
 
 const OPEN: SampleStatus[] = ["requested", "ready", "sent"];
 

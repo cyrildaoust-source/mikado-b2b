@@ -100,7 +100,7 @@ const estControle = (e: unknown): e is Controle =>
  */
 export function messageDe(e: Controle): string {
   const m = messageFr(e);
-  return m ? translate(asLang(e.ownerDocument?.documentElement?.lang), m) : m;
+  return m ? translate(asLang(e.ownerDocument?.documentElement?.lang?.slice(0, 2)), m) : m;
 }
 function messageFr(e: Controle): string {
   if (e.disabled || !e.name) return "";

@@ -1,3 +1,4 @@
+import { DateInput } from "~/components/ui/date-input";
 import { tidy } from "../domain/typography";
 import {
   Form,
@@ -55,7 +56,8 @@ const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
   c.user?.role === "admin" && !canCreateQuotes(c);
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  if (!SHOWROOM_ENABLED) throw redirect("/app");
+  // Visites fermées : l'adresse mène aux échantillons (glossaire, défaut 9).
+  if (!SHOWROOM_ENABLED) throw redirect("/app/echantillons");
   const c = await context(request);
   if (!c.user) throw redirect("/app");
   const admin = isAdmin(c);
@@ -210,7 +212,7 @@ export default function Showroom() {
             {chosen && <input type="hidden" name="quote" value={chosen.id} />}
             <label>
               {t("Jour souhaité")}
-              <Input type="date" name="day" min={tomorrow} required />
+              <DateInput name="day" min={tomorrow} required />
             </label>
             <fieldset className="samples-delivery">
               <legend>{t("Moment")}</legend>

@@ -1,3 +1,4 @@
+import { dateHeureFiche } from "~/lib/dates";
 import { screenIntl } from "../../i18n/core";
 import { useState } from "react";
 import { draftDiff, type DraftEntry } from "../../domain/draft-store";
@@ -5,8 +6,7 @@ import type { QuoteState } from "../../domain/quote";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
 
-const time = (iso: string | number) =>
-  new Date(iso).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
+const time = (iso: string | number) => dateHeureFiche(iso);
 
 /** Constat 59 : dernier enregistrement confirmé par le serveur, pas la saisie locale. */
 export function SyncLine({ at, pending, failed }: { at: string | null; pending: boolean; failed: boolean }) {

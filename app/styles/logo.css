@@ -1,0 +1,41 @@
+/*
+ * Logo de l'outil (Cyril, 14/12/2026) : le vrai « Mikado. » de mikadodeco.be,
+ * en vecteur, suivi de « Pro » dans la police de l'outil (components/Logo.tsx).
+ * Remplace le carré « M » et le mot MIKADO PRO en capitales espacées, qui
+ * simulaient un logo. tests/logo.test.ts refuse leur retour.
+ */
+.mk-logo {
+  display: inline-flex;
+  /* Le bas du dessin (la ligne de base de « Mikado. ») se pose sur la
+     ligne de base de « Pro ». */
+  align-items: baseline;
+  gap: calc(var(--spacing) * 1.5);
+  color: var(--ink);
+  line-height: 1;
+  white-space: nowrap;
+}
+.mk-logo-mark {
+  display: block;
+  flex: none;
+  width: auto;
+  height: calc(var(--spacing) * 4.5);
+}
+.mk-logo-pro {
+  color: var(--ink-3);
+  font-size: var(--t-section);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Rail d'icônes : la marque seule, plus petite, centrée. */
+.shell-side[data-rail="true"] .mk-logo-mark {
+  height: calc(var(--spacing) * 3);
+}
+
+/* Pages de connexion, d'inscription et pages légales : un peu plus grand. */
+.auth-card .auth-brand .mk-logo-mark {
+  height: calc(var(--spacing) * 5.5);
+}
+.auth-card .auth-brand .mk-logo-pro {
+  font-size: 1.0625rem;
+}

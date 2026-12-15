@@ -73,6 +73,9 @@ function usePageLang(): Lang {
 // (Chromium). Une config par route coupait l'app en deux fonctions.
 export const config = { maxDuration: 60, memory: 2048 };
 
+/** Langue du document, avec la région : dates et nombres à la belge. */
+const htmlLang = (lang: string) => (lang === "fr" ? "fr-BE" : lang === "nl" ? "nl-BE" : lang);
+
 export default function App() {
   const root = useRouteLoaderData<typeof loader>("root");
   const pro = root?.pro ?? false;
@@ -90,10 +93,12 @@ export default function App() {
   }, [pro]);
   useEffect(() => (pro ? installSteadyButtons() : undefined), [pro]);
   return (
-    <html lang={lang}>
+    <html lang={htmlLang(lang)}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="alternate icon" href="/favicon.ico" sizes="32x32" />
         {!pro && (
           <>
             <link rel="preconnect" href="https://cdn.shopify.com/" />
@@ -143,7 +148,7 @@ export function ErrorBoundary() {
   const lang = useRouteLoaderData<typeof loader>("root")?.lang ?? "fr";
   const t = (src: string, vars?: Record<string, string | number>) => translate(lang, src, vars);
   return (
-    <html lang={lang}>
+    <html lang={htmlLang(lang)}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />

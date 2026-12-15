@@ -1,3 +1,4 @@
+import { Count } from "~/components/ui/count";
 import { Link } from "react-router";
 import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
@@ -26,8 +27,9 @@ const VERB: Record<AdminTodoKind, string> = {
   visit: "Visite",
 };
 const TONE: Partial<Record<AdminTodoKind, string>> = {
-  check: "critical",
-  late: "critical",
+  // Retard : orange partout ; le rouge est réservé au destructif (défaut 20).
+  check: "warning",
+  late: "warning",
   issue: "warning",
 };
 
@@ -78,7 +80,7 @@ export function AdminHome({
   return (
     <main className="workspace dashboard admin-home">
       <header className="admin-home-head">
-        <h1>Aujourd'hui</h1>
+        <h1>Accueil</h1>
         <p className="dash-date">{today}</p>
       </header>
       {error && (
@@ -118,7 +120,7 @@ export function AdminHome({
       >
         <h2 id="admin-todo">
           À faire
-          {todos.length > 0 && <span className="admin-count">{todos.length}</span>}
+          {todos.length > 0 && <Count>{todos.length}</Count>}
         </h2>
         {todos.length ? (
           <ul className="dash-todo admin-todo">

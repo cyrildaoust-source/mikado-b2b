@@ -1,3 +1,7 @@
+import { SearchField } from "~/components/ui/search-field";
+import { DateListe } from "~/components/DateListe";
+import { StatusBadge, statusOf } from "~/components/StatusBadge";
+import { DateInput } from "~/components/ui/date-input";
 import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
 import { useAutoDismiss } from "../components/useAutoDismiss";
@@ -299,11 +303,11 @@ export default function Quotes() {
         <>
           <label>
             {t("Modifié du")}
-            <Input type="date" name="du" />
+            <DateInput name="du" />
           </label>
           <label>
             {t("au")}
-            <Input type="date" name="au" />
+            <DateInput name="au" />
           </label>
         </>
       ),
@@ -362,12 +366,11 @@ export default function Quotes() {
             .map(([k, v]) => (
               <input key={k} type="hidden" name={k} value={v} />
             ))}
-          <Input
-            type="search"
+          <SearchField
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
             aria-label={t("Rechercher un devis")}
-            placeholder={t("Rechercher")}
+            placeholder={t("Rechercher un devis, un client…")}
             title={t("Projet, client, n°, référence, marque")}
             defaultValue={search}
           />
@@ -419,15 +422,9 @@ export default function Quotes() {
                     {showOwner && q.owner && <small className="lt-wrap">{q.owner}</small>}
                   </td>
                   <td data-label={t("Statut")}>
-                    <s-badge
-                      tone={
-                        /^(Prêt|Accepté|Commandé|Contresigné|Facturé|Livré)/.test(commercialStatus(q))
-                          ? "success"
-                          : "info"
-                      }
-                    >
+                    <StatusBadge status={statusOf(commercialStatus(q))}>
                       {parts(commercialStatus(q))}
-                    </s-badge>
+                      </StatusBadge>
                     {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
                     {showOwner && <LinkLine link={q.link} />}
                   </td>
@@ -438,7 +435,7 @@ export default function Quotes() {
                       money(q.total)
                     )}
                   </td>
-                  <td data-label={t("Modifié")}>{new Date(q.updatedAt).toLocaleDateString(screenIntl())}</td>
+                  <td data-label={t("Modifié")}><DateListe value={q.updatedAt} /></td>
                 </tr>
               ))}
             </tbody>

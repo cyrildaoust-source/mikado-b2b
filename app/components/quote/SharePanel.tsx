@@ -1,3 +1,4 @@
+import { dateFiche } from "~/lib/dates";
 import { screenIntl } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { liste } from "../../lib/liste";
@@ -8,12 +9,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
-    day: "numeric",
-    month: "long",
-    timeZone: "Europe/Brussels",
-  });
+const day = (iso: string) => dateFiche(iso);
 
 /**
  * Lien en ligne de la révision prête. Le lien complet n'est affiché qu'une fois,

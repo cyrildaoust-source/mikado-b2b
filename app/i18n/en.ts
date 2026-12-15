@@ -4265,4 +4265,26 @@ export const en: Record<string, string> = {
     "Ordered",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  "Catalogue fictif, rien n'est envoyé":
+    "Sample catalogue, nothing is sent",
+  "Démo":
+    "Demo",
+  "Pages":
+    "Pages",
+  "Échap":
+    "Esc",
+  "Date au format JJ/MM/AAAA":
+    "Date as DD/MM/YYYY",
+  "Date au plus tôt le {date}":
+    "Date no earlier than {date}",
+  "Date au plus tard le {date}":
+    "Date no later than {date}",
+  "JJ/MM/AAAA":
+    "DD/MM/YYYY",
+  "Rechercher un devis, un client…":
+    "Search a quote, a client…",
+  "Réglages":
+    "Settings",
+  "Palier":
+    "Tier",
 };

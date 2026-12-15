@@ -1,3 +1,5 @@
+import { dateFiche } from "~/lib/dates";
+import { dateHeureFiche } from "~/lib/dates";
 import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
@@ -22,12 +24,7 @@ export const supplierLine = (s: Supplier | null) =>
     ? `${s.legalName} (Mikado Deco) · ${s.vat ? `TVA ${s.vat}` : `BCE ${s.companyNumber}`}`
     : "Mikado Deco";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(screenIntl(), {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Europe/Brussels",
-  });
+const when = (iso: string) => dateHeureFiche(iso);
 
 /**
  * Réponse du client sur la proposition en ligne. L'architecte contresigne
@@ -231,7 +228,7 @@ export function DecisionPanel({
               <strong>{t("Facturé, en attente de paiement.")}</strong>
             ), v2: d.invoiceNumber ?? t("sans numéro comptable"), v3: when(d.invoicedAt!), v4: d.dueDate &&
               !d.paidAt &&
-              t(", échéance le {v1}", { v1: new Date(d.dueDate).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" }) }) })}
+              t(", échéance le {v1}", { v1: dateFiche(d.dueDate) }) })}
           </p>
           {d.balance && !presenting && (
             <dl className="invoice-steps">

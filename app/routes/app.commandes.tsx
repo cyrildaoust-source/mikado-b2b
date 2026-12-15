@@ -1,3 +1,4 @@
+import { Count } from "~/components/ui/count";
 import {
   Link,
   useLoaderData,
@@ -156,7 +157,7 @@ export default function Orders() {
           brands.map(([vendor, rows]) => (
             <section key={vendor} className="list-card orders-group">
               <h2>
-                {vendor} <span className="muted">· {rows.length} projet{rows.length > 1 ? "s" : ""}</span>
+                {vendor}<Count>{rows.length} projet{rows.length > 1 ? "s" : ""}</Count>
               </h2>
               <ul className="orders-list">
                 {rows.map(({ p, b }) => (

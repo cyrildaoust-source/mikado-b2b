@@ -4,7 +4,7 @@
  * architectes pour l'équipe. Montée une fois dans app/routes/app.tsx ;
  * `openPalette()` l'ouvre d'ailleurs (bouton « Rechercher » de la barre).
  */
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFetcher, useNavigate, useSubmit } from "react-router";
 import {
   Dialog,
@@ -25,6 +25,7 @@ import { undoRegistry } from "../../lib/undo";
 import { Kbd } from "./kbd";
 import { undoLast } from "./undo";
 import { useT } from "../../i18n/react";
+import { navPages, type NavAccess } from "../shell/sections";
 
 const OPEN_EVENT = "mikado:palette";
 
@@ -42,45 +43,31 @@ export function useModKey() {
   return mod;
 }
 
-type Page = { to: string; label: string; hint?: string };
+type Page = { to: string; label: string; section?: string; keys?: string };
 
-export type PaletteAccess = {
-  admin: boolean;
-  canQuote: boolean;
-  showroom: boolean;
+export type PaletteAccess = NavAccess;
+
+/** Raccourcis « G puis lettre » vers les pages les plus ouvertes. */
+export const GO_KEYS: Record<string, string> = {
+  "/app": "A",
+  "/app/devis": "D",
+  "/app/a-facturer": "F",
+  "/app/commandes": "C",
+  "/app/catalogue": "K",
 };
 
-/** Pages du menu, dans l'ordre de la barre latérale. */
+/** Pages du menu, dans l'ordre de la barre latérale, chaque sous-page avec
+ * sa rubrique (glossaire de components/shell/sections.ts). */
 export function palettePages(
   a: PaletteAccess,
   t: (s: string) => string,
 ): Page[] {
-  const pages: (Page | false)[] = [
-    { to: "/app", label: t("Accueil") },
-    { to: "/app/devis", label: a.admin ? t("Devis") : t("Mes devis") },
-    a.canQuote && { to: "/app/carnets", label: t("Carnets") },
-    a.canQuote && a.showroom && { to: "/app/showroom", label: t("Showroom") },
-    a.admin && { to: "/app/commandes", label: t("Commandes") },
-    a.admin && { to: "/app/a-facturer", label: t("À facturer") },
-    (a.canQuote || a.admin) && { to: "/app/catalogue", label: t("Catalogue") },
-    { to: "/app/marques", label: t("Marques") },
-    a.canQuote && { to: "/app/selection", label: t("Sélection") },
-    (a.canQuote || a.admin) && {
-      to: "/app/echantillons",
-      label: t("Échantillons"),
-    },
-    a.admin && { to: "/app/matieres", label: t("Matières") },
-    (a.canQuote || a.admin) && {
-      to: "/app/catalogue?rayon=pieces",
-      label: t("Pièces détachées"),
-    },
-    a.admin && a.showroom && { to: "/app/showroom", label: t("Visites") },
-    a.admin && { to: "/app/activite", label: t("Activité") },
-    a.admin && { to: "/app/utilisateurs", label: t("Accès") },
-    { to: "/app/parrainage", label: t("Parrainage") },
-    !a.admin && { to: "/app/compte", label: t("Mon compte") },
-  ];
-  return pages.filter((p): p is Page => Boolean(p));
+  return navPages(a).map((p) => ({
+    to: p.to,
+    label: t(p.label),
+    section: p.section ? t(p.section) : undefined,
+    keys: GO_KEYS[p.to] ? `G ${GO_KEYS[p.to]}` : undefined,
+  }));
 }
 
 /** Comparaison sans accents ni casse. */
@@ -126,11 +113,35 @@ export function CommandPalette(access: PaletteAccess) {
         setOpen((o) => !o);
       }
     };
+    // Hors d'un champ : N crée un devis, G puis une lettre ouvre une page.
+    let g = 0;
+    const onGo = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role=dialog], [role=menu]")) return;
+      const k = e.key.toUpperCase();
+      if (g && Date.now() - g < 1200) {
+        g = 0;
+        const to = Object.keys(GO_KEYS).find((p) => GO_KEYS[p] === k);
+        if (to && pagesRef.current.some((p) => p.to === to)) {
+          e.preventDefault();
+          navigate(to);
+        }
+        return;
+      }
+      if (k === "G") g = Date.now();
+      else if (k === "N" && accessRef.current.canQuote) {
+        e.preventDefault();
+        void submit(null, { method: "post", action: "/app?index" });
+      }
+    };
     const onOpen = () => setOpen(true);
     document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onGo);
     window.addEventListener(OPEN_EVENT, onOpen);
     return () => {
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onGo);
       window.removeEventListener(OPEN_EVENT, onOpen);
     };
   }, []);
@@ -160,12 +171,17 @@ export function CommandPalette(access: PaletteAccess) {
     () => palettePages(access, t),
     [access.admin, access.canQuote, access.showroom, t],
   );
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const accessRef = useRef(access);
+  accessRef.current = access;
   const matches = (label: string) => !term || fold(label).includes(fold(term));
-  const shownPages = pages.filter((p) => matches(p.label));
+  const shownPages = pages.filter((p) => matches(p.label) || (!!p.section && matches(p.section)));
   const actions = [
     access.canQuote && {
       id: "new",
       label: t("Nouveau devis"),
+      keys: "N",
       run: () => {
         setOpen(false);
         void submit(null, { method: "post", action: "/app?index" });
@@ -218,13 +234,16 @@ export function CommandPalette(access: PaletteAccess) {
           {t("Pages, devis et actions")}
         </DialogDescription>
         <Command
+          className="**:data-[slot=command-input-wrapper]:h-12 **:data-[slot=command-input-wrapper]:px-4 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:h-9"
           shouldFilter={false}
           loop
           label={t("Rechercher")}
           value={selected}
           onValueChange={setSelected}
         >
+          {/* Champ natif de la palette : sans cadre ni anneau, la loupe dedans. */}
           <CommandInput
+            className="h-12 min-h-0 border-0 bg-transparent p-0 shadow-none focus:border-0 focus:shadow-none focus:outline-none focus-visible:ring-0"
             value={query}
             onValueChange={setQuery}
             placeholder={
@@ -233,7 +252,7 @@ export function CommandPalette(access: PaletteAccess) {
                 : t("Devis, client, page…")
             }
           />
-          <CommandList>
+          <CommandList className="max-h-[min(28rem,60svh)]">
             <CommandEmpty>
               {loading ? t("Recherche…") : t("Aucun résultat.")}
             </CommandEmpty>
@@ -301,7 +320,11 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`page-${pages.indexOf(p)}`}
                         onSelect={() => go(p.to)}
                       >
-                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{p.label}</span>
+                        <span className="truncate">{p.label}</span>
+                        {p.section && (
+                          <span className="truncate text-muted-foreground">— {p.section}</span>
+                        )}
+                        {p.keys && <CommandShortcut>{p.keys}</CommandShortcut>}
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -331,7 +354,11 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`page-${pages.indexOf(p)}`}
                         onSelect={() => go(p.to)}
                       >
-                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{p.label}</span>
+                        <span className="truncate">{p.label}</span>
+                        {p.section && (
+                          <span className="truncate text-muted-foreground">— {p.section}</span>
+                        )}
+                        {p.keys && <CommandShortcut>{p.keys}</CommandShortcut>}
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -347,7 +374,7 @@ export function CommandPalette(access: PaletteAccess) {
               <CommandShortcut>↵</CommandShortcut> {t("ouvrir")}
             </span>
             <span>
-              <CommandShortcut>{mod}K</CommandShortcut> {t("fermer")}
+              <CommandShortcut>{t("Échap")}</CommandShortcut> {t("fermer")}
             </span>
           </footer>
         </Command>

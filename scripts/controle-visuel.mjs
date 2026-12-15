@@ -82,7 +82,7 @@ const PAGES_ARCHI = [
 const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-passe/lien-expire", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
 // États à ouvrir en plus de la page telle qu'elle arrive : [page, formats, clic].
 const ETATS = [
-  ["/app", ["tel", "tel-320", "ipad"], ".pro-nav-toggle"],
+  ["/app", ["tel", "tel-320"], ".shell-menu"],
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > summary"],
   ["/app/catalogue", null, ".dock-pick-room > summary"],

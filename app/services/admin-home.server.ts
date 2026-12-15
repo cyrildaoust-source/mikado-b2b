@@ -1,3 +1,4 @@
+import { dateFiche } from "~/lib/dates";
 import db from "../db.server";
 import { readBilling } from "./decision.server";
 import { visitMs } from "../domain/activity";
@@ -183,12 +184,7 @@ export async function adminKpis(
   };
 }
 
-const short = (d: Date | string) =>
-  new Date(d).toLocaleDateString("fr-BE", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Europe/Brussels",
-  });
+const short = (d: Date | string) => dateFiche(d, "fr-BE");
 
 /**
  * File « À faire » : ce que l'équipe doit faire, une ligne par action, la

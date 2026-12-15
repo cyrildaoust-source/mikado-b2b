@@ -1,3 +1,4 @@
+import { DateInput } from "~/components/ui/date-input";
 import { tidy } from "../domain/typography";
 import { useEffect, useState } from "react";
 import { Form, Link, redirect, useNavigation, type LoaderFunctionArgs } from "react-router";
@@ -187,12 +188,11 @@ export default function Selection() {
               </label>
               <label>
                 {t("À recevoir avant le (facultatif)")}
-                <Input
-                  type="date"
+                <DateInput
                   name="before"
                   value={before}
                   aria-describedby="samples-date-hint"
-                  onChange={(e) => setBefore(e.target.value)}
+                  onChange={setBefore}
                 />
               </label>
               <label>

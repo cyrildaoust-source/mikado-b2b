@@ -1,3 +1,4 @@
+import { dateHeureFiche } from "~/lib/dates";
 import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
@@ -5,12 +6,7 @@ import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(screenIntl(), {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Europe/Brussels",
-  });
+const when = (iso: string) => dateHeureFiche(iso);
 
 /**
  * Choix et remarques du client envoyés depuis le lien sans accepter

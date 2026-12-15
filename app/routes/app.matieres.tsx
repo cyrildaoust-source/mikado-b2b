@@ -1,3 +1,4 @@
+import { Count } from "~/components/ui/count";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 import { useConfirm } from "../components/ui/ConfirmAction";
@@ -458,7 +459,7 @@ export default function Materials() {
       <section className="list-card" aria-labelledby="library-list-title">
         <div className="library-list-head">
           <h2 id="library-list-title">
-            Bibliothèque <span className="muted">({count})</span>
+            Bibliothèque<Count>{count}</Count>
           </h2>
           {library.length > 0 && (
             <Input

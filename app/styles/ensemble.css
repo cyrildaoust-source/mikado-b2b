@@ -52,5 +52,11 @@
 @import "./admin.css";
 /* Écran étroit, noms longs, cibles et textes lisibles (audit du 14/12/2026). */
 @import "./etroit.css";
+/* Logo « Mikado. » en vecteur (14/12/2026). */
+@import "./logo.css";
+/* Coquille : barre latérale, rail, en-tête du téléphone (15/12/2026). */
+@import "./coquille.css";
+/* Système de design, tour 2 : titres, en-tête de page, boutons, cases. */
+@import "./design.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";

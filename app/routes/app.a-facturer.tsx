@@ -1,3 +1,9 @@
+import { SearchField } from "~/components/ui/search-field";
+import { Count } from "~/components/ui/count";
+import { DateListe } from "~/components/DateListe";
+import { dateFiche } from "~/lib/dates";
+import { StatusBadge } from "~/components/StatusBadge";
+import { DateInput } from "~/components/ui/date-input";
 // Contrat (constat 1, 14/12/2026) : chaque ligne porte `odoo` (n°, échéance, état, restant dû et avoirs en centimes, lus dans Odoo) ou null ;
 // `odooAvailable` faux (démo, Odoo absent ou en panne) : la saisie à la main (intents par défaut, paid, credit) reste derrière « Saisir à la main ».
 // `odooCreate` dit si « Créer la facture dans Odoo » (intent odoo-create) peut aboutir : live, simulation (démo) ou disabled.
@@ -146,10 +152,9 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
-const shortDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels", day: "2-digit", month: "2-digit" });
+// Dates : formats uniques de lib/dates.ts (relecture du 14/12/2026, défaut 21).
+const day = (iso: string) => dateFiche(iso);
+const shortDay = (iso: string) => dateFiche(iso);
 
 /** Changer de tri ne relit pas la file : elle se trie à l'écran. */
 export function shouldRevalidate(args: ShouldRevalidateFunctionArgs) {
@@ -242,7 +247,7 @@ function InvoiceDialog({ row, onDone, onClose }: { row: Row; onDone: Done; onClo
         </label>
         <label>
           Échéance
-          <Input type="date" name="dueDate" defaultValue={in30} required />
+          <DateInput name="dueDate" defaultValue={in30} required />
         </label>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
@@ -272,7 +277,7 @@ function PaidDialog({ row, onDone, onClose }: { row: Row; onDone: Done; onClose:
         <input type="hidden" name="intent" value="paid" />
         <label>
           Payé le
-          <Input type="date" name="paidOn" defaultValue={today} max={today} required />
+          <DateInput name="paidOn" defaultValue={today} max={today} required />
         </label>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
@@ -436,25 +441,25 @@ function Status({ r }: { r: Row }) {
   if (r.status === "accepted")
     return r.late ? (
       <span className="lt-status">
-        <s-badge tone="warning">Contresignature en retard</s-badge>
+        <StatusBadge status="late">Contresignature en retard</StatusBadge>
         <small>depuis le {shortDay(r.deadline)}</small>
       </span>
     ) : (
       <span className="lt-status">
-        <s-badge>Accepté</s-badge>
+        <StatusBadge status="accepted">Accepté</StatusBadge>
         <small>à contresigner avant le {shortDay(r.deadline)}</small>
       </span>
     );
   if (r.status === "signed")
     return (
       <span className="lt-status">
-        <s-badge tone="info">Contresigné</s-badge>
+        <StatusBadge status="signed">Contresigné</StatusBadge>
         {r.direct && <small>commande directe</small>}
       </span>
     );
   return (
     <span className="lt-status">
-      <s-badge tone={r.paidAt ? "success" : "info"}>{r.paidAt ? "Payé" : "Facturé"}</s-badge>
+      <StatusBadge status={r.paidAt ? "paid" : "invoiced"}>{r.paidAt ? "Payé" : "Facturé"}</StatusBadge>
       <small className="lt-wrap">
         {r.odoo?.number ?? r.invoiceNumber ?? "sans n° comptable"}
         {r.paidAt
@@ -556,7 +561,7 @@ function InvoiceTable({ rows, sort, open, odoo }: { rows: Row[]; sort: Sort; ope
                 </Link>
                 <small className="lt-wrap">{r.firm}</small>
               </td>
-              <td data-label="Date">{shortDay(dateOf(r))}</td>
+              <td data-label="Date"><DateListe value={dateOf(r)} /></td>
               <td data-label="Montant" className="lt-num">
                 <span>
                   <strong>{money(amountOf(r))} HTVA</strong>
@@ -605,12 +610,11 @@ export default function ToInvoice() {
       )}
       <div className="lt-filters lt-bare">
         <Form method="get" role="search" className="lt-search">
-          <Input
+          <SearchField
             name="q"
-            type="search"
             defaultValue={q}
             aria-label="Rechercher une facture"
-            placeholder="Rechercher une facture"
+            placeholder="Rechercher un devis, un client…"
             title="N° de facture, devis, projet ou bureau"
           />
         </Form>
@@ -620,7 +624,7 @@ export default function ToInvoice() {
         <section className="list-card invoice-group">
           <div className="invoice-group-head">
             <h2>
-              « {q} » <span className="muted">· {found.length}</span>
+              « {q} »<Count>{found.length}</Count>
             </h2>
           </div>
           {found.length ? (
@@ -634,7 +638,7 @@ export default function ToInvoice() {
         <section key={g.key} className="list-card invoice-group">
           <div className="invoice-group-head">
             <h2>
-              {g.title} <span className="muted">· {g.rows.length}</span>
+              {g.title}<Count>{g.rows.length}</Count>
             </h2>
           </div>
           {g.rows.length === 0 ? (

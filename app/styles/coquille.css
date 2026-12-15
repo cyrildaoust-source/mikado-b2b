@@ -1,0 +1,84 @@
+/*
+ * Coquille de l'outil (relecture du 14/12/2026, défauts 6, 27, 70, 71, 72) :
+ * components/shell/ProNav.tsx. Sa mise en page est en classes Tailwind ; cette
+ * feuille ne règle que les largeurs partagées avec les pages :
+ *   --side  largeur de la barre (0 sur téléphone, rail de 60 px de 768 à
+ *           1180 px, 220 px au-delà, 60 px si l'on a réduit la barre) ;
+ *   --nav-h hauteur de l'en-tête du téléphone (0 dès 768 px).
+ * Les anciennes règles .pro-nav ne s'appliquent plus à rien.
+ */
+@media (max-width: 767px) {
+  :root,
+  .pro-app:has(.quote-workspace) {
+    --side: 0px;
+    --nav-h: 3.5rem;
+  }
+}
+@media (min-width: 768px) {
+  :root,
+  .pro-app:has(.quote-workspace) {
+    --side: 3.75rem;
+    --nav-h: 0px;
+  }
+  .pro-app.pro-app {
+    padding-left: var(--side);
+    padding-right: 0;
+  }
+}
+@media (min-width: 1181px) {
+  :root,
+  .pro-app:has(.quote-workspace) {
+    --side: 13.75rem;
+  }
+  .pro-app.pro-app:has(.shell-side[data-collapsed="true"]) {
+    --side: 3.75rem;
+  }
+}
+/* La page n'est plus une carte posée sur un fond gris : un filet (la
+   bordure de la barre) la sépare du menu. */
+html,
+body {
+  background: var(--surface);
+}
+.pro-app.pro-app::before,
+.pro-app.pro-app::after {
+  content: none;
+}
+
+/* Rail : les libellés partent, les icônes restent (infobulles). */
+.shell-side[data-rail="true"] .shell-label {
+  display: none;
+}
+@media (min-width: 768px) and (max-width: 1180px) {
+  .shell-side .shell-label {
+    display: none;
+  }
+}
+
+/* Téléphone de moins de 360 px : la marque seule. */
+@media (max-width: 359px) {
+  .shell-top .mk-logo-pro {
+    display: none;
+  }
+}
+
+/* Chiffres de largeur fixe (défaut 7) : montants, dates et cellules
+   numériques ; le texte courant garde ses chiffres proportionnels. La classe
+   Tailwind tabular-nums fait de même dans le code. */
+.num,
+.lt-num,
+.dash-num,
+.money,
+time,
+td[data-label*="Total"],
+td[data-label*="Montant"],
+td[data-label="Date"],
+td[data-label="Modifié"],
+input[type="number"],
+input[inputmode="decimal"],
+input[inputmode="numeric"],
+[class*="-price"],
+[class*="-total"],
+[class*="-amount"] {
+  font-variant-numeric: tabular-nums;
+}

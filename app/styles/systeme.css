@@ -468,7 +468,7 @@ s-badge[tone="warning"] {
     font-size: 0;
   }
   .pro-app:has(.quote-workspace) .pro-brand > span::before {
-    content: "M";
+    content: none;
     display: grid;
     place-items: center;
     width: 32px;

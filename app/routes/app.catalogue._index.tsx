@@ -1,3 +1,4 @@
+import { NavTabs } from "~/components/ui/nav-tabs";
 import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -470,33 +471,20 @@ export default function Catalogue() {
       {/* Rayons : tout, le mobilier, les luminaires, les objets (Cyril, 11/12/2026)
           et les pièces détachées, à part (Cyril, 10/12/2026). Ils vivent ici, pas
           dans le menu, pour garder le menu léger. */}
-      <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")} ref={shelvesRef}>
-        <Link
-          to="/app/catalogue"
-          aria-current={pieces || univers ? undefined : "page"}
-          prefetch="intent"
-        >
-          {tt("Tout")}
-        </Link>
-        {UNIVERSES.map((u) => (
-          <Link
-            key={u}
-            to={`/app/catalogue?univers=${u}`}
-            aria-current={univers === u ? "page" : undefined}
-            prefetch="intent"
-          >
-            {UNIVERSE_LABELS[u]}
-          </Link>
-        ))}
-        <Link
-          to="/app/catalogue?rayon=pieces"
-          aria-current={pieces ? "page" : undefined}
-          prefetch="intent"
-        >
-          {tt("Pièces détachées")}
-        </Link>
-      </nav>
-      {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
+      <NavTabs
+        className="catalogue-shelves"
+        label={tt("Rayons du catalogue")}
+        navRef={shelvesRef}
+        items={[
+          { to: "/app/catalogue", label: tt("Tout"), active: !pieces && !univers },
+          ...UNIVERSES.map((u) => ({
+            to: `/app/catalogue?univers=${u}`,
+            label: UNIVERSE_LABELS[u],
+            active: univers === u,
+          })),
+          { to: "/app/catalogue?rayon=pieces", label: tt("Pièces détachées"), active: pieces },
+        ]}
+      />
       <Form method="get" className="catalogue-filters">
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}

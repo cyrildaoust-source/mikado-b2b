@@ -1,8 +1,9 @@
+import { dateFiche } from "~/lib/dates";
 import { Link } from "react-router";
 import { JOURNAL_TONE, type JournalKind, type LinkState } from "../../domain/journal";
 import { date, hour } from "./Activity";
 
-const day = (d: Date) => d.toLocaleDateString("fr-BE", { timeZone: "Europe/Brussels" });
+const day = (d: Date) => dateFiche(d);
 
 /** « aujourd'hui, 14:05 », « hier, 09:12 », sinon « 3 déc. 2026, 17:40 ». */
 function when(raw: Date | string, now = new Date()) {
@@ -44,7 +45,7 @@ export function Journal({ entries, empty }: { entries: Entry[]; empty: string })
 /** Lien client d'un devis : créé le, ouvert ou non, combien de fois. */
 export function LinkCell({ link }: { link: (Omit<LinkState, "sentAt" | "lastViewedAt"> & { sentAt: Date | string; lastViewedAt: Date | string | null }) | null }) {
   if (!link) return <span className="muted">Pas de lien</span>;
-  const sent = new Date(link.sentAt).toLocaleDateString("fr-BE");
+  const sent = dateFiche(link.sentAt);
   if (link.revoked)
     return (
       <span className="link-cell">
@@ -62,7 +63,7 @@ export function LinkCell({ link }: { link: (Omit<LinkState, "sentAt" | "lastView
       )}
       <small>
         Créé le {sent}
-        {link.lastViewedAt && ` · dernière ouverture le ${new Date(link.lastViewedAt).toLocaleDateString("fr-BE")}`}
+        {link.lastViewedAt && ` · dernière ouverture le ${dateFiche(link.lastViewedAt)}`}
       </small>
     </span>
   );
@@ -71,7 +72,7 @@ export function LinkCell({ link }: { link: (Omit<LinkState, "sentAt" | "lastView
 /** Une ligne sous le statut d'un devis, dans « Devis » : l'état du lien client. */
 export function LinkLine({ link }: { link: { views: number; revoked: boolean; lastViewedAt: Date | string | null; sentAt: Date | string } | null }) {
   if (!link) return null;
-  const d = (x: Date | string) => new Date(x).toLocaleDateString("fr-BE");
+  const d = (x: Date | string) => dateFiche(x);
   return (
     <small className={`link-line${!link.revoked && !link.views ? " is-waiting" : ""}`}>
       {link.revoked

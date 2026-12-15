@@ -1,3 +1,4 @@
+import { dateFiche } from "~/lib/dates";
 import type { Halt, JourneyStep, Signal } from "../../domain/activity";
 
 const TZ = "Europe/Brussels";
@@ -13,13 +14,7 @@ export const hour = (d: Date | string) =>
     minute: "2-digit",
   });
 
-export const date = (d: Date | string) =>
-  new Date(d).toLocaleDateString("fr-BE", {
-    timeZone: TZ,
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+export const date = (d: Date | string) => dateFiche(d);
 
 /** « aujourd'hui à 14:05 », « hier à 9:12 », « il y a 5 jours », « jamais ». */
 export function seen(d: Date | string | null | undefined, now = new Date()) {

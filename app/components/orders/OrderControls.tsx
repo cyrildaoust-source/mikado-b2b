@@ -1,3 +1,6 @@
+import { dateFiche } from "~/lib/dates";
+import { PROJECT_STEP_STATUS, StatusBadge } from "../StatusBadge";
+import { DateInput } from "~/components/ui/date-input";
 import { useFetcher } from "react-router";
 import { useUndoAfter } from "../ui/undo";
 import {
@@ -16,12 +19,7 @@ import { Button } from "~/components/ui/button";
 // (Cyril, 02/12/2026). Chaque clic part vers /app/suivi et s'affiche aussitôt.
 
 const TZ = "Europe/Brussels";
-export const orderDay = (iso: string) =>
-  new Date(iso).toLocaleDateString("fr-BE", {
-    day: "numeric",
-    month: "short",
-    timeZone: TZ,
-  });
+export const orderDay = (iso: string) => dateFiche(iso);
 
 /** État d'une marque, avec le clic en cours appliqué tout de suite. */
 function optimistic(b: BrandOrderView, form: FormData | undefined): BrandOrderView {
@@ -141,12 +139,12 @@ function ScheduleForm({
       <div className="orders-dates">
         <label>
           Arrivée annoncée
-          <Input type="date" name="expected" defaultValue={iso(brand.expectedAt)} />
+          <DateInput name="expected" defaultValue={iso(brand.expectedAt)} />
         </label>
         {brand.expectedAt && (
           <label>
             Date révisée
-            <Input type="date" name="revised" defaultValue={iso(brand.revisedAt)} />
+            <DateInput name="revised" defaultValue={iso(brand.revisedAt)} />
           </label>
         )}
       </div>
@@ -346,9 +344,7 @@ export function ProjectOrdersPanel({
     <section className="orders-panel" aria-labelledby="orders-panel-title">
       <div className="orders-panel-head">
         <h2 id="orders-panel-title">Suivi de commande</h2>
-        <s-badge tone={p.step === "delivered" || p.step === "arrived" ? "success" : undefined}>
-          {PROJECT_STEP_LABEL[p.step]}
-        </s-badge>
+        <StatusBadge status={PROJECT_STEP_STATUS[p.step]}>{PROJECT_STEP_LABEL[p.step]}</StatusBadge>
       </div>
       <ul className="orders-brands">
         {project.brands.map((b) => {

@@ -1,0 +1,89 @@
+/*
+ * Système de design, tour 2 de la refonte de l'admin (relecture du
+ * 14/12/2026). Règles communes à toutes les pages, chargées après les
+ * feuilles d'écran : titres, sous-titres, en-tête de page, tailles de
+ * boutons, cases et radios. Composants : PageHeader, Count, SearchField,
+ * NavTabs, ChoiceSheet, StatusBadge, DateListe, DateInput.
+ */
+
+/* ---- Hiérarchie des titres (défaut 62) ----
+   Titre de page 26 px / 600 ; intertitre de section 15 px / 600 ;
+   compteurs 13 px gris (Count). */
+.pro-app main :is(.list-header, .page-header, .admin-home-head, .catalogue-head, .dash-head, .brands-head) h1 {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.pro-app main.workspace h2:not(.paper h2, [data-slot] h2, [data-slot]) {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* ---- En-tête de page (défauts 61 et 84) ----
+   Hauteur fixe : le titre est à la même place avec ou sans bouton ; les
+   actions s'alignent sur la ligne du titre ; sous-titre 13 px gris. */
+.pro-app main .list-header.list-header,
+.pro-app main .page-header.page-header,
+.pro-app main .catalogue-head.catalogue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(var(--spacing) * 2) calc(var(--spacing) * 4);
+  min-height: 2.25rem;
+  margin: 0 0 calc(var(--spacing) * 6);
+  padding: 0;
+}
+.pro-app main .list-header.list-header > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--spacing) * 1) calc(var(--spacing) * 3);
+  min-width: 0;
+}
+.pro-app main :is(.list-header, .catalogue-head).list-header h1,
+.pro-app main .catalogue-head.catalogue-head h1,
+.pro-app main .list-header.list-header h1 {
+  min-height: 2.25rem;
+  display: flex;
+  align-items: center;
+}
+.pro-app main .list-header.list-header p,
+.pro-app main .page-header-sub,
+.pro-app main .admin-home-head .dash-date {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.pro-app main .list-header.list-header > :not(:first-child) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+}
+
+/* ---- Hauteurs de boutons (défaut 64) ----
+   Deux tailles sur ordinateur : 36 px (--control) et 32 px (petits
+   boutons et chips). 44 px seulement au doigt : --touch suit --control
+   quand le pointeur est une souris. */
+@media (pointer: fine) {
+  :root,
+  .pro-app {
+    --touch: var(--control);
+  }
+}
+
+/* ---- Cases et radios (relecture : jamais noires une fois cochées) ---- */
+.pro-app input[type="checkbox"],
+.pro-app input[type="radio"],
+[data-slot] input[type="checkbox"],
+[data-slot] input[type="radio"],
+.catalogue-filters .catalogue-instock-toggle input {
+  accent-color: var(--mikado);
+}

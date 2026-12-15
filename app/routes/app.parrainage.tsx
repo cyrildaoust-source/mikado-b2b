@@ -1,3 +1,4 @@
+import { DateInput } from "~/components/ui/date-input";
 import { professionLabel } from "../domain/practice";
 import { useState } from "react";
 import {
@@ -464,8 +465,7 @@ function AdminView({ data }: { data: AdminData }) {
           <input type="hidden" name="intent" value="statements" />
           <label>
             {t("Payé jusqu'au")}
-            <Input
-              type="date"
+            <DateInput
               name="until"
               required
               defaultValue={new Date().toISOString().slice(0, 10)}

@@ -4265,4 +4265,26 @@ export const nl: Record<string, string> = {
     "Besteld",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  "Catalogue fictif, rien n'est envoyé":
+    "Fictieve catalogus, er wordt niets verzonden",
+  "Démo":
+    "Demo",
+  "Pages":
+    "Pagina's",
+  "Échap":
+    "Esc",
+  "Date au format JJ/MM/AAAA":
+    "Datum in de vorm DD/MM/JJJJ",
+  "Date au plus tôt le {date}":
+    "Datum ten vroegste op {date}",
+  "Date au plus tard le {date}":
+    "Datum ten laatste op {date}",
+  "JJ/MM/AAAA":
+    "DD/MM/JJJJ",
+  "Rechercher un devis, un client…":
+    "Zoek een offerte, een klant…",
+  "Réglages":
+    "Instellingen",
+  "Palier":
+    "Niveau",
 };

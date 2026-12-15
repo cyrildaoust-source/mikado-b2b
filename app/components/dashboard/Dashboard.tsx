@@ -1,3 +1,4 @@
+import { dateFiche } from "~/lib/dates";
 import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { liste } from "../../lib/liste";
@@ -7,6 +8,7 @@ import { ActivityFeed, type Feed } from "../account/ActivityFeed";
 import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
+import { PROJECT_STEP_STATUS, StatusBadge, statusOf } from "../StatusBadge";
 import {
   FOLLOW_UP_DAYS,
   afterOrder,
@@ -31,19 +33,8 @@ import { Button } from "~/components/ui/button";
 // faire, puis les devis en attente du client et les commandes en cours.
 
 const TZ = "Europe/Brussels";
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
-    day: "numeric",
-    month: "short",
-    timeZone: TZ,
-  });
-const fullDay = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: TZ,
-  });
+const day = (iso: string) => dateFiche(iso);
+const fullDay = (iso: string) => dateFiche(iso);
 const ago = (n: number | null) =>
   n === null
     ? ""
@@ -188,15 +179,10 @@ function Progress({
         {hint}
       </>
     );
-  const tone =
-    p.step === "delivered" || p.step === "arrived"
-      ? "success"
-      : p.step === "todo"
-        ? "warning"
-        : undefined;
+  const tone = PROJECT_STEP_STATUS[p.step];
   return (
     <>
-      <s-badge tone={tone}>{PROJECT_STEP_LABEL[p.step]}</s-badge>
+      <StatusBadge status={tone}>{PROJECT_STEP_LABEL[p.step]}</StatusBadge>
       {p.total > 0 && p.step !== "delivered" && (
         <small>
           {(p.total > 1 ? tx("{ordered}/{total} commandées · {arrived}/{total2} arrivées", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }) : tx("{ordered}/{total} commandée · {arrived}/{total2} arrivée", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }))}
@@ -226,12 +212,7 @@ function Project({ q }: { q: DashboardQuote }) {
 }
 
 /** Statut de l'architecte : sa remise, et ce qui ouvre le suivant. */
-const longDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+const longDate = (iso: string) => dateFiche(iso);
 
 /** Garantie de 12 mois et premier devis de bienvenue, en une ou deux phrases. */
 function TierPromise({ tier }: { tier: ClassStatus }) {
@@ -620,7 +601,7 @@ export function DashboardView({
               <ul className="dash-todo">
                 {todo.map((t) => (
                   <li key={`${t.q.id}-${t.rank}`}>
-                    <s-badge tone={t.tone}>
+                    <StatusBadge status={t.tone === "success" ? "accepted" : t.tone === "info" ? "sent" : t.tone === "critical" ? "late" : "neutral"}>
                       {t.tone === "success"
                         ? tt("À signer")
                         : t.tone === "info"
@@ -628,7 +609,7 @@ export function DashboardView({
                           : t.tone === "critical"
                             ? tt("Urgent")
                             : tt("À suivre")}
-                    </s-badge>
+                    </StatusBadge>
                     <Link to={`/app/quotes/${t.q.id}`}>
                       <strong>{tidy(t.q.title)}</strong>
                       <span>
@@ -745,13 +726,21 @@ export function DashboardView({
                           <Who q={q} admin={admin} />
                         </td>
                         <td data-label="Commande">
-                          <s-badge
-                            tone={
+                          <StatusBadge
+                            status={
                               q.delivery === "Livrée"
-                                ? "success"
+                                ? "delivered"
                                 : q.delivery === "Commande annulée"
-                                  ? "critical"
-                                  : undefined
+                                  ? "danger"
+                                  : q.confirmed || q.decision?.direct
+                                    ? "ordered"
+                                    : q.stage === "ordered"
+                                      ? "draft"
+                                      : q.decision?.status === "accepted"
+                                        ? "accepted"
+                                        : q.decision?.status === "invoiced"
+                                          ? "invoiced"
+                                          : "signed"
                             }
                           >
                             {q.confirmed
@@ -765,7 +754,7 @@ export function DashboardView({
                                     : q.decision?.status === "invoiced"
                                       ? tt("Facturé")
                                       : tt("Contresigné")}
-                          </s-badge>
+                          </StatusBadge>
                           <small>
                             {q.orderName}
                             {q.orderedAt && ` · ${day(q.orderedAt)}`}
@@ -857,9 +846,9 @@ export function DashboardView({
                         {q.editing && tt(" · une révision est déjà chez le client")}
                       </span>
                     </Link>
-                    <s-badge tone={q.stage === "ready" ? "success" : undefined}>
+                    <StatusBadge status={statusOf(q.label)}>
                       {parts(q.label)}
-                    </s-badge>
+                    </StatusBadge>
                     <span className="dash-recent-meta">
                       {money(q.total)}
                       <small>{tx("modifié le {v1}", { v1: fullDay(q.updatedAt) })}</small>

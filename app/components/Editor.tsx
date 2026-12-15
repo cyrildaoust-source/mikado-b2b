@@ -1,3 +1,5 @@
+import { dateFiche, dateHeureFiche } from "~/lib/dates";
+import { StatusBadge, statusOf } from "./StatusBadge";
 import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
 import { SharePanel } from "./quote/SharePanel";
 import { FranchiseContext } from "./quote/Margin";
@@ -1468,7 +1470,7 @@ export default function Editor({
                 <strong>{tx("Révision {publishedNumber}", { publishedNumber: r.publishedNumber })}</strong>
                 <small>
                   {r.issuedAt
-                    ? new Date(r.issuedAt).toLocaleDateString(screenIntl())
+                    ? dateFiche(r.issuedAt)
                     : ""}
                   {r.sentAt ? tt(" · Envoi déclaré") : ""}
                 </small>
@@ -1535,7 +1537,7 @@ export default function Editor({
                 send("restore", { sourceVersion: String(r.version) })
               }
             >
-              {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString(screenIntl()) })}
+              {tx("Reprendre la sauvegarde du {v1}", { v1: dateHeureFiche(r.createdAt) })}
             </button>
           ))}
         </details>
@@ -1688,12 +1690,12 @@ export default function Editor({
             />
           </h1>
           <div className="status-line">
-            <s-badge tone={ready && !dirty ? "success" : "info"}>
+            <StatusBadge status={dirty ? "draft" : statusOf(commercialStatus(q))}>
               {/* Le nouvel état arrive par un bref flou (option 3, 13/12/2026). */}
               <span key={statusLabel} className={statusChanged ? "etat-change" : undefined}>
                 {statusLabel}
               </span>
-            </s-badge>
+            </StatusBadge>
             <SyncLine at={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
             {lastReady && lastReady.version !== q.version && (
               <Button variant="link"
@@ -1926,7 +1928,7 @@ export default function Editor({
       )}
       {q.status === "draft" && ready && !dirty && current?.sentAt && (
         <p className="muted">
-          {tt("Envoi déclaré le {v1}.", { v1: new Date(current.sentAt).toLocaleDateString(screenIntl()) })}
+          {tt("Envoi déclaré le {v1}.", { v1: dateFiche(current.sentAt) })}
         </p>
       )}
       {!locked && (

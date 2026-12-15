@@ -1,3 +1,4 @@
+import { dateFiche } from "~/lib/dates";
 import { professionLabel } from "../domain/practice";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -38,7 +39,7 @@ import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { NativeSelect } from "~/components/ui/native-select";
 
-export const meta = () => [{ title: pageTitle("Accès") }];
+export const meta = () => [{ title: pageTitle("Architectes") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -179,9 +180,9 @@ export async function action({ request }: ActionFunctionArgs) {
     if (fresh?.success) {
       const made = await db.architectClass.create({ data: data(fresh.data) });
       await audit({ kind: "class.create", actor: c.actor, ref: made.id, detail: { discount: made.discount, threshold: made.threshold } });
-      return { ok: `Statut ${made.name} créé.` };
+      return { ok: `Palier ${made.name} créé.` };
     }
-    return { ok: changed ? "Statuts enregistrés." : "Rien n'a changé." };
+    return { ok: changed ? "Paliers enregistrés." : "Rien n'a changé." };
   }
   if (intent === "class-create" || intent === "class-update") {
     const parsed = readClass(form);
@@ -195,27 +196,27 @@ export async function action({ request }: ActionFunctionArgs) {
     if (intent === "class-create") {
       const made = await db.architectClass.create({ data });
       await audit({ kind: "class.create", actor: c.actor, ref: made.id, detail: { discount: data.discount, threshold: data.threshold } });
-      return { ok: `Statut ${data.name} créé.` };
+      return { ok: `Palier ${data.name} créé.` };
     }
     const id = Number(form.get("id"));
-    if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
+    if (!Number.isSafeInteger(id)) return { error: "Palier introuvable." };
     const done = await db.architectClass.updateMany({ where: { id }, data });
     if (done.count)
       await audit({ kind: "class.update", actor: c.actor, ref: id, detail: { discount: data.discount, threshold: data.threshold } });
     return done.count
-      ? { ok: `Statut ${data.name} enregistré.` }
-      : { error: "Statut introuvable." };
+      ? { ok: `Palier ${data.name} enregistré.` }
+      : { error: "Palier introuvable." };
   }
   if (intent === "class-delete") {
     const id = Number(form.get("delete") || form.get("id"));
-    if (!Number.isSafeInteger(id)) return { error: "Statut introuvable." };
+    if (!Number.isSafeInteger(id)) return { error: "Palier introuvable." };
     const done = await db.architectClass.deleteMany({ where: { id } });
     if (done.count) await audit({ kind: "class.delete", actor: c.actor, ref: id });
     return done.count
       ? {
-          ok: "Statut supprimé. Ses architectes suivent maintenant leur chiffre.",
+          ok: "Palier supprimé. Ses architectes suivent maintenant leur chiffre.",
         }
-      : { error: "Statut introuvable." };
+      : { error: "Palier introuvable." };
   }
   if (intent === "user-class") {
     const id = Number(form.get("id")),
@@ -226,7 +227,7 @@ export async function action({ request }: ActionFunctionArgs) {
       (classId !== null &&
         !(await db.architectClass.findUnique({ where: { id: classId } })))
     )
-      return { error: "Statut ou accès introuvable." };
+      return { error: "Palier ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
     if (done.count) await audit({ kind: "account.class", actor: c.actor, ref: id, detail: { classId } });
     return done.count
@@ -385,7 +386,7 @@ export default function Users() {
     <main className="workspace users-page">
       <header className="list-header">
         <div>
-          <h1>Accès</h1>
+          <h1>Architectes</h1>
         </div>
         <Button type="button" onClick={() => setInviting(true)}>
           Inviter
@@ -601,7 +602,7 @@ function PersonPanel({
         </div>
         {architect && (
           <div>
-            <dt>Statut</dt>
+            <dt>Palier</dt>
             <dd>
               {u.current ? `${u.current.name} · ${percent(u.current.discount)}` : "Aucun"}
               <small> · {money(u.volume)} HTVA sur 12 mois</small>
@@ -708,7 +709,7 @@ function UserState({
   return (
     <s-badge tone="success">
       {user.lastLoginAt
-        ? `Connecté le ${new Date(user.lastLoginAt).toLocaleDateString("fr-BE")}`
+        ? `Connecté le ${dateFiche(user.lastLoginAt)}`
         : "Prêt"}
     </s-badge>
   );
@@ -774,9 +775,9 @@ function Classes({
         <div className="class-head">
           <h2
             id="classes-title"
-            title="Statut = le plus haut entre le choix manuel et le chiffre pro HTVA sur 12 mois (hors livraison). Chaque architecte voit sa remise et la suivante."
+            title="Palier = le plus haut entre le choix manuel et le chiffre pro HTVA sur 12 mois (hors livraison). Chaque architecte voit sa remise et la suivante."
           >
-            Statuts et remises
+            Paliers et remises
           </h2>
         </div>
         {/* Un seul formulaire : toutes les lignes s'enregistrent ensemble. */}
@@ -785,7 +786,7 @@ function Classes({
           <table className="lt-table class-edit">
             <thead>
               <tr>
-                <th scope="col">Statut</th>
+                <th scope="col">Palier</th>
                 <th scope="col">Remise %</th>
                 <th scope="col" title="Chiffre pro HTVA sur 12 mois, hors livraison">
                   Palier 12 mois (€)
@@ -798,7 +799,7 @@ function Classes({
             <tbody>
               {classes.map((k) => (
                 <tr key={k.id}>
-                  <td data-label="Statut">
+                  <td data-label="Palier">
                     <input type="hidden" name="cls" value={k.id} />
                     <Input name={`name-${k.id}`} defaultValue={k.name} required maxLength={60} aria-label="Nom du statut" />
                   </td>
@@ -867,7 +868,7 @@ function Classes({
       {classes.length > 0 && architects.length > 0 && (
         <section className="list-card class-card" aria-labelledby="class-users">
           <div className="class-head">
-            <h2 id="class-users">Statut des architectes</h2>
+            <h2 id="class-users">Palier des architectes</h2>
           </div>
           <table className="lt-table">
             <thead>
@@ -875,7 +876,7 @@ function Classes({
                 <th scope="col">Architecte</th>
                 <th scope="col" className="lt-num">Chiffre 12 mois</th>
                 <th scope="col" title="Le statut le plus haut l'emporte : ce minimum ou celui du chiffre.">
-                  Statut minimum
+                  Palier minimum
                 </th>
                 <th scope="col">Remise actuelle</th>
               </tr>
@@ -889,7 +890,7 @@ function Classes({
                   <td data-label="Chiffre 12 mois" className="lt-num">
                     {money(u.volume)} HTVA
                   </td>
-                  <td data-label="Statut minimum">
+                  <td data-label="Palier minimum">
                     <ArchitectClassPick user={u} classes={classes} />
                   </td>
                   <td data-label="Remise actuelle">
