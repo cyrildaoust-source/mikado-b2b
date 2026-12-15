@@ -39,6 +39,7 @@ export const QUOTE_VIEWS = [
   "unopened",
   "viewed",
   "relance",
+  "late",
   "accepted",
   "ordered",
   "archived",
@@ -65,6 +66,9 @@ function quoteStates(): Record<string, Prisma.Sql> {
     // (domain/dashboard.ts, needsFollowUp) : révision en cours envoyée depuis
     // FOLLOW_UP_DAYS jours ou plus, sans commande en cours de vérification.
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
+    // Contresignature en retard : même règle que le chiffre de l'accueil
+    // (admin-home.server.ts, lateSignatures), pour que la carte mène à ces devis.
+    late: Prisma.sql`EXISTS(SELECT 1 FROM "QuoteDecision" d WHERE d."quoteId"=q.id AND d.status = 'accepted' AND d.direct = false AND d.deadline < now())`,
     all: Prisma.sql`q.status NOT IN ('archived', 'deleted')`,
   };
 }

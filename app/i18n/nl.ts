@@ -4287,4 +4287,14 @@ export const nl: Record<string, string> = {
     "Instellingen",
   "Palier":
     "Niveau",
+  "Plus de vues":
+    "Meer weergaven",
+  "Rechercher un architecte":
+    "Architect zoeken",
+  "Aucun résultat":
+    "Geen resultaat",
+  "Contresignature en retard":
+    "Medeondertekening te laat",
+  "Aucun devis pour “{search}”":
+    "Geen offerte voor “{search}”",
 };

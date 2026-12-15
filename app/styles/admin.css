@@ -71,6 +71,12 @@
 .dash-stat-alert .sparkline-line {
   stroke: var(--warn);
 }
+.admin-kpi-alert .sparkline-area {
+  fill: var(--surface);
+}
+.admin-kpi-alert .sparkline-line {
+  stroke: var(--warn);
+}
 
 /* ---- Accueil « Aujourd'hui » (constat 3) ---- */
 .admin-home-head {
@@ -85,80 +91,6 @@
 }
 .admin-home-head .dash-date {
   margin: 0;
-}
-.admin-home .admin-kpis {
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, calc(var(--control) * 5)), 1fr)
-  );
-}
-.admin-kpi {
-  min-width: 0;
-}
-.admin-kpi .admin-kpi-value {
-  overflow-wrap: anywhere;
-}
-.admin-queue h2 {
-  display: flex;
-  align-items: baseline;
-  gap: var(--radius);
-}
-.admin-count {
-  color: var(--ink-3);
-  font-size: var(--t-small);
-  font-weight: 400;
-}
-.dash-todo.admin-todo li {
-  display: block;
-}
-.dash-todo.admin-todo li a.admin-todo-row {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--compact-pad);
-}
-.dash-todo.admin-todo .admin-todo-verb {
-  flex: 0 0 calc(var(--control) * 2.5);
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  font-weight: 600;
-}
-.admin-todo-critical .admin-todo-verb.admin-todo-verb {
-  color: var(--danger);
-}
-.admin-todo-warning .admin-todo-verb.admin-todo-verb {
-  color: var(--warn);
-}
-.dash-todo.admin-todo .admin-todo-text {
-  display: flex;
-  flex: 1 1 calc(var(--control) * 5);
-  flex-direction: column;
-  min-width: 0;
-}
-/* Titres longs (250 caractères) : deux lignes, le reste au survol. */
-.dash-todo.admin-todo .admin-todo-title {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow-wrap: anywhere;
-}
-.dash-todo.admin-todo .admin-todo-meta {
-  overflow: hidden;
-  color: var(--ink-3);
-  font-size: var(--t-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dash-note.admin-receive {
-  display: block;
-  color: var(--mikado);
-  font-weight: 500;
-  text-decoration: none;
-}
-.dash-note.admin-receive:hover {
-  text-decoration: underline;
 }
 
 /* ---- Activité (constat 19) ---- */

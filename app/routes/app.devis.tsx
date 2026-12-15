@@ -40,7 +40,8 @@ import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { NativeSelect } from "~/components/ui/native-select";
+import { Label } from "~/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -230,7 +231,7 @@ export default function Quotes() {
     next.set("page", String(p));
     return `?${next}`;
   }
-  // Constat 6 : quatre vues avec compteur, les rares derrière « … ».
+  // Constat 6 : cinq vues avec compteur, les rares derrière « Plus de vues ».
   const view = (key: string, label: string): ViewTab => ({ key, label: t(label), count: counts[key] });
   const tabs = [
     view("all", "Tous"),
@@ -244,6 +245,7 @@ export default function Quotes() {
     view("ready", "Prêts à envoyer"),
     ...(showOwner ? [view("unopened", "Lien jamais ouvert"), view("viewed", "Lien ouvert, pas accepté")] : []),
     { ...view("relance", "À relancer"), label: t("À relancer ({n} j)", { n: FOLLOW_UP_DAYS }) },
+    ...(showOwner ? [view("late", "Contresignature en retard")] : []),
     view("ordered", "Commandés"),
     view("deleted", "Corbeille"),
   ];
@@ -260,18 +262,8 @@ export default function Quotes() {
             label: t("Architecte"),
             value: archi ? (architects.find((a) => a.id === archi)?.name ?? null) : null,
             params: ["archi"],
-            fields: (
-              <NativeSelect name="archi" aria-label={t("Architecte")} required defaultValue="">
-                <option value="" disabled>
-                  {t("Choisir…")}
-                </option>
-                {architects.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            ),
+            searchLabel: t("Rechercher un architecte"),
+            options: architects.map((a) => ({ value: String(a.id), label: a.name })),
           },
         ]
       : []),
@@ -283,16 +275,16 @@ export default function Quotes() {
           : null,
       params: ["min", "max"],
       fields: (
-        <>
-          <label>
-            {t("De (€ HTVA)")}
-            <Input name="min" inputMode="decimal" placeholder="0" />
-          </label>
-          <label>
-            {t("À (€ HTVA)")}
-            <Input name="max" inputMode="decimal" />
-          </label>
-        </>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor="filtre-min">{t("De (€ HTVA)")}</Label>
+            <Input id="filtre-min" name="min" inputMode="decimal" defaultValue={min ?? ""} autoFocus />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="filtre-max">{t("À (€ HTVA)")}</Label>
+            <Input id="filtre-max" name="max" inputMode="decimal" defaultValue={max ?? ""} />
+          </div>
+        </div>
       ),
     },
     {
@@ -300,19 +292,48 @@ export default function Quotes() {
       value: du || au ? [du && `${t("du")} ${dayText(du)}`, au && `${t("au")} ${dayText(au)}`].filter(Boolean).join(" ") : null,
       params: ["du", "au"],
       fields: (
-        <>
-          <label>
-            {t("Modifié du")}
-            <DateInput name="du" />
-          </label>
-          <label>
-            {t("au")}
-            <DateInput name="au" />
-          </label>
-        </>
+        <div className="grid gap-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor="filtre-du">{t("Modifié du")}</Label>
+            <DateInput id="filtre-du" name="du" defaultValue={du ?? ""} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="filtre-au">{t("au")}</Label>
+            <DateInput id="filtre-au" name="au" defaultValue={au ?? ""} />
+          </div>
+        </div>
       ),
     },
   ];
+  // Le champ suit l'adresse (« Effacer la recherche », retour arrière) sauf
+  // pendant la saisie.
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = searchRef.current;
+    if (el && document.activeElement !== el && el.value !== search) el.value = search;
+  }, [search]);
+  const badgeOf = (q: (typeof quotes)[number]) => (
+    <StatusBadge status={statusOf(commercialStatus(q))}>{parts(commercialStatus(q))}</StatusBadge>
+  );
+  const amountOf = (q: (typeof quotes)[number]) =>
+    q.total === null ? (
+      <small className="danger-text">{t("Données illisibles, à réparer")}</small>
+    ) : (
+      money(q.total)
+    );
+  const hitsOf = (q: (typeof quotes)[number]) =>
+    q.hits && (
+      <ul className="line-hits">
+        {q.hits.hits.map((h) => (
+          <li key={`${h.piece}-${h.name}-${h.sku}`}>
+            {h.name}
+            {h.sku && ` (${h.sku})`} · {h.piece} · {h.versions.join(", ")}
+          </li>
+        ))}
+        {q.hits.more > 0 && <li>{(q.hits.more > 1 ? tx("et {more} autres lignes", { more: q.hits.more }) : tx("et {more} autre ligne", { more: q.hits.more }))}</li>}
+      </ul>
+    );
+  const dateOf = (q: (typeof quotes)[number]) => <DateListe value={q.updatedAt} />;
   return (
     <main className="workspace">
       <header className="list-header">
@@ -351,95 +372,124 @@ export default function Quotes() {
           )}
         </div>
       )}
-      <div className="list-card">
-        <ViewTabs
-          tabs={tabs}
-          more={more}
-          current={filter}
-          param="status"
-          fallback="all"
-          label={t("Vues des devis")}
-        />
-        <Form method="get" className="list-toolbar lt-toolbar">
-          {[...params.entries()]
-            .filter(([k]) => k !== "q" && k !== "page")
-            .map(([k, v]) => (
-              <input key={k} type="hidden" name={k} value={v} />
-            ))}
-          <SearchField
-            onChange={(e) => apply(e.currentTarget.form, 250)}
-            name="q"
-            aria-label={t("Rechercher un devis")}
-            placeholder={t("Rechercher un devis, un client…")}
-            title={t("Projet, client, n°, référence, marque")}
-            defaultValue={search}
-          />
-          <noscript>
-            <Button variant="outline">{t("Rechercher")}</Button>
-          </noscript>
-        </Form>
-        <div className="lt-filters">
-          <FilterChips chips={chips} />
+      <ViewTabs
+        tabs={tabs}
+        more={more}
+        current={filter}
+        param="status"
+        fallback="all"
+        label={t("Vues des devis")}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full min-w-0 items-center gap-2 min-[701px]:w-auto">
+          <Form method="get" role="search" className="relative min-w-0 flex-1 min-[701px]:w-80 min-[701px]:flex-none">
+            {[...params.entries()]
+              .filter(([k]) => k !== "q" && k !== "page")
+              .map(([k, v]) => (
+                <input key={k} type="hidden" name={k} value={v} />
+              ))}
+            <SearchField
+              ref={searchRef}
+              wrapperClassName="max-w-none"
+              onChange={(e) => apply(e.currentTarget.form, 250)}
+              name="q"
+              aria-label={t("Rechercher un devis")}
+              placeholder={t("Rechercher un devis, un client…")}
+              title={t("Projet, client, n°, référence, marque")}
+              defaultValue={search}
+            />
+            <noscript>
+              <Button variant="outline">{t("Rechercher")}</Button>
+            </noscript>
+          </Form>
           <SortSheet sort={sort} />
+          </div>
+          <FilterChips chips={chips} />
         </div>
         {quotes.length ? (
-          <table className="lt-table" aria-busy={busy}>
-            <thead>
-              <tr>
-                <th scope="col">{t("Projet")}</th>
-                <th scope="col">{t("Client")}</th>
-                <th scope="col">{t("Statut")}</th>
-                <SortHeader column="montant" sort={sort} className="lt-num">
-                  {t("Total HTVA")}
-                </SortHeader>
-                <SortHeader column="date" sort={sort}>
-                  {t("Modifié")}
-                </SortHeader>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            {/* Grand écran : tableau, une ligne par devis (environ 56 px). */}
+            <Table className="table-fixed max-[700px]:hidden" aria-busy={busy}>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead scope="col" className="pl-0 text-muted-foreground">{t("Projet")}</TableHead>
+                  <TableHead scope="col" className="w-[30%] text-muted-foreground">{t("Client")}</TableHead>
+                  <TableHead scope="col" className="w-36 text-muted-foreground">{t("Statut")}</TableHead>
+                  <SortHeader ui column="montant" sort={sort} className="w-32 text-right text-muted-foreground lt-num">
+                    {t("Total HTVA")}
+                  </SortHeader>
+                  <SortHeader ui column="date" sort={sort} className="w-28 pr-0 text-muted-foreground">
+                    {t("Modifié")}
+                  </SortHeader>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {quotes.map((q) => (
+                  <TableRow key={q.id}>
+                    <TableCell className="py-2 pl-0">
+                      <Link
+                        to={`/app/quotes/${q.id}`}
+                        className="block truncate font-medium text-foreground no-underline hover:underline"
+                        title={tidy(q.title)}
+                      >
+                        {tidy(q.title)}
+                      </Link>
+                      <span className="block text-xs text-muted-foreground tabular-nums">{q.number}</span>
+                      {hitsOf(q)}
+                    </TableCell>
+                    <TableCell className="py-2">
+                      <span className="block truncate" title={q.customer || undefined}>
+                        {q.customer || t("Client à choisir")}
+                      </span>
+                      {showOwner && q.owner && (
+                        <span className="block truncate text-xs text-muted-foreground" title={q.owner}>
+                          {q.owner}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2">
+                      {badgeOf(q)}
+                      {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
+                      {showOwner && q.link && (
+                        <span className="block truncate text-xs">
+                          <LinkLine link={q.link} />
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2 text-right tabular-nums">{amountOf(q)}</TableCell>
+                    <TableCell className="py-2 pr-0 text-muted-foreground tabular-nums">{dateOf(q)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {/* Petit écran : une carte de trois lignes, entièrement cliquable. */}
+            <ul className="m-0 grid grid-cols-1 list-none divide-y divide-border border-y border-border p-0 min-[701px]:hidden" aria-busy={busy}>
               {quotes.map((q) => (
-                <tr key={q.id}>
-                  <td className="lt-main">
-                    <Link to={`/app/quotes/${q.id}`} className="lt-title" title={tidy(q.title)}>
+                <li key={q.id} className="relative grid min-h-11 min-w-0 grid-cols-1 gap-0.5 px-1 py-2.5 hover:bg-muted/50">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Link
+                      to={`/app/quotes/${q.id}`}
+                      className="min-w-0 flex-1 truncate font-medium text-foreground no-underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                      title={tidy(q.title)}
+                    >
                       {tidy(q.title)}
                     </Link>
-                    <small>{q.number}</small>
-                    {q.hits && (
-                      <ul className="line-hits">
-                        {q.hits.hits.map((h) => (
-                          <li key={`${h.piece}-${h.name}-${h.sku}`}>
-                            {h.name}
-                            {h.sku && ` (${h.sku})`} · {h.piece} · {h.versions.join(", ")}
-                          </li>
-                        ))}
-                        {q.hits.more > 0 && <li>{(q.hits.more > 1 ? tx("et {more} autres lignes", { more: q.hits.more }) : tx("et {more} autre ligne", { more: q.hits.more }))}</li>}
-                      </ul>
-                    )}
-                  </td>
-                  <td data-label={t("Client")} className="lt-side">
-                    <span className="lt-wrap">{q.customer || t("Client à choisir")}</span>
-                    {showOwner && q.owner && <small className="lt-wrap">{q.owner}</small>}
-                  </td>
-                  <td data-label={t("Statut")}>
-                    <StatusBadge status={statusOf(commercialStatus(q))}>
-                      {parts(commercialStatus(q))}
-                      </StatusBadge>
-                    {/* Mikado Deco : ce que le client a fait du lien (Cyril, 05/12/2026). */}
-                    {showOwner && <LinkLine link={q.link} />}
-                  </td>
-                  <td data-label={t("Total HTVA")} className="lt-num">
-                    {q.total === null ? (
-                      <small className="danger-text">{t("Données illisibles, à réparer")}</small>
-                    ) : (
-                      money(q.total)
-                    )}
-                  </td>
-                  <td data-label={t("Modifié")}><DateListe value={q.updatedAt} /></td>
-                </tr>
+                    <span className="flex-none">{badgeOf(q)}</span>
+                  </div>
+                  <span className="truncate text-sm text-muted-foreground">
+                    {[q.customer || t("Client à choisir"), showOwner ? q.owner : null].filter(Boolean).join(" · ")}
+                  </span>
+                  <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="truncate text-muted-foreground tabular-nums">
+                      {q.number} · {dateOf(q)}
+                    </span>
+                    <span className="flex-none font-medium tabular-nums">{amountOf(q)}</span>
+                  </div>
+                  {hitsOf(q)}
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+          </>
         ) : (
           <EmptyList search={search} filter={filter} canQuote={canQuote} />
         )}
@@ -474,13 +524,14 @@ export default function Quotes() {
             )}
           </footer>
         )}
-      </div>
+      </ViewTabs>
     </main>
   );
 }
 
 const EMPTY: Record<string, [string, string]> = {
   open: ["Aucun devis ouvert", "Les devis pas encore envoyés au client apparaîtront ici."],
+  late: ["Aucune contresignature en retard", "Un accord du client resté sans contresignature après l'échéance apparaîtra ici."],
   relance: [
     "Aucun devis à relancer",
     `Un devis envoyé depuis ${FOLLOW_UP_DAYS} jours sans réponse apparaîtra ici.`,
@@ -508,20 +559,25 @@ function EmptyList({
   canQuote: boolean;
 }) {
   const { t, tx } = useT();
-  const base = useLocation().pathname;
-  if (search)
+  const { pathname: base, search: query } = useLocation();
+  if (search) {
+    // Effacer la recherche garde la vue, les filtres et le tri.
+    const next = new URLSearchParams(query);
+    next.delete("q");
+    next.delete("page");
+    const rest = next.toString();
     return (
       <div className="empty-state">
-        <h2>{tx("Aucun devis pour « {search} »", { search })}</h2>
+        <h2>{tx("Aucun devis pour “{search}”", { search })}</h2>
         <p>{t("Essayez un client ou une référence.")}</p>
-        <Link
-          className="button"
-          to={filter === "all" ? base : `${base}?status=${filter}`}
-        >
-          {t("Effacer la recherche")}
-        </Link>
+        <Button variant="outline" asChild>
+          <Link to={rest ? `${base}?${rest}` : base} replace preventScrollReset>
+            {t("Effacer la recherche")}
+          </Link>
+        </Button>
       </div>
     );
+  }
   if (filter !== "all") {
     const [title, text] = EMPTY[filter] || ["Aucun devis", ""];
     return (

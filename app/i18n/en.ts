@@ -4287,4 +4287,14 @@ export const en: Record<string, string> = {
     "Settings",
   "Palier":
     "Tier",
+  "Plus de vues":
+    "More views",
+  "Rechercher un architecte":
+    "Search architects",
+  "Aucun résultat":
+    "No results",
+  "Contresignature en retard":
+    "Countersignature overdue",
+  "Aucun devis pour “{search}”":
+    "No quotes for “{search}”",
 };

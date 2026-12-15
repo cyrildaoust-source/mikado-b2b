@@ -1,11 +1,36 @@
 /**
  * Onglets-vues avec compteur et filtres en pastilles (audit du 14/12/2026,
- * constat 6). Tout vit dans l'adresse : le serveur filtre, un lien partagé
- * rouvre la même liste.
+ * constat 6 ; relecture du 15/12/2026, défauts 3, 36 à 39). Tout vit dans
+ * l'adresse : le serveur filtre, un lien partagé rouvre la même liste.
+ *
+ * Onglets : composant Tabs de shadcn ; les vues rares derrière « Plus de vues ▾ »
+ * (menu), la vue rare choisie s'ajoute aux onglets. Filtres : un Popover à la
+ * fois (Échap, clic extérieur, focus rendu au déclencheur) ; une liste
+ * cherchable s'applique au choix ; les filtres posés deviennent des pastilles
+ * « Architecte : X × », avec « Tout effacer » (Mobbin W2 PayPal, Stripe).
  */
-import type { ReactNode } from "react";
-import { Form, Link, useLocation } from "react-router";
+import { useState, type ReactNode } from "react";
+import { Form, Link, useLocation, useNavigate } from "react-router";
+import { CheckIcon, ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { useT } from "../../i18n/react";
+import { cn } from "~/lib/utils";
+import { Button } from "~/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "~/components/ui/command";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 
 export type ViewTab = { key: string; label: string; count?: number };
 
@@ -24,6 +49,14 @@ function useHref() {
   };
 }
 
+/** Compteur d'une vue : même dessin dans les onglets et dans le menu. */
+function Count({ n, className }: { n?: number; className?: string }) {
+  if (n === undefined) return null;
+  return (
+    <span className={cn("text-xs font-normal text-muted-foreground tabular-nums", className)}>{n}</span>
+  );
+}
+
 export function ViewTabs({
   tabs,
   more = [],
@@ -31,63 +64,82 @@ export function ViewTabs({
   param,
   fallback,
   label,
+  children,
 }: {
   tabs: ViewTab[];
-  /** Vues rares, derrière « … ». */
+  /** Vues rares, derrière « Plus de vues ». */
   more?: ViewTab[];
   current: string;
   param: string;
   /** Vue de l'adresse sans paramètre. */
   fallback: string;
   label: string;
+  /** Contenu de la vue active. */
+  children: ReactNode;
 }) {
   const { t } = useT();
   const href = useHref();
   const to = (key: string) => href({ [param]: key === fallback ? null : key });
   const rare = more.find((v) => v.key === current);
-  const count = (v: ViewTab) =>
-    v.count === undefined ? null : <span className="lt-count">{v.count}</span>;
+  const shown = rare ? [...tabs, rare] : tabs;
   return (
-    <nav className="lt-tabs" aria-label={label}>
-      {tabs.map((v) => (
-        <Link
-          key={v.key}
-          to={to(v.key)}
-          replace
-          preventScrollReset
-          aria-current={v.key === current ? "page" : undefined}
-        >
-          {v.label} {count(v)}
-        </Link>
-      ))}
-      {more.length > 0 && (
-        <details className="lt-more">
-          <summary aria-current={rare ? "page" : undefined} title={t("Autres vues")}>
-            {rare ? (
-              <>
-                {rare.label} {count(rare)}
-              </>
-            ) : (
-              <span aria-label={t("Autres vues")}>…</span>
-            )}
-          </summary>
-          <ul>
-            {more.map((v) => (
-              <li key={v.key}>
-                <Link
-                  to={to(v.key)}
-                  replace
-                  preventScrollReset
-                  aria-current={v.key === current ? "page" : undefined}
-                >
-                  {v.label} {count(v)}
+    <Tabs value={current} activationMode="manual" className="min-w-0 gap-4">
+      <div className="flex min-w-0 items-center gap-2">
+        {/* Sur petit écran, la rangée défile de côté plutôt que de passer à la ligne. */}
+        <div className="min-w-0 overflow-x-auto">
+          <TabsList aria-label={label}>
+            {shown.map((v) => (
+              <TabsTrigger key={v.key} value={v.key} asChild className="flex-none px-3">
+                <Link to={to(v.key)} replace preventScrollReset>
+                  {v.label}
+                  <Count n={v.count} />
                 </Link>
-              </li>
+              </TabsTrigger>
             ))}
-          </ul>
-        </details>
+          </TabsList>
+        </div>
+        {more.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="flex-none text-muted-foreground">
+                {t("Plus de vues")}
+                <ChevronDownIcon aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-56">
+              {more.map((v) => (
+                <DropdownMenuItem key={v.key} asChild>
+                  <Link
+                    to={to(v.key)}
+                    replace
+                    preventScrollReset
+                    aria-current={v.key === current ? "page" : undefined}
+                  >
+                    <span className="flex-1">{v.label}</span>
+                    <Count n={v.count} />
+                    <CheckIcon
+                      aria-hidden="true"
+                      className={v.key === current ? "text-foreground" : "invisible"}
+                    />
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+      {shown.map((v) =>
+        v.key === current ? (
+          <TabsContent key={v.key} value={v.key} className="flex min-w-0 flex-col gap-3">
+            {children}
+          </TabsContent>
+        ) : (
+          // Panneau vide des autres vues : chaque onglet pointe vers un panneau
+          // présent dans la page (aria-controls).
+          <TabsContent key={v.key} value={v.key} forceMount hidden />
+        ),
       )}
-    </nav>
+    </Tabs>
   );
 }
 
@@ -98,49 +150,147 @@ export type Chip = {
   value: string | null;
   /** Paramètres de l'adresse que ce filtre pose. */
   params: string[];
+  /** Liste cherchable : le choix s'applique tout de suite (premier paramètre). */
+  options?: { value: string; label: string }[];
+  /** Texte du champ de recherche de la liste. */
+  searchLabel?: string;
   /** Champs du filtre, envoyés en GET avec le reste de l'adresse. */
-  fields: ReactNode;
+  fields?: ReactNode;
 };
 
-export function FilterChips({ chips }: { chips: Chip[] }) {
+const chipRound = "h-8 rounded-full";
+
+export function FilterChips({ chips, children }: { chips: Chip[]; children?: ReactNode }) {
   const { t } = useT();
   const href = useHref();
+  const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const current = new URLSearchParams(search);
+  // Un seul filtre ouvert à la fois.
+  const [open, setOpen] = useState<string | null>(null);
+  const applied = chips.filter((c) => c.value);
+  const go = (to: string) => navigate(to, { replace: true, preventScrollReset: true });
+
+  const panel = (c: Chip) => {
+    if (c.options) {
+      const picked = current.get(c.params[0]);
+      return (
+        <PopoverContent align="start" className="w-64 p-0">
+          <Command>
+            <CommandInput
+              className="min-h-0 border-0 bg-transparent px-0 shadow-none"
+              placeholder={c.searchLabel ?? t("Rechercher")} aria-label={c.searchLabel ?? c.label} />
+            <CommandList>
+              <CommandEmpty>{t("Aucun résultat")}</CommandEmpty>
+              <CommandGroup>
+                {c.options.map((o) => (
+                  <CommandItem
+                    key={o.value}
+                    value={`${o.label} ${o.value}`}
+                    onSelect={() => {
+                      setOpen(null);
+                      go(href({ [c.params[0]]: o.value }));
+                    }}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    <CheckIcon aria-hidden="true" className={picked === o.value ? "text-foreground" : "invisible"} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      );
+    }
+    const keep = [...current.entries()].filter(([k]) => !c.params.includes(k) && k !== "page");
+    return (
+      <PopoverContent align="start" className="w-64">
+        <Form
+          method="get"
+          action={pathname}
+          replace
+          preventScrollReset
+          className="grid gap-3"
+          onSubmit={(e) => {
+            // Champs vides laissés hors de l'adresse.
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            setOpen(null);
+            go(href(Object.fromEntries(c.params.map((k) => [k, String(data.get(k) ?? "").trim() || null]))));
+          }}
+        >
+          {keep.map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
+          {c.fields}
+          <Button type="submit" size="sm" className="justify-self-end">
+            {t("Appliquer")}
+          </Button>
+        </Form>
+      </PopoverContent>
+    );
+  };
+
   return (
-    <div className="lt-chips">
-      {chips.map((c) => {
-        const keep = [...current.entries()].filter(
-          ([k]) => !c.params.includes(k) && k !== "page",
-        );
-        return c.value ? (
-          <span key={c.label} className="lt-chip is-on">
-            <span>
-              {c.label} : {c.value}
-            </span>
-            <Link
-              to={href(Object.fromEntries(c.params.map((k) => [k, null])))}
-              replace
-              preventScrollReset
-              aria-label={t("Retirer le filtre {label}", { label: c.label })}
-              title={t("Retirer le filtre {label}", { label: c.label })}
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {chips.map((c) => (
+        <Popover key={c.label} open={open === c.label} onOpenChange={(o) => setOpen(o ? c.label : null)}>
+          {c.value ? (
+            <span
+              className={cn(
+                chipRound,
+                "inline-flex max-w-full min-w-0 items-center border border-primary/40 bg-accent text-sm text-accent-foreground",
+              )}
             >
-              ×
-            </Link>
-          </span>
-        ) : (
-          <details key={c.label} className="lt-chip">
-            <summary>+ {c.label}</summary>
-            <Form method="get" action={pathname} className="lt-chip-form" preventScrollReset>
-              {keep.map(([k, v]) => (
-                <input key={k} type="hidden" name={k} value={v} />
-              ))}
-              {c.fields}
-              <button className="primary">{t("Appliquer")}</button>
-            </Form>
-          </details>
-        );
-      })}
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-full min-w-0 max-w-80 rounded-l-full rounded-r-none bg-transparent pr-1 pl-3 font-normal hover:bg-transparent"
+                  title={`${c.label} : ${c.value}`}
+                >
+                  <span className="truncate">
+                    <span className="text-muted-foreground">{c.label} :</span> {c.value}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 flex-none rounded-full"
+                aria-label={t("Retirer le filtre {label}", { label: c.label })}
+                title={t("Retirer le filtre {label}", { label: c.label })}
+                onClick={() => go(href(Object.fromEntries(c.params.map((k) => [k, null]))))}
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            </span>
+          ) : (
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className={cn(chipRound, "border-dashed font-normal text-muted-foreground")}
+              >
+                <PlusIcon aria-hidden="true" />
+                {c.label}
+              </Button>
+            </PopoverTrigger>
+          )}
+          {panel(c)}
+        </Popover>
+      ))}
+      {applied.length > 0 && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 text-muted-foreground"
+          onClick={() => go(href(Object.fromEntries(applied.flatMap((c) => c.params.map((k) => [k, null])))))}
+        >
+          {t("Tout effacer")}
+        </Button>
+      )}
+      {children}
     </div>
   );
 }

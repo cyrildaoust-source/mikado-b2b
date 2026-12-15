@@ -16,7 +16,23 @@ import type { OpenIssue } from "../components/dashboard/OpenIssues";
 // leur courbe sur 12 semaines, puis une seule file d'actions triée par
 // urgence. Lecture seule.
 
-export type Kpi = { value: number; trend: number[] };
+export type Kpi = {
+  value: number;
+  trend: number[];
+  /** Valeur de la période de comparaison (relecture du 15/12/2026, défaut 32). */
+  previous: number;
+  /** Comparaison : même période du mois précédent, ou niveau d'il y a 4 semaines (ISO). */
+  compare: { kind: "month" | "date"; at: string };
+};
+
+/** Niveau d'il y a quatre semaines : avant-avant-dernier point de la courbe. */
+const BACK = 4;
+const levelKpi = (value: number, trend: number[], now: Date): Kpi => ({
+  value,
+  trend,
+  previous: trend[trend.length - 1 - BACK] ?? 0,
+  compare: { kind: "date", at: new Date(now.getTime() - BACK * 7 * 86_400_000).toISOString() },
+});
 
 export type AdminKpis = {
   /** CA facturé du mois, HTVA (centimes). */
@@ -45,8 +61,13 @@ export type AdminTodo = {
   kind: AdminTodoKind;
   href: string;
   title: string;
-  /** Qui et quand, en une ligne. */
-  meta: string;
+  /** Groupe de la ligne : le client du projet, ou la nature de la demande
+   * (relecture du 15/12/2026, défaut 34 : le client n'est plus répété). */
+  group: string;
+  /** Complément du groupe : l'architecte du projet. */
+  groupMeta?: string | null;
+  /** Date ou avancement, en bout de ligne. */
+  detail?: string | null;
   /** Date de référence (ISO), pour départager deux lignes de même urgence. */
   at: string;
 };
@@ -126,6 +147,9 @@ export async function adminKpis(
     }),
   ]);
   const month = monthStart(now);
+  // Même période du mois précédent : du 1er au même jour.
+  const prevMonth = monthStart(new Date(month.getTime() - 86_400_000));
+  const prevUntil = new Date(prevMonth.getTime() + (now.getTime() - month.getTime()));
   const invoiced = decisions.filter(
     (d) => d.status === "invoiced" && d.invoicedAt,
   );
@@ -158,12 +182,16 @@ export async function adminKpis(
         invoiced.map((d) => ({ at: d.invoicedAt, value: amount(d) })),
         now,
       ),
+      previous: invoiced
+        .filter((d) => d.invoicedAt! >= prevMonth && d.invoicedAt! < prevUntil)
+        .reduce((n, d) => n + amount(d), 0),
+      compare: { kind: "month", at: prevMonth.toISOString() },
     },
-    toInvoice: {
-      value: decisions
+    toInvoice: levelKpi(
+      decisions
         .filter((d) => d.status === "signed")
         .reduce((n, d) => n + amount(d), 0),
-      trend: levelByWeek(
+      levelByWeek(
         decisions.map((d) => ({
           from: signedOpen(d),
           to: d.invoicedAt ?? d.cancelledAt ?? d.reopenedAt ?? (d.status === "signed" ? null : signedOpen(d)),
@@ -171,16 +199,17 @@ export async function adminKpis(
         })),
         now,
       ),
-    },
-    lateSignatures: {
-      value: late.filter((d) => d.status === "accepted" && d.deadline < now)
-        .length,
-      trend: levelByWeek(
+      now,
+    ),
+    lateSignatures: levelKpi(
+      late.filter((d) => d.status === "accepted" && d.deadline < now).length,
+      levelByWeek(
         late.map((d) => ({ from: d.deadline, to: closedSigning(d) })),
         now,
       ),
-    },
-    unanswered: { value: sentNow, trend: unansweredTrend },
+      now,
+    ),
+    unanswered: levelKpi(sentNow, unansweredTrend, now),
   };
 }
 
@@ -196,18 +225,24 @@ export async function adminTodos(
   now = new Date(),
 ): Promise<AdminTodo[]> {
   const out: AdminTodo[] = [];
+  const NO_CLIENT = "Client à choisir";
+  const byQuote = new Map(dashboard.quotes.map((q) => [q.id, q]));
   for (const q of dashboard.quotes) {
-    const who = [q.owner, q.customer].filter(Boolean).join(" · ");
-    const base = { title: q.title, href: `/app/quotes/${q.id}` };
+    const base = {
+      title: q.title,
+      href: `/app/quotes/${q.id}`,
+      group: q.customer || q.owner || NO_CLIENT,
+      groupMeta: q.customer ? q.owner : null,
+    };
     if (q.stage === "check")
-      out.push({ ...base, key: `check-${q.id}`, kind: "check", meta: who, at: q.updatedAt });
+      out.push({ ...base, key: `check-${q.id}`, kind: "check", at: q.updatedAt });
     const d = q.decision;
     if (d?.status === "accepted" && !d.direct && new Date(d.deadline) < now)
       out.push({
         ...base,
         key: `late-${q.id}`,
         kind: "late",
-        meta: `${who} · ${short(d.deadline)}`,
+        detail: short(d.deadline),
         at: d.deadline,
       });
     if (d?.status === "signed")
@@ -216,7 +251,6 @@ export async function adminTodos(
         key: `invoice-${q.id}`,
         kind: "invoice",
         href: "/app/a-facturer",
-        meta: who,
         at: q.updatedAt,
       });
     const step = q.progress?.step;
@@ -226,7 +260,7 @@ export async function adminTodos(
         key: `order-${q.id}`,
         kind: "order",
         href: `/app/commandes?projet=${q.id}`,
-        meta: `${who} · ${q.progress!.ordered}/${q.progress!.total}`,
+        detail: `${q.progress!.ordered}/${q.progress!.total}`,
         at: q.orderedAt ?? q.updatedAt,
       });
     if (step === "arrived")
@@ -235,19 +269,22 @@ export async function adminTodos(
         key: `deliver-${q.id}`,
         kind: "deliver",
         href: `/app/commandes?projet=${q.id}`,
-        meta: who,
         at: q.updatedAt,
       });
   }
-  for (const i of issues)
+  for (const i of issues) {
+    const q = byQuote.get(i.quoteId);
     out.push({
       key: `issue-${i.id}`,
       kind: "issue",
       href: `/app/quotes/${i.quoteId}#issues-panel-title`,
-      title: i.title,
-      meta: [i.kindLabel, i.owner, short(i.createdAt)].filter(Boolean).join(" · "),
+      title: [i.kindLabel, i.title].filter(Boolean).join(" · "),
+      group: q?.customer || q?.owner || i.owner || NO_CLIENT,
+      groupMeta: q?.customer ? (q.owner ?? i.owner) : null,
+      detail: short(i.createdAt),
       at: i.createdAt,
     });
+  }
   const [requests, samples, visits] = await Promise.all([
     db.referralRequest.findMany({
       where: { status: "open" },
@@ -284,8 +321,9 @@ export async function adminTodos(
       key: `access-${r.id}`,
       kind: "access",
       href: "/app/parrainage",
-      title: r.name,
-      meta: [r.firm, short(r.createdAt)].filter(Boolean).join(" · "),
+      title: [r.name, r.firm].filter(Boolean).join(" · "),
+      group: "Demandes d'accès",
+      detail: short(r.createdAt),
       at: r.createdAt.toISOString(),
     });
   for (const s of samples)
@@ -293,8 +331,9 @@ export async function adminTodos(
       key: `samples-${s.id}`,
       kind: "samples",
       href: "/app/echantillons",
-      title: s.user.name,
-      meta: `${s._count.items} finition${s._count.items > 1 ? "s" : ""} · ${short(s.createdAt)}`,
+      title: `${s.user.name} · ${s._count.items} finition${s._count.items > 1 ? "s" : ""}`,
+      group: "Échantillons",
+      detail: short(s.createdAt),
       at: s.createdAt.toISOString(),
     });
   for (const v of visits)
@@ -303,7 +342,8 @@ export async function adminTodos(
       kind: "visit",
       href: "/app/showroom",
       title: v.user.name,
-      meta: `${short(v.day)} · ${v.moment === "matin" ? "matin" : "après-midi"}`,
+      group: "Showroom",
+      detail: `${short(v.day)} · ${v.moment === "matin" ? "matin" : "après-midi"}`,
       at: v.createdAt.toISOString(),
     });
   return sortTodos(out);
