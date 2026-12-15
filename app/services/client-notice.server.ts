@@ -1,6 +1,6 @@
 import db from "../db.server";
 import { quoteSchema } from "../domain/quote";
-import { formatLongDate, formatMoney, translate, type Lang } from "../i18n/core";
+import { formatLongDate, formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 import type { Seller } from "../domain/seller";
 import type { Mail } from "./mail.server";
 import { renderMail, senderOf } from "./mail-layout.server";
@@ -43,6 +43,9 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
   const rows = [
     ...(project ? [{ label: t("Projet"), value: project }] : []),
     ...(d.revision.publishedNumber ? [{ label: t("Révision"), value: `R${d.revision.publishedNumber}` }] : []),
+    // Constat 35 : le reçu dit qui a donné l'accord et quand.
+    { label: t("Accord donné par"), value: `${d.clientFirstName} ${d.clientLastName}`.trim() },
+    { label: t("Accord enregistré le"), value: t("{date} (heure de Bruxelles)", { date: formatStamp(lang, d.acceptedAt) }) },
     { label: t("Total"), value: `${money(d.gross)}${parsed.success && parsed.data.vatFranchise ? "" : ` ${t("TVAC")}`}`, strong: true },
   ];
   // Constat 3 (audit du 15/12/2026) : une seule communication structurée,

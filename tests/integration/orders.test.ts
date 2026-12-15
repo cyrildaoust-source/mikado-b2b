@@ -89,7 +89,8 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
     choices: JSON.stringify({ groups: { g: "b" } }),
   });
   assert.equal(mails.length, 2);
-  assert.match(mails[1].text, /changements proposés par votre client/);
+  assert.match(mails[1].text, /^Anne demande une révision\./);
+  assert.match(mails[1].text, /Préfère b à a/);
   await db.quoteFeedback.deleteMany({ where: { quoteId: q.id, message: "" } });
   mails.pop();
 
@@ -231,9 +232,10 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
     assert.equal(p.brands[0].revisedAt?.slice(0, 10), "2027-02-20");
     assert.equal(p.brands[0].delayCause, "Rupture chez la marque");
-    const delay = sent.filter((m) => m.subject.startsWith("Nouveau délai chez Vitra"));
+    const delay = sent.filter((m) => m.subject.startsWith("Arrivée repoussée au 20 février 2027"));
     assert.equal(delay.length, 1);
     assert.deepEqual(delay[0].to, [u.email]);
+    assert.match(delay[0].text, /Vitra, pour « /);
     assert.match(delay[0].text, /Rupture chez la marque/);
 
     // Constat 72 : livraison alors que Vitra et Kvadrat ne sont pas arrivés.
