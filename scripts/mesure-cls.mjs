@@ -1687,6 +1687,46 @@ if (args.pagination) {
     if (!await empty.isVisible() || await pane.locator(".catalogue-item").count())
       throw new Error("des produits de la recherche précédente réapparaissent dans le devis");
   }, args.pagination);
+  await parcours(390, 712, "/app", "catalogue · défiler après réception de l’ancienne page", async (page, row) => {
+    const cards = page.locator(".catalogue-card");
+    let append, release;
+    const next = new Promise((ok) => { append = ok; });
+    const search = new Promise((ok) => { release = ok; });
+    const table = (url) => url.searchParams.get("q") === "Table";
+    await page.route((url) => table(url) || url.searchParams.get("apres") === "8", async (route) => {
+      await (table(new URL(route.request().url())) ? search : next);
+      await route.continue().catch(() => null);
+    });
+    let y;
+    try {
+      await page.goto(args.pagination + "/app/catalogue", { waitUntil: "domcontentloaded" });
+      await page.locator("html.menus-places").waitFor({ state: "attached" });
+      await cards.nth(7).waitFor();
+      await Promise.all([
+        page.waitForRequest((r) => table(new URL(r.url()))),
+        page.locator(".catalogue-filters input[name=q]").fill("Table"),
+      ]);
+      await page.mouse.move(200, 420);
+      await page.mouse.wheel(0, 2800);
+      await page.waitForFunction(() => window.scrollY > 1000);
+      y = await scrollY(page);
+      append();
+      await cards.nth(15).waitFor({ state: "attached" });
+      await page.waitForTimeout(300);
+    } finally {
+      append();
+      release();
+    }
+    await page.waitForFunction(() => document.querySelectorAll(".catalogue-card").length === 6);
+    await settle(page, 250);
+    row.scroll = await scrollY(page) - y;
+    const last = await cards.last().boundingBox();
+    await page.mouse.wheel(0, 160);
+    await page.waitForFunction((top) => window.scrollY > top, y);
+    await page.waitForTimeout(250);
+    if ((await cards.last().boundingBox()).y >= last.y - 2)
+      throw new Error("la première molette ne rapproche pas la dernière rangée");
+  }, args.pagination);
   await parcours(390, 700, "/app/catalogue", "catalogue · recherche paginée en plein défilement", async (page, row) => {
     const cards = page.locator(".catalogue-card");
     while (await cards.count() < 30) {

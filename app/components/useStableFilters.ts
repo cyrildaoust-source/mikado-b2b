@@ -101,20 +101,31 @@ export function useStableFilters(shelf = "") {
       return;
     }
     changingSelection.current = false;
+    // Une page de l’ancienne grille a pu agrandir la réserve pendant
+    // la recherche. Ne conserver que la hauteur utile à la position lue.
+    if (pending.current && navigationType === "REPLACE")
+      reserve(page.current?.querySelector<HTMLElement>(":scope > .catalogue-results"));
     pending.current = false;
     if (deferredForm.current) apply(deferredForm.current);
-  }, [destination, key]);
+  }, [destination, key, navigationType]);
 
-  function reserve() {
+  function reserve(results?: HTMLElement | null) {
     const main = page.current;
     if (!main) return;
-    // Le clavier virtuel peut réduire la fenêtre pendant la recherche.
-    const keep = Math.ceil(Math.max(height.current, window.innerHeight) - main.getBoundingClientRect().top);
     if (window.scrollY <= 0) {
       main.style.removeProperty("min-height");
       return;
     }
-    main.style.minHeight = `${keep}px`;
+    // Le clavier virtuel peut réduire la fenêtre pendant la recherche.
+    let bottom = Math.max(height.current, window.innerHeight);
+    // Une grille plus haute que l'écran commence sous la barre fixe et
+    // doit défiler dès le premier geste, sans vide après la dernière carte.
+    if (results) {
+      const top = parseFloat(getComputedStyle(results).top) || 0;
+      const padding = parseFloat(getComputedStyle(main).paddingBottom);
+      bottom = Math.max(bottom, top + results.getBoundingClientRect().height + padding);
+    }
+    main.style.minHeight = Math.ceil(bottom - main.getBoundingClientRect().top) + "px";
   }
 
   useClientLayoutEffect(() => {
