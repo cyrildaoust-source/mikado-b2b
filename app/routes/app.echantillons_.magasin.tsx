@@ -52,6 +52,8 @@ import { StockBrowser } from "../components/samples/StockBrowser";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
+import { FormField } from "~/components/ui/form-field";
+import { Modal } from "../components/quote/Modal";
 
 // Échantillons en main (11/12/2026) : Mikado Deco indique, marque par marque,
 // ce qu'il a au magasin ; les architectes voient la liste. Refonte du
@@ -61,8 +63,12 @@ import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = () => [{ title: pageTitle("Échantillons au magasin") }];
 
-const isAdmin = (c: Awaited<ReturnType<typeof context>>) =>
-  c.user?.role === "admin" && !canCreateQuotes(c);
+/**
+ * Le compte Mikado Deco tient la liste, même dans la démo qui lui ouvre aussi
+ * les devis (relecture 4, défaut 5 : l'admin recevait le mode d'emploi de
+ * l'architecte et l'invitation à écrire à sa propre boutique).
+ */
+const isAdmin = (c: Awaited<ReturnType<typeof context>>) => c.user?.role === "admin";
 
 /** Marques prioritaires d'abord (Linie Design, Vitra, Kvadrat), puis l'ordre alphabétique. */
 function orderVendors(vendors: string[]) {
@@ -289,6 +295,7 @@ function AdminList({ d }: { d: AdminData }) {
   const [held, setHeld] = useState(base);
   useEffect(() => setHeld(base), [base]);
   const [filter, setFilter] = useState<"all" | "held" | "off">("all");
+  const [adding, setAdding] = useState(false);
   const [q, setQ] = useState("");
   // Une carte basculée reste à l'écran, même sous un filtre, jusqu'au
   // prochain changement de filtre ou de marque : rien ne disparaît sous la main.
@@ -334,22 +341,24 @@ function AdminList({ d }: { d: AdminData }) {
   const error = fetcher.data?.error;
   return (
     <main className="workspace stock-page stock-admin">
+      {/* Vue de Mikado Deco : la liste à tenir, l'ajout à la main et les
+          demandes des architectes (relecture 4, défaut 5). */}
       <header className="list-header">
         <div>
-          <h1>Mes échantillons</h1>
-          <p className="muted">
-            Tous les échantillons de la marque. Cochez ceux que vous avez, au fil
-            des arrivées : chaque case s'enregistre aussitôt. Les architectes
-            voient ceux qui sont cochés.
-          </p>
+          <h1>Échantillons au magasin</h1>
+          <p className="muted">Cochez ceux que vous avez : les architectes les voient</p>
         </div>
-        <Link to="/app/echantillons" className="button">
-          Demandes
-        </Link>
+        <div className="flex flex-none flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => setAdding(true)} disabled={!d.vendor}>
+            Ajouter un échantillon
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/app/echantillons">Demandes</Link>
+          </Button>
+        </div>
       </header>
-      <Form method="get" className="stock-brand">
-        <label>
-          Marque
+      <Form method="get" className="mb-4 flex flex-wrap items-end gap-x-4 gap-y-2">
+        <FormField label="Marque">
           <NativeSelect
             name="marque"
             defaultValue={d.vendor}
@@ -362,18 +371,16 @@ function AdminList({ d }: { d: AdminData }) {
               </option>
             ))}
           </NativeSelect>
-        </label>
+        </FormField>
         <noscript>
           <Button variant="outline" type="submit">Afficher</Button>
         </noscript>
         {d.vendor && (
-          <a
-            className="text-button"
-            href={`/app/echantillons/magasin/csv?marque=${encodeURIComponent(d.vendor)}`}
-            download
-          >
-            Exporter la liste (Excel)
-          </a>
+          <Button asChild variant="link" className="px-0">
+            <a href={`/app/echantillons/magasin/csv?marque=${encodeURIComponent(d.vendor)}`} download>
+              Exporter la liste (Excel)
+            </a>
+          </Button>
         )}
       </Form>
       <div className="stock-tabs" role="group" aria-label="Afficher">
@@ -415,22 +422,18 @@ function AdminList({ d }: { d: AdminData }) {
           aria-label="Chercher une collection ou une couleur"
         />
       </div>
-      {(
-        <details className="stock-manual-add">
-          <summary>Un échantillon absent de la liste ? L'ajouter à la main</summary>
-          <Form method="post" className="stock-add">
+      {adding && (
+        <Modal title={`Ajouter un échantillon ${d.vendor}`} onClose={() => setAdding(false)}>
+          <Form method="post" className="lt-form" onSubmit={() => setAdding(false)}>
             <input type="hidden" name="intent" value="add" />
             <input type="hidden" name="vendor" value={d.vendor} />
-            <label>
-              Collection ou modèle
+            <FormField label="Collection ou modèle" hint="facultatif">
               <Input name="model" maxLength={150} placeholder="Ex. Lucens" />
-            </label>
-            <label>
-              Couleur ou finition
+            </FormField>
+            <FormField label="Couleur ou finition">
               <Input name="finish" required maxLength={200} placeholder="Ex. Acier" />
-            </label>
-            <label>
-              Type
+            </FormField>
+            <FormField label="Type">
               <NativeSelect name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
                 {STOCK_KINDS.map((s) => (
                   <option key={s} value={s}>
@@ -438,16 +441,20 @@ function AdminList({ d }: { d: AdminData }) {
                   </option>
                 ))}
               </NativeSelect>
-            </label>
-            <label>
-              Note
-              <Input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
-            </label>
-            <button type="submit" disabled={busy || !d.vendor}>
-              Ajouter
-            </button>
+            </FormField>
+            <FormField label="Note" hint="facultatif">
+              <Input name="note" maxLength={300} placeholder="Ex. tiroir du bas" />
+            </FormField>
+            <div className="modal-actions">
+              <Button variant="outline" type="button" onClick={() => setAdding(false)}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={busy || !d.vendor}>
+                Ajouter
+              </Button>
+            </div>
           </Form>
-        </details>
+        </Modal>
       )}
       {!shown.length && !(filter !== "off" && d.manual.length) ? (
         <section className="list-card stock-empty">

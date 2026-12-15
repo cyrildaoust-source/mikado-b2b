@@ -1736,6 +1736,8 @@ export const nl: Record<string, string> = {
     "Archief",
   "Corbeille":
     "Prullenbak",
+  "Architecte : {nom}":
+    "Architect: {nom}",
   "Architecte":
     "Architect",
   "Tous les architectes":

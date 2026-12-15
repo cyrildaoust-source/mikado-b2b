@@ -52,7 +52,7 @@ import { confirmIdentity } from "../services/identity.server";
 import { audit } from "../services/audit-log.server";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
 import { officeMap } from "../services/office.server";
-import { firstName, loyaltyStatus, percent } from "../domain/dashboard";
+import { baseClassId, firstName, loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/format";
 import { APP_NAME, pageTitle } from "../domain/brand";
 import { mikadoAlertEmail, sendMail } from "../services/mail.server";
@@ -273,6 +273,10 @@ export async function action({ request }: ActionFunctionArgs) {
   if (intent === "class-delete") {
     const id = Number(form.get("delete") || form.get("id"));
     if (!Number.isSafeInteger(id)) return { error: "Palier introuvable." };
+    // Le palier de base ne se supprime pas (relecture 4, défaut 22).
+    const all = await db.architectClass.findMany({ select: { id: true, threshold: true, discount: true } });
+    if (baseClassId(all) === id)
+      return { error: "Le palier de base ne se supprime pas : sans lui, aucun architecte n'a de remise." };
     const done = await db.architectClass.deleteMany({ where: { id } });
     if (done.count) await audit({ kind: "class.delete", actor: c.actor, ref: id });
     return done.count

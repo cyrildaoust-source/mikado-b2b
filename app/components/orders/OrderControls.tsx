@@ -313,6 +313,43 @@ export function DeliveredControl({
         }
       : null,
   );
+  // Livrer avant l'arrivée de tout : une exception, repliée dans une fenêtre
+  // avec son motif (relecture 4, défaut 3) ; la section garde une ligne d'état.
+  const [anyway, setAnyway] = useState(false);
+  useEffect(() => {
+    if (anyway && f.state === "idle" && f.data?.ok) setAnyway(false);
+  }, [anyway, f.state, f.data]);
+  if (!deliveredAt && missing.length)
+    return (
+      <div className="orders-controls orders-deliver-form">
+        <div className="orders-row">
+          <span className="orders-missing">Pas encore arrivé : {missing.join(", ")}</span>
+          <Button variant="link" type="button" className="h-auto self-start p-0" onClick={() => setAnyway(true)}>
+            Livrer malgré tout…
+          </Button>
+        </div>
+        {anyway && (
+          <Modal title="Livrer malgré tout" onClose={() => setAnyway(false)}>
+            <p className="text-sm text-muted-foreground">Pas encore arrivé chez Mikado : {missing.join(", ")}</p>
+            <f.Form method="post" action="/app/suivi" className="lt-form">
+              <input type="hidden" name="quote" value={quoteId} />
+              <input type="hidden" name="step" value="delivered" />
+              <input type="hidden" name="done" value="1" />
+              <FormField label="Motif">
+                <Input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois" autoComplete="off" />
+              </FormField>
+              {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
+              <div className="modal-actions">
+                <Button variant="outline" type="button" onClick={() => setAnyway(false)}>
+                  Annuler
+                </Button>
+                <Button disabled={f.state !== "idle"}>Marquer livré</Button>
+              </div>
+            </f.Form>
+          </Modal>
+        )}
+      </div>
+    );
   return (
     <f.Form method="post" action="/app/suivi" className="orders-controls orders-deliver-form">
       <input type="hidden" name="quote" value={quoteId} />
@@ -323,19 +360,6 @@ export function DeliveredControl({
           <span className="orders-state is-done">Livré le {orderDay(deliveredAt)}</span>
           <Button variant="link">Annuler la livraison</Button>
         </div>
-      ) : missing.length ? (
-        <>
-          <p className="orders-missing">
-            Pas encore arrivé chez Mikado : {missing.join(", ")}.
-          </p>
-          <label>
-            Motif de la livraison
-            <Input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois, accord du client" />
-          </label>
-          <div className="orders-row is-end">
-            <Button variant="outline" size="sm">Marquer livré malgré tout</Button>
-          </div>
-        </>
       ) : (
         <div className="orders-row is-end">
           {/* Verbe à l'infinitif, comme « Marquer commandé » (relecture 3, défaut 13). */}

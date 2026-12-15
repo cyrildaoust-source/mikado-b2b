@@ -328,6 +328,18 @@ export function sortClasses(classes: ArchitectClass[]) {
 }
 
 /**
+ * Palier de base : le plus bas, celui qui donne une remise dès le premier
+ * euro. Sans lui, aucun architecte n'a de remise : il ne se supprime pas
+ * (relecture 4, défaut 22). Null s'il n'y a aucun palier.
+ */
+export function baseClassId(classes: Pick<ArchitectClass, "id" | "threshold" | "discount">[]) {
+  const first = [...classes].sort(
+    (a, b) => a.threshold - b.threshold || a.discount - b.discount || a.id - b.id,
+  )[0];
+  return first?.id ?? null;
+}
+
+/**
  * Classe d'un architecte : la plus haute entre celle que Mikado Deco a choisie
  * (un minimum) et celle que son chiffre des 12 derniers mois lui ouvre.
  */

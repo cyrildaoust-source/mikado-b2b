@@ -1,6 +1,5 @@
 import { dateFiche } from "~/lib/dates";
 import { NEXT_STEP, type Halt, type JourneyStep, type Signal } from "../../domain/activity";
-import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 
 const TZ = "Europe/Brussels";
 const DAY = 86_400_000;
@@ -34,39 +33,40 @@ export function seen(d: Date | string | null | undefined, now = new Date()) {
   );
 }
 
-/** Une pastille par étape du parcours : pleine si franchie, infobulle par étape (constat 74). */
-export function Steps({
-  steps,
-  reached,
-}: {
-  steps: JourneyStep[];
-  reached: number;
-}) {
+/**
+ * Parcours d'un architecte en barre de progression nommée (relecture 4,
+ * défaut 12, W6 Vercel / Amplitude) : « 13/14 », l'étape la plus avancée en
+ * toutes lettres. Une étape plus avancée vaut passage par celles d'avant,
+ * comme dans l'entonnoir (domain/activity.ts, funnel).
+ */
+export function JourneyBar({ steps }: { steps: JourneyStep[] }) {
+  let far = -1;
+  steps.forEach((s, i) => {
+    if (s.at) far = i;
+  });
+  const done = far + 1;
+  const last = far >= 0 ? steps[far] : null;
   return (
-    <span
-      className="activity-steps"
-      role="img"
-      aria-label={`${reached} étapes sur ${steps.length}`}
-    >
-      {steps.map((s, i) => (
-        <Tooltip key={s.key}>
-          <TooltipTrigger asChild>
-            <span
-              className={
-                i < reached
-                  ? "is-done size-2.5 rounded-full border border-foreground bg-foreground"
-                  : s.at
-                    ? "is-skipped size-2.5 rounded-full border border-muted-foreground bg-muted-foreground/40"
-                    : "size-2.5 rounded-full border border-muted-foreground/40 bg-background"
-              }
-            />
-          </TooltipTrigger>
-          <TooltipContent>
-            {s.label}
-            {s.at ? ` · ${date(s.at)}` : " · pas encore"}
-          </TooltipContent>
-        </Tooltip>
-      ))}
+    <span className="grid min-w-0 gap-1">
+      <span className="flex items-center gap-2">
+        <span
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={steps.length}
+          aria-valuenow={done}
+          aria-valuetext={`${done} étapes sur ${steps.length}${last ? ` : ${last.label}` : ""}`}
+          aria-label="Parcours"
+          className="h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-muted"
+        >
+          <span className="block h-full rounded-full bg-primary" style={{ width: `${(done / steps.length) * 100}%` }} />
+        </span>
+        <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+          {done}/{steps.length}
+        </span>
+      </span>
+      <span className="truncate text-sm" title={last && last.at ? `${last.label} · ${date(last.at)}` : undefined}>
+        {last ? last.label : "Pas commencé"}
+      </span>
     </span>
   );
 }

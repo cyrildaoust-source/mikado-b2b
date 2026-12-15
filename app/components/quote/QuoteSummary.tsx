@@ -18,29 +18,49 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
   const f = fiscalTotals(s),
     breakdown = costBreakdown(s),
     schedule = f.complete ? billingMilestones(s) : [];
+  // Les postes qui font l'écart entre les pièces et le total (livraison,
+  // options) restent visibles sans déplier (relecture 4, défaut 4).
+  const extras = breakdown.options !== 0 || breakdown.delivery !== 0;
+  // Acompte et solde se calculent sur le TVAC (billingMilestones) : la base est dite.
+  const base = s.vatFranchise ? "" : ` (${t("TVAC")})`;
   return (
     <div className="quote-summary">
       <div className="total-hero">
         <span>{t("Total HTVA")}</span>
         <strong>{money(breakdown.total)}</strong>
+        {f.complete && !s.vatFranchise && (
+          <p className="m-0 text-sm text-muted-foreground tabular-nums">
+            {t("{montant} TVAC", { montant: money(f.gross) })}
+          </p>
+        )}
       </div>
+      {extras && (
+        <>
+          <div className="sumrow">
+            <span>{t("Produits retenus")}</span>
+            <span>{money(breakdown.products)}</span>
+          </div>
+          {breakdown.options !== 0 && (
+            <div className="sumrow">
+              <span>{t("Options et prestations incluses")}</span>
+              <span>{money(breakdown.options)}</span>
+            </div>
+          )}
+          {breakdown.delivery !== 0 && (
+            <div className="sumrow">
+              <span>{breakdown.deliveryName}</span>
+              <span>{money(breakdown.delivery)}</span>
+            </div>
+          )}
+        </>
+      )}
       {/* Un seul total visible, le calcul replié (audit du 14/12/2026, constat 7). */}
       <details className="summary-detail">
         <summary>{t("Détail")}</summary>
-      <div className="sumrow">
-        <span>{t("Produits retenus")}</span>
-        <span>{money(breakdown.products)}</span>
-      </div>
-      {breakdown.options !== 0 && (
+      {!extras && (
         <div className="sumrow">
-          <span>{t("Options et prestations incluses")}</span>
-          <span>{money(breakdown.options)}</span>
-        </div>
-      )}
-      {breakdown.delivery !== 0 && (
-        <div className="sumrow">
-          <span>{breakdown.deliveryName}</span>
-          <span>{money(breakdown.delivery)}</span>
+          <span>{t("Produits retenus")}</span>
+          <span>{money(breakdown.products)}</span>
         </div>
       )}
       {f.taxLines.map((l) => (
@@ -68,7 +88,10 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
         <div className="payment-summary" title={s.vatFranchise ? t("Montants de paiement") : t("Montants de paiement TVAC")}>
           {schedule.map((stage, index) => (
             <div className="sumrow" key={stage.label}>
-              <span>{stage.label}</span>
+              <span>
+                {stage.label}
+                {base}
+              </span>
               {index === 0 ? (
                 <strong>{money(stage.amount)}</strong>
               ) : (

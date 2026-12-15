@@ -463,12 +463,14 @@ export default function Quotes() {
               </TableHeader>
               <TableBody>
                 {quotes.map((q) => (
-                  <TableRow key={q.id}>
+                  // Toute la ligne ouvre le devis, comme Architectes et À facturer
+                  // (relecture 4, défaut 6) : le lien du titre s'étire sur la ligne.
+                  <TableRow key={q.id} className="relative cursor-pointer has-[a:focus-visible]:bg-muted/50">
                     <TableCell className="py-2 pl-0">
                       {/* Titre sur deux lignes au plus (M8, relecture 2, défaut 11). */}
                       <Link
                         to={`/app/quotes/${q.id}`}
-                        className="line-clamp-2 font-medium whitespace-normal text-foreground no-underline hover:underline"
+                        className="line-clamp-2 font-medium whitespace-normal text-foreground no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring"
                         title={tidy(q.title)}
                       >
                         {tidy(q.title)}
@@ -481,9 +483,11 @@ export default function Quotes() {
                       <span className="block truncate" title={q.customer || undefined}>
                         {q.customer || t("Client à choisir")}
                       </span>
+                      {/* « Client » = le client final ; l'architecte est nommé comme tel
+                          (relecture 4, défaut 7). */}
                       {showOwner && q.owner && (
                         <span className="block truncate text-xs text-muted-foreground" title={q.owner}>
-                          {q.owner}
+                          {t("Architecte : {nom}", { nom: q.owner })}
                         </span>
                       )}
                     </TableCell>
@@ -516,9 +520,10 @@ export default function Quotes() {
                     </Link>
                     <span className="flex-none">{badgeOf(q, true)}</span>
                   </div>
-                  <span className="truncate text-sm text-muted-foreground">
-                    {[q.customer || t("Client à choisir"), showOwner ? q.owner : null].filter(Boolean).join(" · ")}
-                  </span>
+                  <span className="truncate text-sm text-muted-foreground">{q.customer || t("Client à choisir")}</span>
+                  {showOwner && q.owner && (
+                    <span className="truncate text-xs text-muted-foreground">{t("Architecte : {nom}", { nom: q.owner })}</span>
+                  )}
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
                     <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                       {q.number} · {dateOf(q)}

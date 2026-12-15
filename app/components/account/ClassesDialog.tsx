@@ -9,12 +9,12 @@ import { useEffect, useState, type ComponentProps } from "react";
 import { TableHead } from "~/components/ui/table";
 import { useFetcher } from "react-router";
 import { toast } from "sonner";
-import { Trash2Icon } from "lucide-react";
+import { LockIcon, Trash2Icon } from "lucide-react";
 import { Modal } from "../quote/Modal";
 import { ConfirmAction } from "../ui/ConfirmAction";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
-import { percent } from "../../domain/dashboard";
+import { baseClassId, percent } from "../../domain/dashboard";
 import { money } from "../../domain/format";
 import { classDeleteSummary } from "./ArchitectClassPick";
 
@@ -141,6 +141,7 @@ export function ClassesDialog({
     setSaved(false);
   }, [f.state, f.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const key = classes.map((k) => `${k.id}:${k.name}:${k.discount}:${k.threshold}`).join("|");
+  const base = baseClassId(classes);
   return (
     <Modal title="Modifier les paliers" onClose={onClose}>
       <p className="text-sm text-muted-foreground">
@@ -191,6 +192,16 @@ export function ClassesDialog({
                 inputMode="numeric"
                 aria-label={`Palier de ${k.name}, en euros HTVA sur 12 mois`}
               />
+              {k.id === base ? (
+                // Palier de base : pas de corbeille (relecture 4, défaut 22).
+                <span
+                  className="inline-flex size-9 items-center justify-center text-muted-foreground"
+                  title="Palier de base : il ne se supprime pas"
+                >
+                  <LockIcon className="size-4" aria-hidden="true" />
+                  <span className="sr-only">Palier de base, ne se supprime pas</span>
+                </span>
+              ) : (
               <ConfirmAction
                 name="delete"
                 value={String(k.id)}
@@ -205,6 +216,7 @@ export function ClassesDialog({
               >
                 <Trash2Icon className="size-4" aria-hidden="true" />
               </ConfirmAction>
+              )}
             </div>
           ))}
           <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)_2.25rem] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_2.25rem] items-center gap-2">
