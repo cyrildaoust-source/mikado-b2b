@@ -4439,4 +4439,10 @@ export const en: Record<string, string> = {
     "No requests to prepare",
   "En retard":
     "Late",
+  "Voir les marges":
+    "Show margins",
+  "Sélection commandée · {count}":
+    "Ordered selection · {count}",
+  "Lignes retenues · {count}":
+    "Selected lines · {count}",
 };

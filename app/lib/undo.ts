@@ -12,6 +12,11 @@
 export type UndoAction = {
   /** Texte court du toast, au passé : « Commandé chez Vitra ». */
   label: string;
+  /**
+   * Nom de l'objet touché, en gras dans le toast (« **&Tradition** masquée
+   * pour les architectes », Todoist, Quicken). Il doit figurer dans `label`.
+   */
+  subject?: string;
   /** Route qui reçoit l'envoi inverse : « /app/suivi ». */
   action: string;
   /** Champs envoyés tels quels. */

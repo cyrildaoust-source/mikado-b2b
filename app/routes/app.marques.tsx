@@ -39,6 +39,12 @@ import { Label } from "~/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { ChevronDownIcon } from "lucide-react";
+import { Switch } from "~/components/ui/switch";
+import { Badge } from "~/components/ui/badge";
+import { ConfirmAction } from "~/components/ui/ConfirmAction";
+import { useUndoAfter } from "~/components/ui/undo";
+import type { UndoAction } from "~/lib/undo";
+import { cn } from "~/lib/utils";
 import { toast } from "sonner";
 
 export const meta = () => [{ title: pageTitle("Marques") }];
@@ -322,7 +328,13 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
             <td data-label="Citée" className="dash-num">{r.cited || "—"}</td>
             <td data-label="Devisée" className="dash-num">
               {r.quoted || "—"}
-              {r.quotedOff > 0 && r.inCatalogue && <small>dont {r.quotedOff} hors catalogue</small>}
+              {/* Défaut 18 : « hors catalogue » pour une marque du catalogue ne se
+                  comprenait pas. Ce sont des lignes saisies à la main. */}
+              {r.quotedOff > 0 && r.inCatalogue && (
+                <small title="Projets où la marque figure sur une ligne saisie à la main, sans produit du catalogue">
+                  dont {r.quotedOff} en ligne libre
+                </small>
+              )}
             </td>
             <td data-label="Commandée" className="dash-num">{r.ordered || "—"}</td>
           </tr>
@@ -360,40 +372,64 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
   );
 }
 
+/**
+ * Tuile de marque (relecture 3, défaut 18) : une seule carte qui contient
+ * tout, logo ou initiale de 40 px, nom, nombre de pièces, délai, liens et,
+ * pour Mikado Deco, la visibilité. Les cartes d'une rangée ont la même
+ * hauteur (auto-rows-fr) et les réglages restent collés en bas.
+ */
 function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const catalogueHref = `/app/catalogue?marque=${encodeURIComponent(b.vendor)}`;
   const count = b.count;
   return (
-    <li className={`brand-card${b.visible ? "" : " is-hidden"}`}>
-      <Link to={catalogueHref} className="brand-cover" tabIndex={-1} aria-hidden="true">
-        <BrandMark vendor={b.vendor} logo={b.logo} />
-      </Link>
-      <div className="brand-body">
-        <div className="brand-title">
-          <h2>
-            <Link to={catalogueHref}>{b.vendor}</Link>
+    <li
+      className={cn(
+        "flex h-full min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground",
+        !b.visible && "bg-muted/40",
+      )}
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <Link
+          to={catalogueHref}
+          tabIndex={-1}
+          aria-hidden="true"
+          className={cn("shrink-0", !b.visible && "opacity-50")}
+        >
+          <BrandMark vendor={b.vendor} logo={b.logo} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h2 className="m-0 truncate text-base leading-snug font-medium">
+            <Link to={catalogueHref} className="text-inherit no-underline hover:text-primary">
+              {b.vendor}
+            </Link>
           </h2>
-          {!b.visible && <span className="brand-badge">Masquée</span>}
-          {b.visible && count > 0 && (
-            <span className="brand-count">
+          {count > 0 && (
+            <p className="m-0 text-sm text-muted-foreground tabular-nums">
               {count} pièce{count > 1 ? "s" : ""}
-            </span>
+            </p>
           )}
         </div>
-        {/* Délai vide : rien (constat 55). Les cartes d'une rangée gardent la
-            même hauteur par la grille (auto-rows-fr) et le pied collé en bas. */}
-        {b.leadTime && (
-          <p className="brand-lead">
-            <span className="brand-label" title="Délai indicatif de la marque jusqu'à notre showroom, quand la pièce est en stock chez elle. Nous le confirmons sur chaque devis.">
-              Délai
-            </span>
-            <strong>{b.leadTime}</strong>
-          </p>
+        {!b.visible && (
+          <Badge variant="secondary" className="shrink-0">
+            Masquée
+          </Badge>
         )}
-        <BrandLinks brand={b} catalogueHref={catalogueHref} />
-        {b.note && <p className="brand-note-text">{b.note}</p>}
-        {admin && <BrandAdmin brand={b} />}
       </div>
+      {/* Délai vide : rien (constat 55). */}
+      {b.leadTime && (
+        <p className="m-0 flex items-baseline gap-2 text-sm">
+          <span
+            className="text-muted-foreground"
+            title="Délai indicatif de la marque jusqu'à notre showroom, quand la pièce est en stock chez elle. Nous le confirmons sur chaque devis."
+          >
+            Délai
+          </span>
+          <strong className="font-medium">{b.leadTime}</strong>
+        </p>
+      )}
+      <BrandLinks brand={b} catalogueHref={catalogueHref} />
+      {b.note && <p className="brand-note-text">{b.note}</p>}
+      {admin && <BrandAdmin brand={b} />}
     </li>
   );
 }
@@ -480,13 +516,28 @@ function Icon({ name }: { name: "book" | "photo" | "cube" }) {
  * Logo de la marque, ou son initiale sur fond neutre tant qu'aucun logo n'est
  * posé : le nom ne s'écrit qu'une fois, sous la vignette (constat 54).
  */
-function BrandMark({ vendor, logo }: { vendor: string; logo: string | null }) {
+function BrandMark({
+  vendor,
+  logo,
+  size = "md",
+}: {
+  vendor: string;
+  logo: string | null;
+  /** md : 40 px (tuile) ; lg : 64 px (fenêtre « Modifier »). */
+  size?: "md" | "lg";
+}) {
   const initial = (vendor.match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase();
+  const box = size === "lg" ? "size-16 text-xl" : "size-10 text-base";
   return logo ? (
-    <img className="brand-logo" src={logo} alt="" loading="lazy" />
+    <img
+      className={cn(box, "block rounded-full border border-border bg-background object-contain p-1")}
+      src={logo}
+      alt=""
+      loading="lazy"
+    />
   ) : (
     <span
-      className="flex size-14 items-center justify-center rounded-full bg-muted text-xl font-medium text-muted-foreground"
+      className={cn(box, "flex items-center justify-center rounded-full bg-muted font-medium text-muted-foreground")}
       aria-hidden="true"
     >
       {initial}
@@ -501,6 +552,8 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
   const logo = useFetcher<typeof action>();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(Math.max(1, b.catalogues.length));
+  // Envoi en cours : l'interrupteur montre déjà le nouvel état. L'annulation
+  // part d'ailleurs (UndoHost) ; la page relue remet alors b.visible.
   const pending = toggle.formData ? toggle.formData.get("visible") === "on" : undefined;
   const on = pending ?? b.visible;
   const e = b.edit!;
@@ -515,38 +568,55 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
       toast.success(editResult.ok);
     }
   }, [edit.state, editResult]);
+  // Visibilité (relecture 3, défaut 7) : la bascule touche tous les
+  // architectes ; elle s'applique tout de suite et le toast « Annuler »
+  // (Cmd+Z) la défait, le nom de la marque en gras.
+  useUndoAfter(toggle, (sent): UndoAction => {
+    const shown = sent.get("visible") === "on";
+    return {
+      label: shown
+        ? `${b.vendor} visible pour les architectes`
+        : `${b.vendor} masquée pour les architectes`,
+      subject: b.vendor,
+      action: "/app/marques",
+      data: shown ? { vendor: b.vendor } : { vendor: b.vendor, visible: "on" },
+    };
+  });
   return (
-    <div className="brand-admin">
-      <toggle.Form method="post" className="brand-form">
-        <input type="hidden" name="vendor" value={b.vendor} />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <label className="switch">
-              <input
-                type="checkbox"
-                role="switch"
-                name="visible"
-                checked={on}
-                aria-label={`${b.vendor} visible pour les architectes`}
-                onChange={(ev) => toggle.submit(ev.currentTarget.form)}
-              />
-              <span>{on ? "Visible" : "Masquée"}</span>
-            </label>
-          </TooltipTrigger>
-          <TooltipContent>Pour les architectes. Shopify ne change pas</TooltipContent>
-        </Tooltip>
-      </toggle.Form>
+    <div className="mt-auto flex items-center gap-4 border-t border-border pt-3">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="flex items-center gap-2">
+            <Switch
+              id={id("visible")}
+              className="min-h-0 justify-start p-0"
+              checked={on}
+              aria-label={`${b.vendor} visible pour les architectes`}
+              onCheckedChange={(next) =>
+                toggle.submit(
+                  next ? { vendor: b.vendor, visible: "on" } : { vendor: b.vendor },
+                  { method: "post", action: "/app/marques" },
+                )
+              }
+            />
+            <Label htmlFor={id("visible")} className="font-normal">
+              {on ? "Visible" : "Masquée"}
+            </Label>
+          </div>
+        </TooltipTrigger>
+        <TooltipContent>Pour les architectes. Shopify ne change pas</TooltipContent>
+      </Tooltip>
       <Button variant="outline" size="sm" type="button" className="ml-auto" onClick={() => setOpen(true)}>
         Modifier
       </Button>
       {open && (
-      <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
-        <section className="brand-logo-edit" aria-label="Logo">
-          <div className="brand-cover brand-logo-preview">
-            <BrandMark vendor={b.vendor} logo={b.logo} />
-          </div>
-          <div className="brand-logo-side">
-            <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
+      // Défaut 34 : une fenêtre à la taille de ses 7 champs (576 px), le
+      // logo en 64 px à côté de son bouton, des titres de section marqués.
+      <Modal title={b.vendor} onClose={() => setOpen(false)} className="sm:max-w-xl">
+        <section className="flex items-center gap-4 border-b border-border pb-4" aria-label="Logo">
+          <BrandMark vendor={b.vendor} logo={b.logo} size="lg" />
+          <div className="grid min-w-0 gap-1.5 justify-items-start">
+            <logo.Form method="post" encType="multipart/form-data" className="flex flex-wrap items-center gap-3">
               <input type="hidden" name="vendor" value={b.vendor} />
               <label className={`button brand-logo-pick${logoBusy ? " is-busy" : ""}`}>
                 {logoBusy ? "Envoi…" : b.logo ? "Remplacer le logo" : "Choisir un logo"}
@@ -566,17 +636,23 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
                 />
               </label>
               {b.logo && (
-                <Button variant="link"
-                  type="submit"
+                // Le logo se voit chez tous les architectes et ne se récupère
+                // pas : une confirmation avant de le retirer.
+                <ConfirmAction
+                  variant="link"
                   name="intent"
                   value="logo-remove"
                   disabled={logoBusy}
+                  tone="danger"
+                  title={`Retirer le logo de ${b.vendor} ?`}
+                  description="Les architectes verront l'initiale de la marque à la place. Le fichier n'est pas gardé."
+                  confirmLabel="Retirer le logo"
                 >
                   Retirer le logo
-                </Button>
+                </ConfirmAction>
               )}
             </logo.Form>
-            <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
+            <p className={logoResult && "error" in logoResult ? "error m-0 text-sm" : "m-0 text-sm text-muted-foreground"} role="status">
               {logoResult && "error" in logoResult
                 ? logoResult.error
                 : "SVG, PNG, JPEG ou WebP, 1 Mo au plus"}
@@ -597,7 +673,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             <Input id={id("media")} name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
           </div>
           <fieldset>
-            <legend className="text-sm font-medium">Catalogues</legend>
+            <legend className="brand-edit-legend">Catalogues</legend>
             <div className="brand-edit-pair" aria-hidden="true">
               <span className="text-sm text-muted-foreground">Nom</span>
               <span className="text-sm text-muted-foreground">Lien (PDF ou page)</span>
@@ -627,7 +703,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             )}
           </fieldset>
           <fieldset>
-            <legend className="text-sm font-medium">Bibliothèque 3D</legend>
+            <legend className="brand-edit-legend">Bibliothèque 3D</legend>
             <div className="brand-edit-field">
               <Label htmlFor={id("lib")}>Lien</Label>
               <Input id={id("lib")} name="library3d" type="url" defaultValue={e.library3d} placeholder="https://…" />

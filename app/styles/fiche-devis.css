@@ -313,3 +313,182 @@ fieldset:disabled .quote-lot .line-lead {
     transition: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Relecture 3 du 15/12/2026, tour 4 (lot C)                           */
+/* ------------------------------------------------------------------ */
+
+/* Défaut 8 : le brouillon s'affiche dans l'espace de travail (volet qui
+   défile, catalogue à côté). Son contenu avait 28 px de marge et aucune
+   largeur maximale (x = 248 à 1412) contre 32 px et 1 280 px partout
+   ailleurs (x = 252 à 1393) : la page sautait quand le statut changeait.
+   Même gouttière réservée, mêmes marges, même largeur. */
+@media (min-width: 1001px) {
+  .quote-pane {
+    scrollbar-gutter: stable;
+  }
+  .quote-pane .quote-editor {
+    max-width: 1280px;
+    margin-inline: auto;
+    padding: calc(var(--spacing) * 6) calc(var(--spacing) * 8) calc(var(--spacing) * 16);
+  }
+}
+@media (max-width: 1000px) {
+  .quote-pane .quote-editor {
+    padding-top: calc(var(--spacing) * 6);
+  }
+}
+
+/* Défaut 8 : un seul en-tête pour tous les statuts. Le nom modifiable du
+   brouillon prenait la largeur de son texte et chassait les actions sous
+   le titre ; le titre se contente maintenant de la place restante (20 rem
+   au moins) et les actions restent à droite tant qu'elles tiennent. */
+@media (min-width: 701px) {
+  .quote-header.quote-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: calc(var(--spacing) * 5);
+  }
+  .quote-header.quote-header > div:first-child {
+    flex: 1 1 20rem;
+    min-width: 0;
+  }
+  .quote-header.quote-header .header-actions {
+    flex: 0 0 auto;
+    width: auto;
+    margin-left: auto;
+  }
+  .quote-header .quote-title :is(input, textarea):not([type="checkbox"]) {
+    width: calc(100% + var(--spacing) * 1.5);
+    max-width: none;
+    min-width: 0;
+  }
+  /* Titre figé : deux lignes au plus, le nom entier au survol. */
+  .quote-title .quote-title-fixed {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+/* Défaut 3 : « Suivi de commande » et son badge passent sur deux rangs
+   plutôt que d'élargir la carte au-delà de son bord (3 px à 300 px). */
+.orders-panel {
+  min-width: 0;
+}
+.orders-panel-head {
+  flex-wrap: wrap;
+  row-gap: var(--spacing);
+}
+.orders-panel-head > * {
+  min-width: 0;
+}
+/* Étapes Commandé · Arrivé · Livré sous 360 px : « Commandé » sortait de
+   sa colonne de 4 px ; le libellé passe à la petite taille (la classe
+   text-sm du composant, couche utilities, l'emporte sans !important). */
+@media (max-width: 360px) {
+  .orders-panel ol > li p.text-sm {
+    font-size: var(--t-small) !important;
+  }
+}
+
+/* Défaut 15 : sous 480 px, une seule carte par ligne produit. La carte de
+   la section et la marge de la pièce s'effacent ; la ligne garde la
+   sienne, avec une vignette de 32 px et un nom sur deux lignes. */
+@media (max-width: 480px) {
+  .quote-editor s-section:has(.quote-lot) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .quote-lot .product-row {
+    padding-inline: calc(var(--spacing) * 3);
+  }
+  .quote-lot .product-row.is-fixed > .line-menu-slot {
+    display: none;
+  }
+  .quote-lot .product-row.is-fixed > .product-heading {
+    grid-column: 1 / -1;
+  }
+  .quote-lot .product-heading {
+    gap: calc(var(--spacing) * 2.5);
+  }
+  .quote-lot .product-thumb,
+  .quote-lot .product-placeholder {
+    width: calc(var(--spacing) * 8);
+    height: calc(var(--spacing) * 8);
+  }
+  .quote-lot .product-row:has(.product-heading .product-thumb-button) > .product-details {
+    padding-left: 0;
+  }
+  .quote-lot .product-name > :is(strong, .product-name-button) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+}
+
+/* « Voir les marges » (compte Mikado Deco) : interrupteur et libellé. */
+.margin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  font-size: var(--t-small);
+  font-weight: 500;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.lock-banner > .margin-toggle {
+  margin-left: auto;
+}
+.section-toolbar > .margin-toggle {
+  margin-right: auto;
+}
+
+/* Défaut 33 : pied des cartes du catalogue en grille fixe. Finitions à
+   gauche (coupées par « … » si la place manque), prix à droite sur une
+   ligne, estimation dessous : la ligne du prix est la même d'une carte à
+   l'autre. Carte étroite (téléphone, moins de 200 px) : finitions, prix
+   et estimation sur trois lignes, dans toutes les cartes. */
+.catalogue-grid .catalogue-meta > .catalogue-foot {
+  container-type: inline-size;
+}
+.catalogue-grid .catalogue-row,
+.catalogue-grid .catalogue-row:has(.shown-price.inline) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: calc(var(--spacing) * 2);
+}
+.catalogue-grid .catalogue-row > .catalogue-finish {
+  min-width: 0;
+  min-height: 1lh;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.catalogue-grid .catalogue-row > .catalogue-price {
+  justify-self: end;
+  white-space: nowrap;
+}
+@container (max-width: 199px) {
+  .catalogue-grid .catalogue-row,
+  .catalogue-grid .catalogue-row:has(.shown-price.inline) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalogue-grid .catalogue-row > .catalogue-price {
+    justify-self: start;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .catalogue-grid .catalogue-price .shown-price.inline {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}

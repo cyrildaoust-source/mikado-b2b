@@ -2,7 +2,8 @@ import { dateFiche, dateHeureFiche } from "~/lib/dates";
 import { StatusBadge, statusOf } from "./StatusBadge";
 import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
 import { SharePanel } from "./quote/SharePanel";
-import { FranchiseContext } from "./quote/Margin";
+import { FranchiseContext, MarginsContext } from "./quote/Margin";
+import { Switch } from "~/components/ui/switch";
 import { liste } from "../lib/liste";
 import { useScrollHint } from "../lib/scroll-hint";
 import { clientLeadText } from "../domain/lead-time";
@@ -163,6 +164,9 @@ function fromCustomer(d: QuoteState, c: Customer): QuoteState {
 }
 
 /** Étapes de « Créer la version PDF », dans l'ordre où le serveur les fait. */
+/** Choix « Voir les marges » du compte Mikado Deco, gardé sur l’appareil. */
+const MARGINS_KEY = "mikado:voir-marges";
+
 const PREPARE_STEPS = [
   "Relecture des prix du catalogue…",
   "Enregistrement de la version…",
@@ -349,6 +353,31 @@ export default function Editor({
     ownerEmail: owner?.email,
     decision,
   });
+  // Prix pro et marges : repliés pour le compte Mikado Deco, un seul total
+  // par ligne ; « Voir les marges » les montre, et le choix reste sur cet
+  // appareil. L'architecte les voit toujours (relecture 3, 15/12/2026).
+  const [showMargins, setShowMargins] = useState(false);
+  useEffect(() => {
+    if (admin && window.localStorage.getItem(MARGINS_KEY) === "1") setShowMargins(true);
+  }, [admin]);
+  const marginsVisible = !admin || showMargins;
+  const marginToggle = admin ? (
+    <label className="margin-toggle">
+      <Switch
+        className="min-h-0 justify-start p-0"
+        checked={showMargins}
+        onCheckedChange={(on) => {
+          setShowMargins(on);
+          try {
+            window.localStorage.setItem(MARGINS_KEY, on ? "1" : "0");
+          } catch {
+            // Stockage refusé (navigation privée) : le choix vaut pour la page.
+          }
+        }}
+      />
+      {tt("Voir les marges")}
+    </label>
+  ) : null;
   const lockReason = lockedReason({
     status: q.status,
     legacy,
@@ -973,6 +1002,7 @@ export default function Editor({
       {!locked && (
         <div className="section-toolbar">
           <span className="muted">{tt("Prix unitaires HTVA")}</span>
+          {marginToggle}
           <div>
             <Button variant="outline" onClick={() => setNewLot(true)}>{tt("Ajouter une pièce")}</Button>
             <Button variant="outline"
@@ -1640,6 +1670,7 @@ export default function Editor({
           ? tt("Devis commandé : lignes figées")
           : tt("Devis accepté : lignes figées")}
       </span>
+      {marginToggle}
       {canQuote && (
         <Button
           variant="outline"
@@ -1671,6 +1702,7 @@ export default function Editor({
   };
   return (
     <FranchiseContext.Provider value={s.vatFranchise}>
+    <MarginsContext.Provider value={marginsVisible}>
     <main className={embedded ? "workspace" : "workspace quote-editor"}>
       {embedded ? (
         <Link
@@ -1713,7 +1745,7 @@ export default function Editor({
             {/* Devis figé : le nom se lit comme un titre, pas comme un champ
                 grisé (défaut 29). */}
             {locked ? (
-              <span className="quote-title-fixed">{s.project}</span>
+              <span className="quote-title-fixed" title={s.project}>{s.project}</span>
             ) : (
               <TitreChamp
                 aria-label={tt("Nom du projet")}
@@ -1797,6 +1829,20 @@ export default function Editor({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-60">
+              {/* Défaut 3 (relecture 3) : sous 400 px, le PDF secondaire passe
+                  dans ce menu ; restent Documents et l'action principale. */}
+              {primary !== "prepare" && (
+                <>
+                  <DropdownMenuItem
+                    className="min-[400px]:hidden"
+                    disabled={busy}
+                    onSelect={ready && !dirty ? () => download(q.version) : prepare}
+                  >
+                    {ready && !dirty ? tt("Télécharger le PDF") : tt("Préparer le PDF")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="min-[400px]:hidden" />
+                </>
+              )}
               {q.status === "draft" && ready && !current?.sentAt && (
                 <DropdownMenuItem disabled={busy || dirty} onSelect={() => send("sent")}>
                   {tt("Marquer comme envoyé")}
@@ -1882,7 +1928,7 @@ export default function Editor({
               seule action bleue de l'écran (audit du 11/12/2026). */}
           <Button
             variant={primary === "prepare" ? "default" : "outline"}
-            className="pdf-action"
+            className={primary === "prepare" ? "pdf-action" : "pdf-action max-[399px]:hidden"}
             disabled={busy}
             aria-busy={working || undefined}
             onClick={ready && !dirty ? () => download(q.version) : prepare}
@@ -2841,6 +2887,7 @@ export default function Editor({
         </Modal>
       )}
     </main>
+    </MarginsContext.Provider>
     </FranchiseContext.Provider>
   );
 }

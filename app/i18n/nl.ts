@@ -4439,4 +4439,10 @@ export const nl: Record<string, string> = {
     "Geen aanvragen klaar te maken",
   "En retard":
     "Te laat",
+  "Voir les marges":
+    "Marges tonen",
+  "Sélection commandée · {count}":
+    "Bestelde selectie · {count}",
+  "Lignes retenues · {count}":
+    "Gekozen regels · {count}",
 };

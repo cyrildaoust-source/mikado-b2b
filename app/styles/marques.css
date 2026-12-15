@@ -388,3 +388,34 @@
     text-align: left;
   }
 }
+
+/* Relecture 3 du 15/12/2026 (tour 4, lot C). */
+/* Défaut 34 : titres de section de la fenêtre « Modifier », distincts des
+   libellés de champ (un filet au-dessus, taille et graisse de sous-titre). */
+.brand-edit-form > fieldset {
+  padding-top: calc(var(--spacing) * 4);
+  border-top: 1px solid var(--line);
+}
+.brand-edit-form .brand-edit-legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 calc(var(--spacing) * 1);
+  font-size: var(--t-section);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.brand-edit-form .brand-edit-legend + * {
+  clear: both;
+}
+/* Défaut 19 : sur téléphone, les quatre chiffres d'une marque en grille
+   2 × 2, chaque case avec la même marge, alignées en haut. */
+@media (max-width: 720px) {
+  .brand-demand .brand-demand-table tbody tr {
+    align-items: start;
+    gap: calc(var(--spacing) * 3);
+  }
+  .brand-demand .brand-demand-table tbody td.dash-num {
+    padding: 0;
+  }
+}
