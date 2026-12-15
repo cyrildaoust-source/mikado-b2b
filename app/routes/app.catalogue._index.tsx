@@ -37,7 +37,7 @@ import { sized, widths } from "../components/catalog/image";
 import { FilterChips, type Chip } from "../components/lists/Filters";
 import { SearchField } from "~/components/ui/search-field";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
-import { SearchXIcon } from "lucide-react";
+import { ChevronDownIcon, ChevronUpIcon, SearchXIcon } from "lucide-react";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
@@ -315,6 +315,32 @@ export default function Catalogue() {
   // Glisser une carte vers le devis ouvert : un panneau de dépôt apparaît
   // pendant le geste, avec les pièces et les produits du devis.
   const [dragCard, setDragCard] = useState<Card | null>(null);
+  // Barre du devis repliable (relecture 5, défaut 1) : choix gardé d'une page
+  // à l'autre. Dépliée, elle montre les noms entiers ; sa hauteur réelle
+  // réserve la place sous la grille (--dock-h).
+  const [folded, setFolded] = useState(false);
+  useEffect(() => {
+    try {
+      setFolded(localStorage.getItem("mikado-barre-devis") === "repliee");
+    } catch {}
+  }, []);
+  const fold = (next: boolean) => {
+    setFolded(next);
+    try {
+      localStorage.setItem("mikado-barre-devis", next ? "repliee" : "ouverte");
+    } catch {}
+  };
+  const dockRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const dock = dockRef.current;
+    const page = dock?.closest<HTMLElement>(".catalogue");
+    if (!dock || !page || typeof ResizeObserver === "undefined") return;
+    const set = () => page.style.setProperty("--dock-h", `${Math.ceil(dock.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(dock);
+    return () => ro.disconnect();
+  });
   const [dropKey, setDropKey] = useState("");
   const dragRef = useRef<Card | null>(null);
   const dropZone = (key: string, placement: string, where: string) => ({
@@ -515,7 +541,7 @@ export default function Catalogue() {
   }, [items, extra.items, cursor, cols]);
   const anyLead = shown.some((p) => p.leadTime);
   return (
-    <main className="workspace catalogue">
+    <main id="contenu" className="workspace catalogue">
       <header className="catalogue-head">
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
         <PriceViewMenu />
@@ -808,17 +834,31 @@ export default function Catalogue() {
       )}
       {(openQuote || quotes.length > 0) && (
         <div
-          className={`catalogue-dock${dragCard ? " dragging" : ""}`}
+          ref={dockRef}
+          className={`catalogue-dock${dragCard ? " dragging" : ""}${folded ? " is-folded" : ""}`}
           role="region"
           aria-label={tt("Devis en cours")}
         >
-          {/* Un seul sélecteur de devis, la pièce juste à côté (Cyril, 04/12/2026). */}
+          <Button
+            type="button"
+            variant="ghost"
+            size={folded ? "sm" : "icon-sm"}
+            className="dock-fold"
+            aria-expanded={!folded}
+            aria-label={folded ? undefined : tt("Replier la barre du devis")}
+            title={folded ? undefined : tt("Replier la barre du devis")}
+            onClick={() => fold(!folded)}
+          >
+            {folded ? <ChevronUpIcon aria-hidden="true" /> : <ChevronDownIcon aria-hidden="true" />}
+            {folded && tt("Devis en cours")}
+          </Button>
+          {/* Un seul sélecteur de devis, la pièce juste à côté (Cyril, 04/12/2026).
+              Les noms se lisent en entier, sur plusieurs lignes au besoin
+              (relecture 5, défaut 1 ; Cyril, 10/12/2026). */}
           <details className="action-menu dock-menu dock-pick dock-pick-quote">
             <summary title={tt("Changer de devis")}>
               <small>{tt("Devis")}</small>
-              {/* Barre compacte : un nom long finit en « … », le nom entier est dans
-                  l'infobulle et dans le menu (contrôle visuel, coupe admise). */}
-              <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">{openQuote ? openQuote.title : tt("Choisir…")}</strong>
+              <strong>{openQuote ? openQuote.title : tt("Choisir…")}</strong>
             </summary>
             <div>
               {openQuote && (
@@ -875,7 +915,7 @@ export default function Catalogue() {
             <details className="action-menu dock-menu dock-pick dock-pick-room">
               <summary title={tt("Changer de pièce")}>
                 <small>{tt("Pièce")}</small>
-                <strong title={room.title} data-coupe-admise="barre du catalogue">{room.title}</strong>
+                <strong>{room.title}</strong>
               </summary>
               <div>
                 {openQuote.sections.map((section) => (

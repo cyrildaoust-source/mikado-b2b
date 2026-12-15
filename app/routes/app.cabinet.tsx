@@ -276,7 +276,7 @@ export default function Cabinet() {
   const logoSrc = `/app/cabinet/logo?v=${firm.version}${who.own ? "" : `&compte=${who.id}`}`;
   const termsSrc = `/app/cabinet/conditions?v=${firm.version}${who.own ? "" : `&compte=${who.id}`}`;
   return (
-    <main className="workspace cabinet-page">
+    <main id="contenu" className="workspace cabinet-page">
       {!who.own && (
         <Link className="back-link" to="/app/utilisateurs">
           {t("← Retour aux accès")}

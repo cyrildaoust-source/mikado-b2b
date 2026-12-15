@@ -58,7 +58,7 @@ test("chiffres clés : écart au signe juste, courbe dès que la série existe",
   assert.deepEqual(kpiDelta(3, 4), { text: "−1", tone: "bad" });
   assert.equal(kpiDelta(150, 100, { percent: true }).text, "+50 %");
   assert.equal(kpiDelta(0, 0, { better: "none" }).tone, "neutral");
-  assert.match(read("app/components/ui/kpi-card.tsx"), /const curve = !!trend && trend\.length > 1;/);
+  assert.match(read("app/components/ui/kpi-card.tsx"), /const curve = !!trend && trend\.length > 1 && !empty;/);
   assert.match(read("app/services/admin-home.server.ts"), /previous: \{/);
 });
 

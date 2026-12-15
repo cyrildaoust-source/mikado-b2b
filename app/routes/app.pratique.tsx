@@ -161,7 +161,7 @@ export default function Pratique() {
 
   if (!who.own)
     return (
-      <main className="workspace pq-page">
+      <main id="contenu" className="workspace pq-page">
         <Link className="back-link" to="/app/utilisateurs">
           {t("← Retour aux accès")}
         </Link>
@@ -194,7 +194,7 @@ export default function Pratique() {
 
   const progress = practiceProgress(practice);
   return (
-    <main className={`workspace pq-page${welcome ? " pq-welcome" : ""}`}>
+    <main id="contenu" className={`workspace pq-page${welcome ? " pq-welcome" : ""}`}>
       {welcome ? (
         <header className="pq-welcome-head">
           <p className="pq-kicker">{t("Bienvenue sur Mikado Pro")}</p>

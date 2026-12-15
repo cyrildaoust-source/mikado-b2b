@@ -82,6 +82,7 @@ export default function App() {
   return (
     <>
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
+      <SkipLink />
       {presentation ? (
         <PresentationBar />
       ) : (
@@ -100,6 +101,33 @@ export default function App() {
       )}
     </div>
     </>
+  );
+}
+
+/**
+ * Lien d'évitement (relecture 5, défaut 30) : premier arrêt de tabulation,
+ * invisible jusqu'au focus, il mène au contenu de la page (<main
+ * id="contenu">) sans passer par les onze entrées du menu. Le focus est posé
+ * sur la page sans changer l'adresse : le routeur ne recharge rien.
+ */
+function SkipLink() {
+  const { t } = useT();
+  return (
+    <a
+      href="#contenu"
+      className="skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-(--z-calque) focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:no-underline focus-visible:ring-[3px] focus-visible:ring-ring/60"
+      onClick={(e) => {
+        const main =
+          document.getElementById("contenu") ?? document.querySelector("main");
+        if (!main) return;
+        e.preventDefault();
+        if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+        main.focus();
+        main.scrollIntoView({ block: "start" });
+      }}
+    >
+      {t("Aller au contenu")}
+    </a>
   );
 }
 
@@ -313,7 +341,7 @@ function ErrorPage({ error }: { error: unknown }) {
         ? t(detail || "Cette page est réservée à Mikado Deco.")
         : t("Rechargez la page, ou prévenez Mikado Pro.");
   const body = (
-    <main className="workspace error-page">
+    <main id="contenu" className="workspace error-page">
       <div className="error-card">
         <p className="error-code">
           {status === 500 ? t("Erreur") : t("Erreur {status}", { status })}
@@ -339,6 +367,7 @@ function ErrorPage({ error }: { error: unknown }) {
   if (!app || app.embedded) return body;
   return (
     <div className="pro-app">
+      <SkipLink />
       <ProNav demo={app.demo} user={app.user} canQuote={app.canQuote} />
       {body}
     </div>

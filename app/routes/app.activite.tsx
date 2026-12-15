@@ -108,7 +108,7 @@ export default function Activity() {
   // Écart des chiffres : les mêmes jours juste avant (relecture 4, défaut 11).
   const compare = `vs ${WINDOW_DAYS} j préc.`;
   return (
-    <main className="workspace activity-page">
+    <main id="contenu" className="workspace activity-page">
       <header className="list-header">
         <div>
           <h1>Activité</h1>

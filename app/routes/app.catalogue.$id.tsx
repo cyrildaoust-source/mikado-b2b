@@ -375,7 +375,7 @@ export default function Product() {
     ) || all[0];
 
   return (
-    <main className="workspace product-page">
+    <main id="contenu" className="workspace product-page">
       <Breadcrumb
         items={[
           // Une pièce détachée ramène à son rayon (Cyril, 10/12/2026).
@@ -966,7 +966,7 @@ export function ErrorBoundary() {
       ? error.data
       : "Cette fiche n'a pas pu s'afficher.";
   return (
-    <main className="workspace error-page">
+    <main id="contenu" className="workspace error-page">
       <div className="error-card">
         <p className="error-code">
           {status === 404 ? t("Erreur 404") : t("Fiche indisponible")}

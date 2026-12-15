@@ -4451,4 +4451,8 @@ export const nl: Record<string, string> = {
     "{v1} · {n} regels",
   "Rubriques":
     "Rubrieken",
+  "Aller au contenu":
+    "Naar de inhoud",
+  "Replier la barre du devis":
+    "Offertebalk inklappen",
 };

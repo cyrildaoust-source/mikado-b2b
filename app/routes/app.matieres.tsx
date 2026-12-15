@@ -275,7 +275,7 @@ export default function Materials() {
   }
 
   return (
-    <main className="workspace library-page">
+    <main id="contenu" className="workspace library-page">
       {confirmDialog}
       <header className="list-header">
         <div>

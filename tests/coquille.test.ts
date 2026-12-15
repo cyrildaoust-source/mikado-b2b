@@ -71,7 +71,7 @@ test("placeholders : nettement plus clairs que la valeur, par un jeton", () => {
 
 test("KPI : une colonne sous 360 px, libellé sur deux lignes au plus", () => {
   const src = read("app/components/ui/kpi-card.tsx");
-  assert.match(src, /grid-cols-1 gap-3 min-\[360px\]:grid-cols-2/);
+  assert.match(src, /if \(n === 3\) return "grid-cols-1 sm:grid-cols-3"/);
   assert.match(src, /line-clamp-2/);
 });
 
@@ -91,7 +91,8 @@ test("barre latérale : pied aligné sur la navigation, menu du compte complet, 
 
 test("palette : correspondance exacte en tête, compteur, filet clair", () => {
   const src = read("app/components/ui/CommandPalette.tsx");
-  assert.match(src, /lead === "marques" && brandGroup/);
+  // Relecture 5, défaut 17 : groupes classés par rang (tests/coquille-r5.test.ts).
+  assert.match(src, /rankGroups\(/);
   assert.match(src, /résultats/);
   assert.match(src, /border-t border-border px-3 py-2/);
 });

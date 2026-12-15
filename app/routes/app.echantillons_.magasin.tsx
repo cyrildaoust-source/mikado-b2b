@@ -340,7 +340,7 @@ function AdminList({ d }: { d: AdminData }) {
   const offCount = d.list.length - held.size;
   const error = fetcher.data?.error;
   return (
-    <main className="workspace stock-page stock-admin">
+    <main id="contenu" className="workspace stock-page stock-admin">
       {/* Vue de Mikado Deco : la liste à tenir, l'ajout à la main et les
           demandes des architectes (relecture 4, défaut 5). */}
       <header className="list-header">
@@ -553,7 +553,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
     return words.every((w) => hay.includes(w));
   });
   return (
-    <main className="workspace stock-page stock-architect">
+    <main id="contenu" className="workspace stock-page stock-architect">
       <header className="list-header">
         <div>
           <h1>Échantillons au magasin</h1>

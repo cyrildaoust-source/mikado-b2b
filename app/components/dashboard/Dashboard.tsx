@@ -450,7 +450,7 @@ export function DashboardView({
   ].filter(Boolean);
 
   return (
-    <main className="workspace dashboard">
+    <main id="contenu" className="workspace dashboard">
       <header className="dash-head">
         <div>
           <p className="dash-date">{today}</p>

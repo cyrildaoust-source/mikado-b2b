@@ -1306,7 +1306,7 @@ export function MoodBoardEditor({
   );
 
   return (
-    <main
+    <main id="contenu"
       className={`mbe${libraryOpen ? "" : " mbe-library-closed"}${overview ? " mbe-overview-mode" : ""}`}
     >
       <header className="mbe-top">

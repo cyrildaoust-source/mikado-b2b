@@ -122,3 +122,10 @@ html body[data-scroll-locked] {
   margin-right: 0 !important;
   padding-right: var(--gouttiere, 0px) !important;
 }
+
+/* Lien « Aller au contenu » (relecture 5, défaut 30) : la page reçoit le
+   focus pour que la tabulation suivante parte du contenu ; elle ne porte pas
+   d'anneau, le lien d'évitement disparaît déjà. */
+main#contenu:is(:focus, :focus-visible) {
+  outline: none;
+}

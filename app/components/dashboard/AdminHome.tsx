@@ -177,7 +177,7 @@ export function AdminHome({
   ];
   const groups = groupRows(rows);
   return (
-    <main className="workspace dashboard admin-home">
+    <main id="contenu" className="workspace dashboard admin-home">
       {/* Sélecteur de période sur la ligne du titre (relecture 3, défaut 21). */}
       <header className="admin-home-head flex-nowrap items-start justify-between gap-4 max-[479px]:flex-wrap">
         <div className="min-w-0">

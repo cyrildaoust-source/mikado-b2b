@@ -71,7 +71,7 @@ export function DecisionPanel({
       aria-label={d.direct ? t("Commande directe") : t("Réponse du client")}
     >
       <div className="decision-head">
-        <strong className="tabular-nums">
+        <strong>
           {d.direct
             ? t("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null && !presenting ? ` · ${money(d.billedNet)} HTVA au prix pro` : "" })
             : t("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: money(d.gross) })}

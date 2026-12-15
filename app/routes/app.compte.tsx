@@ -167,7 +167,7 @@ export default function Account() {
   const current = d.tier?.current ?? null;
   const next = d.tier?.next ?? null;
   return (
-    <main className="workspace account-page">
+    <main id="contenu" className="workspace account-page">
       <AccountHero
         name={d.name}
         admin={d.admin}

@@ -157,7 +157,7 @@ export default function Echantillons() {
   const closed = requests.filter((r) => !OPEN.includes(r.status as SampleStatus));
   const toPrepare = requests.filter((r) => r.status === "requested").length;
   return (
-    <main className="workspace samples-page">
+    <main id="contenu" className="workspace samples-page">
       <header className="list-header">
         <div>
           <h1>{t("Échantillons")}</h1>

@@ -39,11 +39,11 @@ export function InvoiceNumber({
   return (
     <span className={`inline-flex max-w-full items-center gap-1 ${full ? "" : "whitespace-nowrap"} ${className ?? ""}`}>
       {short === number ? (
-        <span className={full ? "tabular-nums [overflow-wrap:anywhere]" : "tabular-nums"}>{number}</span>
+        <span className={full ? "[overflow-wrap:anywhere]" : undefined}>{number}</span>
       ) : (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="tabular-nums">
+            <span>
               <span aria-hidden="true">{short}</span>
               <span className="sr-only">{number}</span>
             </span>

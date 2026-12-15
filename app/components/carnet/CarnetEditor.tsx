@@ -581,7 +581,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   );
 
   return (
-    <main className="cn-editor" style={{ ["--zoom" as string]: zoom }}>
+    <main id="contenu" className="cn-editor" style={{ ["--zoom" as string]: zoom }}>
       <header className="cn-top">
         <Link className="cn-back" to={quote ? `/app/quotes/${quote.id}/carnet` : "/app/carnets"} title={tt("Retour aux carnets")}>
           <Svg>{icons.back}</Svg>

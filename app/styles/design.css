@@ -96,3 +96,100 @@
 .catalogue-filters .catalogue-instock-toggle input {
   accent-color: var(--mikado);
 }
+
+/* ---- Barre du devis du catalogue (relecture 5, défaut 1) ----
+   Noms du devis et de la pièce entiers, à la ligne au besoin, jamais coupés
+   par « … » (Cyril, 10/12/2026). La barre se replie en une pilule « Devis en
+   cours », le total et « Ouvrir » ; la grille réserve sa hauteur réelle
+   (--dock-h, mesurée par la page). */
+.pro-app .catalogue-dock {
+  align-items: center;
+  border-radius: var(--radius-card);
+}
+.pro-app .catalogue-dock .dock-fold {
+  flex: none;
+  color: var(--ink-2);
+}
+.pro-app .catalogue-dock .dock-pick {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pro-app .catalogue-dock .dock-pick-quote {
+  flex-grow: 1.5;
+}
+.pro-app .catalogue-dock .dock-pick > summary {
+  height: auto;
+  min-height: var(--control);
+  max-width: none;
+  padding-block: 4px;
+  border-radius: var(--radius-field);
+  line-height: 1.3;
+  white-space: normal;
+  text-align: left;
+}
+.pro-app .catalogue-dock .dock-pick > summary strong {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: visible;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: left;
+}
+.pro-app .catalogue-dock .dock-pick > summary::after {
+  flex: none;
+}
+.pro-app .catalogue-dock .dock-status:empty {
+  flex: 0 0 0;
+}
+/* Produit ajouté : son nom entier dans la bulle. */
+.pro-app .catalogue-dock .dock-added {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+.pro-app .catalogue:has(.catalogue-dock) {
+  padding-bottom: calc(var(--dock-h, 88px) + var(--gutter, 16px) * 2);
+}
+/* Repliée : la pilule à droite, le total et « Ouvrir ». */
+.pro-app .catalogue-dock.is-folded {
+  left: auto;
+  right: var(--gutter, 16px);
+  width: auto;
+  max-width: calc(100vw - var(--gutter, 16px) * 2);
+  transform: none;
+  border-radius: var(--pill);
+}
+.pro-app .catalogue-dock.is-folded {
+  flex-wrap: nowrap;
+}
+.pro-app .catalogue-dock.is-folded .dock-pick,
+.pro-app .catalogue-dock.is-folded .dock-status:has(> .dock-hint) {
+  display: none;
+}
+/* Téléphone : le devis sur la première rangée, la pièce et « Ouvrir » sur la
+   seconde ; le bouton de repli reste à gauche du devis. */
+@media (max-width: 700px) {
+  .pro-app .catalogue-dock:not(.is-folded) {
+    flex-wrap: wrap;
+  }
+  .pro-app .catalogue-dock .dock-pick-quote {
+    flex: 1 1 calc(100% - var(--control) - 8px);
+  }
+  /* Base de 9 rem : la pièce passe sous le devis, à côté de « Ouvrir ». */
+  .pro-app .catalogue-dock .dock-pick-room {
+    flex: 1 1 9rem;
+  }
+  .pro-app .catalogue-dock.is-folded .dock-total {
+    display: flex;
+  }
+}
+@media (max-width: 400px) {
+  .pro-app .catalogue-dock.is-folded .dock-total {
+    display: none;
+  }
+}

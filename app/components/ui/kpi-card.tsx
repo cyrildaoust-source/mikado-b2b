@@ -6,16 +6,17 @@
  * plus, jamais coupé au milieu ; une colonne sous 360 px, où deux cartes ne
  * laissent pas la place d'un montant, valeur en 20 px sous 480 px
  * (relecture 3, défauts 2 et 10). Cartes homogènes (relecture 4, défaut 11 ;
- * Whop W1) : dès que la série existe, chaque carte a sa courbe, plate ou à
- * zéro comprise, et son écart ; sans série, aucune carte de la rangée n'en a,
- * et la rangée reste basse. tests/systeme.test.ts refuse une seconde
+ * Whop W1) : dès que la série existe, chaque carte a sa courbe et son écart ;
+ * sans série, aucune carte de la rangée n'en a, et la rangée reste basse. Une
+ * carte vide (valeur et série à zéro) est compacte, sans courbe plate
+ * (relecture 5, défaut 19). Jamais de carte seule sur une rangée (défaut 27). tests/systeme.test.ts refuse une seconde
  * variante (`dash-stat`, `ref-stat`, `admin-kpi` dans un écran).
  *
  *   <KpiGrid>
  *     <KpiCard label="Facturé ce mois" value={money(v)} delta={{ text: "+12 %", tone: "good" }} trend={t} to="/app/a-facturer" />
  *   </KpiGrid>
  */
-import type { ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { Link } from "react-router";
 import { cn } from "~/lib/utils";
 import { useT } from "~/i18n/react";
@@ -57,16 +58,41 @@ export function kpiDelta(
   return { text, tone: good ? "good" : bad ? "bad" : "neutral" };
 }
 
+/**
+ * Colonnes de la grille selon le nombre de cartes (relecture 5, défaut 27) :
+ * jamais une carte seule sur une rangée orpheline. 3 cartes : une colonne,
+ * puis trois ; 4 : deux, puis quatre ; 5 : trois puis deux (grille de six),
+ * puis cinq ; au-delà, autant que la largeur en tient.
+ */
+export function kpiColumns(n: number) {
+  if (n <= 1) return "grid-cols-1";
+  if (n === 2) return "grid-cols-1 min-[360px]:grid-cols-2";
+  if (n === 3) return "grid-cols-1 sm:grid-cols-3";
+  if (n === 4) return "grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4";
+  if (n === 5)
+    return "grid-cols-1 sm:grid-cols-6 sm:*:col-span-2 sm:[&>:nth-child(n+4)]:col-span-3 xl:grid-cols-5 xl:*:col-span-1 xl:[&>:nth-child(n+4)]:col-span-1";
+  return "grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]";
+}
+
 export function KpiGrid({ children, className, label }: { children: ReactNode; className?: string; label?: string }) {
+  const n = Children.toArray(children).filter(isValidElement).length;
   return (
     <div
       role={label ? "group" : undefined}
       aria-label={label}
-      className={cn("grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]", className)}
+      data-kpi-grid={n}
+      // Les colonnes viennent du nombre de cartes : une classe de colonnes
+      // passée par la page ne s'applique plus (twMerge garderait la sienne).
+      className={cn("grid gap-3", className?.replace(/(^|\s)(\S*:)?grid-cols-\S+/g, ""), kpiColumns(n))}
     >
       {children}
     </div>
   );
+}
+
+/** Carte vide : valeur nulle et série toute à zéro (relecture 5, défaut 19). */
+export function kpiEmpty(zero: boolean, trend?: number[]) {
+  return zero && !!trend && trend.every((v) => v === 0);
 }
 
 export function KpiCard({
@@ -110,7 +136,12 @@ export function KpiCard({
   span?: string;
 }) {
   const { t } = useT();
-  const curve = !!trend && trend.length > 1;
+  // Rien sur la période (valeur et série à zéro) : carte compacte, sans
+  // courbe plate ni « stable », calée en haut de sa rangée ; elle garde sa
+  // colonne, son libellé et sa valeur au même niveau que ses voisines.
+  const empty = kpiEmpty(zero, trend);
+  const curve = !!trend && trend.length > 1 && !empty;
+  if (empty && delta?.tone === "neutral") delta = null;
   const body = (
     <>
       <span className="flex min-w-0 items-baseline justify-between gap-2 text-sm text-muted-foreground">
@@ -153,11 +184,13 @@ export function KpiCard({
       )}
     </>
   );
-  const box =
-    "kpi-card flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-4 text-card-foreground";
+  const box = cn(
+    "kpi-card flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-4 text-card-foreground",
+    empty && "self-start",
+  );
   if (!to)
     return (
-      <div className={box} title={title}>
+      <div className={box} title={title} data-vide={empty || undefined}>
         {body}
       </div>
     );
@@ -168,6 +201,7 @@ export function KpiCard({
       preventScrollReset={current !== undefined}
       aria-current={current ? "true" : undefined}
       title={title}
+      data-vide={empty || undefined}
       className={cn(
         box,
         "no-underline transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/60",

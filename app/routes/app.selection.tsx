@@ -50,10 +50,10 @@ export default function Selection() {
     window.addEventListener("mikado-selection", sync);
     return () => window.removeEventListener("mikado-selection", sync);
   }, []);
-  if (items === null) return <main className="workspace" aria-busy="true" />;
+  if (items === null) return <main id="contenu" className="workspace" aria-busy="true" />;
   const chosen = items.filter((p) => samples.has(p.variantId));
   return (
-    <main className="workspace selection-page">
+    <main id="contenu" className="workspace selection-page">
       <header className="list-header">
         <div>
           <h1>{t("Ma sélection")}</h1>

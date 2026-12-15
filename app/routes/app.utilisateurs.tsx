@@ -509,7 +509,7 @@ export default function Users() {
   const kinds = new Set(users.map(kindLabel));
   const architects = users.filter((u) => u.role !== "admin" && !u.house && u.active);
   return (
-    <main className="workspace users-page">
+    <main id="contenu" className="workspace users-page">
       <header className="list-header">
         <div>
           <h1>Architectes</h1>

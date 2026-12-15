@@ -54,7 +54,7 @@ export default function Repair() {
     ? new Date(broken.source.createdAt).toLocaleString(screenIntl(), { timeZone: "Europe/Brussels" })
     : null;
   return (
-    <main className="workspace">
+    <main id="contenu" className="workspace">
       <Link className="back-link" to="/app/devis">
         {t("Retour aux devis")}
       </Link>

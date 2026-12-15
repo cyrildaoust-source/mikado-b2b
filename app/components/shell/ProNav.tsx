@@ -9,8 +9,8 @@
  *   et tiroir pleine hauteur (Sheet) avec toutes les sous-pages.
  *
  * Ordre du DOM = ordre visuel : logo, recherche, nouveau devis, pages, compte.
- * Le compte (pied de la barre) porte Réglages, Mon compte, les mentions
- * légales et la déconnexion : l'outil n'a plus de pied de page.
+ * Le pied de la barre porte Réglages (équipe) et le compte : Mon compte, les
+ * mentions légales et la déconnexion. L'outil n'a plus de pied de page.
  */
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -291,6 +291,49 @@ function NavTree({
   );
 }
 
+/**
+ * Pages derrière « Plus » sur le téléphone (relecture 5, défaut 18 ; Mobbin
+ * M5 Slack) : seulement celles qui ne sont pas déjà dans la barre d'onglets,
+ * à plat, dans l'ordre du menu. Les sous-pages d'une rubrique de la barre
+ * (À facturer, Commandes…) y figurent ; la rubrique elle-même non.
+ */
+export function morePages(sections: NavSection[]): NavPage[] {
+  return sections.flatMap((s) => {
+    const subs = s.sub.filter((x) => x.to !== s.to);
+    return TAB_PAGES.includes(s.to) ? subs : [s, ...subs];
+  });
+}
+
+function MoreList({
+  sections,
+  isOn,
+}: {
+  sections: NavSection[];
+  isOn: (p: NavPage) => boolean;
+}) {
+  const { t } = useT();
+  return (
+    <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+      {morePages(sections).map((p) => {
+        const Icon = ICONS[p.icon];
+        const on = isOn(p);
+        return (
+          <li key={p.to}>
+            <Link
+              to={p.to}
+              aria-current={on ? "page" : undefined}
+              className={cn(ITEM, on && ITEM_ACTIVE)}
+            >
+              <Icon aria-hidden="true" />
+              <span className="shell-label truncate">{t(p.label)}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** Menu du compte, au pied de la barre (relecture 2, défaut 20 ; relecture 3,
  * défaut 11, Mobbin W7 Fibery / Attio) : l'identité (nom, e-mail, rôle), les
  * actions avec leur icône (Réglages, Mon compte, changement de vue,
@@ -359,36 +402,35 @@ function AccountMenu({
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          {team ? (
-            <DropdownMenuItem asChild>
-              <Link to="/app/reglages">
-                <Settings aria-hidden="true" />
-                {t(GLOSSAIRE.reglages)}
-              </Link>
-            </DropdownMenuItem>
-          ) : (
-            <DropdownMenuItem asChild>
-              <Link to="/app/compte">
-                <User aria-hidden="true" />
-                {t("Mon compte")}
-              </Link>
-            </DropdownMenuItem>
-          )}
-          {switchable && (
-            <DropdownMenuItem
-              onSelect={() =>
-                submit(null, { method: "post", action: "/app/changer-de-vue" })
-              }
-            >
-              <ArrowLeftRight aria-hidden="true" />
-              {user.fromAdmin
-                ? t("Revenir à l'administration")
-                : t("Ouvrir le compte architecte")}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
+        {/* Réglages vit dans la barre latérale, juste au-dessus : le menu du
+            compte ne le répète pas (relecture 5, défaut 22). */}
+        {(!team || switchable) && (
+          <>
+            <DropdownMenuGroup>
+              {!team && (
+                <DropdownMenuItem asChild>
+                  <Link to="/app/compte">
+                    <User aria-hidden="true" />
+                    {t("Mon compte")}
+                  </Link>
+                </DropdownMenuItem>
+              )}
+              {switchable && (
+                <DropdownMenuItem
+                  onSelect={() =>
+                    submit(null, { method: "post", action: "/app/changer-de-vue" })
+                  }
+                >
+                  <ArrowLeftRight aria-hidden="true" />
+                  {user.fromAdmin
+                    ? t("Revenir à l'administration")
+                    : t("Ouvrir le compte architecte")}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem
           onSelect={() =>
             submit(null, { method: "post", action: "/deconnexion" })
@@ -667,7 +709,11 @@ export function ProNav({
               aria-label={t("Navigation principale")}
               {...ahead.handlers}
             >
-              <NavTree sections={sections} isOn={isOn} rail={false} allSubs />
+              {tabs ? (
+                <MoreList sections={sections} isOn={isOn} />
+              ) : (
+                <NavTree sections={sections} isOn={isOn} rail={false} allSubs />
+              )}
             </nav>
             {user && (
               <div className="flex flex-col gap-1 border-t border-border p-2">

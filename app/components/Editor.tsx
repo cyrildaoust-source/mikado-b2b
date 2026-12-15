@@ -1707,7 +1707,7 @@ export default function Editor({
   return (
     <FranchiseContext.Provider value={s.vatFranchise}>
     <MarginsContext.Provider value={marginsVisible}>
-    <main className={embedded ? "workspace" : "workspace quote-editor"}>
+    <main id="contenu" className={embedded ? "workspace" : "workspace quote-editor"}>
       {embedded ? (
         <Link
           to="/app"

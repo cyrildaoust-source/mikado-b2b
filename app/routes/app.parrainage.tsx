@@ -284,7 +284,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
   const { t, tx } = useT();
   const count = data.filleuls.length;
   return (
-    <main className="workspace ref-page">
+    <main id="contenu" className="workspace ref-page">
       <header className="list-header">
         <div>
           {data.who && (
@@ -330,7 +330,7 @@ function AdminView({ data }: { data: AdminData }) {
   // pourquoi au survol et au focus (relecture 3, défaut 24).
   const nothingToState = data.groups.every((g) => g.open === 0);
   return (
-    <main className="workspace ref-page content-start">
+    <main id="contenu" className="workspace ref-page content-start">
       {/* La grille de la page met déjà 20 px sous l'en-tête : 4 px de plus,
           les 24 px des autres pages (relecture 3, défaut 24). */}
       <header className="list-header mb-1">

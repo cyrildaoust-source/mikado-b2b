@@ -157,7 +157,7 @@ export default function Showroom() {
   const closed = visits.filter((v) => !OPEN.includes(v.status as VisitStatus));
   const toConfirm = visits.filter((v) => v.status === "requested").length;
   return (
-    <main className="workspace samples-page showroom-page">
+    <main id="contenu" className="workspace samples-page showroom-page">
       <header className="list-header">
         <div>
           <h1>{t("Visite au showroom")}</h1>

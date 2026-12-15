@@ -74,7 +74,7 @@ export default function QuoteCarnets() {
   const nav = useNavigation();
   const busy = nav.state !== "idle" && nav.formMethod === "POST";
   return (
-    <main className="workspace cn-list-page">
+    <main id="contenu" className="workspace cn-list-page">
       <Breadcrumb
         items={[
           { label: "Devis", to: "/app/devis" },

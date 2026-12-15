@@ -372,7 +372,7 @@ export default function Quotes() {
     );
   const dateOf = (q: (typeof quotes)[number]) => <DateListe value={q.updatedAt} />;
   return (
-    <main className="workspace">
+    <main id="contenu" className="workspace">
       <header className="list-header">
         <div>
           <h1>{showOwner ? t("Devis") : t("Mes devis")}</h1>
@@ -476,9 +476,9 @@ export default function Quotes() {
                       </Link>
                       {/* Tablette : client et date sous le titre, qui garde la place
                           de lire le nom entier sans colonne de 40 px. */}
-                      <span className="block text-xs text-muted-foreground tabular-nums">
+                      <span className="block text-xs text-muted-foreground">
                         {q.number}
-                        <span className="min-[1024px]:hidden"> · {dateOf(q)}</span>
+                        <span className="tabular-nums min-[1024px]:hidden"> · {dateOf(q)}</span>
                       </span>
                       <span className="block text-sm break-words text-muted-foreground min-[1024px]:hidden">
                         {q.customer || t("Client à choisir")}
@@ -536,8 +536,8 @@ export default function Quotes() {
                     <span className="text-xs break-words text-muted-foreground">{t("Architecte : {nom}", { nom: q.owner })}</span>
                   )}
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
-                    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-                      {q.number} · {dateOf(q)}
+                    <span className="whitespace-nowrap text-muted-foreground">
+                      {q.number} · <span className="tabular-nums">{dateOf(q)}</span>
                     </span>
                     <span className="ml-auto flex-none font-medium tabular-nums">{amountOf(q)}</span>
                   </div>

@@ -83,7 +83,7 @@ export default function Carnets() {
     ["linked", "Rattachés à un projet"],
   ];
   return (
-    <main className="workspace cn-list-page">
+    <main id="contenu" className="workspace cn-list-page">
       <header className="cn-head">
         <div>
           <h1>{t("Carnets")}</h1>

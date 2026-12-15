@@ -109,7 +109,7 @@ export default function Settings() {
   }, [result]);
   const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
   return (
-    <main className="workspace settings-page">
+    <main id="contenu" className="workspace settings-page">
       <header className="list-header">
         <div>
           <h1>Réglages</h1>

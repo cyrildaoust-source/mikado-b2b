@@ -15,7 +15,7 @@ import { CheckIcon, ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { useT } from "../../i18n/react";
 import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover";
 import {
   Command,
@@ -92,7 +92,7 @@ function useFadeScroll(current: string) {
 function Count({ n, className }: { n?: number; className?: string }) {
   if (n === undefined) return null;
   return (
-    <span className={cn("text-xs font-normal text-muted-foreground tabular-nums", className)}>{n}</span>
+    <TabCount className={className}>{n}</TabCount>
   );
 }
 

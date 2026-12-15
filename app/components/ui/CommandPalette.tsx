@@ -6,13 +6,18 @@
  * (« d: », « c: », « a: », « m: », « p: ») limite la recherche à un type.
  *
  * Ancrée en haut (20 vh) : elle ne saute pas quand la liste change. Une
- * ligne par résultat, icône du type, titre sur deux lignes au plus,
- * sous-titre sur une ligne ; la liste défile au-delà de 60 vh.
+ * ligne par résultat, icône du type, titre (le nom) puis sous-titre (le
+ * numéro, le client), entiers ; la liste défile au-delà de 60 vh et revient
+ * en haut à chaque frappe. Les groupes se classent par la meilleure
+ * correspondance : nom exact, puis début du nom, puis mot du nom, puis
+ * contenu (relecture 5, défauts 2, 4 et 17).
  *
  * Montée une fois dans app/routes/app.tsx ; `openPalette()` l'ouvre
  * d'ailleurs (bouton « Rechercher » de la barre).
  */
 import {
+  Fragment,
+  type ReactNode,
   useEffect,
   useMemo,
   useRef,
@@ -42,6 +47,7 @@ import { useT } from "../../i18n/react";
 import { navPages, type IconKey, type NavAccess } from "../shell/sections";
 import { ICONS } from "../shell/icons";
 import type { MatchReason } from "../../domain/search-fold";
+import { NO_MATCH, bestRank, byRank, rankGroups } from "./palette-rank";
 import {
   ArrowLeft,
   FileText,
@@ -182,7 +188,8 @@ export function readScope(query: string, admin: boolean) {
     : { scope: undefined, term: query.trim() };
 }
 
-/** Une ligne de la palette : icône, titre sur deux lignes au plus, sous-titre sur une. */
+/** Une ligne de la palette : icône, titre et sous-titre entiers, à la ligne
+ * au besoin (relecture 5, défaut 2 : un nom se lit en entier). */
 function Row({
   icon: Icon,
   title,
@@ -198,9 +205,9 @@ function Row({
     <>
       <Icon aria-hidden="true" className="mt-0.5 self-start" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="line-clamp-2 [overflow-wrap:anywhere]">{title}</span>
+        <span className="break-words">{title}</span>
         {sub && (
-          <span className="truncate text-xs text-muted-foreground">{sub}</span>
+          <span className="text-xs break-words text-muted-foreground">{sub}</span>
         )}
       </span>
       {keys && <CommandShortcut className="self-start">{keys}</CommandShortcut>}
@@ -368,15 +375,34 @@ export function CommandPalette(access: PaletteAccess) {
   const products = found?.products ?? [];
   const orders = found?.orders ?? [];
   const loading = Boolean(term) && search.state !== "idle";
-  // Relecture 3, défaut 14 (Vapi) : un nom exact d'entité passe en tête,
-  // marque d'abord, puis architecte (« Verpan » ouvre la marque avant les
-  // sept devis qui la citent).
-  const exact = (v: string) => !!term && fold(v.trim()) === fold(term);
-  const lead = brands.some(exact)
-    ? "marques"
-    : architects.some((a) => exact(a.name))
-      ? "architectes"
-      : null;
+  // Classement (relecture 5, défaut 17) : chaque résultat a un rang (nom
+  // exact, début du nom, mot du nom, dans le nom, autre champ, contenu) ; les
+  // groupes suivent leur meilleur résultat. « Ver » ouvre Verpan d'abord.
+  const rankOf = {
+    devis: (q: Found["quotes"][number]) =>
+      bestRank([q.title, q.customer, q.number], term, [q.owner]),
+    commandes: (o: Found["orders"][number]) =>
+      bestRank([o.title, o.number], term, o.vendors),
+    architectes: (a: Found["architects"][number]) =>
+      bestRank([a.name], term, [a.email]),
+    marques: (b: string) => bestRank([b], term),
+    produits: (p: Found["products"][number]) =>
+      bestRank([p.title], term, [p.vendor, p.finish]),
+  };
+  const rankedQuotes = byRank(quotes, rankOf.devis);
+  const rankedOrders = byRank(orders, rankOf.commandes);
+  const rankedArchitects = byRank(architects, rankOf.architectes);
+  const rankedBrands = byRank(brands, rankOf.marques);
+  const rankedProducts = byRank(products, rankOf.produits);
+  const top = <T,>(items: T[], rank: (x: T) => number) =>
+    items.length ? rank(items[0]) : NO_MATCH;
+  const groups = rankGroups([
+    { id: "devis", rank: top(rankedQuotes, rankOf.devis), keys: rankedQuotes.map((q) => `devis-${q.id}`) },
+    { id: "commandes", rank: top(rankedOrders, rankOf.commandes), keys: rankedOrders.map((o) => `commande-${o.id}`) },
+    { id: "architectes", rank: top(rankedArchitects, rankOf.architectes), keys: rankedArchitects.map((a) => `archi-${a.id}`) },
+    { id: "marques", rank: top(rankedBrands, rankOf.marques), keys: rankedBrands.map((b) => `marque-${b}`) },
+    { id: "produits", rank: top(rankedProducts, rankOf.produits), keys: rankedProducts.map((p) => `produit-${p.variant}`) },
+  ]).filter((g) => g.keys.length > 0);
   const count =
     quotes.length +
     orders.length +
@@ -385,28 +411,9 @@ export function CommandPalette(access: PaletteAccess) {
     products.length +
     actions.length +
     shownPages.length;
-  // Résultats renouvelés : la première ligne redevient la ligne choisie
-  // (cmdk ne la recalcule pas quand il ne filtre pas lui-même).
-  const leadKeys =
-    lead === "marques"
-      ? [...brands]
-          .sort((a, b) => Number(exact(b)) - Number(exact(a)))
-          .map((b) => `marque-${b}`)
-      : lead === "architectes"
-        ? [...architects]
-            .sort((a, b) => Number(exact(b.name)) - Number(exact(a.name)))
-            .map((a) => `archi-${a.id}`)
-        : [];
   const order = term
     ? [
-        ...leadKeys,
-        ...quotes.map((q) => `devis-${q.id}`),
-        ...orders.map((o) => `commande-${o.id}`),
-        ...(lead === "architectes"
-          ? []
-          : architects.map((a) => `archi-${a.id}`)),
-        ...(lead === "marques" ? [] : brands.map((b) => `marque-${b}`)),
-        ...products.map((p) => `produit-${p.variant}`),
+        ...groups.flatMap((g) => g.keys),
         ...actions.map((a) => `action-${a.id}`),
         ...shownPages.map((p) => `page-${pages.indexOf(p)}`),
       ]
@@ -418,6 +425,14 @@ export function CommandPalette(access: PaletteAccess) {
   const first = order[0] ?? "";
   const [selected, setSelected] = useState("");
   useEffect(() => setSelected(first), [first, open]);
+  // Saisie progressive (relecture 5, défaut 4) : à chaque frappe et à chaque
+  // réponse, la liste revient en haut ; la première ligne, choisie, est en vue
+  // avec son en-tête de groupe.
+  const listBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listBox.current?.querySelector<HTMLElement>("[cmdk-list]");
+    if (list) list.scrollTop = 0;
+  }, [query, found, first]);
 
   const actionGroup = actions.length > 0 && (
     <CommandGroup heading={t("Actions")}>
@@ -449,9 +464,7 @@ export function CommandPalette(access: PaletteAccess) {
 
   const architectGroup = architects.length > 0 && (
     <CommandGroup heading={t("Architectes")}>
-      {[...architects]
-        .sort((a, b) => Number(exact(b.name)) - Number(exact(a.name)))
-        .map((a) => (
+      {rankedArchitects.map((a) => (
           <CommandItem
             key={a.id}
             value={`archi-${a.id}`}
@@ -468,9 +481,7 @@ export function CommandPalette(access: PaletteAccess) {
   );
   const brandGroup = brands.length > 0 && (
     <CommandGroup heading={t("Marques")}>
-      {[...brands]
-        .sort((a, b) => Number(exact(b)) - Number(exact(a)))
-        .map((b) => (
+      {rankedBrands.map((b) => (
           <CommandItem
             key={b}
             value={`marque-${b}`}
@@ -483,6 +494,78 @@ export function CommandPalette(access: PaletteAccess) {
         ))}
     </CommandGroup>
   );
+
+  const groupNodes: Record<string, ReactNode> = {
+    devis: (
+rankedQuotes.length > 0 && (
+                  <CommandGroup heading={t("Devis")}>
+                    {rankedQuotes.map((q) => (
+                      <CommandItem
+                        key={q.id}
+                        value={`devis-${q.id}`}
+                        onSelect={() => go(`/app/quotes/${q.id}`)}
+                      >
+                        <Row
+                          icon={FileText}
+                          title={q.title || t("Sans titre")}
+                          sub={[matchText(q.match), q.number, q.customer, q.owner]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )
+    ),
+    commandes: (
+rankedOrders.length > 0 && (
+                  <CommandGroup heading={t("Commandes")}>
+                    {rankedOrders.map((o) => (
+                      <CommandItem
+                        key={o.id}
+                        value={`commande-${o.id}`}
+                        onSelect={() =>
+                          go(
+                            `/app/commandes?projet=${o.id}${o.delivered ? "&vue=livres" : ""}`,
+                          )
+                        }
+                      >
+                        <Row
+                          icon={Package}
+                          title={o.title || t("Sans titre")}
+                          sub={[o.number, o.vendors.join(", ")]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )
+    ),
+    architectes: architectGroup,
+    marques: brandGroup,
+    produits: (
+rankedProducts.length > 0 && (
+                  <CommandGroup heading={t("Produits et SKU")}>
+                    {rankedProducts.map((p) => (
+                      <CommandItem
+                        key={p.variant}
+                        value={`produit-${p.variant}`}
+                        onSelect={() =>
+                          go(`/app/catalogue/${p.id}?variante=${p.variant}`)
+                        }
+                      >
+                        <Row
+                          icon={ShoppingBag}
+                          title={p.title}
+                          sub={[p.vendor, p.finish].filter(Boolean).join(" · ")}
+                        />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )
+    ),
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -529,6 +612,7 @@ export function CommandPalette(access: PaletteAccess) {
               </button>
             </div>
           )}
+          <div ref={listBox} className="contents">
           <CommandList className="max-h-[60vh] scroll-py-2 pb-1">
             <CommandEmpty>
               {loading
@@ -539,71 +623,9 @@ export function CommandPalette(access: PaletteAccess) {
             </CommandEmpty>
             {term ? (
               <>
-                {lead === "marques" && brandGroup}
-                {lead === "architectes" && architectGroup}
-                {quotes.length > 0 && (
-                  <CommandGroup heading={t("Devis")}>
-                    {quotes.map((q) => (
-                      <CommandItem
-                        key={q.id}
-                        value={`devis-${q.id}`}
-                        onSelect={() => go(`/app/quotes/${q.id}`)}
-                      >
-                        <Row
-                          icon={FileText}
-                          title={q.title || t("Sans titre")}
-                          sub={[matchText(q.match), q.number, q.customer, q.owner]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )}
-                {orders.length > 0 && (
-                  <CommandGroup heading={t("Commandes")}>
-                    {orders.map((o) => (
-                      <CommandItem
-                        key={o.id}
-                        value={`commande-${o.id}`}
-                        onSelect={() =>
-                          go(
-                            `/app/commandes?projet=${o.id}${o.delivered ? "&vue=livres" : ""}`,
-                          )
-                        }
-                      >
-                        <Row
-                          icon={Package}
-                          title={o.title || t("Sans titre")}
-                          sub={[o.number, o.vendors.join(", ")]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )}
-                {lead !== "architectes" && architectGroup}
-                {lead !== "marques" && brandGroup}
-                {products.length > 0 && (
-                  <CommandGroup heading={t("Produits et SKU")}>
-                    {products.map((p) => (
-                      <CommandItem
-                        key={p.variant}
-                        value={`produit-${p.variant}`}
-                        onSelect={() =>
-                          go(`/app/catalogue/${p.id}?variante=${p.variant}`)
-                        }
-                      >
-                        <Row
-                          icon={ShoppingBag}
-                          title={p.title}
-                          sub={[p.vendor, p.finish].filter(Boolean).join(" · ")}
-                        />
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )}
+                {groups.map((g) => (
+                  <Fragment key={g.id}>{groupNodes[g.id]}</Fragment>
+                ))}
                 {actionGroup}
                 {pageGroup}
               </>
@@ -631,6 +653,7 @@ export function CommandPalette(access: PaletteAccess) {
               </>
             )}
           </CommandList>
+          </div>
           {/* Filet clair comme les autres séparateurs ; compteur de résultats
               à droite (relecture 3, défaut 14). */}
           <footer className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-2 text-xs text-muted-foreground">

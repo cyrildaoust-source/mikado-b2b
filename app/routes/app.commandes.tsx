@@ -30,7 +30,7 @@ import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { TableHead } from "~/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -97,16 +97,17 @@ function rowsFor(projects: ProjectOrders[], view: View) {
 
 const keyOf = (r: Row) => `${r.p.quoteId}\t${r.b.vendor}`;
 
-/** Lien court vers le projet : son numéro, puis le titre entier. */
+/** Lien vers le projet : le titre entier, puis son numéro (même ordre que
+ * Devis et À facturer, relecture 5, défaut 15). */
 function ProjectLink({ p }: { p: ProjectOrders }) {
   return (
     <span className="grid min-w-0">
-      <Link to={`/app/quotes/${p.quoteId}`} className="inline-flex min-h-6 w-fit items-center whitespace-nowrap font-medium" title={`${p.number ?? ""} · ${p.title}`}>
-        {p.number ?? `#${p.quoteId}`}
+      <Link to={`/app/quotes/${p.quoteId}`} className="inline-flex min-h-6 w-fit items-center font-medium whitespace-normal break-words">
+        {p.title || p.number || `#${p.quoteId}`}
       </Link>
-      <span className="text-xs whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">
-        {p.title}
-      </span>
+      {p.number && (
+        <span className="text-xs whitespace-nowrap text-muted-foreground">{p.number}</span>
+      )}
     </span>
   );
 }
@@ -468,7 +469,7 @@ export default function Orders() {
     livres: "Aucun projet livré",
   };
   return (
-    <main className="workspace orders-page">
+    <main id="contenu" className="workspace orders-page">
       <header className="list-header">
         <div>
           <h1>Commandes</h1>
@@ -494,7 +495,7 @@ export default function Orders() {
             {VIEWS.map((v) => (
               <TabsTrigger key={v.key} value={v.key}>
                 {v.label}
-                <span className="text-muted-foreground tabular-nums">{counts[v.key]}</span>
+                <TabCount>{counts[v.key]}</TabCount>
               </TabsTrigger>
             ))}
           </TabsList>

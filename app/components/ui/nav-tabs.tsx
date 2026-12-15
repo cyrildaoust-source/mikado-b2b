@@ -9,7 +9,7 @@
  */
 import type { ReactNode, Ref } from "react";
 import { Link } from "react-router";
-import { tabsListVariants, tabsTriggerClass } from "./tabs";
+import { TabCount, tabsListVariants, tabsTriggerClass } from "./tabs";
 import { cn } from "~/lib/utils";
 import { TAB_STRIP_FADE, useTabStrip } from "~/lib/scroll-hint";
 
@@ -62,7 +62,7 @@ export function NavTabs({
           >
             {t.label}
             {t.count !== undefined && (
-              <span className="text-xs font-normal tabular-nums text-muted-foreground">{t.count}</span>
+              <TabCount>{t.count}</TabCount>
             )}
           </Link>
         ))}

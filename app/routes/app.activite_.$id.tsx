@@ -62,7 +62,7 @@ const INCIDENT: Record<string, string> = {
 export default function ArchitectActivity() {
   const d = useLoaderData<typeof loader>();
   return (
-    <main className="workspace activity-page">
+    <main id="contenu" className="workspace activity-page">
       <nav className="activity-back">
         <Link to="/app/activite">← Activité</Link>
       </nav>

@@ -402,7 +402,7 @@ function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
       {items.map(([k, v, strong], i) => (
         <Fragment key={i}>
           <dt className={cn("m-0 text-muted-foreground", strong && "font-medium text-foreground", strong && i > 0 && "border-t border-border pt-1.5")}>{k}</dt>
-          <dd className={cn("m-0 pl-4 text-right tabular-nums break-words", strong && "font-medium", strong && i > 0 && "border-t border-border pt-1.5")}>{v}</dd>
+          <dd className={cn("m-0 pl-4 text-right break-words", strong && "font-medium", strong && i > 0 && "border-t border-border pt-1.5")}>{v}</dd>
         </Fragment>
       ))}
     </dl>
@@ -499,11 +499,10 @@ function InvoiceManyDialog({
               <input type="hidden" name="ids" value={r.id} />
               <input type="hidden" name={`credit-${r.id}`} value={r.referralCredit} />
               <span className="min-w-0">
-                <span className="block text-sm font-medium break-words">
-                  <span className="whitespace-nowrap">{r.number}</span> · {r.project}
-                </span>
+                {/* Le nom en titre, le numéro dessous (relecture 5, défaut 15). */}
+                <span className="block text-sm font-medium break-words">{r.project}</span>
                 <span className="block text-xs break-words text-muted-foreground">
-                  {r.firm} · <span className="tabular-nums">{money(amountOf(r) - r.referralCredit)}</span> à facturer HTVA
+                  <span className="whitespace-nowrap">{r.number}</span> · {r.firm} · <span className="tabular-nums">{money(amountOf(r) - r.referralCredit)}</span> à facturer HTVA
                 </span>
               </span>
               {!odoo && (
@@ -748,7 +747,7 @@ function InvoiceCell({ r, today, full = false }: { r: Row; today: string; full?:
   const number = invoiceNumberOf(r);
   return (
     // Trois lignes au même x d'une facture à l'autre : n°, échéance, échéance relative.
-    <span className="grid min-w-0 justify-items-start gap-0.5 text-xs text-muted-foreground tabular-nums">
+    <span className="grid min-w-0 justify-items-start gap-0.5 text-xs text-muted-foreground">
       {number ? <InvoiceNumber number={number} full={full} /> : <span>sans n° comptable</span>}
       {r.paidAt ? (
         <span className="whitespace-nowrap">payé le {shortDay(r.paidAt)}</span>
@@ -898,8 +897,9 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
         {r && (
           <>
             <SheetHeader className="gap-1 border-b pr-12">
-              <SheetTitle className="whitespace-nowrap">{r.number}</SheetTitle>
-              <SheetDescription>{r.project}</SheetDescription>
+              {/* Le nom en titre, le numéro dessous (relecture 5, défaut 15). */}
+              <SheetTitle className="break-words">{r.project}</SheetTitle>
+              <SheetDescription className="whitespace-nowrap">{r.number}</SheetDescription>
               {/* Badge sous le titre, sur le bord gauche (relecture 3, défaut 27). */}
               <div className="mt-1">
                 <Status r={r} today={today} />
@@ -1040,7 +1040,8 @@ function GroupRows({
           <TableCell
             className="max-w-0 align-top whitespace-normal max-sm:col-span-2 max-sm:row-start-1 max-sm:max-w-none max-sm:p-0"
           >
-            {/* Sur mobile, la case est à gauche du titre qu'elle coche (relecture 4, défaut 16). */}
+            {/* Sur mobile, la case est à gauche du titre qu'elle coche (relecture 4, défaut 16).
+                Le nom passe en titre, le numéro dessous (défaut 15). */}
             <div className="flex min-w-0 items-start gap-3">
               {selectable && (
                 <Checkbox
@@ -1059,10 +1060,10 @@ function GroupRows({
                   aria-haspopup="dialog"
                   onClick={() => open({ kind: "detail", row: r })}
                 >
-                  <span className="break-words">
-                    <span className="whitespace-nowrap">{r.number}</span> · {r.project}
-                  </span>
+                  <span className="break-words">{r.project}</span>
                 </Button>
+                {/* Le nom en titre, le numéro dessous (relecture 5, défaut 15). */}
+                <span className="block text-xs whitespace-nowrap text-muted-foreground">{r.number}</span>
                 {/* Client final, puis l'architecte nommé comme tel (relecture 4, défaut 7). */}
                 <span className="block text-xs break-words text-muted-foreground">
                   {r.customer}
@@ -1210,7 +1211,7 @@ export default function ToInvoice() {
     return s ? `?${s}` : ".";
   };
   return (
-    <main className="workspace invoice-page">
+    <main id="contenu" className="workspace invoice-page">
       <header className="list-header">
         <div>
           <h1>À facturer</h1>

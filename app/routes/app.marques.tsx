@@ -175,7 +175,7 @@ export default function Brands() {
   );
   const suggestion = shown.length ? null : closest(brands.map((b) => b.vendor), q);
   return (
-    <main className="workspace brands-page">
+    <main id="contenu" className="workspace brands-page">
       <header className="list-header">
         <div>
           <h1>Marques</h1>

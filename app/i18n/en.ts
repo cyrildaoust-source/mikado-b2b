@@ -4451,4 +4451,8 @@ export const en: Record<string, string> = {
     "{v1} · {n} lines",
   "Rubriques":
     "Sections",
+  "Aller au contenu":
+    "Skip to content",
+  "Replier la barre du devis":
+    "Collapse the quote bar",
 };
