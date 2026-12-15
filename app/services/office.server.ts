@@ -135,11 +135,11 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
   const exists = await db.user.findUnique({ where: { email }, select: { id: true } });
   if (exists)
     throw new OfficeRefused(
-      "Cette adresse a déjà un accès. Écrivez à Mikado Pro pour la rattacher à votre bureau.",
+      "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.",
     );
   const count = await db.user.count({ where: { officeId: owner.id } });
   if (count >= OFFICE_MAX)
-    throw new OfficeRefused("Votre bureau est complet. Écrivez à Mikado Pro.");
+    throw new OfficeRefused("Votre bureau est complet. Écrivez à Mikado Deco.");
   const recent = await db.user.count({
     where: { officeId: owner.id, createdAt: { gte: new Date(Date.now() - 86400_000) } },
   });

@@ -142,7 +142,7 @@ function ScheduleForm({
         </label>
         {brand.expectedAt && (
           <label>
-            Date révisée
+            Nouvelle date
             <input type="date" name="revised" defaultValue={iso(brand.revisedAt)} />
           </label>
         )}
