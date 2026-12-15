@@ -9,6 +9,7 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
 import carnetCss from "../styles/carnet.css?url";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
 
 /** Feuille des carnets : chargée par leurs pages seules (constat 21, 14/12/2026). */
 export const links = () => [{ rel: "stylesheet", href: carnetCss }];
@@ -107,9 +108,9 @@ export default function QuoteCarnets() {
             </details>
           )}
           <Form method="post">
-            <button className="button primary" name="intent" value="create" disabled={busy}>
+            <Button name="intent" value="create" disabled={busy}>
               {t("Nouveau carnet")}
-            </button>
+            </Button>
           </Form>
         </div>
       </header>

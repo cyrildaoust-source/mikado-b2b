@@ -3,6 +3,7 @@ import type { Customer } from "./ProductPicker";
 import { Champ } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
 
 export function CustomerEmailAutocomplete({
   value,
@@ -65,7 +66,7 @@ export function CustomerEmailAutocomplete({
   return (
     <div className="email-autocomplete">
       <Champ label={t("E-mail")} facultatif erreur={fieldError} aide={hint}>
-        <input
+        <Input
           type="email"
           name="email"
           pattern={EMAIL_PATTERN}

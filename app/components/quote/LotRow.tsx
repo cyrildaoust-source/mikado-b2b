@@ -6,6 +6,7 @@ import { sized } from "../catalog/image";
 import { ProPrice } from "../ProPrice";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
+import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Lot du devis (Cyril, 04/12/2026) : une ligne avec son nom, sa quantité, sa
@@ -82,7 +83,7 @@ export function LotRow({
           {/* Le nom se modifie en place, comme le nom d'une pièce : un toucher
               suffit, sans mode « renommer » qui pouvait se refermer pendant la
               saisie (Cyril, 06/12/2026). Il passe à la ligne sur téléphone. */}
-          <textarea
+          <Textarea
             ref={nameRef}
             className="lot-name"
             aria-label={t("Nom du lot")}

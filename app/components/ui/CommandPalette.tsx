@@ -11,7 +11,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "./Dialog";
+} from "./dialog";
 import {
   Command,
   CommandEmpty,
@@ -20,8 +20,9 @@ import {
   CommandItem,
   CommandList,
   CommandShortcut,
-} from "./Command";
+} from "./command";
 import { undoRegistry } from "../../lib/undo";
+import { Kbd } from "./kbd";
 import { undoLast } from "./undo";
 import { useT } from "../../i18n/react";
 
@@ -211,7 +212,7 @@ export function CommandPalette(access: PaletteAccess) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="ui-palette" closeButton={false}>
+      <DialogContent className="overflow-hidden p-0" showCloseButton={false}>
         <DialogTitle className="visually-hidden">{t("Rechercher")}</DialogTitle>
         <DialogDescription className="visually-hidden">
           {t("Pages, devis et actions")}
@@ -247,7 +248,7 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`devis-${q.id}`}
                         onSelect={() => go(`/app/quotes/${q.id}`)}
                       >
-                        <span className="ui-command-label">
+                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">
                           {q.title || t("Sans titre")}
                           <small>
                             {[q.number, q.customer, q.owner]
@@ -267,7 +268,7 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`archi-${a.id}`}
                         onSelect={() => go(`/app/activite/${a.id}`)}
                       >
-                        <span className="ui-command-label">
+                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">
                           {a.name}
                           <small>
                             {a.email}
@@ -286,7 +287,7 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`action-${a.id}`}
                         onSelect={a.run}
                       >
-                        <span className="ui-command-label">{a.label}</span>
+                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{a.label}</span>
                         {a.keys && <CommandShortcut>{a.keys}</CommandShortcut>}
                       </CommandItem>
                     ))}
@@ -300,7 +301,7 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`page-${pages.indexOf(p)}`}
                         onSelect={() => go(p.to)}
                       >
-                        <span className="ui-command-label">{p.label}</span>
+                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{p.label}</span>
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -316,7 +317,7 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`action-${a.id}`}
                         onSelect={a.run}
                       >
-                        <span className="ui-command-label">{a.label}</span>
+                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{a.label}</span>
                         {a.keys && <CommandShortcut>{a.keys}</CommandShortcut>}
                       </CommandItem>
                     ))}
@@ -330,7 +331,7 @@ export function CommandPalette(access: PaletteAccess) {
                         value={`page-${pages.indexOf(p)}`}
                         onSelect={() => go(p.to)}
                       >
-                        <span className="ui-command-label">{p.label}</span>
+                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{p.label}</span>
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -338,7 +339,7 @@ export function CommandPalette(access: PaletteAccess) {
               </>
             )}
           </CommandList>
-          <footer className="ui-command-foot">
+          <footer className="flex flex-wrap gap-3 border-t px-3 py-2 text-xs text-muted-foreground pointer-coarse:hidden">
             <span>
               <CommandShortcut>↑↓</CommandShortcut> {t("choisir")}
             </span>
@@ -362,17 +363,17 @@ export function PaletteButton({ className }: { className?: string }) {
   return (
     <button
       type="button"
-      className={["ui-palette-open", className].filter(Boolean).join(" ")}
+      className={["ui-palette-open flex h-9 w-full items-center gap-2 rounded-md border bg-background px-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none", className].filter(Boolean).join(" ")}
       onClick={openPalette}
       aria-keyshortcuts="Meta+K Control+K"
       title={`${t("Rechercher")} (${mod}K)`}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true" className="ui-palette-icon">
+      <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-none stroke-current">
         <circle cx="7" cy="7" r="4.5" />
         <path d="m10.5 10.5 3.5 3.5" />
       </svg>
       <span className="nav-label">{t("Rechercher")}</span>
-      <kbd className="ui-kbd nav-label">{mod}K</kbd>
+      <Kbd className="nav-label ml-auto">{mod}K</Kbd>
     </button>
   );
 }

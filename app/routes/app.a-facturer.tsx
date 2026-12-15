@@ -34,6 +34,8 @@ import { publicMessage } from "../services/errors.server";
 import { Modal } from "../components/quote/Modal";
 import { useUndoAfter } from "../components/ui/undo";
 import { SortHeader, SortSheet, onlySortChanged, sortRows, useSort, type Sort } from "../components/lists/Sort";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
@@ -199,20 +201,19 @@ function CreditReservation({ row }: { row: Row }) {
       {row.creditReserved ? (
         <>
           <span className="muted">Crédit de {money(row.referralCredit)} réservé.</span>
-          <button name="intent" value="release" className="text-button" disabled={f.state !== "idle"}>
+          <Button variant="link" name="intent" value="release" disabled={f.state !== "idle"}>
             Libérer
-          </button>
+          </Button>
         </>
       ) : (
-        <button
+        <Button variant="link"
           name="intent"
           value="reserve"
-          className="text-button"
           disabled={f.state !== "idle"}
           title="Les autres factures du bureau se recalculent sans ce crédit."
         >
           Réserver le crédit de {money(row.referralCredit)}
-        </button>
+        </Button>
       )}
       {f.data?.error && <span className="error">{f.data.error}</span>}
     </f.Form>
@@ -237,20 +238,20 @@ function InvoiceDialog({ row, onDone, onClose }: { row: Row; onDone: Done; onClo
         {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
         <label>
           N° de facture
-          <input name="invoiceNumber" required maxLength={60} placeholder="F2026-0123" autoComplete="off" />
+          <Input name="invoiceNumber" required maxLength={60} placeholder="F2026-0123" autoComplete="off" />
         </label>
         <label>
           Échéance
-          <input type="date" name="dueDate" defaultValue={in30} required />
+          <Input type="date" name="dueDate" defaultValue={in30} required />
         </label>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             Annuler
-          </button>
-          <button className="primary" disabled={f.state !== "idle"}>
+          </Button>
+          <Button disabled={f.state !== "idle"}>
             {f.state !== "idle" ? "Enregistrement…" : "Marquer facturé"}
-          </button>
+          </Button>
         </div>
       </f.Form>
       {row.billing?.kind === "architect" && (row.referralCredit > 0 || row.creditReserved) && (
@@ -271,16 +272,16 @@ function PaidDialog({ row, onDone, onClose }: { row: Row; onDone: Done; onClose:
         <input type="hidden" name="intent" value="paid" />
         <label>
           Payé le
-          <input type="date" name="paidOn" defaultValue={today} max={today} required />
+          <Input type="date" name="paidOn" defaultValue={today} max={today} required />
         </label>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             Annuler
-          </button>
-          <button className="primary" disabled={f.state !== "idle"}>
+          </Button>
+          <Button disabled={f.state !== "idle"}>
             Noter payé
-          </button>
+          </Button>
         </div>
       </f.Form>
     </Modal>
@@ -298,16 +299,16 @@ function CreditNoteDialog({ row, onDone, onClose }: { row: Row; onDone: Done; on
         <input type="hidden" name="intent" value="credit" />
         <label>
           Marchandise HTVA au prix pro, en €
-          <input name="amount" inputMode="decimal" required placeholder="0,00" />
+          <Input name="amount" inputMode="decimal" required placeholder="0,00" />
         </label>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             Annuler
-          </button>
-          <button className="primary" disabled={f.state !== "idle"}>
+          </Button>
+          <Button disabled={f.state !== "idle"}>
             Ajouter l'avoir
-          </button>
+          </Button>
         </div>
       </f.Form>
     </Modal>
@@ -328,16 +329,16 @@ function CancelDialog({ row, onDone, onClose }: { row: Row; onDone: Done; onClos
         <input type="hidden" name="id" value={row.id} />
         <label>
           Raison
-          <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
+          <Input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
         </label>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             Garder
-          </button>
-          <button className="danger" name="intent" value="cancel" disabled={f.state !== "idle"}>
+          </Button>
+          <Button variant="destructive" name="intent" value="cancel" disabled={f.state !== "idle"}>
             {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
-          </button>
+          </Button>
         </div>
       </f.Form>
     </Modal>
@@ -355,12 +356,12 @@ function OdooDialog({ row, onDone, onClose }: { row: Row; onDone: Done; onClose:
         <input type="hidden" name="id" value={row.id} />
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             Annuler
-          </button>
-          <button className="primary" name="intent" value="odoo-create" disabled={f.state !== "idle"}>
+          </Button>
+          <Button name="intent" value="odoo-create" disabled={f.state !== "idle"}>
             {f.state !== "idle" ? "Envoi…" : "Créer le brouillon"}
-          </button>
+          </Button>
         </div>
       </f.Form>
     </Modal>
@@ -479,22 +480,21 @@ function Actions({ r, open, odoo }: { r: Row; open: (o: Open) => void; odoo: boo
   return (
     <div className="lt-actions">
       {invoice && (
-        <button
+        <Button
           type="button"
-          className="primary"
           onClick={() => open({ kind: odoo ? "odoo" : "invoice", row: r })}
         >
           {odoo ? "Créer dans Odoo" : "Facturer"}
-        </button>
+        </Button>
       )}
       {paid && !odoo && (
-        <button
+        <Button variant="outline"
           type="button"
           onClick={() => open({ kind: "paid", row: r })}
           title="La commission de parrainage n'est acquise qu'au paiement. Un avoir la réduit."
         >
           Noter payé
-        </button>
+        </Button>
       )}
       {(credit || cancel || manual) && (
         <details className="lt-menu">
@@ -605,7 +605,7 @@ export default function ToInvoice() {
       )}
       <div className="lt-filters lt-bare">
         <Form method="get" role="search" className="lt-search">
-          <input
+          <Input
             name="q"
             type="search"
             defaultValue={q}

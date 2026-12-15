@@ -17,6 +17,8 @@ import { pageTitle } from "../domain/brand";
 import carnetCss from "../styles/carnet.css?url";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 /** Feuille des carnets : chargée par leurs pages seules (constat 21, 14/12/2026). */
 export const links = () => [{ rel: "stylesheet", href: carnetCss }];
@@ -88,9 +90,9 @@ export default function Carnets() {
         </div>
         {notebooks.length > 0 && (
         <Form method="post" className="cn-head-actions">
-          <button className="button primary" name="intent" value="create" disabled={creating}>
+          <Button name="intent" value="create" disabled={creating}>
             {creating ? t("Ouverture…") : t("Nouveau carnet")}
-          </button>
+          </Button>
         </Form>
         )}
       </header>
@@ -113,7 +115,7 @@ export default function Carnets() {
                 </Link>
               ))}
             </nav>
-            <input
+            <Input
               type="search"
               className="cn-search"
               placeholder={t("Carnet, projet, client")}
@@ -135,9 +137,9 @@ export default function Carnets() {
             {t("Notes, croquis et photos, à rattacher à un projet.")}
           </p>
           <Form method="post">
-            <button className="button primary" name="intent" value="create" disabled={creating}>
+            <Button name="intent" value="create" disabled={creating}>
               {creating ? t("Ouverture…") : t("Nouveau carnet")}
-            </button>
+            </Button>
           </Form>
         </div>
       )}

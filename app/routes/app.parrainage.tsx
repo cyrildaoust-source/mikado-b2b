@@ -39,6 +39,9 @@ import {
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { ConfirmAction } from "../components/ui/ConfirmAction";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -191,7 +194,7 @@ function LinkForm({
       <div className="ref-link-row">
         <label>
           {t("Filleul")}
-          <select
+          <NativeSelect
             name="user"
             required
             value={user}
@@ -209,11 +212,11 @@ function LinkForm({
                 {a.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           {t("Parrain")}
-          <select
+          <NativeSelect
             name="referrer"
             value={referrer}
             disabled={!user}
@@ -227,9 +230,9 @@ function LinkForm({
                   {a.name}
                 </option>
               ))}
-          </select>
+          </NativeSelect>
         </label>
-        <button disabled={busy || !user || unchanged}>{t("Relier")}</button>
+        <Button variant="outline" disabled={busy || !user || unchanged}>{t("Relier")}</Button>
       </div>
       {current && (
         <p className="muted ref-link-now">
@@ -325,7 +328,7 @@ function AdminView({ data }: { data: AdminData }) {
                 {t("Lien à envoyer vous-même, valable 7 jours, une seule fois :")}
               </p>
               <div className="invite-link">
-                <input
+                <Input
                   readOnly
                   aria-label={t("Lien d'invitation")}
                   value={result.link}
@@ -399,7 +402,6 @@ function AdminView({ data }: { data: AdminData }) {
                     <ConfirmAction
                       name="intent"
                       value="invite"
-                      className="primary"
                       disabled={busy}
                       title={t("Créer l'accès de {name} ?", { name: r.name })}
                       description={t("Un e-mail part à {email} avec son lien d'accès.", { email: r.email })}
@@ -413,7 +415,6 @@ function AdminView({ data }: { data: AdminData }) {
                     <ConfirmAction
                       name="intent"
                       value="dismiss"
-                      className="text-button"
                       disabled={busy}
                       tone="danger"
                       title={t("Écarter la demande de {name} ?", { name: r.name })}
@@ -427,14 +428,13 @@ function AdminView({ data }: { data: AdminData }) {
                   <Form method="post">
                     <input type="hidden" name="id" value={r.id} />
                     <input type="hidden" name="notify" value="0" />
-                    <button
+                    <Button variant="link"
                       name="intent"
                       value="dismiss"
-                      className="text-button"
                       disabled={busy}
                     >
                       {t("Écarter sans message")}
-                    </button>
+                    </Button>
                   </Form>
                 </div>
               </li>
@@ -464,7 +464,7 @@ function AdminView({ data }: { data: AdminData }) {
           <input type="hidden" name="intent" value="statements" />
           <label>
             {t("Payé jusqu'au")}
-            <input
+            <Input
               type="date"
               name="until"
               required

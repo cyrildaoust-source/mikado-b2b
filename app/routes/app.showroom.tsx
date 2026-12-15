@@ -40,6 +40,9 @@ import {
 } from "../services/showroom.server";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 // Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
 // l'architecte vient avec son client, les produits du devis sont sortis.
@@ -181,7 +184,7 @@ export default function Showroom() {
           <Form method="get" className="showroom-quote">
             <label>
               {t("Devis à préparer")}
-              <select
+              <NativeSelect
                 name="devis"
                 defaultValue={params.get("devis") ?? ""}
                 onChange={(e) => submit(e.currentTarget.form, { replace: true })}
@@ -193,7 +196,7 @@ export default function Showroom() {
                     {q.customer ? ` · ${q.customer}` : ""}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </Form>
           {chosen && (
@@ -207,7 +210,7 @@ export default function Showroom() {
             {chosen && <input type="hidden" name="quote" value={chosen.id} />}
             <label>
               {t("Jour souhaité")}
-              <input type="date" name="day" min={tomorrow} required />
+              <Input type="date" name="day" min={tomorrow} required />
             </label>
             <fieldset className="samples-delivery">
               <legend>{t("Moment")}</legend>
@@ -222,15 +225,15 @@ export default function Showroom() {
             </fieldset>
             <label>
               {t("Personnes")}
-              <input type="number" name="people" min={1} max={10} defaultValue={2} />
+              <Input type="number" name="people" min={1} max={10} defaultValue={2} />
             </label>
             <label className="showroom-note">
               {t("Message (facultatif)")}
-              <input name="note" maxLength={1000} placeholder={t("Ex. essayer les deux canapés")} />
+              <Input name="note" maxLength={1000} placeholder={t("Ex. essayer les deux canapés")} />
             </label>
-            <button type="submit" className="button" disabled={busy}>
+            <Button variant="outline" type="submit" disabled={busy}>
               {t("Demander la visite")}
-            </button>
+            </Button>
           </Form>
           <p className="muted field-hint">
             {t("Confirmation ou autre jour par e-mail.")}
@@ -346,11 +349,11 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
           <div className="showroom-confirm">
             <label>
               {t("Heure")}
-              <input type="time" name="time" step={900} />
+              <Input type="time" name="time" step={900} />
             </label>
             <label>
               {t("Message (requis pour un autre jour)")}
-              <input name="answer" maxLength={1000} placeholder={t("Ex. jeudi 17 à 10 h vous conviendrait ?")} />
+              <Input name="answer" maxLength={1000} placeholder={t("Ex. jeudi 17 à 10 h vous conviendrait ?")} />
             </label>
           </div>
           <div className="samples-buttons">
@@ -389,9 +392,9 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
           <input type="hidden" name="intent" value="move" />
           <div className="samples-buttons">
             {canMoveVisit(status, "done") && (
-              <button type="submit" name="to" value="done" disabled={busy}>
+              <Button variant="outline" type="submit" name="to" value="done" disabled={busy}>
                 {t("Visite faite")}
-              </button>
+              </Button>
             )}
             <ConfirmAction
               name="to"
@@ -411,9 +414,9 @@ function Visit({ v, admin, busy }: { v: Row; admin: boolean; busy: boolean }) {
       {!admin && canCancelVisit(status) && (
         <Form method="post" className="samples-actions">
           <input type="hidden" name="id" value={v.id} />
-          <button type="submit" name="intent" value="withdraw" className="text-button" disabled={busy}>
+          <Button variant="link" type="submit" name="intent" value="withdraw" disabled={busy}>
             {t("Annuler ma visite")}
-          </button>
+          </Button>
         </Form>
       )}
     </article>

@@ -9,6 +9,9 @@ import { Optional } from "../Optional";
 import { Champ, useVerification } from "../form/Champ";
 import { OrderAddressFields } from "./OrderAddressFields";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
@@ -58,9 +61,9 @@ export function DirectOrderPanel({
       </div>
       {!open && (
         <div className="direct-order-actions">
-          <button type="button" disabled={disabled} onClick={() => setOpen(true)}>
+          <Button variant="outline" type="button" disabled={disabled} onClick={() => setOpen(true)}>
             {t("Commander")}
-          </button>
+          </Button>
         </div>
       )}
       {open && (
@@ -129,7 +132,7 @@ export function DirectOrderPanel({
           </dl>
           <div className="name-pair">
             <Champ label={t("Prénom")} requis erreur={check.erreurs.firstName}>
-              <input
+              <Input
                 name="firstName"
                 autoComplete="given-name"
                 defaultValue={name.first}
@@ -139,7 +142,7 @@ export function DirectOrderPanel({
               />
             </Champ>
             <Champ label={t("Nom")} requis erreur={check.erreurs.lastName}>
-              <input
+              <Input
                 name="lastName"
                 autoComplete="family-name"
                 defaultValue={name.last}
@@ -151,7 +154,7 @@ export function DirectOrderPanel({
           </div>
           <label className="direct-order-remark">
             <Optional>{t("Remarque pour Mikado Pro")}</Optional>
-            <textarea
+            <Textarea
               name="remark"
               rows={2}
               maxLength={2000}
@@ -187,17 +190,16 @@ export function DirectOrderPanel({
           </label>
           {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
           <div className="decision-actions">
-            <button className="primary" name="intent" value="order-direct" disabled={busy}>
+            <Button name="intent" value="order-direct" disabled={busy}>
               {busy ? t("Envoi…") : t("Confirmer la commande")}
-            </button>
-            <button
+            </Button>
+            <Button variant="link"
               type="button"
-              className="text-button"
               disabled={busy}
               onClick={() => setOpen(false)}
             >
               {t("Annuler")}
-            </button>
+            </Button>
           </div>
           {f.data?.error && !f.data.field && (
             <p role="alert" className="error">

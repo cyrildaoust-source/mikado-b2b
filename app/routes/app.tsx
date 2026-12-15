@@ -35,10 +35,10 @@ import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { Toaster } from "../components/ui/Toaster";
 import { UndoHost } from "../components/ui/undo";
-import { TooltipProvider } from "../components/ui/Tooltip";
 import { CommandPalette, PaletteButton } from "../components/ui/CommandPalette";
+import { LangSwitch } from "../components/LangSwitch";
+import { Button } from "~/components/ui/button";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -89,7 +89,7 @@ export default function App() {
       </AppProvider>
     );
   return (
-    <TooltipProvider delayDuration={400}>
+    <>
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       {presentation ? (
         <PresentationBar />
@@ -104,7 +104,6 @@ export default function App() {
       {!editor && <ProFooter vat={vat} />}
       <FinishChooserHost />
       {/* Audit, constats 2 et 18 : toasts, annulation (Cmd+Z), palette Cmd+K. */}
-      <Toaster />
       <UndoHost />
       {user && !presentation && (
         <CommandPalette
@@ -114,7 +113,7 @@ export default function App() {
         />
       )}
     </div>
-    </TooltipProvider>
+    </>
   );
 }
 
@@ -147,7 +146,7 @@ function PresentationBar() {
           <input type="checkbox" name="confirm" required />
           {t("Le client ne voit plus l'écran")}
         </label>
-        <button>{t("Quitter la présentation")}</button>
+        <Button variant="outline">{t("Quitter la présentation")}</Button>
       </Form>
     </header>
   );
@@ -324,7 +323,7 @@ function SwitchView({ user }: { user: NavUser }) {
   if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
   return (
     <Form method="post" action="/app/changer-de-vue">
-      <button>{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</button>
+      <Button variant="outline">{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</Button>
     </Form>
   );
 }
@@ -818,7 +817,7 @@ function ProNav({
             {!demo && <SwitchView user={user} />}
             {!demo && (
               <Form method="post" action="/deconnexion">
-                <button>{t("Se déconnecter")}</button>
+                <Button variant="outline">{t("Se déconnecter")}</Button>
               </Form>
             )}
           </div>
@@ -827,11 +826,11 @@ function ProNav({
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label={t("Nouveau devis")} disabled={creating}>
+            <Button aria-label={t("Nouveau devis")} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
-            </button>
+            </Button>
           </Form>
         )}
         <AccountMenu

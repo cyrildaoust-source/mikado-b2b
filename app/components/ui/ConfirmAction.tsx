@@ -24,7 +24,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "./AlertDialog";
+} from "./alert-dialog";
 import { useSettled } from "./undo";
 import type { UndoAction } from "../../lib/undo";
 import { useT } from "../../i18n/react";
@@ -147,7 +147,7 @@ export function ConfirmAction({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("Annuler")}</AlertDialogCancel>
-            <AlertDialogAction danger={tone === "danger"} onClick={send}>
+            <AlertDialogAction variant={tone === "danger" ? "destructive" : "default"} onClick={send}>
               {confirmLabel}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -212,7 +212,7 @@ export function useConfirm(): [
           <AlertDialogFooter>
             <AlertDialogCancel>{t("Annuler")}</AlertDialogCancel>
             <AlertDialogAction
-              danger={asked.tone === "danger"}
+              variant={asked.tone === "danger" ? "destructive" : "default"}
               onClick={() => close(true)}
             >
               {asked.confirmLabel}

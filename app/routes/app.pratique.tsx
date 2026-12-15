@@ -35,6 +35,9 @@ import {
 } from "../components/practice/ProfessionChoice";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
 
 // Ma pratique (Cyril, 13/12/2026) : le questionnaire proposé après le premier
 // accès (?bienvenue=1), puis modifiable ici. Mikado Deco le lit depuis
@@ -134,7 +137,7 @@ function SourceQuestion({ practice }: { practice: Practice }) {
       {source === "autre" && (
         <label className="pq-other">
           {t("Précisez")}
-          <input
+          <Input
             name="sourceOther"
             maxLength={120}
             defaultValue={practice.sourceOther}
@@ -236,7 +239,7 @@ export default function Pratique() {
         <Question k="styles" value={practice.styles} />
         <label className="pq-text">
           <Optional>{t("Vos marques favorites")}</Optional>
-          <input
+          <Input
             name="brands"
             maxLength={300}
             defaultValue={practice.brands}
@@ -247,7 +250,7 @@ export default function Pratique() {
         <SourceQuestion practice={practice} />
         <label className="pq-text">
           <Optional>{t("Instagram du bureau")}</Optional>
-          <input
+          <Input
             name="instagram"
             maxLength={120}
             defaultValue={practice.instagram}
@@ -258,7 +261,7 @@ export default function Pratique() {
         </label>
         <label className="pq-text">
           <Optional>{t("Un mot pour nous")}</Optional>
-          <textarea
+          <Textarea
             name="comment"
             rows={3}
             maxLength={1000}
@@ -267,19 +270,18 @@ export default function Pratique() {
           />
         </label>
         <div className="pq-actions">
-          <button className="primary" name="intent" value="save" disabled={busy}>
+          <Button name="intent" value="save" disabled={busy}>
             {welcome ? t("Enregistrer et commencer") : t("Enregistrer")}
-          </button>
+          </Button>
           {welcome && (
-            <button
-              className="text-button"
+            <Button variant="link"
               name="intent"
               value="skip"
               formNoValidate
               disabled={busy}
             >
               {t("Plus tard")}
-            </button>
+            </Button>
           )}
         </div>
       </Form>

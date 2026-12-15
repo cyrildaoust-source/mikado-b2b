@@ -1,6 +1,8 @@
 import { useFetcher } from "react-router";
 import { ACCESS_NOTE, MODEL_REQUEST_FORMATS, pconLink, type Models3d, type Models3dRequestError } from "../../domain/models3d";
 import { useT } from "../../i18n/react";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
 
 /** Demande des fichiers 3D à Mikado Deco : formats cochés et mot facultatif. */
 function Models3dRequest({ vendor, title, intro }: { vendor: string; title: string; intro: boolean }) {
@@ -32,7 +34,7 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
       </fieldset>
       <label>
         {t("Précision (facultatif)")}
-        <textarea name="note" rows={2} maxLength={1000} />
+        <Textarea name="note" rows={2} maxLength={1000} />
       </label>
       {result?.error && (
         <p role="alert">
@@ -43,9 +45,9 @@ function Models3dRequest({ vendor, title, intro }: { vendor: string; title: stri
               : t("Échec de l’envoi. Réessayez.")}
         </p>
       )}
-      <button type="submit" className="button" disabled={fetcher.state !== "idle"}>
+      <Button variant="outline" type="submit" disabled={fetcher.state !== "idle"}>
         {t("Demander les fichiers 3D")}
-      </button>
+      </Button>
     </fetcher.Form>
   );
 }

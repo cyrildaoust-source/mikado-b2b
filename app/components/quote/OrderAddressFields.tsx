@@ -11,6 +11,8 @@ import {
 import { Champ } from "../form/Champ";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 /**
  * Adresse de livraison demandée au moment de la commande (Cyril,
@@ -44,7 +46,7 @@ export function OrderAddressFields({
       <p className="muted form-consigne">{intro}</p>
       <div className="order-address-grid">
         <Champ label={t("Pays")} requis className="oa-country">
-          <select
+          <NativeSelect
             name={F.countryCode}
             autoComplete="shipping country"
             value={country}
@@ -55,7 +57,7 @@ export function OrderAddressFields({
                 {t(n)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Champ>
         <Champ
           label={t("Rue et numéro")}
@@ -85,7 +87,7 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ label={t("Boîte, étage")} facultatif className="oa-box">
-          <input
+          <Input
             name={F.address2}
             autoComplete="shipping address-line2"
             maxLength={150}
@@ -94,7 +96,7 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ label={t("Code postal")} requis erreur={errors[F.zip]} className="oa-zip">
-          <input
+          <Input
             name={F.zip}
             autoComplete="shipping postal-code"
             inputMode="numeric"
@@ -106,7 +108,7 @@ export function OrderAddressFields({
           />
         </Champ>
         <Champ label={t("Commune")} requis erreur={errors[F.city]} className="oa-city">
-          <input
+          <Input
             name={F.city}
             autoComplete="shipping address-level2"
             required
@@ -122,7 +124,7 @@ export function OrderAddressFields({
           erreur={errors[F.phone]}
           className="oa-phone"
         >
-          <input
+          <Input
             name={F.phone}
             type="tel"
             autoComplete="tel"

@@ -8,6 +8,8 @@ import type {
 } from "../../services/decision.server";
 import { splitName } from "../../domain/person";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export type Supplier = {
   legalName: string;
@@ -160,7 +162,7 @@ export function DecisionPanel({
               <div className="name-pair">
                 <label>
                   {t("Prénom")}
-                  <input
+                  <Input
                     name="firstName"
                     autoComplete="given-name"
                     defaultValue={splitName(signerName).first}
@@ -170,7 +172,7 @@ export function DecisionPanel({
                 </label>
                 <label>
                   {t("Nom")}
-                  <input
+                  <Input
                     name="lastName"
                     autoComplete="family-name"
                     defaultValue={splitName(signerName).last}
@@ -186,8 +188,7 @@ export function DecisionPanel({
                 </span>
               </label>
               <div className="decision-actions">
-                <button
-                  className="primary"
+                <Button
                   name="intent"
                   value="sign"
                   disabled={busy}
@@ -196,9 +197,8 @@ export function DecisionPanel({
                   {pending === "sign"
                     ? t("Contresignature en cours…")
                     : t("Contresigner")}
-                </button>
-                <button
-                  className="text-button"
+                </Button>
+                <Button variant="link"
                   name="intent"
                   value="reopen"
                   formNoValidate
@@ -208,7 +208,7 @@ export function DecisionPanel({
                   {pending === "reopen"
                     ? t("Réouverture du devis…")
                     : t("Rouvrir pour réviser")}
-                </button>
+                </Button>
               </div>
             </f.Form>
           ) : null}

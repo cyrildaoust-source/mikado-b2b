@@ -18,7 +18,7 @@ import {
   type UndoEntry,
 } from "../../lib/undo";
 import { useT } from "../../i18n/react";
-import { toast } from "./Toaster";
+import { toast } from "sonner";
 
 export const UNDO_TOAST_MS = 8000;
 const UNDO_FETCHER = "annulation";

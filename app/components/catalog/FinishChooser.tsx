@@ -4,6 +4,7 @@ import { sized } from "./image";
 import { FinishPicker } from "./FinishPicker";
 import { CataloguePrice } from "../ProPrice";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 /** Ce qu'il faut pour choisir la finition d'une carte du catalogue. */
 export type FinishRequest = {
@@ -138,9 +139,9 @@ export function FinishChooserHost() {
               <small>{data?.vendor || t("Finition")}</small>
               {req.title}
             </h2>
-            <button type="button" onClick={() => finish(null)}>
+            <Button variant="outline" type="button" onClick={() => finish(null)}>
               {t("Fermer")}
-            </button>
+            </Button>
           </header>
           {error ? (
             <p role="alert" className="error">
@@ -182,14 +183,13 @@ export function FinishChooserHost() {
                 )
               )}
             </span>
-            <button
+            <Button
               type="button"
-              className="primary"
               disabled={!variant || used}
               onClick={() => finish(value)}
             >
               {req.action || t("Ajouter au devis")}
-            </button>
+            </Button>
           </footer>
         </>
       )}

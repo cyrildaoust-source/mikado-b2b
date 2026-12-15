@@ -7,6 +7,7 @@
 import { useRef } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 export type SortKey = "montant" | "date";
 export type SortDir = "asc" | "desc";
@@ -138,9 +139,9 @@ export function SortSheet({ sort, always = false }: { sort: Sort; always?: boole
             );
           })}
         </ul>
-        <button type="button" onClick={() => ref.current?.close()}>
+        <Button variant="outline" type="button" onClick={() => ref.current?.close()}>
           {t("Fermer")}
-        </button>
+        </Button>
       </dialog>
     </div>
   );

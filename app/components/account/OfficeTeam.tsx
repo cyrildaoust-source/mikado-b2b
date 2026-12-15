@@ -6,6 +6,9 @@ import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(screenIntl(), {
@@ -86,17 +89,17 @@ export function OfficeTeamCard({
               <Form method="post" className="office-actions">
                 <input type="hidden" name="colleague" value={m.id} />
                 {/* Constat 03 : préparer sans envoyer, commander ni contresigner. */}
-                <button
+                <Button variant="outline"
                   name="intent"
                   value={m.canCommit ? "commit-off" : "commit-on"}
                   disabled={busy}
                 >
                   {m.canCommit ? t("Limiter à la préparation") : t("Autoriser à engager le bureau")}
-                </button>
+                </Button>
                 {!m.ready && (
-                  <button name="intent" value="reinvite" disabled={busy}>
+                  <Button variant="outline" name="intent" value="reinvite" disabled={busy}>
                     {t("Renvoyer l’invitation")}
-                  </button>
+                  </Button>
                 )}
                 <ConfirmAction
                   className="danger"
@@ -117,7 +120,7 @@ export function OfficeTeamCard({
                 <input type="hidden" name="colleague" value={m.id} />
                 <label>
                   {t("Reprise de ses devis par")}
-                  <select name="to" defaultValue="">
+                  <NativeSelect name="to" defaultValue="">
                     <option value="" disabled>
                       {t("Choisir")}
                     </option>
@@ -128,11 +131,11 @@ export function OfficeTeamCard({
                           {o.name}
                         </option>
                       ))}
-                  </select>
+                  </NativeSelect>
                 </label>
-                <button name="intent" value="transfer" disabled={busy}>
+                <Button variant="outline" name="intent" value="transfer" disabled={busy}>
                   {t("Transférer")}
-                </button>
+                </Button>
               </Form>
             )}
           </li>
@@ -146,7 +149,7 @@ export function OfficeTeamCard({
           </p>
           <div className="office-invite-fields">
             <Champ label={t("Prénom")} requis erreur={check.erreurs.firstName}>
-              <input
+              <Input
                 name="firstName"
                 autoComplete="off"
                 required
@@ -155,7 +158,7 @@ export function OfficeTeamCard({
               />
             </Champ>
             <Champ label={t("Nom")} requis erreur={check.erreurs.lastName}>
-              <input
+              <Input
                 name="lastName"
                 autoComplete="off"
                 required
@@ -170,7 +173,7 @@ export function OfficeTeamCard({
               erreur={check.erreurs.email}
               aide={t("Exemple : nom@cabinet.be")}
             >
-              <input
+              <Input
                 name="email"
                 type="email"
                 inputMode="email"
@@ -186,9 +189,9 @@ export function OfficeTeamCard({
             </Champ>
           </div>
           <div className="office-invite-actions">
-            <button className="primary" name="intent" value="invite" disabled={busy}>
+            <Button name="intent" value="invite" disabled={busy}>
               {t("Envoyer l’invitation")}
-            </button>
+            </Button>
             <span className="muted">
               {t("Lien valable 7 jours.")}
             </span>

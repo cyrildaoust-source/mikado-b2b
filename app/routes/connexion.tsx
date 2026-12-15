@@ -22,6 +22,8 @@ import { useEffect, useRef } from "react";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Connexion")) },
@@ -75,7 +77,7 @@ export default function Connexion() {
         <div className="auth-fields" ref={fields}>
           <label>
             {t("E-mail")}
-            <input
+            <Input
               name="email"
               type="email"
               autoComplete="username"
@@ -101,9 +103,9 @@ export default function Connexion() {
             {t(result.error)}
           </p>
         )}
-        <button className="primary" disabled={busy}>
+        <Button disabled={busy}>
           {busy ? t("Connexion…") : t("Se connecter")}
-        </button>
+        </Button>
         <p className="auth-signup">
           {t("Pas encore d'accès ?")} <a href="/inscription">{t("Créer mon accès")}</a>
         </p>

@@ -92,6 +92,8 @@ export const en: Record<string, string> = {
     "Set of {n} product",
   "Agrandir la photo : {name}":
     "Enlarge photo: {name}",
+  "Notifications":
+    "Notifications",
   "Fermer":
     "Close",
   "Proposition acceptée par {name} le {date} (heure de Bruxelles).":

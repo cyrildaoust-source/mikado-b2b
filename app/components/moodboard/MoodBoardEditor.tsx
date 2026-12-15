@@ -14,7 +14,7 @@ import { BoardView } from "./BoardView";
 import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
 import { Presenter } from "./Presenter";
-import { SORTIE_MS } from "../useAutoDismiss";
+import { toast } from "sonner";
 import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
 import {
   LIBRARY_SHOWN,
@@ -58,6 +58,10 @@ import {
   type TextStyle,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 type Upload = { id: string; name: string; width: number; height: number };
 type Props = {
@@ -259,8 +263,6 @@ export function MoodBoardEditor({
     text: string;
     save?: boolean;
   } | null>(null);
-  // Ajout fait pendant que la planche est hors de l'écran (téléphone) : un mot en bas le confirme.
-  const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
@@ -282,7 +284,6 @@ export function MoodBoardEditor({
   const [cropping, setCropping] = useState<string | null>(null);
   // Remplacement : la prochaine photo ou matière choisie prend la place de cet élément.
   const [replacing, setReplacing] = useState<string | null>(null);
-  const [undoToast, setUndoToast] = useState<string | null>(null);
   const libraryRef = useRef<HTMLElement>(null);
 
   const section = sections.find((s) => s.key === key);
@@ -320,11 +321,6 @@ export function MoodBoardEditor({
       /* rien */
     }
   };
-  useEffect(() => {
-    if (!undoToast) return;
-    const t = setTimeout(() => setUndoToast(null), 8000);
-    return () => clearTimeout(t);
-  }, [undoToast]);
   // Remplacement en cours : il s'arrête si l'élément n'est plus choisi.
   useEffect(() => {
     if (replacing && selected !== replacing) setReplacing(null);
@@ -336,18 +332,6 @@ export function MoodBoardEditor({
     const t = setTimeout(() => setMessage(null), 6000);
     return () => clearTimeout(t);
   }, [message]);
-  // Le mot de confirmation part en fondu, plus vite qu'il n'est venu.
-  const [toastOut, setToastOut] = useState(false);
-  useEffect(() => {
-    setToastOut(false);
-    if (!toast) return;
-    const out = setTimeout(() => setToastOut(true), 4000 - SORTIE_MS);
-    const t = setTimeout(() => setToast(null), 4000);
-    return () => {
-      clearTimeout(out);
-      clearTimeout(t);
-    };
-  }, [toast]);
 
   const resolve = useCallback(
     (src: string) =>
@@ -463,6 +447,14 @@ export function MoodBoardEditor({
       ),
     }));
 
+  // Annulation proposée dans un toast : elle reprend l'historique du moment
+  // du clic, pas celui du moment où le toast est apparu.
+  const undoRef = useRef<() => void>(() => {});
+  const toastAnnuler = (texte: string) =>
+    toast(texte, {
+      duration: 8000,
+      action: { label: tt("Annuler"), onClick: () => undoRef.current() },
+    });
   const undo = () => {
     if (!past.length) return;
     const prev = past[past.length - 1];
@@ -473,6 +465,7 @@ export function MoodBoardEditor({
     setSelected(null);
     setEditing(null);
   };
+  undoRef.current = undo;
   const redo = () => {
     if (!future.length) return;
     const next = future[0];
@@ -593,7 +586,14 @@ export function MoodBoardEditor({
     setSelected(it.id);
     const r = boardRef.current?.getBoundingClientRect();
     if (r && (r.bottom < 120 || r.top > innerHeight - 120))
-      setToast(`Ajouté à la planche${section ? ` « ${section.title} »` : ""}.`);
+      // Ajout fait pendant que la planche est hors de l'écran (téléphone) : un mot en bas le confirme.
+      toast(`Ajouté à la planche${section ? ` « ${section.title} »` : ""}.`, {
+        duration: 4000,
+        action: {
+          label: tt("Voir"),
+          onClick: () => boardRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }),
+        },
+      });
     return it;
   };
   /** Remplace la photo d'un cadre : place et taille gardées. */
@@ -772,7 +772,7 @@ export function MoodBoardEditor({
       ...(b.room ? { room: b.room } : {}),
     }));
     setSelected(null);
-    setUndoToast(`Planche « ${section.title} » recomposée depuis le devis.`);
+    toastAnnuler(`Planche « ${section.title} » recomposée depuis le devis.`);
   };
   const cropItem = board.items.find((i) => i.id === cropping);
 
@@ -810,7 +810,7 @@ export function MoodBoardEditor({
     setPage(page === key ? key : pages[Math.max(0, at - 1)].key);
     setSelected(null);
     setEditing(null);
-    setUndoToast("Page supprimée.");
+    toastAnnuler("Page supprimée.");
   };
   // Une page disparue (annuler, suppression) : retour à la première de la pièce.
   useEffect(() => {
@@ -1155,7 +1155,7 @@ export function MoodBoardEditor({
         onDoubleClick={() => it.kind === "text" && setEditing(it.id)}
       >
         {isEditing ? (
-          <textarea
+          <Textarea
             autoFocus
             aria-label={tt("Texte de la planche")}
             value={it.text}
@@ -1248,28 +1248,28 @@ export function MoodBoardEditor({
   const arrange = item && (
     <>
       <span className="mood-menu-label">{tt("Disposition")}</span>
-      <button type="button" onClick={act(() => reorder(true))}>
+      <Button variant="outline" type="button" onClick={act(() => reorder(true))}>
         {tt("Premier plan")}
-      </button>
-      <button type="button" onClick={act(() => reorder(false))}>
+      </Button>
+      <Button variant="outline" type="button" onClick={act(() => reorder(false))}>
         {tt("Arrière-plan")}
-      </button>
-      <button type="button" onClick={act(duplicate)}>
+      </Button>
+      <Button variant="outline" type="button" onClick={act(duplicate)}>
         {tt("Dupliquer")}
-      </button>
+      </Button>
       {/* Constat 20 : taille et position par pas, sans geste fin. */}
-      <button
+      <Button variant="outline"
         type="button"
         onClick={() => replaceItem(stepSize(item, 1 / 1.1))}
       >
         {tt("Réduire")}
-      </button>
-      <button type="button" onClick={() => replaceItem(stepSize(item, 1.1))}>
+      </Button>
+      <Button variant="outline" type="button" onClick={() => replaceItem(stepSize(item, 1.1))}>
         {tt("Agrandir")}
-      </button>
-      <button type="button" onClick={act(() => replaceItem(snapToGrid(item)))}>
+      </Button>
+      <Button variant="outline" type="button" onClick={act(() => replaceItem(snapToGrid(item)))}>
         {tt("Aligner sur la grille")}
-      </button>
+      </Button>
     </>
   );
   const more = (children: ReactNode) => (
@@ -1461,27 +1461,27 @@ export function MoodBoardEditor({
               <div className="mbe-tools" key={toolsKind}>
                 {!item && (
                   <>
-                    <button
+                    <Button variant="outline"
                       type="button"
                       onClick={addText}
                       disabled={preparing}
                     >
                       <PlusIcon /> {" "}{tt("Texte")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="outline"
                       type="button"
                       onClick={addColor}
                       disabled={preparing}
                     >
                       <PlusIcon /> {" "}{tt("Couleur")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="outline"
                       type="button"
                       disabled={busy === "upload" || preparing}
                       onClick={() => fileInput.current?.click()}
                     >
                       <PlusIcon /> {busy === "upload" ? tt("Envoi…") : tt("Photo")}
-                    </button>
+                    </Button>
                     <span className="mood-sep mbe-wide" aria-hidden="true" />
                     <span className="mbe-wide mbe-inline">
                       <span className="mood-label" id="mood-bg-label">
@@ -1533,7 +1533,7 @@ export function MoodBoardEditor({
                           </button>
                         ))}
                         <span className="mood-menu-label">{tt("Planche")}</span>
-                        <button
+                        <Button variant="outline"
                           type="button"
                           disabled={preparing}
                           onClick={act(() => setConfirmRecompose(true))}
@@ -1541,16 +1541,16 @@ export function MoodBoardEditor({
                           {tx("Recomposer depuis le devis…{el}", { el: <small>
                             {tt("Photos en grille")}
                           </small> })}
-                        </button>
+                        </Button>
                       </>,
                     )}
                   </>
                 )}
                 {(item?.kind === "photo" || item?.kind === "material") && (
                   <>
-                    <button type="button" onClick={() => setCropping(item.id)}>
+                    <Button variant="outline" type="button" onClick={() => setCropping(item.id)}>
                       <CropIcon /> {" "}{tt("Recadrer")}
-                    </button>
+                    </Button>
                     <button
                       type="button"
                       className={replacing === item.id ? "active" : ""}
@@ -1569,7 +1569,7 @@ export function MoodBoardEditor({
                     <div>
                       <label className="mbe-field">
                         <span>{tt("Nom")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. Hallingdal 65")}
                           maxLength={120}
@@ -1581,7 +1581,7 @@ export function MoodBoardEditor({
                       </label>
                       <label className="mbe-field">
                         <span>{tt("Éditeur")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. Kvadrat")}
                           maxLength={120}
@@ -1593,7 +1593,7 @@ export function MoodBoardEditor({
                       </label>
                       <label className="mbe-field">
                         <span>{tt("Référence")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. 130")}
                           maxLength={120}
@@ -1608,10 +1608,10 @@ export function MoodBoardEditor({
                 )}
                 {item?.kind === "text" && (
                   <>
-                    <button type="button" onClick={() => setEditing(item.id)}>
+                    <Button variant="outline" type="button" onClick={() => setEditing(item.id)}>
                       {tt("Modifier")}
-                    </button>
-                    <select
+                    </Button>
+                    <NativeSelect
                       aria-label={tt("Style du texte")}
                       value={item.style}
                       onChange={(e) =>
@@ -1625,7 +1625,7 @@ export function MoodBoardEditor({
                           {v.label}
                         </option>
                       ))}
-                    </select>
+                    </NativeSelect>
                     <span
                       className="mood-group mbe-wide"
                       role="group"
@@ -1688,7 +1688,7 @@ export function MoodBoardEditor({
                         }
                       />
                     </label>
-                    <input
+                    <Input
                       type="text"
                       className="mood-color-name"
                       aria-label={tt("Nom de la couleur")}
@@ -1769,22 +1769,20 @@ export function MoodBoardEditor({
               <p className="mbe-replace" role="status">
                 <span>
                   {tt("Choisissez une photo de la bibliothèque, ou")}{" "}
-                  <button
+                  <Button variant="link"
                     type="button"
-                    className="text-button"
                     onClick={() => fileInput.current?.click()}
                   >
                     {tt("importez-en une")}
-                  </button>
+                  </Button>
                   .
                 </span>
-                <button
+                <Button variant="link"
                   type="button"
-                  className="text-button"
                   onClick={() => setReplacing(null)}
                 >
                   {tt("Annuler")}
-                </button>
+                </Button>
               </p>
             )}
             {message && (
@@ -1796,24 +1794,22 @@ export function MoodBoardEditor({
                 {message.tone === "error" && (
                   <span className="mood-message-actions">
                     {message.save && (
-                      <button
+                      <Button variant="link"
                         type="button"
-                        className="text-button"
                         onClick={() => {
                           setStatus("saving");
                           void flush();
                         }}
                       >
                         {tt("Réessayer")}
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button variant="link"
                       type="button"
-                      className="text-button"
                       onClick={() => setMessage(null)}
                     >
                       {tt("Fermer")}
-                    </button>
+                    </Button>
                   </span>
                 )}
               </p>
@@ -2108,20 +2104,19 @@ export function MoodBoardEditor({
                                     setConfirmDelete(null);
                                   }}
                                 >
-                                  <button
+                                  <Button variant="destructive"
                                     type="button"
-                                    className="danger"
                                     onClick={() => void removeUpload(u)}
                                   >
                                     {tt("Supprimer")}
-                                  </button>
-                                  <button
+                                  </Button>
+                                  <Button variant="outline"
                                     type="button"
                                     autoFocus
                                     onClick={() => setConfirmDelete(null)}
                                   >
                                     {tt("Garder")}
-                                  </button>
+                                  </Button>
                                 </span>
                               ) : (
                                 <button
@@ -2262,41 +2257,6 @@ export function MoodBoardEditor({
           )}
         </div>
       )}
-      {(toast || undoToast) && (
-        <div
-          className="catalogue-toast mood-toast mbe-toast"
-          role="status"
-          data-sortie={toastOut && !undoToast ? "" : undefined}
-        >
-          <span>{undoToast || toast}</span>
-          {undoToast ? (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                setUndoToast(null);
-                undo();
-              }}
-            >
-              {tt("Annuler")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                setToast(null);
-                boardRef.current?.scrollIntoView({
-                  block: "center",
-                  behavior: "smooth",
-                });
-              }}
-            >
-              {tt("Voir")}
-            </button>
-          )}
-        </div>
-      )}
       {confirmRecompose && section && (
         <Modal
           title={tt("Recomposer depuis le devis")}
@@ -2310,20 +2270,19 @@ export function MoodBoardEditor({
               {tt("Vos textes, matières et photos importées restent, rangés autour. « Annuler » remet la planche actuelle.")}
             </p>
             <div className="mbe-confirm-actions">
-              <button
+              <Button variant="outline"
                 type="button"
                 autoFocus
                 onClick={() => setConfirmRecompose(false)}
               >
                 {tt("Garder ma planche")}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="primary"
                 onClick={() => void recompose()}
               >
                 {tt("Recomposer")}
-              </button>
+              </Button>
             </div>
           </div>
         </Modal>
@@ -2602,7 +2561,7 @@ const LibraryShelf = memo(function LibraryShelf({
     <div className="mood-library">
       <label className="mood-material-field mood-library-search">
         <span>{t("Bibliothèque Mikado Pro")}</span>
-        <input
+        <Input
           type="search"
           value={query}
           placeholder={t("Ex. Hallingdal 130")}

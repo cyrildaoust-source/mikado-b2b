@@ -48,8 +48,6 @@
 @import "./suivi-apres-vente.css";
 /* Listes de l'admin : tri, vues, filtres, À facturer, Accès (14/12/2026). */
 @import "./listes.css";
-/* Composants app/components/ui : fenêtres, menus, toasts, palette (audit, 14/12/2026). */
-@import "./ui.css";
 /* Refonte de l'admin : menu blanc, accueil, courbes (audit du 14/12/2026). */
 @import "./admin.css";
 /* Écran étroit, noms longs, cibles et textes lisibles (audit du 14/12/2026). */

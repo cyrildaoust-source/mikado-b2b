@@ -31,6 +31,9 @@ import { Champ, useVerification } from "./form/Champ";
 import { OrderAddressFields } from "./quote/OrderAddressFields";
 import { useT } from "../i18n/react";
 import { SignCard } from "./SignCard";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Prix d'une ligne pour le client : TVAC pour un particulier (pas de numéro de
@@ -433,9 +436,9 @@ export function ClientProposal({
                 <a className="button sign-receipt" href={pdfHref} download>
                   {t("Télécharger votre exemplaire signé (PDF)")}
                 </a>
-                <button type="button" className="text-button" onClick={() => setShowSigned((v) => !v)}>
+                <Button variant="link" type="button" onClick={() => setShowSigned((v) => !v)}>
                   {showSigned ? t("Masquer le détail") : t("Voir le détail de la proposition")}
-                </button>
+                </Button>
               </p>
             </SignCard>
           </div>
@@ -760,7 +763,7 @@ export function ClientProposal({
             <div className="cp-names">
               <label>
                 {t("Prénom")}
-                <input
+                <Input
                   name="firstName"
                   autoComplete="given-name"
                   required
@@ -772,7 +775,7 @@ export function ClientProposal({
               </label>
               <label>
                 {t("Nom")}
-                <input
+                <Input
                   name="lastName"
                   autoComplete="family-name"
                   required
@@ -788,7 +791,7 @@ export function ClientProposal({
                 {t("Un mot pour {from}", { from })}{" "}
                 <span className="field-optional">{t("facultatif")}</span>
               </span>
-              <textarea name="message" rows={4} maxLength={2000} />
+              <Textarea name="message" rows={4} maxLength={2000} />
             </label>
             {feedbackError && (
               <p role="alert" className="error">
@@ -871,7 +874,7 @@ export function ClientProposal({
                     time: new Date(pending.expiresAt).toLocaleTimeString(s.language === "fr" ? "fr-BE" : s.language === "nl" ? "nl-BE" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }),
                   })}
                 >
-                  <input
+                  <Input
                     ref={codeInput}
                     name="code"
                     inputMode="numeric"
@@ -901,12 +904,12 @@ export function ClientProposal({
                   )}
                 </div>
                 <p className="sign-links">
-                  <button className="text-button" name="intent" value="resend" formNoValidate disabled={busy}>
+                  <Button variant="link" name="intent" value="resend" formNoValidate disabled={busy}>
                     {sending === "resend" ? t("Envoi…") : t("Renvoyer un code")}
-                  </button>
-                  <button type="button" className="text-button" onClick={() => setEditing(true)}>
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => setEditing(true)}>
                     {t("Modifier mes informations")}
-                  </button>
+                  </Button>
                 </p>
               </Form>
             ) : (
@@ -920,7 +923,7 @@ export function ClientProposal({
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
             <div className="cp-names">
               <Champ label={t("Prénom")} requis erreur={acceptCheck.erreurs.firstName}>
-                <input
+                <Input
                   name="firstName"
                   autoComplete="given-name"
                   required
@@ -930,7 +933,7 @@ export function ClientProposal({
                 />
               </Champ>
               <Champ label={t("Nom")} requis erreur={acceptCheck.erreurs.lastName}>
-                <input
+                <Input
                   name="lastName"
                   autoComplete="family-name"
                   required
@@ -952,7 +955,7 @@ export function ClientProposal({
             )}
             <label>
               {t("Remarque pour {from} (facultatif)", { from })}
-              <textarea name="remark" rows={3} maxLength={2000} />
+              <Textarea name="remark" rows={3} maxLength={2000} />
             </label>
             <label className="cp-agree">
               <input

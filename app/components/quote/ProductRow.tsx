@@ -7,6 +7,7 @@ import { ProPrice } from "../ProPrice";
 import { LineMargin } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
+import { Textarea } from "~/components/ui/textarea";
 export function ProductRow({
   line: i,
   base,
@@ -249,7 +250,7 @@ export function ProductRow({
             <summary>{t("Description")}</summary>
             <label>
               {t("Description")}
-              <textarea
+              <Textarea
                 aria-label={t("Description {name}", { name: i.name })}
                 value={i.detail}
                 maxLength={4000}

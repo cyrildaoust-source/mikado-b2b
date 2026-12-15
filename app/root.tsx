@@ -1,17 +1,11 @@
 import { useEffect } from "react";
+import racineCss from "./styles/racine.css?url";
+import racineAdminCss from "./styles/racine-admin.css?url";
 import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs } from "react-router";
-import appCss from "./styles/app.css?url";
-import ensembleCss from "./styles/ensemble.css?url";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
-import documentCss from "./styles/document.css?url";
-import refonteCss from "./styles/refonte.css?url";
-import proCss from "./styles/pro.css?url";
-import adresseCss from "./styles/adresse.css?url";
-import verificationCss from "./styles/verification.css?url";
-import formulairesCss from "./styles/formulaires.css?url";
 import {
   Links,
   Meta,
@@ -31,6 +25,8 @@ import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
+import { Toaster } from "./components/ui/sonner";
+import { TooltipProvider } from "./components/ui/tooltip";
 
 /** Constat 59 : pas de relecture après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -41,13 +37,13 @@ export const meta = () => [
   { name: "robots", content: "noindex, nofollow" },
 ];
 
-// L'outil pro (autonome ou démo) charge un seul fichier, ensemble.css, qui
-// réunit ses feuilles dans l'ordre ; l'app intégrée à l'admin Shopify garde
-// les anciennes.
+// L'outil pro (autonome ou démo) charge un seul fichier, racine.css : ses
+// feuilles (ensemble.css) puis Tailwind et le thème shadcn/ui. L'app intégrée
+// à l'admin Shopify garde ses anciennes feuilles, réunies dans racine-admin.css.
 // document.css habille le devis (aperçu), le PDF l'embarque à part.
 const STYLES = {
-  pro: [ensembleCss],
-  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
+  pro: [racineCss],
+  admin: [racineAdminCss],
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -122,7 +118,10 @@ export default function App() {
       </head>
       <body>
         <LangProvider lang={lang}>
-          <Outlet />
+          <TooltipProvider delayDuration={400}>
+            <Outlet />
+          </TooltipProvider>
+          <Toaster position="bottom-center" />
         </LangProvider>
         {root?.insights && <MesureVitesse />}
         <ScrollRestoration nonce={nonce} />

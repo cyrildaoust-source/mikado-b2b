@@ -50,7 +50,6 @@
   "lt-table",
   "lt-title",
   "modal-actions",
-  "modal-head",
   "name-pair",
   "notice",
   "orders-lines",
@@ -82,10 +81,5 @@
   "cn-head-actions",
   "cn-list-page",
   "cn-search",
-  "cn-text",
-  "ui-dialog",
-  "ui-dialog-foot",
-  "ui-dialog-head",
-  "ui-kbd",
-  "ui-overlay"
+  "cn-text"
 ]

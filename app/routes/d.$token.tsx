@@ -34,6 +34,7 @@ import { shareDelivery } from "../services/lead-times.server";
 import { publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
 import { translate, type Lang } from "../i18n/core";
+import { Button } from "~/components/ui/button";
 
 /**
  * Proposition en ligne, ouverte par le lien secret que l'architecte envoie à
@@ -281,9 +282,9 @@ export default function SharedQuote() {
           ) : (
             <Form method="post" className="relink">
               <p>{t("Pas reçu le nouveau lien ? Voyez les indésirables, ou demandez-le ici.")}</p>
-              <button className="primary" name="intent" value="relink" disabled={busy}>
+              <Button name="intent" value="relink" disabled={busy}>
                 {busy ? t("Envoi…") : d.from ? t("Demander le nouveau lien à {from}", { from: d.from }) : t("Demander le nouveau lien")}
-              </button>
+              </Button>
             </Form>
           )}
           {d.contact && (d.contact.phone || d.contact.email) && (

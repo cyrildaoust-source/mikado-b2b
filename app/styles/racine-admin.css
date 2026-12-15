@@ -1,0 +1,15 @@
+/*
+ * Feuilles de l'app intégrée à l'admin Shopify, dans leur ordre, rangées dans
+ * la couche « mikado » sous les classes shadcn/ui (voir racine.css).
+ */
+@layer theme, base, mikado, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "./app.css" layer(mikado);
+@import "./document.css" layer(mikado);
+@import "./refonte.css" layer(mikado);
+@import "./pro.css" layer(mikado);
+@import "./adresse.css" layer(mikado);
+@import "./verification.css" layer(mikado);
+@import "./formulaires.css" layer(mikado);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./shadcn.css";

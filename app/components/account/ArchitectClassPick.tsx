@@ -8,6 +8,7 @@ import { Form } from "react-router";
 import { ConfirmAction } from "../ui/ConfirmAction";
 import { percent } from "../../domain/dashboard";
 import { money } from "../../domain/format";
+import { NativeSelect } from "~/components/ui/native-select";
 
 type Klass = { id: number; name: string; discount: number; threshold: number };
 type Architect = {
@@ -72,7 +73,7 @@ export function ArchitectClassPick({
     <Form method="post" className="class-pick">
       <input type="hidden" name="id" value={user.id} />
       <input type="hidden" name="intent" value="user-class" />
-      <select
+      <NativeSelect
         name="classId"
         value={picked}
         aria-label={`Statut de ${user.name}`}
@@ -84,7 +85,7 @@ export function ArchitectClassPick({
             {k.name} au minimum
           </option>
         ))}
-      </select>
+      </NativeSelect>
       {picked !== saved && (
         <ConfirmAction
           className="primary"

@@ -13,6 +13,7 @@ import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/p
 import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { publicMessage } from "../services/errors.server";
 import { pageTitle } from "../domain/brand";
+import { Input } from "~/components/ui/input";
 
 /**
  * Réglages de l'admin (audit du 14/12/2026, constat 17) : les effacements
@@ -103,7 +104,7 @@ export default function Settings() {
               <Form method="post" className="danger-form">
                 <label>
                   Recopiez {PURGE_WORD} pour confirmer
-                  <input name="confirm" autoComplete="off" required />
+                  <Input name="confirm" autoComplete="off" required />
                 </label>
                 <button className="danger" name="intent" value="purge-quotes" disabled={busy}>
                   Supprimer tous les devis
@@ -126,7 +127,7 @@ export default function Settings() {
               <Form method="post" className="danger-form">
                 <label>
                   Recopiez {RESET_WORD} pour confirmer
-                  <input name="confirm" autoComplete="off" required />
+                  <Input name="confirm" autoComplete="off" required />
                 </label>
                 <button className="danger" name="intent" value="reset" disabled={busy}>
                   Tout effacer sauf l'équipe

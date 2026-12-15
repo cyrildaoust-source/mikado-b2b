@@ -34,6 +34,9 @@ import { withFullName } from "../domain/person";
 import { publicMessage } from "../services/errors.server";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -384,9 +387,9 @@ export default function Users() {
         <div>
           <h1>Accès</h1>
         </div>
-        <button type="button" className="primary" onClick={() => setInviting(true)}>
+        <Button type="button" onClick={() => setInviting(true)}>
           Inviter
-        </button>
+        </Button>
       </header>
       <div ref={feedback}>
         {result && "error" in result && !inviting && !person && (
@@ -401,7 +404,7 @@ export default function Users() {
               <>
                 <p>Lien à envoyer vous-même, valable 7 jours, une seule fois :</p>
                 <div className="invite-link">
-                  <input
+                  <Input
                     readOnly
                     aria-label="Lien d'invitation"
                     value={result.link}
@@ -456,9 +459,9 @@ export default function Users() {
         ) : (
           <div className="empty-state">
             <h2>Aucun accès</h2>
-            <button type="button" className="primary" onClick={() => setInviting(true)}>
+            <Button type="button" onClick={() => setInviting(true)}>
               Inviter
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -497,14 +500,14 @@ function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean;
       <Form method="post" className="lt-form" {...invite.props}>
         <div className="name-pair">
           <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
-            <input name="firstName" required maxLength={70} autoComplete="off" data-requis="Indiquez le prénom." />
+            <Input name="firstName" required maxLength={70} autoComplete="off" data-requis="Indiquez le prénom." />
           </Champ>
           <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
-            <input name="lastName" required maxLength={70} autoComplete="off" data-requis="Indiquez le nom." />
+            <Input name="lastName" required maxLength={70} autoComplete="off" data-requis="Indiquez le nom." />
           </Champ>
         </div>
         <Champ label="E-mail pro" requis erreur={invite.erreurs.email}>
-          <input
+          <Input
             name="email"
             type="email"
             inputMode="email"
@@ -521,14 +524,14 @@ function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean;
           />
         </Champ>
         <Champ label="Type">
-          <select
+          <NativeSelect
             name="kind"
             defaultValue="architect"
             title="Architecte : ses devis, remise selon son statut. Mikado Studio : l'équipe, devis communs facturés au client."
           >
             <option value="architect">Architecte</option>
             <option value="house">Mikado Studio</option>
-          </select>
+          </NativeSelect>
         </Champ>
         {error && (
           <p role="alert" className="error">
@@ -537,12 +540,12 @@ function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean;
         )}
         <div className="modal-actions">
           <span className="muted">Lien à envoyer vous-même.</span>
-          <button type="button" onClick={onClose}>
+          <Button variant="outline" type="button" onClick={onClose}>
             Annuler
-          </button>
-          <button className="primary" name="intent" value="create" disabled={busy}>
+          </Button>
+          <Button name="intent" value="create" disabled={busy}>
             Créer l'accès
-          </button>
+          </Button>
         </div>
       </Form>
     </Modal>
@@ -714,7 +717,7 @@ function UserState({
 function CopyButton({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button
+    <Button variant="outline"
       type="button"
       onClick={async (e) => {
         const field = e.currentTarget.parentElement?.querySelector("input");
@@ -730,7 +733,7 @@ function CopyButton({ text }: { text: string }) {
       }}
     >
       {done ? "Lien copié" : "Copier le lien"}
-    </button>
+    </Button>
   );
 }
 
@@ -797,10 +800,10 @@ function Classes({
                 <tr key={k.id}>
                   <td data-label="Statut">
                     <input type="hidden" name="cls" value={k.id} />
-                    <input name={`name-${k.id}`} defaultValue={k.name} required maxLength={60} aria-label="Nom du statut" />
+                    <Input name={`name-${k.id}`} defaultValue={k.name} required maxLength={60} aria-label="Nom du statut" />
                   </td>
                   <td data-label="Remise %">
-                    <input
+                    <Input
                       name={`discount-${k.id}`}
                       defaultValue={String(k.discount).replace(".", ",")}
                       inputMode="decimal"
@@ -809,7 +812,7 @@ function Classes({
                     />
                   </td>
                   <td data-label="Palier 12 mois (€)">
-                    <input
+                    <Input
                       name={`threshold-${k.id}`}
                       defaultValue={euros(k.threshold)}
                       inputMode="numeric"
@@ -836,13 +839,13 @@ function Classes({
               ))}
               <tr className="class-new">
                 <td data-label="Nouveau">
-                  <input name="name-new" maxLength={60} placeholder={classes.length ? "Nouveau statut" : "Ex. Bronze"} aria-label="Nom du nouveau statut" />
+                  <Input name="name-new" maxLength={60} placeholder={classes.length ? "Nouveau statut" : "Ex. Bronze"} aria-label="Nom du nouveau statut" />
                 </td>
                 <td data-label="Remise %">
-                  <input name="discount-new" inputMode="decimal" placeholder="Ex. 5" aria-label="Remise du nouveau statut, en pour cent" />
+                  <Input name="discount-new" inputMode="decimal" placeholder="Ex. 5" aria-label="Remise du nouveau statut, en pour cent" />
                 </td>
                 <td data-label="Palier 12 mois (€)">
-                  <input name="threshold-new" inputMode="numeric" placeholder="0 = dès l'inscription" aria-label="Palier du nouveau statut, en euros HTVA" />
+                  <Input name="threshold-new" inputMode="numeric" placeholder="0 = dès l'inscription" aria-label="Palier du nouveau statut, en euros HTVA" />
                 </td>
                 <td />
               </tr>

@@ -34,6 +34,9 @@ import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -254,7 +257,7 @@ export default function Quotes() {
             value: archi ? (architects.find((a) => a.id === archi)?.name ?? null) : null,
             params: ["archi"],
             fields: (
-              <select name="archi" aria-label={t("Architecte")} required defaultValue="">
+              <NativeSelect name="archi" aria-label={t("Architecte")} required defaultValue="">
                 <option value="" disabled>
                   {t("Choisir…")}
                 </option>
@@ -263,7 +266,7 @@ export default function Quotes() {
                     {a.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             ),
           },
         ]
@@ -279,11 +282,11 @@ export default function Quotes() {
         <>
           <label>
             {t("De (€ HTVA)")}
-            <input name="min" inputMode="decimal" placeholder="0" />
+            <Input name="min" inputMode="decimal" placeholder="0" />
           </label>
           <label>
             {t("À (€ HTVA)")}
-            <input name="max" inputMode="decimal" />
+            <Input name="max" inputMode="decimal" />
           </label>
         </>
       ),
@@ -296,11 +299,11 @@ export default function Quotes() {
         <>
           <label>
             {t("Modifié du")}
-            <input type="date" name="du" />
+            <Input type="date" name="du" />
           </label>
           <label>
             {t("au")}
-            <input type="date" name="au" />
+            <Input type="date" name="au" />
           </label>
         </>
       ),
@@ -329,9 +332,8 @@ export default function Quotes() {
           ) : (
             <>
               {tx("Devis « {v1} » mis à la corbeille.", { v1: gone.title || t("Sans titre") })}
-              <button
+              <Button variant="link"
                 type="button"
-                className="text-button"
                 onClick={() =>
                   restorer.submit(
                     { intent: "restore-trash", version: String(gone.version) },
@@ -340,7 +342,7 @@ export default function Quotes() {
                 }
               >
                 {t("Annuler")}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -360,7 +362,7 @@ export default function Quotes() {
             .map(([k, v]) => (
               <input key={k} type="hidden" name={k} value={v} />
             ))}
-          <input
+          <Input
             type="search"
             onChange={(e) => apply(e.currentTarget.form, 250)}
             name="q"
@@ -370,7 +372,7 @@ export default function Quotes() {
             defaultValue={search}
           />
           <noscript>
-            <button>{t("Rechercher")}</button>
+            <Button variant="outline">{t("Rechercher")}</Button>
           </noscript>
         </Form>
         <div className="lt-filters">
@@ -549,7 +551,7 @@ function EmptyList({
         {t("Votre premier devis s’affichera ici.")}
       </p>
       <Form method="post">
-        <button className="primary">{t("Créer un devis")}</button>
+        <Button>{t("Créer un devis")}</Button>
       </Form>
     </div>
   );

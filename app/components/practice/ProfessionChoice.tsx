@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PROFESSIONS, type Choice } from "../../domain/practice";
 import { Champ } from "../form/Champ";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
 
 /**
  * Choix en pastilles (cases ou boutons radio cachés). Contrôlé avec
@@ -103,7 +104,7 @@ export function ProfessionChoice({
           aide={t("Ex. paysagiste, home stager")}
           erreur={errors.professionOther}
         >
-          <input
+          <Input
             name="professionOther"
             required
             minLength={2}

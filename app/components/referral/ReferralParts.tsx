@@ -17,6 +17,8 @@ import {
 import { money } from "../../domain/format";
 import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 // Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
 // 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
@@ -230,7 +232,7 @@ export function CreditLedger({
         <Form method="post" className="ref-st-settle ref-payout">
           <input type="hidden" name="intent" value="payout" />
           <input type="hidden" name="id" value={payout} />
-          <input
+          <Input
             name="how"
             required
             minLength={3}
@@ -262,15 +264,14 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
   return (
     <div className="ref-share">
       <div className="ref-link">
-        <input
+        <Input
           readOnly
           aria-label={t("Votre lien de parrainage")}
           value={link}
           onFocus={(e) => e.target.select()}
         />
-        <button
+        <Button
           type="button"
-          className="primary"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(link);
@@ -282,7 +283,7 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           }}
         >
           {copied ? t("Lien copié") : t("Copier le lien")}
-        </button>
+        </Button>
       </div>
       <div className="ref-share-buttons">
         <a
@@ -300,14 +301,14 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           {t("WhatsApp")}
         </a>
         {canShare && (
-          <button
+          <Button variant="outline"
             type="button"
             onClick={() =>
               navigator.share({ title: subject, text: message }).catch(() => {})
             }
           >
             {t("Partager…")}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -446,7 +447,7 @@ export function CopyButton({ text }: { text: string }) {
   const { t } = useT();
   const [done, setDone] = useState(false);
   return (
-    <button
+    <Button variant="outline"
       type="button"
       onClick={async () => {
         try {
@@ -459,6 +460,6 @@ export function CopyButton({ text }: { text: string }) {
       }}
     >
       {done ? t("Lien copié") : t("Copier le lien")}
-    </button>
+    </Button>
   );
 }
