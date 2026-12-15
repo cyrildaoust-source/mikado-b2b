@@ -54,7 +54,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.brand-picker-list:has(> .picker-find) {
+.brand-picker-list:has(> .picker-find:not(:focus-within)) {
   scroll-padding-top: var(--taille-48);
 }
 .action-menu[open] > div.menu-up,

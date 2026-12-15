@@ -67,10 +67,11 @@ export function PhotoViewer({
     const measure = () => {
       const original = image.naturalWidth ? image : sample;
       const ratio = original.naturalWidth ? Math.min(1, original.naturalHeight / original.naturalWidth) : 1;
-      const sheetHeight = sheet.clientHeight * ratio;
+      // Une différence d'arrondi entre les deux cadres n'est pas un zoom.
+      const largerWhenFit = box.clientHeight > sheet.clientHeight * ratio + 2;
       const height = Math.round(Math.min(trigger.clientWidth, box.offsetWidth) * ratio);
       const top = (height - box.clientHeight) / 2;
-      setZoom(box.clientHeight <= sheetHeight && top > 0 ? { height, top } : undefined);
+      setZoom(!largerWhenFit && top > 0 ? { height, top } : undefined);
     };
     measure();
     const observer = new ResizeObserver(measure);
