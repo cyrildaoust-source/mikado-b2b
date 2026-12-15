@@ -224,12 +224,17 @@ export function isInstagram(raw: string) {
 
 /**
  * Lit le questionnaire envoyé (FormData) : les cases inconnues sont ignorées,
- * rien n'est obligatoire sauf la profession.
+ * rien n'est obligatoire sauf la profession. Dans Ma pratique, chaque réponse
+ * s'enregistre seule : la profession peut y manquer encore
+ * (`professionRequired: false`).
  */
-export function readPractice(form: {
-  get(k: string): unknown;
-  getAll(k: string): unknown[];
-}): Practice {
+export function readPractice(
+  form: {
+    get(k: string): unknown;
+    getAll(k: string): unknown[];
+  },
+  { professionRequired = true }: { professionRequired?: boolean } = {},
+): Practice {
   const one = (k: PracticeKey) => {
     const v = text(form.get(k), 40);
     return codes(PRACTICE_QUESTIONS[k].choices).has(v) ? v : "";
@@ -242,7 +247,7 @@ export function readPractice(form: {
   };
   const source = one("source");
   return {
-    ...readProfession(form.get("profession"), form.get("professionOther")),
+    ...readProfession(form.get("profession"), form.get("professionOther"), professionRequired),
     teamSize: one("teamSize"),
     projectTypes: many("projectTypes"),
     projectsPerYear: one("projectsPerYear"),

@@ -32,7 +32,6 @@ import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
 
@@ -125,7 +124,8 @@ function PresentationBar() {
 }
 
 /** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
- * application. Le détail est dans « Mon compte ». */
+ * application. La langue se choisit dans « Mon compte » seulement (audit du
+ * 15/12/2026). */
 function ProFooter({ vat }: { vat: string }) {
   const { t } = useT();
   return (
@@ -139,7 +139,6 @@ function ProFooter({ vat }: { vat: string }) {
       <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
         {t("Conditions de vente")}
       </a>
-      <LangSwitch />
     </footer>
   );
 }
