@@ -54,10 +54,6 @@
 .dash-stat:hover {
   border-color: var(--line-hover);
 }
-.dash-stat:focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
-}
 .dash-stat span {
   font-size: var(--t-small);
   color: var(--ink-2);
