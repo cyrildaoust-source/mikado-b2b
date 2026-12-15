@@ -15,12 +15,13 @@ import { renderMail } from "./mail-layout.server";
 import { translator } from "../i18n/core";
 import { APP_NAME } from "../domain/brand";
 import { quoteRecipient } from "./recipient.server";
+import { KeyedError } from "../lib/keyed-error";
 
 // Problème à la livraison (14/12/2026) : l'architecte signale, Mikado Deco
 // suit et répond. Une alerte part à Mikado Deco à chaque signalement, et un
 // e-mail à l'architecte à chaque réponse ou changement de statut.
 
-export class IssueRefused extends Error {}
+export class IssueRefused extends KeyedError {}
 
 export type IssueView = {
   id: number;

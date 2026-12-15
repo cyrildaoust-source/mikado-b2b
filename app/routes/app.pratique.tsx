@@ -37,6 +37,7 @@ import {
 } from "../components/practice/ProfessionChoice";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { publicError } from "../services/errors.server";
 
 // Ma pratique (Cyril, 13/12/2026) : le questionnaire proposé après le premier
 // accès (?bienvenue=1), puis modifiable ici. Mikado Deco le lit depuis
@@ -87,7 +88,7 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     await savePractice(who.id, readPractice(form, { professionRequired: welcome }));
   } catch (e) {
-    if (e instanceof PracticeError) return { error: e.message, field: e.field };
+    if (e instanceof PracticeError) return { ...publicError(e, "pratique"), field: e.field };
     throw e;
   }
   if (welcome) return redirect("/app?pratique=merci");

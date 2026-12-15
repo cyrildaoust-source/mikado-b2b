@@ -306,7 +306,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       } catch (e) {
         if (!(e instanceof PriceUnverified) || intent === "refresh-pdf") throw e;
         await saveQuote(c.shop, id, version, isExternal(c) ? externalState(parsed) : parsed);
-        return { error: e.message };
+        return publicError(e, "devis");
       }
       const state = isExternal(c) ? externalState(checked) : checked;
       if (!state.client.trim())
@@ -355,7 +355,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       }
       if (count) await saveQuote(c.shop, id, version, state);
       return count
-        ? { ok: "{n} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.", vars: { n: count } }
+        ? count === 1
+          ? { ok: "Une photo ajoutée. Figez une nouvelle version pour l'inclure." }
+          : { ok: "{n} photos ajoutées. Figez une nouvelle version pour les inclure.", vars: { n: count } }
         : { ok: "Aucune photo supplémentaire disponible dans Shopify." };
     }
     if (intent === "save") {
@@ -505,7 +507,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (e instanceof Response) throw e;
     if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
     // Adresse donnée en commandant : l'erreur va sous son champ (13/12/2026).
-    if (e instanceof OrderAddressError) return { error: e.message, field: e.field };
+    if (e instanceof OrderAddressError) return { ...publicError(e, "devis"), field: e.field };
     if (e instanceof Error && e.name === "ZodError") return { error: "Vérifiez les champs du devis." };
     return publicError(e, "devis");
   }

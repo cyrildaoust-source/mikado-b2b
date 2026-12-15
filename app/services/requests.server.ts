@@ -15,12 +15,13 @@ import {
   type RequestInput,
   type RequestStatus,
 } from "../domain/requests";
+import { KeyedError } from "../lib/keyed-error";
 
 // Boîte « Demandes » (audit architecte, constat 18, 15/12/2026) : la demande
 // est gardée en base, puis une alerte part à Mikado Deco. Mikado Deco répond
 // dans l'outil ; l'architecte reçoit la réponse par e-mail et la relit ici.
 
-export class RequestRefused extends Error {}
+export class RequestRefused extends KeyedError {}
 
 export async function createRequest(
   shop: string,

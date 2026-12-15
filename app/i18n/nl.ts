@@ -4888,8 +4888,6 @@ export const nl: Record<string, string> = {
     "Het moodboard heeft al {n} toegevoegde foto's.",
   "{n} photos ajoutées au plus par devis.":
     "Hoogstens {n} toegevoegde foto's per offerte.",
-  "{n} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.":
-    "{n} foto('s) toegevoegd. Leg een nieuwe versie vast om ze op te nemen.",
   "Cette proposition ne peut pas encore être acceptée ferme : {a} reste à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
     "Dit voorstel kan nog niet definitief aanvaard worden: {a} moet nog bevestigd worden. Geef uw principieel akkoord met een opmerking; uw contactpersoon stuurt u de volledige versie.",
   "Cette proposition ne peut pas encore être acceptée ferme : {a} et {b} restent à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
@@ -4922,4 +4920,47 @@ export const nl: Record<string, string> = {
     "Uw tekst",
   "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.":
     "Deze aanvaarding is gewijzigd sinds de weergave. Herlaad de pagina voor u medeondertekent.",
+  // Tour 7 R9 : classes d'erreur traduites
+  "Cette demande a déjà servi.":
+    "Deze aanvraag is al gebruikt.",
+  "Cette demande a expiré. Recommencez depuis la proposition.":
+    "Deze aanvraag is verlopen. Begin opnieuw vanaf het voorstel.",
+  "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».":
+    "Te veel pogingen. Probeer over een kwartier opnieuw, of klik op ‘Wachtwoord vergeten?’.",
+  "Trop d'essais. Réessayez dans un quart d'heure.":
+    "Te veel pogingen. Probeer over een kwartier opnieuw.",
+  "Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.":
+    "Deze pagina is op een ander toestel gewijzigd. Laad het notitieboek opnieuw om ze te zien.",
+  "Les données de cette fiche sont incomplètes dans Shopify.":
+    "De gegevens van deze fiche zijn onvolledig in Shopify.",
+  "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis figez la version.":
+    "Een catalogusprijs verschilt van die in de offerte. Sla de offerte op om de catalogusprijs over te nemen en leg daarna de versie vast.",
+  "Votre bureau est en cours de vérification par Mikado Pro. Vous pouvez préparer vos devis ; l'envoi au client et la commande s'ouvrent dès la confirmation.":
+    "Mikado Pro controleert uw bureau nog. U kunt uw offertes voorbereiden; versturen naar de klant en bestellen worden mogelijk na de bevestiging.",
+  "Votre bureau vous permet de préparer et modifier les devis. L'envoi au client, la commande et la contresignature reviennent à un collègue habilité.":
+    "Uw bureau laat u offertes voorbereiden en wijzigen. Versturen naar de klant, bestellen en medeondertekenen doet een bevoegde collega.",
+  "Le PDF n'a pas pu être produit : {error}. Réessayez.":
+    "De pdf kon niet worden gemaakt: {error}. Probeer opnieuw.",
+  "Le PDF de cette version est en préparation.":
+    "De pdf van deze versie wordt voorbereid.",
+  "Le catalogue ne répond pas : les prix ne peuvent pas être vérifiés. Le brouillon est enregistré ; réessayez dans un instant.":
+    "De catalogus antwoordt niet: de prijzen kunnen niet worden gecontroleerd. Het concept is opgeslagen; probeer het zo opnieuw.",
+  "Prix introuvable au catalogue pour {names}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.":
+    "Geen catalogusprijs gevonden voor {names}. Verwijder de regel of vraag Mikado Pro de fiche te controleren voor u deze offerte verstuurt.",
+  "Les prix de cette version ne correspondent plus au catalogue. Figez une nouvelle version avant de vous engager.":
+    "De prijzen van deze versie komen niet meer overeen met de catalogus. Leg een nieuwe versie vast voor u zich verbindt.",
+  "Shopify n'a pas confirmé à temps. Vérifiez le résultat avant de relancer.":
+    "Shopify bevestigde niet op tijd. Controleer het resultaat voor u opnieuw start.",
+  "Shopify répond lentement. Réessayez dans un instant.":
+    "Shopify antwoordt traag. Probeer het zo opnieuw.",
+  "Shopify a refusé la requête. Vérifiez les accès ou réessayez après quelques instants.":
+    "Shopify weigerde het verzoek. Controleer de toegang of probeer het zo opnieuw.",
+  "Requête refusée par Shopify avant exécution.":
+    "Verzoek door Shopify geweigerd voor uitvoering.",
+  "La planche est vide.":
+    "De plaat is leeg.",
+  "Une photo ajoutée. Figez une nouvelle version pour l'inclure.":
+    "Eén foto toegevoegd. Leg een nieuwe versie vast om die op te nemen.",
+  "{n} photos ajoutées. Figez une nouvelle version pour les inclure.":
+    "{n} foto’s toegevoegd. Leg een nieuwe versie vast om ze op te nemen.",
 };

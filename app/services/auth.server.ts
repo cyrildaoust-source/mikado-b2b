@@ -9,6 +9,7 @@ import { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Coût scrypt : « scrypt » = réglage par défaut de Node (N = 2^14), gardé pour
@@ -392,7 +393,7 @@ async function releaseAttempt(request: Request, email: string) {
       WHERE "key" = ${ip.key}`;
 }
 
-export class TooManyAttempts extends Error {}
+export class TooManyAttempts extends KeyedError {}
 
 export async function login(
   request: Request,

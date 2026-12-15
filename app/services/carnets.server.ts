@@ -266,7 +266,7 @@ async function checkedPage(id: string, raw: unknown) {
   return json;
 }
 
-export class Conflict extends Error {}
+export class Conflict extends KeyedError {}
 
 /**
  * Enregistre une page. `version` est celle que le navigateur a lue : si un

@@ -21,6 +21,7 @@ import { useEffect, useRef } from "react";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Connexion")) },
@@ -42,7 +43,7 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     response = await login(request, email, password, next);
   } catch (e) {
-    if (e instanceof TooManyAttempts) return { error: e.message };
+    if (e instanceof TooManyAttempts) return publicError(e, "connexion");
     throw e;
   }
   if (response) return response;

@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { publicMessage } from "./errors.server";
+import { KeyedError } from "../lib/keyed-error";
 
 // Constat 80 : rendu d'un PDF réservé par révision, en base, pour que deux
 // instances ne lancent pas le même rendu ; état lisible par le navigateur.
@@ -17,12 +18,13 @@ export type PdfStatus = {
 };
 
 /** PDF pas encore prêt : le navigateur redemande (202, Retry-After). */
-export class PdfPending extends Error {
+export class PdfPending extends KeyedError {
   constructor(public status: PdfStatus) {
     super(
       status.state === "failed"
-        ? `Le PDF n'a pas pu être produit : ${status.error}. Réessayez.`
+        ? "Le PDF n'a pas pu être produit : {error}. Réessayez."
         : "Le PDF de cette version est en préparation.",
+      { error: status.error ?? "" },
     );
   }
 }

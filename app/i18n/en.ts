@@ -4888,8 +4888,6 @@ export const en: Record<string, string> = {
     "The mood board already has {n} added photos.",
   "{n} photos ajoutées au plus par devis.":
     "No more than {n} added photos per quote.",
-  "{n} photo(s) ajoutée(s). Figez une nouvelle version pour les inclure.":
-    "{n} photo(s) added. Save a new version to include them.",
   "Cette proposition ne peut pas encore être acceptée ferme : {a} reste à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
     "This proposal cannot be firmly accepted yet: {a} is still to be confirmed. Give your agreement in principle with a comment; your contact will send you the complete version.",
   "Cette proposition ne peut pas encore être acceptée ferme : {a} et {b} restent à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
@@ -4922,4 +4920,47 @@ export const en: Record<string, string> = {
     "Your text",
   "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.":
     "This acceptance has changed since it was shown. Reload the page before countersigning.",
+  // Tour 7 R9 : classes d'erreur traduites
+  "Cette demande a déjà servi.":
+    "This request has already been used.",
+  "Cette demande a expiré. Recommencez depuis la proposition.":
+    "This request has expired. Start again from the proposal.",
+  "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».":
+    "Too many attempts. Try again in a quarter of an hour, or click “Forgotten your password?”.",
+  "Trop d'essais. Réessayez dans un quart d'heure.":
+    "Too many attempts. Try again in a quarter of an hour.",
+  "Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.":
+    "This page was changed on another device. Reload the notebook to see it.",
+  "Les données de cette fiche sont incomplètes dans Shopify.":
+    "This product's data is incomplete in Shopify.",
+  "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis figez la version.":
+    "A catalogue price differs from the one in the quote. Save the quote to take the catalogue price, then save the version.",
+  "Votre bureau est en cours de vérification par Mikado Pro. Vous pouvez préparer vos devis ; l'envoi au client et la commande s'ouvrent dès la confirmation.":
+    "Mikado Pro is still verifying your studio. You can prepare your quotes; sending to the client and ordering open once it is confirmed.",
+  "Votre bureau vous permet de préparer et modifier les devis. L'envoi au client, la commande et la contresignature reviennent à un collègue habilité.":
+    "Your studio lets you prepare and edit quotes. Sending to the client, ordering and countersigning are for an authorised colleague.",
+  "Le PDF n'a pas pu être produit : {error}. Réessayez.":
+    "The PDF could not be produced: {error}. Try again.",
+  "Le PDF de cette version est en préparation.":
+    "The PDF for this version is being prepared.",
+  "Le catalogue ne répond pas : les prix ne peuvent pas être vérifiés. Le brouillon est enregistré ; réessayez dans un instant.":
+    "The catalogue is not responding: prices cannot be checked. The draft is saved; try again in a moment.",
+  "Prix introuvable au catalogue pour {names}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.":
+    "No catalogue price found for {names}. Remove the line or ask Mikado Pro to check the product before sending this quote.",
+  "Les prix de cette version ne correspondent plus au catalogue. Figez une nouvelle version avant de vous engager.":
+    "This version's prices no longer match the catalogue. Save a new version before committing.",
+  "Shopify n'a pas confirmé à temps. Vérifiez le résultat avant de relancer.":
+    "Shopify did not confirm in time. Check the result before trying again.",
+  "Shopify répond lentement. Réessayez dans un instant.":
+    "Shopify is responding slowly. Try again in a moment.",
+  "Shopify a refusé la requête. Vérifiez les accès ou réessayez après quelques instants.":
+    "Shopify refused the request. Check the access rights or try again in a moment.",
+  "Requête refusée par Shopify avant exécution.":
+    "Request refused by Shopify before it ran.",
+  "La planche est vide.":
+    "The board is empty.",
+  "Une photo ajoutée. Figez une nouvelle version pour l'inclure.":
+    "One photo added. Save a new version to include it.",
+  "{n} photos ajoutées. Figez une nouvelle version pour les inclure.":
+    "{n} photos added. Save a new version to include them.",
 };

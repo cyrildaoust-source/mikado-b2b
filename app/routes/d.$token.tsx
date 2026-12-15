@@ -232,7 +232,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     // Adresse de livraison donnée avec l'accord : l'erreur va sous son champ.
     if (e instanceof OrderAddressError)
       return data(
-        { ok: false as const, error: e.message, field: e.field },
+        { ok: false as const, ...publicError(e, "accord"), field: e.field },
         { status: 400, headers: PRIVATE },
       );
     const error =

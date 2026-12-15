@@ -31,6 +31,7 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
 import { langOfMatches, screenIntl, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { publicError } from "../services/errors.server";
 
 // Boîte « Demandes » (audit architecte, constat 18, 15/12/2026) : tout ce qui
 // a été écrit à Mikado Deco depuis l'outil, son statut et la réponse.
@@ -78,7 +79,7 @@ export async function action({ request }: ActionFunctionArgs) {
     await createRequest(c.shop, c.user, ownerScope(c), read);
     return { ok: true };
   } catch (e) {
-    if (e instanceof RequestRefused) return data({ error: e.message }, { status: 409 });
+    if (e instanceof RequestRefused) return data(publicError(e, "demandes"), { status: 409 });
     throw e;
   }
 }

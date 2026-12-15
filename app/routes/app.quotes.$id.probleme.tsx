@@ -9,6 +9,7 @@ import {
   updateIssue,
 } from "../services/delivery-issues.server";
 import { readIssue, readIssueUpdate } from "../domain/delivery-issue";
+import { publicError } from "../services/errors.server";
 
 // Problème à la livraison (14/12/2026) : l'architecte signale depuis le devis,
 // Mikado Deco répond. Route de ressource : photo en GET, actions en POST.
@@ -56,7 +57,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     await reportIssue(c.shop, id, c.user?.id ?? null, read, form.get("photo"), c.actor);
     return { ok: "Signalement envoyé à Mikado Pro.", reported: true };
   } catch (e) {
-    if (e instanceof IssueRefused) return { error: e.message };
+    if (e instanceof IssueRefused) return publicError(e, "signalement");
     throw e;
   }
 }

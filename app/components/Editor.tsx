@@ -1,4 +1,5 @@
 import { shownError } from "../lib/browser-error";
+import { KeyedError } from "../lib/keyed-error";
 import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
 import { ShareDialog, ShareStatus, UnshareConfirm } from "./quote/SharePanel";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
@@ -719,7 +720,7 @@ export default function Editor({
       url.searchParams.set("variante", variant);
       const r = await fetch(url);
       const d = await r.json();
-      if (!r.ok || !d.items?.length) throw Error(d.error || "");
+      if (!r.ok || !d.items?.length) throw new KeyedError(d.error || "Ce produit n’a pas pu être ajouté. Réessayez.", d.vars);
       add(d.items, target, true);
     } catch (e) {
       const shown = shownError(e, "Ce produit n’a pas pu être ajouté. Réessayez.");
@@ -1697,7 +1698,7 @@ export default function Editor({
     setError("");
     try {
       const r = await fetch(`/app/quotes/${q.id}/export`, { method: "POST" });
-      if (!r.ok) throw Error(r.statusText);
+      if (!r.ok) throw Error();
       const name =
         /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ??
         `${q.number}-export.zip`;

@@ -7,6 +7,7 @@ import { renderMail } from "./mail-layout.server";
 import { APP_NAME } from "../domain/brand";
 import { firstName } from "../domain/dashboard";
 import { asLang, translate } from "../i18n/core";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Bureau partagé (Cyril, 03/12/2026). La personne qui crée le bureau en tient
@@ -86,7 +87,7 @@ export async function officeTeam(userId: number) {
 }
 export type OfficeTeam = Awaited<ReturnType<typeof officeTeam>>;
 
-export class OfficeRefused extends Error {}
+export class OfficeRefused extends KeyedError {}
 
 const colleagueSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez son prénom.").max(80),

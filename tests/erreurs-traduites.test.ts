@@ -272,8 +272,8 @@ function browserTexts(text: string): { key: string; at: number }[] {
 
 test("erreurs du navigateur : chaque texte a sa clé en néerlandais et en anglais", () => {
   const missing: string[] = [];
-  for (const dir of ["app/components", "app/routes"])
-    for (const f of files(dir)) {
+  for (const dir of ["app/components", "app/routes", "app/lib"])
+    for (const f of files(dir, /\.tsx?$/)) {
       const text = readFileSync(f, "utf8");
       for (const { key, at } of browserTexts(text)) {
         if (dir === "app/routes" && !browserPart(owner(text, at))) continue;
@@ -306,8 +306,8 @@ const RELANCE = /\bError\(\s*(?![\s)"'`])/g;
 
 test("erreurs du navigateur : un refus du serveur se relance en KeyedError", () => {
   const found: string[] = [];
-  for (const dir of ["app/components", "app/routes"])
-    for (const f of files(dir))
+  for (const dir of ["app/components", "app/routes", "app/lib"])
+    for (const f of files(dir, /\.tsx?$/))
       for (const m of readFileSync(f, "utf8").matchAll(RELANCE)) {
         const text = readFileSync(f, "utf8");
         if (dir === "app/routes" && !browserPart(owner(text, m.index))) continue;

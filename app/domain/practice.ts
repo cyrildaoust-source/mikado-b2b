@@ -4,6 +4,8 @@
 // Les listes sont ici, une seule fois : le formulaire, l'enregistrement et
 // l'affichage côté équipe s'en servent tous.
 
+import { KeyedError } from "../lib/keyed-error";
+
 export type Choice = readonly [code: string, label: string];
 
 export const PROFESSIONS = [
@@ -162,12 +164,12 @@ const text = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
-export class PracticeError extends Error {
+export class PracticeError extends KeyedError {
   constructor(
-    message: string,
+    key: string,
     readonly field: string,
   ) {
-    super(message);
+    super(key);
   }
 }
 

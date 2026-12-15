@@ -28,7 +28,7 @@ import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
-import { publicMessage } from "../services/errors.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { publishStatusAfter } from "../services/program-status.server";
@@ -187,7 +187,7 @@ export async function action({ request }: ActionFunctionArgs) {
     try {
       n = await purgeQuotes(c.shop, c.actor);
     } catch (e) {
-      if (e instanceof PurgeRefused) return { error: e.message };
+      if (e instanceof PurgeRefused) return publicError(e, "purge");
       throw e;
     }
     return {

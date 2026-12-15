@@ -1077,12 +1077,11 @@ export function MoodBoardEditor({
       if (only) params.set("board", only);
       const r = await fetch(`/app/quotes/${id}/moodboard/export?${params}`);
       // Un échec rend `{ error }` ; jamais le texte brut d'une page d'erreur.
-      if (!r.ok)
-        throw Error(
-          r.status === 404
-            ? "La planche est vide."
-            : (await r.json().catch(() => null))?.error || "Export impossible.",
-        );
+      if (!r.ok) {
+        if (r.status === 404) throw Error("La planche est vide.");
+        const json = await r.json().catch(() => null);
+        throw new KeyedError(json?.error || "Export impossible.", json?.vars);
+      }
       const blob = await r.blob();
       const name =
         /filename="([^"]+)"/.exec(

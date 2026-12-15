@@ -1,4 +1,5 @@
 import { shownError, type Shown } from "../../lib/browser-error";
+import { KeyedError } from "../../lib/keyed-error";
 import { dashed } from "../../domain/format";
 import { useEffect, useRef, useState } from "react";
 import { sized } from "./image";
@@ -78,7 +79,7 @@ export function FinishChooserHost() {
     fetch(url, { signal: ctrl.signal })
       .then(async (r) => {
         const d = await r.json();
-        if (!r.ok) throw Error(d.error || "");
+        if (!r.ok) throw new KeyedError(d.error || "Les finitions n'ont pas pu être chargées. Réessayez.", d.vars);
         const loaded = d as Loaded;
         const taken = new Set(req.taken || []);
         const free = loaded.variants.find((v) => !isTaken(v, loaded.title, taken));
