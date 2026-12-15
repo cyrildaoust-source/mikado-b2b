@@ -4084,4 +4084,42 @@ export const nl: Record<string, string> = {
     "Begin het adres te typen",
   "Recherche indisponible, saisissez l’adresse à la main.":
     "Zoeken niet beschikbaar, typ het adres zelf in.",
+  "Exemplaire signé (PDF)":
+    "Ondertekend exemplaar (pdf)",
+  "Comment c'est calculé ?":
+    "Hoe wordt dit berekend?",
+  "Est-ce garanti ?":
+    "Is dit gegarandeerd?",
+  "Accepter":
+    "Aanvaarden",
+  "Envoyer une remarque":
+    "Een opmerking sturen",
+  "Envoyée le {date}.":
+    "Verstuurd op {date}.",
+  "Sans engagement : vos choix partent avec.":
+    "Vrijblijvend: uw keuzes gaan mee.",
+  "Votre remarque":
+    "Uw opmerking",
+  "Envoyer la remarque":
+    "Opmerking versturen",
+  "Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.":
+    "Nog geen vast aanbod: {missing} moeten nog bevestigd worden. Past het u, zeg het dan met {link}. Uw architect stuurt u de versie om te aanvaarden.",
+  "Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.":
+    "Nog geen vast aanbod: {missing} moet nog bevestigd worden. Past het u, zeg het dan met {link}. Uw architect stuurt u de versie om te aanvaarden.",
+  "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à votre architecte de l’ajouter, ou dites que la proposition vous convient avec {link}.":
+    "Om online te aanvaarden is uw e-mailadres nodig. Vraag uw architect het toe te voegen, of laat met {link} weten dat het voorstel u past.",
+  "Étape 1 sur 2 : votre signature, puis celle de votre architecte.":
+    "Stap 1 van 2: uw handtekening, daarna die van uw architect.",
+  "Envoyé à {to}, valable jusqu’à {time}.":
+    "Verstuurd naar {to}, geldig tot {time}.",
+  "Un code de confirmation part à {to}.":
+    "Er gaat een bevestigingscode naar {to}.",
+  "Où livrer ? Votre architecte vous appelle pour fixer le jour.":
+    "Waar leveren? Uw architect belt u om de dag af te spreken.",
+  "Autres articles : 14 jours après la livraison pour vous rétracter, par écrit à votre architecte ; retour à vos frais.":
+    "Andere artikelen: 14 dagen na de levering om af te zien, schriftelijk aan uw architect; retour op uw kosten.",
+  "Signé par vous et par votre architecte. La commande est confirmée.":
+    "Ondertekend door u en door uw architect. De bestelling is bevestigd.",
+  "Signé par vous. Votre architecte contresigne ensuite ; vous recevrez un e-mail.":
+    "Ondertekend door u. Uw architect ondertekent daarna mee; u krijgt een e-mail.",
 };
