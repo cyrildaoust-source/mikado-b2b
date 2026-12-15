@@ -2,16 +2,9 @@ import { useEffect } from "react";
 import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs } from "react-router";
-import appCss from "./styles/app.css?url";
 import ensembleCss from "./styles/ensemble.css?url";
 import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
-import documentCss from "./styles/document.css?url";
-import refonteCss from "./styles/refonte.css?url";
-import proCss from "./styles/pro.css?url";
-import adresseCss from "./styles/adresse.css?url";
-import verificationCss from "./styles/verification.css?url";
-import formulairesCss from "./styles/formulaires.css?url";
 import {
   Links,
   Meta,
@@ -26,8 +19,6 @@ import {
 import { isLang, translate, type Lang } from "./i18n/core";
 import { requestLang } from "./i18n/lang.server";
 import { LangProvider } from "./i18n/react";
-import { isDemo } from "./services/context.server";
-import { isStandalone } from "./services/mode.server";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
@@ -39,14 +30,10 @@ export const meta = () => [
   { name: "robots", content: "noindex, nofollow" },
 ];
 
-const STYLES = {
-  pro: [ensembleCss],
-  admin: [appCss, documentCss, refonteCss, proCss, adresseCss, verificationCss, formulairesCss],
-};
+const STYLES = [ensembleCss];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   return {
-    pro: isDemo() || isStandalone(),
     lang: await requestLang(request),
     insights: process.env.VERCEL === "1",
   };
@@ -68,38 +55,19 @@ export const config = { maxDuration: 60, memory: 2048 };
 
 export default function App() {
   const root = useRouteLoaderData<typeof loader>("root");
-  const pro = root?.pro ?? false;
   const nonce = useNonce();
   const lang = usePageLang();
-  useEffect(() => {
-    if (document.getElementById("polaris-script")) return;
-    if (pro) return;
-    const script = document.createElement("script");
-    script.id = "polaris-script";
-    script.src = "https://cdn.shopify.com/shopifycloud/polaris.js";
-    document.head.appendChild(script);
-  }, [pro]);
-  useEffect(() => (pro ? installSteadyButtons() : undefined), [pro]);
+  useEffect(() => installSteadyButtons(), []);
   return (
     <html lang={lang}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
-        {!pro && (
-          <>
-            <link rel="preconnect" href="https://cdn.shopify.com/" />
-            <link
-              rel="stylesheet"
-              href="https://cdn.shopify.com/static/fonts/inter/v4/styles.css"
-            />
-          </>
-        )}
         <Meta />
-        {(pro ? STYLES.pro : STYLES.admin).map((href) => (
+        {STYLES.map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
-        {pro &&
-          [inter400, inter500].map((href) => (
+        {[inter400, inter500].map((href) => (
             <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
           ))}
         <Links />
@@ -129,7 +97,7 @@ export function ErrorBoundary() {
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
         <title>{missing ? t("Page introuvable") : t("Erreur")} · Mikado Pro</title>
-        {STYLES.pro.map((href) => (
+        {STYLES.map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
       </head>

@@ -16,7 +16,6 @@ export async function proPricing(
   request: Request,
   c: Context,
 ): Promise<ProPricing | null> {
-  if (c.embedded) return null;
   const show = showProCookie(request);
   if (c.demo) {
     const cls = (await listClasses())

@@ -46,7 +46,7 @@ const origin = (request: Request) => new URL(request.url).origin;
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   const admin = c.user.role === "admin";
   const asked = Number(new URL(request.url).searchParams.get("compte"));
   if (!admin || (Number.isInteger(asked) && asked > 0)) {
@@ -72,7 +72,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   requireAdmin(c);
   const form = await readForm(request);
   const intent = String(form.get("intent"));

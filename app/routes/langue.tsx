@@ -11,14 +11,11 @@ export async function action({ request }: ActionFunctionArgs) {
   const next = String(form.get("next") ?? "/");
   const back = /^\/(?!\/)[^\s\\]*$/.test(next) ? next : "/";
   if (!isLang(lang)) return redirect(back);
-  const { isStandalone } = await import("../services/mode.server");
-  if (isStandalone()) {
-    const { currentUser } = await import("../services/auth.server");
-    const user = await currentUser(request).catch(() => null);
-    if (user) {
-      const { default: db } = await import("../db.server");
-      await db.user.update({ where: { id: user.id }, data: { locale: lang } }).catch(() => null);
-    }
+  const { currentUser } = await import("../services/auth.server");
+  const user = await currentUser(request).catch(() => null);
+  if (user) {
+    const { default: db } = await import("../db.server");
+    await db.user.update({ where: { id: user.id }, data: { locale: lang } }).catch(() => null);
   }
   return redirect(back, { headers: { "Set-Cookie": await langCookie(lang) } });
 }

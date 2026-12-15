@@ -16,15 +16,23 @@ export function bearerOk(
   return sameSecret(request.headers.get("authorization") || "", `Bearer ${s}`);
 }
 
+/** « Authorization: Bearer $CRON_SECRET » envoyé par Vercel. Sans secret, refus. */
+export function cronAuthorized(request: Request) {
+  return bearerOk(request, process.env.CRON_SECRET, 16);
+}
+
+/**
+ * Accès à /internal/bibliotheque : le jeton INTERNAL_TOKEN (32 caractères ou
+ * plus) dans « Authorization: Bearer … », ou une session admin ouverte dans
+ * l'outil lui-même. Sinon 404, comme si la route n'existait pas.
+ */
 export async function requireInternal(request: Request) {
   if (bearerOk(request, process.env.INTERNAL_TOKEN)) return;
-  const { isStandalone } = await import("./mode.server");
-  // La session admin ne vaut que pour une requête partie de l'outil lui-même :
-  // le cookie (SameSite=Lax) suit aussi un lien cliqué ailleurs, qui lancerait
+  // Le cookie (SameSite=Lax) suit aussi un lien cliqué ailleurs, qui lancerait
   // un import à l'insu de Mikado Deco (audit du 12/12/2026). Un navigateur
   // ancien sans Sec-Fetch-Site reste admis.
   const site = request.headers.get("sec-fetch-site");
-  if (isStandalone() && (!site || site === "same-origin" || site === "none")) {
+  if (!site || site === "same-origin" || site === "none") {
     const { currentUser } = await import("./auth.server");
     const user = await currentUser(request);
     if (user?.role === "admin") return;
