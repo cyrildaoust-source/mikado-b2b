@@ -84,8 +84,9 @@ export function PriceViewMenu({
     if (menu.current) menu.current.open = false;
     submit(
       { ...fields, next: returnTo?.() ?? pathname + search },
-      // Dans le catalogue, conserver la saisie et les pages déjà chargées.
-      { method: "post", action, replace: !!returnTo, preventScrollReset: true },
+      // Un tarif est un réglage de la page. Un seul retour doit suffire
+      // pour retrouver la carte, même après plusieurs changements de prix.
+      { method: "post", action, replace: true, preventScrollReset: true },
     );
   };
   return (

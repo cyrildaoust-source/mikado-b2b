@@ -1305,6 +1305,26 @@ for (const [change, searchLast, what] of [
     row.scroll = await scrollY(page) - 1050;
   });
 }
+await parcours(1275, 690, "/app/catalogue", "fiche · un seul retour après changement de tarif", async (page, row) => {
+  const card = page.locator(".catalogue-grid .catalogue-card").nth(6);
+  await card.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  const y = await scrollY(page);
+  const href = await card.getAttribute("href");
+  const before = await card.boundingBox();
+  await card.click();
+  const menu = page.locator(".product-price-row .price-view-menu");
+  await menu.locator("summary").click();
+  const tvac = menu.locator("button").last();
+  await tvac.click();
+  await page.waitForFunction((b) => b.getAttribute("aria-pressed") === "true", await tvac.elementHandle());
+  await page.evaluate(() => window.scrollTo(0, 376));
+  await page.goBack();
+  await page.waitForURL((u) => u.pathname === "/app/catalogue");
+  await card.waitFor();
+  await checkCard(page, card, href);
+  row.scroll = await scrollY(page) - y;
+  row.moved = Math.abs((await card.boundingBox()).y - before.y);
+});
 // Selon la langue, le libellé du tarif pro faisait passer le sélecteur
 // sous le montant, décalant toutes les options de la fiche de 38 px.
 if (fiche) for (const [w, lang] of [[1100, "fr-BE"], [1440, "nl-BE"], [1440, "en-GB"]]) {
