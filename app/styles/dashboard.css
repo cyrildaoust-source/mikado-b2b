@@ -163,11 +163,13 @@
   }
 }
 .dash-todo-list strong {
+  max-width: var(--mesure);
   font-size: var(--t-name);
   font-weight: var(--graisse-500);
   overflow-wrap: anywhere;
 }
 .dash-todo-list a span {
+  max-width: var(--mesure);
   font-size: var(--t-body);
   color: var(--ink-2);
   overflow-wrap: anywhere;
