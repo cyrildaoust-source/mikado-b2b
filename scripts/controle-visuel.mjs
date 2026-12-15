@@ -147,6 +147,9 @@ function inspect() {
   const modal = [...document.querySelectorAll("dialog[open]")].find((d) => d.matches(":modal"));
   const visible = (e) => {
     if (modal && !modal.contains(e)) return false;
+    // Menu de navigation ouvert (constat 52) : la page derrière est inerte, hors
+    // d'atteinte comme derrière une fenêtre modale. Elle n'est pas contrôlée.
+    if (e.closest("[inert]")) return false;
     const cs = getComputedStyle(e);
     if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
     const r = e.getBoundingClientRect();
