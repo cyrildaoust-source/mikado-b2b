@@ -31,7 +31,6 @@ import {
   CLE_FOCUS,
   COMMUNS,
   FIXES,
-  NB_TEINTES,
   horsReglesParEcran,
   nomTeinte,
   GROUPES,
@@ -204,7 +203,7 @@ const SYNONYMES: Record<string, string> = {
   composants: "champ input formulaire pastille badge statut lien link onglet tab sélection case checkbox radio",
   lisibilite: "lisible contraste contrast accessibilité wcag",
   fixes: "fixe toujours interdit contrôle règle",
-  hors: "pdf en-tête pied page acceptation initiales compteur matières vignette tablette téléphone largeur shadcn interligne trait épaisseur durée animation transition plan z-index rupture icône espacement tableau infobulle bandeau message ancien hors réglable",
+  hors: "marge hauteur arrondi ombre taille pdf en-tête pied page acceptation initiales compteur matières vignette tablette téléphone largeur shadcn interligne trait épaisseur durée animation transition plan z-index rupture icône espacement tableau infobulle bandeau message ancien hors réglable",
   historique: "historique version restaurer annuler revenir",
   code: "code export fichier json claude développeur",
 };
@@ -760,7 +759,7 @@ function useSectionActive(): [string, (id: string) => void] {
       if (!sections.length) return;
       const bas = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
       let courant = sections[0].id;
-      for (const el of sections) if (el.getBoundingClientRect().top <= window.innerHeight * 0.25) courant = el.id;
+      for (const el of sections) if (el.getBoundingClientRect().top <= window.innerHeight * 0.4) courant = el.id;
       setActif(bas ? sections[sections.length - 1].id : courant);
     };
     const planifier = () => {
@@ -889,7 +888,7 @@ function Problemes({ refus }: { refus: Constat[] }) {
 function Retablir({ code, onClick, quoi = "Rétablir" }: { code?: string; onClick: () => void; quoi?: string }) {
   return (
     <span className="mark-retablir">
-      {code && <span>D'origine : {code} · </span>}
+      {code && <span>D'origine : {code} · </span>}
       <button type="button" className="text-button" onClick={onClick}>
         {quoi}
       </button>
@@ -1538,6 +1537,11 @@ function LigneMesure({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: s
       <div className="mark-ligne-texte">
         <strong>{m.nom}</strong>
         {m.note && <span className="mark-role">{m.note}</span>}
+        {m.shadcn && (
+          <span className="mark-attention">
+            À trancher : les composants shadcn/ui utilisent {m.shadcn}, l'outil {lisible(primitiveMesure(m))}.
+          </span>
+        )}
       </div>
       <div className="mark-dessin" data-apercu={m.apercu} style={apercu}>
         <DessinMesure m={m} />
@@ -1624,12 +1628,17 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
       </p>
       <h3>Tailles, marges, arrondis et ombres des anciens écrans</h3>
       <p>
-        Les couleurs ci-dessus s'appliquent partout. Les tailles de texte, les hauteurs des boutons et des champs, les
-        marges, les arrondis et les ombres, en partie seulement : beaucoup d'écrans faits avant cette page (cartes du
-        catalogue, Mon compte, Marques, listes) gardent les leurs. Tu as demandé que l'outil prenne les tailles, marges
-        et arrondis standard des nouveaux composants (shadcn/ui), seules les couleurs venant de la marque : ces écrans
-        les prendront un par un, avec ce passage. Les réglages de taille faits ici d'ici là ne touchent que les écrans
-        déjà branchés.
+        Les couleurs ci-dessus s'appliquent presque partout (exceptions ci-dessous). Les tailles de texte, les hauteurs
+        des boutons et des champs, les marges, les arrondis et les ombres, en partie seulement : beaucoup d'écrans faits
+        avant cette page (cartes du catalogue, Mon compte, Marques, listes) gardent les leurs. Tu as demandé que l'outil
+        prenne les tailles, marges et arrondis des nouveaux composants (shadcn/ui), seules les couleurs venant de la
+        marque : ces écrans les prendront un par un, avec ce passage. Les valeurs d'origine de cette page sont déjà
+        celles de shadcn, sauf deux, marquées « À trancher » (texte des boutons, hauteur compacte).
+      </p>
+      <p>
+        <strong>À trancher avec toi :</strong> une fois l'outil passé à shadcn, une taille réglée ici doit-elle encore
+        s'appliquer à ses composants, ou shadcn garde-t-il toujours les siennes ? Tant que ce n'est pas décidé, une
+        taille réglée ici ne touche que les écrans déjà branchés.
       </p>
       <h3>Des boutons qui ne suivent pas encore ces règles</h3>
       <p>
@@ -1653,11 +1662,11 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
       <h3>Ce qui reste fixe</h3>
       <ul className="mark-fixes">
         <li>
-          Les {NB_TEINTES} teintes de base de l'outil : les couleurs ci-dessus en partent, et tu peux y taper n'importe
-          quel code. Les autres servent aux illustrations, aux transparences et aux anciens écrans. Quelques détails
-          gardent une teinte fixe : initiales du compte, compteurs des onglets de commandes, vignettes des marques,
-          petits gris de la fiche de devis, barre du bas du catalogue, libellés des matières. Dans les PDF, l'en-tête,
-          le pied de page et la page d'acceptation ajoutée au devis signé restent en noir et gris fixes.
+          Chaque couleur ci-dessus accepte n'importe quel code. Les autres teintes du code (illustrations,
+          transparences, anciens écrans) ne se règlent pas ici. Quelques détails gardent une teinte fixe : initiales du
+          compte, compteurs des onglets de commandes, vignettes des marques, petits gris de la fiche de devis, barre du
+          bas du catalogue, libellés des matières. Dans les PDF, l'en-tête, le pied de page et la page d'acceptation
+          ajoutée au devis signé restent en noir et gris fixes.
         </li>
         <li>La hauteur des lignes de texte, l'espace entre les lettres, l'épaisseur des traits.</li>
         <li>
@@ -1709,8 +1718,8 @@ function Historique({
   return (
     <>
       <p className="mark-desc">
-        Les trente derniers enregistrements. « Reprendre » remet une version sur la page ; rien ne change dans l'outil
-        avant d'enregistrer.
+        Les derniers enregistrements, trente au plus. « Reprendre » remet une version sur la page ; rien ne change dans
+        l'outil avant d'enregistrer.
       </p>
       {(enBase > 0 || !vide) && (
         <div className="mark-rangee">

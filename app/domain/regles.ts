@@ -140,6 +140,8 @@ export type Mesure = {
   echelle?: string[];
   /** Graisse avec laquelle ce texte s'affiche dans l'outil, pour l'aperçu. */
   graisse?: string;
+  /** Valeur des composants shadcn/ui quand elle diffère de celle d'origine : à trancher. */
+  shadcn?: string;
 };
 export const MESURES = composantsJson.mesures as Mesure[];
 export const GROUPES_MESURES = [...new Set(MESURES.map((m) => m.groupe))];
@@ -731,4 +733,3 @@ export function horsReglesParEcran(parFeuille: Record<string, number>): [string,
   }
   return Object.entries(out).sort((a, b) => b[1] - a[1]);
 }
-export const NB_TEINTES = BRUTS.filter((j) => j.groupe === "Couleurs").length;

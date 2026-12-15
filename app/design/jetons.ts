@@ -57,6 +57,7 @@ export const JETONS = {
   "--couleur-8a7f70": "#8a7f70",
   "--couleur-8a8577": "#8a8577",
   "--couleur-8d8a83": "#8d8a83",
+  "--couleur-6f6c66": "#6f6c66",
   "--couleur-8f8f8f": "#8f8f8f",
   "--couleur-8fe3a0": "#8fe3a0",
   "--couleur-9a5b00": "#9a5b00",
@@ -920,7 +921,7 @@ export const JETONS = {
   "--doc-trait-clair": "var(--couleur-dddddd)",
   "--pres-encre": "var(--couleur-16181a)",
   "--pres-encre-2": "var(--couleur-5f5d58)",
-  "--pres-pale": "var(--couleur-8d8a83)",
+  "--pres-pale": "var(--couleur-6f6c66)",
   "--pres-trait": "var(--couleur-dcd8d0)",
   "--pres-fond-photo": "var(--couleur-f4f2ee)",
 } as const;

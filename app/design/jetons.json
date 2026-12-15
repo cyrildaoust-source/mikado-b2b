@@ -313,6 +313,12 @@
       "role": ""
     },
     {
+      "variable": "--couleur-6f6c66",
+      "valeur": "#6f6c66",
+      "groupe": "Couleurs",
+      "role": ""
+    },
+    {
       "variable": "--couleur-8f8f8f",
       "valeur": "#8f8f8f",
       "groupe": "Couleurs",
@@ -5492,9 +5498,9 @@
     },
     {
       "variable": "--pres-pale",
-      "valeur": "var(--couleur-8d8a83)",
+      "valeur": "var(--couleur-6f6c66)",
       "groupe": "Devis",
-      "role": "Mentions discrètes des présentations PDF"
+      "role": "Références, en-têtes et libellés des présentations PDF"
     },
     {
       "variable": "--pres-trait",

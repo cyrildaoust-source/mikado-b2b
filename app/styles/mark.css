@@ -1008,8 +1008,9 @@
   .mark-barre {
     padding: var(--espace-12) var(--espace-16);
   }
-  .mark-bouton-resume > .mark-scene-fond {
-    display: none;
+  /* Le résumé garde son aperçu ; les compteurs passent sous le titre. */
+  .mark-bouton > summary {
+    flex-wrap: wrap;
   }
 }
 
@@ -1139,4 +1140,9 @@ html:has(.mark) {
 .mark-rangee-focus > .link-button,
 .mark-rangee-focus > .text-button {
   padding-inline: var(--espace-4);
+}
+
+/* « Autre choix » sur une ligne, comme un vrai onglet. */
+.mark-faux-onglet {
+  white-space: nowrap;
 }
