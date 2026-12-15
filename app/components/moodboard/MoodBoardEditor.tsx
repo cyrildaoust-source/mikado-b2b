@@ -1922,6 +1922,7 @@ export function MoodBoardEditor({
                       <button
                         type="button"
                         className={`mbe-page${b.key === page ? " active" : ""}`}
+                        data-apercu=""
                         aria-current={b.key === page ? "page" : undefined}
                         aria-label={tt("Page {v1}", { v1: n + 1 })}
                         title={tt("Page {v1}", { v1: n + 1 })}

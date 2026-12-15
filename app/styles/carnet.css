@@ -8,6 +8,11 @@
 .cn-list-page {
   max-width: calc(1180px + 2 * var(--gutter, 24px));
 }
+/* Nom du projet dans le fil d'Ariane : un mot long passe à la ligne (constat 9). */
+.cn-list-page .breadcrumb a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .cn-head {
   display: flex;
   flex-wrap: wrap;

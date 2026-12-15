@@ -173,6 +173,7 @@ body:has(.mbe) {
   min-height: 44px;
   padding: 4px 12px;
   line-height: 1.25;
+  overflow-wrap: anywhere;
   text-wrap: balance;
   border: 0;
   border-bottom: 2px solid transparent;

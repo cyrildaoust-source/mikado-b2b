@@ -24,7 +24,9 @@
 //   tronque         un texte est coupé par des points de suspension ou limité en lignes
 //                   (sauf data-coupe-admise="raison" : barre compacte, nom entier ailleurs)
 //   chevauche       deux textes d'une même couche sont posés l'un sur l'autre
-//   mot-coupe       un mot est partagé sur deux lignes
+//   mot-coupe       un mot est partagé sur deux lignes (sauf un mot plus large que sa colonne)
+//   (data-apercu : page de carnet ou planche dessinée, textes posés librement,
+//   exclue des contrôles de texte)
 //   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
 //   redirection     la page renvoie ailleurs (rôle erroné, session absente)
 //   attendu         un contenu attendu manque (titre, message du lien expiré)
@@ -136,6 +138,8 @@ function inspect() {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!n.textContent.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+      // Page de carnet, planche : textes posés librement par l'architecte.
+      if (n.parentElement.closest("[data-apercu]")) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) rects.push({ r, node: n.parentElement });
@@ -162,9 +166,10 @@ function inspect() {
     for (const { r, node } of textRects(e)) {
       if (reported) break;
       if (node !== e && node.closest("[style*='overflow'], .ellipsis")) continue;
-      // ignorer ce qui est sous un autre cadre masquant plus proche (il est contrôlé à son tour)
+      // ignorer ce qui est sous un autre cadre masquant plus proche (il est contrôlé à son
+      // tour) ou dans une zone qui défile (on y fait défiler le texte jusqu'à soi)
       let p = node, inner = false;
-      while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v === "hidden" || v === "clip")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
+      while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v !== "visible")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
       if (inner) continue;
       // texte hors du cadre (horizontalement : c'est une coupure)
       const tol = 1.5;
@@ -413,7 +418,7 @@ function inspect() {
   // « … » était tenu pour voulu. Un nom, une adresse, un montant se lisent en
   // entier ; seul un élément marqué data-coupe-admise="raison" peut couper.
   for (const e of document.querySelectorAll("body *")) {
-    if (!visible(e) || e.closest("[data-coupe-admise]")) continue;
+    if (!visible(e) || e.closest("[data-coupe-admise], [data-apercu]")) continue;
     const cs = getComputedStyle(e);
     const ellipsis = cs.textOverflow === "ellipsis" && [cs.overflowX].some((v) => v === "hidden" || v === "clip");
     const clamp = cs.webkitLineClamp !== "none" && cs.webkitLineClamp !== "" && cs.overflowY !== "visible";
@@ -484,15 +489,20 @@ function inspect() {
   const seenWord = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || !n.textContent.trim() || !visible(el) || el.closest("svg, script, style, [data-coupe-admise]")) continue;
+    if (!el || !n.textContent.trim() || !visible(el) || el.closest("svg, script, style, [data-coupe-admise], [data-apercu]")) continue;
     const r0 = el.getBoundingClientRect();
     if (r0.bottom < 0 || r0.top > vh) continue;
     for (const m of n.textContent.matchAll(/[\p{L}\p{N}]{4,}/gu)) {
       const range = document.createRange();
       range.setStart(n, m.index);
       range.setEnd(n, m.index + m[0].length);
-      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top)));
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0.5);
+      const tops = new Set(rects.map((r) => Math.round(r.top)));
       if (tops.size < 2) continue;
+      // Un mot saisi plus large que sa colonne doit passer à la ligne (constat 9).
+      let box = el;
+      while (box.parentElement && getComputedStyle(box).display.startsWith("inline")) box = box.parentElement;
+      if (rects.reduce((w, r) => w + r.width, 0) > box.clientWidth + 1) continue;
       const k = `${label(el)}|${m[0]}`;
       if (seenWord.has(k)) continue;
       seenWord.add(k);
