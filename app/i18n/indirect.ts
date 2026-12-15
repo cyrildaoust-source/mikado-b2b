@@ -18,6 +18,9 @@ import { COUNTRIES } from "../domain/postal-address";
 import { SIGNUP_LEAD } from "../domain/link-preview";
 import { PRACTICE_QUESTIONS, PROFESSIONS } from "../domain/practice";
 import { LOSS_REASONS } from "../domain/loss";
+import { REQUEST_KINDS, REQUEST_STATUSES } from "../domain/requests";
+import { ISSUE_KINDS, ISSUE_STATUSES } from "../domain/delivery-issue";
+import { DELIVERY_LABELS, STATUS_LABELS } from "../domain/samples";
 
 export const INDIRECT_KEYS: string[] = [
   DEFAULT_NOTE,
@@ -171,4 +174,11 @@ export const INDIRECT_KEYS: string[] = [
   "Profil",
   "Mon bureau",
   "Ma pratique",
+  // Lot E : demandes à Mikado Deco, signalements, échantillons.
+  ...REQUEST_KINDS.map((k) => k.label),
+  ...REQUEST_STATUSES.map((k) => k.label),
+  ...ISSUE_KINDS.map((k) => k.label),
+  ...ISSUE_STATUSES.map((k) => k.label),
+  ...Object.values(STATUS_LABELS),
+  ...Object.values(DELIVERY_LABELS),
 ];
