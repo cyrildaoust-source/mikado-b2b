@@ -188,17 +188,25 @@ export async function confirmWithCode(
   const code = cleanCode(rawCode);
   if (!CODE_PATTERN.test(code)) throw Error(t("Code à 6 chiffres reçu par e-mail."));
   const now = new Date();
-  const req = await db.acceptanceRequest.findFirst({
+  const open = await db.acceptanceRequest.findFirst({
     where: { shareId: share.shareId, usedAt: null, expiresAt: { gt: now }, codeHash: { not: null } },
     orderBy: { createdAt: "desc" },
   });
-  if (!req) throw Error(t("Ce code a expiré. Demandez-en un nouveau avec « Signer »."));
+  const expired = Error(t("Ce code a expiré. Demandez-en un nouveau avec « Signer »."));
+  if (!open) throw expired;
+  // L'essai est réservé avant la comparaison, en une écriture conditionnelle :
+  // des codes envoyés en même temps ne dépassent pas CODE_ATTEMPTS
+  // (vérification formelle du 14/12/2026, AttemptsCapped).
+  const reserved = await db.acceptanceRequest.updateMany({
+    where: { id: open.id, usedAt: null, expiresAt: { gt: now }, attempts: { lt: CODE_ATTEMPTS } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (reserved.count !== 1) throw expired;
+  const req = await db.acceptanceRequest.findUniqueOrThrow({ where: { id: open.id } });
   if (codeHash(req.tokenHash, code) !== req.codeHash) {
-    const left = CODE_ATTEMPTS - req.attempts - 1;
-    await db.acceptanceRequest.update({
-      where: { id: req.id },
-      data: { attempts: { increment: 1 }, ...(left <= 0 ? { expiresAt: now } : {}) },
-    });
+    const left = CODE_ATTEMPTS - req.attempts;
+    if (left <= 0)
+      await db.acceptanceRequest.update({ where: { id: req.id }, data: { expiresAt: now } });
     await audit({ kind: "accept.code.wrong", ref: req.quoteId, detail: { share: req.shareId, request: req.id } });
     throw Error(
       left <= 0
