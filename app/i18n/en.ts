@@ -4106,4 +4106,16 @@ export const en: Record<string, string> = {
     "Linked to a project",
   "Aucun carnet.":
     "No notebooks.",
+  "Non enregistré":
+    "Not saved",
+  "Devis {number}":
+    "Quote {number}",
+  "Pièce : {title}":
+    "Room: {title}",
+  "Compris":
+    "Got it",
+  "Bibliothèque à mi-hauteur":
+    "Library at half height",
+  "Bibliothèque en plein écran":
+    "Library full screen",
 };

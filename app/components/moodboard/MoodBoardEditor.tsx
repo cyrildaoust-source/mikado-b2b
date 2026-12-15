@@ -15,6 +15,7 @@ import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
 import { Presenter } from "./Presenter";
 import { SORTIE_MS } from "../useAutoDismiss";
+import { RowMenu } from "../ui/RowMenu";
 import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
 import {
   LIBRARY_SHOWN,
@@ -274,9 +275,11 @@ export function MoodBoardEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   const exportMenu = useRef<HTMLDetailsElement>(null);
   // Bibliothèque : colonne repliable (ordinateur, iPad paysage), panneau bas
-  // réglable (iPad portrait, téléphone).
+  // à deux hauteurs, mi-hauteur ou plein (iPad portrait, téléphone ; constat 22).
   const [libraryOpen, setLibraryOpen] = useState(true);
-  const [sheet, setSheet] = useState<number | null>(null);
+  const [sheetFull, setSheetFull] = useState(false);
+  // Aide des gestes : montrée à la première visite, puis rangée.
+  const [hintSeen, setHintSeen] = useState(true);
   const [presenting, setPresenting] = useState(false);
   const [confirmRecompose, setConfirmRecompose] = useState(false);
   const [cropping, setCropping] = useState<string | null>(null);
@@ -306,14 +309,22 @@ export function MoodBoardEditor({
           ? open === "1"
           : matchMedia("(pointer: fine)").matches || innerWidth <= 1000,
       );
-      const h = Number(localStorage.getItem("mood-sheet"));
-      if (h > 0) setSheet(h);
+      setHintSeen(localStorage.getItem("mood-aide-vue") === "1");
     } catch {
       /* stockage indisponible : réglages par défaut */
     }
   }, []);
+  const closeHint = () => {
+    setHintSeen(true);
+    try {
+      localStorage.setItem("mood-aide-vue", "1");
+    } catch {
+      /* rien */
+    }
+  };
   const toggleLibrary = (open = !libraryOpen) => {
     setLibraryOpen(open);
+    if (!open) setSheetFull(false);
     try {
       localStorage.setItem("mood-library", open ? "1" : "0");
     } catch {
@@ -1191,10 +1202,10 @@ export function MoodBoardEditor({
 
   const saveLabel =
     status === "saving"
-      ? "Enregistrement…"
+      ? tt("Enregistrement…")
       : status === "error"
-        ? "Non enregistré"
-        : "Enregistré";
+        ? tt("Non enregistré")
+        : tt("Enregistré");
   const nonEmpty = boards.some((b) => b.items.length);
   // Première ouverture : la planche de la pièce se dispose encore.
   const preparing =
@@ -1243,6 +1254,51 @@ export function MoodBoardEditor({
         board: b,
       };
     });
+
+  const exportItems = (
+    <>
+      <span className="mood-menu-label">{tt("Tout le projet")}</span>
+      <button
+        disabled={!!busy || !nonEmpty}
+        onClick={() => download("pptx")}
+      >
+        {tx("PowerPoint{el}", { el: <small>
+          {tt("Pour Canva et Keynote")}
+        </small> })}
+      </button>
+      <button
+        disabled={!!busy || !nonEmpty}
+        onClick={() => download("docx")}
+      >
+        {tx("Word{el}", { el: <small>{tt("Une page par planche")}</small> })}
+      </button>
+      <button
+        disabled={!!busy || !nonEmpty}
+        onClick={() => download("pdf")}
+      >
+        {tx("PDF{el}", { el: <small>{tt("Une page par planche")}</small> })}
+      </button>
+      {!overview && (
+        <>
+          <span className="mood-menu-label">{tt("Page ouverte")}</span>
+          <button
+            disabled={!!busy || !board.items.length}
+            onClick={() => download("pdf", page)}
+          >
+            {tx("PDF{el}", { el: <small>
+              {tx("{v1}, une page", { v1: section?.title || tt("Cette planche") })}
+            </small> })}
+          </button>
+          <button
+            disabled={!!busy || !board.items.length}
+            onClick={() => download("png", page)}
+          >
+            {tx("Image HD{el}", { el: <small>{tt("PNG 3840 × 2160, pour Photoshop")}</small> })}
+          </button>
+        </>
+      )}
+    </>
+  );
 
   /** Actions rangées dans « ⋯ » : rares, ou de mise au point. */
   const arrange = item && (
@@ -1307,7 +1363,7 @@ export function MoodBoardEditor({
 
   return (
     <main
-      className={`mbe${libraryOpen ? "" : " mbe-library-closed"}${overview ? " mbe-overview-mode" : ""}`}
+      className={`mbe${libraryOpen ? (sheetFull ? " mbe-sheet-full" : "") : " mbe-library-closed"}${overview ? " mbe-overview-mode" : ""}`}
     >
       <header className="mbe-top">
         <Link
@@ -1320,20 +1376,19 @@ export function MoodBoardEditor({
         </Link>
         <div className="mbe-title">
           <h1>{tt("Mood board")}</h1>
-          <span className="mbe-project" title={`${number} · ${project}`}>
+          <span
+            className="mbe-project"
+            title={`${number} · ${project}`}
+            data-coupe-admise="téléphone : barre compacte, nom entier dans l'infobulle et le devis"
+          >
             {number} · {project}
           </span>
         </div>
         {sections.length > 0 && (
           <>
             <span className="mbe-spacer" />
-            <span
-              className={`mbe-status ${status}`}
-              role="status"
-              title={saveLabel}
-            >
-              <span className="mbe-status-dot" aria-hidden="true" />
-              <span className="mbe-label">{saveLabel}</span>
+            <span className={`mbe-status ${status}`} role="status">
+              {saveLabel}
             </span>
             <span className="mbe-history">{historyButtons}</span>
             <details
@@ -1349,48 +1404,7 @@ export function MoodBoardEditor({
                   {exporting ? tt("Préparation…") : tt("Exporter")}
                 </span>
               </summary>
-              <div>
-                <span className="mood-menu-label">{tt("Tout le projet")}</span>
-                <button
-                  disabled={!!busy || !nonEmpty}
-                  onClick={() => download("pptx")}
-                >
-                  {tx("PowerPoint{el}", { el: <small>
-                    {tt("Pour Canva et Keynote")}
-                  </small> })}
-                </button>
-                <button
-                  disabled={!!busy || !nonEmpty}
-                  onClick={() => download("docx")}
-                >
-                  {tx("Word{el}", { el: <small>{tt("Une page par planche")}</small> })}
-                </button>
-                <button
-                  disabled={!!busy || !nonEmpty}
-                  onClick={() => download("pdf")}
-                >
-                  {tx("PDF{el}", { el: <small>{tt("Une page par planche")}</small> })}
-                </button>
-                {!overview && (
-                  <>
-                    <span className="mood-menu-label">{tt("Page ouverte")}</span>
-                    <button
-                      disabled={!!busy || !board.items.length}
-                      onClick={() => download("pdf", page)}
-                    >
-                      {tx("PDF{el}", { el: <small>
-                        {tx("{v1}, une page", { v1: section?.title || tt("Cette planche") })}
-                      </small> })}
-                    </button>
-                    <button
-                      disabled={!!busy || !board.items.length}
-                      onClick={() => download("png", page)}
-                    >
-                      {tx("Image HD{el}", { el: <small>{tt("PNG 3840 × 2160, pour Photoshop")}</small> })}
-                    </button>
-                  </>
-                )}
-              </div>
+              <div>{exportItems}</div>
             </details>
             <button
               type="button"
@@ -1406,12 +1420,46 @@ export function MoodBoardEditor({
               <PlayIcon />
               <span className="mbe-label">{tt("Présenter")}</span>
             </button>
+            {/* Téléphone : le devis, l'export et l'historique passent dans ⋯ (constat 22). */}
+            <RowMenu label={tt("Autres actions")} className="mood-export mbe-top-menu" summary={<DotsIcon />}>
+              <Link to={quoteLink}>{tx("Devis {number}", { number })}</Link>
+              <span className="mbe-top-menu-history">
+                <button type="button" disabled={!past.length} onClick={undo}>
+                  {tt("Annuler")}
+                </button>
+                <button type="button" disabled={!future.length} onClick={redo}>
+                  {tt("Rétablir")}
+                </button>
+              </span>
+              {exportItems}
+            </RowMenu>
           </>
         )}
       </header>
 
       {sections.length > 1 && (
         <nav className="mbe-rooms" aria-label={tt("Pièces")}>
+          <RowMenu
+            label={tt("Pièce : {title}", { title: section?.title || "" })}
+            className="mbe-room-menu"
+            summary={
+              <>
+                <span className="mbe-room-current">{section?.title}</span>
+                <ChevronIcon down />
+              </>
+            }
+          >
+            {sections.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                aria-current={s.key === key ? "true" : undefined}
+                onClick={() => openRoom(s.key)}
+              >
+                {s.title}
+              </button>
+            ))}
+          </RowMenu>
           <div role="tablist" aria-label={tt("Planches")}>
             {sections.map((s) => (
               <button
@@ -1942,14 +1990,19 @@ export function MoodBoardEditor({
                   </div>
                 </details>
               </div>
-              <p className="muted mbe-hint">
-                <span className="hint-fine">
-                  {tt("Glissez pour déplacer, tirez le coin pour la taille, double-cliquez un texte pour l’écrire.")}
-                </span>
-                <span className="hint-coarse">
-                  {tt("Touchez pour choisir, glissez pour déplacer, retouchez un texte pour l’écrire.")}
-                </span>
-              </p>
+              {!hintSeen && (
+                <p className="mbe-hint" role="note">
+                  <span className="hint-fine">
+                    {tt("Glissez pour déplacer, tirez le coin pour la taille, double-cliquez un texte pour l’écrire.")}
+                  </span>
+                  <span className="hint-coarse">
+                    {tt("Touchez pour choisir, glissez pour déplacer, retouchez un texte pour l’écrire.")}
+                  </span>
+                  <button type="button" className="mbe-hint-close" onClick={closeHint}>
+                    {tt("Compris")}
+                  </button>
+                </p>
+              )}
             </div>
           </section>
 
@@ -1959,22 +2012,7 @@ export function MoodBoardEditor({
             className={`mbe-library${replacing ? " replacing" : ""}`}
             data-no-steady=""
             aria-label={tt("Bibliothèque")}
-            style={
-              sheet
-                ? ({ "--mbe-sheet": `${sheet}px` } as CSSProperties)
-                : undefined
-            }
           >
-            <SheetHandle
-              onResize={(h) => setSheet(h)}
-              onDone={(h) => {
-                try {
-                  localStorage.setItem("mood-sheet", String(Math.round(h)));
-                } catch {
-                  /* rien */
-                }
-              }}
-            />
             <div className="mbe-library-head">
               <div
                 className="mood-shelf-tabs"
@@ -2006,6 +2044,18 @@ export function MoodBoardEditor({
                   {tt("Matières")}
                 </button>
               </div>
+              <button
+                type="button"
+                className="mbe-icon mbe-sheet-size"
+                onClick={() => {
+                  setSheetFull(!sheetFull);
+                  toggleLibrary(true);
+                }}
+                title={sheetFull ? tt("Bibliothèque à mi-hauteur") : tt("Bibliothèque en plein écran")}
+                aria-label={sheetFull ? tt("Bibliothèque à mi-hauteur") : tt("Bibliothèque en plein écran")}
+              >
+                <SheetIcon full={sheetFull} />
+              </button>
               <button
                 type="button"
                 className="mbe-icon mbe-library-close"
@@ -2417,59 +2467,6 @@ function ProjectOverview({
   );
 }
 
-/** Poignée du panneau bas (tablette, téléphone) : on la tire pour régler sa hauteur. */
-function SheetHandle({
-  onResize,
-  onDone,
-}: {
-  onResize: (h: number) => void;
-  onDone: (h: number) => void;
-}) {
-  const { t } = useT();
-  const drag = useRef<{ y: number; h: number; last: number } | null>(null);
-  const limit = (h: number) => Math.min(innerHeight * 0.75, Math.max(96, h));
-  return (
-    <div
-      className="mbe-sheet-handle"
-      role="separator"
-      aria-orientation="horizontal"
-      aria-label={t("Hauteur de la bibliothèque")}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        const panel = (
-          e.currentTarget.parentElement as HTMLElement
-        ).getBoundingClientRect().height;
-        const step = e.key === "ArrowUp" ? 40 : e.key === "ArrowDown" ? -40 : 0;
-        if (!step) return;
-        e.preventDefault();
-        const h = limit(panel + step);
-        onResize(h);
-        onDone(h);
-      }}
-      onPointerDown={(e) => {
-        const panel = (
-          e.currentTarget.parentElement as HTMLElement
-        ).getBoundingClientRect().height;
-        drag.current = { y: e.clientY, h: panel, last: panel };
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (!d) return;
-        d.last = limit(d.h + d.y - e.clientY);
-        onResize(d.last);
-      }}
-      onPointerUp={() => {
-        if (drag.current) onDone(drag.current.last);
-        drag.current = null;
-      }}
-      onPointerCancel={() => (drag.current = null)}
-    >
-      <span aria-hidden="true" />
-    </div>
-  );
-}
-
 function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
   return (
     <svg
@@ -2491,6 +2488,11 @@ function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
 const ChevronIcon = ({ down }: { down?: boolean }) => (
   <Icon>
     <path d={down ? "M4 6.5 8 10.5 12 6.5" : "M10 3.5 5.5 8l4.5 4.5"} />
+  </Icon>
+);
+const SheetIcon = ({ full }: { full: boolean }) => (
+  <Icon>
+    <path d={full ? "M3 9.5h10M3 13h10M5.5 5.5 8 8l2.5-2.5" : "M3 3h10M3 6.5h10M5.5 12 8 9.5l2.5 2.5"} />
   </Icon>
 );
 const DotsIcon = () => (

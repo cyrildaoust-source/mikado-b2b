@@ -4106,4 +4106,16 @@ export const nl: Record<string, string> = {
     "Gekoppeld aan een project",
   "Aucun carnet.":
     "Geen notitieboeken.",
+  "Non enregistré":
+    "Niet opgeslagen",
+  "Devis {number}":
+    "Offerte {number}",
+  "Pièce : {title}":
+    "Ruimte: {title}",
+  "Compris":
+    "Begrepen",
+  "Bibliothèque à mi-hauteur":
+    "Bibliotheek half open",
+  "Bibliothèque en plein écran":
+    "Bibliotheek op volledig scherm",
 };
