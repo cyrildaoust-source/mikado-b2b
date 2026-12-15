@@ -1,7 +1,7 @@
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
@@ -14,6 +14,8 @@ import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domai
 import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
+
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export type CatalogueCard = {
   id: string;
@@ -143,8 +145,20 @@ export function CatalogueBrowser({
     requested.current = undefined;
     first.load(url(query));
     setExtra({ items: [], next: null });
-    pane.current?.querySelector(".pane-scroll")?.scrollTo({ top: 0 });
   }, [query]);
+  // Pendant la recherche, on peut encore descendre dans les anciens
+  // résultats. Sur écran bas, c’est le volet entier qui défile. À la
+  // réponse, remonter jusqu'à la première carte sans déplacer les filtres
+  // s'ils sont encore visibles, ni toucher au défilement du devis.
+  useClientLayoutEffect(() => {
+    const panel = pane.current;
+    const list = panel?.querySelector<HTMLElement>(".pane-scroll");
+    if (!panel || !list) return;
+    list.scrollTop = 0;
+    if (!panel.scrollTop) return;
+    const offset = list.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    if (offset < 0) panel.scrollTop += offset;
+  }, [grille]);
   useEffect(() => {
     const d = more.data;
     if (!d || more.state !== "idle" || !cursor || d.filters.after !== cursor || requested.current !== cursor) return;

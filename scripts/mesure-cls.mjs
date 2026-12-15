@@ -1325,6 +1325,42 @@ await parcours(1275, 690, "/app/catalogue", "fiche · un seul retour après chan
   row.scroll = await scrollY(page) - y;
   row.moved = Math.abs((await card.boundingBox()).y - before.y);
 });
+// En paysage, tout le volet du devis peut défiler pendant la recherche.
+// À la réponse, la première carte doit rester utilisable sans remonter.
+if (ouvert) for (const [w, h, term, count] of [[740, 340, "EV8H", 1], [844, 390, "Wave", 3]]) {
+  await parcours(w, h, "/app/quotes/:ouvert", "devis · première action après recherche lente en paysage", async (page, row) => {
+    await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+    const pane = page.locator(".catalogue-pane");
+    const search = pane.locator("input[name=q]");
+    const cards = pane.locator(".catalogue-item");
+    await cards.nth(7).waitFor();
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    const request = (url) => url.pathname.endsWith("/catalogue.data") && url.searchParams.get("q") === term;
+    await page.route(request, async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    const y = await scrollY(page);
+    try {
+      await search.fill(term);
+      await Promise.all([page.waitForRequest((r) => request(new URL(r.url()))), search.press("Enter")]);
+      await pane.evaluate((el) => el.scrollBy(0, 1700));
+      await page.waitForFunction((el) => el.scrollTop > 1000, await pane.elementHandle());
+    } finally {
+      release();
+    }
+    await page.waitForFunction((n) => document.querySelectorAll(".catalogue-pane .catalogue-item").length === n, count);
+    const reachable = await cards.first().locator(".catalogue-add").evaluate((button) => {
+      const r = button.getBoundingClientRect();
+      const panel = button.closest(".catalogue-pane").getBoundingClientRect();
+      return r.top >= panel.top && r.bottom <= panel.bottom &&
+        button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    });
+    if (!reachable) throw new Error("bouton d’ajout du premier résultat hors du volet");
+    row.scroll = await scrollY(page) - y;
+  });
+}
 // Selon la langue, le libellé du tarif pro faisait passer le sélecteur
 // sous le montant, décalant toutes les options de la fiche de 38 px.
 if (fiche) for (const [w, lang] of [[1100, "fr-BE"], [1440, "nl-BE"], [1440, "en-GB"]]) {
