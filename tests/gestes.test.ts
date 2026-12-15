@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import postcss from "postcss";
+import viteConfig from "../vite.config";
 import { POINTER_MEDIA, survolPointeur } from "../scripts/survol-pointeur";
 import { releaseDuration, rubberBand, velocityTracker } from "../app/components/gestures";
 
@@ -30,9 +31,14 @@ test("survols : :not(:hover) et les règles déjà réservées ne bougent pas", 
   assert.equal(run(gated), gated);
 });
 
-test("survols : le plugin est branché dans la configuration de Vite", () => {
-  const config = readFileSync(new URL("../vite.config.ts", import.meta.url), "utf8");
-  assert.match(config, /postcss:\s*\{\s*plugins:\s*\[survolPointeur\(\)\]/);
+test("survols : la configuration de Vite réserve les survols à la souris", async () => {
+  const config = viteConfig.css?.postcss;
+  assert.ok(config && typeof config !== "string");
+  const { root } = await postcss(config.plugins).process(".carte:hover { opacity: 1; }", { from: undefined });
+  const media = root.first;
+  assert.ok(media?.type === "atrule" && media.name === "media");
+  assert.equal(media.params, POINTER_MEDIA);
+  assert.ok(media.first?.type === "rule" && media.first.selector === ".carte:hover");
 });
 
 test("butée élastique : au-delà de la borne, 20 % du geste", () => {
