@@ -498,7 +498,7 @@
 .cp-accepted {
   font-weight: 500;
 }
-.cp-accepted:focus {
+.cp-accepted:focus-visible {
   outline: none;
 }
 /* Formulaire d'acceptation : rien ne dépasse à 320 px */

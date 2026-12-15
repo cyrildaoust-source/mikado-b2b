@@ -1,4 +1,6 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { TableHead } from "~/components/ui/table";
+import { KpiCard, KpiGrid } from "~/components/ui/kpi-card";
 import { context, requireAdmin } from "../services/context.server";
 import { activityDetail } from "../services/activity.server";
 import {
@@ -75,32 +77,21 @@ export default function ArchitectActivity() {
         <SignalBadges signals={d.signals} />
       </header>
 
-      <div className="dash-stats activity-stats">
-        <div className="dash-stat">
-          <span>Dernière visite</span>
-          <strong className="activity-stat-text">{seen(d.lastSeen)}</strong>
-          <small>
-            {d.logins} connexion{d.logins > 1 ? "s" : ""} en {WINDOW_DAYS} jours
-          </small>
-        </div>
-        <div className="dash-stat">
-          <span>Visites</span>
-          <strong>{d.visits30}</strong>
-          <small>en {WINDOW_DAYS} jours</small>
-        </div>
-        <div className="dash-stat">
-          <span>Temps passé</span>
-          <strong>{d.time ? duration(d.time) : "0 min"}</strong>
-          <small>
-            {d.visits30 ? `${duration(d.average)} par visite` : "aucune visite"}
-          </small>
-        </div>
-        <div className="dash-stat">
-          <span>Devis</span>
-          <strong>{d.quotes}</strong>
-          <small>créés depuis l'ouverture</small>
-        </div>
-      </div>
+      <KpiGrid className="activity-stats" label="Chiffres">
+        <KpiCard
+          label="Dernière visite"
+          value={seen(d.lastSeen)}
+          foot={`${d.logins} connexion${d.logins > 1 ? "s" : ""} en ${WINDOW_DAYS} jours`}
+        />
+        <KpiCard label="Visites" value={d.visits30} zero={d.visits30 === 0} foot={`en ${WINDOW_DAYS} jours`} />
+        <KpiCard
+          label="Temps passé"
+          value={d.time ? duration(d.time) : "0 min"}
+          zero={!d.time}
+          foot={d.visits30 ? `${duration(d.average)} par visite` : "aucune visite"}
+        />
+        <KpiCard label="Devis" value={d.quotes} zero={d.quotes === 0} foot="créés depuis l'ouverture" />
+      </KpiGrid>
 
       <section className="list-card dash-section" aria-labelledby="act-projects">
         <div className="dash-section-head">
@@ -111,10 +102,10 @@ export default function ArchitectActivity() {
           <table className="dash-table activity-projects">
             <thead>
               <tr>
-                <th>Projet</th>
-                <th>Étape</th>
-                <th>Lien client</th>
-                <th>Total HTVA</th>
+                <TableHead>Projet</TableHead>
+                <TableHead>Étape</TableHead>
+                <TableHead>Lien client</TableHead>
+                <TableHead>Total HTVA</TableHead>
               </tr>
             </thead>
             <tbody>
@@ -215,11 +206,11 @@ export default function ArchitectActivity() {
           <table className="dash-table activity-visits">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Durée</th>
-                <th>Appareil</th>
-                <th>Pages</th>
-                <th>Quittée sur</th>
+                <TableHead>Date</TableHead>
+                <TableHead>Durée</TableHead>
+                <TableHead>Appareil</TableHead>
+                <TableHead>Pages</TableHead>
+                <TableHead>Quittée sur</TableHead>
               </tr>
             </thead>
             <tbody>

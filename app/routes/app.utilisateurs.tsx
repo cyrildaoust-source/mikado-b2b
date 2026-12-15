@@ -1,4 +1,5 @@
 import { dateFiche } from "~/lib/dates";
+import { formatDate } from "~/lib/dates";
 import { professionLabel } from "../domain/practice";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -623,7 +624,6 @@ function InviteDialog({ error, busy, onClose }: { error?: string; busy: boolean;
   const invite = useVerification();
   return (
     <Modal title="Inviter" onClose={onClose}>
-      <p className="-mt-2 text-sm text-muted-foreground">Vous recevrez un lien à transmettre</p>
       <Form method="post" className="lt-form grid gap-4" {...invite.props}>
         <div className="name-pair">
           <Champ label="Prénom" erreur={invite.erreurs.firstName}>
@@ -1014,9 +1014,4 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-const shortDate = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+const shortDate = (iso: string) => formatDate(iso, "fiche");

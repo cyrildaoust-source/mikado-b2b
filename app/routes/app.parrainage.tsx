@@ -1,4 +1,6 @@
 import { DateInput } from "~/components/ui/date-input";
+import { KpiCard, KpiGrid } from "~/components/ui/kpi-card";
+import { InfoTip } from "~/components/ui/info-tip";
 import { professionLabel } from "../domain/practice";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -358,20 +360,11 @@ function AdminView({ data }: { data: AdminData }) {
         </div>
       )}
 
-      <dl className="ref-admin-stats">
-        <div className="ref-stat">
-          <dt>{t("Demandes à traiter")}</dt>
-          <dd>{data.requests.length}</dd>
-        </div>
-        <div className="ref-stat">
-          <dt>{t("Commissions à venir")}</dt>
-          <dd>{money(totalPending)}</dd>
-        </div>
-        <div className="ref-stat">
-          <dt>{t("Commissions acquises")}</dt>
-          <dd>{money(totalEarned)}</dd>
-        </div>
-      </dl>
+      <KpiGrid className="ref-admin-stats" label={t("Chiffres")}>
+        <KpiCard label={t("Demandes à traiter")} value={data.requests.length} zero={data.requests.length === 0} />
+        <KpiCard label={t("Commissions à venir")} value={money(totalPending)} zero={totalPending === 0} foot={t("HTVA")} />
+        <KpiCard label={t("Commissions acquises")} value={money(totalEarned)} zero={totalEarned === 0} foot={t("HTVA")} />
+      </KpiGrid>
 
       {data.requests.length > 0 && (
       <section className="list-card" aria-labelledby="ref-req-title">
@@ -467,13 +460,13 @@ function AdminView({ data }: { data: AdminData }) {
       >
         <div className="ref-section-head flex flex-wrap items-center justify-between gap-2 border-b-0">
           <div className="grid gap-1">
-            <h2 id="ref-make-title">{t("Relevés")}</h2>
-            <p
-              className="muted"
-              title={t("Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.")}
-            >
-              {t("Les commissions s'accumulent à chaque paiement. Établissez les relevés une fois par an")}
-              {" · "}
+            <h2 id="ref-make-title" className="flex items-center gap-1.5">
+              {t("Relevés")}
+              <InfoTip>
+                {t("Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.")}
+              </InfoTip>
+            </h2>
+            <p className="muted">
               {tx("{v1} acquis, pas encore relevés", { v1: money(data.groups.reduce((n, g) => n + g.open, 0)) })}
             </p>
           </div>

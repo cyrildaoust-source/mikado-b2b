@@ -14,6 +14,12 @@
   padding: 0 var(--control-pad) var(--compact-pad);
 }
 
+/* En-tête de colonne commun (TableHead) : à gauche, sauf règle de colonne
+   d'un écran (montant à droite) ; jamais centré comme un <th> nu. */
+[data-slot="table-head"] {
+  text-align: left;
+}
+
 .lt-sort {
   display: none;
 }
@@ -80,29 +86,8 @@
 a.lt-title:hover {
   text-decoration: underline;
 }
-.lt-sortable a {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--compact-pad) / 3);
-  min-height: var(--touch);
-  margin: calc(var(--compact-pad) * -1) 0;
-  color: inherit;
-  text-decoration: none;
-}
-.lt-sortable a:hover {
-  color: var(--ink);
-}
-.lt-sortable[aria-sort="ascending"] a,
-.lt-sortable[aria-sort="descending"] a {
-  color: var(--ink);
-  font-weight: bold;
-}
-.lt-arrow {
-  color: var(--ink-3);
-}
-.lt-sortable.lt-num a {
-  flex-direction: row-reverse;
-}
+/* En-têtes triables : dessin unique dans components/lists/Sort.tsx
+   (relecture 2, défaut 8) ; plus de gras ni de flèche avant le libellé. */
 
 @media (max-width: 700px) {
   .lt-sort {
@@ -332,32 +317,6 @@ a.lt-title:hover {
   }
 }
 
-/* ---- Tri d'une liste sans tableau ---- */
-.lt-sortbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--compact-pad);
-  color: var(--ink-3);
-  font-size: var(--t-small);
-}
-.lt-sortbar a {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--compact-pad) / 3);
-  min-height: var(--touch);
-  color: inherit;
-  text-decoration: none;
-}
-.lt-sortbar a[aria-current="true"] {
-  color: var(--ink);
-  font-weight: bold;
-}
-@media (max-width: 700px) {
-  .lt-sortbar {
-    display: none;
-  }
-}
-
 /* ---- Accès : personnes, panneau, statuts ---- */
 .users-page .list-header {
   display: flex;
@@ -542,14 +501,18 @@ dialog.lt-panel {
 }
 
 /* ---- Formulaires dans une fenêtre ---- */
-dialog .lt-form {
+/* Fenêtres (Dialog shadcn, div role=dialog) : 16 px entre deux champs,
+   6 px entre libellé et champ, libellé 14 px (relecture 2, défaut 9). */
+:is(dialog, [data-slot="dialog-content"]) .lt-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--control-pad);
 }
-dialog .lt-form label {
+:is(dialog, [data-slot="dialog-content"]) .lt-form label:not(:has(input[type="checkbox"], input[type="radio"], [role="checkbox"], [role="radio"])) {
   display: grid;
-  gap: calc(var(--compact-pad) / 3);
+  gap: calc(var(--spacing) * 1.5);
+  font-size: var(--t-body);
+  font-weight: 500;
 }
 dialog .lt-form input,
 dialog .lt-form select {

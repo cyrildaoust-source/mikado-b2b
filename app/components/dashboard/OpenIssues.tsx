@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { TableHead } from "~/components/ui/table";
 import { orderDay } from "../orders/OrderControls";
 
 // Problèmes à la livraison encore ouverts (14/12/2026), sur l'accueil de
@@ -30,10 +31,10 @@ export function OpenIssuesSection({ issues }: { issues: OpenIssue[] }) {
       <table className="dash-table">
         <thead>
           <tr>
-            <th>Projet</th>
-            <th>Problème</th>
-            <th>Statut</th>
-            <th>Signalé</th>
+            <TableHead>Projet</TableHead>
+            <TableHead>Problème</TableHead>
+            <TableHead>Statut</TableHead>
+            <TableHead>Signalé</TableHead>
           </tr>
         </thead>
         <tbody>

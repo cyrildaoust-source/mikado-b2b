@@ -1,0 +1,43 @@
+/** Icône de chaque page du menu, partagée par la barre et la palette ⌘K. */
+import {
+  Activity,
+  BookOpen,
+  Briefcase,
+  Compass,
+  FileText,
+  Gift,
+  House,
+  LayoutGrid,
+  Layers,
+  NotebookText,
+  Package,
+  ReceiptText,
+  Star,
+  SwatchBook,
+  Tag,
+  User,
+  Users,
+  Wrench,
+} from "lucide-react";
+import type { IconKey } from "./sections";
+
+export const ICONS: Record<IconKey, typeof House> = {
+  accueil: House,
+  devis: FileText,
+  aFacturer: ReceiptText,
+  commandes: Package,
+  architectes: Users,
+  parrainage: Gift,
+  activite: Activity,
+  echantillons: SwatchBook,
+  catalogue: LayoutGrid,
+  marques: Tag,
+  matieres: Layers,
+  carnets: NotebookText,
+  selection: Star,
+  pieces: Wrench,
+  compte: User,
+  bureau: Briefcase,
+  pratique: Compass,
+  visites: BookOpen,
+};

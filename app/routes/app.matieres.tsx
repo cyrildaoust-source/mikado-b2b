@@ -1,4 +1,5 @@
 import { Count } from "~/components/ui/count";
+import { TableHead } from "~/components/ui/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 import { useConfirm } from "../components/ui/ConfirmAction";
@@ -276,7 +277,6 @@ export default function Materials() {
       <header className="list-header">
         <div>
           <h1>Matières</h1>
-          <p>Visibles dans les mood boards des architectes</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" type="button" onClick={() => setPanel("kvadrat")}>
@@ -539,14 +539,14 @@ export default function Materials() {
             <table className="library-table">
               <thead>
                 <tr>
-                  <th>
+                  <TableHead>
                     <span className="visually-hidden">Photo</span>
-                  </th>
-                  <th>Collection</th>
-                  <th>Coloris</th>
-                  <th>
+                  </TableHead>
+                  <TableHead>Collection</TableHead>
+                  <TableHead>Coloris</TableHead>
+                  <TableHead>
                     <span className="visually-hidden">Retirer</span>
-                  </th>
+                  </TableHead>
                 </tr>
               </thead>
               <tbody>

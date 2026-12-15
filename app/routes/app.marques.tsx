@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { TableHead } from "~/components/ui/table";
 import {
   Link,
   useFetcher,
@@ -163,7 +164,6 @@ export default function Brands() {
       <header className="list-header">
         <div>
           <h1>Marques</h1>
-          {admin && <p>Masquer une marque la cache aux architectes, pas sur Shopify</p>}
         </div>
       </header>
       {/* Recherche sous le titre, comme Devis et À facturer (constat 57). */}
@@ -280,19 +280,19 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
     <table className="dash-table brand-demand-table">
       <thead>
         <tr>
-          <th>Marque</th>
-          <th className="dash-num" title="« Une marque vous manque ? », en nombre de personnes">
+          <TableHead>Marque</TableHead>
+          <TableHead className="dash-num" title="« Une marque vous manque ? », en nombre de personnes">
             Demandée
-          </th>
-          <th className="dash-num" title="Marques prescrites de « Ma pratique », en nombre de personnes">
+          </TableHead>
+          <TableHead className="dash-num" title="Marques prescrites de « Ma pratique », en nombre de personnes">
             Citée
-          </th>
-          <th className="dash-num" title="Présente dans un devis, ligne libre comprise, en nombre de projets">
+          </TableHead>
+          <TableHead className="dash-num" title="Présente dans un devis, ligne libre comprise, en nombre de projets">
             Devisée
-          </th>
-          <th className="dash-num" title="Retenue dans un devis accepté ou commandé, en nombre de projets">
+          </TableHead>
+          <TableHead className="dash-num" title="Retenue dans un devis accepté ou commandé, en nombre de projets">
             Commandée
-          </th>
+          </TableHead>
         </tr>
       </thead>
       <tbody>
@@ -622,10 +622,6 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               placeholder="ex. Échantillons de tissus disponibles au showroom."
             />
           </label>
-          <p className="muted brand-edit-help">
-            Un champ vidé n'apparaît plus. Délais et liens déjà remplis viennent des
-            relevés de l'importateur.
-          </p>
           <div className="brand-edit-actions">
             <Button type="submit" disabled={edit.state !== "idle"}>
               {edit.state !== "idle" ? "Enregistrement…" : "Enregistrer"}

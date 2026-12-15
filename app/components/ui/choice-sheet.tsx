@@ -13,6 +13,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { Button } from "./button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "./sheet";
 import { cn } from "~/lib/utils";
+import { lastWasPointer } from "~/lib/focus";
 
 export type Choice = {
   key: string;
@@ -46,7 +47,19 @@ export function ChoiceSheet({
           <ChevronDown aria-hidden="true" className="text-muted-foreground" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="bottom" className="max-h-[85svh] gap-0 rounded-t-xl pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <SheetContent
+        side="bottom"
+        className="max-h-[85svh] gap-0 rounded-t-xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+        // Focus d'ouverture sur le choix actif (relecture 2, défaut 40),
+        // sans anneau après un toucher.
+        onOpenAutoFocus={(e) => {
+          const root = e.currentTarget as HTMLElement;
+          const on = root.querySelector<HTMLElement>("[data-autofocus]");
+          if (!on) return;
+          e.preventDefault();
+          on.focus({ preventScroll: true, focusVisible: !lastWasPointer() } as FocusOptions);
+        }}
+      >
         <SheetHeader className="pr-12">
           <SheetTitle>{label}</SheetTitle>
           <SheetDescription className={description ? undefined : "sr-only"}>{description ?? label}</SheetDescription>
@@ -67,6 +80,7 @@ export function ChoiceSheet({
                     replace
                     preventScrollReset
                     aria-current={o.active ? "true" : undefined}
+                    data-autofocus={o.active ? "" : undefined}
                     className={row}
                     onClick={() => setOpen(false)}
                   >
@@ -76,6 +90,7 @@ export function ChoiceSheet({
                   <Button
                     variant="ghost"
                     aria-pressed={o.active}
+                    data-autofocus={o.active ? "" : undefined}
                     className={cn(row, "h-auto")}
                     onClick={() => {
                       o.onSelect?.();

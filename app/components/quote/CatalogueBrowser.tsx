@@ -240,7 +240,6 @@ export function CatalogueBrowser({
     >
       <header className="pane-head">
         <h2>{tt("Catalogue")}</h2>
-        <small>{tt("Glissez ou utilisez +")}</small>
         <PriceViewMenu className="pane-price-view" />
         <button
           type="button"
@@ -286,7 +285,6 @@ export function CatalogueBrowser({
                 {tx("Ajouter dans {gras}", { gras: <strong>{alternative?.name}</strong> })}
               </>
             )}
-            <small>{tt("+ ou glisser")}</small>
           </p>
           {alternative && (
             <Button variant="link" type="button" onClick={onCancelAlternative}>
@@ -376,9 +374,8 @@ export function CatalogueBrowser({
                   </Button>
                 ))}
               {!(pair.product && pair.product.variants > 1) && !family &&
-                (pair.mode === "option"
-                  ? tt("Ajoutez avec + ; hors total si non coché.")
-                  : tt("+ ou glisser sur la ligne"))}
+                pair.mode === "option" &&
+                tt("Ajoutez avec + ; hors total si non coché.")}
             </small>
           </p>
         </div>

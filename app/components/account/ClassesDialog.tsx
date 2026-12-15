@@ -6,6 +6,7 @@
  * fenêtre soit ouverte (Architectes ou Réglages).
  */
 import { useEffect, useState, type ComponentProps } from "react";
+import { TableHead } from "~/components/ui/table";
 import { useFetcher } from "react-router";
 import { toast } from "sonner";
 import { Trash2Icon } from "lucide-react";
@@ -72,22 +73,22 @@ export function ClassesTable({ classes, architects }: { classes: Klass[]; archit
     <table className="w-full text-sm" data-slot="table">
       <thead>
         <tr className="border-b text-left text-muted-foreground">
-          <th scope="col" className="h-10 px-2 font-medium">Palier</th>
-          <th scope="col" className="h-10 px-2 text-right font-medium">Remise</th>
-          <th scope="col" className="h-10 px-2 text-right font-medium" title="Chiffre pro HTVA sur 12 mois, hors livraison">
+          <TableHead scope="col">Palier</TableHead>
+          <TableHead scope="col" className="text-right">Remise</TableHead>
+          <TableHead scope="col" className="text-right" title="Chiffre pro HTVA sur 12 mois, hors livraison">
             Dès (12 mois HTVA)
-          </th>
+          </TableHead>
           {architects && (
-            <th scope="col" className="hidden h-10 px-2 text-right font-medium sm:table-cell">
+            <TableHead scope="col" className="hidden text-right sm:table-cell">
               Architectes
-            </th>
+            </TableHead>
           )}
         </tr>
       </thead>
       <tbody>
         {classes.map((k) => (
           <tr key={k.id} className="border-b last:border-0">
-            <td className="p-2 font-medium">{k.name}</td>
+            <td className="p-2">{k.name}</td>
             <td className="p-2 text-right tabular-nums">{percent(k.discount)}</td>
             <td className="p-2 text-right tabular-nums">{money(k.threshold).replace(/,00(?=\s?€)/, "")}</td>
             {architects && (

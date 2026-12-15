@@ -5,7 +5,7 @@ import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { money } from "../../domain/format";
 import { cn } from "~/lib/utils";
-import { Sparkline } from "../Sparkline";
+import { KpiCard, KpiGrid, type KpiDelta } from "~/components/ui/kpi-card";
 import type {
   AdminKpis,
   AdminTodo,
@@ -52,14 +52,10 @@ const compact = (cents: number) =>
     maximumFractionDigits: 1,
   }).format(cents / 100);
 
-function Delta({ kpi, isMoney, better }: { kpi: Kpi; isMoney: boolean; better: Better }) {
+/** Écart d'un chiffre avec la période de comparaison, pour KpiCard. */
+function kpiDelta(kpi: Kpi, isMoney: boolean, better: Better): KpiDelta | null {
   const diff = kpi.value - kpi.previous;
   if (kpi.value === 0 && kpi.previous === 0) return null;
-  const at = new Date(kpi.compare.at);
-  const since =
-    kpi.compare.kind === "month"
-      ? at.toLocaleDateString(screenIntl(), { month: "short", timeZone: "Europe/Brussels" })
-      : at.toLocaleDateString(screenIntl(), { day: "numeric", month: "short", timeZone: "Europe/Brussels" });
   const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
   const text =
     diff === 0
@@ -71,29 +67,11 @@ function Delta({ kpi, isMoney, better }: { kpi: Kpi; isMoney: boolean; better: B
           : `${sign}${Math.abs(diff)}`;
   const good = diff !== 0 && better !== "none" && (diff > 0) === (better === "up");
   const bad = diff !== 0 && better !== "none" && !good;
-  return (
-    <span
-      className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5"
-      title={
-        kpi.compare.kind === "month"
-          ? `Comparé à la même période de ${since}`
-          : `Comparé au ${since}`
-      }
-    >
-      <span
-        className={cn(
-          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums",
-          good ? "bg-(--ok-bg) text-(--ok)" : bad ? "bg-(--danger-soft) text-destructive" : "bg-muted text-muted-foreground",
-        )}
-      >
-        {text}
-      </span>
-      <span className="text-xs whitespace-nowrap text-muted-foreground">vs {since}</span>
-    </span>
-  );
+  return { text, tone: good ? "good" : bad ? "bad" : "neutral" };
 }
 
-function KpiCard({
+/** Un chiffre de l'accueil : la carte commune KpiCard. */
+function HomeKpi({
   label,
   kpi,
   to,
@@ -109,39 +87,16 @@ function KpiCard({
   alert?: boolean;
 }) {
   const zero = kpi.value === 0;
-  const warn = alert && !zero;
   return (
-    <Link
+    <KpiCard
+      label={label}
+      value={isMoney ? money(kpi.value) : kpi.value}
+      delta={kpiDelta(kpi, isMoney, better)}
+      trend={kpi.trend}
+      zero={zero}
+      alert={alert && !zero}
       to={to}
-      className={cn(
-        "admin-kpi flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-3 text-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none min-[480px]:p-4",
-        warn && "admin-kpi-alert border-(--warn) bg-(--warn-bg) hover:bg-(--warn-bg)",
-        zero && "border-dashed bg-transparent",
-      )}
-    >
-      <span className="truncate text-xs text-muted-foreground min-[480px]:text-sm" title={label}>
-        {label}
-      </span>
-      <strong
-        className={cn(
-          "text-lg leading-tight font-semibold tabular-nums min-[480px]:text-2xl",
-          warn && "text-(--warn)",
-          zero && "font-normal text-muted-foreground",
-        )}
-      >
-        {isMoney ? money(kpi.value) : kpi.value}
-      </strong>
-      <Delta kpi={kpi} isMoney={isMoney} better={better} />
-      {!zero && (
-        <span className="mt-auto grid gap-0.5 pt-1 max-[479px]:hidden">
-          <Sparkline values={kpi.trend} label="12 dernières semaines" />
-          <span className="flex justify-between text-xs text-muted-foreground">
-            <span>12 sem.</span>
-            <span>auj.</span>
-          </span>
-        </span>
-      )}
-    </Link>
+    />
   );
 }
 
@@ -209,28 +164,30 @@ export function AdminHome({
           {error}
         </p>
       )}
-      <nav className="mb-8 grid grid-cols-2 gap-2 min-[480px]:gap-3 lg:grid-cols-4" aria-label="Chiffres">
-        <KpiCard
+      <nav className="mb-8" aria-label="Chiffres">
+        <KpiGrid className="lg:grid-cols-4">
+        <HomeKpi
           label="Facturé ce mois (HTVA)"
           kpi={kpis.invoiced}
           to="/app/a-facturer"
           isMoney
           better="up"
         />
-        <KpiCard label="À facturer" kpi={kpis.toInvoice} to="/app/a-facturer" isMoney />
-        <KpiCard
+        <HomeKpi label="À facturer" kpi={kpis.toInvoice} to="/app/a-facturer" isMoney />
+        <HomeKpi
           label="Contresignatures en retard"
           kpi={kpis.lateSignatures}
           to="/app/devis?status=late"
           better="down"
           alert
         />
-        <KpiCard
+        <HomeKpi
           label="Envoyés sans réponse"
           kpi={kpis.unanswered}
           to="/app/devis?status=sent"
           better="down"
         />
+        </KpiGrid>
       </nav>
 
       <section aria-labelledby="admin-todo">

@@ -17,33 +17,16 @@ import type { ReactNode } from "react";
 import { Form, Link, PrefetchPageLinks, useLocation, useNavigation, useSubmit } from "react-router";
 import { createPortal } from "react-dom";
 import {
-  Activity,
   ArrowLeftRight,
-  BookOpen,
-  Briefcase,
   ChevronsUpDown,
-  Compass,
-  FileText,
-  Gift,
-  House,
-  LayoutGrid,
-  Layers,
   LogOut,
   Menu,
-  NotebookText,
-  Package,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  ReceiptText,
   Search,
   Settings,
-  Star,
-  SwatchBook,
-  Tag,
   User,
-  Users,
-  Wrench,
 } from "lucide-react";
 import { Logo } from "../Logo";
 import { Button } from "../ui/button";
@@ -53,6 +36,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -65,33 +49,14 @@ import { SALES_TERMS_URL } from "../../domain/legal";
 import { SHOWROOM_ENABLED } from "../../domain/showroom";
 import { useT } from "../../i18n/react";
 import { cn } from "~/lib/utils";
-import { GLOSSAIRE, navSections, type IconKey, type NavPage, type NavSection } from "./sections";
+import { GLOSSAIRE, navSections, type NavPage, type NavSection } from "./sections";
+import { ICONS } from "./icons";
 
 export type NavUser =
   | { name: string; role: string; team?: number[]; fromAdmin?: true }
   | null
   | undefined;
 
-const ICONS: Record<IconKey, typeof House> = {
-  accueil: House,
-  devis: FileText,
-  aFacturer: ReceiptText,
-  commandes: Package,
-  architectes: Users,
-  parrainage: Gift,
-  activite: Activity,
-  echantillons: SwatchBook,
-  catalogue: LayoutGrid,
-  marques: Tag,
-  matieres: Layers,
-  carnets: NotebookText,
-  selection: Star,
-  pieces: Wrench,
-  compte: User,
-  bureau: Briefcase,
-  pratique: Compass,
-  visites: BookOpen,
-};
 
 /** Pages jamais chargées d'avance : la première note chaque consultation au
  * journal, la seconde pèse plusieurs mégaoctets. */
@@ -178,6 +143,42 @@ function NavTree({
         const self = isOn(s) && !subs.some((x) => x.to !== s.to && isOn(x));
         const inside = isOn(s) || subs.some(isOn);
         const label = t(s.label);
+        // Rail : les sous-pages ne s'alignent plus en icônes au même niveau
+        // que les rubriques (relecture 2, défaut 38). La rubrique ouvre un
+        // menu à droite : la page de la rubrique, puis ses sous-pages.
+        if (rail && subs.length > 0)
+          return (
+            <li key={s.to}>
+              <DropdownMenu modal={false}>
+                <RailTip rail label={label}>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={label}
+                      className={cn(ITEM, "w-full cursor-pointer justify-center border-0 bg-transparent px-0", inside && ITEM_ACTIVE)}
+                    >
+                      <Icon aria-hidden="true" />
+                    </button>
+                  </DropdownMenuTrigger>
+                </RailTip>
+                <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-48">
+                  <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{label}</DropdownMenuLabel>
+                  {[s, ...subs].map((x) => {
+                    const on = x === s ? self : isOn(x);
+                    const XIcon = ICONS[x.icon];
+                    return (
+                      <DropdownMenuItem key={x.to} asChild>
+                        <Link to={x.to} aria-current={on ? "page" : undefined} className={cn(on && "text-primary")}>
+                          <XIcon aria-hidden="true" className={cn(on && "text-primary")} />
+                          {t(x.label)}
+                        </Link>
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </li>
+          );
         return (
           <Fragment key={s.to}>
             <li>
@@ -193,29 +194,24 @@ function NavTree({
                 </Link>
               </RailTip>
             </li>
-            {subs.length > 0 && (allSubs || inside) && (
+            {subs.length > 0 && (allSubs || inside) && !rail && (
               <li>
                 <ul
-                  className={cn("m-0 flex list-none flex-col gap-0.5 p-0", rail ? "mt-0.5" : "ml-4 border-l border-border pl-2")}
+                  className="m-0 ml-4 flex list-none flex-col gap-0.5 border-l border-border p-0 pl-2"
                   aria-label={label}
                 >
                   {subs.map((x) => {
-                    const SubIcon = ICONS[x.icon];
                     const on = isOn(x) && (x.to !== s.to || !subs.some((y) => y !== x && isOn(y)));
                     const subLabel = t(x.label);
                     return (
                       <li key={x.to}>
-                        <RailTip rail={rail} label={subLabel}>
-                          <Link
-                            to={x.to}
-                            aria-label={rail ? subLabel : undefined}
-                            aria-current={on ? "page" : undefined}
-                            className={cn(SUB, rail && "justify-center px-0", on && SUB_ACTIVE)}
-                          >
-                            {rail && <SubIcon aria-hidden="true" className="size-3.5!" />}
-                            <span className="shell-label truncate">{subLabel}</span>
-                          </Link>
-                        </RailTip>
+                        <Link
+                          to={x.to}
+                          aria-current={on ? "page" : undefined}
+                          className={cn(SUB, on && SUB_ACTIVE)}
+                        >
+                          <span className="shell-label truncate">{subLabel}</span>
+                        </Link>
                       </li>
                     );
                   })}
@@ -229,17 +225,17 @@ function NavTree({
   );
 }
 
-/** Menu du compte, au pied de la barre : réglages, compte, mentions, sortie. */
+/** Menu du compte, au pied de la barre (relecture 2, défaut 20) : les
+ * actions avec leur icône, puis les textes légaux, en deux groupes. Réglages
+ * a sa propre entrée au pied de la barre (`SettingsLink`). */
 function AccountMenu({
   user,
   demo,
   rail,
-  vat,
 }: {
   user: NonNullable<NavUser>;
   demo: boolean;
   rail: boolean;
-  vat: string;
 }) {
   const { t } = useT();
   const submit = useSubmit();
@@ -261,6 +257,7 @@ function AccountMenu({
       <ChevronsUpDown aria-hidden="true" className="shell-label text-muted-foreground" />
     </Button>
   );
+  const actions = !team || switchable || !demo;
   return (
     <DropdownMenu modal={false}>
       <RailTip rail={rail} label={user.name}>
@@ -268,60 +265,67 @@ function AccountMenu({
       </RailTip>
       <DropdownMenuContent side={rail ? "right" : "top"} align={rail ? "end" : "start"} className="w-60">
         <DropdownMenuLabel className="truncate">{user.name}</DropdownMenuLabel>
-        {!team && (
-          <DropdownMenuItem asChild>
-            <Link to="/app/compte">
-              <User aria-hidden="true" />
-              {t("Mon compte")}
-            </Link>
-          </DropdownMenuItem>
-        )}
-        {team && (
-          <DropdownMenuItem asChild>
-            <Link to="/app/reglages">
-              <Settings aria-hidden="true" />
-              {t(GLOSSAIRE.reglages)}
-            </Link>
-          </DropdownMenuItem>
-        )}
-        {switchable && (
-          <DropdownMenuItem
-            onSelect={() => submit(null, { method: "post", action: "/app/changer-de-vue" })}
-          >
-            <ArrowLeftRight aria-hidden="true" />
-            {user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}
-          </DropdownMenuItem>
+        {actions && (
+          <DropdownMenuGroup>
+            {!team && (
+              <DropdownMenuItem asChild>
+                <Link to="/app/compte">
+                  <User aria-hidden="true" />
+                  {t("Mon compte")}
+                </Link>
+              </DropdownMenuItem>
+            )}
+            {switchable && (
+              <DropdownMenuItem
+                onSelect={() => submit(null, { method: "post", action: "/app/changer-de-vue" })}
+              >
+                <ArrowLeftRight aria-hidden="true" />
+                {user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}
+              </DropdownMenuItem>
+            )}
+            {!demo && (
+              <DropdownMenuItem onSelect={() => submit(null, { method: "post", action: "/deconnexion" })}>
+                <LogOut aria-hidden="true" />
+                {t("Se déconnecter")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <a href="/conditions">{t("Conditions d'utilisation")}</a>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href="/mentions-legales">{t("Mentions légales")}</a>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
-            {t("Conditions de vente")}
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href="mailto:shop@mikadodeco.be">shop@mikadodeco.be</a>
-        </DropdownMenuItem>
-        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
-          Mikado Deco · {t("Rue du Doyenné 75, 1180 Uccle")}
-          {vat ? ` · ${t("TVA")} ${vat}` : ""}
-        </DropdownMenuLabel>
-        {!demo && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => submit(null, { method: "post", action: "/deconnexion" })}>
-              <LogOut aria-hidden="true" />
-              {t("Se déconnecter")}
-            </DropdownMenuItem>
-          </>
-        )}
+        <DropdownMenuGroup className="[&_[data-slot=dropdown-menu-item]]:text-muted-foreground">
+          <DropdownMenuItem asChild>
+            <a href="/conditions">{t("Conditions d'utilisation")}</a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href="/mentions-legales">{t("Mentions légales")}</a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
+              {t("Conditions de vente")}
+            </a>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Réglages de l'équipe : une entrée du pied de barre, active sur sa page. */
+function SettingsLink({ rail, active }: { rail: boolean; active: boolean }) {
+  const { t } = useT();
+  const label = t(GLOSSAIRE.reglages);
+  return (
+    <RailTip rail={rail} label={label}>
+      <Link
+        to="/app/reglages"
+        aria-label={rail ? label : undefined}
+        aria-current={active ? "page" : undefined}
+        className={cn(ITEM, "w-full", rail && "justify-center px-0", active && ITEM_ACTIVE)}
+      >
+        <Settings aria-hidden="true" />
+        <span className="shell-label truncate">{label}</span>
+      </Link>
+    </RailTip>
   );
 }
 
@@ -339,12 +343,10 @@ export function ProNav({
   demo,
   user,
   canQuote = true,
-  vat = "",
 }: {
   demo: boolean;
   user: NavUser;
   canQuote?: boolean;
-  vat?: string;
 }) {
   const { t } = useT();
   const mod = useModKey();
@@ -384,6 +386,7 @@ export function ProNav({
     // Catalogue : le rayon des pièces détachées est sa propre sous-page.
     return own && !(p.to === "/app/catalogue" && params.get("rayon") === "pieces" && !admin);
   };
+  const settingsOn = here === "/app/reglages" || here.startsWith("/app/reglages/");
   const creating =
     moving.state !== "idle" && moving.formMethod === "POST" && !!moving.formAction?.startsWith("/app?index");
   const ahead = useNavPrefetch();
@@ -431,8 +434,9 @@ export function ProNav({
               <NavTree sections={sections} isOn={isOn} rail={false} allSubs />
             </nav>
             {user && (
-              <div className="border-t border-border p-2">
-                <AccountMenu user={user} demo={demo} rail={false} vat={vat} />
+              <div className="flex flex-col gap-1 border-t border-border p-2">
+                {admin && <SettingsLink rail={false} active={settingsOn} />}
+                <AccountMenu user={user} demo={demo} rail={false} />
               </div>
             )}
           </SheetContent>
@@ -523,7 +527,8 @@ export function ProNav({
               </Button>
             </RailTip>
           )}
-          {user && <AccountMenu user={user} demo={demo} rail={rail} vat={vat} />}
+          {admin && <SettingsLink rail={rail} active={settingsOn} />}
+          {user && <AccountMenu user={user} demo={demo} rail={rail} />}
         </div>
       </aside>
     </>

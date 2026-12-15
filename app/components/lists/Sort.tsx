@@ -1,53 +1,72 @@
 /**
- * Tri des listes (audit du 14/12/2026, constat 5) : en-têtes cliquables avec
- * flèche et aria-sort, état gardé dans l'adresse (?tri=montant-desc). Sous
- * 700 px, les en-têtes disparaissent : un bouton « Trier » ouvre une feuille
- * du bas avec les mêmes choix.
+ * Tri des listes : un seul mode dans tout l'outil (relecture 2, défaut 8).
+ * Sur ordinateur, l'en-tête de colonne trie (flèche après le libellé,
+ * aria-sort) ; sous 700 px, les en-têtes disparaissent et un bouton « Trier »
+ * ouvre une feuille du bas avec les mêmes choix. L'état vit dans l'adresse
+ * (?tri=montant-desc).
+ *
+ *   <SortHeader column="montant" sort={sort} align="right">Montant HTVA</SortHeader>
+ *   <SortSheet sort={sort} columns={[{ key: "projet", label: "Projet", kind: "text" }, …]} />
+ *
+ * Une liste sans tableau (Commandes) prend `SortLabel` dans sa ligne d'en-tête,
+ * avec la classe `HEAD_CELL` ; plus de menu « Trier par ».
  */
 import { Link, useLocation, useSearchParams } from "react-router";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useT } from "../../i18n/react";
 import { cn } from "~/lib/utils";
-import { Button } from "~/components/ui/button";
-import { TableHead } from "~/components/ui/table";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "~/components/ui/sheet";
+import { HEAD_CELL, TableHead } from "~/components/ui/table";
+import { ChoiceSheet } from "~/components/ui/choice-sheet";
 
-export type SortKey = "montant" | "date";
+export { HEAD_CELL };
+
+export type SortKey = string;
 export type SortDir = "asc" | "desc";
 export type Sort = { key: SortKey; dir: SortDir };
+/** Nature d'une colonne : fixe le premier sens et les libellés du tri. */
+export type SortKind = "amount" | "date" | "text";
+export type SortColumn = { key: SortKey; label: string; kind: SortKind };
 
 export const SORT_PARAM = "tri";
 
-/** Lit « montant-desc », « date-asc »… ; tout le reste rend le tri par défaut. */
-export function readSort(raw: string | null | undefined, fallback: Sort = { key: "date", dir: "desc" }): Sort {
-  const m = /^(montant|date)-(asc|desc)$/.exec(raw || "");
-  return m ? { key: m[1] as SortKey, dir: m[2] as SortDir } : fallback;
+/** Colonnes communes : montant et date. */
+export const DEFAULT_COLUMNS: SortColumn[] = [
+  { key: "montant", label: "Montant", kind: "amount" },
+  { key: "date", label: "Date", kind: "date" },
+];
+
+/** Lit « montant-desc », « projet-asc »… ; tout le reste rend le tri par défaut. */
+export function readSort(
+  raw: string | null | undefined,
+  fallback: Sort = { key: "date", dir: "desc" },
+  keys: readonly string[] = DEFAULT_COLUMNS.map((c) => c.key),
+): Sort {
+  const m = /^([a-z]+)-(asc|desc)$/.exec(raw || "");
+  return m && keys.includes(m[1]) ? { key: m[1], dir: m[2] as SortDir } : fallback;
 }
 export const sortValue = (s: Sort) => `${s.key}-${s.dir}`;
 
 /** Trie une copie de la liste ; une valeur absente passe toujours en dernier. */
-export function sortRows<T>(rows: readonly T[], sort: Sort, value: (row: T, key: SortKey) => number | null): T[] {
+export function sortRows<T>(
+  rows: readonly T[],
+  sort: Sort,
+  value: (row: T, key: SortKey) => number | string | null,
+): T[] {
   const sign = sort.dir === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
     const x = value(a, sort.key),
       y = value(b, sort.key);
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    if (typeof x === "string" || typeof y === "string")
+      return String(x).localeCompare(String(y), "fr", { sensitivity: "base" }) * sign;
     return (x - y) * sign;
   });
 }
 
 /** Tri courant de la page, lu dans l'adresse. */
-export function useSort(fallback?: Sort) {
+export function useSort(fallback?: Sort, keys?: readonly string[]) {
   const [params] = useSearchParams();
-  return readSort(params.get(SORT_PARAM), fallback);
+  return readSort(params.get(SORT_PARAM), fallback, keys);
 }
 
 /** Adresse de la page avec un autre tri ; la pagination repart de 1. */
@@ -61,103 +80,154 @@ function useSortHref() {
   };
 }
 
-const LABELS: Record<SortKey, Record<SortDir, string>> = {
-  montant: { desc: "Montant : le plus haut d'abord", asc: "Montant : le plus bas d'abord" },
-  date: { desc: "Date : la plus récente d'abord", asc: "Date : la plus ancienne d'abord" },
-};
+/** Premier sens d'une colonne : A → Z pour un texte, le plus grand d'abord sinon. */
+const firstDir = (kind: SortKind): SortDir => (kind === "text" ? "asc" : "desc");
+const kindOf = (key: SortKey): SortKind =>
+  key === "montant" ? "amount" : key === "date" ? "date" : "text";
 
-/** En-tête de colonne triable : un clic inverse le sens, un autre champ part du plus grand. */
+type Tr = (s: string, v?: Record<string, string>) => string;
+
+/** Libellé d'un choix de tri : « Montant : le plus haut d'abord »… */
+export function sortLabel(c: SortColumn, dir: SortDir, t: Tr = (s, v) => s.replace("{v1}", v?.v1 ?? "")) {
+  const v1 = t(c.label);
+  if (c.kind === "amount")
+    return dir === "desc" ? t("{v1} : le plus haut d'abord", { v1 }) : t("{v1} : le plus bas d'abord", { v1 });
+  if (c.kind === "date")
+    return dir === "desc" ? t("{v1} : la plus récente d'abord", { v1 }) : t("{v1} : la plus ancienne d'abord", { v1 });
+  return dir === "asc" ? t("{v1} : de A à Z", { v1 }) : t("{v1} : de Z à A", { v1 });
+}
+
+/** Libellé et flèche après lui ; un clic inverse le sens, une autre colonne part de son premier sens. */
+function SortControl({
+  column,
+  sort,
+  kind,
+  children,
+  align = "left",
+}: {
+  column: SortKey;
+  sort: Sort;
+  kind: SortKind;
+  children: React.ReactNode;
+  align?: "left" | "right";
+}) {
+  const { t } = useT();
+  const href = useSortHref();
+  const active = sort.key === column;
+  const next: Sort = { key: column, dir: active ? (sort.dir === "desc" ? "asc" : "desc") : firstDir(kind) };
+  const label = typeof children === "string" ? children : column;
+  const Arrow = active ? (sort.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+  return (
+    <Link
+      to={href(next)}
+      replace
+      preventScrollReset
+      title={sortLabel({ key: column, label, kind }, next.dir, t)}
+      className={cn(
+        "-mx-1 inline-flex min-h-6 items-center gap-1 rounded-sm px-1 text-inherit no-underline outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        align === "right" && "justify-end",
+        active && "text-foreground",
+      )}
+    >
+      {children}
+      <Arrow aria-hidden="true" className={cn("size-3.5 shrink-0", !active && "opacity-50")} />
+    </Link>
+  );
+}
+
+/** En-tête de colonne triable : le TableHead commun, avec le tri dedans. */
 export function SortHeader({
   column,
   sort,
   children,
   className,
-  ui = false,
+  kind,
+  align,
 }: {
   column: SortKey;
   sort: Sort;
   children: React.ReactNode;
   className?: string;
-  /** En-tête du composant Table de shadcn (liste des devis). */
+  /** Nature de la colonne ; par défaut, lue dans la clé (montant, date, sinon texte). */
+  kind?: SortKind;
+  /** Colonne de montant : alignée à droite. */
+  align?: "left" | "right";
+  /** Ancien paramètre, sans effet : tous les en-têtes sont des TableHead. */
   ui?: boolean;
 }) {
-  const { t } = useT();
-  const href = useSortHref();
+  const k = kind ?? kindOf(column);
+  const right = align === "right" || (align === undefined && k === "amount");
   const active = sort.key === column;
-  const next: Sort = { key: column, dir: active && sort.dir === "desc" ? "asc" : "desc" };
-  const Th = ui ? TableHead : "th";
   return (
-    <Th
+    <TableHead
       scope="col"
-      className={["lt-sortable", className].filter(Boolean).join(" ")}
+      className={cn(right && "text-right", className)}
       aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
     >
-      <Link to={href(next)} replace preventScrollReset title={t(LABELS[next.key][next.dir])}>
+      <SortControl column={column} sort={sort} kind={k} align={right ? "right" : "left"}>
         {children}
-        <span className="lt-arrow" aria-hidden="true">
-          {active ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
-        </span>
-      </Link>
-    </Th>
+      </SortControl>
+    </TableHead>
+  );
+}
+
+/** Tri dans la ligne d'en-tête d'une liste sans tableau (cellule `HEAD_CELL`). */
+export function SortLabel({
+  column,
+  sort,
+  children,
+  kind,
+  align,
+}: {
+  column: SortKey;
+  sort: Sort;
+  children: React.ReactNode;
+  kind?: SortKind;
+  align?: "left" | "right";
+}) {
+  const k = kind ?? kindOf(column);
+  return (
+    <SortControl column={column} sort={sort} kind={k} align={align ?? (k === "amount" ? "right" : "left")}>
+      {children}
+    </SortControl>
   );
 }
 
 /**
- * Bouton « Trier » des petits écrans (ou des listes sans en-tête), qui ouvre
- * une feuille du bas (Sheet de shadcn) : coche à droite du choix actif, × en
- * haut, le choix s'applique et referme la feuille (relecture du 15/12/2026,
- * défaut 73 ; Mobbin M2 Open, M7 Google Maps). `always` l'affiche aussi sur
- * grand écran.
+ * Bouton « Trier » des petits écrans : la feuille de choix commune
+ * (ChoiceSheet), coche à droite du choix actif, focus d'ouverture sur lui.
+ * `always` l'affiche aussi sur grand écran.
  */
-export function SortSheet({ sort, always = false }: { sort: Sort; always?: boolean }) {
+export function SortSheet({
+  sort,
+  always = false,
+  columns = DEFAULT_COLUMNS,
+}: {
+  sort: Sort;
+  always?: boolean;
+  columns?: SortColumn[];
+}) {
   const { t } = useT();
   const href = useSortHref();
-  const choices: Sort[] = [
-    { key: "montant", dir: "desc" },
-    { key: "montant", dir: "asc" },
-    { key: "date", dir: "desc" },
-    { key: "date", dir: "asc" },
-  ];
+  const current = columns.find((c) => c.key === sort.key) ?? columns[0];
+  const options = columns.flatMap((c) => {
+    const first = firstDir(c.kind);
+    const dirs: SortDir[] = [first, first === "asc" ? "desc" : "asc"];
+    return dirs.map((dir) => ({
+      key: `${c.key}-${dir}`,
+      label: sortLabel(c, dir, t),
+      to: href({ key: c.key, dir }),
+      active: c.key === sort.key && dir === sort.dir,
+    }));
+  });
   return (
     <div className={`lt-sort${always ? " is-always" : ""}`}>
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button variant="outline" size="sm">
-            {t("Trier")}
-            <ChevronDownIcon aria-hidden="true" />
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="bottom" className="gap-0 rounded-t-xl pb-4">
-          <SheetHeader className="pr-12">
-            <SheetTitle>{t("Trier")}</SheetTitle>
-            <SheetDescription className="sr-only">{t(LABELS[sort.key][sort.dir])}</SheetDescription>
-          </SheetHeader>
-          <ul className="grid gap-1 px-2">
-            {choices.map((c) => {
-              const on = c.key === sort.key && c.dir === sort.dir;
-              return (
-                <li key={sortValue(c)}>
-                  <SheetClose asChild>
-                    <Link
-                      to={href(c)}
-                      replace
-                      preventScrollReset
-                      aria-current={on ? "true" : undefined}
-                      className={cn(
-                        "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm text-foreground no-underline hover:bg-muted/50",
-                        on && "bg-accent font-medium text-accent-foreground",
-                      )}
-                    >
-                      <span className="flex-1">{t(LABELS[c.key][c.dir])}</span>
-                      {on && <CheckIcon aria-hidden="true" className="size-4 text-primary" />}
-                    </Link>
-                  </SheetClose>
-                </li>
-              );
-            })}
-          </ul>
-        </SheetContent>
-      </Sheet>
+      <ChoiceSheet
+        label={t("Trier")}
+        description={current ? sortLabel(current, sort.dir, t) : undefined}
+        options={options}
+        className="h-8 gap-1.5 px-3 text-sm"
+      />
     </div>
   );
 }
@@ -183,45 +253,4 @@ export function onlySortChanged({
     return p.toString();
   };
   return strip(currentUrl) === strip(nextUrl) && currentUrl.search !== nextUrl.search;
-}
-
-/**
- * Liste sans tableau (Commandes) : les deux tris en boutons d'en-tête, sur
- * grand écran ; sous 700 px, le bouton « Trier ▾ » prend le relais.
- */
-export function SortBar({ sort }: { sort: Sort }) {
-  const { t } = useT();
-  const href = useSortHref();
-  const cols: [SortKey, string][] = [
-    ["montant", "Montant HTVA"],
-    ["date", "Date"],
-  ];
-  return (
-    <div className="lt-sortbar" role="group" aria-label={t("Trier")}>
-      {cols.map(([key, label]) => {
-        const active = sort.key === key;
-        const next: Sort = { key, dir: active && sort.dir === "desc" ? "asc" : "desc" };
-        return (
-          <Link
-            key={key}
-            to={href(next)}
-            replace
-            preventScrollReset
-            aria-current={active ? "true" : undefined}
-            title={t(LABELS[next.key][next.dir])}
-          >
-            {t(label)}
-            <span className="lt-arrow" aria-hidden="true">
-              {active ? (sort.dir === "asc" ? "↑" : "↓") : "↕"}
-            </span>
-            {active && (
-              <span className="visually-hidden">
-                {sort.dir === "asc" ? t("croissant") : t("décroissant")}
-              </span>
-            )}
-          </Link>
-        );
-      })}
-    </div>
-  );
 }

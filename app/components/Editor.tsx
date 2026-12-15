@@ -1582,9 +1582,7 @@ export default function Editor({
           {q.conversion?.error || tt("À vérifier d’abord.")}
         </p>
       )}
-      {demo ? (
-        <span className="text-sm text-muted-foreground">{tt("Shopify non connecté")}</span>
-      ) : q.conversion?.draftId ? (
+      {demo ? null : q.conversion?.draftId ? (
         <span className="text-sm">
           {tx("Commande Shopify {draftName}", { draftName: q.conversion.draftName })}
           {" · "}

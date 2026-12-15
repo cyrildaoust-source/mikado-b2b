@@ -8,7 +8,7 @@ import {
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 import { ChevronRightIcon } from "lucide-react";
-import { onlySortChanged, sortRows, useSort } from "../components/lists/Sort";
+import { HEAD_CELL, onlySortChanged, SortLabel, SortSheet, sortRows, useSort, type Sort } from "../components/lists/Sort";
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
 import { loadPurchases } from "../services/supplier-orders.server";
@@ -20,7 +20,6 @@ import {
   MarkOrderedDialog,
   orderDay,
 } from "../components/orders/OrderControls";
-import { SortMenu } from "../components/orders/SortMenu";
 import { useUndoAfter } from "../components/ui/undo";
 import type { UndoAction } from "../lib/undo";
 import { pageTitle } from "../domain/brand";
@@ -155,15 +154,15 @@ function BrandRow({
           <span className="hidden text-sm text-muted-foreground sm:block">
             {ordered && b.orderedAt ? (
               <>
-                <span className="block whitespace-nowrap">le {orderDay(b.orderedAt)}</span>
+                <span className="block whitespace-nowrap">{orderDay(b.orderedAt)}</span>
                 {b.reference && (
-                  <span className="block truncate text-xs" title={`Réf. ${b.reference}`}>
+                  <span className="block text-xs [overflow-wrap:anywhere]">
                     réf. {b.reference}
                   </span>
                 )}
               </>
             ) : p.since ? (
-              <span className="whitespace-nowrap">depuis le {orderDay(p.since)}</span>
+              <span className="whitespace-nowrap">{orderDay(p.since)}</span>
             ) : (
               "—"
             )}
@@ -219,7 +218,7 @@ function BulkBar({ rows, view, onClear, onMark }: { rows: Row[]; view: View; onC
   );
 }
 
-function BrandList({ rows, view }: { rows: Row[]; view: View }) {
+function BrandList({ rows, view, sort }: { rows: Row[]; view: View; sort: Sort }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // La fenêtre et l'envoi vivent ici, pas dans la ligne : la ligne quitte la
   // liste dès l'envoi, le toast « Annuler » doit rester possible.
@@ -261,7 +260,7 @@ function BrandList({ rows, view }: { rows: Row[]; view: View }) {
   const picked = rows.filter((r) => selected.has(keyOf(r)));
   return (
     <>
-      <div className={cn(GRID, "border-b border-border pb-2 text-xs text-muted-foreground")}>
+      <div className={cn(GRID, HEAD_CELL, "border-b border-border pb-2")}>
         <Checkbox
           checked={all ? true : some ? "indeterminate" : false}
           onCheckedChange={(v) => toggle(rows.map(keyOf), v === true)}
@@ -269,8 +268,12 @@ function BrandList({ rows, view }: { rows: Row[]; view: View }) {
         />
         <span>Marque</span>
         <span className="hidden sm:block">Projet</span>
-        <span className="hidden sm:block">{view === "en-route" ? "Commandé" : "Contresigné"}</span>
-        <span className="text-right max-sm:col-start-3">Montant HTVA</span>
+        <span className="hidden sm:block">
+          <SortLabel column="date" sort={sort}>{view === "en-route" ? "Commandé" : "Contresigné"}</SortLabel>
+        </span>
+        <span className="text-right max-sm:col-start-3">
+          <SortLabel column="montant" sort={sort}>Montant HTVA</SortLabel>
+        </span>
         <span className="hidden sm:block" aria-hidden="true" />
       </div>
       <ul className="m-0 list-none p-0" aria-label={view === "en-route" ? "Commandes en route" : "Commandes à passer"}>
@@ -300,13 +303,26 @@ function BrandList({ rows, view }: { rows: Row[]; view: View }) {
   );
 }
 
-function ProjectList({ projects }: { projects: ProjectOrders[] }) {
+const PROJECT_GRID = "grid items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7.5rem_auto]";
+
+function ProjectList({ projects, sort }: { projects: ProjectOrders[]; sort: Sort }) {
   return (
+    <>
+    <div className={cn(PROJECT_GRID, HEAD_CELL, "border-b border-border pb-2 max-sm:hidden")}>
+      <span>Projet</span>
+      <span>Marques</span>
+      <span className="text-right">
+        <SortLabel column="montant" sort={sort}>Montant HTVA</SortLabel>
+      </span>
+      <span>
+        <SortLabel column="date" sort={sort}>Date</SortLabel>
+      </span>
+    </div>
     <ul className="m-0 list-none p-0">
       {projects.map((p) => (
         <li
           key={p.quoteId}
-          className="grid items-center gap-x-4 gap-y-2 border-b border-border py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7.5rem_auto]"
+          className={cn(PROJECT_GRID, "border-b border-border py-3 last:border-b-0")}
         >
           <ProjectLink p={p} />
           <span className="truncate text-sm text-muted-foreground" title={p.brands.map((b) => b.vendor).join(" · ")}>
@@ -319,6 +335,7 @@ function ProjectList({ projects }: { projects: ProjectOrders[] }) {
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
@@ -385,13 +402,13 @@ export default function Orders() {
               </TabsTrigger>
             ))}
           </TabsList>
-          <SortMenu sort={sort} />
+          <SortSheet sort={sort} />
         </div>
         {VIEWS.map((v) => (
           <TabsContent key={v.key} value={v.key} className="mt-4">
             {v.key !== view ? null : v.key === "a-commander" || v.key === "en-route" ? (
               rows.length ? (
-                <BrandList key={v.key} rows={rows} view={v.key} />
+                <BrandList key={v.key} rows={rows} view={v.key} sort={sort} />
               ) : (
                 <p className="py-6 text-sm text-muted-foreground">{empty[v.key]}</p>
               )
@@ -403,7 +420,7 @@ export default function Orders() {
                   </p>
                 )}
                 {toDeliver.length ? (
-                  <ProjectList projects={toDeliver} />
+                  <ProjectList projects={toDeliver} sort={sort} />
                 ) : (
                   <p className="py-6 text-sm text-muted-foreground">{empty[v.key]}</p>
                 )}

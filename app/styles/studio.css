@@ -101,9 +101,9 @@ button.primary,
   --field-radius: 8px;
   --field-shadow: none;
 }
-input:not([type="checkbox"]):not([type="radio"]):focus,
-select:focus,
-textarea:focus {
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   background-color: var(--surface);
   box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.06);
 }

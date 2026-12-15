@@ -391,7 +391,7 @@ body:has(.cn-editor) {
 .pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:hover {
   border-color: var(--line);
 }
-.pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:focus {
+.pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:focus-visible {
   border-color: var(--mikado);
   background: var(--surface);
 }

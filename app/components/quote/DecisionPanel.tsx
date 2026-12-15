@@ -1,5 +1,4 @@
-import { dateFiche } from "~/lib/dates";
-import { dateHeureFiche } from "~/lib/dates";
+import { dateFiche, formatDate } from "~/lib/dates";
 import { screenIntl } from "../../i18n/core";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
@@ -25,7 +24,8 @@ export const supplierLine = (s: Supplier | null) =>
     ? `${s.legalName} (Mikado Deco) · ${s.vat ? `TVA ${s.vat}` : `BCE ${s.companyNumber}`}`
     : "Mikado Deco";
 
-const when = (iso: string) => dateHeureFiche(iso);
+// Fiche : la date seule (relecture 2, défaut 12) ; l'heure reste au journal.
+const when = (iso: string) => formatDate(iso, "fiche");
 
 /**
  * Réponse du client sur la proposition en ligne. L'architecte contresigne

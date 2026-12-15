@@ -191,9 +191,9 @@ select:hover,
 textarea:hover {
   border-color: var(--line-hover);
 }
-input:not([type="checkbox"]):not([type="radio"]):focus,
-select:focus,
-textarea:focus {
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   border-color: var(--ink);
 }
 input::placeholder,
@@ -1505,8 +1505,8 @@ button.catalogue-add {
 .lot-heading :is(input, textarea):not([type="checkbox"]):hover {
   border-color: var(--line);
 }
-.quote-title :is(input, textarea):not([type="checkbox"]):focus,
-.lot-heading :is(input, textarea):not([type="checkbox"]):focus {
+.quote-title :is(input, textarea):not([type="checkbox"]):focus-visible,
+.lot-heading :is(input, textarea):not([type="checkbox"]):focus-visible {
   border-color: var(--ink);
   background: var(--surface);
 }

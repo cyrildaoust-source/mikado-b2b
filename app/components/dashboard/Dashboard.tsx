@@ -1,4 +1,5 @@
 import { dateFiche } from "~/lib/dates";
+import { TableHead } from "~/components/ui/table";
 import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { liste } from "../../lib/liste";
@@ -637,12 +638,12 @@ export function DashboardView({
               <table className="dash-table">
                 <thead>
                   <tr>
-                    <th>{tt("Projet")}</th>
-                    <th>{tt("Client")}</th>
-                    <th>{tt("Envoyé")}</th>
-                    <th>{tt("Valable jusqu'au")}</th>
-                    <th>{tt("Délai le plus long")}</th>
-                    <th>{tt("Total HTVA")}</th>
+                    <TableHead>{tt("Projet")}</TableHead>
+                    <TableHead>{tt("Client")}</TableHead>
+                    <TableHead>{tt("Envoyé")}</TableHead>
+                    <TableHead>{tt("Valable jusqu'au")}</TableHead>
+                    <TableHead>{tt("Délai le plus long")}</TableHead>
+                    <TableHead>{tt("Total HTVA")}</TableHead>
                   </tr>
                 </thead>
                 <tbody>
@@ -707,13 +708,13 @@ export function DashboardView({
                 <table className="dash-table">
                   <thead>
                     <tr>
-                      <th>{tt("Projet")}</th>
-                      <th>{tt("Client")}</th>
-                      <th>{tt("Commande")}</th>
-                      <th>{tt("Délai annoncé")}</th>
-                      <th>{tt("Arrivée chez Mikado")}</th>
-                      <th>{tt("Suivi")}</th>
-                      <th>{tt("Total HTVA")}</th>
+                      <TableHead>{tt("Projet")}</TableHead>
+                      <TableHead>{tt("Client")}</TableHead>
+                      <TableHead>{tt("Commande")}</TableHead>
+                      <TableHead>{tt("Délai annoncé")}</TableHead>
+                      <TableHead>{tt("Arrivée chez Mikado")}</TableHead>
+                      <TableHead>{tt("Suivi")}</TableHead>
+                      <TableHead>{tt("Total HTVA")}</TableHead>
                     </tr>
                   </thead>
                   <tbody>

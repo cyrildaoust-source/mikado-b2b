@@ -2644,7 +2644,7 @@ label > .field-hint,
   border-bottom-color: var(--primary);
 }
 .brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
-.brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
+.brand-picker-list .picker-find input.picker-search[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus-visible {
   border: 0;
   border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
   box-shadow: none;

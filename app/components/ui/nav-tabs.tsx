@@ -11,6 +11,7 @@ import type { ReactNode, Ref } from "react";
 import { Link } from "react-router";
 import { tabsListVariants, tabsTriggerClass } from "./tabs";
 import { cn } from "~/lib/utils";
+import { TAB_STRIP_FADE, useTabStrip } from "~/lib/scroll-hint";
 
 export type NavTab = {
   to: string;
@@ -34,15 +35,21 @@ export function NavTabs({
   /** Élément en fin de liste (menu « Plus de vues »). */
   trailing?: ReactNode;
 }) {
+  const strip = useTabStrip<HTMLDivElement>();
   return (
     <nav
       ref={navRef}
       aria-label={label}
       data-slot="tabs"
       data-orientation="horizontal"
-      className={cn("group/tabs flex max-w-full overflow-x-auto", className)}
+      className={cn("group/tabs flex min-w-0 max-w-full", className)}
     >
-      <div data-slot="tabs-list" data-variant="default" className={cn(tabsListVariants({ variant: "default" }), "w-max")}>
+      <div
+        ref={strip}
+        data-slot="tabs-list"
+        data-variant="default"
+        className={cn(tabsListVariants({ variant: "default" }), "justify-start", TAB_STRIP_FADE)}
+      >
         {items.map((t) => (
           <Link
             key={t.to}

@@ -1,4 +1,5 @@
 import { dateFiche } from "~/lib/dates";
+import { FormField } from "~/components/ui/form-field";
 import { PROJECT_STEP_STATUS, StatusBadge } from "../StatusBadge";
 import { DateInput } from "~/components/ui/date-input";
 import { useEffect, useState } from "react";
@@ -484,15 +485,13 @@ export function MarkOrderedDialog({
         <input type="hidden" name="step" value={step} />
         <input type="hidden" name="done" value="1" />
         {step === "ordered" && (
-          <label>
-            Réf. chez la marque (facultatif)
+          <FormField label="Réf. chez la marque" hint="facultatif">
             <Input name="reference" maxLength={120} placeholder="PO-1234" autoComplete="off" />
-          </label>
+          </FormField>
         )}
-        <label>
-          {step === "ordered" ? "Commandé le" : "Arrivé le"}
+        <FormField label={step === "ordered" ? "Commandé le" : "Arrivé le"}>
           <DateInput name="on" defaultValue={today} max={today} required />
-        </label>
+        </FormField>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
           <Button variant="outline" type="button" onClick={onClose}>

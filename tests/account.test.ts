@@ -77,7 +77,8 @@ test("les événements se rangent par jour de Bruxelles", () => {
 
 test("initiales d'un compte", () => {
   assert.equal(initials("Atelier Lune"), "AL");
-  assert.equal(initials("Mikado"), "MI");
+  assert.equal(initials("Mikado"), "M");
+  assert.equal(initials("Démonstration"), "D");
   assert.equal(initials("  "), "?");
   assert.equal(initials("Studio d'Arc"), "SD");
 });

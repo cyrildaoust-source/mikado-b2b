@@ -1,4 +1,5 @@
 import { screenIntl } from "../../i18n/core";
+import { formatDate } from "~/lib/dates";
 import { useEffect, useState } from "react";
 import { Form, useNavigation } from "react-router";
 import { ConfirmAction } from "../ui/ConfirmAction";
@@ -23,14 +24,7 @@ import { Button } from "~/components/ui/button";
 // Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
 // 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
 
-const TZ = "Europe/Brussels";
-export const date = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: TZ,
-  });
+export const date = (iso: string) => formatDate(iso, "fiche");
 
 export type ReferralData = {
   link: string;

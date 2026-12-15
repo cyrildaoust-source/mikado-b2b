@@ -52,8 +52,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     view: c.embedded ? ("htva" as PriceView) : priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
     track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
-    // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
-    vat: process.env.SELLER_VAT || "",
   };
 }
 export default function App() {
@@ -64,7 +62,6 @@ export default function App() {
     user,
     canQuote,
     track,
-    vat,
     presentation,
   } = useLoaderData<typeof loader>();
   useActivity(track);
@@ -87,7 +84,7 @@ export default function App() {
       {presentation ? (
         <PresentationBar />
       ) : (
-        <ProNav demo={demo} user={user} canQuote={canQuote} vat={vat} />
+        <ProNav demo={demo} user={user} canQuote={canQuote} />
       )}
       <Outlet />
       <FinishChooserHost />
@@ -314,7 +311,7 @@ function ErrorPage({ error }: { error: unknown }) {
   if (!app || app.embedded) return body;
   return (
     <div className="pro-app">
-      <ProNav demo={app.demo} user={app.user} canQuote={app.canQuote} vat={app.vat} />
+      <ProNav demo={app.demo} user={app.user} canQuote={app.canQuote} />
       {body}
     </div>
   );

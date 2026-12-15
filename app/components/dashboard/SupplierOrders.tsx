@@ -1,5 +1,6 @@
 import { StatusBadge, type StatusKey } from "../StatusBadge";
-import { screenIntl } from "../../i18n/core";
+import { TableHead } from "~/components/ui/table";
+import { formatDate } from "~/lib/dates";
 import {
   PURCHASE_STEP_LABEL,
   type PurchaseStep,
@@ -11,16 +12,7 @@ import { useT } from "../../i18n/react";
 // Commandes fournisseurs (Cyril, 13/12/2026) : par marque, ce qui est commandé,
 // en route et reçu, lu dans les bons de commande Shopify. Lecture seule.
 
-const TZ = "Europe/Brussels";
-const day = (iso: string) =>
-  new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString(
-    screenIntl(),
-    {
-      day: "numeric",
-      month: "short",
-      timeZone: TZ,
-    },
-  );
+const day = (iso: string) => formatDate(iso, "fiche");
 const pieces = (n: number) => `${n} pièce${n > 1 ? "s" : ""}`;
 
 const PURCHASE_STATUS: Record<PurchaseView["step"], StatusKey> = {
@@ -92,9 +84,9 @@ function SupplierBody({
         <table className="dash-table supplier-table">
           <thead>
             <tr>
-              <th>{t("Marque")}</th>
-              <th>{t("Bons")}</th>
-              <th>{t("À recevoir")}</th>
+              <TableHead>{t("Marque")}</TableHead>
+              <TableHead>{t("Bons")}</TableHead>
+              <TableHead>{t("À recevoir")}</TableHead>
             </tr>
           </thead>
           <tbody>

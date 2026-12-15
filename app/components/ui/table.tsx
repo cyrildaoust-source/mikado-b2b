@@ -62,12 +62,23 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   )
 }
 
+/**
+ * Dessin unique d'un en-tête de colonne (relecture 2, défaut 8) : 13 px,
+ * graisse 500, couleur atténuée. `HEAD_CELL` le donne aussi à la ligne
+ * d'en-tête d'une liste sans tableau (Commandes). L'alignement suit la
+ * colonne (`text-right` pour un montant), jamais centré : à gauche par
+ * défaut (app/styles/listes.css, sous les règles de colonne des écrans).
+ */
+const HEAD_CELL =
+  "text-[length:var(--control-font)] font-medium whitespace-nowrap text-muted-foreground"
+
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
     <th
       data-slot="table-head"
       className={cn(
-        "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "h-10 px-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        HEAD_CELL,
         className
       )}
       {...props}
@@ -102,6 +113,7 @@ function TableCaption({
 }
 
 export {
+  HEAD_CELL,
   Table,
   TableHeader,
   TableBody,

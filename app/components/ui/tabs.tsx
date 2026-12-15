@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "~/lib/utils"
+import { TAB_STRIP_FADE, useTabStrip } from "~/lib/scroll-hint"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
 function Tabs({
@@ -43,11 +44,15 @@ function TabsList({
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
   VariantProps<typeof tabsListVariants>) {
+  // Trop large pour l'écran : la rangée défile, fondue au bord, l'onglet
+  // actif ramené dans la vue (modèle M6).
+  const strip = useTabStrip<HTMLDivElement>()
   return (
     <TabsPrimitive.List
+      ref={strip}
       data-slot="tabs-list"
       data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
+      className={cn(tabsListVariants({ variant }), "justify-start", TAB_STRIP_FADE, className)}
       {...props}
     />
   )
@@ -61,8 +66,20 @@ const tabsTriggerClass = [
         "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100"
 ]
 
+/**
+ * Radix donne le focus à l'onglet par `focus()` au clic : Chrome y voit un
+ * focus clavier et dessine l'anneau (relecture 2, défaut 5). Le focus est
+ * posé ici d'abord, marqué « pas visible » ; l'appel de Radix ne change plus
+ * rien. Au clavier, l'anneau reste.
+ */
+function quietFocus(e: React.MouseEvent<HTMLElement>) {
+  if (e.button !== 0 || e.ctrlKey) return
+  e.currentTarget.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
+}
+
 function TabsTrigger({
   className,
+  onMouseDown,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
@@ -72,6 +89,10 @@ function TabsTrigger({
         ...tabsTriggerClass,
         className
       )}
+      onMouseDown={(e) => {
+        onMouseDown?.(e)
+        if (!e.defaultPrevented) quietFocus(e)
+      }}
       {...props}
     />
   )
@@ -84,7 +105,9 @@ function TabsContent({
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+      // Radix rend le panneau atteignable au clavier : il porte l'anneau
+      // standard (relecture 2, défaut 23), jamais un arrêt invisible.
+      className={cn("flex-1 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", className)}
       {...props}
     />
   )

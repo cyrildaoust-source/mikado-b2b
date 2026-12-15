@@ -1,4 +1,5 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { TableHead } from "~/components/ui/table";
 import { context, requireAdmin } from "../services/context.server";
 import { activityOverview } from "../services/activity.server";
 import { KEY_STEPS, WINDOW_DAYS, duration } from "../domain/activity";
@@ -9,7 +10,7 @@ import { JOURNAL_DAYS } from "../domain/journal";
 import { Journal } from "../components/activity/Journal";
 import { models3dUsage } from "../services/models3d-usage.server";
 import { activityTrends } from "../services/admin-home.server";
-import { Sparkline } from "../components/Sparkline";
+import { KpiCard, KpiGrid } from "~/components/ui/kpi-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { Button } from "~/components/ui/button";
@@ -45,41 +46,31 @@ export default function Activity() {
 
       {/* Constat 19 : une courbe sur 12 semaines sous chaque chiffre.
           Constat 17 de la relecture : l'unité dans chaque libellé, même période. */}
-      <div className="dash-stats activity-stats admin-trend-stats">
-        <div className="dash-stat">
-          <span>Architectes venus</span>
-          <strong>
-            {totals.seen}
-            <em> / {totals.accounts}</em>
-          </strong>
-          <Sparkline values={trends.seen} label="Par semaine, 12 semaines" />
-        </div>
-        <div className="dash-stat">
-          <span>Visites</span>
-          <strong>{totals.visits}</strong>
-          <Sparkline values={trends.visits} label="Par semaine, 12 semaines" />
-        </div>
-        <div className="dash-stat">
-          <span>Temps passé</span>
-          <strong>{totals.time ? duration(totals.time) : "0 min"}</strong>
-          <Sparkline values={trends.time} label="Par semaine, 12 semaines" />
-        </div>
-        <div className="dash-stat">
-          <span>Devis créés</span>
-          <strong>{totals.recentQuotes}</strong>
-          <Sparkline values={trends.quotes} label="Par semaine, 12 semaines" />
-        </div>
+      <KpiGrid className="activity-stats" label="Chiffres">
+        <KpiCard
+          label="Architectes venus"
+          value={`${totals.seen} / ${totals.accounts}`}
+          zero={totals.seen === 0}
+          trend={trends.seen}
+        />
+        <KpiCard label="Visites" value={totals.visits} zero={totals.visits === 0} trend={trends.visits} />
+        <KpiCard
+          label="Temps passé"
+          value={totals.time ? duration(totals.time) : "0 min"}
+          zero={!totals.time}
+          trend={trends.time}
+        />
+        <KpiCard label="Devis créés" value={totals.recentQuotes} zero={totals.recentQuotes === 0} trend={trends.quotes} />
         {/* pCon : seulement s'il y a quelque chose à compter (constat 16). */}
         {pcon && (
-          <div className="dash-stat" title={models3d.pconByVendor.map((v) => `${v.vendor} (${v.opens})`).join(", ") || undefined}>
-            <span>pCon et fichiers 3D</span>
-            <strong>
-              {models3d.pconOpens}
-              <em> · {models3d.requests} demande{models3d.requests > 1 ? "s" : ""}</em>
-            </strong>
-          </div>
+          <KpiCard
+            label="pCon et fichiers 3D"
+            value={models3d.pconOpens}
+            foot={`${models3d.requests} demande${models3d.requests > 1 ? "s" : ""}`}
+            title={models3d.pconByVendor.map((v) => `${v.vendor} (${v.opens})`).join(", ") || undefined}
+          />
         )}
-      </div>
+      </KpiGrid>
 
       <Tabs defaultValue="fil" className="mt-6 gap-4">
         <TabsList>
@@ -195,10 +186,10 @@ function Losses({ losses }: { losses: LoaderData["losses"] }) {
       <table className="dash-table loss-table">
         <thead>
           <tr>
-            <th>Devis</th>
-            <th>Architecte</th>
-            <th>Motif</th>
-            <th>Le</th>
+            <TableHead>Devis</TableHead>
+            <TableHead>Architecte</TableHead>
+            <TableHead>Motif</TableHead>
+            <TableHead>Le</TableHead>
           </tr>
         </thead>
         <tbody>
@@ -235,19 +226,19 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
       <table className="hidden w-full text-sm sm:table" data-slot="table">
         <thead>
           <tr className="border-b text-left text-muted-foreground">
-            <th className="h-10 px-2 font-medium">Architecte</th>
-            <th className="h-10 px-2 font-medium">Dernière visite</th>
-            <th className="h-10 px-2 text-right font-medium">Visites</th>
-            {showTime && <th className="h-10 px-2 text-right font-medium">Temps</th>}
-            <th className="h-10 px-2 font-medium">Parcours</th>
-            {showSignals && <th className="h-10 px-2 font-medium">À regarder</th>}
+            <TableHead>Architecte</TableHead>
+            <TableHead>Dernière visite</TableHead>
+            <TableHead className="text-right">Visites</TableHead>
+            {showTime && <TableHead className="text-right">Temps</TableHead>}
+            <TableHead>Parcours</TableHead>
+            {showSignals && <TableHead>À regarder</TableHead>}
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className="border-b align-top last:border-0">
               <td className="max-w-0 p-2" style={{ width: "28%" }}>
-                <Link to={`/app/activite/${r.id}`} className="block truncate font-medium" title={r.name}>
+                <Link to={`/app/activite/${r.id}`} className="block truncate" title={r.name}>
                   {r.name}
                 </Link>
                 <span className="block truncate text-xs text-muted-foreground" title={r.firm || r.email}>
@@ -274,7 +265,7 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
         {rows.map((r) => (
           <li key={r.id} className="grid gap-3 rounded-lg border border-border p-3">
             <div className="min-w-0">
-              <Link to={`/app/activite/${r.id}`} className="block truncate font-medium" title={r.name}>
+              <Link to={`/app/activite/${r.id}`} className="block truncate" title={r.name}>
                 {r.name}
               </Link>
               <span className="block truncate text-xs text-muted-foreground">{r.firm || r.email}</span>

@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { formatDate } from "~/lib/dates";
 import { Form } from "react-router";
 import { ConfirmAction } from "../ui/ConfirmAction";
 import type { OfficeTeam } from "../../services/office.server";
@@ -10,12 +10,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
-    day: "numeric",
-    month: "long",
-    timeZone: "Europe/Brussels",
-  });
+const day = (iso: string) => formatDate(iso, "fiche");
 
 /**
  * Équipe du bureau (Cyril, 03/12/2026) : les collègues au même numéro

@@ -1,22 +1,21 @@
 /**
- * Badge de statut, unique dans tout l'outil (relecture du 14/12/2026,
- * défauts 19 et 20). Une couleur par statut, partout la même, par les jetons
- * de la charte seulement :
+ * Badge de statut, unique dans tout l'outil. Un seul style pour tous : fond
+ * léger et texte de la même teinte, par les jetons de la charte (relecture 2,
+ * défaut 6). Les états normaux et les alertes ne partagent aucune couleur :
  *
- *   Brouillon, Prêt, À préparer  gris
- *   Envoyé                       bleu clair (--info)
- *   Accepté                      bleu foncé (--mikado)
- *   Contresigné                  vert clair (--ok sur --ok-bg)
- *   Facturé                      ambre (--warn sur --warn-bg)
- *   Payé, Livré                  vert plein (--ok)
- *   En retard                    orange plein (--warn), partout
- *   Commandé                     contour bleu
- *   Archivé, Supprimé            contour gris
+ *   Brouillon, Prêt, Archivé     gris
+ *   Envoyé, Commandé             bleu clair (--info)
+ *   Accepté                      bleu Mikado (--mikado)
+ *   Contresigné, Payé, Livré     vert (--ok) ; Payé et Livré avec une coche
+ *   Facturé                      violet (--billed)
+ *   En retard, À vérifier        orange (--warn) avec une icône d'alerte
  *   Erreur, accès retiré         rouge : réservé au destructif
  *
  * Sur Badge shadcn. `statusOf()` lit le libellé de commercialStatus().
+ * tests/systeme.test.ts refuse un fond plein et l'orange hors alerte.
  */
 import type { ReactNode } from "react";
+import { CheckIcon, TriangleAlertIcon } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { cn } from "~/lib/utils";
 
@@ -38,24 +37,30 @@ export type StatusKey =
 
 export const STATUS_CLASS: Record<StatusKey, string> = {
   draft: "bg-muted text-muted-foreground",
-  ready: "border-border bg-background text-muted-foreground",
+  ready: "bg-muted text-foreground",
   sent: "bg-(--info-bg) text-(--info)",
   accepted: "bg-(--mikado-soft) text-(--mikado)",
   signed: "bg-(--ok-bg) text-(--ok)",
-  invoiced: "bg-(--warn-bg) text-(--warn)",
-  paid: "bg-(--ok) text-(--surface)",
-  late: "bg-(--warn) text-(--surface)",
-  ordered: "border-(--mikado) bg-background text-(--mikado)",
-  delivered: "bg-(--ok) text-(--surface)",
-  archived: "border-border bg-background text-muted-foreground",
-  check: "border-(--warn) bg-background text-(--warn)",
+  invoiced: "bg-(--billed-bg) text-(--billed)",
+  paid: "bg-(--ok-bg) text-(--ok)",
+  late: "bg-(--warn-bg) text-(--warn)",
+  ordered: "bg-(--info-bg) text-(--info)",
+  delivered: "bg-(--ok-bg) text-(--ok)",
+  archived: "bg-muted text-muted-foreground",
+  check: "bg-(--warn-bg) text-(--warn)",
   danger: "bg-(--danger-soft) text-(--danger)",
   neutral: "bg-muted text-foreground",
 };
 
+/** Alertes : seules à porter l'orange, toujours avec leur icône. */
+export const ALERT_STATUS: ReadonlySet<StatusKey> = new Set(["late", "check"]);
+/** États finis : une coche avant le libellé. */
+const DONE_STATUS: ReadonlySet<StatusKey> = new Set(["paid", "delivered"]);
+
 /** Étapes d'un projet commandé (domain/orders.ts, PROJECT_STEP_LABEL). */
 export const PROJECT_STEP_STATUS: Record<"todo" | "partial" | "ordered" | "arrived" | "delivered", StatusKey> = {
-  todo: "check",
+  // À commander : l'étape normale d'un projet contresigné, pas une alerte.
+  todo: "neutral",
   partial: "ordered",
   ordered: "ordered",
   arrived: "signed",
@@ -100,6 +105,8 @@ export function StatusBadge({
       title={title}
       className={cn("status-badge border-transparent", STATUS_CLASS[key], className)}
     >
+      {ALERT_STATUS.has(key) && <TriangleAlertIcon aria-hidden="true" />}
+      {DONE_STATUS.has(key) && <CheckIcon aria-hidden="true" />}
       {children}
     </Badge>
   );

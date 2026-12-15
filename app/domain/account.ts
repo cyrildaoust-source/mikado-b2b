@@ -229,6 +229,7 @@ export function initials(name: string) {
     .filter(Boolean);
   if (!words.length) return "?";
   return (
-    words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)
+    // Un seul mot : sa première lettre (« Démonstration » → « D », pas « DÉ »).
+    words.length > 1 ? words[0][0] + words[1][0] : words[0][0]
   ).toUpperCase();
 }

@@ -200,7 +200,7 @@
 /* ------------------------------------------------------------------ */
 /* Le halo des champs (bleu à 18 %) ne se voyait pas sur un champ date : l'anneau
    de focus de la charte, plus fort que la règle des champs de charte.css. */
-.pro-app input[type="date"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus {
+.pro-app input[type="date"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus-visible {
   border-color: var(--mikado);
   box-shadow: var(--focus);
 }

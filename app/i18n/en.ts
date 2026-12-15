@@ -4343,4 +4343,48 @@ export const en: Record<string, string> = {
     "Accepted version: {v1} incl. VAT · Current version: {v2} incl. VAT",
   "Actions pour {name}":
     "Actions for {name}",
+  "{v1} : le plus haut d'abord":
+    "{v1}: highest first",
+  "{v1} : le plus bas d'abord":
+    "{v1}: lowest first",
+  "{v1} : la plus récente d'abord":
+    "{v1}: newest first",
+  "{v1} : la plus ancienne d'abord":
+    "{v1}: oldest first",
+  "{v1} : de A à Z":
+    "{v1}: A to Z",
+  "{v1} : de Z à A":
+    "{v1}: Z to A",
+  "Chercher dans : {v1}":
+    "Search in: {v1}",
+  "Devis, commande, architecte, marque, SKU…":
+    "Quote, order, architect, brand, SKU…",
+  "Devis, marque, produit, page…":
+    "Quote, brand, product, page…",
+  "Dans : {v1}":
+    "In: {v1}",
+  "Tout chercher":
+    "Search everything",
+  "Tapez pour chercher":
+    "Type to search",
+  "Catalogue de la marque":
+    "Brand catalogue",
+  "Produits et SKU":
+    "Products and SKU",
+  "Chercher dans":
+    "Search in",
+  "un seul type":
+    "one type",
+  "Explication":
+    "Explanation",
+  "12 dernières semaines":
+    "Last 12 weeks",
+  "12 sem.":
+    "12 wk",
+  "auj.":
+    "today",
+  "Chiffres":
+    "Figures",
+  "vs mois préc.":
+    "vs prev. month",
 };

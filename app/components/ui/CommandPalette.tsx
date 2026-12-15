@@ -1,8 +1,16 @@
 /**
- * Palette Cmd+K / Ctrl+K (audit, constat 18), pour tout compte connecté :
- * actions, pages du menu, devis par n°, titre ou client (app/routes/app.recherche.tsx),
- * architectes pour l'équipe. Montée une fois dans app/routes/app.tsx ;
- * `openPalette()` l'ouvre d'ailleurs (bouton « Rechercher » de la barre).
+ * Palette Cmd+K / Ctrl+K (audit, constat 18 ; relecture 2, défauts 1 et 15,
+ * Mobbin W8 Devin, Gumloop), pour tout compte connecté : actions, pages du
+ * menu, et une recherche par type d'entité (app/routes/app.recherche.tsx) :
+ * devis, commandes, architectes, marques, produits et SKU. Un préfixe
+ * (« d: », « c: », « a: », « m: », « p: ») limite la recherche à un type.
+ *
+ * Ancrée en haut (20 vh) : elle ne saute pas quand la liste change. Une
+ * ligne par résultat, icône du type, titre sur deux lignes au plus,
+ * sous-titre sur une ligne ; la liste défile au-delà de 60 vh.
+ *
+ * Montée une fois dans app/routes/app.tsx ; `openPalette()` l'ouvre
+ * d'ailleurs (bouton « Rechercher » de la barre).
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFetcher, useNavigate, useSubmit } from "react-router";
@@ -25,7 +33,20 @@ import { undoRegistry } from "../../lib/undo";
 import { Kbd } from "./kbd";
 import { undoLast } from "./undo";
 import { useT } from "../../i18n/react";
-import { navPages, type NavAccess } from "../shell/sections";
+import { navPages, type IconKey, type NavAccess } from "../shell/sections";
+import { ICONS } from "../shell/icons";
+import {
+  ArrowLeft,
+  FileText,
+  Package,
+  Plus,
+  ShoppingBag,
+  Tag,
+  Undo2,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 const OPEN_EVENT = "mikado:palette";
 
@@ -43,7 +64,7 @@ export function useModKey() {
   return mod;
 }
 
-type Page = { to: string; label: string; section?: string; keys?: string };
+type Page = { to: string; label: string; section?: string; keys?: string; icon: IconKey };
 
 export type PaletteAccess = NavAccess;
 
@@ -67,6 +88,7 @@ export function palettePages(
     label: t(p.label),
     section: p.section ? t(p.section) : undefined,
     keys: GO_KEYS[p.to] ? `G ${GO_KEYS[p.to]}` : undefined,
+    icon: p.icon,
   }));
 }
 
@@ -85,7 +107,41 @@ type Found = {
     owner: string | null;
   }[];
   architects: { id: number; name: string; email: string; active: boolean }[];
+  brands: string[];
+  products: { id: string; variant: string; title: string; vendor: string; finish: string }[];
+  orders: { id: number; number: string | null; title: string; delivered: boolean; vendors: string[] }[];
 };
+
+/** Types d'entité de la palette : préfixe tapé, libellé, icône. */
+type Scope = { prefix: string; type: string; label: string; admin?: boolean; icon: LucideIcon };
+export const SCOPES: Scope[] = [
+  { prefix: "d", type: "devis", label: "Devis", icon: FileText },
+  { prefix: "c", type: "commandes", label: "Commandes", admin: true, icon: Package },
+  { prefix: "a", type: "architectes", label: "Architectes", admin: true, icon: Users },
+  { prefix: "m", type: "marques", label: "Marques", icon: Tag },
+  { prefix: "p", type: "produits", label: "Produits et SKU", icon: ShoppingBag },
+];
+
+/** « m: hay » → type « marques », terme « hay ». */
+export function readScope(query: string, admin: boolean) {
+  const m = /^([a-z]):\s*/i.exec(query);
+  const scope = m ? SCOPES.find((s) => s.prefix === m[1].toLowerCase() && (admin || !s.admin)) : undefined;
+  return scope ? { scope, term: query.slice(m![0].length).trim() } : { scope: undefined, term: query.trim() };
+}
+
+/** Une ligne de la palette : icône, titre sur deux lignes au plus, sous-titre sur une. */
+function Row({ icon: Icon, title, sub, keys }: { icon: LucideIcon; title: string; sub?: string; keys?: string }) {
+  return (
+    <>
+      <Icon aria-hidden="true" className="mt-0.5 self-start" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="line-clamp-2 [overflow-wrap:anywhere]">{title}</span>
+        {sub && <span className="truncate text-xs text-muted-foreground">{sub}</span>}
+      </span>
+      {keys && <CommandShortcut className="self-start">{keys}</CommandShortcut>}
+    </>
+  );
+}
 
 export function CommandPalette(access: PaletteAccess) {
   const { t } = useT();
@@ -150,18 +206,21 @@ export function CommandPalette(access: PaletteAccess) {
     if (!open) setQuery("");
   }, [open]);
 
-  // Devis et architectes : lus au serveur après une courte pause de frappe.
-  const term = query.trim();
+  // Entités : lues au serveur après une courte pause de frappe.
+  const { scope, term } = readScope(query, access.admin);
   useEffect(() => {
     if (!open || !term) return;
     const id = setTimeout(
-      () => search.load(`/app/recherche?q=${encodeURIComponent(term)}`),
+      () =>
+        search.load(
+          `/app/recherche?q=${encodeURIComponent(term)}${scope ? `&type=${scope.type}` : ""}`,
+        ),
       150,
     );
     return () => clearTimeout(id);
     // search.load change à chaque rendu : seule la saisie relance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [term, open]);
+  }, [term, open, scope?.type]);
 
   const go = (to: string) => {
     setOpen(false);
@@ -176,12 +235,15 @@ export function CommandPalette(access: PaletteAccess) {
   const accessRef = useRef(access);
   accessRef.current = access;
   const matches = (label: string) => !term || fold(label).includes(fold(term));
-  const shownPages = pages.filter((p) => matches(p.label) || (!!p.section && matches(p.section)));
+  const shownPages = scope
+    ? []
+    : pages.filter((p) => matches(p.label) || (!!p.section && matches(p.section)));
   const actions = [
     access.canQuote && {
       id: "new",
       label: t("Nouveau devis"),
       keys: "N",
+      icon: Plus,
       run: () => {
         setOpen(false);
         void submit(null, { method: "post", action: "/app?index" });
@@ -190,51 +252,83 @@ export function CommandPalette(access: PaletteAccess) {
     access.admin && {
       id: "invite",
       label: t("Inviter un architecte"),
+      icon: UserPlus,
       run: () => go("/app/utilisateurs?inviter=1"),
     },
     canUndo && {
       id: "undo",
       label: t("Annuler la dernière action"),
       keys: `${mod}Z`,
+      icon: Undo2,
       run: () => {
         setOpen(false);
         undoLast();
       },
     },
   ].filter(
-    (a): a is { id: string; label: string; keys?: string; run: () => void } =>
-      Boolean(a) && matches((a as { label: string }).label),
+    (a): a is { id: string; label: string; keys?: string; icon: LucideIcon; run: () => void } =>
+      Boolean(a) && !scope && matches((a as { label: string }).label),
   );
+  const scopes = SCOPES.filter((x) => access.admin || !x.admin);
   const found = term ? search.data : null;
   const quotes = found?.quotes ?? [];
   const architects = found?.architects ?? [];
+  const brands = found?.brands ?? [];
+  const products = found?.products ?? [];
+  const orders = found?.orders ?? [];
   const loading = Boolean(term) && search.state !== "idle";
   // Résultats renouvelés : la première ligne redevient la ligne choisie
   // (cmdk ne la recalcule pas quand il ne filtre pas lui-même).
   const order = term
     ? [
         ...quotes.map((q) => `devis-${q.id}`),
+        ...orders.map((o) => `commande-${o.id}`),
         ...architects.map((a) => `archi-${a.id}`),
+        ...brands.map((b) => `marque-${b}`),
+        ...products.map((p) => `produit-${p.variant}`),
         ...actions.map((a) => `action-${a.id}`),
         ...shownPages.map((p) => `page-${pages.indexOf(p)}`),
       ]
     : [
         ...actions.map((a) => `action-${a.id}`),
+        ...(scope ? [] : scopes.map((x) => `scope-${x.prefix}`)),
         ...shownPages.map((p) => `page-${pages.indexOf(p)}`),
       ];
   const first = order[0] ?? "";
   const [selected, setSelected] = useState("");
   useEffect(() => setSelected(first), [first, open]);
 
+  const actionGroup = actions.length > 0 && (
+    <CommandGroup heading={t("Actions")}>
+      {actions.map((a) => (
+        <CommandItem key={a.id} value={`action-${a.id}`} onSelect={a.run}>
+          <Row icon={a.icon} title={a.label} keys={a.keys} />
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+  const pageGroup = shownPages.length > 0 && (
+    <CommandGroup heading={t("Navigation")}>
+      {shownPages.map((p) => (
+        <CommandItem key={p.to + p.label} value={`page-${pages.indexOf(p)}`} onSelect={() => go(p.to)}>
+          <Row icon={ICONS[p.icon]} title={p.label} sub={p.section} keys={p.keys} />
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="overflow-hidden p-0" showCloseButton={false}>
+      <DialogContent
+        className="top-[20vh] translate-y-0 overflow-hidden p-0 data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 sm:max-w-xl max-sm:top-4"
+        showCloseButton={false}
+      >
         <DialogTitle className="visually-hidden">{t("Rechercher")}</DialogTitle>
         <DialogDescription className="visually-hidden">
           {t("Pages, devis et actions")}
         </DialogDescription>
         <Command
-          className="**:data-[slot=command-input-wrapper]:h-12 **:data-[slot=command-input-wrapper]:px-4 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:h-9"
+          className="**:data-[slot=command-input-wrapper]:h-12 **:data-[slot=command-input-wrapper]:px-4 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:min-h-9 [&_[cmdk-item]]:py-2"
           shouldFilter={false}
           loop
           label={t("Rechercher")}
@@ -243,38 +337,63 @@ export function CommandPalette(access: PaletteAccess) {
         >
           {/* Champ natif de la palette : sans cadre ni anneau, la loupe dedans. */}
           <CommandInput
-            className="h-12 min-h-0 border-0 bg-transparent p-0 shadow-none focus:border-0 focus:shadow-none focus:outline-none focus-visible:ring-0"
+            className="h-12 min-h-0 border-0 bg-transparent p-0 shadow-none focus-visible:border-0 focus-visible:shadow-none focus-visible:outline-none focus-visible:ring-0"
             value={query}
             onValueChange={setQuery}
             placeholder={
-              access.admin
-                ? t("Devis, client, architecte, page…")
-                : t("Devis, client, page…")
+              scope
+                ? t("Chercher dans : {v1}", { v1: t(scope.label) })
+                : access.admin
+                  ? t("Devis, commande, architecte, marque, SKU…")
+                  : t("Devis, marque, produit, page…")
             }
           />
-          <CommandList className="max-h-[min(28rem,60svh)]">
+          {scope && (
+            <div className="flex items-center gap-2 border-b px-4 py-1.5 text-xs text-muted-foreground">
+              <scope.icon aria-hidden="true" className="size-3.5" />
+              <span>{t("Dans : {v1}", { v1: t(scope.label) })}</span>
+              <button
+                type="button"
+                className="ml-auto inline-flex items-center gap-1 rounded-sm px-1 text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+                onClick={() => setQuery(term)}
+              >
+                <ArrowLeft aria-hidden="true" className="size-3.5" />
+                {t("Tout chercher")}
+              </button>
+            </div>
+          )}
+          <CommandList className="max-h-[60vh] scroll-py-2 pb-1">
             <CommandEmpty>
-              {loading ? t("Recherche…") : t("Aucun résultat.")}
+              {loading ? t("Recherche…") : term ? t("Aucun résultat.") : t("Tapez pour chercher")}
             </CommandEmpty>
-            {/* Une recherche tapée : ses devis et architectes en tête. */}
             {term ? (
               <>
                 {quotes.length > 0 && (
                   <CommandGroup heading={t("Devis")}>
                     {quotes.map((q) => (
+                      <CommandItem key={q.id} value={`devis-${q.id}`} onSelect={() => go(`/app/quotes/${q.id}`)}>
+                        <Row
+                          icon={FileText}
+                          title={q.title || t("Sans titre")}
+                          sub={[q.number, q.customer, q.owner].filter(Boolean).join(" · ")}
+                        />
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+                {orders.length > 0 && (
+                  <CommandGroup heading={t("Commandes")}>
+                    {orders.map((o) => (
                       <CommandItem
-                        key={q.id}
-                        value={`devis-${q.id}`}
-                        onSelect={() => go(`/app/quotes/${q.id}`)}
+                        key={o.id}
+                        value={`commande-${o.id}`}
+                        onSelect={() => go(`/app/commandes?projet=${o.id}${o.delivered ? "&vue=livres" : ""}`)}
                       >
-                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">
-                          {q.title || t("Sans titre")}
-                          <small>
-                            {[q.number, q.customer, q.owner]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </small>
-                        </span>
+                        <Row
+                          icon={Package}
+                          title={o.title || t("Sans titre")}
+                          sub={[o.number, o.vendors.join(", ")].filter(Boolean).join(" · ")}
+                        />
                       </CommandItem>
                     ))}
                   </CommandGroup>
@@ -282,87 +401,58 @@ export function CommandPalette(access: PaletteAccess) {
                 {architects.length > 0 && (
                   <CommandGroup heading={t("Architectes")}>
                     {architects.map((a) => (
-                      <CommandItem
-                        key={a.id}
-                        value={`archi-${a.id}`}
-                        onSelect={() => go(`/app/activite/${a.id}`)}
-                      >
-                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">
-                          {a.name}
-                          <small>
-                            {a.email}
-                            {a.active ? "" : ` · ${t("accès retiré")}`}
-                          </small>
-                        </span>
+                      <CommandItem key={a.id} value={`archi-${a.id}`} onSelect={() => go(`/app/activite/${a.id}`)}>
+                        <Row
+                          icon={Users}
+                          title={a.name}
+                          sub={`${a.email}${a.active ? "" : ` · ${t("accès retiré")}`}`}
+                        />
                       </CommandItem>
                     ))}
                   </CommandGroup>
                 )}
-                {actions.length > 0 && (
-                  <CommandGroup heading={t("Actions")}>
-                    {actions.map((a) => (
+                {brands.length > 0 && (
+                  <CommandGroup heading={t("Marques")}>
+                    {brands.map((b) => (
                       <CommandItem
-                        key={a.id}
-                        value={`action-${a.id}`}
-                        onSelect={a.run}
+                        key={b}
+                        value={`marque-${b}`}
+                        onSelect={() => go(`/app/catalogue?marque=${encodeURIComponent(b)}`)}
                       >
-                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{a.label}</span>
-                        {a.keys && <CommandShortcut>{a.keys}</CommandShortcut>}
+                        <Row icon={Tag} title={b} sub={t("Catalogue de la marque")} />
                       </CommandItem>
                     ))}
                   </CommandGroup>
                 )}
-                {shownPages.length > 0 && (
-                  <CommandGroup heading={t("Navigation")}>
-                    {shownPages.map((p) => (
+                {products.length > 0 && (
+                  <CommandGroup heading={t("Produits et SKU")}>
+                    {products.map((p) => (
                       <CommandItem
-                        key={p.to + p.label}
-                        value={`page-${pages.indexOf(p)}`}
-                        onSelect={() => go(p.to)}
+                        key={p.variant}
+                        value={`produit-${p.variant}`}
+                        onSelect={() => go(`/app/catalogue/${p.id}?variante=${p.variant}`)}
                       >
-                        <span className="truncate">{p.label}</span>
-                        {p.section && (
-                          <span className="truncate text-muted-foreground">— {p.section}</span>
-                        )}
-                        {p.keys && <CommandShortcut>{p.keys}</CommandShortcut>}
+                        <Row icon={ShoppingBag} title={p.title} sub={[p.vendor, p.finish].filter(Boolean).join(" · ")} />
                       </CommandItem>
                     ))}
                   </CommandGroup>
                 )}
+                {actionGroup}
+                {pageGroup}
               </>
             ) : (
               <>
-                {actions.length > 0 && (
-                  <CommandGroup heading={t("Actions")}>
-                    {actions.map((a) => (
-                      <CommandItem
-                        key={a.id}
-                        value={`action-${a.id}`}
-                        onSelect={a.run}
-                      >
-                        <span className="flex min-w-0 flex-col [&_small]:truncate [&_small]:text-xs [&_small]:text-muted-foreground">{a.label}</span>
-                        {a.keys && <CommandShortcut>{a.keys}</CommandShortcut>}
+                {actionGroup}
+                {!scope && (
+                  <CommandGroup heading={t("Chercher dans")}>
+                    {scopes.map((x) => (
+                      <CommandItem key={x.prefix} value={`scope-${x.prefix}`} onSelect={() => setQuery(`${x.prefix}: `)}>
+                        <Row icon={x.icon} title={t(x.label)} keys={`${x.prefix}:`} />
                       </CommandItem>
                     ))}
                   </CommandGroup>
                 )}
-                {shownPages.length > 0 && (
-                  <CommandGroup heading={t("Navigation")}>
-                    {shownPages.map((p) => (
-                      <CommandItem
-                        key={p.to + p.label}
-                        value={`page-${pages.indexOf(p)}`}
-                        onSelect={() => go(p.to)}
-                      >
-                        <span className="truncate">{p.label}</span>
-                        {p.section && (
-                          <span className="truncate text-muted-foreground">— {p.section}</span>
-                        )}
-                        {p.keys && <CommandShortcut>{p.keys}</CommandShortcut>}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                )}
+                {pageGroup}
               </>
             )}
           </CommandList>
@@ -372,6 +462,9 @@ export function CommandPalette(access: PaletteAccess) {
             </span>
             <span>
               <CommandShortcut>↵</CommandShortcut> {t("ouvrir")}
+            </span>
+            <span>
+              <CommandShortcut>d: c: a: m: p:</CommandShortcut> {t("un seul type")}
             </span>
             <span>
               <CommandShortcut>{t("Échap")}</CommandShortcut> {t("fermer")}

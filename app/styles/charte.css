@@ -46,6 +46,10 @@
   --error-bg: var(--danger-soft);
   --ok: #2f6b4a;
   --ok-bg: #e9f2ec;
+  /* Facturé (relecture 2, défaut 6) : un violet doux, état normal. L'orange
+     (--warn) est réservé aux alertes : retard, à vérifier. */
+  --billed: #5b3f8f;
+  --billed-bg: #f1edf8;
 
   --pill: 999px;
   --radius-field: 10px;
@@ -197,9 +201,9 @@ select,
 textarea {
   border-radius: var(--radius-field);
 }
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus,
-select:focus,
-textarea:focus {
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
   border-color: var(--mikado);
   background-color: var(--surface);
   box-shadow: 0 0 0 3px var(--mikado-ring);
@@ -216,7 +220,7 @@ textarea:focus {
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--mikado-ring);
 }
-.stepper input:not([type="checkbox"]):not([type="radio"]):focus {
+.stepper input:not([type="checkbox"]):not([type="radio"]):focus-visible {
   border: 0;
   box-shadow: none;
 }
@@ -264,8 +268,8 @@ label textarea {
   color: var(--ink);
   cursor: default;
 }
-.cabinet-form input[readonly]:focus,
-.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus {
+.cabinet-form input[readonly]:focus-visible,
+.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus-visible {
   box-shadow: none;
   border-color: transparent;
 }
@@ -493,9 +497,9 @@ button[data-steady],
 .catalogue-filters .brand-picker > summary:hover {
   border-color: var(--line-hover);
 }
-.catalogue-filters input[type="search"]:focus,
-.catalogue-search input[type="search"]:focus,
-.brands-search input[type="search"]:focus {
+.catalogue-filters input[type="search"]:focus-visible,
+.catalogue-search input[type="search"]:focus-visible,
+.brands-search input[type="search"]:focus-visible {
   border-color: var(--mikado);
 }
 /* Plus précis que la règle des champs (rayon de 10 px) : la pilule gagne. */
@@ -1219,7 +1223,7 @@ dialog.photo-viewer::backdrop {
     border-radius: 6px 6px 0 0;
   }
 }
-.lot-row textarea.lot-name.lot-name:focus {
+.lot-row textarea.lot-name.lot-name:focus-visible {
   border-color: var(--mikado);
   background: #fff;
   outline: none;

@@ -3,6 +3,8 @@ import { Count } from "~/components/ui/count";
 import { DateListe } from "~/components/DateListe";
 import { dateFiche } from "~/lib/dates";
 import { StatusBadge } from "~/components/StatusBadge";
+import { KpiCard, KpiGrid } from "~/components/ui/kpi-card";
+import { FormField } from "~/components/ui/form-field";
 import { DateInput } from "~/components/ui/date-input";
 // Contrat (constat 1, 14/12/2026) : chaque ligne porte `odoo` (n°, échéance, état, restant dû et avoirs en centimes, lus dans Odoo) ou null ;
 // `odooAvailable` faux (démo, Odoo absent ou en panne) : la saisie à la main (intents par défaut, paid, credit) reste derrière « Saisir à la main ».
@@ -322,7 +324,7 @@ function CreditReservation({ row }: { row: Row }) {
 /** Rappel de la commande en grille libellé / valeur (modales et tiroir). */
 function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
   return (
-    <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 text-sm">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-y-1.5 text-sm">
       {items.map(([k, v, strong], i) => (
         <Fragment key={i}>
           <dt className={cn("m-0 text-muted-foreground", strong && "border-t border-border pt-1.5 font-medium text-foreground")}>{k}</dt>
@@ -336,8 +338,8 @@ function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
 /** Client · HTVA · TVAC · acompte : ce que la modale Facturer rappelle (défaut 49). */
 function recap(row: Row): [ReactNode, ReactNode, boolean?][] {
   const items: [ReactNode, ReactNode, boolean?][] = [
-    ["Client", <span className="block max-w-56 truncate text-right font-sans" title={row.client}>{row.client}</span>],
-    ["Facturé à", <span className="block max-w-56 truncate text-right" title={row.firm}>{row.billing?.kind === "direct" ? row.client : row.firm}</span>],
+    ["Client", <span className="block text-right font-sans [overflow-wrap:anywhere]">{row.client}</span>],
+    ["Facturé à", <span className="block text-right [overflow-wrap:anywhere]">{row.billing?.kind === "direct" ? row.client : row.firm}</span>],
   ];
   const net = amountOf(row);
   if (row.referralCredit > 0) items.push(["Crédit parrainage", `−${money(row.referralCredit)}`]);
@@ -354,7 +356,7 @@ function InvoiceDialog({ row, number, today, onDone, onClose }: { row: Row; numb
   const in30 = new Date(Date.parse(today) + 30 * 86400_000).toISOString().slice(0, 10);
   return (
     <Modal title={`Facturer ${row.number}`} onClose={onClose}>
-      <p className="-mt-2 truncate text-sm text-muted-foreground" title={row.project}>{row.project}</p>
+      <p className="-mt-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">{row.project}</p>
       <Facts items={recap(row)} />
       {row.referralCredit > 0 && (
         <p className="text-sm text-muted-foreground">Le crédit parrainage est déduit et verrouillé</p>
@@ -363,14 +365,12 @@ function InvoiceDialog({ row, number, today, onDone, onClose }: { row: Row; numb
         <input type="hidden" name="id" value={row.id} />
         <input type="hidden" name="credit" value={row.referralCredit} />
         {/* Constat 84 : la pièce comptable, unique, relie la décision à la comptabilité. */}
-        <label>
-          N° de facture
+        <FormField label="N° de facture">
           <Input name="invoiceNumber" required maxLength={60} defaultValue={number} autoComplete="off" />
-        </label>
-        <label>
-          Échéance
+        </FormField>
+        <FormField label="Échéance">
           <DateInput name="dueDate" defaultValue={in30} required />
-        </label>
+        </FormField>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
           <Button variant="outline" type="button" onClick={onClose}>
@@ -442,10 +442,9 @@ function InvoiceManyDialog({
           ))}
         </ul>
         {!odoo && (
-          <label>
-            Échéance
+          <FormField label="Échéance">
             <DateInput name="dueDate" defaultValue={in30} required />
-          </label>
+          </FormField>
         )}
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
@@ -468,7 +467,7 @@ function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; 
     <Modal title={`Paiement de ${row.number}`} onClose={onClose}>
       <Facts
         items={[
-          ["Facture", number ? <InvoiceNumber number={number} /> : "sans n° comptable"],
+          ["Facture", number ? <InvoiceNumber number={number} full /> : "sans n° comptable"],
           ["Montant HTVA", money(row.balance?.due ?? amountOf(row)), true],
         ]}
       />
@@ -476,10 +475,9 @@ function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; 
       <f.Form method="post" className="lt-form">
         <input type="hidden" name="id" value={row.id} />
         <input type="hidden" name="intent" value="paid" />
-        <label>
-          Payé le
+        <FormField label="Payé le">
           <DateInput name="paidOn" defaultValue={today} max={today} required />
-        </label>
+        </FormField>
         {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
         <div className="modal-actions">
           <Button variant="outline" type="button" onClick={onClose}>
@@ -832,9 +830,9 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
                 <h3 id="detail-parties" className="text-sm font-medium">Parties</h3>
                 <Facts
                   items={[
-                    ["Client", <span className="block max-w-60 truncate" title={r.client}>{r.client}</span>],
-                    ...(r.direct ? [] : [["Architecte", <span className="block max-w-60 truncate" title={r.firm}>{r.firm}</span>] as [ReactNode, ReactNode]]),
-                    ...(number ? [["N° de facture", <InvoiceNumber number={number} />] as [ReactNode, ReactNode]] : []),
+                    ["Client", <span className="block [overflow-wrap:anywhere]">{r.client}</span>],
+                    ...(r.direct ? [] : [["Architecte", <span className="block [overflow-wrap:anywhere]">{r.firm}</span>] as [ReactNode, ReactNode]]),
+                    ...(number ? [["N° de facture", <InvoiceNumber number={number} full />] as [ReactNode, ReactNode]] : []),
                   ]}
                 />
               </section>
@@ -964,7 +962,7 @@ function GroupRows({
             <Button
               type="button"
               variant="link"
-              className="h-auto p-0 text-xs sm:hidden"
+              className="relative h-auto p-0 text-xs after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] sm:hidden"
               aria-haspopup="dialog"
               onClick={() => open({ kind: "detail", row: r })}
             >
@@ -1077,7 +1075,8 @@ export default function ToInvoice() {
         </div>
       </header>
       {/* Bandeau de trois totaux, cliquables comme filtres (défaut 43, W2 Midday). */}
-      <nav aria-label="Filtrer par étape" className="grid gap-3 sm:grid-cols-3">
+      <nav aria-label="Filtrer par étape">
+        <KpiGrid className="grid-cols-1 sm:grid-cols-3">
         {FILTERS.map((f) => {
           const g = groups.find((x) => x.key === f.key)!;
           const total = g.rows.reduce((n, r) => n + amountOf(r), 0);
@@ -1089,32 +1088,26 @@ export default function ToInvoice() {
                 : 0;
           const on = filter === f.key;
           return (
-            <Link
+            <KpiCard
               key={f.key}
+              label={f.title}
+              count={g.rows.length}
+              value={money(total)}
+              zero={total === 0}
               to={href(on ? null : f.key)}
-              replace
-              preventScrollReset
-              aria-current={on ? "true" : undefined}
-              className={cn(
-                "grid gap-1 rounded-lg border border-border bg-card p-4 text-card-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-                on && "border-primary ring-1 ring-primary",
-              )}
-            >
-              <span className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
-                <span className="truncate">{f.title}</span>
-                <span className="tabular-nums">{g.rows.length}</span>
-              </span>
-              <span className="text-2xl font-semibold tabular-nums">{money(total)}</span>
-              <span className={cn("text-xs text-muted-foreground", late > 0 && "font-medium text-(--warn)")}>
-                {late > 0
+              current={on}
+              alert={late > 0}
+              foot={
+                late > 0
                   ? f.key === "accepted"
                     ? `${late} en retard de contresignature`
                     : `${late} échéance${late > 1 ? "s" : ""} dépassée${late > 1 ? "s" : ""}`
-                  : "HTVA"}
-              </span>
-            </Link>
+                  : "HTVA"
+              }
+            />
           );
         })}
+        </KpiGrid>
       </nav>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Form method="get" role="search" className="min-w-0 flex-1 sm:max-w-sm">

@@ -4343,4 +4343,48 @@ export const nl: Record<string, string> = {
     "Aanvaarde versie: {v1} incl. btw · Huidige versie: {v2} incl. btw",
   "Actions pour {name}":
     "Acties voor {name}",
+  "{v1} : le plus haut d'abord":
+    "{v1}: hoogste eerst",
+  "{v1} : le plus bas d'abord":
+    "{v1}: laagste eerst",
+  "{v1} : la plus récente d'abord":
+    "{v1}: nieuwste eerst",
+  "{v1} : la plus ancienne d'abord":
+    "{v1}: oudste eerst",
+  "{v1} : de A à Z":
+    "{v1}: van A tot Z",
+  "{v1} : de Z à A":
+    "{v1}: van Z tot A",
+  "Chercher dans : {v1}":
+    "Zoeken in: {v1}",
+  "Devis, commande, architecte, marque, SKU…":
+    "Offerte, bestelling, architect, merk, SKU…",
+  "Devis, marque, produit, page…":
+    "Offerte, merk, product, pagina…",
+  "Dans : {v1}":
+    "In: {v1}",
+  "Tout chercher":
+    "Overal zoeken",
+  "Tapez pour chercher":
+    "Typ om te zoeken",
+  "Catalogue de la marque":
+    "Catalogus van het merk",
+  "Produits et SKU":
+    "Producten en SKU",
+  "Chercher dans":
+    "Zoeken in",
+  "un seul type":
+    "één type",
+  "Explication":
+    "Uitleg",
+  "12 dernières semaines":
+    "Laatste 12 weken",
+  "12 sem.":
+    "12 wk.",
+  "auj.":
+    "vand.",
+  "Chiffres":
+    "Cijfers",
+  "vs mois préc.":
+    "vs vorige maand",
 };

@@ -175,7 +175,7 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
     if (c.options) {
       const picked = current.get(c.params[0]);
       return (
-        <PopoverContent align="start" className="w-64 p-0">
+        <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">
           <Command>
             <CommandInput
               className="min-h-0 border-0 bg-transparent px-0 shadow-none"
@@ -192,7 +192,7 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
                       go(href({ [c.params[0]]: o.value }));
                     }}
                   >
-                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{o.label}</span>
                     <CheckIcon aria-hidden="true" className={picked === o.value ? "text-foreground" : "invisible"} />
                   </CommandItem>
                 ))}

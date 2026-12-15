@@ -20,7 +20,8 @@ export function lineSearchPattern(search: string) {
 /** Tri et filtres de la liste des devis (audit du 14/12/2026, constats 5 et 6). */
 export type QuoteListOptions = {
   /** « date-desc » par défaut ; « montant-… » trie sur le Total HTVA affiché. */
-  sort?: "date-desc" | "date-asc" | "montant-desc" | "montant-asc";
+  /** « projet-… », « client-… », « statut-… » : tri en base (relecture 2, défaut 8). */
+  sort?: `${"date" | "montant" | "projet" | "client" | "statut"}-${"asc" | "desc"}`;
   /** Total HTVA minimum et maximum, en centimes. */
   min?: number | null;
   max?: number | null;
@@ -126,6 +127,26 @@ const inAmount = (total: number | null, opts: QuoteListOptions) =>
 const hasAmount = (opts: QuoteListOptions) =>
   (opts.min !== null && opts.min !== undefined) || (opts.max !== null && opts.max !== undefined);
 
+/** Rang d'un statut dans l'ordre des étapes (Brouillon → Livré, puis rangés). */
+const STATUS_RANK = Prisma.sql`CASE
+  WHEN q.status = 'deleted' THEN 9
+  WHEN q.status = 'archived' THEN 8
+  WHEN q."deliveredAt" IS NOT NULL AND q.status IN ('accepted', 'converted') THEN 7
+  WHEN q.status = 'converted' THEN 6
+  WHEN q.status = 'accepted' THEN COALESCE((SELECT CASE d.status WHEN 'invoiced' THEN 5 WHEN 'signed' THEN 4 ELSE 3 END FROM "QuoteDecision" d WHERE d."quoteId" = q.id AND d.status NOT IN ('reopened', 'cancelled') ORDER BY d.id DESC LIMIT 1), 3)
+  WHEN EXISTS (SELECT 1 FROM "Revision" r WHERE r."quoteId" = q.id AND r."sentAt" IS NOT NULL) THEN 2
+  ELSE 1 END`;
+
+/** ORDER BY d'un tri de la liste ; l'identifiant départage. */
+function sqlOrder(sort: NonNullable<QuoteListOptions["sort"]>) {
+  const asc = sort.endsWith("-asc");
+  const dir = asc ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+  if (sort.startsWith("projet")) return Prisma.sql`lower(q.title) ${dir}, q.id DESC`;
+  if (sort.startsWith("client")) return Prisma.sql`lower(q.customer) ${dir}, q.id DESC`;
+  if (sort.startsWith("statut")) return Prisma.sql`${STATUS_RANK} ${dir}, q."updatedAt" DESC, q.id DESC`;
+  return asc ? Prisma.sql`q."updatedAt" ASC, q.id ASC` : Prisma.sql`q."updatedAt" DESC, q.id DESC`;
+}
+
 export async function listQuotes(
   shop: string,
   search = "",
@@ -162,7 +183,7 @@ export async function listQuotes(
     );
     total = Number(count[0].n);
     current = Math.min(Math.max(1, page), Math.max(1, Math.ceil(total / 25)));
-    const order = sort === "date-asc" ? Prisma.sql`q."updatedAt" ASC, q.id ASC` : Prisma.sql`q."updatedAt" DESC, q.id DESC`;
+    const order = sqlOrder(sort);
     const ids = await db.$queryRaw<{ id: number }[]>(
       Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY ${order} LIMIT 25 OFFSET ${(current - 1) * 25}`,
     );

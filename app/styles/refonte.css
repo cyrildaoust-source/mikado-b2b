@@ -219,7 +219,7 @@ s-badge:not(:defined) {
   margin: 0;
   max-width: 65%;
 }
-.lot-heading :is(input, textarea):focus {
+.lot-heading :is(input, textarea):focus-visible {
   background: #fff;
   border-color: #ccc;
 }

@@ -27,9 +27,9 @@
   letter-spacing: 0;
 }
 
-/* Rail d'icônes : la marque seule, plus petite, centrée. */
+/* Rail d'icônes : le monogramme « M », centré. */
 .shell-side[data-rail="true"] .mk-logo-mark {
-  height: calc(var(--spacing) * 3);
+  height: calc(var(--spacing) * 5);
 }
 
 /* Pages de connexion, d'inscription et pages légales : un peu plus grand. */

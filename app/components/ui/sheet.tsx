@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "~/lib/utils"
+import { quietOpenFocus } from "~/lib/focus"
 import { useT } from "~/i18n/react"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
@@ -70,10 +71,14 @@ function SheetContent({
           className
         )}
         {...props}
+        onOpenAutoFocus={(e) => {
+          props.onOpenAutoFocus?.(e)
+          if (!e.defaultPrevented) quietOpenFocus(e)
+        }}
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close data-slot="sheet-close" className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <SheetPrimitive.Close data-slot="sheet-close" className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
             <XIcon className="size-4" />
             <span className="sr-only"><FermerLibelle /></span>
           </SheetPrimitive.Close>

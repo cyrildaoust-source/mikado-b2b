@@ -1,4 +1,5 @@
 import { SearchField } from "~/components/ui/search-field";
+import { formatDate } from "~/lib/dates";
 import { DateListe } from "~/components/DateListe";
 import { StatusBadge, statusOf } from "~/components/StatusBadge";
 import { DateInput } from "~/components/ui/date-input";
@@ -20,7 +21,17 @@ import {
 } from "react-router";
 import { canCreateQuotes, context, ownerScope, ownerWhere } from "../services/context.server";
 import { listQuotes, createQuote, countQuoteViews, type QuoteListOptions } from "../services/quotes.server";
-import { readSort, sortValue, SortHeader, SortSheet } from "../components/lists/Sort";
+import { readSort, sortValue, SortHeader, SortSheet, type SortColumn } from "../components/lists/Sort";
+
+/** Colonnes triables de la liste des devis (relecture 2, défaut 8). */
+const QUOTE_SORTS: SortColumn[] = [
+  { key: "projet", label: "Projet", kind: "text" },
+  { key: "client", label: "Client", kind: "text" },
+  { key: "statut", label: "Statut", kind: "text" },
+  { key: "montant", label: "Total HTVA", kind: "amount" },
+  { key: "date", label: "Modifié", kind: "date" },
+];
+const QUOTE_SORT_KEYS = QUOTE_SORTS.map((c) => c.key);
 import { FilterChips, ViewTabs, type Chip, type ViewTab } from "../components/lists/Filters";
 import db from "../db.server";
 import {
@@ -36,12 +47,12 @@ import { pageTitle } from "../domain/brand";
 import { linkState } from "../domain/journal";
 import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "~/components/ui/table";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -69,7 +80,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const v = u.searchParams.get(k) || "";
     return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
   };
-  const sort = readSort(u.searchParams.get("tri"));
+  const sort = readSort(u.searchParams.get("tri"), undefined, QUOTE_SORT_KEYS);
   const opts: QuoteListOptions = {
     sort: sortValue(sort) as QuoteListOptions["sort"],
     min: euros("min"),
@@ -225,7 +236,7 @@ export default function Quotes() {
   }
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  const sort = readSort(params.get("tri"));
+  const sort = readSort(params.get("tri"), undefined, QUOTE_SORT_KEYS);
   function href(p: number) {
     const next = new URLSearchParams(location.search);
     next.set("page", String(p));
@@ -254,7 +265,7 @@ export default function Quotes() {
     du = params.get("du"),
     au = params.get("au");
   const dayText = (d: string) =>
-    new Date(`${d}T12:00:00Z`).toLocaleDateString(screenIntl(), { day: "numeric", month: "short" });
+    formatDate(d, "fiche");
   const chips: Chip[] = [
     ...(showOwner && architects.length > 0
       ? [
@@ -402,7 +413,7 @@ export default function Quotes() {
               <Button variant="outline">{t("Rechercher")}</Button>
             </noscript>
           </Form>
-          <SortSheet sort={sort} />
+          <SortSheet sort={sort} columns={QUOTE_SORTS} />
           </div>
           <FilterChips chips={chips} />
         </div>
@@ -412,13 +423,13 @@ export default function Quotes() {
             <Table className="table-fixed max-[700px]:hidden" aria-busy={busy}>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead scope="col" className="pl-0 text-muted-foreground">{t("Projet")}</TableHead>
-                  <TableHead scope="col" className="w-[30%] text-muted-foreground">{t("Client")}</TableHead>
-                  <TableHead scope="col" className="w-36 text-muted-foreground">{t("Statut")}</TableHead>
-                  <SortHeader ui column="montant" sort={sort} className="w-32 text-right text-muted-foreground lt-num">
+                  <SortHeader column="projet" sort={sort} className="pl-0">{t("Projet")}</SortHeader>
+                  <SortHeader column="client" sort={sort} className="w-[30%]">{t("Client")}</SortHeader>
+                  <SortHeader column="statut" sort={sort} className="w-36">{t("Statut")}</SortHeader>
+                  <SortHeader column="montant" sort={sort} className="w-32">
                     {t("Total HTVA")}
                   </SortHeader>
-                  <SortHeader ui column="date" sort={sort} className="w-28 pr-0 text-muted-foreground">
+                  <SortHeader column="date" sort={sort} className="w-28 pr-0">
                     {t("Modifié")}
                   </SortHeader>
                 </TableRow>

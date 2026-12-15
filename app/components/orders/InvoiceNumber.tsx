@@ -14,8 +14,18 @@ export function middleEllipsis(text: string, max = 20) {
  * N° de facture sur une ligne (relecture du 14/12/2026, défaut 47) : ellipse
  * au milieu, numéro complet en infobulle et bouton copier.
  */
-export function InvoiceNumber({ number, className }: { number: string; className?: string }) {
-  const short = middleEllipsis(number);
+export function InvoiceNumber({
+  number,
+  className,
+  full = false,
+}: {
+  number: string;
+  className?: string;
+  /** Tiroir, fenêtre : le numéro entier, qui passe à la ligne s'il le faut
+   * (relecture 2, défaut 10). */
+  full?: boolean;
+}) {
+  const short = full ? number : middleEllipsis(number);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(number);
@@ -25,9 +35,9 @@ export function InvoiceNumber({ number, className }: { number: string; className
     }
   };
   return (
-    <span className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap ${className ?? ""}`}>
+    <span className={`inline-flex max-w-full items-center gap-1 ${full ? "" : "whitespace-nowrap"} ${className ?? ""}`}>
       {short === number ? (
-        <span className="tabular-nums">{number}</span>
+        <span className={full ? "tabular-nums [overflow-wrap:anywhere]" : "tabular-nums"}>{number}</span>
       ) : (
         <Tooltip>
           <TooltipTrigger asChild>
