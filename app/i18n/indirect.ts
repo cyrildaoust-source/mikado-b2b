@@ -94,6 +94,7 @@ export const INDIRECT_KEYS: string[] = [
   "Contresigné",
   "à facturer",
   "Facturé",
+  "Payé",
   "commande à créer",
   "Accepté par le client",
   "PDF à préparer",

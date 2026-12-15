@@ -7,9 +7,12 @@ import {
 } from "../../domain/quote";
 import { billingMilestones } from "../../domain/billing";
 import { ProjectMargin } from "./Margin";
+import { useProPricing } from "../ProPrice";
+import { proBilling } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
   const { t, tx } = useT();
+  const pro = useProPricing();
   // Bureau en franchise : montants au client TVAC, sans TVA séparée.
   const s = franchiseView(real);
   const f = fiscalTotals(s),
@@ -50,7 +53,15 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
         <strong>{s.vatFranchise ? t("Total (TVA non applicable)") : t("Total TVAC")}</strong>
         <strong>{f.complete ? money(f.gross) : t("À vérifier")}</strong>
       </div>
-      {/* Vue privée de l'architecte : jamais reprise dans le PDF. */}
+      {/* Prix d'achat de l'architecte chez Mikado Deco, jamais au PDF ni chez
+          le client ; il quittait la barre « Total » (relecture du 15/12/2026,
+          défaut 17). Rien en mode présentation (pro est alors null). */}
+      {pro && (
+        <div className="sumrow">
+          <span>{t("Prix pro")}</span>
+          <span>{pro.discount === null ? t("Prix pro à confirmer") : money(proBilling(real, pro.discount).merchandisePro)}</span>
+        </div>
+      )}
       </details>
       <ProjectMargin state={real} />
       {schedule.length > 0 && (

@@ -60,6 +60,27 @@ export function withPurchase(
   };
 }
 
+/**
+ * Un seul état par marque (relecture du 15/12/2026, défaut 3) : une marque
+ * arrivée chez Mikado Deco a toutes ses pièces reçues, et ses dates annoncée
+ * et révisée ne disent plus rien. Sans cette règle, la fiche affichait en même
+ * temps « Arrivé le 15 déc. », « Reçu 0 / 1 » et « Arrivée annoncée le 24 déc. »,
+ * ou une marque arrivée jamais commandée.
+ * Les quantités enregistrées restent en base : annuler l'arrivée les retrouve.
+ */
+export function settled<T extends Omit<BrandOrderView, "link" | "purchase">>(b: T): T {
+  if (!b.arrivedAt) return b;
+  return {
+    ...b,
+    // Arrivé sans date de commande (saisie ancienne) : commandé au plus tard ce jour-là.
+    orderedAt: b.orderedAt ?? b.arrivedAt,
+    lines: b.lines.map((l) => ({ ...l, received: l.qty })),
+    expectedAt: null,
+    revisedAt: null,
+    delayCause: "",
+  };
+}
+
 /** Quantités reçues lues dans le JSON enregistré, bornées à la quantité commandée. */
 export function withReceived(lines: Omit<OrderLine, "received">[], raw: string): OrderLine[] {
   let saved: Record<string, unknown> = {};

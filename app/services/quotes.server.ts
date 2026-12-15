@@ -177,7 +177,7 @@ export async function listQuotes(
       conversion: { select: { status: true } },
       shares: { select: { createdAt: true, views: true, lastViewedAt: true, revokedAt: true } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true, paidAt: true } },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -240,7 +240,7 @@ export async function getQuote(shop: string, id: number) {
       conversion: true,
       billingRequests: { orderBy: { createdAt: "asc" } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true } },
+      decisions: { where: { status: { notIn: ["reopened", "cancelled"] } }, select: { direct: true, status: true, deadline: true, paidAt: true } },
       revisions: {
         select: {
           version: true,

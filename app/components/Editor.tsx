@@ -30,7 +30,8 @@ import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
 import { ProPrice, usePresentation } from "./ProPrice";
 import { isCataloguePrice, proBilling, publicMerchandise } from "../domain/pro";
-import { ChevronDown, ImageIcon, Lock, MoreHorizontal } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ChevronDown, ImageIcon, Lock, MoreHorizontal } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { MoneyField, NumberField } from "./quote/NumberField";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -1060,24 +1061,31 @@ export default function Editor({
             )}
             {sections.length > 1 && !locked && (
               <span className="room-move">
-                <Button variant="link"
-                  type="button"
-                  disabled={sectionIndex === 0}
-                  aria-label={tt("Monter la pièce {title}", { title: section.title })}
-                  title={tt("Monter la pièce")}
-                  onClick={() => change(moveRoom(s, section.id, -1), true)}
-                >
-                  ↑
-                </Button>
-                <Button variant="link"
-                  type="button"
-                  disabled={sectionIndex === sections.length - 1}
-                  aria-label={tt("Descendre la pièce {title}", { title: section.title })}
-                  title={tt("Descendre la pièce")}
-                  onClick={() => change(moveRoom(s, section.id, 1), true)}
-                >
-                  ↓
-                </Button>
+                {/* Défaut 26 : flèches en ghost gris, nommées par une infobulle. */}
+                {([-1, 1] as const).map((dir) => {
+                  const label = dir < 0 ? tt("Monter la pièce") : tt("Descendre la pièce");
+                  const off = dir < 0 ? sectionIndex === 0 : sectionIndex === sections.length - 1;
+                  return (
+                    <Tooltip key={dir}>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          type="button"
+                          className="size-8 text-muted-foreground hover:text-foreground"
+                          disabled={off}
+                          aria-label={dir < 0
+                            ? tt("Monter la pièce {title}", { title: section.title })
+                            : tt("Descendre la pièce {title}", { title: section.title })}
+                          onClick={() => change(moveRoom(s, section.id, dir), true)}
+                        >
+                          {dir < 0 ? <ArrowUpIcon aria-hidden="true" /> : <ArrowDownIcon aria-hidden="true" />}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{label}</TooltipContent>
+                    </Tooltip>
+                  );
+                })}
               </span>
             )}
             {section.groups.length === 0 && !locked && (
@@ -1582,9 +1590,7 @@ export default function Editor({
           {q.conversion?.error || tt("À vérifier d’abord.")}
         </p>
       )}
-      {demo ? (
-        <span className="text-sm text-muted-foreground">{tt("Shopify non connecté")}</span>
-      ) : q.conversion?.draftId ? (
+      {demo ? null : q.conversion?.draftId ? (
         <span className="text-sm">
           {tx("Commande Shopify {draftName}", { draftName: q.conversion.draftName })}
           {" · "}
@@ -1966,7 +1972,9 @@ export default function Editor({
       {orders && (
         <ProjectOrdersPanel project={orders} editable={ordersEditable} />
       )}
-      {(orders || issues.length > 0) && (
+      {/* Relecture du 15/12/2026 (défaut 27, B1) : Mikado Deco ne signale pas ;
+          sans problème ouvert, rien à lui montrer. L'architecte garde le bouton. */}
+      {(issues.length > 0 || (orders && !ordersEditable)) && (
         <DeliveryIssuesPanel
           quoteId={q.id}
           issues={issues}
@@ -2132,45 +2140,21 @@ export default function Editor({
       )}
       {/* Le total vit avec les pièces, à sa place, et non plus dans une barre
           flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
-      {!embedded && sections.length > 0 && (
+      {!embedded && (sections.length > 1 || delivery) && (
         <nav className="lot-summary" aria-label={tt("Sommaire des pièces")}>
           {sections.length > 1 && <strong>{tt("Pièces")}</strong>}
-          <div>
-            {/* Une seule pièce : sa carte répétait le total, seul le total reste. */}
+          {sections.length > 1 && <div>
+            {/* Relecture du 15/12/2026, défaut 17 : un seul total, celui du
+                récapitulatif ; les cartes mènent aux pièces, dont l'en-tête
+                porte déjà le sous-total. */}
             {sections.length > 1 && sections.map((section, index) => (
               <a key={section.id} href={`#lot-${section.id}`}>
                 <span title={section.title}>
                   {index + 1}. {section.title}
                 </span>
-                <small>
-                  {tx("{v1} HTVA", { v1: money(
-                    section.groups.reduce(
-                      (sum, group) =>
-                        sum +
-                        lineTotal(
-                          group.items.find(
-                            (item) => item.id === group.selected,
-                          )!,
-                        ),
-                      0,
-                    ),
-                  ) })}
-                </small>
               </a>
             ))}
-            <a className="lot-total" href="#recapitulatif">
-              <span>{tt("Total")}</span>
-              <strong>{tx("{v1} HTVA", { v1: money(fiscal.net) })}</strong>
-              <small>{s.vatFranchise ? tt("TVA non applicable") : tt("{v1} TVAC", { v1: money(fiscal.gross) })}</small>
-              <ProPrice
-                always
-                cents={publicMerchandise(s)}
-                compute={(d) => proBilling(s, d).merchandisePro}
-                className="lot-total-pro"
-                label={tt("Prix pro")}
-              />
-            </a>
-          </div>
+          </div>}
           {delivery && (
             <p className="lot-delivery">
               {tx("Livraison prévue : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: "", v2: delivery.kind === "dates" && delivery.missing > 0 &&
@@ -2243,9 +2227,13 @@ export default function Editor({
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
-                <span className="coords-action" aria-hidden="true">
-                  {coordsOpen ? tt("Fermer") : tt("Modifier")}
-                </span>
+                {/* Défaut 18 : rien à modifier sur un devis figé, donc pas
+                    de « Modifier » ; le chevron ouvre toujours la carte. */}
+                {!locked && (
+                  <span className="coords-action" aria-hidden="true">
+                    {coordsOpen ? tt("Fermer") : tt("Modifier")}
+                  </span>
+                )}
               </summary>
               <div className="coords-body">{coordinates}</div>
             </details>

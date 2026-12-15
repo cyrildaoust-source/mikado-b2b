@@ -4,9 +4,12 @@ import { DateInput } from "~/components/ui/date-input";
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import { useUndoAfter } from "../ui/undo";
+import { ChevronRightIcon } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
+import { Steps, type Step } from "./Steps";
 import {
-  BRAND_STEP_LABEL,
   PROJECT_STEP_LABEL,
+  brandItems,
   brandStep,
   projectProgress,
   type BrandOrderView,
@@ -85,12 +88,7 @@ export function BrandLines({
         <li key={l.key}>
           <span className="orders-line-name">
             <span className="orders-qty">{l.qty} ×</span> {l.name}
-            {l.sku && (
-              <>
-                {" "}
-                <small className="whitespace-nowrap">· {l.sku}</small>
-              </>
-            )}
+            {l.sku && <small className="block [overflow-wrap:anywhere]">{l.sku}</small>}
             {!receiving && l.received > 0 && l.received < l.qty && (
               <small className="orders-partial">
                 {" "}
@@ -347,6 +345,128 @@ export function DeliveredControl({
   );
 }
 
+/** Étapes d'une commande marque : Commandé → Arrivé → Livré (M3 On). */
+export function brandSteps(b: BrandOrderView, deliveredAt: string | null): Step[] {
+  const late = !!b.revisedAt && !b.arrivedAt;
+  return [
+    { label: "Commandé", at: b.orderedAt },
+    {
+      label: "Arrivé",
+      at: b.arrivedAt,
+      note: b.arrivedAt
+        ? undefined
+        : b.revisedAt
+          ? `révisée au ${orderDay(b.revisedAt)}`
+          : b.expectedAt
+            ? `annoncée le ${orderDay(b.expectedAt)}`
+            : undefined,
+      warn: late,
+    },
+    { label: "Livré", at: deliveredAt },
+  ];
+}
+
+/**
+ * Une commande marque sur la fiche (relecture du 15/12/2026, défaut 3 et
+ * « atteindre 9 » C2) : la marque, sa frise datée et une seule action ; les
+ * articles, la réception, le délai et les annulations dans le détail replié.
+ * Un seul fetcher : la frise suit le clic aussitôt.
+ */
+function BrandTrack({
+  quoteId,
+  brand: saved,
+  deliveredAt,
+  editable,
+}: {
+  quoteId: number;
+  brand: BrandOrderView;
+  deliveredAt: string | null;
+  editable: boolean;
+}) {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  const [asking, setAsking] = useState(false);
+  const b = optimistic(saved, f.formData);
+  const step = brandStep(b);
+  useUndoAfter(f, (sent) => {
+    const done = sent.get("step");
+    if (sent.get("done") !== "1" || (done !== "ordered" && done !== "arrived")) return null;
+    return {
+      label: done === "ordered" ? `${saved.vendor} : commandé` : `${saved.vendor} : arrivé chez Mikado`,
+      action: "/app/suivi",
+      data: { quote: String(quoteId), vendor: saved.vendor, step: done, done: "0" },
+    };
+  });
+  const undo = (what: "ordered" | "arrived") =>
+    f.submit(
+      { quote: String(quoteId), vendor: b.vendor, step: what, done: "0" },
+      { method: "post", action: "/app/suivi" },
+    );
+  const items = brandItems(b);
+  const manual = editable && b.link === "offline";
+  return (
+    <Collapsible asChild>
+      <li className="grid gap-3 border-t border-border py-3">
+        <div className="grid items-start gap-x-6 gap-y-3 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)_9.5rem]">
+          <div className="grid min-w-0 gap-0.5">
+            <strong className="font-medium [overflow-wrap:anywhere]">{b.vendor}</strong>
+            {b.reference && (
+              <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">réf. {b.reference}</span>
+            )}
+            <CollapsibleTrigger asChild>
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto min-h-6 w-fit gap-1 p-0 has-[>svg]:px-0 text-xs text-muted-foreground [&[data-state=open]>svg]:rotate-90"
+              >
+                <ChevronRightIcon className="size-3 transition-transform" aria-hidden="true" />
+                {items} article{items > 1 ? "s" : ""}
+                <span className="sr-only"> de {b.vendor}</span>
+              </Button>
+            </CollapsibleTrigger>
+          </div>
+          <Steps steps={brandSteps(b, deliveredAt)} day={orderDay} horizontal label={`Commande ${b.vendor}`} />
+          {editable && (
+            <div className="flex justify-start md:justify-end">
+              {!manual ? (
+                <BrandControls quoteId={quoteId} brand={b} />
+              ) : step === "todo" ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setAsking(true)}>
+                  Marquer commandé
+                </Button>
+              ) : step === "ordered" ? (
+                <f.Form method="post" action="/app/suivi">
+                  <input type="hidden" name="quote" value={quoteId} />
+                  <input type="hidden" name="vendor" value={b.vendor} />
+                  <input type="hidden" name="step" value="arrived" />
+                  <input type="hidden" name="done" value="1" />
+                  <Button variant="outline" size="sm">Marquer arrivé</Button>
+                </f.Form>
+              ) : null}
+            </div>
+          )}
+        </div>
+        {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
+        <CollapsibleContent>
+          <div className="grid gap-3 rounded-md bg-muted/40 p-3 text-sm">
+            <BrandLines brand={b} quoteId={quoteId} editable={manual} />
+            {manual && step === "ordered" && (
+              <ScheduleForm quoteId={quoteId} brand={b} onCancel={() => undo("ordered")} />
+            )}
+            {manual && step === "arrived" && (
+              <Button variant="link" type="button" className="h-auto w-fit p-0" onClick={() => undo("arrived")}>
+                Annuler l’arrivée
+              </Button>
+            )}
+          </div>
+        </CollapsibleContent>
+        {asking && (
+          <MarkOrderedDialog orders={[{ quoteId, brand: b }]} fetcher={f} onClose={() => setAsking(false)} />
+        )}
+      </li>
+    </Collapsible>
+  );
+}
+
 /** Suivi d'un projet, dans le devis : par marque, puis la livraison. */
 export function ProjectOrdersPanel({
   project,
@@ -362,28 +482,16 @@ export function ProjectOrdersPanel({
         <h2 id="orders-panel-title">Suivi de commande</h2>
         <StatusBadge status={PROJECT_STEP_STATUS[p.step]}>{PROJECT_STEP_LABEL[p.step]}</StatusBadge>
       </div>
-      <ul className="orders-brands">
-        {project.brands.map((b) => {
-          const step = brandStep(b);
-          return (
-            <li key={b.vendor} className={`is-${step}`}>
-              <div className="orders-brand">
-                <strong>{b.vendor}</strong>
-                <BrandLines brand={b} quoteId={project.quoteId} editable={editable} />
-                {!(editable && step === "ordered") && <BrandSchedule brand={b} />}
-              </div>
-              {editable ? (
-                <BrandControls quoteId={project.quoteId} brand={b} />
-              ) : (
-                <span className={`orders-state${step === "arrived" ? " is-done" : ""}`}>
-                  {BRAND_STEP_LABEL[step]}
-                  {step === "ordered" && b.orderedAt && ` le ${orderDay(b.orderedAt)}`}
-                  {step === "arrived" && b.arrivedAt && ` le ${orderDay(b.arrivedAt)}`}
-                </span>
-              )}
-            </li>
-          );
-        })}
+      <ul className="m-0 list-none p-0">
+        {project.brands.map((b) => (
+          <BrandTrack
+            key={b.vendor}
+            quoteId={project.quoteId}
+            brand={b}
+            deliveredAt={project.deliveredAt}
+            editable={editable}
+          />
+        ))}
       </ul>
       <div className="orders-delivery">
         <strong>Livraison au client</strong>
@@ -451,14 +559,12 @@ export function MarkOrderedDialog({
             )}
             <ul className="m-0 grid list-none gap-1 p-0 text-muted-foreground">
               {o.brand.lines.map((l) => (
-                <li key={l.key} className="min-w-0">
-                  <span className="text-foreground tabular-nums">{l.qty} ×</span> {l.name}
-                  {l.sku && (
-                    <>
-                      {" "}
-                      <span className="whitespace-nowrap text-xs">· {l.sku}</span>
-                    </>
-                  )}
+                <li key={l.key} className="grid min-w-0">
+                  <span>
+                    <span className="text-foreground tabular-nums">{l.qty} ×</span> {l.name}
+                  </span>
+                  {/* Défaut 32 : la référence sur sa ligne, sans point médian orphelin. */}
+                  {l.sku && <span className="text-xs [overflow-wrap:anywhere]">{l.sku}</span>}
                 </li>
               ))}
             </ul>
@@ -468,7 +574,7 @@ export function MarkOrderedDialog({
       <p className="text-sm text-muted-foreground">
         <span className="tabular-nums">{money(total)}</span> HTVA au prix du devis
       </p>
-      <f.Form method="post" action="/app/suivi" className="lt-form" onSubmit={() => setSent(true)}>
+      <f.Form method="post" action="/app/suivi" className="lt-form grid gap-4 [&>label]:grid [&>label]:gap-1.5" onSubmit={() => setSent(true)}>
         {one ? (
           <>
             <input type="hidden" name="quote" value={one.quoteId} />

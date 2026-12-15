@@ -245,3 +245,71 @@ fieldset:disabled .quote-lot .line-lead {
     grid-column: span 3;
   }
 }
+
+/* Relecture du 15/12/2026, défaut 18 : « Client et conditions » est une barre
+   de 40 px ; « Modifier » y est un bouton ghost de taille sm (32 px), centré,
+   à 4 px des bords, au lieu d'un bouton contour qui touchait le cadre. */
+.coords-band.coords-band > summary {
+  min-height: calc(var(--spacing) * 10);
+  padding-block: var(--spacing);
+}
+.coords-band.coords-band > summary > .coords-action.coords-action {
+  min-height: calc(var(--spacing) * 8);
+  margin-block: 0;
+  padding-inline: calc(var(--spacing) * 3);
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.coords-band.coords-band > summary:hover > .coords-action.coords-action {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+/* Relecture du 15/12/2026, défaut 26 : de 1 001 à 1 599 px, la barre et le
+   catalogue en colonne laissaient 745 px au devis et son titre passait sur
+   deux lignes. Le catalogue y devient le volet déjà utilisé sous 1 000 px,
+   ouvert par « Ajouter des produits », « Catalogue » ou une alternative. */
+@media (min-width: 1001px) and (max-width: 1599px) {
+  .quote-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalogue-pane {
+    position: fixed;
+    z-index: 45;
+    top: 0;
+    bottom: 0;
+    left: var(--side);
+    width: min(30rem, 40vw);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease,
+      visibility 0s 0.2s;
+  }
+  .catalogue-open .catalogue-pane {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.2s ease;
+  }
+  .pane-head .pane-close {
+    display: inline-flex;
+  }
+  .pane-scrim {
+    display: block;
+    position: fixed;
+    z-index: 44;
+    inset: 0 0 0 var(--side);
+    background: color-mix(in srgb, var(--ink) 32%, transparent);
+  }
+}
+@media (min-width: 1001px) and (max-width: 1599px) and (prefers-reduced-motion: reduce) {
+  .catalogue-pane,
+  .catalogue-open .catalogue-pane {
+    transition: none;
+  }
+}

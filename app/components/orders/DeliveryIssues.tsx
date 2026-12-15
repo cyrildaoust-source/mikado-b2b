@@ -70,7 +70,6 @@ export function DeliveryIssuesPanel({
           ))}
         </ul>
       )}
-      {team && !issues.length && <p className="muted">Aucun problème signalé.</p>}
       {!team &&
         (open ? (
           <IssueForm quoteId={quoteId} products={products} onDone={() => setOpen(false)} />

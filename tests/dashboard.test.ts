@@ -315,6 +315,10 @@ test("devis accepté : étape et libellés tirés de la décision", async () => 
   assert.equal(commercialStatus(q([{ direct: false, status: "accepted" }])), "Accepté");
   assert.equal(commercialStatus(q([{ direct: false, status: "signed" }])), "Contresigné");
   assert.equal(commercialStatus(q([{ direct: false, status: "invoiced" }])), "Facturé");
+  // Relecture du 15/12/2026, défaut 3 : une facture réglée se lit « Payé ».
+  const paid = { status: "accepted", version: 1, revisions: sentRev, decisions: [{ direct: false, status: "invoiced", paidAt: new Date() }] };
+  assert.equal(commercialStatus(paid), "Payé");
+  assert.equal(commercialStatus({ ...paid, deliveredAt: new Date() }), "Livré");
   assert.equal(commercialStatus(q([{ direct: true, status: "signed" }])), "Contresigné");
   assert.equal(commercialStatus({ status: "converted", version: 1 }), "Commandé");
 });

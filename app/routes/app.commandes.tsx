@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Link,
   useFetcher,
@@ -8,7 +8,7 @@ import {
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 import { ChevronRightIcon } from "lucide-react";
-import { onlySortChanged, sortRows, useSort } from "../components/lists/Sort";
+import { SortHeader, SortSheet, onlySortChanged, sortRows, useSort, type Sort } from "../components/lists/Sort";
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
 import { loadPurchases } from "../services/supplier-orders.server";
@@ -20,16 +20,15 @@ import {
   MarkOrderedDialog,
   orderDay,
 } from "../components/orders/OrderControls";
-import { SortMenu } from "../components/orders/SortMenu";
 import { useUndoAfter } from "../components/ui/undo";
 import type { UndoAction } from "../lib/undo";
 import { pageTitle } from "../domain/brand";
 import { money } from "../domain/format";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
+import { TableHead } from "~/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import { cn } from "~/lib/utils";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
 
@@ -90,23 +89,32 @@ function rowsFor(projects: ProjectOrders[], view: View) {
 
 const keyOf = (r: Row) => `${r.p.quoteId}\t${r.b.vendor}`;
 
-/** Lien court vers le projet : son numéro, le titre en infobulle et en sous-ligne. */
+/** Lien court vers le projet : son numéro, puis le titre sur deux lignes au plus (M8). */
 function ProjectLink({ p }: { p: ProjectOrders }) {
   return (
     <span className="grid min-w-0">
       <Link to={`/app/quotes/${p.quoteId}`} className="inline-flex min-h-6 w-fit items-center whitespace-nowrap font-medium" title={`${p.number ?? ""} · ${p.title}`}>
         {p.number ?? `#${p.quoteId}`}
       </Link>
-      <span className="truncate text-xs text-muted-foreground" title={p.title}>
+      <span className="line-clamp-2 text-xs whitespace-normal text-muted-foreground [overflow-wrap:anywhere]" title={p.title}>
         {p.title}
       </span>
     </span>
   );
 }
 
-/** Colonnes communes de la liste (ordinateur) ; sous 640 px, une carte. */
-const GRID =
-  "grid items-center gap-x-4 gap-y-2 sm:grid-cols-[1rem_minmax(0,1.1fr)_minmax(0,1fr)_6.5rem_7.5rem_10.5rem] grid-cols-[1rem_minmax(0,1fr)_auto]";
+/**
+ * Case de sélection : la case shadcn de 16 px, avec une zone de toucher de
+ * 40 px autour (relecture du 15/12/2026, défaut 22 ; WCAG 2.5.8).
+ */
+const HIT = "relative after:absolute after:-inset-3 after:content-['']";
+
+/**
+ * Action de ligne (défaut 31) : discrète au repos, elle se dessine au survol
+ * de la ligne ; sur téléphone, sans survol, un contour en pleine largeur.
+ */
+const ROW_ACTION =
+  "border border-transparent text-muted-foreground group-hover/row:border-border group-hover/row:bg-background group-hover/row:text-foreground max-sm:w-full max-sm:border-border max-sm:text-foreground";
 
 function BrandRow({
   r,
@@ -124,75 +132,88 @@ function BrandRow({
   const { p, b } = r;
   const items = brandItems(b);
   const ordered = brandStep(b) === "ordered";
+  const date = ordered ? b.orderedAt : p.since;
   return (
     <Collapsible asChild>
-      <li className={cn("border-b border-border py-3 last:border-b-0", checked && "bg-accent/50")}>
-        <div className={GRID}>
-          <Checkbox
-            checked={checked}
-            onCheckedChange={(v) => toggle([keyOf(r)], v === true)}
-            aria-label={`Sélectionner ${b.vendor}, ${p.number ?? p.title}`}
-          />
-          <span className="grid min-w-0">
-            <span className="truncate font-medium" title={b.vendor}>
-              {b.vendor}
+      <tbody className="group/row border-b border-border last:border-b-0 max-sm:block">
+        <tr
+          data-state={checked ? "selected" : undefined}
+          className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-accent/50 max-sm:grid max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3"
+        >
+          <td className="w-10 p-2 pr-0 align-top max-sm:row-span-3 max-sm:p-0 max-sm:pt-0.5">
+            <Checkbox
+              className={HIT}
+              checked={checked}
+              onCheckedChange={(v) => toggle([keyOf(r)], v === true)}
+              aria-label={`Sélectionner ${b.vendor}, ${p.number ?? p.title}`}
+            />
+          </td>
+          <td className="w-40 p-2 align-top max-sm:w-auto max-sm:p-0">
+            <span className="grid min-w-0">
+              <span className="font-medium [overflow-wrap:anywhere]">{b.vendor}</span>
+              <CollapsibleTrigger asChild>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="h-auto min-h-6 w-fit gap-1 p-0 has-[>svg]:px-0 text-xs text-muted-foreground [&[data-state=open]>svg]:rotate-90"
+                >
+                  <ChevronRightIcon className="size-3 transition-transform" aria-hidden="true" />
+                  {items} article{items > 1 ? "s" : ""}
+                  <span className="sr-only"> de {b.vendor} pour {p.number ?? p.title}</span>
+                </Button>
+              </CollapsibleTrigger>
             </span>
-            <CollapsibleTrigger asChild>
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto w-fit gap-1 p-0 has-[>svg]:px-0 text-xs text-muted-foreground [&[data-state=open]>svg]:rotate-90"
-              >
-                <ChevronRightIcon className="size-3 transition-transform" aria-hidden="true" />
-                {items} article{items > 1 ? "s" : ""}
-                <span className="sr-only"> de {b.vendor} pour {p.number ?? p.title}</span>
-              </Button>
-            </CollapsibleTrigger>
-          </span>
-          <span className="col-start-2 row-start-2 min-w-0 sm:col-start-auto sm:row-start-auto">
+          </td>
+          <td className="p-2 align-top max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0">
             <ProjectLink p={p} />
-          </span>
-          <span className="hidden text-sm text-muted-foreground sm:block">
-            {ordered && b.orderedAt ? (
-              <>
-                <span className="block whitespace-nowrap">le {orderDay(b.orderedAt)}</span>
-                {b.reference && (
-                  <span className="block truncate text-xs" title={`Réf. ${b.reference}`}>
-                    réf. {b.reference}
-                  </span>
-                )}
-              </>
-            ) : p.since ? (
-              <span className="whitespace-nowrap">depuis le {orderDay(p.since)}</span>
-            ) : (
-              "—"
+          </td>
+          <td className="w-44 p-2 align-top text-muted-foreground max-sm:hidden">
+            {date ? <span className="block whitespace-nowrap">{orderDay(date)}</span> : "—"}
+            {/* Défaut 10 : la référence entière, sur deux lignes s'il le faut. */}
+            {ordered && b.reference && (
+              <span className="block text-xs [overflow-wrap:anywhere]">réf. {b.reference}</span>
             )}
-          </span>
-          <span className="text-right font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1">{money(brandNet(b))}</span>
-          <span className="flex justify-end max-sm:col-start-3 max-sm:row-start-2 [&_.orders-controls]:m-0 [&_.orders-row]:m-0 [&_.orders-row]:justify-end">
+          </td>
+          <td className="w-32 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
+            {money(brandNet(b))}
+          </td>
+          <td className="w-44 p-2 text-right align-top max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-3 max-sm:w-auto max-sm:p-0 max-sm:text-left [&_.orders-controls]:m-0 [&_.orders-row]:m-0 [&_.orders-row]:justify-end">
             {b.link === "offline" ? (
-              // Défaut 14 : bouton secondaire, la référence et la date se demandent dans la fenêtre.
-              <Button type="button" variant="outline" size="sm" onClick={() => onMark([r])}>
+              // Défaut 14 : la référence et la date se demandent dans la fenêtre.
+              <Button type="button" variant="ghost" size="sm" className={`${ROW_ACTION} sm:-my-1.5`} onClick={() => onMark([r])}>
                 {ordered ? "Marquer arrivé" : "Marquer commandé"}
               </Button>
             ) : (
               <BrandControls quoteId={p.quoteId} brand={b} compact />
             )}
-          </span>
-        </div>
-        <CollapsibleContent className="pt-3 sm:pl-8">
-          <div className="rounded-md bg-muted/40 p-3 text-sm">
-            <BrandDetail quoteId={p.quoteId} brand={b} />
-            {p.access.length > 0 && (
-              <p className="mt-2 text-xs text-muted-foreground">Accès : {p.access.join(" · ")}</p>
-            )}
-            {view === "a-commander" && (p.customer || p.owner) && (
-              <p className="mt-2 text-xs text-muted-foreground">{[p.customer, p.owner].filter(Boolean).join(" · ")}</p>
-            )}
-          </div>
+          </td>
+        </tr>
+        <CollapsibleContent asChild>
+          <tr className="max-sm:block">
+            <td colSpan={6} className="px-2 pb-3 sm:pl-12 max-sm:block max-sm:px-0">
+              <div className="rounded-md bg-muted/40 p-3 text-sm">
+                <BrandDetail quoteId={p.quoteId} brand={b} />
+                {p.access.length > 0 && (
+                  <p className="mt-2 text-xs text-muted-foreground">Accès : {p.access.join(" · ")}</p>
+                )}
+                {view === "a-commander" && (p.customer || p.owner) && (
+                  <p className="mt-2 text-xs text-muted-foreground">{[p.customer, p.owner].filter(Boolean).join(" · ")}</p>
+                )}
+              </div>
+            </td>
+          </tr>
         </CollapsibleContent>
-      </li>
+      </tbody>
     </Collapsible>
+  );
+}
+
+/** En-tête des listes (défaut 8) : tri par les colonnes Date et Montant ; masqué sous 640 px. */
+function Head({ cells }: { cells: ReactNode }) {
+  return (
+    <thead className="max-sm:hidden">
+      <tr className="border-b border-border">{cells}</tr>
+    </thead>
   );
 }
 
@@ -219,7 +240,7 @@ function BulkBar({ rows, view, onClear, onMark }: { rows: Row[]; view: View; onC
   );
 }
 
-function BrandList({ rows, view }: { rows: Row[]; view: View }) {
+function BrandList({ rows, view, sort }: { rows: Row[]; view: View; sort: Sort }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   // La fenêtre et l'envoi vivent ici, pas dans la ligne : la ligne quitte la
   // liste dès l'envoi, le toast « Annuler » doit rester possible.
@@ -261,19 +282,47 @@ function BrandList({ rows, view }: { rows: Row[]; view: View }) {
   const picked = rows.filter((r) => selected.has(keyOf(r)));
   return (
     <>
-      <div className={cn(GRID, "border-b border-border pb-2 text-xs text-muted-foreground")}>
-        <Checkbox
-          checked={all ? true : some ? "indeterminate" : false}
-          onCheckedChange={(v) => toggle(rows.map(keyOf), v === true)}
-          aria-label="Tout sélectionner"
-        />
-        <span>Marque</span>
-        <span className="hidden sm:block">Projet</span>
-        <span className="hidden sm:block">{view === "en-route" ? "Commandé" : "Contresigné"}</span>
-        <span className="text-right max-sm:col-start-3">Montant HTVA</span>
-        <span className="hidden sm:block" aria-hidden="true" />
+      {/* Téléphone : sans en-tête, « Tout sélectionner » et « Trier » au-dessus des cartes. */}
+      <div className="flex items-center justify-between gap-3 border-b border-border pb-2 sm:hidden">
+        <label className="flex min-h-10 items-center gap-3 text-sm">
+          <Checkbox
+            className={HIT}
+            checked={all ? true : some ? "indeterminate" : false}
+            onCheckedChange={(v) => toggle(rows.map(keyOf), v === true)}
+          />
+          Tout sélectionner
+        </label>
+        <SortSheet sort={sort} always />
       </div>
-      <ul className="m-0 list-none p-0" aria-label={view === "en-route" ? "Commandes en route" : "Commandes à passer"}>
+      <table
+        className="w-full caption-bottom text-sm max-sm:block"
+        aria-label={view === "en-route" ? "Commandes en route" : "Commandes à passer"}
+      >
+        <Head
+          cells={
+            <>
+              <TableHead className="w-10 pr-0">
+                <Checkbox
+                  className={HIT}
+                  checked={all ? true : some ? "indeterminate" : false}
+                  onCheckedChange={(v) => toggle(rows.map(keyOf), v === true)}
+                  aria-label="Tout sélectionner"
+                />
+              </TableHead>
+              <TableHead className="w-40 text-muted-foreground">Marque</TableHead>
+              <TableHead className="text-muted-foreground">Projet</TableHead>
+              <SortHeader ui column="date" sort={sort} className="w-44 text-muted-foreground">
+                {view === "en-route" ? "Commandé" : "Contresigné"}
+              </SortHeader>
+              <SortHeader ui column="montant" sort={sort} className="lt-num w-32 text-right text-muted-foreground">
+                Montant HTVA
+              </SortHeader>
+              <TableHead className="w-44">
+                <span className="sr-only">Action</span>
+              </TableHead>
+            </>
+          }
+        />
         {rows.map((r) => (
           <BrandRow
             key={keyOf(r)}
@@ -284,7 +333,7 @@ function BrandList({ rows, view }: { rows: Row[]; view: View }) {
             onMark={setAsking}
           />
         ))}
-      </ul>
+      </table>
       {picked.length > 0 && (
         <BulkBar rows={picked} view={view} onClear={() => setSelected(new Set())} onMark={setAsking} />
       )}
@@ -300,25 +349,59 @@ function BrandList({ rows, view }: { rows: Row[]; view: View }) {
   );
 }
 
-function ProjectList({ projects }: { projects: ProjectOrders[] }) {
+function ProjectList({ projects, sort, delivered }: { projects: ProjectOrders[]; sort: Sort; delivered: boolean }) {
   return (
-    <ul className="m-0 list-none p-0">
-      {projects.map((p) => (
-        <li
-          key={p.quoteId}
-          className="grid items-center gap-x-4 gap-y-2 border-b border-border py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7.5rem_auto]"
-        >
-          <ProjectLink p={p} />
-          <span className="truncate text-sm text-muted-foreground" title={p.brands.map((b) => b.vendor).join(" · ")}>
-            {p.brands.map((b) => b.vendor).join(" · ")}
-          </span>
-          <span className="font-medium tabular-nums sm:text-right">{money(p.net)}</span>
-          <span className="[&_.orders-controls]:m-0 [&_.orders-row]:m-0 sm:[&_.orders-row]:justify-end">
-            <DeliveredControl quoteId={p.quoteId} deliveredAt={p.deliveredAt} />
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <div className="flex justify-end border-b border-border pb-2 sm:hidden">
+        <SortSheet sort={sort} always />
+      </div>
+      <table className="w-full caption-bottom text-sm max-sm:block" aria-label={delivered ? "Projets livrés" : "Projets en boutique"}>
+        <Head
+          cells={
+            <>
+              <TableHead className="text-muted-foreground">Projet</TableHead>
+              <TableHead className="text-muted-foreground">Marques</TableHead>
+              <SortHeader ui column="date" sort={sort} className="w-36 text-muted-foreground">
+                {delivered ? "Livré" : "Contresigné"}
+              </SortHeader>
+              <SortHeader ui column="montant" sort={sort} className="lt-num w-32 text-right text-muted-foreground">
+                Montant HTVA
+              </SortHeader>
+              <TableHead className="w-48">
+                <span className="sr-only">Action</span>
+              </TableHead>
+            </>
+          }
+        />
+        <tbody className="max-sm:block">
+          {projects.map((p) => {
+            const date = p.deliveredAt ?? p.since;
+            return (
+              <tr
+                key={p.quoteId}
+                className="group/row border-b border-border transition-colors last:border-b-0 hover:bg-muted/50 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3"
+              >
+                <td className="p-2 align-top max-sm:p-0">
+                  <ProjectLink p={p} />
+                </td>
+                <td className="p-2 align-top text-muted-foreground max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0">
+                  {p.brands.map((b) => b.vendor).join(" · ")}
+                </td>
+                <td className="w-36 p-2 align-top whitespace-nowrap text-muted-foreground max-sm:hidden">
+                  {date ? orderDay(date) : "—"}
+                </td>
+                <td className="w-32 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
+                  {money(p.net)}
+                </td>
+                <td className="w-48 p-2 align-top max-sm:col-span-2 max-sm:p-0 [&_.orders-controls]:m-0 [&_.orders-row]:m-0 sm:[&_.orders-row]:justify-end">
+                  <DeliveredControl quoteId={p.quoteId} deliveredAt={p.deliveredAt} />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -385,13 +468,12 @@ export default function Orders() {
               </TabsTrigger>
             ))}
           </TabsList>
-          <SortMenu sort={sort} />
         </div>
         {VIEWS.map((v) => (
           <TabsContent key={v.key} value={v.key} className="mt-4">
             {v.key !== view ? null : v.key === "a-commander" || v.key === "en-route" ? (
               rows.length ? (
-                <BrandList key={v.key} rows={rows} view={v.key} />
+                <BrandList key={v.key} rows={rows} view={v.key} sort={sort} />
               ) : (
                 <p className="py-6 text-sm text-muted-foreground">{empty[v.key]}</p>
               )
@@ -403,7 +485,7 @@ export default function Orders() {
                   </p>
                 )}
                 {toDeliver.length ? (
-                  <ProjectList projects={toDeliver} />
+                  <ProjectList projects={toDeliver} sort={sort} delivered={v.key === "livres"} />
                 ) : (
                   <p className="py-6 text-sm text-muted-foreground">{empty[v.key]}</p>
                 )}
