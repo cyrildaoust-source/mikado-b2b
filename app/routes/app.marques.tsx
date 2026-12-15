@@ -409,7 +409,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
           <BrandMark vendor={b.vendor} logo={b.logo} />
         </Link>
         <div className="min-w-0 flex-1">
-          <h2 className="m-0 truncate text-base leading-snug font-medium">
+          <h2 className="m-0 text-base leading-snug font-medium break-words">
             <Link to={catalogueHref} className="text-inherit no-underline hover:text-primary">
               {b.vendor}
             </Link>

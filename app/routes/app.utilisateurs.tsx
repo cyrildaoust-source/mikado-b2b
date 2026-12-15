@@ -584,8 +584,7 @@ export default function Users() {
                       <Button
                         type="button"
                         variant="link"
-                        className="block h-auto w-full min-w-0 truncate p-0 text-left font-medium text-foreground"
-                        title={u.name}
+                        className="block h-auto w-full min-w-0 p-0 text-left font-medium break-words whitespace-normal text-foreground"
                         aria-haspopup="dialog"
                         onClick={() => setOpenId(u.id)}
                       >
@@ -1073,7 +1072,7 @@ function PersonPanel({
                             to={`/app/quotes/${q.id}`}
                             className="grid gap-0.5 px-3 py-2 text-sm hover:bg-muted/50"
                           >
-                            <span className="truncate font-medium" title={q.title}>
+                            <span className="font-medium break-words">
                               {q.title}
                             </span>
                             {q.number && <span className="text-xs text-muted-foreground">{q.number}</span>}

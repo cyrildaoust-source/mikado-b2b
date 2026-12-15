@@ -97,14 +97,14 @@ function rowsFor(projects: ProjectOrders[], view: View) {
 
 const keyOf = (r: Row) => `${r.p.quoteId}\t${r.b.vendor}`;
 
-/** Lien court vers le projet : son numéro, puis le titre sur deux lignes au plus (M8). */
+/** Lien court vers le projet : son numéro, puis le titre entier. */
 function ProjectLink({ p }: { p: ProjectOrders }) {
   return (
     <span className="grid min-w-0">
       <Link to={`/app/quotes/${p.quoteId}`} className="inline-flex min-h-6 w-fit items-center whitespace-nowrap font-medium" title={`${p.number ?? ""} · ${p.title}`}>
         {p.number ?? `#${p.quoteId}`}
       </Link>
-      <span className="line-clamp-2 text-xs whitespace-normal text-muted-foreground [overflow-wrap:anywhere]" title={p.title}>
+      <span className="text-xs whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">
         {p.title}
       </span>
     </span>

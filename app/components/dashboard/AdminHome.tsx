@@ -237,7 +237,7 @@ export function AdminHome({
                   {g.meta && (
                     <>
                       <span aria-hidden="true" className="font-normal text-muted-foreground max-[479px]:hidden">·</span>
-                      <span className="min-w-0 truncate font-normal text-muted-foreground max-[479px]:basis-full">{g.meta}</span>
+                      <span className="min-w-0 font-normal break-words text-muted-foreground max-[479px]:basis-full">{g.meta}</span>
                     </>
                   )}
                 </h3>
@@ -253,9 +253,9 @@ export function AdminHome({
                         >
                           {VERB[x.kind]}
                         </span>
-                        {/* Titre sur deux lignes au plus (M8, relecture 2, défaut 11). */}
+                        {/* Titre entier, à la ligne au besoin (Cyril, 10/12/2026). */}
                         <span className="grid min-w-0 flex-1">
-                          <span className="line-clamp-2" title={tidy(x.title)}>
+                          <span className="break-words">
                             {tidy(x.title)}
                           </span>
                           {/* Téléphone : la date ou l'avancement sous le titre, qui garde sa largeur. */}

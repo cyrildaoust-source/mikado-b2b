@@ -105,6 +105,11 @@ dialog .modal-head h2 {
     white-space: normal;
     line-height: 1.2;
   }
+  /* Un bouton seul (« Ajouter une prestation ») prend toute la rangée au
+     lieu d'une demi-colonne où son libellé débordait de 4 px à 390 px. */
+  .section-toolbar > div > :only-child {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 380px) {
   .section-toolbar > div {

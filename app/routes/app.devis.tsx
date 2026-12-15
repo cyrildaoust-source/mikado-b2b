@@ -451,12 +451,12 @@ export default function Quotes() {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <SortHeader column="projet" sort={sort} className="pl-0">{t("Projet")}</SortHeader>
-                  <SortHeader column="client" sort={sort} className="w-[26%]">{t("Client")}</SortHeader>
+                  <SortHeader column="client" sort={sort} className="w-[22%] max-[1023px]:hidden">{t("Client")}</SortHeader>
                   <SortHeader column="statut" sort={sort} kind="step" className="w-52">{t("Statut")}</SortHeader>
                   <SortHeader column="montant" sort={sort} className="w-36">
                     {t("Prix public HTVA")}
                   </SortHeader>
-                  <SortHeader column="date" sort={sort} className="w-28 pr-0">
+                  <SortHeader column="date" sort={sort} className="w-28 pr-0 max-[1023px]:hidden">
                     {t("Modifié")}
                   </SortHeader>
                 </TableRow>
@@ -466,27 +466,39 @@ export default function Quotes() {
                   // Toute la ligne ouvre le devis, comme Architectes et À facturer
                   // (relecture 4, défaut 6) : le lien du titre s'étire sur la ligne.
                   <TableRow key={q.id} className="relative cursor-pointer has-[a:focus-visible]:bg-muted/50">
-                    <TableCell className="py-2 pl-0">
-                      {/* Titre sur deux lignes au plus (M8, relecture 2, défaut 11). */}
+                    <TableCell className="py-2 pl-0 whitespace-normal">
+                      {/* Titre entier, à la ligne au besoin (Cyril, 10/12/2026 : un nom se lit en entier). */}
                       <Link
                         to={`/app/quotes/${q.id}`}
-                        className="line-clamp-2 font-medium whitespace-normal text-foreground no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                        title={tidy(q.title)}
+                        className="block font-medium break-words whitespace-normal text-foreground no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring"
                       >
                         {tidy(q.title)}
                       </Link>
-                      <span className="block text-xs text-muted-foreground tabular-nums">{q.number}</span>
+                      {/* Tablette : client et date sous le titre, qui garde la place
+                          de lire le nom entier sans colonne de 40 px. */}
+                      <span className="block text-xs text-muted-foreground tabular-nums">
+                        {q.number}
+                        <span className="min-[1024px]:hidden"> · {dateOf(q)}</span>
+                      </span>
+                      <span className="block text-sm break-words text-muted-foreground min-[1024px]:hidden">
+                        {q.customer || t("Client à choisir")}
+                      </span>
+                      {showOwner && q.owner && (
+                        <span className="block text-xs break-words text-muted-foreground min-[1024px]:hidden">
+                          {t("Architecte : {nom}", { nom: q.owner })}
+                        </span>
+                      )}
                       {hitsOf(q)}
                     </TableCell>
-                    <TableCell className="py-2">
-                      {/* Une ligne, nom entier au survol (relecture 3, défaut 16). */}
-                      <span className="block truncate" title={q.customer || undefined}>
+                    <TableCell className="py-2 whitespace-normal max-[1023px]:hidden">
+                      {/* Nom entier, à la ligne au besoin. */}
+                      <span className="block break-words">
                         {q.customer || t("Client à choisir")}
                       </span>
                       {/* « Client » = le client final ; l'architecte est nommé comme tel
                           (relecture 4, défaut 7). */}
                       {showOwner && q.owner && (
-                        <span className="block truncate text-xs text-muted-foreground" title={q.owner}>
+                        <span className="block text-xs break-words text-muted-foreground">
                           {t("Architecte : {nom}", { nom: q.owner })}
                         </span>
                       )}
@@ -501,7 +513,7 @@ export default function Quotes() {
                       )}
                     </TableCell>
                     <TableCell className="py-2 text-right tabular-nums">{amountOf(q)}</TableCell>
-                    <TableCell className="py-2 pr-0 text-muted-foreground tabular-nums">{dateOf(q)}</TableCell>
+                    <TableCell className="py-2 pr-0 text-muted-foreground tabular-nums max-[1023px]:hidden">{dateOf(q)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -513,16 +525,15 @@ export default function Quotes() {
                   <div className="flex min-w-0 items-start gap-2">
                     <Link
                       to={`/app/quotes/${q.id}`}
-                      className="line-clamp-2 min-w-0 flex-1 font-medium text-foreground no-underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                      title={tidy(q.title)}
+                      className="min-w-0 flex-1 font-medium break-words text-foreground no-underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                     >
                       {tidy(q.title)}
                     </Link>
                     <span className="flex-none">{badgeOf(q, true)}</span>
                   </div>
-                  <span className="truncate text-sm text-muted-foreground">{q.customer || t("Client à choisir")}</span>
+                  <span className="text-sm break-words text-muted-foreground">{q.customer || t("Client à choisir")}</span>
                   {showOwner && q.owner && (
-                    <span className="truncate text-xs text-muted-foreground">{t("Architecte : {nom}", { nom: q.owner })}</span>
+                    <span className="text-xs break-words text-muted-foreground">{t("Architecte : {nom}", { nom: q.owner })}</span>
                   )}
                   <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
                     <span className="whitespace-nowrap text-muted-foreground tabular-nums">

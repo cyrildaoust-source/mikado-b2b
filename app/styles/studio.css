@@ -1670,6 +1670,7 @@ dialog::backdrop {
 }
 .account-profile {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   max-width: 560px;
 }
 .account-password-form {

@@ -576,7 +576,7 @@ export function MarkOrderedDialog({
           <li key={`${o.quoteId}-${o.brand.vendor}`} className="grid gap-1">
             {!one && (
               <span className="flex justify-between gap-3 font-medium">
-                <span className="truncate">
+                <span className="min-w-0 break-words">
                   {o.brand.vendor}
                   {o.project && <span className="font-normal text-muted-foreground"> · {o.project}</span>}
                 </span>

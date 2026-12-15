@@ -366,10 +366,10 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
           {rows.map((r) => (
             <tr key={r.id} className="border-b align-top last:border-0">
               <td className="max-w-0 p-2" style={{ width: "28%" }}>
-                <Link to={`/app/activite/${r.id}`} className="block truncate" title={r.name}>
+                <Link to={`/app/activite/${r.id}`} className="block break-words">
                   {r.name}
                 </Link>
-                <span className="block truncate text-xs text-muted-foreground" title={r.firm || r.email}>
+                <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">
                   {r.firm || r.email}
                 </span>
               </td>
@@ -393,10 +393,10 @@ function People({ rows }: { rows: LoaderData["rows"] }) {
         {rows.map((r) => (
           <li key={r.id} className="grid gap-3 rounded-lg border border-border p-3">
             <div className="min-w-0">
-              <Link to={`/app/activite/${r.id}`} className="block truncate" title={r.name}>
+              <Link to={`/app/activite/${r.id}`} className="block break-words">
                 {r.name}
               </Link>
-              <span className="block truncate text-xs text-muted-foreground">{r.firm || r.email}</span>
+              <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{r.firm || r.email}</span>
             </div>
             <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               <div className="min-w-0">

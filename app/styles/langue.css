@@ -45,6 +45,18 @@
   font-size: 14px;
   letter-spacing: 0;
 }
+/* Téléphone étroit : trois parts égales dans la largeur de la page
+   (« English » sortait de l'écran à 300 px et élargissait la colonne). */
+@media (max-width: 400px) {
+  .lang-switch.lang-switch-full {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lang-switch-full button {
+    min-width: 0;
+    padding: 0 4px;
+  }
+}
 .pro-footer .lang-switch {
   margin-left: 4px;
 }

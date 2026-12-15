@@ -2217,7 +2217,7 @@ export default function Editor({
                 porte déjà le sous-total. */}
             {sections.length > 1 && sections.map((section, index) => (
               <a key={section.id} href={`#lot-${section.id}`}>
-                <span title={section.title}>
+                <span>
                   {index + 1}. {section.title}
                 </span>
               </a>
@@ -2266,7 +2266,10 @@ export default function Editor({
                 {s.client ? tt("Client") : tt("Ajouter le client")}
               </Button>
               {sections.map((section) => (
-                <a key={section.id} href={`#lot-${section.id}`} title={section.title}>
+                // Bande collante qui défile de côté : une pastille par pièce,
+                // coupée en « … » ; le nom entier est le titre de la pièce.
+                <a key={section.id} href={`#lot-${section.id}`} title={section.title}
+                  data-coupe-admise="bande de saut collante, nom entier dans le titre de la pièce">
                   <span>{section.title}</span>
                 </a>
               ))}

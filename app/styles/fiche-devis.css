@@ -172,6 +172,15 @@ fieldset:disabled .quote-lot .line-lead {
     flex: 1 1 100%;
   }
 }
+/* Téléphone étroit : Documents ▾, … et le PDF ne tiennent plus sur une
+   rangée (« Préparer le PDF » débordait de 13 px à 300 px). Le PDF, action
+   principale, prend sa rangée ; Documents et … dessous. */
+@media (max-width: 400px) {
+  .quote-header .header-actions > .pdf-action {
+    flex: 1 1 100%;
+    order: -1;
+  }
+}
 
 /* Défaut 83 : catalogue, « HTVA » sur la ligne du prix. */
 .catalogue-row:has(.shown-price.inline) {
@@ -363,13 +372,9 @@ fieldset:disabled .quote-lot .line-lead {
     max-width: none;
     min-width: 0;
   }
-  /* Titre figé : deux lignes au plus, le nom entier au survol. */
+  /* Titre figé : le nom entier, à la ligne au besoin (Cyril, 10/12/2026). */
   .quote-title .quote-title-fixed {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
+    overflow-wrap: break-word;
   }
 }
 
@@ -425,12 +430,9 @@ fieldset:disabled .quote-lot .line-lead {
   .quote-lot .product-row:has(.product-heading .product-thumb-button) > .product-details {
     padding-left: 0;
   }
+  /* Le nom entier du produit, à la ligne au besoin (Cyril, 10/12/2026). */
   .quote-lot .product-name > :is(strong, .product-name-button) {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
+    overflow-wrap: break-word;
   }
 }
 
@@ -451,39 +453,45 @@ fieldset:disabled .quote-lot .line-lead {
   margin-right: auto;
 }
 
-/* Défaut 33 : pied des cartes du catalogue en grille fixe. Finitions à
-   gauche (coupées par « … » si la place manque), prix à droite sur une
-   ligne, estimation dessous : la ligne du prix est la même d'une carte à
-   l'autre. Carte étroite (téléphone, moins de 200 px) : finitions, prix
-   et estimation sur trois lignes, dans toutes les cartes. */
+/* Défaut 33 : pied des cartes du catalogue. Finitions à gauche, prix à
+   droite sur une ligne, estimation dessous. Quand les deux ne tiennent pas
+   côte à côte, le prix passe à la ligne, calé à droite : les finitions
+   restent entières (Cyril, 10/12/2026 : plus de « … » ; « 7 finitions »
+   était coupé à 1920 px, puis cassé mot à mot dans une colonne étroite).
+   Carte étroite (téléphone, moins de 200 px) : finitions, prix et
+   estimation sur trois lignes, dans toutes les cartes. */
 .catalogue-grid .catalogue-meta > .catalogue-foot {
   container-type: inline-size;
 }
 .catalogue-grid .catalogue-row,
 .catalogue-grid .catalogue-row:has(.shown-price.inline) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   column-gap: calc(var(--spacing) * 2);
 }
 .catalogue-grid .catalogue-row > .catalogue-finish {
+  flex: 0 1 auto;
   min-width: 0;
   min-height: 1lh;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .catalogue-grid .catalogue-row > .catalogue-price {
-  justify-self: end;
+  margin-left: auto;
   white-space: nowrap;
 }
 @container (max-width: 199px) {
   .catalogue-grid .catalogue-row,
   .catalogue-grid .catalogue-row:has(.shown-price.inline) {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .catalogue-grid .catalogue-row > .catalogue-finish {
+    flex-basis: auto;
   }
   .catalogue-grid .catalogue-row > .catalogue-price {
-    justify-self: start;
+    margin-left: 0;
     max-width: 100%;
     white-space: normal;
   }

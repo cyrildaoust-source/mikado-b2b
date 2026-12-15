@@ -19,11 +19,13 @@ npx prisma migrate deploy
 npx tsx scripts/demo-donnees-longues.ts --email "$EMAIL"
 npx react-router build
 
+# Le serveur lancé sans npx : $! est son propre processus, que le trap arrête
+# (sous npx, le node enfant survivait et gardait les ports 3000 et 3001).
 PORT=3001 SHOPIFY_APP_URL=http://localhost:3001 APP_MODE=standalone APP_DEMO_AS="$EMAIL" \
-  npx react-router-serve ./build/server/index.js > /tmp/controle-3001.log 2>&1 &
+  ./node_modules/.bin/react-router-serve ./build/server/index.js > /tmp/controle-3001.log 2>&1 &
 archi=$!
 PORT=3000 SHOPIFY_APP_URL=http://localhost:3000 \
-  npx react-router-serve ./build/server/index.js > /tmp/controle-3000.log 2>&1 &
+  ./node_modules/.bin/react-router-serve ./build/server/index.js > /tmp/controle-3000.log 2>&1 &
 admin=$!
 trap 'kill $archi $admin 2>/dev/null || true' EXIT
 for port in 3001 3000; do

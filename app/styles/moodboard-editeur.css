@@ -343,6 +343,18 @@ body:has(.mbe) {
   height: 44px;
   min-height: 44px;
 }
+/* Téléphone étroit : les outils passent sur deux rangs ; la barre les
+   contient au lieu de les faire remonter sur les onglets des pièces
+   (chevauchement de 7 px à 320 px, contrôle visuel). */
+@media (max-width: 400px) {
+  .mbe .mbe-toolbar {
+    height: auto;
+  }
+  /* Le trait de séparation tombait seul en tête du second rang. */
+  .mbe .mbe-toolbar .mbe-tools > .mood-sep {
+    display: none;
+  }
+}
 .mbe .mbe-sr {
   position: absolute;
   width: 1px;

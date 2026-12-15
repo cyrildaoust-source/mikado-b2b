@@ -88,7 +88,7 @@ export function LineMenu({
               <DropdownMenuRadioGroup value={rooms.current} onValueChange={rooms.onMove}>
                 {rooms.list.map((r) => (
                   <DropdownMenuRadioItem key={r.id} value={r.id}>
-                    <span className="truncate">{r.title}</span>
+                    <span className="min-w-0 break-words">{r.title}</span>
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>

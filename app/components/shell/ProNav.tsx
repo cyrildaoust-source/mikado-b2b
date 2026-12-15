@@ -313,13 +313,15 @@ function AccountMenu({
     <Button
       variant="ghost"
       className={cn(
-        "h-10 w-full justify-start gap-2 px-2 font-medium",
-        rail && "h-8 min-h-0 justify-center px-0",
+        // Nom entier, sur deux lignes au besoin (Cyril, 10/12/2026 : un nom
+        // se lit en entier).
+        "h-auto min-h-10 w-full justify-start gap-2 px-2 py-1.5 font-medium whitespace-normal",
+        rail && "h-8 min-h-0 justify-center px-0 py-0",
       )}
       aria-label={rail ? `${user.name} · ${t("Mon compte")}` : undefined}
     >
       <Avatar name={user.name} />
-      <span className="shell-label min-w-0 flex-1 truncate text-left">
+      <span className="shell-label min-w-0 flex-1 text-left leading-snug break-words">
         {user.name}
       </span>
       <ChevronsUpDown
@@ -342,7 +344,7 @@ function AccountMenu({
           <Avatar name={user.name} size="lg" />
           <span className="grid min-w-0 flex-1 leading-tight">
             <span className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-medium">{user.name}</span>
+              <span className="min-w-0 font-medium break-words">{user.name}</span>
               {team && (
                 <Badge variant="secondary" className="shrink-0">
                   {t("Admin")}
@@ -350,7 +352,7 @@ function AccountMenu({
               )}
             </span>
             {user.email && (
-              <span className="truncate text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                 {user.email}
               </span>
             )}

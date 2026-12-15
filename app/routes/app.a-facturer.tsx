@@ -499,10 +499,10 @@ function InvoiceManyDialog({
               <input type="hidden" name="ids" value={r.id} />
               <input type="hidden" name={`credit-${r.id}`} value={r.referralCredit} />
               <span className="min-w-0">
-                <span className="line-clamp-2 text-sm font-medium" title={`${r.number} · ${r.project}`}>
+                <span className="block text-sm font-medium break-words">
                   <span className="whitespace-nowrap">{r.number}</span> · {r.project}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
+                <span className="block text-xs break-words text-muted-foreground">
                   {r.firm} · <span className="tabular-nums">{money(amountOf(r) - r.referralCredit)}</span> à facturer HTVA
                 </span>
               </span>
@@ -1056,20 +1056,19 @@ function GroupRows({
                   type="button"
                   variant="link"
                   className="block h-auto max-w-full p-0 text-left font-medium whitespace-normal text-foreground max-sm:static max-sm:after:absolute max-sm:after:inset-0 max-sm:after:content-['']"
-                  title={`${r.number} · ${r.project}`}
                   aria-haspopup="dialog"
                   onClick={() => open({ kind: "detail", row: r })}
                 >
-                  <span className="line-clamp-2">
+                  <span className="break-words">
                     <span className="whitespace-nowrap">{r.number}</span> · {r.project}
                   </span>
                 </Button>
                 {/* Client final, puis l'architecte nommé comme tel (relecture 4, défaut 7). */}
-                <span className="block truncate text-xs text-muted-foreground" title={r.customer}>
+                <span className="block text-xs break-words text-muted-foreground">
                   {r.customer}
                 </span>
                 {!r.direct && (
-                  <span className="block truncate text-xs text-muted-foreground" title={r.firm}>
+                  <span className="block text-xs break-words text-muted-foreground">
                     Architecte : {r.firm}
                   </span>
                 )}

@@ -106,7 +106,9 @@ const ATTENDUS = {
   "/connexion": /connexion|mot de passe|aanmelden|wachtwoord|sign in|password/i,
 };
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
-const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
+// Fenêtre d'une marque : le bouton « Modifier » de la carte (tour 5, l'ancien
+// .brand-edit-open a été remplacé par un Button shadcn sans classe propre).
+const ETATS_ADMIN = [["/app/marques", null, 'button:text-is("Modifier")']];
 const PAGES_ADMIN = ["/app", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/catalogue", "/app/echantillons", "/app/reglages", ...(args["devis-admin"] ? args["devis-admin"].split(",").map((id) => `/app/quotes/${id}`) : [])];
 
 const only = args.pages ? args.pages.split(",") : null;
@@ -131,8 +133,17 @@ function inspect() {
   };
   // Fenêtre modale ouverte : le reste de la page est inerte, on ne contrôle qu'elle.
   const modal = [...document.querySelectorAll("dialog[open]")].find((d) => d.matches(":modal"));
+  // Masqués pour l'œil, lus par les lecteurs d'écran : sr-only de Tailwind v4
+  // (clip-path: inset(50%)), y compris posé par une variante (max-sm:sr-only),
+  // ou l'ancien clip: rect(0 0 0 0). L'en-tête de tableau d'À facturer, masqué
+  // ainsi sur téléphone, passait pour « recouvert » par la ligne de groupe.
+  const unseen = [...document.querySelectorAll("body *")].filter((e) => {
+    const c = getComputedStyle(e);
+    return c.clipPath === "inset(50%)" || /^rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)$/.test(c.clip);
+  });
   const visible = (e) => {
     if (modal && !modal.contains(e)) return false;
+    if (unseen.some((h) => h.contains(e))) return false;
     const cs = getComputedStyle(e);
     if (cs.visibility === "hidden" || cs.display === "none" || Number(cs.opacity) === 0) return false;
     const r = e.getBoundingClientRect();
@@ -438,11 +449,25 @@ function inspect() {
       out.push(["hauteurs", list.map(([e, h]) => `${label(e)} ${h}px`).join(" / ")]);
     }
   }
+  // Lignes réellement affichées : un bloc limité en lignes (line-clamp) garde
+  // dans getClientRects() les lignes qu'il masque sous son bord. Elles ne se
+  // voient pas et ne comptent pas pour le centrage (faux « decentre » de
+  // 8 px sur le sélecteur de devis du catalogue, contrôle du 15/12/2026).
+  const shownLine = ({ r, node }, root) => {
+    for (let p = node; p && p !== root.parentElement; p = p.parentElement) {
+      const c = getComputedStyle(p);
+      if (c.overflowY === "visible") continue;
+      const b = p.getBoundingClientRect();
+      // Moins de la moitié de la ligne dans le cadre : elle est masquée.
+      if (Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) < r.height / 2) return false;
+    }
+    return true;
+  };
   // 6. libellé décentré en hauteur dans un bouton à cadre ou à fond
   for (const e of btns) {
     const r = e.getBoundingClientRect();
     if (r.height > 64) continue;
-    const lines = textRects(e).filter(({ node }) => !node.closest("svg"));
+    const lines = textRects(e).filter((x) => !x.node.closest("svg") && shownLine(x, e));
     if (!lines.length) continue;
     const top = Math.min(...lines.map(({ r }) => r.top)), bottom = Math.max(...lines.map(({ r }) => r.bottom));
     const cs = getComputedStyle(e);
@@ -458,7 +483,7 @@ function inspect() {
   // 08/12/2026) : ni « hauteurs » ni « decentre » ne le voyaient, le logo
   // n'ayant ni cadre ni fond.
   const inner = (e) => {
-    const parts = textRects(e).filter(({ node }) => !node.closest("svg")).map(({ r }) => r);
+    const parts = textRects(e).filter((x) => !x.node.closest("svg") && shownLine(x, e)).map(({ r }) => r);
     for (const g of e.querySelectorAll("svg, img")) if (visible(g)) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
     if (!parts.length) return null;
     return (Math.min(...parts.map((r) => r.top)) + Math.max(...parts.map((r) => r.bottom))) / 2;
