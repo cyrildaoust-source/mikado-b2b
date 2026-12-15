@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
 import type { PriceView } from "../domain/pro";
 import { useT } from "../i18n/react";
+import { useCloseOffscreen } from "./useMenus";
 
 type AppLoader = typeof import("../routes/app").loader;
 
@@ -27,6 +28,7 @@ export function PriceViewMenu({
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
+  useCloseOffscreen(menu, open);
   useEffect(() => {
     const trigger = menu.current;
     const page = trigger?.closest("main");

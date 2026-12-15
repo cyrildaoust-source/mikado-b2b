@@ -1227,6 +1227,26 @@ async function parcours(w, height, raw, what, run, origin = base, language = loc
   }
   note(row);
 }
+for (const w of [340, 1224]) {
+  await parcours(w, 750, "/app/catalogue", "tarifs hors écran · accès au filtre de stock", async (page, row) => {
+    const menu = page.locator(".price-view-menu");
+    const list = menu.locator(".price-view-list");
+    await menu.locator("summary").click();
+    await list.waitFor();
+    await page.evaluate(() => window.scrollTo(0, 170));
+    await page.waitForTimeout(300);
+    if (!(await list.isVisible())) throw new Error("menu fermé alors que des prix restent visibles");
+    await page.evaluate(() => window.scrollTo(0, 620));
+    await page.waitForTimeout(300);
+    if (await list.isVisible()) throw new Error("menu des tarifs resté ouvert hors écran");
+    const accessible = await page.locator(".catalogue-filters input[name=stock]").evaluate((input) => {
+      input.focus({ preventScroll: true });
+      return document.activeElement === input;
+    });
+    if (!accessible) throw new Error("filtre de stock inaccessible après fermeture des tarifs");
+    row.scroll = await scrollY(page) - 620;
+  });
+}
 // Selon la langue, le libellé du tarif pro faisait passer le sélecteur
 // sous le montant, décalant toutes les options de la fiche de 38 px.
 if (fiche) for (const [w, lang] of [[1100, "fr-BE"], [1440, "nl-BE"], [1440, "en-GB"]]) {
