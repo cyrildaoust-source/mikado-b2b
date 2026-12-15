@@ -48,17 +48,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
   const gone = { role: { not: "admin" } };
-  const [overview, quotes, shopify, users, firms, requests] = await Promise.all([
+  const [overview, quotes, shopify, users, firms, requests, last] = await Promise.all([
     classOverview(c.shop),
     db.quote.count({ where: { shop: c.shop } }),
     db.conversion.count({ where: { quote: { shop: c.shop } } }),
     db.user.count({ where: gone }),
     db.firmProfile.count({ where: { user: gone } }),
     db.referralRequest.count(),
+    // Format réel des numéros (relecture 5, défaut 24) : le dernier devis numéroté.
+    db.quote.findFirst({
+      where: { shop: c.shop, number: { not: null } },
+      orderBy: { createdAt: "desc" },
+      select: { number: true },
+    }),
   ]);
   return {
     purge: purgeAllowed(),
     billing: billingMode(c.shop),
+    lastNumber: last?.number ?? null,
     ...overview,
     // Ce que chaque effacement emporte, rappelé dans sa fenêtre (constat 18).
     counts: { quotes, shopify, users, firms, requests },
@@ -102,7 +109,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Settings() {
-  const { purge, billing, classes, counts } = useLoaderData<typeof loader>();
+  const { purge, billing, classes, counts, lastNumber } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   useEffect(() => {
     if (result && "ok" in result) toast.success(result.ok);
@@ -134,7 +141,7 @@ export default function Settings() {
         <SettingsSection title="Devis et factures">
           <Facts
             rows={[
-              ["Numéro de devis", "Initiales du bureau, année, numéro : AVW-2026-0001. MD-2026-0001 pour Mikado Deco"],
+              ["Numéro de devis", `Initiales du bureau, année, numéro${lastNumber ? ` : ${lastNumber}` : ""}`],
               ["TVA", "21 % sur les produits taxables"],
               [
                 "Factures",

@@ -4451,4 +4451,14 @@ export const nl: Record<string, string> = {
     "{v1} · {n} regels",
   "Rubriques":
     "Rubrieken",
+  "0 dans {vue}":
+    "0 in {vue}",
+  "{n} dans {vue}":
+    "{n} in {vue}",
+  "Voir dans {vue}":
+    "Bekijken in {vue}",
+  "Projet, client, n°, référence ou marque":
+    "Project, klant, nr., referentie of merk",
+  "Demandes":
+    "Aanvragen",
 };

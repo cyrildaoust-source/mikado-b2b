@@ -300,6 +300,12 @@ type DemandRow = ReturnType<typeof useLoaderData<typeof loader>>["demand"][numbe
 function BrandDemand({ rows }: { rows: DemandRow[] }) {
   const missing = rows.filter((r) => !r.inCatalogue);
   const present = rows.filter((r) => r.inCatalogue && (r.quoted || r.requested || r.cited));
+  // Une colonne entièrement vide (« — » partout) n'est pas montrée
+  // (relecture 5, défaut 20) ; Marque et Devisée restent.
+  const has = (k: "requested" | "cited" | "ordered") => rows.some((r) => r[k] > 0);
+  const show = { requested: has("requested"), cited: has("cited"), ordered: has("ordered") };
+  // En-têtes alignés à droite comme leurs chiffres.
+  const NUM = `dash-num text-right ${DEMAND_HEAD}`;
   const table = (list: DemandRow[]) => (
     <table className="dash-table brand-demand-table">
       <thead>
@@ -307,13 +313,17 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
           {/* Mêmes marges que les cellules : en-têtes et valeurs au même x
               (relecture 4, défaut 8). */}
           <TableHead className={DEMAND_HEAD}>Marque</TableHead>
-          <TableHead className={`dash-num ${DEMAND_HEAD}`} title="« Une marque vous manque ? », en nombre de personnes">
-            Demandée
-          </TableHead>
-          <TableHead className={`dash-num ${DEMAND_HEAD}`} title="Marques prescrites de « Ma pratique », en nombre de personnes">
-            Citée
-          </TableHead>
-          <TableHead className={`dash-num ${DEMAND_HEAD}`}>
+          {show.requested && (
+            <TableHead className={NUM} title="« Une marque vous manque ? », en nombre de personnes">
+              Demandée
+            </TableHead>
+          )}
+          {show.cited && (
+            <TableHead className={NUM} title="Marques prescrites de « Ma pratique », en nombre de personnes">
+              Citée
+            </TableHead>
+          )}
+          <TableHead className={NUM}>
             <span className="inline-flex items-center gap-1">
               <InfoTip label="Devisée : explication">
                 Présente dans un devis, en nombre de projets. « En ligne libre » : saisie à la main, sans produit du catalogue
@@ -321,9 +331,11 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
               Devisée
             </span>
           </TableHead>
-          <TableHead className={`dash-num ${DEMAND_HEAD}`} title="Retenue dans un devis accepté ou commandé, en nombre de projets">
-            Commandée
-          </TableHead>
+          {show.ordered && (
+            <TableHead className={NUM} title="Retenue dans un devis accepté ou commandé, en nombre de projets">
+              Commandée
+            </TableHead>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -335,8 +347,8 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
                 <small key={n}>« {n} »</small>
               ))}
             </td>
-            <td data-label="Demandée" className="dash-num">{r.requested || "—"}</td>
-            <td data-label="Citée" className="dash-num">{r.cited || "—"}</td>
+            {show.requested && <td data-label="Demandée" className="dash-num">{r.requested || "—"}</td>}
+            {show.cited && <td data-label="Citée" className="dash-num">{r.cited || "—"}</td>}
             <td data-label="Devisée" className="dash-num">
               {r.quoted || "—"}
               {/* Défaut 18 : « hors catalogue » pour une marque du catalogue ne se
@@ -347,7 +359,7 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
                 </small>
               )}
             </td>
-            <td data-label="Commandée" className="dash-num">{r.ordered || "—"}</td>
+            {show.ordered && <td data-label="Commandée" className="dash-num">{r.ordered || "—"}</td>}
           </tr>
         ))}
       </tbody>
@@ -366,7 +378,7 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
         // Liste repliée derrière un bouton qui dit ce qu'il ouvre (défaut 33).
         <Collapsible defaultOpen={missing.length === 0}>
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="sm" className="group -ml-3 text-muted-foreground">
+            <Button variant="ghost" size="sm" className="group -ml-2.5 text-muted-foreground">
               {present.length > 1
                 ? `${present.length} marques du catalogue`
                 : `${present.length} marque du catalogue`}

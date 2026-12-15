@@ -548,7 +548,7 @@ function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; 
     <Modal title={`Paiement de ${row.number}`} onClose={onClose}>
       <Facts
         items={[
-          ["Facture", number ? <InvoiceNumber number={number} full /> : "sans n° comptable"],
+          ["Facture", number ? <InvoiceNumber number={number} /> : "sans n° comptable"],
           ["Payé par", <span className="block [overflow-wrap:anywhere]">{row.billing?.kind === "direct" ? row.customer : row.firm}</span>],
           ...(gross !== null
             ? ([
@@ -711,10 +711,10 @@ function Status({ r, today }: { r: Row; today: string }) {
   if (r.status === "accepted")
     return r.late ? (
       <span className="lt-status">
-        {/* Libellé court sur mobile : il laisse sa place au montant (relecture 4, défaut 1). */}
+        {/* « En retard » : le groupe dit déjà « En attente de contresignature »,
+            la colonne Statut garde sa juste largeur (relecture 5, défaut 3). */}
         <StatusBadge status="late" title="Contresignature en retard">
-          <span className="max-sm:hidden">Contresignature en retard</span>
-          <span className="sm:hidden">En retard</span>
+          En retard
         </StatusBadge>
         <small>depuis le {shortDay(r.deadline)}</small>
       </span>
@@ -743,13 +743,13 @@ function Status({ r, today }: { r: Row; today: string }) {
  * Colonne « Facture » (relecture 4, W2 Midday) : n°, puis l'échéance et
  * l'échéance relative dessous (« dans 17 j »), ou la date du paiement.
  */
-function InvoiceCell({ r, today, full = false }: { r: Row; today: string; full?: boolean }) {
+function InvoiceCell({ r, today }: { r: Row; today: string }) {
   if (r.status !== "invoiced") return null;
   const number = invoiceNumberOf(r);
   return (
     // Trois lignes au même x d'une facture à l'autre : n°, échéance, échéance relative.
-    <span className="grid min-w-0 justify-items-start gap-0.5 text-xs text-muted-foreground tabular-nums">
-      {number ? <InvoiceNumber number={number} full={full} /> : <span>sans n° comptable</span>}
+    <span className="grid min-w-0 justify-items-start gap-0.5 text-xs text-muted-foreground">
+      {number ? <InvoiceNumber number={number} /> : <span>sans n° comptable</span>}
       {r.paidAt ? (
         <span className="whitespace-nowrap">payé le {shortDay(r.paidAt)}</span>
       ) : r.dueDate ? (
@@ -925,7 +925,7 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
                     ["Client", <span className="block [overflow-wrap:anywhere]">{r.customer}</span>],
                     ...(r.customer !== r.client ? [["Accepté par", <span className="block [overflow-wrap:anywhere]">{r.client}</span>] as [ReactNode, ReactNode]] : []),
                     ...(r.direct ? [] : [["Architecte", <span className="block [overflow-wrap:anywhere]">{r.firm}</span>] as [ReactNode, ReactNode]]),
-                    ...(number ? [["N° de facture", <InvoiceNumber number={number} full />] as [ReactNode, ReactNode]] : []),
+                    ...(number ? [["N° de facture", <InvoiceNumber number={number} />] as [ReactNode, ReactNode]] : []),
                   ]}
                 />
               </section>
@@ -984,7 +984,7 @@ function GroupRows({
   const some = selectable && sorted.some((r) => selected.has(r.id));
   const head = (
     <TableRow className="hover:bg-transparent">
-      <th colSpan={7} scope="colgroup" className="bg-muted/40 px-2 pt-5 pb-2 text-left align-bottom font-normal max-sm:px-0 max-sm:bg-transparent">
+      <th colSpan={7} scope="colgroup" className="bg-muted/40 px-2 pt-5 pb-2 text-left align-bottom font-normal max-lg:px-0 max-lg:bg-transparent">
         <span className="flex items-center gap-3">
           {selectable && sorted.length > 0 && (
             <Checkbox
@@ -1022,13 +1022,13 @@ function GroupRows({
           data-active={active === r.id ? "" : undefined}
           aria-current={active === r.id ? "true" : undefined}
           className={cn(
-            "data-[active]:bg-muted data-[state=selected]:bg-accent/50 max-sm:relative max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3",
-            r.late && "shadow-[inset_3px_0_0_var(--warn)] max-sm:pl-3",
+            "data-[active]:bg-muted data-[state=selected]:bg-accent/50 max-lg:relative max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-1 max-lg:py-3",
+            r.late && "shadow-[inset_3px_0_0_var(--warn)] max-lg:pl-3",
           )}
         >
           {/* Colonne des cases dans tous les groupes, vide hors « À facturer » :
               Projet commence au même x partout (relecture 3, défaut 6). */}
-          <TableCell className="w-8 pr-0 align-top max-sm:hidden">
+          <TableCell className="w-8 pr-0 align-top max-lg:hidden">
             {selectable && (
               <Checkbox
                 checked={checked}
@@ -1038,24 +1038,26 @@ function GroupRows({
             )}
           </TableCell>
           <TableCell
-            className="max-w-0 align-top whitespace-normal max-sm:col-span-2 max-sm:row-start-1 max-sm:max-w-none max-sm:p-0"
+            className="max-w-0 align-top whitespace-normal max-lg:col-span-2 max-lg:row-start-1 max-lg:max-w-none max-lg:p-0"
           >
             {/* Sur mobile, la case est à gauche du titre qu'elle coche (relecture 4, défaut 16). */}
             <div className="flex min-w-0 items-start gap-3">
               {selectable && (
-                <Checkbox
-                  className="relative z-[1] mt-0.5 after:absolute after:-inset-3 after:content-[''] sm:hidden"
-                  checked={checked}
-                  onCheckedChange={(v) => toggle([r.id], v === true)}
-                  aria-label={`Sélectionner ${r.number}`}
-                />
+                <span className="flex lg:hidden">
+                  <Checkbox
+                    className="relative z-[1] mt-0.5 after:absolute after:-inset-3 after:content-['']"
+                    checked={checked}
+                    onCheckedChange={(v) => toggle([r.id], v === true)}
+                    aria-label={`Sélectionner ${r.number}`}
+                  />
+                </span>
               )}
               <div className="min-w-0 flex-1">
                 {/* Titre sur deux lignes au plus (M8) ; sur mobile, toute la carte ouvre le détail. */}
                 <Button
                   type="button"
                   variant="link"
-                  className="block h-auto max-w-full p-0 text-left font-medium whitespace-normal text-foreground max-sm:static max-sm:after:absolute max-sm:after:inset-0 max-sm:after:content-['']"
+                  className="block h-auto max-w-full p-0 text-left font-medium whitespace-normal text-foreground max-lg:static max-lg:after:absolute max-lg:after:inset-0 max-lg:after:content-['']"
                   aria-haspopup="dialog"
                   onClick={() => open({ kind: "detail", row: r })}
                 >
@@ -1063,29 +1065,31 @@ function GroupRows({
                     <span className="whitespace-nowrap">{r.number}</span> · {r.project}
                   </span>
                 </Button>
-                {/* Client final, puis l'architecte nommé comme tel (relecture 4, défaut 7). */}
+                {/* Client final, puis l'architecte nommé comme tel (relecture 4, défaut 7),
+                    à la suite : la ligne reste basse (relecture 5, défaut 3). */}
                 <span className="block text-xs break-words text-muted-foreground">
                   {r.customer}
+                  {!r.direct && (
+                    <>
+                      {" · "}
+                      <span className="whitespace-nowrap">Architecte :</span> {r.firm}
+                    </>
+                  )}
                 </span>
-                {!r.direct && (
-                  <span className="block text-xs break-words text-muted-foreground">
-                    Architecte : {r.firm}
-                  </span>
-                )}
               </div>
             </div>
           </TableCell>
-          <TableCell className="align-top text-muted-foreground tabular-nums max-sm:hidden">{shortDay(dateOf(r))}</TableCell>
-          <TableCell className="w-36 align-top text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0">
+          <TableCell className="align-top text-muted-foreground tabular-nums max-lg:hidden">{shortDay(dateOf(r))}</TableCell>
+          <TableCell className="align-top text-right max-lg:col-start-2 max-lg:row-start-2 max-lg:w-auto max-lg:self-center max-lg:p-0">
             {/* Une seule base dans la colonne : le montant à facturer ; le prix
                 public en sous-ligne grise nommée (relecture 3, défaut 1). */}
             {b ? (
               <span className="block font-medium tabular-nums">{money(b.net)}</span>
             ) : (
-              <span className="block text-muted-foreground max-sm:hidden" title="Connu à la contresignature">—</span>
+              <span className="block text-muted-foreground max-lg:hidden" title="Connu à la contresignature">—</span>
             )}
             {b?.kind === "direct" ? (
-              <span className="block text-xs text-muted-foreground max-sm:hidden">au client, prix public</span>
+              <span className="block text-xs text-muted-foreground max-lg:hidden">au client, prix public</span>
             ) : (
               <span
                 className="block text-xs whitespace-nowrap text-muted-foreground tabular-nums"
@@ -1095,29 +1099,29 @@ function GroupRows({
               </span>
             )}
           </TableCell>
-          <TableCell className="w-44 align-top whitespace-normal max-sm:col-start-1 max-sm:row-start-2 max-sm:w-auto max-sm:min-w-0 max-sm:self-center max-sm:p-0 max-sm:[&_small]:hidden">
+          <TableCell className="align-top whitespace-normal max-lg:col-start-1 max-lg:row-start-2 max-lg:w-auto max-lg:min-w-0 max-lg:self-center max-lg:p-0 max-lg:[&_small]:hidden">
             <Status r={r} today={today} />
             {/* Mobile : l'échéance relative sous le badge (W2 Midday). */}
             {r.status === "invoiced" && !r.paidAt && r.dueDate && (
-              <span className="mt-1 flex text-xs text-muted-foreground sm:hidden">
+              <span className="mt-1 flex text-xs text-muted-foreground lg:hidden">
                 <DueIn due={r.dueDate} today={today} />
               </span>
             )}
             {/* Sans la colonne Facture (moins de 1280 px), la ligne de facture passe sous le badge. */}
-            <span className="mt-1 block xl:hidden max-sm:hidden">
+            <span className="mt-1 block xl:hidden max-lg:hidden">
               <InvoiceCell r={r} today={today} />
             </span>
           </TableCell>
           {/* Sous 1280 px la colonne Facture se replie à 0 mais garde sa cellule :
               les actions restent dans leur colonne. */}
-          <TableCell className="align-top max-xl:p-0 max-sm:hidden">
+          <TableCell className="align-top max-xl:p-0 max-lg:hidden">
             <span className="max-xl:hidden">
               <InvoiceCell r={r} today={today} />
             </span>
           </TableCell>
-          <TableCell className="pr-0 align-top max-sm:relative max-sm:z-[1] max-sm:col-span-2 max-sm:row-start-3 max-sm:w-auto max-sm:p-0 max-sm:pt-1">
+          <TableCell className="pr-0 align-top max-lg:relative max-lg:z-[1] max-lg:col-span-2 max-lg:row-start-3 max-lg:w-auto max-lg:p-0 max-lg:pt-1">
             {/* Actions alignées sur la première ligne du titre (défaut 13). */}
-            <div className="-my-1.5 flex items-center justify-end gap-1 max-sm:my-0 max-sm:justify-start">
+            <div className="-my-1.5 flex items-center justify-end gap-1 max-lg:my-0 max-lg:justify-start">
               <MainAction r={r} open={open} odoo={odoo} />
               <RowMenu r={r} open={open} odoo={odoo} />
             </div>
@@ -1127,7 +1131,7 @@ function GroupRows({
     })
   ) : (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={7} className="text-muted-foreground max-sm:px-0">Rien pour l’instant</TableCell>
+      <TableCell colSpan={7} className="text-muted-foreground max-lg:px-0">Rien pour l’instant</TableCell>
     </TableRow>
   );
   if (!g.fold)
@@ -1277,28 +1281,33 @@ export default function ToInvoice() {
             </Link>
           </Button>
         )}
-        <SortSheet sort={sort} />
+        {/* Tri en feuille tant que le tableau est en cartes. */}
+        <span className="lg:hidden">
+          <SortSheet sort={sort} always />
+        </span>
       </div>
       <Collapsible asChild>
-        <table data-slot="table" className="mt-4 w-full caption-bottom text-sm sm:table-fixed">
-          <TableHeader className="max-sm:sr-only [&_th]:sticky [&_th]:top-0 max-[1180px]:[&_th]:top-16 [&_th]:z-10 [&_th]:bg-background [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
+        <table data-slot="table" className="mt-4 w-full caption-bottom text-sm lg:table-fixed">
+          <TableHeader className="sticky top-0 z-10 max-[1180px]:top-16 max-lg:sr-only [&_th]:bg-background [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-8">
                 <span className="sr-only">Sélection</span>
               </TableHead>
               <TableHead className="text-muted-foreground">Projet</TableHead>
-              <SortHeader column="date" sort={sort} className="w-24">
+              {/* Colonnes à la largeur de leur contenu, Projet prend le reste
+                  (relecture 5, défaut 3) : même grille pour tous les groupes. */}
+              <SortHeader column="date" sort={sort} className="w-20">
                 Date
               </SortHeader>
               <SortHeader column="montant" sort={sort} className="lt-num w-36">
                 {BILLED}
               </SortHeader>
-              <TableHead className="w-44 text-muted-foreground">Statut</TableHead>
-              <TableHead className="w-64 text-muted-foreground max-xl:w-0 max-xl:px-0">
+              <TableHead className="w-32 text-muted-foreground lg:max-xl:w-40">Statut</TableHead>
+              <TableHead className="w-52 text-muted-foreground max-xl:w-0 max-xl:px-0">
                 <span className="max-xl:hidden">Facture</span>
               </TableHead>
               {/* Largeur fixe : « Marquer payé » et « … » au même x dans tous les groupes (défaut 6). */}
-              <TableHead className="w-48 pr-0">
+              <TableHead className="w-42 pr-0">
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>

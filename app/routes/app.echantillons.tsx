@@ -36,6 +36,7 @@ import {
 import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { SamplesNav } from "../components/samples/SamplesNav";
 import { useT } from "../i18n/react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
@@ -168,11 +169,7 @@ export default function Echantillons() {
           )}
         </div>
         <div className="samples-header-actions">
-          {admin ? (
-            <Button variant="outline" asChild>
-              <Link to="/app/echantillons/magasin">{t("Échantillons en main")}</Link>
-            </Button>
-          ) : (
+          {admin ? null : (
             // Un seul primaire, deux façons de demander (relecture du 14/12/2026, constat 60).
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -203,6 +200,7 @@ export default function Echantillons() {
           )}
         </div>
       </header>
+      {admin && <SamplesNav current="demandes" />}
       {created && (
         <p className="samples-flash" role="status">
           {tx("Demande {created} envoyée. Un e-mail suit quand c’est prêt.", { created })}
@@ -262,7 +260,7 @@ export default function Echantillons() {
       {inStore.length > 0 && (
       <section aria-labelledby="samples-in-store" className="samples-in-store">
         <h2 id="samples-in-store" className="samples-section">
-          {t("Échantillons en main")}
+          {t("Au magasin")}
         </h2>
         <StockBrowser
           rows={inStore}

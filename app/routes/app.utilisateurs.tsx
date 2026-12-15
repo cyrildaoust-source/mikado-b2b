@@ -63,6 +63,7 @@ import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { InfoTip } from "~/components/ui/info-tip";
+import { accessState, type AccessState } from "../domain/access-state";
 
 export const meta = () => [{ title: pageTitle("Architectes") }];
 
@@ -92,7 +93,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     },
   });
   const now = new Date();
-  const [classes, raw, offices, unsent, quotes] = await Promise.all([
+  const [classes, raw, offices, unsent, quotes, lastQuotes] = await Promise.all([
     listClasses(),
     acceptedHistory(c.shop, null, now),
     officeMap(),
@@ -105,7 +106,15 @@ export async function loader({ request }: LoaderFunctionArgs) {
       take: 300,
       select: { id: true, ownerId: true, number: true, title: true, updatedAt: true },
     }),
+    // Dernier devis de chaque personne : l'état se fonde sur l'activité réelle
+    // (relecture 5, défaut 21).
+    db.quote.groupBy({
+      by: ["ownerId"],
+      where: { shop: c.shop, ownerId: { not: null } },
+      _max: { updatedAt: true },
+    }),
   ]);
+  const lastQuoteOf = new Map(lastQuotes.map((q) => [q.ownerId, q._max.updatedAt]));
   const recentOf = (id: number) =>
     quotes
       .filter((q) => q.ownerId === id)
@@ -131,6 +140,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
         /** Bureau rejoint : le nom de la personne qui l'a créé. */
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
         ready: !!passwordHash,
+        state: accessState({
+          active: u.active,
+          hasPassword: !!passwordHash,
+          lastLoginAt: u.lastLoginAt,
+          lastQuoteAt: lastQuoteOf.get(u.id) ?? null,
+        }),
         // Profession et questionnaire (Cyril, 13/12/2026).
         profession: practice?.profession
           ? professionLabel(practice.profession, practice.professionOther)
@@ -1003,12 +1018,12 @@ function PersonPanel({
                       value="invite-mail"
                       disabled={busy}
                       className="inline-flex h-9 min-h-0 items-center justify-center gap-2 rounded-md border-0 bg-primary px-4 py-0 shadow-none text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                      title={u.ready ? `Envoyer un lien de connexion à ${u.name} ?` : `Renvoyer l'invitation à ${u.name} ?`}
+                      title={u.state.kind !== "invited" ? `Envoyer un lien de connexion à ${u.name} ?` : `Renvoyer l'invitation à ${u.name} ?`}
                       description={`Un e-mail part à ${u.email}. Les liens précédents ne fonctionnent plus.`}
                       confirmLabel="Envoyer l'e-mail"
                     >
                       <SendIcon className="size-4" aria-hidden="true" />
-                      {u.ready ? "Envoyer un lien de connexion" : "Renvoyer l'invitation"}
+                      {u.state.kind !== "invited" ? "Envoyer un lien de connexion" : "Renvoyer l'invitation"}
                     </ConfirmAction>
                     <Button
                       variant="outline"
@@ -1052,11 +1067,13 @@ function PersonPanel({
               )}
               {architect && (
                 <section className="grid gap-1" aria-labelledby="panel-volume">
-                  <h3 id="panel-volume" className="text-sm font-medium">
-                    Chiffre 12 mois
+                  {/* Même libellé que la colonne du tableau, légende collée au
+                      chiffre comme dans les cartes KPI (relecture 5, défaut 16). */}
+                  <h3 id="panel-volume" className="m-0 text-sm font-medium">
+                    CA 12 mois
                   </h3>
-                  <p className="text-2xl font-semibold tabular-nums">{money(u.volume)}</p>
-                  <p className="text-xs text-muted-foreground">HTVA, hors livraison</p>
+                  <p className="m-0 text-2xl leading-tight font-semibold tabular-nums">{money(u.volume)}</p>
+                  <p className="m-0 text-xs text-muted-foreground">HTVA, hors livraison</p>
                 </section>
               )}
               {u.role !== "admin" && (
@@ -1108,20 +1125,17 @@ function PersonPanel({
   );
 }
 
+/** État fondé sur la dernière activité réelle (relecture 5, défaut 21). */
 function UserState({
   user,
 }: {
-  user: { active: boolean; ready: boolean; lastLoginAt: string | Date | null };
+  user: { state: { kind: AccessState["kind"]; at?: string | Date } };
 }) {
-  if (!user.active) return <s-badge tone="critical">Accès retiré</s-badge>;
-  if (!user.ready) return <s-badge>Invitation en attente</s-badge>;
-  return (
-    <s-badge tone="success">
-      {user.lastLoginAt
-        ? `Connecté le ${dateFiche(user.lastLoginAt)}`
-        : "Prêt"}
-    </s-badge>
-  );
+  const s = user.state;
+  if (s.kind === "revoked") return <s-badge tone="critical">Accès retiré</s-badge>;
+  if (s.kind === "invited") return <s-badge>Invitation en attente</s-badge>;
+  if (s.kind === "ready") return <s-badge tone="success">Prêt</s-badge>;
+  return <s-badge tone="success">{s.at ? `Actif le ${dateFiche(s.at)}` : "Actif"}</s-badge>;
 }
 
 function CopyButton({ text }: { text: string }) {

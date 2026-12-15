@@ -266,11 +266,13 @@ export function AdminHome({
                         {x.detail && (
                           <span className="flex-none text-xs text-muted-foreground tabular-nums max-[479px]:hidden">{x.detail}</span>
                         )}
-                        {x.external && <ExternalLinkIcon aria-hidden="true" className="size-3.5 flex-none text-muted-foreground" />}
+                        {x.external && <ExternalLinkIcon aria-hidden="true" className="size-3.5 flex-none self-start mt-0.5 text-muted-foreground" />}
                       </>
                     );
+                    // Verbe sur la ligne de base de la première ligne du titre,
+                    // même sur trois lignes (relecture 5, défaut 10).
                     const cls =
-                      "flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 py-1.5 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none";
+                      "flex min-h-11 min-w-0 items-baseline gap-3 rounded-md px-2 py-3 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none";
                     return (
                       <li key={x.key} className="min-w-0">
                         {x.external ? (

@@ -47,7 +47,7 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { ConfirmAction } from "../components/ui/ConfirmAction";
 import { Button } from "~/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { UsersIcon } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
@@ -544,9 +544,6 @@ function AdminView({ data }: { data: AdminData }) {
                 <UsersIcon />
               </EmptyMedia>
               <EmptyTitle>{t("Aucun parrainage")}</EmptyTitle>
-              <EmptyDescription>
-                {t("Chaque architecte parraine depuis sa page Parrainage")}
-              </EmptyDescription>
             </EmptyHeader>
           </Empty>
         )}

@@ -1,3 +1,4 @@
+import { cn } from "~/lib/utils";
 import { dateFiche } from "~/lib/dates";
 import { FormField } from "~/components/ui/form-field";
 import { PROJECT_STEP_STATUS, StatusBadge } from "../StatusBadge";
@@ -10,7 +11,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/component
 import { Steps, type Step } from "./Steps";
 import {
   PROJECT_STEP_LABEL,
-  brandItems,
+  brandItemsLabel,
   brandStep,
   projectProgress,
   type BrandOrderView,
@@ -292,11 +293,15 @@ export function DeliveredControl({
   quoteId,
   deliveredAt: saved,
   missing = [],
+  grid = false,
 }: {
   quoteId: number;
   deliveredAt: string | null;
   /** Constat 72 : marques pas encore arrivées ; la livraison exige alors un motif. */
   missing?: string[];
+  /** Dans le suivi du devis : l'état dans la colonne de la frise, l'action
+   * dans celle des boutons, sur la ligne de base du titre (relecture 5, défauts 14 et 29). */
+  grid?: boolean;
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const deliveredAt = f.formData
@@ -319,15 +324,27 @@ export function DeliveredControl({
   useEffect(() => {
     if (anyway && f.state === "idle" && f.data?.ok) setAnyway(false);
   }, [anyway, f.state, f.data]);
+  const anywayButton = (
+    <Button variant="link" type="button" className="h-auto self-start p-0" onClick={() => setAnyway(true)}>
+      Livrer malgré tout…
+    </Button>
+  );
   if (!deliveredAt && missing.length)
     return (
-      <div className="orders-controls orders-deliver-form">
-        <div className="orders-row">
-          <span className="orders-missing">Pas encore arrivé : {missing.join(", ")}</span>
-          <Button variant="link" type="button" className="h-auto self-start p-0" onClick={() => setAnyway(true)}>
-            Livrer malgré tout…
-          </Button>
-        </div>
+      <div className={grid ? "contents" : "orders-controls orders-deliver-form"}>
+        {grid ? (
+          <>
+            <span className="text-[0.8125rem] text-(--warn) [overflow-wrap:anywhere]">
+              Pas encore arrivé : {missing.join(", ")}
+            </span>
+            <span className="md:justify-self-end">{anywayButton}</span>
+          </>
+        ) : (
+          <div className="orders-row">
+            <span className="orders-missing">Pas encore arrivé : {missing.join(", ")}</span>
+            {anywayButton}
+          </div>
+        )}
         {anyway && (
           <Modal title="Livrer malgré tout" onClose={() => setAnyway(false)}>
             <p className="text-sm text-muted-foreground">Pas encore arrivé chez Mikado : {missing.join(", ")}</p>
@@ -349,6 +366,26 @@ export function DeliveredControl({
           </Modal>
         )}
       </div>
+    );
+  if (grid)
+    return (
+      <f.Form method="post" action="/app/suivi" className="contents">
+        <input type="hidden" name="quote" value={quoteId} />
+        <input type="hidden" name="step" value="delivered" />
+        <input type="hidden" name="done" value={deliveredAt ? "0" : "1"} />
+        <span className={cn("text-[0.8125rem]", deliveredAt ? "text-(--ok)" : "max-md:hidden")}>
+          {deliveredAt ? `Livré le ${orderDay(deliveredAt)}` : null}
+        </span>
+        <span className="md:justify-self-end">
+          {deliveredAt ? (
+            <Button variant="link" className="h-auto p-0">Annuler la livraison</Button>
+          ) : (
+            // Verbe à l'infinitif, comme « Marquer commandé » (relecture 3, défaut 13).
+            <Button variant="outline" size="sm" className="-my-1.5">Marquer livré</Button>
+          )}
+        </span>
+        {f.data?.error && <span className="error col-span-full" role="alert">{f.data.error}</span>}
+      </f.Form>
     );
   return (
     <f.Form method="post" action="/app/suivi" className="orders-controls orders-deliver-form">
@@ -427,7 +464,6 @@ function BrandTrack({
       { quote: String(quoteId), vendor: b.vendor, step: what, done: "0" },
       { method: "post", action: "/app/suivi" },
     );
-  const items = brandItems(b);
   const manual = editable && b.link === "offline";
   return (
     <Collapsible asChild>
@@ -445,7 +481,7 @@ function BrandTrack({
                 className="h-auto min-h-6 w-fit gap-1 p-0 has-[>svg]:px-0 text-xs text-muted-foreground [&[data-state=open]>svg]:rotate-90"
               >
                 <ChevronRightIcon className="size-3 transition-transform" aria-hidden="true" />
-                {items} article{items > 1 ? "s" : ""}
+                {brandItemsLabel(b)}
                 <span className="sr-only"> de {b.vendor}</span>
               </Button>
             </CollapsibleTrigger>
@@ -519,16 +555,20 @@ export function ProjectOrdersPanel({
           />
         ))}
       </ul>
-      <div className="orders-delivery">
-        <strong>Livraison au client</strong>
+      {/* Même grille que les marques au-dessus : titre, état sous la frise,
+          action au bord droit, tous sur la même ligne de base (relecture 5,
+          défauts 14 et 29). */}
+      <div className="grid items-baseline gap-x-6 gap-y-2 border-t border-border pt-3 md:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)_9.5rem]">
+        <strong className="font-medium">Livraison au client</strong>
         {editable ? (
           <DeliveredControl
+            grid
             quoteId={project.quoteId}
             deliveredAt={project.deliveredAt}
             missing={project.brands.filter((b) => !b.arrivedAt).map((b) => b.vendor)}
           />
         ) : (
-          <span className={`orders-state${project.deliveredAt ? " is-done" : ""}`}>
+          <span className={cn("text-[0.8125rem] md:col-span-2", project.deliveredAt ? "text-(--ok)" : "text-muted-foreground")}>
             {project.deliveredAt
               ? `Livré le ${orderDay(project.deliveredAt)}`
               : "Mikado Pro vous contacte pour fixer la date"}

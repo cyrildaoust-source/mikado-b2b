@@ -98,6 +98,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // la saisie (relecture 2, défaut 30) ; la liste dit combien de devis répondent.
     countQuoteViews(c.shop, "", scope, opts),
   ]);
+  // Recherche sans résultat dans la vue : combien dans chaque autre vue
+  // (relecture 5, défaut 5, W9 Eventbrite), pour proposer celle qui en a.
+  const elsewhere =
+    search.trim() && result.quotes.length === 0 && page === 1
+      ? await countQuoteViews(c.shop, search, scope, opts)
+      : null;
   // Lectures indépendantes une fois la page de devis connue : ensemble.
   const ids = result.quotes.map((q) => q.id);
   const [architects, decided, sent, trashed] = await Promise.all([
@@ -172,6 +178,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     search,
     filter,
     counts,
+    elsewhere,
     trashed,
     archi: admin ? picked : null,
     architects,
@@ -217,7 +224,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 export default function Quotes() {
   const { t, tx, parts } = useT();
-  const { quotes, total, page, pages, search, filter, counts, trashed, archi, architects, showOwner, canQuote } =
+  const { quotes, total, page, pages, search, filter, counts, elsewhere, trashed, archi, architects, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   // Devis qui vient d'être supprimé : bandeau « Annuler » 10 s, puis
@@ -535,11 +542,15 @@ export default function Quotes() {
                   {showOwner && q.owner && (
                     <span className="text-xs break-words text-muted-foreground">{t("Architecte : {nom}", { nom: q.owner })}</span>
                   )}
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
-                    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
-                      {q.number} · {dateOf(q)}
+                  {/* Montant toujours à droite de la première ligne ; le numéro et
+                      la date passent à la ligne entre eux s'il le faut
+                      (relecture 5, défaut 26). */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 text-sm">
+                    <span className="min-w-0 text-muted-foreground tabular-nums">
+                      <span className="whitespace-nowrap">{q.number}</span> ·{" "}
+                      <span className="whitespace-nowrap">{dateOf(q)}</span>
                     </span>
-                    <span className="ml-auto flex-none font-medium tabular-nums">{amountOf(q)}</span>
+                    <span className="font-medium whitespace-nowrap tabular-nums">{amountOf(q)}</span>
                   </div>
                   {hitsOf(q)}
                 </li>
@@ -547,7 +558,7 @@ export default function Quotes() {
             </ul>
           </>
         ) : (
-          <EmptyList search={search} filter={filter} canQuote={canQuote} />
+          <EmptyList search={search} filter={filter} canQuote={canQuote} views={[...tabs, ...more]} elsewhere={elsewhere} />
         )}
         {total > 0 && (
           <footer className="pagination">
@@ -609,10 +620,16 @@ function EmptyList({
   search,
   filter,
   canQuote,
+  views,
+  elsewhere,
 }: {
   search: string;
   filter: string;
   canQuote: boolean;
+  /** Vues de la page, dans l'ordre des onglets puis de « Plus de vues ». */
+  views: ViewTab[];
+  /** Résultats de la recherche par vue (sans résultat dans la vue courante). */
+  elsewhere: Record<string, number> | null;
 }) {
   const { t, tx } = useT();
   const { pathname: base, search: query } = useLocation();
@@ -630,14 +647,40 @@ function EmptyList({
       if (v) bare.set(k, v);
     }
     const filtered = [...next.keys()].some((k) => k !== "status" && k !== "tri");
+    // « 0 dans À traiter · 1 dans Tous » et un lien vers la vue qui répond
+    // (relecture 5, défaut 5) : « Tous » d'abord, puis l'ordre des onglets.
+    const here = views.find((v) => v.key === filter);
+    const other = views.filter((v) => v.key !== filter && (elsewhere?.[v.key] ?? 0) > 0);
+    const best = other[0];
+    const toView = (key: string) => {
+      const p = new URLSearchParams(query);
+      p.delete("page");
+      if (key === "all") p.delete("status");
+      else p.set("status", key);
+      const s = p.toString();
+      return s ? `${base}?${s}` : base;
+    };
+    const summary = best
+      ? [
+          ...(here ? [t("0 dans {vue}", { vue: here.label })] : []),
+          ...other.slice(0, 3).map((v) => t("{n} dans {vue}", { n: elsewhere?.[v.key] ?? 0, vue: v.label })),
+        ].join(" · ")
+      : null;
     return (
       <EmptyState
         role="status"
         icon={<SearchX />}
         title={tx("Aucun devis pour « {search} »", { search })}
-        description={t("Essayez un client ou une référence.")}
+        description={summary ?? t("Projet, client, n°, référence ou marque")}
         action={
           <>
+            {best && (
+              <Button asChild>
+                <Link to={toView(best.key)} replace preventScrollReset>
+                  {tx("Voir dans {vue}", { vue: best.label })}
+                </Link>
+              </Button>
+            )}
             {filtered && (
               <Button variant="outline" asChild>
                 <Link to={bare.toString() ? `${base}?${bare}` : base} replace preventScrollReset>

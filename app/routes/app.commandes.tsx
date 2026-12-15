@@ -14,7 +14,7 @@ import { SortHeader, SortSheet, onlySortChanged, sortRows, useSort, type Sort } 
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
 import { loadPurchases } from "../services/supplier-orders.server";
-import { brandItems, brandNet, brandStep, type BrandOrderView } from "../domain/orders";
+import { brandItemsLabel, brandNet, brandStep, type BrandOrderView } from "../domain/orders";
 import {
   BrandControls,
   BrandDetail,
@@ -134,7 +134,6 @@ function BrandRow({
   onMark: Mark;
 }) {
   const { p, b } = r;
-  const items = brandItems(b);
   const ordered = brandStep(b) === "ordered";
   const date = ordered ? b.orderedAt : p.since;
   return (
@@ -162,7 +161,7 @@ function BrandRow({
                   className="h-auto min-h-6 w-fit gap-1 p-0 has-[>svg]:px-0 text-xs text-muted-foreground [&[data-state=open]>svg]:rotate-90"
                 >
                   <ChevronRightIcon className="size-3 transition-transform" aria-hidden="true" />
-                  {items} article{items > 1 ? "s" : ""}
+                  {brandItemsLabel(b)}
                   <span className="sr-only"> de {b.vendor} pour {p.number ?? p.title}</span>
                 </Button>
               </CollapsibleTrigger>
@@ -173,9 +172,9 @@ function BrandRow({
           </td>
           <td className="w-44 p-2 align-top text-muted-foreground max-sm:hidden">
             {date ? <span className="block whitespace-nowrap">{orderDay(date)}</span> : "—"}
-            {/* Défaut 10 : la référence entière, sur deux lignes s'il le faut. */}
             {ordered && b.reference && (
-              <span className="block text-xs [overflow-wrap:anywhere]">réf. {b.reference}</span>
+              // Relecture 5, défaut 12 : la référence d'un bloc, jamais coupée à son tiret.
+              <span className="block text-xs whitespace-nowrap">réf. {b.reference}</span>
             )}
           </td>
           <td className="w-36 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">

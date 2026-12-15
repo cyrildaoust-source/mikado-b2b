@@ -23,7 +23,7 @@ import {
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
 import { Button } from "~/components/ui/button";
-import { EmptyState, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { EmptyState, Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 import { SearchXIcon, SwatchBookIcon } from "lucide-react";
 import { SearchField } from "~/components/ui/search-field";
 import { Modal } from "../components/quote/Modal";
@@ -335,7 +335,6 @@ export default function Materials() {
                 <SwatchBookIcon />
               </EmptyMedia>
               <EmptyTitle>Aucune matière</EmptyTitle>
-              <EmptyDescription>Pour les mood boards des architectes</EmptyDescription>
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center">
               <Button variant="outline" type="button" onClick={() => setPanel("kvadrat")}>
