@@ -4230,4 +4230,6 @@ export const nl: Record<string, string> = {
     "Overzichten opmaken?",
   "Les relevés de tous les parrains sont figés. Aucun message ne part.":
     "De overzichten van alle peters worden vastgelegd. Er vertrekt geen bericht.",
+  "Connexion à {app}":
+    "Aanmelden bij {app}",
 };

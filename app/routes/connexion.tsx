@@ -66,8 +66,8 @@ export default function Connexion() {
     <main className="auth-page">
       <LangSwitch className="lang-corner" />
       <Form method="post" className="auth-card">
-        <p className="auth-brand">{APP_NAME}</p>
-        <h1>{t("Connexion")}</h1>
+        {/* Constat 27 : le nom de l'outil dans le titre, pas en surtitre. */}
+        <h1>{t("Connexion à {app}", { app: APP_NAME })}</h1>
         <input type="hidden" name="next" value={next} />
         <div className="auth-fields" ref={fields}>
           <label>

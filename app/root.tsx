@@ -123,9 +123,6 @@ export function ErrorBoundary() {
       <body>
         <main className="workspace error-page">
           <div className="error-card">
-            <p className="error-code">
-              {missing ? t("Erreur {status}", { status }) : t("Erreur")}
-            </p>
             <h1>{missing ? t("Page introuvable") : t("Une erreur est survenue")}</h1>
             <p>
               {missing

@@ -4230,4 +4230,6 @@ export const en: Record<string, string> = {
     "Issue the statements?",
   "Les relevés de tous les parrains sont figés. Aucun message ne part.":
     "Every referrer's statement is locked. No message is sent.",
+  "Connexion à {app}":
+    "Sign in to {app}",
 };

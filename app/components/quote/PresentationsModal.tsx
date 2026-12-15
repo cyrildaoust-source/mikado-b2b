@@ -189,10 +189,10 @@ export function PresentationsModal({
               />
               <Thumb kind={k} />
               <strong>{DOCUMENT_MODELS[k].title}</strong>
-              <small>{DOCUMENT_MODELS[k].summary}</small>
-              <em>
+              <small>
+                {DOCUMENT_MODELS[k].summary}{" "}
                 {DOCUMENT_MODELS[k].landscape ? t("A4 paysage") : t("A4 portrait")}
-              </em>
+              </small>
             </label>
           ))}
         </div>
