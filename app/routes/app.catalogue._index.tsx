@@ -298,7 +298,9 @@ export default function Catalogue() {
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
   const choice = useRef(0);
+  const afterQuote = useRef<{ href: string; target: string }>();
   const chooseQuote = (id: number | null) => {
+    afterQuote.current = undefined;
     choice.current++;
     void navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf, flushSync: true });
   };
@@ -306,9 +308,18 @@ export default function Catalogue() {
   // que le devis et les emplacements correspondants soient disponibles.
   const changingQuote = nextTarget !== target;
   const addingBlocked = changingQuote || !!(navigation.location && !nextParams);
+  // Laisser le changement de devis remplacer l’entrée du catalogue avant
+  // d’ouvrir une fiche. Sinon Précédent réactive le devis quitté.
+  useEffect(() => {
+    if (navigation.state !== "idle" || !afterQuote.current) return;
+    const link = afterQuote.current;
+    afterQuote.current = undefined;
+    if (link.target === target) void navigate(link.href);
+  }, [navigation.state, target, navigate]);
   // Le devis suit sur la fiche ouverte depuis une carte.
   const linkedQuote = changingQuote ? nextTarget : openQuote?.id ?? (target === NO_QUOTE ? NO_QUOTE : null);
   const devis = linkedQuote ? `${QUOTE_PARAM}=${linkedQuote}` : "";
+  const dockTarget = changingQuote ? quotes.find((q) => String(q.id) === nextTarget)?.id : openQuote?.id;
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
@@ -512,7 +523,19 @@ export default function Catalogue() {
   const shown = extra ? [...items, ...extra.items] : items;
   return (
     <>
-    <main ref={page} className="workspace catalogue">
+    <main
+      ref={page}
+      className="workspace catalogue"
+      onClickCapture={(e) => {
+        if (!changingQuote || !nextTarget || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
+        if (!link || link.target || link.hasAttribute("download")) return;
+        const href = link.getAttribute("href");
+        if (!href?.startsWith("/app/")) return;
+        e.preventDefault();
+        afterQuote.current = { href, target: nextTarget };
+      }}
+    >
       <header className="catalogue-head">
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
         <PriceViewMenu returnTo={withFilters} />
@@ -998,8 +1021,12 @@ export default function Catalogue() {
               <small>{tt("HTVA")}</small>
             </span>
           )}
-          {openQuote && (
-            <Link to={`/app/quotes/${openQuote.id}`} className="button primary dock-open">
+          {openQuote && !dockTarget ? (
+            <button type="button" disabled className="button primary dock-open">
+              {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
+            </button>
+          ) : openQuote && (
+            <Link to={`/app/quotes/${dockTarget}`} className="button primary dock-open">
               {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
             </Link>
           )}

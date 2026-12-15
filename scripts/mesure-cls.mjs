@@ -1758,6 +1758,11 @@ if (args.pagination) {
       else await page.locator(".product-layout").waitFor();
       if (new URL(page.url()).searchParams.get("devis") !== "aucun" || await page.locator(".dock-open").count())
         throw new Error("le lien a réactivé le devis quitté");
+      await page.goBack();
+      await page.locator(".catalogue-card").first().waitFor();
+      await settle(page, 300);
+      if (new URL(page.url()).searchParams.get("devis") !== "aucun" || await page.locator(".catalogue-add").count())
+        throw new Error("l’ancien devis est revenu avec les boutons d’ajout au retour");
     }, args.pagination);
   }
   for (const inQuote of [false, true]) {
@@ -2510,6 +2515,21 @@ if (ouvert) {
         throw new Error("position de lecture perdue au retour en portrait");
     });
   }
+
+  await parcours(1280, 720, "/app/quotes/:ouvert", "devis · fermer les actions de la ligne disparue", async (page, row) => {
+    const pane = page.locator(".quote-pane");
+    const actions = pane.locator(".row-menu").first();
+    await actions.locator("summary").click();
+    await actions.locator(".row-menu-list").waitFor();
+    const start = await pane.evaluate((s) => s.scrollTop);
+    await pane.evaluate((s) => s.scrollBy(0, 1600));
+    await settle(page, 400);
+    if (await pane.evaluate((s) => s.scrollTop) <= start + 300) throw new Error("défilement du devis insuffisant");
+    await pane.evaluate((s, y) => s.scrollTo(0, y), start);
+    await settle(page, 250);
+    row.scroll = await pane.evaluate((s) => s.scrollTop) - start;
+    if (await actions.evaluate((el) => el.open)) throw new Error("le menu de la ligne recouvre de nouveau le devis");
+  });
 
   await parcours(1024, 1366, "/app/quotes/:ouvert", "devis · deux rotations successives de tablette", async (page) => {
     const list = page.locator(".catalogue-pane .pane-scroll");

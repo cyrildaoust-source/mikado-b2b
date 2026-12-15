@@ -54,7 +54,7 @@ export function useStableFilters(shelf = "") {
     const previous = saved.get(key);
     saved.delete(key);
     // Suivant puis Précédent peut rouvrir cette fiche sans nouveau clic.
-    openedLink.current = previous?.link;
+    if (navigationType !== "REPLACE") openedLink.current = previous?.link;
     if (main && previous) {
       // Réduire le menu modifie la largeur disponible sans redimensionner la fenêtre.
       const resized = previous.width !== main.clientWidth;
