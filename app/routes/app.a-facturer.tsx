@@ -498,11 +498,11 @@ function InvoiceRow({ r }: { r: Row }) {
             Délai de 48 h dépassé le {day(r.deadline)}
           </span>
         )}
+        {(r.status === "signed" || r.status === "invoiced") && (
+          <ShopifyOrder row={r} order={orders[r.quoteId]} />
+        )}
       </div>
       <Amount row={r} />
-      {(r.status === "signed" || r.status === "invoiced") && (
-        <ShopifyOrder row={r} order={orders[r.quoteId]} />
-      )}
       {r.status === "signed" && <InvoiceForm row={r} />}
       {r.status === "invoiced" && (
         <div className="invoice-after">

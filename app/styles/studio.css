@@ -2040,6 +2040,15 @@ dialog::backdrop {
   gap: 6px;
   justify-items: end;
 }
+/* Commande Shopify de la ligne, sous le devis (audit S1, 15/12/2026). */
+.invoice-shopify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  justify-self: start;
+  margin: 4px 0 0;
+}
 .invoice-paid {
   color: var(--mikado);
   font-size: 13px;
