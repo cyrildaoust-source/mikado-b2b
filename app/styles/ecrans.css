@@ -1161,6 +1161,21 @@ select {
   left: auto;
   right: 0;
 }
+/* Tablette et téléphone : la liste s'ouvre dans le flux, sous son bouton.
+   Posée par-dessus, elle cachait à moitié les filtres ou les finitions
+   voisines, laissant des cibles de moins de 24 px (WCAG 2.5.8). */
+@media (max-width: 900px) {
+  .price-view-menu > .price-view-list {
+    position: static;
+    margin-top: 4px;
+  }
+  /* Le menu passe sous le titre du catalogue, comme sur téléphone : ouvert,
+     il pousse les rayons sans décaler le titre. */
+  .catalogue-head > .price-view {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
 @media (min-width: 701px) {
   .selection-page > .list-header {
     flex-wrap: nowrap;
@@ -1265,8 +1280,9 @@ html:has(dialog.photo-viewer[open]) {
   }
 }
 /* Catalogue : le titre à la même hauteur que sur les autres pages (le menu
-   des prix, plus haut que le titre, le faisait descendre de 5 px). */
-@media (min-width: 701px) {
+   des prix, plus haut que le titre, le faisait descendre de 5 px). Jusqu'à
+   900 px, le menu passe sous le titre. */
+@media (min-width: 901px) {
   .catalogue-head {
     margin-top: calc((26.4px - var(--control)) / 2);
   }
@@ -1451,9 +1467,6 @@ html:has(dialog.photo-viewer[open]) {
     padding: 0;
     border: 0;
     box-shadow: none;
-  }
-  .pro-app .quote-table.user-table td a {
-    min-height: 24px;
   }
 }
 /* Audit automatique : tailles de texte de la charte, curseurs, contrastes. */
