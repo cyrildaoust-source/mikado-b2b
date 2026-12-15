@@ -52,19 +52,6 @@
 /* ---------- Barre du devis en cours ---------- */
 
 /* « Ouvrir le devis » : une espace normale entre les deux mots. */
-.dock-actions .button.primary {
-  gap: 0.28em;
-}
-.dock-actions .action-menu > summary,
-.dock-actions .button.primary {
-  min-height: var(--control);
-}
-@media (pointer: coarse) {
-  .dock-actions .action-menu > summary,
-  .dock-actions .button.primary {
-    min-height: var(--touch);
-  }
-}
 .dock-hint b {
   color: var(--ink);
   font-weight: 500;
@@ -86,13 +73,6 @@
   white-space: normal;
 }
 
-.dock-quote .dock-quote-total {
-  display: none;
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  font-variant-numeric: tabular-nums;
-}
-
 /* Téléphone : une seule rangée, sans le texte d'aide (le glisser n'existe pas au doigt). */
 @media (max-width: 700px) {
   .catalogue:has(.catalogue-dock) {
@@ -103,18 +83,11 @@
     gap: 6px 8px;
     padding: 8px 8px 8px 14px;
   }
-  .dock-quote {
-    flex: 1 1 0;
-    min-width: 0;
-  }
   .dock-status:has(.dock-hint) {
     display: none;
   }
   .dock-total {
     display: none;
-  }
-  .dock-quote .dock-quote-total {
-    display: block;
   }
 }
 
@@ -127,58 +100,6 @@
 }
 .drop-panel .drop-option.over {
   background: var(--brass-bg);
-}
-
-/* ---------- Fiche produit : panneau du devis ouvert ---------- */
-
-/* Le pied (« Ouvrir le devis », « Fermer ») reste visible quand la liste défile. */
-.quote-panel footer {
-  position: sticky;
-  bottom: -18px;
-  margin: 14px -18px -18px;
-  padding: 8px 18px;
-  background: var(--surface);
-  border-radius: 0 0 var(--radius) var(--radius);
-}
-.quote-panel footer a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-@media (pointer: coarse) {
-  .quote-panel footer a,
-  .quote-panel footer button.text-button {
-    min-height: var(--touch);
-  }
-}
-@media (min-width: 701px) and (max-width: 1100px) {
-  .quote-panel footer {
-    bottom: -14px;
-    margin: 14px -14px -14px;
-    padding: 8px 14px;
-  }
-}
-.quote-panel header .quote-panel-total {
-  font-variant-numeric: tabular-nums;
-}
-/* Actions d'une ligne : même hauteur, alignées sous le nom. */
-.quote-panel-actions {
-  grid-column: 2;
-  gap: 0 12px;
-}
-/* Sous la fiche (iPad vertical, téléphone) : les lignes sur deux colonnes si la place le permet. */
-@media (min-width: 701px) and (max-width: 1100px) and (orientation: portrait),
-  (min-width: 701px) and (max-width: 899px) {
-  .product-layout.with-quote .quote-panel ul {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  }
-  .product-layout.with-quote .quote-panel footer {
-    position: static;
-  }
-}
-@media (max-width: 700px) {
-  .product-layout .quote-panel footer {
-    position: static;
-  }
 }
 
 /* ---------- Fiche produit : bloc d'ajout ---------- */
@@ -311,12 +232,6 @@
 .dock-status .text-button {
   flex: none;
 }
-/* iPad : le nom du devis cède de la place au message. */
-@media (min-width: 701px) and (max-width: 1100px) {
-  .dock-quote {
-    max-width: 180px;
-  }
-}
 
 /* Téléphone : la finition sur sa ligne, le prix dessous, sur toutes les cartes. */
 @media (max-width: 700px) {
@@ -406,8 +321,10 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.catalogue > .catalogue-shelves a:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue > .catalogue-shelves a:hover {
+    color: var(--ink);
+  }
 }
 .catalogue > .catalogue-shelves a[aria-current="page"] {
   background: var(--ink);
@@ -481,8 +398,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.catalogue-filters .catalogue-instock-toggle:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  .catalogue-filters .catalogue-instock-toggle:hover {
+    border-color: var(--line-hover);
+  }
 }
 .catalogue-filters .catalogue-instock-toggle:has(input:checked) {
   border-color: var(--ink);
@@ -574,4 +493,334 @@
 }
 .models-request .button {
   justify-self: start;
+}
+
+/* ---------- Audit architecte du 15/12/2026, lot E ---------- */
+
+/* Bouton + du catalogue dans un formulaire serveur (constat 19). */
+.catalogue-add-form {
+  display: contents;
+}
+
+/* Fiche : « Ajouter au devis » et « Échantillon » côte à côte (constats 10 et 11). */
+.product-info > .product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--line);
+}
+.product-actions > .product-add {
+  display: block;
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.product-add > summary {
+  list-style: none;
+  justify-content: center;
+  width: 100%;
+  cursor: pointer;
+}
+.product-add > summary::-webkit-details-marker {
+  display: none;
+}
+/* Panneau ouvert : le bouton plein est « Ajouter », le titre passe en contour. */
+.product-add[open] > summary.primary {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+.product-add-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.product-add-form > label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.product-add-form select,
+.product-add-form input:not([type="radio"]) {
+  min-width: 0;
+  max-width: 100%;
+}
+.product-add-as {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.product-add-as legend {
+  margin-bottom: 4px;
+}
+/* Sur une ligne : le bouton figé à sa largeur au clic (steady-buttons) ne
+   doit pas passer à la ligne entre l'appui et le relâchement. */
+.product-add-form .product-add-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.product-add-form .product-add-row button.primary {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.product-actions > .product-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control);
+}
+.product-sample[aria-pressed="true"] {
+  border-color: var(--mikado);
+}
+.product-sample-count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--pill);
+  background: var(--ground);
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .product-actions > .product-sample {
+    min-height: var(--touch);
+  }
+}
+@media (max-width: 420px) {
+  .product-actions > .product-sample {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* Panier d'échantillons : panneau latéral à droite, plein écran sur téléphone. */
+dialog.sample-basket-panel {
+  margin: 0 0 0 auto;
+  width: min(440px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  overflow-y: auto;
+}
+.sample-basket {
+  display: grid;
+  gap: 14px;
+}
+/* Ma sélection : la carte a ses marges, rien ne touche son coin arrondi. */
+.selection-page > .list-card {
+  padding: 24px;
+}
+@media (max-width: 600px) {
+  .selection-page > .list-card {
+    padding: 16px;
+  }
+}
+.sample-basket-items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sample-basket-items > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.sample-basket-items img,
+.sample-basket-items .thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-small);
+  object-fit: cover;
+  background: var(--ground);
+}
+.sample-basket-what {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sample-basket-form {
+  display: grid;
+  gap: 10px;
+}
+.sample-basket-form > label {
+  display: grid;
+  gap: 4px;
+}
+.sample-basket-form .samples-delivery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sample-basket-form > button.primary {
+  justify-self: start;
+}
+.sample-basket-recap {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.sample-basket-foot {
+  margin: 16px 0 0;
+}
+
+/* Échantillons : onglets En cours / Terminées ; rien ne déborde à 300 px. */
+.samples-tabs,
+.requests-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.samples-tabs > a,
+.requests-tabs > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch);
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.samples-tabs > a[aria-current="page"],
+.requests-tabs > a[aria-current="page"] {
+  border-bottom-color: var(--mikado);
+  color: var(--ink);
+  font-weight: 500;
+}
+main.samples-page .samples-items {
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+}
+main.samples-page .samples-items li > span,
+main.samples-page .samples-head > div {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  main.samples-page .samples-items {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Demandes à Mikado Deco (constat 18). */
+.request-form {
+  display: grid;
+  gap: 10px;
+}
+.request-form > label {
+  display: grid;
+  gap: 4px;
+}
+.request-form select,
+.request-form input,
+.request-form textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.request-product {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.request-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.request-to {
+  margin: 0;
+}
+.requests-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.requests-item {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.requests-item.is-progress {
+  border-left-color: var(--info);
+}
+.requests-item.is-done {
+  border-left-color: var(--ok);
+}
+.requests-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.requests-meta,
+.requests-text,
+.requests-empty {
+  margin: 0;
+}
+.requests-text {
+  white-space: pre-line;
+}
+.requests-status {
+  font-size: var(--t-meta);
+  color: var(--ink-2);
+}
+.requests-answer {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--ground);
+  white-space: pre-line;
+}
+.requests-answer span {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.requests-answer-form {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(180px, 3fr) auto;
+  gap: 8px 12px;
+  align-items: end;
+}
+.requests-answer-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.requests-answer-form > .error {
+  grid-column: 1 / -1;
+}
+@media (max-width: 720px) {
+  .requests-answer-form {
+    grid-template-columns: 1fr;
+  }
 }

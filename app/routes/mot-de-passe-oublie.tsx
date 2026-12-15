@@ -6,7 +6,6 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   currentUser,
@@ -22,13 +21,11 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 ];
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   if (await currentUser(request)) throw redirect("/app");
   return null;
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
   const email = String((await request.formData()).get("email") || "").slice(
     0,

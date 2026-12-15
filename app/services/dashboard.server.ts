@@ -27,7 +27,7 @@ import {
   type DeliveryEstimate,
   type ProductLead,
 } from "../domain/lead-time";
-import { loadUsualLeadTimes } from "./lead-times.server";
+import { loadLeadRules } from "./lead-times.server";
 import { demoProducts } from "./catalog.server";
 import { loadOrders, type ProjectOrders } from "./orders.server";
 import { lastReleased, LIVE_DECISION_STATUS } from "../domain/quote-status";
@@ -154,11 +154,11 @@ async function leadTimes(admin: Admin | null, demo: boolean, ids: string[]) {
     if (demo) ids.forEach((id) => map.set(id, demoLead(id)));
     return map;
   }
-  const [usual, nodes] = await Promise.all([loadUsualLeadTimes(), leadNodes(admin, ids)]);
+  const [{ usual, sourced }, nodes] = await Promise.all([loadLeadRules(), leadNodes(admin, ids)]);
   for (const n of nodes)
     if (n?.id) {
       const v = n.product?.vendor ?? "";
-      map.set(n.id, productLead(n.product?.leadTime?.value, v, usual[v])?.time.text ?? null);
+      map.set(n.id, productLead(n.product?.leadTime?.value, v, usual[v], sourced)?.time.text ?? null);
     }
   return map;
 }
@@ -200,8 +200,8 @@ export async function quoteLeadTimes(
     ? lines.map((l) => l.variantId).filter((v): v is string => !!v)
     : [];
   // Délais habituels (base) et délais publiés (Shopify) : lus ensemble.
-  const [usual, nodes] = await Promise.all([
-    loadUsualLeadTimes(),
+  const [{ usual, sourced }, nodes] = await Promise.all([
+    loadLeadRules(),
     admin ? leadNodes(admin, ids).catch(() => null) : ([] as LeadNode[]),
   ]);
   if (!nodes) return none;
@@ -223,7 +223,7 @@ export async function quoteLeadTimes(
     for (const n of nodes) {
       if (!n?.id || !n.product) continue;
       const v = n.product.vendor;
-      leads.set(n.id, productLead(n.product.leadTime?.value, v, usual[v]));
+      leads.set(n.id, productLead(n.product.leadTime?.value, v, usual[v], sourced));
     }
   }
   const labels: Record<string, string> = {};

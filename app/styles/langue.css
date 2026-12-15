@@ -1,7 +1,7 @@
 /*
  * Choix de la langue (13/12/2026) : trois petits boutons FR, NL, EN, la
- * langue courante en bleu Mikado. Dans le menu du compte, le tiroir du
- * téléphone et le bas des pages publiques.
+ * langue courante à l'encre, comme tout état actif (charte.css, constat 25).
+ * Dans le menu du compte, le tiroir du téléphone et le bas des pages publiques.
  */
 .lang-switch {
   display: inline-flex;
@@ -24,16 +24,14 @@
   letter-spacing: 0.04em;
   cursor: pointer;
 }
-.lang-switch button:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .lang-switch button:hover {
+    color: var(--ink);
+  }
 }
 .lang-switch button[aria-pressed="true"] {
-  background: var(--mikado);
-  color: #fff;
-}
-.lang-switch button:focus-visible {
-  outline: 2px solid var(--mikado-ring);
-  outline-offset: 1px;
+  background: var(--ink);
+  color: var(--surface);
 }
 /* Mon compte : réglage « Langue », noms complets, plus grand. */
 .lang-switch.lang-switch-full {

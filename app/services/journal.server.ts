@@ -84,11 +84,11 @@ export async function adminJournal(
 }
 
 /** Devis d'un architecte pour sa fiche d'activité, avec l'état de leur lien client. */
-export async function architectQuotes(shop: string, userId: number) {
+export async function architectQuotes(shop: string, userId: number, take = 50) {
   return db.quote.findMany({
     where: { shop, ownerId: userId, status: { not: "deleted" } },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-    take: 50,
+    take,
     include: {
       conversion: { select: { status: true } },
       decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },

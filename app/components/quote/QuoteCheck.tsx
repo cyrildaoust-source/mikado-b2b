@@ -1,5 +1,6 @@
 import { screenIntl } from "../../i18n/core";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { z } from "zod";
 import { money, signedMoney, totals, type QuoteState } from "../../domain/quote";
 import {
   applyCheck,
@@ -14,6 +15,7 @@ import { safeImage } from "../LegacyQuoteDocument";
 import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /**
  * Vérification du devis (Cyril, 10/12/2026, d'après l'audit d'OSC Pro) : ce
@@ -24,6 +26,16 @@ import { useT } from "../../i18n/react";
  * HTVA ; le vendeur choisit pour chaque ligne, puis applique en un geste.
  */
 type Payload = { snapshot?: Snapshot; checkedAt?: string; error?: string };
+const payloadSchema = z.object({
+  snapshot: z
+    .record(
+      z.string(),
+      z.object({ sourcePrice: z.number(), sourceIncludesTax: z.boolean(), sourceVatRate: z.number().nullable() }).nullable(),
+    )
+    .optional(),
+  checkedAt: z.string().optional(),
+  error: z.string().optional(),
+}) satisfies z.ZodType<Payload>;
 
 export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boolean) {
   // Une lecture simple, hors des chargements de la page : un enregistrement
@@ -38,7 +50,8 @@ export function useQuoteCheck(quoteId: number, state: QuoteState, enabled: boole
     setLoading(true);
     fetch(`/app/quotes/${quoteId}/verification`, { signal: ctrl.signal })
       .then(async (r) => {
-        const d = (await r.json().catch(() => ({}))) as Payload;
+        const parsed = payloadSchema.safeParse(await r.json().catch(() => ({})));
+        const d: Payload = parsed.success ? parsed.data : {};
         setData(r.ok ? d : { error: d.error || "La vérification n’a pas pu se faire. Réessayez." });
       })
       .catch(() => {
@@ -171,7 +184,7 @@ export function QuoteCheckDialog({
       <div className="quote-check">
         {error && (
           <p role="alert" className="error">
-            {error}
+            {t(error)}
           </p>
         )}
         {!check && !error && (
@@ -242,7 +255,7 @@ export function QuoteCheckDialog({
               <section className="quote-check-group" aria-label={t("Plus au catalogue")}>
                 <h3>{t("Plus au catalogue")}</h3>
                 <p className="muted">
-                  {t("Retiré du catalogue. Retirez-le du devis pour préparer le PDF.")}
+                  {t("Retiré du catalogue. Retirez-le du devis pour figer la version.")}
                 </p>
                 <ul>
                   {gone.map((i) => (
@@ -315,7 +328,7 @@ export function QuoteCheckDialog({
             </button>
           ) : (
             <button type="button" className="primary" onClick={onClose}>
-              {t("Fermer")}
+              {t(LIBELLES.fermer)}
             </button>
           )}
         </footer>

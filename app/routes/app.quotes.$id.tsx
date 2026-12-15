@@ -1,12 +1,14 @@
 import { documentSeller } from "../services/seller.server";
-import { readLoss } from "../domain/loss";
+import { archiveLoss } from "../domain/loss";
 import { OrderAddressError } from "../domain/order-address";
 import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
-import { firmMissing, getFirm } from "../services/firm.server";
+import { completeFirm, FirmIssueError, firmMissing, firmQuickFields, getFirm } from "../services/firm.server";
+import { officeTeam } from "../services/office.server";
+import { audit } from "../services/audit-log.server";
 import { ownerVatFranchise } from "../services/seller.server";
-import { sendShareToClient } from "../services/share-mail.server";
+import { createAndSendShare, shareSendFailure } from "../services/share-mail.server";
 import { lockPrices } from "../domain/pro";
 import {
   data,
@@ -33,9 +35,8 @@ import {
   createQuote,
   archiveQuote,
   markSent,
+  unmarkSent,
   unarchiveQuote,
-  trashQuote,
-  restoreTrashedQuote,
   restoreRevision,
 } from "../services/quotes.server";
 import {
@@ -48,25 +49,16 @@ import { quoteSchema, quoteSections, readState, upgradeQuote } from "../domain/q
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
-import { odooPublicUrl } from "../services/odoo.server";
-import { acceptOrder } from "../services/order.server";
-import {
-  billingMode,
-  preflightBilling,
-  requestBilling,
-  retryBilling,
-  simulateBilling,
-} from "../services/billing-v2.server";
-import { billingKinds, type BillingKind } from "../domain/billing";
 import { fiscalTotals } from "../domain/quote";
 import Editor from "../components/Editor";
 import {
   CatalogueBrowser,
   type CatalogueTarget,
 } from "../components/quote/CatalogueBrowser";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PaneDivider } from "../components/quote/PaneDivider";
+import { readCatalogueWidth } from "../domain/catalogue-width";
 import { useFetchers } from "react-router";
-import { rememberQuote } from "../services/current-quote.server";
 import {
   canSign as canSignQuote,
   currentDecision,
@@ -84,12 +76,14 @@ import {
   markShareCopied,
   revokeShares,
 } from "../services/share.server";
-import { applyFeedback, quoteFeedbacks } from "../services/feedback.server";
+import { markFeedbackApplied, quoteFeedbacks } from "../services/feedback.server";
+import { readFeedbackMark } from "../domain/feedback";
 import { loadOrders } from "../services/orders.server";
 import { quoteIssues } from "../services/delivery-issues.server";
 import { pageTitle } from "../domain/brand";
-import { publicMessage } from "../services/errors.server";
+import { publicError } from "../services/errors.server";
 import { useT } from "../i18n/react";
+import { fieldOf } from "../domain/fields";
 import { quoteEditable } from "../domain/quote-status";
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
@@ -122,7 +116,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   // relue après chaque enregistrement automatique.
   const [
     franchise,
-    cookie,
     share,
     decision,
     preview,
@@ -130,6 +123,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     orders,
     canSign,
     firm,
+    team,
     seller,
     leadTimes,
     directOrder,
@@ -137,8 +131,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   ] = await Promise.all([
     // Bureau en franchise de TVA : l'éditeur compte sans TVA dès l'ouverture.
     ownerVatFranchise(full.ownerId),
-    // Ce devis devient le « devis ouvert » affiché à côté des fiches du catalogue.
-    rememberQuote(full.id),
     activeShare(full.id),
     currentDecision(full.id),
     // Constat 33 : le coût pro de la sélection finale, vu avant de contresigner.
@@ -147,8 +139,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
     loadOrders(c.shop, c.admin, { quoteId: full.id }).catch(() => null),
     canSignQuote(full.ownerId, signer(c)),
-    // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
+    // Fiche « Mon bureau » incomplète : la fenêtre du PDF demande ce qui manque.
     c.user?.role === "architect" && full.ownerId ? getFirm(full.ownerId) : null,
+    // Seule la personne qui a créé le bureau complète sa fiche depuis le devis.
+    c.user?.role === "architect" ? officeTeam(c.user.id) : null,
     // Aperçu du PDF : le même en-tête que le PDF (le bureau de
     // l'architecte), et non « Mikado Deco » (Cyril, 04/12/2026).
     previewSeller(full.ownerId),
@@ -176,17 +170,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       (r, i) => i < 20 || r.publishedNumber || r.pdfGeneratedAt,
     ),
   };
-  const headers = { "Set-Cookie": cookie };
   return data({
     q,
     demo: c.demo,
-    embedded: c.embedded,
     // Commande Shopify : réservée à l'administration de Mikado.
-    admin: c.embedded || c.user?.role === "admin",
+    admin: c.user?.role === "admin",
     shop: c.shop,
     actor: c.actor,
-    billingMode: billingMode(c.shop),
-    odooUrl: c.demo ? null : odooPublicUrl(),
     share,
     decision,
     signPreview: preview,
@@ -201,10 +191,18 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     signerName: c.user?.name ?? "",
     canSign,
     firmMissing: firm ? firmMissing(firm) : [],
+    // Constat 13 (15/12/2026) : la fenêtre du PDF demande ces champs-là seulement.
+    // Une adresse ou un IBAN refusés par « Mon bureau » se corrigent ici aussi.
+    firmFields: firm && team?.isOwner ? firmQuickFields(firm) : [],
+    firmAddress: firm && team?.isOwner
+      ? { street: firm.street, box: firm.box, postalCode: firm.postalCode, city: firm.city, country: firm.country }
+      : null,
     previewSeller: seller,
     leadTimes,
     directOrder,
-  }, { headers });
+    // Largeur du catalogue choisie par l'architecte (14/12/2026).
+    catalogueWidth: readCatalogueWidth(request.headers.get("Cookie")),
+  });
 }
 /** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
 export const clientAction = (args: ClientActionFunctionArgs) =>
@@ -223,6 +221,17 @@ function externalState<S extends Parameters<typeof lockPrices>[0] & { customerId
   s: S,
 ): S {
   return { ...lockPrices(s), customerId: null };
+}
+
+/** Retour du client repris : marqué une fois ses choix enregistrés (Editor.tsx). */
+async function markFeedbackAfterSave(shop: string, id: number, form: FormData) {
+  const mark = readFeedbackMark(form);
+  if (!mark) return;
+  // Le brouillon est enregistré : un retour introuvable ne doit pas faire
+  // croire à l'architecte que sa saisie est perdue.
+  await markFeedbackApplied(shop, id, mark.feedback, mark.applied).catch((e) =>
+    console.error(`[devis] retour ${mark.feedback} :`, e),
+  );
 }
 
 export async function action(args: ActionFunctionArgs) {
@@ -245,57 +254,29 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     version = Number(form.get("version"));
   // Commande Shopify et facturation : réservées à Mikado Deco, même par requête directe.
   if (
-    ["accept-order", "billing-request", "billing-retry", "billing-simulate", "preview", "convert", "reconcile"].includes(intent)
+    ["preview", "convert", "reconcile"].includes(intent)
   )
     requireAdmin(c);
   try {
-    if (intent === "accept-order") {
-      await preflightBilling(c.shop, id);
-      await acceptOrder(c.shop, id, version, c.admin);
-      const q = await getQuote(c.shop, id);
-      if (fiscalTotals(quoteSchema.parse(JSON.parse(q.state))).deposit)
-        await requestBilling(c.shop, id, "deposit", c.actor);
-      return {
-        ok: c.demo
-          ? "Commande simulée. Demande d’acompte enregistrée."
-          : "Commande confirmée. Demande d’acompte enregistrée.",
-      };
-    }
-    if (intent === "billing-request") {
-      const kind = String(form.get("kind")) as BillingKind;
-      if (!billingKinds.includes(kind)) throw Error("Échéance inconnue.");
-      await requestBilling(
-        c.shop,
-        id,
-        kind,
-        c.actor,
-        form.get("milestoneConfirmed") === "true",
-      );
-      return { ok: "Demande de brouillon Odoo enregistrée." };
-    }
-    if (intent === "billing-retry") {
-      await retryBilling(c.shop, id, String(form.get("requestId")));
-      return { ok: "Demande remise en attente." };
-    }
-    if (intent === "billing-simulate") {
-      await simulateBilling(c.shop, id, String(form.get("stage")));
-      return { ok: "Étape Odoo simulée. Aucun paiement réel." };
-    }
-    if (intent === "trash") {
-      await trashQuote(c.shop, id, version);
-      // Outil pro : la liste des devis est /app/devis (/app est l'accueil).
-      // Retour à la liste des devis actifs, pas à la corbeille (Cyril, 12/12/2026).
-      return redirect(
-        `${c.embedded ? "/app" : "/app/devis"}?supprime=${id}`,
-      );
-    }
-    if (intent === "restore-trash") {
-      await restoreTrashedQuote(c.shop, id, version);
-      return { ok: "Devis restauré depuis la corbeille." };
-    }
     if (intent === "unarchive") {
-      await unarchiveQuote(c.shop, id, version);
+      await unarchiveQuote(c.shop, id, version, { undo: form.get("undo") === "1" });
       return { ok: "Devis restauré." };
+    }
+    // Constat 13 (15/12/2026) : les champs de « Mon bureau » qui manquent au
+    // PDF, remplis sans quitter le devis, avec la validation de la page.
+    if (intent === "firm") {
+      if (!c.user || c.user.role !== "architect") return { error: "Complétez la fiche depuis « Mon bureau »." };
+      try {
+        const missing = await completeFirm(c.user.id, form);
+        return missing.length
+          ? { error: "Il manque encore {missing}.", missing, firm: true }
+          : { ok: "Mon bureau est complété.", firm: true };
+      } catch (e) {
+        if (e instanceof FirmIssueError) return { ...publicError(e, "devis"), field: e.field, firm: true };
+        const issue = (e as { issues?: { message?: string }[] }).issues?.[0]?.message;
+        if (issue) return { error: issue, firm: true };
+        throw e;
+      }
     }
     if (intent === "prepare" || intent === "refresh-pdf") {
       const raw = intent === "refresh-pdf"
@@ -315,13 +296,16 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       } catch (e) {
         if (!(e instanceof PriceUnverified) || intent === "refresh-pdf") throw e;
         await saveQuote(c.shop, id, version, isExternal(c) ? externalState(parsed) : parsed);
-        return { error: e.message };
+        return publicError(e, "devis");
       }
       const state = isExternal(c) ? externalState(checked) : checked;
       if (!state.client.trim())
-        throw Error("Choisissez un client avant de préparer le PDF.");
+        throw Error("Choisissez un client avant de figer la version.");
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
+      await markFeedbackAfterSave(c.shop, id, form);
       await publishQuote(c.shop, id, v, c.admin);
+      // Figée depuis « Partager » : l'écran ouvre ensuite la fenêtre de partage.
+      const share = form.get("then") === "share";
       // Constat 80 : la version est figée quoi qu'il arrive au rendu ; un PDF
       // en préparation ou en échec se reprend depuis « Télécharger ».
       try {
@@ -330,13 +314,17 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         return {
           ok:
             e instanceof PdfPending && e.status.state !== "failed"
-              ? "Votre PDF est en préparation. La version est figée et conservée dans l’historique ; il se télécharge dans un instant."
-              : "Votre PDF n’a pas pu être produit pour l’instant. La version est figée et conservée dans l’historique : réessayez avec « Télécharger le PDF ».",
+              ? "Version figée. Son PDF est en préparation et se télécharge dans un instant."
+              : "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».",
           pdfPending: v,
+          frozen: true,
+          share,
         };
       }
       return {
-        ok: "Votre PDF est prêt. La version est conservée dans l’historique.",
+        ok: "Version figée. Son PDF est prêt.",
+        frozen: true,
+        share,
       };
     }
     if (intent === "photos") {
@@ -356,7 +344,11 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         if (!line.image && photo) { line.image = photo; count++; }
       }
       if (count) await saveQuote(c.shop, id, version, state);
-      return { ok: count ? `${count} photo(s) ajoutée(s). Préparez un nouveau PDF pour les inclure.` : "Aucune photo supplémentaire disponible dans Shopify." };
+      return count
+        ? count === 1
+          ? { ok: "Une photo ajoutée. Figez une nouvelle version pour l'inclure." }
+          : { ok: "{n} photos ajoutées. Figez une nouvelle version pour les inclure.", vars: { n: count } }
+        : { ok: "Aucune photo supplémentaire disponible dans Shopify." };
     }
     if (intent === "save") {
       const raw = String(form.get("state"));
@@ -371,11 +363,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         version,
         isExternal(c) ? externalState(parsed) : parsed,
       );
+      await markFeedbackAfterSave(c.shop, id, form);
       return { ok: "Devis enregistré.", version: saved };
-    }
-    if (intent === "apply-feedback") {
-      await applyFeedback(c.shop, id, version, Number(form.get("feedback")));
-      return { ok: "Choix du client repris. Vérifiez le devis, puis préparez le PDF de la nouvelle version." };
     }
     // Constat 59 : saisie locale partie d'une version dépassée, gardée dans
     // un nouveau devis au lieu d'écraser celui-ci.
@@ -412,10 +401,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         c.user?.id ?? null,
         form.get("replace") === "1",
       );
-      return {
-        ok: "Lien créé. Envoyez-le à votre client maintenant : il ne sera plus affiché.",
-        shareUrl: `${new URL(request.url).origin}/d/${token}`,
-      };
+      return { shareUrl: `${new URL(request.url).origin}/d/${token}` };
     }
     if (intent === "sign") {
       await signDecision(c.shop, id, signer(c), {
@@ -424,7 +410,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         confirm: form.get("confirm") ?? "",
         seal: form.get("seal") ?? "",
       }, c.admin);
-      return { ok: "Contresigné. Mikado Deco a reçu la commande pour facturation." };
+      return { ok: "Contresigné. Mikado Pro a reçu la commande pour facturation." };
     }
     if (intent === "order-direct") {
       await orderDirect(c.shop, id, version, signer(c), Object.fromEntries(form), {
@@ -432,18 +418,25 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         agent: request.headers.get("user-agent") || "",
         admin: c.admin,
       });
-      return { ok: "Commande transmise à Mikado Deco pour facturation." };
+      return { ok: "Commande transmise à Mikado Pro pour facturation." };
     }
     if (intent === "reopen") {
       await reopenDecision(c.shop, id, signer(c));
-      return { ok: "Devis rouvert. Le lien est retiré ; préparez une nouvelle version." };
+      return { ok: "Devis rouvert. Le lien est retiré ; figez une nouvelle version." };
     }
-    if (intent === "share-email") {
-      const { to } = await sendShareToClient(c.shop, id, version, {
-        url: form.get("url"),
-        message: form.get("message"),
-      });
-      return { ok: `Proposition envoyée à ${to}, au nom de votre bureau.`, sentTo: to };
+    // Constat 2 (15/12/2026) : « Partager › E-mail » crée le lien et
+    // l'envoie d'un geste ; un lien actif est remplacé (son jeton n'est pas gardé).
+    if (intent === "share-send") {
+      const r = await createAndSendShare(
+        c.shop,
+        id,
+        version,
+        c.user?.id ?? null,
+        new URL(request.url).origin,
+        form.get("message"),
+      );
+      if (r.sent) return { sentTo: r.to };
+      return { ...shareSendFailure(r), shareUrl: r.url };
     }
     if (intent === "share-copied") {
       await markShareCopied(c.shop, id);
@@ -455,24 +448,37 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     }
     if (intent === "publish") {
       await publishQuote(c.shop, id, version, c.admin);
-      return { ok: "Révision figée. Son PDF est disponible." };
+      return { ok: "Version figée. Son PDF est disponible." };
     }
     if (intent === "sent") {
       await markSent(c.shop, id, version);
-      return { ok: "Envoi déclaré." };
+      return { ok: "Version marquée comme envoyée.", undo: { intent: "unsent", version } };
+    }
+    if (intent === "unsent") {
+      if (!(await unmarkSent(c.shop, id, version)))
+        return { error: "Cette version a été transmise au client : elle reste envoyée." };
+      return { ok: "Version de nouveau à envoyer." };
     }
     if (intent === "restore") {
-      await restoreRevision(
+      const saved = await restoreRevision(
         c.shop,
         id,
         version,
         Number(form.get("sourceVersion")),
       );
-      return { ok: "Ancienne sauvegarde reprise dans un nouveau brouillon." };
+      // Toast « Annuler » (constat 1) : reprendre le brouillon d'avant.
+      return {
+        ok: String(form.get("label") || "Brouillon repris."),
+        undo: { intent: "restore", version: saved, sourceVersion: version },
+      };
     }
     if (intent === "archive") {
-      await archiveQuote(c.shop, id, version, readLoss(form));
-      return redirect("/app/devis");
+      // Constat 23 (15/12/2026) : un motif facultatif ; seul « perdu » compte
+      // dans les devis perdus.
+      const motive = String(form.get("motive") || "done");
+      await archiveQuote(c.shop, id, version, archiveLoss(form));
+      await audit({ kind: "quote.archive", shop: c.shop, actor: c.actor, ref: id, detail: { motive } });
+      return redirect(`/app/devis?archive=${id}`);
     }
     if (intent === "preview") {
       await previewConversion(c.shop, id, version, c.admin);
@@ -491,13 +497,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     if (e instanceof Response) throw e;
     if (isTransientDbError(e)) return { error: TRANSIENT_MESSAGE, retry: true };
     // Adresse donnée en commandant : l'erreur va sous son champ (13/12/2026).
-    if (e instanceof OrderAddressError) return { error: e.message, field: e.field };
-    return {
-      error:
-        e instanceof Error && e.name === "ZodError"
-          ? "Vérifiez les champs du devis."
-          : publicMessage(e, "devis"),
-    };
+    if (e instanceof OrderAddressError) return { ...publicError(e, "devis"), field: e.field };
+    if (e instanceof Error && e.name === "ZodError") return { error: "Vérifiez les champs du devis." };
+    return publicError(e, "devis");
   }
 }
 /**
@@ -519,7 +521,7 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
       sent.current.add(String(f.formData.get("state")));
-    const v = (f.data as { version?: unknown } | undefined)?.version;
+    const v = fieldOf(f.data, "version");
     if (typeof v === "number") ownVersions.current.add(v);
   }
   if (seen.current.id !== q.id || seen.current.version !== q.version) {
@@ -538,12 +540,17 @@ export default function Quote() {
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const editorKey = useEditorKey(data.q);
+  // Résultats déjà traités : ils survivent au remontage de l'éditeur.
+  const [handled] = useState(() => new WeakSet<object>());
   // Pièces du devis enregistré, pour choisir la pièce depuis le catalogue.
   const rooms = useMemo(() => {
     const state = readState(data.q.state);
     return state ? quoteSections(state, { empty: true }).map((x) => ({ id: x.id, title: x.title })) : [];
   }, [data.q.state]);
   const [catalogue, setCatalogue] = useState(false);
+  // Séparation déplaçable : largeur lue une fois, le glissé la garde ensuite.
+  const workspace = useRef<HTMLDivElement>(null);
+  const [catalogueWidth] = useState(data.catalogueWidth);
   // Alternative ou option en cours : le catalogue ajoute sous ce produit.
   const [alternative, setAlternative] = useState<CatalogueTarget | null>(null);
   const chooseAlternative = (t: CatalogueTarget | null) => {
@@ -586,22 +593,36 @@ export default function Quote() {
     return () => window.removeEventListener("keydown", onKey);
   }, [catalogue]);
   // Outil pro : le catalogue à gauche du devis, tant que le devis se modifie.
-  const editable = quoteEditable(data.q);
-  if (data.embedded || !editable || !data.canQuote)
+  const editable =
+    data.q.status === "draft" &&
+    !["creating", "uncertain", "complete"].includes(
+      data.q.conversion?.status || "",
+    );
+  if (!editable || !data.canQuote)
     return (
-      <Editor key={editorKey} {...data} result={result} />
+      <Editor key={editorKey} {...data} result={result}
+      handled={handled} />
     );
   const editor = (
     <Editor
       key={editorKey}
       {...data}
       result={result}
+      handled={handled}
       catalogueTarget={alternative}
       onCatalogueTarget={chooseAlternative}
     />
   );
   return (
-    <div className={`quote-workspace${catalogue ? " catalogue-open" : ""}`}>
+    <div
+      ref={workspace}
+      className={`quote-workspace${catalogue ? " catalogue-open" : ""}`}
+      style={
+        catalogueWidth
+          ? ({ "--catalogue-w": `${catalogueWidth}px` } as CSSProperties)
+          : undefined
+      }
+    >
       <CatalogueBrowser
         open={catalogue}
         onClose={() => {
@@ -613,6 +634,7 @@ export default function Quote() {
         onTarget={chooseAlternative}
         rooms={rooms}
       />
+      <PaneDivider workspace={workspace} />
       <div className="quote-pane">
         <button
           type="button"

@@ -6,19 +6,16 @@ import { sized } from "../components/catalog/image";
 import { VITRA_IMAGE, vitraSwatch } from "../domain/vitra-materials";
 import { FERMOB_IMAGE, fermobSwatch } from "../domain/fermob-colours";
 import { kvadratSwatches } from "../services/kvadrat.server";
+import { brandData } from "../services/brand-data.server";
+import { haySwatch } from "../domain/hay-samples";
 import { KVADRAT_IMAGE } from "../domain/kvadrat-colours";
 
-// Vignette d'un échantillon (13/12/2026). Vitra : la photo de l'échantillon
+// Vignette d'un échantillon (13/12/2026). HAY : la pastille de sa Sample Box.
+// Vitra : la photo de l'échantillon
 // dans sa bibliothèque couleurs et matières, jamais un meuble (Cyril). Autres
 // marques, tissus et tapis : la photo Shopify de la couleur, lue sur les
 // fiches du modèle. Kvadrat : l'image de la couleur sur kvadrat.dk. Chargée
 // image par image, à l'affichage.
-
-/** Nuanciers servis tels quels : chaque marque, son adresse d'image admise. */
-const SWATCHES: Record<string, { swatch: (model: string, finish: string, group: string) => string; image: RegExp }> = {
-  vitra: { swatch: vitraSwatch, image: VITRA_IMAGE },
-  fermob: { swatch: (_model, finish) => fermobSwatch(finish), image: FERMOB_IMAGE },
-};
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -29,11 +26,20 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const finish = (url.searchParams.get("finition") || "").slice(0, 200);
   if (!vendor || !finish) return new Response(null, { status: 404 });
   const brand = norm(vendor);
-  const book = SWATCHES[brand];
-  if (book) {
+  if (brand === "hay") {
+    // Pastille de la Sample Box, fichier de l'outil pro.
+    const img = haySwatch((await brandData()).haySamples, model, finish);
+    return img
+      ? new Response(null, { status: 302, headers: { Location: img, "Cache-Control": "private, max-age=86400" } })
+      : new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=600" } });
+  }
+  if (brand === "vitra" || brand === "fermob") {
     const group = (url.searchParams.get("groupe") || "").slice(0, 120);
-    const img = book.swatch(model, finish, group);
-    return book.image.test(img)
+    const data = await brandData();
+    const img =
+      brand === "vitra" ? vitraSwatch(data.vitraMaterials, model, finish, group) : fermobSwatch(data.fermobColours, finish);
+    // Chaque nuancier vérifie sa propre adresse d'image.
+    return (brand === "vitra" ? VITRA_IMAGE : FERMOB_IMAGE).test(img)
       ? new Response(null, { status: 302, headers: { Location: img, "Cache-Control": "private, max-age=86400" } })
       : new Response(null, { status: 404, headers: { "Cache-Control": "private, max-age=600" } });
   }

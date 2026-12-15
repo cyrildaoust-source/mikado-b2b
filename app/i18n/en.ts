@@ -14,34 +14,12 @@ export const en: Record<string, string> = {
     "Enlarge photo: {name}",
   "Fermer":
     "Close",
-  "Proposition acceptée par {name} le {date} (heure de Bruxelles).":
-    "Proposal accepted by {name} on {date} (Brussels time).",
-  "{from} a confirmé la commande le {date}.":
-    "{from} confirmed the order on {date}.",
-  "{from} doit encore confirmer la commande.":
-    "{from} still has to confirm the order.",
   "Prochaine étape : {step}, {amount}.":
     "Next step: {step}, {amount}.",
-  "À verser sur le compte {iban} de {from}, avec la référence {number}, dès maintenant.":
-    "To be paid into account {iban} of {from}, quoting reference {number}, now.",
-  "À verser sur le compte {iban} de {from}, avec la référence {number}, dès que la commande est confirmée.":
-    "To be paid into account {iban} of {from}, quoting reference {number}, once the order is confirmed.",
-  "{from} vous indique où le verser.":
-    "{from} will tell you where to pay it.",
-  "{from} vous indique où le verser en confirmant la commande.":
-    "{from} will tell you where to pay it when confirming the order.",
-  "{link} et le garder : c’est votre reçu.":
-    "{link} and keep it: it is your receipt.",
-  "Télécharger votre exemplaire signé (PDF)":
-    "Download your signed copy (PDF)",
   "Logo de {from}":
     "{from} logo",
   "Proposition pour {who}":
     "Proposal for {who}",
-  "révision {n}":
-    "revision {n}",
-  "Prix garantis jusqu'au {date} à 23 h 59 (heure de Bruxelles).":
-    "Prices guaranteed until {date} at 11:59 pm (Brussels time).",
   "Votre choix parmi {n} propositions":
     "Your choice among {n} options",
   "{n} propositions, à vous de choisir":
@@ -82,58 +60,24 @@ export const en: Record<string, string> = {
     "VAT {n}%",
   "Prix garantis jusqu'au {date}":
     "Prices guaranteed until {date}",
-  "Envoyer une remarque sans accepter":
-    "Send a note without accepting",
   "Accepter la proposition":
     "Accept the proposal",
-  "Pas encore prêt à valider ?":
-    "Not ready to confirm yet?",
-  "Envoyé le {date}.":
-    "Sent on {date}.",
-  "Vos choix ou une question, sans engagement.":
-    "Your choices or a question, no commitment.",
-  "Vos choix partent vers {from}, qui vous renvoie une proposition ajustée.":
-    "Your choices go to {from}, who will send back an updated proposal.",
-  "Message envoyé le {date}.":
-    "Message sent on {date}.",
   "Prénom":
     "First name",
   "Nom":
     "Last name",
-  "Un mot pour {from}":
-    "A note for {from}",
   "facultatif":
     "optional",
   "obligatoire":
     "required",
-  "Envoi des remarques…":
-    "Sending your notes…",
-  "Envoyer sans accepter":
-    "Send without accepting",
   "Accord de principe":
     "Agreement in principle",
-  "Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.":
-    "Not yet a firm offer: {missing} still to be confirmed. If it suits you, say so with {link}. {from} will then send the version to accept.",
-  "Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.":
-    "Not yet a firm offer: {missing} still to be confirmed. If it suits you, say so with {link}. {from} will then send the version to accept.",
-  "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à {from} de l’ajouter, ou dites que la proposition vous convient avec {link}.":
-    "Accepting online needs your email address. Ask {from} to add it, or say the proposal suits you with {link}.",
-  "Vérifiez votre boîte e-mail.":
-    "Check your inbox.",
-  "Un lien de confirmation vient d'être envoyé à {to}, dans un e-mail au nom de {from}. Votre accord n'est enregistré qu'après un clic sur ce lien, valable jusqu'au {date} (heure de Bruxelles). Rien reçu ? Regardez dans les indésirables, ou renvoyez le formulaire ci-dessous.":
-    "A confirmation link has just been sent to {to}, in an email on behalf of {from}. Your agreement is only recorded once you click this link, valid until {date} (Brussels time). Nothing received? Check your spam folder, or send the form below again.",
-  "Vous acceptez la proposition telle que composée ci-dessus, pour {total}. Pour vérifier qu'il s'agit bien de vous, un lien de confirmation part à {to}, dans un e-mail au nom de {from} ; l'accord est enregistré quand vous le suivez. {from} confirme ensuite la commande. Votre exemplaire signé (PDF) se télécharge ensuite sur cette page.":
-    "You accept the proposal as composed above, for {total}. To check that it is really you, a confirmation link goes to {to}, in an email on behalf of {from}; the agreement is recorded when you follow it. {from} then confirms the order. You can then download your signed copy (PDF) from this page.",
   "Indiquez votre prénom.":
     "Enter your first name.",
   "Indiquez votre nom.":
     "Enter your last name.",
   "Indiquez votre prénom et votre nom.":
     "Enter your first and last name.",
-  "Où livrer ? {from} vous appelle pour fixer le jour.":
-    "Where to deliver? {from} will call you to set the day.",
-  "Remarque pour {from} (facultatif)":
-    "Note for {from} (optional)",
   "J'accepte les {link} de {from}.":
     "I accept the {link} of {from}.",
   "conditions de vente":
@@ -150,14 +94,6 @@ export const en: Record<string, string> = {
     "I confirm my order. I understand that items made to my specifications (made to measure, chosen fabric or finish) cannot be cancelled or returned.",
   "Je confirme que ma commande est ferme et ne peut être ni annulée ni modifiée.":
     "I confirm that my order is firm and cannot be cancelled or changed.",
-  "Pour les autres articles, vous disposez de 14 jours après la livraison pour vous rétracter, en prévenant {from} par écrit. Les frais de retour sont à votre charge.":
-    "For other items, you have 14 days after delivery to withdraw, by notifying {from} in writing. Return costs are at your expense.",
-  "Envoi du lien de confirmation…":
-    "Sending the confirmation link…",
-  "Renvoyer le lien de confirmation":
-    "Resend the confirmation link",
-  "Accepter le devis avec obligation de paiement":
-    "Accept the quote with obligation to pay",
   "Paiement intégral à la commande":
     "Full payment on order",
   "Acompte à la commande · {p} %":
@@ -178,10 +114,6 @@ export const en: Record<string, string> = {
     "for reference / excluded",
   "Offre d’aménagement professionnel":
     "Professional interior proposal",
-  "Révision {n}":
-    "Revision {n}",
-  "BROUILLON":
-    "DRAFT",
   "Émis le {date}":
     "Issued on {date}",
   "CLIENT":
@@ -274,8 +206,6 @@ export const en: Record<string, string> = {
     "Street and number, e.g. Avenue Brugmann 12.",
   "Commune, ex. Uccle.":
     "Town, e.g. Uccle.",
-  "Prévenu avant la livraison.":
-    "Contacted before delivery.",
   "J'accepte les conditions générales de vente de Mikado Deco.":
     "I accept the general terms and conditions of sale of Mikado Deco.",
   "Conditions générales de vente : {url}":
@@ -294,8 +224,6 @@ export const en: Record<string, string> = {
     "Appendix: the original proposal R{v} follows for reference. Only the selection above is accepted.",
   "Acceptation du devis":
     "Quote acceptance",
-  "révision R{v}":
-    "revision R{v}",
   "Accepté en ligne par {name} le {date}.":
     "Accepted online by {name} on {date}.",
   "Cases cochées par le client avant d'accepter":
@@ -306,8 +234,6 @@ export const en: Record<string, string> = {
     "Accepted amounts",
   "Remarque du client":
     "Client's note",
-  "Contresigné par {name} le {date}.":
-    "Countersigned by {name} on {date}.",
   "Heure de l'accord : {iso} (UTC)":
     "Time of agreement: {iso} (UTC)",
   "Adresse IP : {ip}":
@@ -326,8 +252,6 @@ export const en: Record<string, string> = {
     "{n} week",
   "{a} à {b} semaines":
     "{a} to {b} weeks",
-  "Environ {span} après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.":
-    "About {span} after the deposit, delivery included. Estimate based on the manufacturers' usual lead times, confirmed on order.",
   "Étage : {v}":
     "Floor: {v}",
   "Stationnement : {v}":
@@ -388,42 +312,14 @@ export const en: Record<string, string> = {
     "Ask {from} for a new link.",
   "Demandez un nouveau lien à son expéditeur.":
     "Ask the sender for a new link.",
-  "Confirmation impossible":
-    "Confirmation not possible",
-  "Revenir à la proposition":
-    "Back to the proposal",
-  "Confirmer votre accord":
-    "Confirm your agreement",
-  "Votre accord sera enregistré sur la proposition de {from}. Les articles fabriqués à votre demande ne peuvent plus être annulés ; pour les autres, le droit de rétractation de 14 jours s'applique.":
-    "Your agreement will be recorded on the proposal from {from}. Items made to your specifications can no longer be cancelled; for the others, the 14-day right of withdrawal applies.",
-  "Votre accord ferme sera enregistré sur la proposition de {from}. La commande ne peut ensuite être ni annulée ni modifiée.":
-    "Your firm agreement will be recorded on the proposal from {from}. The order can then neither be cancelled nor changed.",
   "Référence":
     "Reference",
-  "Accord au nom de":
-    "Agreement in the name of",
   "Enregistrement…":
     "Saving…",
-  "Confirmer mon accord":
-    "Confirm my agreement",
-  "Vous n'êtes pas à l'origine de cette demande ? Fermez cette page : rien n'est engagé.":
-    "Did not make this request? Close this page: nothing is committed.",
   "Cette proposition a déjà reçu une réponse.":
     "This proposal has already received a response.",
   "Trop de demandes. Réessayez dans une heure, ou cherchez le message envoyé à {to}.":
     "Too many requests. Try again in an hour, or look for the message sent to {to}.",
-  "Confirmez votre accord":
-    "Confirm your agreement",
-  "Un clic pour confirmer votre accord sur la proposition de {from}.":
-    "One click to confirm your agreement to the proposal from {from}.",
-  "Confirmez votre accord.":
-    "Confirm your agreement.",
-  "Une demande d'accord ferme a été faite au nom de {who} sur la proposition de {from}. Elle n'est enregistrée qu'après votre confirmation.":
-    "A firm agreement was requested in the name of {who} on the proposal from {from}. It is only recorded after your confirmation.",
-  "Proposition de":
-    "Proposal from",
-  "Ce lien est valable jusqu'au {date} (heure de Bruxelles), pour une seule confirmation. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien n'est engagé.":
-    "This link is valid until {date} (Brussels time), for a single confirmation. If you did not make this request, ignore this message: nothing is committed.",
   "Envoi impossible. Réessayez plus tard ou contactez {from}.":
     "Sending failed. Try later or contact {from}.",
   "Projet":
@@ -434,36 +330,20 @@ export const en: Record<string, string> = {
     "Agreement recorded on",
   "{date} (heure de Bruxelles)":
     "{date} (Brussels time)",
-  "Compte":
-    "Account",
-  "{iban} ({from}), référence {ref}":
-    "{iban} ({from}), reference {ref}",
   "Votre accord est enregistré":
     "Your agreement is recorded",
-  "Accord du {date}. {from} doit encore confirmer la commande.":
-    "Agreement of {date}. {from} still has to confirm the order.",
   "Votre accord est enregistré.":
     "Your agreement is recorded.",
-  "Voici le reçu de votre accord.":
-    "Here is the receipt for your agreement.",
   "L’exemplaire signé est joint en PDF.":
     "The signed copy is attached as a PDF.",
-  "{from} doit encore confirmer la commande. Une question ? Répondez à cet e-mail.":
-    "{from} still has to confirm the order. A question? Reply to this email.",
   "Commande confirmée":
     "Order confirmed",
-  "{from} a confirmé votre commande le {date}.":
-    "{from} confirmed your order on {date}.",
   "Votre commande est confirmée.":
     "Your order is confirmed.",
   "Proposition rouverte":
     "Proposal reopened",
-  "{from} a rouvert la proposition pour la réviser.":
-    "{from} has reopened the proposal to revise it.",
   "La proposition est rouverte.":
     "The proposal has been reopened.",
-  "Le {date}, {from} a rouvert la proposition acceptée pour la réviser. Une nouvelle version suit ; l’ancien lien est fermé.":
-    "On {date}, {from} reopened the accepted proposal to revise it. A new version will follow; the old link is closed.",
   "sur":
     "of",
   "Bonjour {name},":
@@ -472,18 +352,10 @@ export const en: Record<string, string> = {
     "Hello,",
   "Votre proposition":
     "Your proposal",
-  "{from} vous envoie sa proposition pour {project}.":
-    "{from} is sending you a proposal for {project}.",
-  "{from} vous envoie sa proposition, à consulter en ligne sans compte.":
-    "{from} sends you a proposal to view online, no account needed.",
   "Voir la proposition":
     "View the proposal",
-  "Une question ? Répondez à cet e-mail, il arrive chez {from}.":
-    "A question? Reply to this email; it goes to {from}.",
   "Les alternatives non retenues sont exclues du total. Les options sont présentées séparément.":
     "Alternatives not selected are excluded from the total. Options are shown separately.",
-  "Date souhaitée, sans engagement sur les délais des fabricants.":
-    "Requested date, with no commitment on the manufacturers' lead times.",
   "Régime particulier de franchise des petites entreprises : TVA non applicable.":
     "Special exemption scheme for small businesses: VAT not applicable.",
   "Ce devis est soumis aux conditions générales de vente de Mikado Deco. Les modalités particulières indiquées dans le présent devis prévalent sur les dispositions générales incompatibles.":
@@ -494,8 +366,6 @@ export const en: Record<string, string> = {
     "Incomplete email, e.g. name@studio.be.",
   "Ex. 0470 12 34 56":
     "E.g. 0470 12 34 56",
-  "Saisissez un numéro de téléphone d'au moins 8 chiffres, comme 0470 12 34 56.":
-    "Enter a phone number of at least 8 digits, e.g. 0470 12 34 56.",
   "Exemple : BE0123456749":
     "Example: BE0123456749",
   "TVA : BE et 10 chiffres, ex. BE0123456749.":
@@ -594,16 +464,8 @@ export const en: Record<string, string> = {
     "Show",
   "Ce que ce lien implique":
     "What this link means",
-  "{host} reçoit de Mikado Pro {REFERRAL_RATE} % de la marchandise HTVA que Mikado Deco vous facture au prix pro, hors livraison et prestations, pendant {REFERRAL_MONTHS} mois à partir de la création de votre accès. Cette commission ne change pas vos prix.":
-    "{host} receives from Mikado Pro {REFERRAL_RATE}% of the goods excl. VAT that Mikado Deco invoices you at trade price, excluding delivery and services, for {REFERRAL_MONTHS} months from the creation of your account. This commission does not change your prices.",
-  "{host} voit votre nom, votre bureau, l’étape de votre accès et sa commission. Pas vos devis, vos clients ni vos prix.":
-    "{host} sees your name, your studio, your access status and their commission. Not your quotes, clients or prices.",
-  "Sans parrain : {lien}. Une question : {lien1}.":
-    "Without a referrer: {lien}. A question: {lien1}.",
   "Inscrivez-vous ici":
     "Sign up here",
-  "{el}{host} vous invite{v1}":
-    "{el}{host} invites you{v1}",
   "Rejoignez {host} sur {APP_NAME}":
     "Join {host} on {APP_NAME}",
   "{APP_NAME}, l'outil des architectes":
@@ -620,12 +482,8 @@ export const en: Record<string, string> = {
     "Create my account",
   "Gratuit, sans engagement.":
     "Free, no commitment.",
-  "Tout est obligatoire, sauf le site web.":
-    "All fields are required except the website.",
   "Bureau":
     "Studio",
-  "Le nom de vos devis. Sans bureau : votre prénom et votre nom.":
-    "The name on your quotes. No studio name: your first and last name.",
   "Nom du bureau, ou prénom et nom.":
     "Studio name, or first and last name.",
   "Deux lettres au moins.":
@@ -640,20 +498,14 @@ export const en: Record<string, string> = {
     "Studio already registered: ask for an invitation from “My studio”.",
   "Adresse e-mail professionnelle":
     "Work email address",
-  "{EMAIL_EXAMPLE}.":
-    "{EMAIL_EXAMPLE}.",
   "Adresse e-mail, ex. nom@cabinet.be.":
     "Email address, e.g. name@studio.be.",
   "Téléphone":
     "Phone",
-  "{PHONE_EXAMPLE}.":
-    "{PHONE_EXAMPLE}.",
   "Téléphone, ex. 0470 12 34 56.":
     "Phone, e.g. 0470 12 34 56.",
   "Site web ou Instagram":
     "Website or Instagram",
-  "Exemple : www.votrebureau.be ou @votrebureau":
-    "Example: www.yourstudio.be or @yourstudio",
   "Site web":
     "Website",
   "Cochez les conditions d’utilisation.":
@@ -780,26 +632,14 @@ export const en: Record<string, string> = {
     "Welcome {name}",
   "Mot de passe pour {email}.":
     "Password for {email}.",
-  "10 caractères au moins, ex. « Salon bleu 2027 ».":
-    "At least 10 characters, e.g. “Blue lounge 2027”.",
   "10 caractères au moins.":
     "At least 10 characters.",
   "Ajoutez des caractères : 10 au moins.":
     "Add characters: at least 10.",
-  "Confirmer le mot de passe":
-    "Confirm password",
-  "Le même, une seconde fois.":
-    "The same, once more.",
-  "Retapez votre mot de passe.":
-    "Retype your password.",
-  "Les deux mots de passe diffèrent.":
-    "The passwords differ.",
   "Ouverture…":
     "Opening…",
   "Ouvrir mon accès":
     "Open my account",
-  "En ouvrant votre accès, vous acceptez les {lien}, dont le suivi de votre utilisation de l'outil par Mikado Deco.":
-    "By opening your account, you accept the {lien}, including Mikado Deco tracking your use of the tool.",
   "Lien expiré":
     "Link expired",
   "Ce lien a déjà servi ou n'est plus valable.":
@@ -846,8 +686,6 @@ export const en: Record<string, string> = {
     "Get a new link",
   "Lien de parrainage inconnu":
     "Unknown referral link",
-  "Lien de parrainage inconnu. Vérifiez-le, ou {lien}.":
-    "Unknown referral link. Check it, or {lien}.",
   "créez votre accès sans parrain":
     "create your account without a referrer",
   "Vos devis au prix pro. Nous livrons.":
@@ -862,36 +700,10 @@ export const en: Record<string, string> = {
     "A new link has been created for this proposal.",
   "Ce lien ne permet plus de l'accepter.":
     "This link can no longer be used to accept it.",
-  "{from} vous envoie le nouveau lien ; s'il ne vous est pas parvenu, demandez-le-lui.":
-    "{from} will send you the new link; if you have not received it, please ask for it.",
-  "Demandez le nouveau lien à la personne qui vous a envoyé celui-ci.":
-    "Ask the person who sent you this link for the new one.",
   "{v1} HTVA":
     "{v1} excl. VAT",
-  "{el}alternative":
-    "{el}alternative",
-  "{el}option":
-    "{el}option",
-  "{el}lot":
-    "{el}bundle",
-  "Proposer une":
-    "Propose an",
-  "Ajouter une":
-    "Add an",
-  "Faire un":
-    "Make a",
-  "Révision {publishedNumber}":
-    "Revision {publishedNumber}",
-  "PDF R{publishedNumber}":
-    "PDF R{publishedNumber}",
-  "Bordereau des choix retenus (CSV) : {lien} · {lien1}":
-    "Summary of the selected items (CSV): {lien} · {lien1}",
-  "Reprendre la sauvegarde du {v1}":
-    "Restore the backup from {v1}",
   "Commande {draftName}":
     "Order {draftName}",
-  "Dernier PDF · R{publishedNumber}":
-    "Latest PDF · R{publishedNumber}",
   "Livraison estimée : {gras}{v1}{v2}":
     "Estimated delivery: {gras}{v1}{v2}",
   "Il manque {v1} : accord de principe seulement.":
@@ -924,20 +736,10 @@ export const en: Record<string, string> = {
     "Track brands",
   " · nouvelle version en cours":
     " · new version in progress",
-  "Votre remise de {v1} est garantie jusqu'au {v2}. {v3}":
-    "Your {v1} discount is guaranteed until {v2}. {v3}",
   "Encore {v1} HTVA d’ici là pour la garder.":
     "{v1} more excl. VAT by then to keep it.",
-  "Un statut atteint reste acquis 12 mois.":
-    "A tier you reach stays yours for 12 months.",
   "Votre premier devis accepté a compté double.":
     "Your first accepted quote counted double.",
-  "Bonus : votre premier devis accepté compte double":
-    "Bonus: your first accepted quote counts double",
-  "S’il est accepté au plus tard le {v1}. Il compte à la commande confirmée.":
-    "If accepted by {v1}. It counts once the order is confirmed.",
-  "S’il est accepté dans les 60 jours suivant votre inscription.":
-    "If accepted within 60 days of signing up.",
   "Simuler une commande HTVA (€)":
     "Simulate an order excl. VAT (€)",
   "Ex. 5000":
@@ -950,16 +752,8 @@ export const en: Record<string, string> = {
     "{name} tier reached, {v2} discount.",
   "Encore {v1} pour le statut {name}.":
     "{v1} more for the {name} tier.",
-  "Votre statut et votre remise":
-    "Your tier and discount",
-  "Statut {name}":
-    "{name} tier",
   "Pas encore de statut":
     "No tier yet",
-  "de remise Mikado Pro":
-    "Mikado Pro discount",
-  "Prochain statut : {gras}, {v1} de remise":
-    "Next tier: {gras}, {v1} discount",
   "Avancement vers le statut {name}":
     "Progress towards the {name} tier",
   "Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.":
@@ -978,8 +772,6 @@ export const en: Record<string, string> = {
     "{REFERRAL_RATE}% of their orders for {REFERRAL_MONTHS} months",
   "{FOLLOW_UP_DAYS} jours sans réponse":
     "{FOLLOW_UP_DAYS} days without a reply",
-  "modifié le {v1}":
-    "modified on {v1}",
   "{gras} · {v1} le {v2} · {v3}{v4}":
     "{gras} · {v1} on {v2} · {v3}{v4}",
   "créé":
@@ -1096,8 +888,8 @@ export const en: Record<string, string> = {
     " · {v1} excl. VAT",
   "Les lignes retenues par le client. Plus bas, l’offre envoyée avant son choix.":
     "The lines the client chose. Below, the offer sent before their choice.",
-  "Achat chez Mikado Deco au prix pro":
-    "Purchase from Mikado Deco at trade price",
+  "Achat chez Mikado Pro au prix pro":
+    "Purchase from Mikado Pro at trade price",
   "Fournisseur : {v1}":
     "Supplier: {v1}",
   " · TVA {v1} · {v2} TVAC":
@@ -1112,22 +904,18 @@ export const en: Record<string, string> = {
     "Amount invoiced to your studio on countersigning.",
   "Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.":
     "48-hour target passed on {v1}. Nothing is invoiced before countersignature.",
-  "Objectif : contresigner avant le {v1}. Pour réviser, rouvrez le devis.":
-    "Target: countersign by {v1}. To revise, reopen the quote.",
-  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.":
-    "I confirm the order as accepted by my client and pass it to Mikado Deco for invoicing.",
+  "Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Pro pour facturation.":
+    "I confirm the order as accepted by my client and pass it to Mikado Pro for invoicing.",
   "Contresignature en cours…":
     "Countersigning…",
   "Contresigner":
     "Countersign",
-  "Réouverture du devis…":
-    "Reopening the quote…",
   "Rouvrir pour réviser":
     "Reopen to revise",
   "Contresignature de l’architecte attendue.":
     "Awaiting the architect’s countersignature.",
-  "Transmis à Mikado Deco pour facturation.":
-    "Passed to Mikado Deco for invoicing.",
+  "Transmis à Mikado Pro pour facturation.":
+    "Passed to Mikado Pro for invoicing.",
   "Contresigné par {architectName} le {v1}, transmis pour facturation.":
     "Countersigned by {architectName} on {v1}, sent for invoicing.",
   "{v1} Facture {v2} émise par Mikado Deco le {v3}{v4}.":
@@ -1150,20 +938,12 @@ export const en: Record<string, string> = {
     "Balance, paid",
   "Solde à payer":
     "Balance to pay",
-  "Livraison estimée{v1}":
-    "Estimated delivery{v1}",
   "estimation":
     "estimate",
-  "Commander directement":
-    "Order directly",
-  "Commande sans signature client · {v1} HTVA au prix pro{v2}":
-    "Order without client signature · {v1} excl. VAT at trade price{v2}",
   ", livraison comprise":
     ", delivery included",
   "Commander":
     "Order",
-  "Mikado Pro reçoit la R{publishedNumber} et vous la facture au prix pro. Le lien client est retiré.":
-    "Mikado Pro receives R{publishedNumber} and invoices you at trade price. The client link is withdrawn.",
   "Livraison : {deliveryTo}":
     "Delivery: {deliveryTo}",
   "Livraison : adresse ci-dessous.":
@@ -1198,8 +978,6 @@ export const en: Record<string, string> = {
     "Tick this box to confirm the order is firm.",
   "Cette commande est ferme : elle ne peut être ni annulée ni modifiée.":
     "This order is firm: it can be neither cancelled nor changed.",
-  "Confirmer la commande":
-    "Confirm the order",
   "Annuler":
     "Cancel",
   "Non enregistré. Dernier enregistrement : {v1}":
@@ -1222,24 +1000,16 @@ export const en: Record<string, string> = {
     "No content differences.",
   "{name} a envoyé ses choix et remarques{v1}":
     "{name} sent their choices and comments{v1}",
-  " sur la révision R{revision}":
-    " on revision R{revision}",
   "Le {v1}{v2}":
     "On {v1}{v2}",
   " · {v1} TVAC selon ses choix":
     " · {v1} incl. VAT based on their choices",
   "Garde la composition proposée.":
     "Keeps the proposed selection.",
-  "Enregistrez d’abord vos modifications.":
-    "Save your changes first.",
-  "Reprise…":
-    "Applying…",
   "Reprendre ses choix dans le devis":
     "Apply their choices to the quote",
   "Retours du client":
     "Client feedback",
-  "Ajustez le devis, préparez le PDF, puis créez un nouveau lien.":
-    "Adjust the quote, prepare the PDF, then create a new link.",
   "{length} retours précédents":
     "{length} earlier responses",
   "{length} retour précédent":
@@ -1270,18 +1040,12 @@ export const en: Record<string, string> = {
     "Quantity {name}",
   "Prix HTVA":
     "Price excl. VAT",
-  "Remise {el}%":
-    "{el}discount %",
   "client":
     "client",
   "Remise %":
     "Discount %",
   "Remise {name}":
     "Discount {name}",
-  "Retirer le lot {name}":
-    "Remove bundle {name}",
-  "Retirer le lot":
-    "Remove bundle",
   "Voir la fiche du produit":
     "View product page",
   "Ligne personnalisée":
@@ -1334,8 +1098,6 @@ export const en: Record<string, string> = {
     "{name}: {v1} excl. VAT",
   "Valable jusqu’au":
     "Valid until",
-  "Un mois, recompté à chaque PDF.":
-    "One month, reset with each PDF.",
   "Accès au lieu de livraison":
     "Access to the delivery site",
   "À préciser : {v1}":
@@ -1358,14 +1120,8 @@ export const en: Record<string, string> = {
     "Other constraints",
   "Cage d'escalier étroite, porte de 80 cm…":
     "Narrow stairwell, 80 cm door…",
-  "À préciser : {v1}.":
-    "To specify: {v1}.",
   "Mikado Pro vérifie avant de fixer la date.":
     "Mikado Pro checks this before setting the date.",
-  "Présentations PDF":
-    "PDF presentations",
-  "Trois documents d’après la {v1}.":
-    "Three documents from {v1}.",
   "Modèle":
     "Template",
   "A4 paysage":
@@ -1374,26 +1130,16 @@ export const en: Record<string, string> = {
     "A4 portrait",
   "Réglages · {title}":
     "Settings · {title}",
-  "S’applique à la révision figée par « Préparer le PDF ».":
-    "Applies to the version saved by “Prepare the PDF”.",
-  "Montants et conditions de la révision figée.":
-    "Amounts and terms from the saved version.",
   "Réglages d’origine : le PDF de la page client.":
     "Original settings: the client page PDF.",
   "Sans prix, lots dépliés, sans prestations ni livraison.":
     "No prices, sets split, no services or delivery.",
   "Produits retenus seulement, planches du mood board.":
     "Chosen products only, boards from the mood board.",
-  "Le devis commercial part d’une révision figée.":
-    "The commercial quote starts from a frozen revision.",
-  "Non enregistré : le PDF reprend la dernière version enregistrée.":
-    "Unsaved: the PDF uses the last saved version.",
   "Réglages d’origine":
     "Original settings",
   "Aperçu":
     "Preview",
-  "Préparer le PDF":
-    "Prepare the PDF",
   "Télécharger":
     "Download",
   "Finition":
@@ -1514,8 +1260,6 @@ export const en: Record<string, string> = {
     "Not in total",
   "Plus au catalogue":
     "No longer in the catalogue",
-  "Retiré du catalogue. Retirez-le du devis pour préparer le PDF.":
-    "Removed from the catalogue. Remove it from the quote to prepare the PDF.",
   "Indisponible":
     "Unavailable",
   "Proposer un remplaçant":
@@ -1538,90 +1282,36 @@ export const en: Record<string, string> = {
     "VAT {rate}%",
   "Total (TVA non applicable)":
     "Total (VAT not applicable)",
-  "Marchandise au prix pro, HTVA :":
-    "Goods at trade price, excl. VAT:",
   "Montants de paiement":
     "Payment amounts",
   "Montants de paiement TVAC":
     "Payment amounts incl. VAT",
-  "Proposition en ligne":
-    "Online proposal",
-  "Lien actif · R{publishedNumber} · valable jusqu’au {v1} à 23 h 59 · {v2} · {v3}":
-    "Active link · R{publishedNumber} · valid until {v1} at 23:59 · {v2} · {v3}",
   "copié le {v1}":
     "copied on {v1}",
-  "pas encore copié":
-    "not copied yet",
-  "ouvert {views} fois, dernière le {v2}":
-    "opened {views} times, last on {v2}",
   "pas encore ouvert":
     "not opened yet",
-  "Lien de R{publishedNumber} fermé : le client y voit « proposition remplacée ».":
-    "R{publishedNumber} link closed: the client sees “proposal replaced”.",
-  "Le dernier lien a expiré.":
-    "The last link has expired.",
-  "Lien privé, sans compte.":
-    "Private link, no account.",
   "Accord de principe seulement : précisez {v1}. {v2}":
     "Agreement in principle only: add {v1}. {v2}",
   "Compléter":
     "Complete",
-  "Le lien montre encore R{publishedNumber}. Un nouveau lien partage R{publishedNumber1} et ferme l’ancien.":
-    "The link still shows R{publishedNumber}. A new link shares R{publishedNumber1} and closes the old one.",
-  "Envoyez le lien de R{publishedNumber} : R{publishedNumber1} ne peut plus être acceptée.":
-    "Send the R{publishedNumber} link: R{publishedNumber1} can no longer be accepted.",
-  "Lien jamais copié ni ouvert. Pas envoyé ? Remplacez-le.":
-    "Link never copied or opened. Not sent? Replace it.",
   "Lien de la proposition":
     "Proposal link",
   "Copié":
     "Copied",
   "Copier le lien":
     "Copy link",
-  "Message pour votre client (facultatif)":
-    "Message for your client (optional)",
-  "Envoyer à {clientEmail}":
-    "Send to {clientEmail}",
-  "Envoyer à mon client":
-    "Send to my client",
-  "Sans e-mail client, copiez le lien.":
-    "No client email: copy the link.",
-  "Envoyé au nom de votre bureau, réponse chez vous.":
-    "Sent in your studio’s name, replies come to you.",
   "Remplacer le lien":
     "Replace link",
-  "{v1}Le remplacer le ferme : envoyez ensuite le nouveau.":
-    "{v1}Replacing it closes it: then send the new one.",
-  "Votre client a déjà ouvert ce lien {views} fois. ":
-    "Your client has already opened this link {views} times. ",
-  "Ce lien a été copié.":
-    "This link has been copied.",
-  "Remplacement du lien…":
-    "Replacing link…",
-  "Confirmer le remplacement":
-    "Confirm replacement",
-  "Garder le lien actuel":
-    "Keep current link",
   "Création du lien…":
     "Creating link…",
   "Créer le lien":
     "Create link",
-  "Retrait du lien…":
-    "Withdrawing link…",
   "Retirer le lien":
     "Withdraw link",
-  "Vos projets.":
-    "Your projects.",
   "Démonstration · données fictives":
     "Demo · sample data",
-  "Restauration…":
-    "Restoring…",
-  "Devis « {v1} » restauré.":
-    "Quote “{v1}” restored.",
   "Sans titre":
     "Untitled",
-  "Devis « {v1} » mis à la corbeille.":
-    "Quote “{v1}” moved to the bin.",
   "Rechercher un devis":
     "Search for a quote",
   "Projet, client, n°, référence, marque":
@@ -1648,8 +1338,6 @@ export const en: Record<string, string> = {
     "Accepted or ordered",
   "Commandes créées":
     "Orders created",
-  "Archives":
-    "Archive",
   "Corbeille":
     "Bin",
   "Architecte":
@@ -1674,14 +1362,6 @@ export const en: Record<string, string> = {
     "Unreadable data, needs repair",
   "Vente finale acceptée":
     "Final sale accepted",
-  "{total} devis{v1}":
-    "{total} quotes{v1}",
-  " · page {page} sur {pages}":
-    " · page {page} of {pages}",
-  "Précédent":
-    "Previous",
-  "Suivant":
-    "Next",
   "Aucun devis pour « {search} »":
     "No quotes for “{search}”",
   "Essayez un client ou une référence.":
@@ -1690,16 +1370,6 @@ export const en: Record<string, string> = {
     "Clear search",
   "Voir tous les devis":
     "View all quotes",
-  "Aucun devis pour l'instant":
-    "No quotes yet",
-  "Les devis des architectes s’afficheront ici.":
-    "Architects’ quotes will show here.",
-  "Votre premier projet commence ici":
-    "Your first project starts here",
-  "Votre premier devis s’affichera ici.":
-    "Your first quote will show here.",
-  "Créer un devis":
-    "Create a quote",
   "Cochez cette case pour accepter les conditions générales de vente.":
     "Tick this box to accept the general terms of sale.",
   "J’accepte les {lien} de Mikado Deco.":
@@ -1734,8 +1404,6 @@ export const en: Record<string, string> = {
     "Remove room",
   "Produit":
     "Product",
-  "Remise client %":
-    "Client discount %",
   "Choisissez l’option dans le catalogue":
     "Choose the option from the catalogue",
   "Choisissez l’alternative dans le catalogue":
@@ -1748,14 +1416,8 @@ export const en: Record<string, string> = {
     "Add an option",
   "Faire un lot":
     "Make a bundle",
-  "Vendre en lot":
-    "Sell as a set",
-  "Organiser":
-    "Organise",
   "Utiliser des quantités différentes":
     "Use different quantities",
-  "Déplacer vers la pièce":
-    "Move to room",
   "Monter":
     "Move up",
   "Descendre":
@@ -1764,8 +1426,6 @@ export const en: Record<string, string> = {
     "Add a product",
   "Ajouter une ligne personnalisée":
     "Add a custom line",
-  "Pose, menuiserie, peinture… Seules les lignes cochées comptent dans le total.":
-    "Fitting, joinery, painting… Only ticked lines count in the total.",
   "Ajouter une prestation":
     "Add a service",
   "Inclure {name}":
@@ -1786,36 +1446,16 @@ export const en: Record<string, string> = {
     "No description in Shopify.",
   "Paiement et livraison":
     "Payment and delivery",
-  "Mikado Deco vous facture 40 % à la commande et 60 % avant livraison. Ci-dessous, vos conditions pour le client, 40 % d’acompte par défaut.":
-    "Mikado Deco invoices you 40% on order and 60% before delivery. Below are your terms for the client, 40% deposit by default.",
   "Note visible sur le devis":
     "Note shown on the quote",
-  "Historique":
-    "History",
-  " · Envoi déclaré":
-    " · Marked as sent",
-  "Préparer le fichier":
-    "Prepare the file",
   "Marquer comme envoyé":
     "Mark as sent",
   "Reprendre cette version":
     "Restore this version",
-  "Les versions PDF apparaîtront ici.":
-    "PDF versions will appear here.",
-  "Exporter le projet (ZIP)":
-    "Export project (ZIP)",
   "chantier, sans prix":
     "site, without prices",
-  "interne, avec coût":
-    "internal, with cost",
-  "Sauvegardes de travail":
-    "Working backups",
   "Récapitulatif":
     "Summary",
-  "Version conservée dans l’historique.":
-    "Version kept in the history.",
-  "Vérifiez l’aperçu avant d’envoyer.":
-    "Check the preview before sending.",
   "Shopify":
     "Shopify",
   "À vérifier d’abord.":
@@ -1828,44 +1468,26 @@ export const en: Record<string, string> = {
     "Create draft order",
   "Boutique non connectée.":
     "Shop not connected.",
-  "← Devis":
-    "← Quotes",
   "Nom du projet":
     "Project name",
   "Mood board":
     "Mood board",
   "Carnet":
     "Notebook",
-  "Présentations":
-    "Presentations",
   "Autres actions":
     "More actions",
   "Créer une copie B2B":
     "Create a B2B copy",
   "Dupliquer le devis":
     "Duplicate quote",
-  "Préparer une nouvelle version PDF":
-    "Prepare a new PDF version",
   "Compléter les photos Shopify":
     "Complete Shopify photos",
-  "Masquer l’historique":
-    "Hide history",
-  "Afficher l’historique":
-    "Show history",
-  "Restaurer depuis la corbeille":
-    "Restore from bin",
   "Restaurer le devis":
     "Restore quote",
   "Archiver":
     "Archive",
-  "Mettre à la corbeille":
-    "Move to bin",
-  "Mise en page…":
-    "Laying out…",
   "Préparation…":
     "Preparing…",
-  "Envoi déclaré le {v1}.":
-    "Marked as sent on {v1}.",
   "Démonstration · catalogue fictif":
     "Demo · sample catalogue",
   "Saisie non enregistrée trouvée.":
@@ -1878,10 +1500,6 @@ export const en: Record<string, string> = {
     "No backup copy on this device (storage full or private browsing). Online saving still works.",
   "Modification appliquée.":
     "Change applied.",
-  "Dans la corbeille, en lecture seule. Restaurez-le depuis « Autres actions ».":
-    "In the bin, read-only. Restore it from “More actions”.",
-  "Archivé, en lecture seule. Restaurez-le depuis « Autres actions ».":
-    "Archived, read-only. Restore it from “More actions”.",
   "Ancien devis, en lecture seule. Copiez-le pour le modifier.":
     "Old quote, read-only. Copy it to edit.",
   "Ce devis utilise l’ancien réglage fiscal.":
@@ -1892,24 +1510,14 @@ export const en: Record<string, string> = {
     "Unsaved changes",
   "Abandonner":
     "Discard",
-  "Vos pièces":
-    "Your rooms",
-  "Total du devis":
-    "Quote total",
-  "TVA non applicable":
-    "VAT not applicable",
   "{v1} TVAC":
     "{v1} incl. VAT",
-  "Prix pro":
-    "Trade price",
   " (estimation)":
     " (estimate)",
   " · {missing} produits sans délai connu":
     " · {missing} products with no known lead time",
   " · {missing} produit sans délai connu":
     " · {missing} product with no known lead time",
-  "Aller à":
-    "Go to",
   "Ajouter le client":
     "Add client",
   "Client et conditions":
@@ -1970,40 +1578,26 @@ export const en: Record<string, string> = {
     "E.g. Terrace",
   "Créer la pièce":
     "Create room",
-  "Vérifiez le client, les produits et les conditions. Valider fige une nouvelle version.":
-    "Check the client, products and terms. Confirming saves a new version.",
   "Ajoutez le nom du client pour voir l’aperçu.":
     "Add the client’s name to see the preview.",
   "Adresse de livraison : à donner par le client en acceptant, ou par vous en commandant.":
     "Delivery address: given by the client on acceptance, or by you when ordering.",
   "Compléter d'abord":
     "Complete first",
-  "Vérifier cette version":
-    "Check this version",
-  "Créer la version PDF":
-    "Create PDF version",
   "Vérifier le passage à 21 %":
     "Check the switch to 21%",
   "Les prix HTVA restent. Les prix TVAC non confirmés sont divisés par 1,21. Les anciens PDF ne changent pas.":
     "Prices excl. VAT stay. Unconfirmed prices incl. VAT are divided by 1.21. Earlier PDFs do not change.",
   "Appliquer au brouillon":
     "Apply to draft",
-  "Quitter sans enregistrer ?":
-    "Leave without saving?",
   "Les modifications en cours seront perdues.":
     "Unsaved changes will be lost.",
   "Continuer le devis":
     "Continue the quote",
   "Quitter":
     "Leave",
-  "Mettre ce devis à la corbeille ?":
-    "Move this quote to the bin?",
-  "Restaurable depuis la corbeille, avec ses PDF et son historique.":
-    "Restorable from the bin, with its PDFs and history.",
   "Archiver ce devis ?":
     "Archive this quote?",
-  "Restaurable depuis les archives.":
-    "Restorable from the archive.",
   "Créer la commande provisoire Shopify":
     "Create Shopify draft order",
   "Couleur":
@@ -2072,12 +1666,6 @@ export const en: Record<string, string> = {
     "Text",
   "Écrire…":
     "Write…",
-  "Aucun devis en attente de réponse.":
-    "No quote awaiting a reply.",
-  "Bienvenue dans Mikado Pro.":
-    "Welcome to Mikado Pro.",
-  "Parcourir le catalogue":
-    "Browse the catalogue",
   "Commandes par marque":
     "Orders by brand",
   "Démonstration · données et délais fictifs":
@@ -2090,8 +1678,6 @@ export const en: Record<string, string> = {
     "Answer",
   "Parrainez un confrère":
     "Refer a colleague",
-  "Vos devis s’afficheront ici.":
-    "Your quotes will show here.",
   "Vos devis par statut":
     "Your quotes by status",
   "Devis ouverts":
@@ -2104,38 +1690,14 @@ export const en: Record<string, string> = {
     "no quotes sent",
   "Acceptés":
     "Accepted",
-  "dont {v1}":
-    "including {v1}",
   "aucun accord":
     "no agreements",
   "À relancer":
     "To follow up",
   "À faire":
     "To do",
-  "À signer":
-    "To sign",
-  "À envoyer":
-    "To send",
-  "Urgent":
-    "Urgent",
-  "À suivre":
-    "To watch",
-  "Voir les devis envoyés":
-    "View sent quotes",
   "Envoyé":
     "Sent",
-  "Valable jusqu'au":
-    "Valid until",
-  "Délai le plus long":
-    "Longest lead time",
-  "dépassée":
-    "passed",
-  "Aucun devis envoyé en attente.":
-    "No sent quote pending.",
-  "Devis acceptés et commandes":
-    "Accepted quotes and orders",
-  "Voir les devis acceptés":
-    "View accepted quotes",
   "Commande":
     "Order",
   "Délai annoncé":
@@ -2150,8 +1712,6 @@ export const en: Record<string, string> = {
     "Draft",
   "Commandé directement":
     "Ordered directly",
-  "À contresigner":
-    "To countersign",
   "Contresigné":
     "Countersigned",
   "Livrée":
@@ -2170,14 +1730,8 @@ export const en: Record<string, string> = {
     "On request",
   "Dès la confirmation":
     "From confirmation",
-  "Estimation de la marque pour le produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
-    "Brand estimate for the slowest product, in working days. Mikado Pro confirms the date.",
-  "Aucune commande pour le moment.":
-    "No orders yet.",
   "Tous les devis":
     "All quotes",
-  " · une révision est déjà chez le client":
-    " · a revision is already with the client",
   "Calculé sur les 300 derniers devis.":
     "Based on the latest 300 quotes.",
   "Texte de la planche":
@@ -2216,10 +1770,6 @@ export const en: Record<string, string> = {
     "This board",
   "PNG 3840 × 2160, pour Photoshop":
     "PNG 3840 × 2160, for Photoshop",
-  "Présenter au client, en plein écran":
-    "Present to the client, full screen",
-  "Présenter":
-    "Present",
   "Pièces":
     "Rooms",
   "Planches":
@@ -2356,8 +1906,6 @@ export const en: Record<string, string> = {
     "Drag or use +",
   "Ajouter dans":
     "Add to",
-  "+ ou glisser":
-    "+ or drag",
   "Terminé":
     "Done",
   "Ajoutez les produits du lot avec +.":
@@ -2418,14 +1966,8 @@ export const en: Record<string, string> = {
     "Loading…",
   "Afficher plus de produits":
     "Show more products",
-  "Exemple : 1180":
-    "Example: 1180",
   "Commune":
     "Town",
-  "Exemple : Uccle":
-    "Example: Uccle",
-  "Téléphone sur place":
-    "Phone on site",
   "Agrandir la photo de {title}":
     "Enlarge the photo of {title}",
   "{hiddenVariants} finitions masquées, données incomplètes.":
@@ -2434,38 +1976,14 @@ export const en: Record<string, string> = {
     "{hiddenVariants} finish hidden, data incomplete.",
   "Voir la liste":
     "View list",
-  "Ajouter à":
-    "Add to",
-  "{title} (devis ouvert)":
-    "{title} (open quote)",
-  "Emplacement":
-    "Position",
   "Moins":
     "Less",
   "Plus":
     "More",
   "Ajout rapide":
     "Quick add",
-  "Devis ouvert":
-    "Open quote",
   "Annulation…":
     "Cancelling…",
-  "Ajout en cours…":
-    "Adding…",
-  "Ce devis est encore vide.":
-    "This quote is still empty.",
-  "Ajouter ici, dans {title}":
-    "Add here, in {title}",
-  "+ Ajouter ici":
-    "+ Add here",
-  "Ajouter en alternative à {name}":
-    "Add as an alternative to {name}",
-  "+ alternative":
-    "+ alternative",
-  "Ajouter en option de {name}":
-    "Add as an option to {name}",
-  "+ option":
-    "+ option",
   "Ne plus ajouter à ce devis":
     "Stop adding",
   "Rayons du catalogue":
@@ -2534,16 +2052,10 @@ export const en: Record<string, string> = {
     "{length} product",
   "Vide":
     "Empty",
-  "{title} ajouté{v2}":
-    "{title} added{v2}",
   "Choisissez le devis en cours pour y ajouter des produits.":
     "Pick the current quote to add products to it.",
   "le devis":
     "the quote",
-  "Faites découvrir Mikado Pro aux bureaux avec qui vous travaillez. Vous touchez {REFERRAL_RATE} % de leurs commandes pendant {REFERRAL_MONTHS} mois.":
-    "Introduce Mikado Pro to the practices you work with. You receive {REFERRAL_RATE}% of their orders for {REFERRAL_MONTHS} months.",
-  "Les demandes d'accès laissées sur les liens des architectes, et les commissions de {REFERRAL_RATE} % sur les commandes de leurs filleuls ({REFERRAL_MONTHS} mois).":
-    "Access requests left via architects' links, and the {REFERRAL_RATE}% commissions on their referrals' orders ({REFERRAL_MONTHS} months).",
   "Fermer le catalogue":
     "Close catalogue",
   "{number} · {people} personnes{v2}{v3}":
@@ -2552,30 +2064,18 @@ export const en: Record<string, string> = {
     "{number} · {people} person{v2}{v3}",
   "Administrateur":
     "Administrator",
-  "Compte architecte":
-    "Architect account",
-  " · depuis {v1}":
-    " · since {v1}",
   "Ce qui se passe":
     "What's happening",
   "Filtrer le journal":
     "Filter the log",
   "Tout":
     "All",
-  "{windowDays} derniers jours, {v1}{v2}.":
-    "Last {windowDays} days, {v1}{v2}.",
+  "{windowDays} derniers jours, {v1}.":
+    "Last {windowDays} days, {v1}.",
   "1 événement":
     "1 event",
   "{total} événements":
     "{total} events",
-  " (page {page} sur {pages})":
-    " (page {page} of {pages})",
-  "Pages du journal":
-    "Log pages",
-  "Plus récents":
-    "Newer",
-  "Plus anciens":
-    "Older",
   "Rien depuis {windowDays} jours.":
     "Nothing in {windowDays} days.",
   "Avenue Brugmann 12":
@@ -2590,8 +2090,6 @@ export const en: Record<string, string> = {
     "Team",
   "Compte Mikado Studio : toute l’équipe partage déjà les devis.":
     "Mikado Studio account: the whole team already shares quotes.",
-  "Vos collègues signent au nom du bureau, sauf ceux limités à la préparation. Leurs commandes comptent pour votre statut. Un autre numéro d’entreprise passe par le parrainage.":
-    "Colleagues sign for the studio, except those limited to drafting. Their orders count towards your status. A different company number goes through referral.",
   "· vous":
     "· you",
   "a créé le bureau":
@@ -2620,20 +2118,14 @@ export const en: Record<string, string> = {
     "Transfer",
   "Inviter un collègue":
     "Invite a colleague",
-  "Les trois champs sont obligatoires.":
-    "All three fields are required.",
   "Indiquez le prénom.":
     "Enter the first name.",
   "Indiquez le nom.":
     "Enter the last name.",
-  "Envoyer l’invitation":
-    "Send invitation",
   "Lien valable 7 jours.":
     "Link valid for 7 days.",
   "Documents joints{v1}":
     "Attachments{v1}",
-  "Confirmer : supprimer « {shownTitle} »":
-    "Confirm: delete “{shownTitle}”",
   "Page {v1} / {length}":
     "Page {v1} / {length}",
   "Rattacher à un projet":
@@ -2742,10 +2234,6 @@ export const en: Record<string, string> = {
     "{length} pages",
   "{length} page":
     "{length} page",
-  "{title}, page {v2}":
-    "{title}, page {v2}",
-  "Hauteur de la bibliothèque":
-    "Library height",
   "Bibliothèque Mikado Pro":
     "Mikado Pro library",
   "Ex. Hallingdal 130":
@@ -2756,8 +2244,6 @@ export const en: Record<string, string> = {
     "{v1} more: refine.",
   "Ajouter la matière {alt}":
     "Add material {alt}",
-  "Vous êtes{v1}":
-    "You are{v1}",
   "Précisez votre profession":
     "Specify your profession",
   "Ex. paysagiste, home stager":
@@ -2792,10 +2278,6 @@ export const en: Record<string, string> = {
     "The practice joins the tool",
   "Mikado Pro ouvre son accès, avec ses prix pro.":
     "Mikado Pro opens their access, with trade prices.",
-  "Vous touchez {REFERRAL_RATE} %":
-    "You receive {REFERRAL_RATE}%",
-  "Sur la marchandise HTVA de ses devis signés pendant {REFERRAL_MONTHS} mois, acquise à sa facture payée.":
-    "On goods excl. VAT from their signed quotes for {REFERRAL_MONTHS} months, earned once their invoice is paid.",
   "Vos filleuls":
     "Your referrals",
   "bureaux":
@@ -2804,8 +2286,6 @@ export const en: Record<string, string> = {
     "practice",
   "Pas encore de filleul.":
     "No referrals yet.",
-  "Pensez aux bureaux avec qui vous partagez des chantiers.":
-    "Think of studios you share sites with.",
   "Votre crédit":
     "Your credit",
   "Vos commissions acquises sont déduites de votre prochaine facture Mikado Deco. Le reste vous est versé en fin d’année.":
@@ -2854,8 +2334,6 @@ export const en: Record<string, string> = {
     "{REFERRAL_RATE}% until {v2}",
   "en attente de Mikado Pro":
     "awaiting Mikado Pro",
-  "Exemple, pas un relevé":
-    "Example, not a statement",
   "Et si vous parrainiez…":
     "What if you referred…",
   "Nombre de bureaux parrainés":
@@ -2904,8 +2382,6 @@ export const en: Record<string, string> = {
     "BE0123456789",
   "TVA active. Décochez en franchise : le PDF dira « N° d’entreprise ».":
     "VAT registered. Untick if exempt: the PDF will say “Company no.”.",
-  "Fixé à l’inscription. Une correction ? {lien}":
-    "Set at sign-up. A correction? {lien}",
   "shop@mikadodeco.be":
     "shop@mikadodeco.be",
   "{v1} et numéro d'entreprise : définitifs une fois enregistrés.":
@@ -2924,10 +2400,6 @@ export const en: Record<string, string> = {
     "Contact details",
   "Lien vers vos conditions de vente":
     "Link to your terms of sale",
-  "https://":
-    "https://",
-  "Acceptées par votre client avec son accord. Sans lien, ce sont celles de la proposition.":
-    "Your client accepts them on agreeing. Without a link, those in the proposal apply.",
   "Compte bancaire":
     "Bank account",
   "IBAN":
@@ -2936,8 +2408,6 @@ export const en: Record<string, string> = {
     "BE00 0000 0000 0000",
   "BIC":
     "BIC",
-  "Imprimé en bas de vos propositions.":
-    "Printed at the foot of your proposals.",
   "Enregistrer":
     "Save",
   "Logo":
@@ -2956,8 +2426,6 @@ export const en: Record<string, string> = {
     "PNG, JPEG or WebP, 1 MB max.",
   "Alerte de marge":
     "Margin alert",
-  "Privé : jamais dans le PDF, chez le client ni en présentation. Marge entre votre prix client et votre prix pro, livraison comprise.":
-    "Private: never in the PDF, the client view or presentation mode. Margin between your client price and trade price, delivery included.",
   "Aucun seuil.":
     "No threshold.",
   "Alerte sous {marginAlert} %.":
@@ -2966,8 +2434,6 @@ export const en: Record<string, string> = {
     "Alert below this margin (%)",
   "Ex. 15":
     "E.g. 15",
-  "Notes, croquis et photos.":
-    "Notes, sketches and photos.",
   "Nouveau carnet":
     "New notebook",
   "Carnets affichés":
@@ -2978,36 +2444,12 @@ export const en: Record<string, string> = {
     "Search for a notebook",
   "Aucun carnet ici.":
     "No notebooks here.",
-  "Aucun carnet pour l'instant":
-    "No notebooks yet",
-  "Des pages pour noter, croquer et annoter vos photos.":
-    "Pages to note, sketch and annotate photos.",
   "Échantillon au magasin d'Uccle. {lien}":
     "Sample at the Uccle shop. {lien}",
   "Référence {sku}":
     "Reference {sku}",
   "Total {v1} HTVA":
     "Total {v1} excl. VAT",
-  "{options} prestations":
-    "{options} services",
-  "{options} prestation":
-    "{options} service",
-  "Dans votre sélection · {lien} ·":
-    "In your selection · {lien} ·",
-  "Voir ma sélection":
-    "View my selection",
-  "Ajouter à ma sélection":
-    "Add to my selection",
-  "Pour comparer ou demander un échantillon.":
-    "To compare or request a sample.",
-  "Délai habituel {vendor} : {text}{el}":
-    "Usual {vendor} lead time: {text}{el}",
-  "· estimation de la marque{v1}. {lien}":
-    "· brand estimate{v1}. {lien}",
-  ", notée le {v1}":
-    ", noted on {v1}",
-  ", valeur par défaut de l'outil":
-    ", the tool's default value",
   "Demander un délai ferme":
     "Request a firm lead time",
   "Délai : à confirmer. {lien}":
@@ -3066,8 +2508,6 @@ export const en: Record<string, string> = {
     "Change password",
   "Votre accès":
     "Your access",
-  "Adresse de connexion":
-    "Sign-in address",
   "Votre statut":
     "Your tier",
   "{v1} de remise":
@@ -3078,8 +2518,6 @@ export const en: Record<string, string> = {
     "Mikado Deco",
   "Rue du Doyenné 75, 1180 Uccle":
     "Rue du Doyenné 75, 1180 Uccle",
-  "mikadodeco.be":
-    "mikadodeco.be",
   "Déconnecter tous les appareils":
     "Sign out all devices",
   "{toPrepare} demandes à préparer.":
@@ -3088,20 +2526,12 @@ export const en: Record<string, string> = {
     "{toPrepare} request to prepare.",
   "Aucune demande à préparer.":
     "No requests to prepare.",
-  "Vos demandes d’échantillons.":
-    "Your sample requests.",
   "Échantillons en main":
     "Samples on hand",
   "Au magasin":
     "At the shop",
-  "Demander depuis ma sélection":
-    "Request from my selection",
   "Demande {created} envoyée. Un e-mail suit quand c’est prêt.":
     "Request {created} sent. You will get an email when ready.",
-  "Aucune demande pour l'instant.":
-    "No requests yet.",
-  "Ajoutez une finition à votre sélection depuis le {lien}, puis demandez l’échantillon dans {lien1}.":
-    "Add a finish to your selection from the {lien}, then request the sample in {lien1}.",
   "catalogue":
     "catalogue",
   "Ma sélection":
@@ -3150,8 +2580,6 @@ export const en: Record<string, string> = {
     "Current referrer: {v1}.",
   "Pas de parrain pour l'instant.":
     "No referrer yet.",
-  "{lien} · page de {name}":
-    "{lien} · {name}'s page",
   "Envoyez-lui ce lien, valable une fois pendant 7 jours :":
     "Send this link yourself, single use, valid 7 days:",
   "Lien d'invitation":
@@ -3204,8 +2632,6 @@ export const en: Record<string, string> = {
     " · credit {v1}",
   "Voir sa page":
     "View page",
-  "Pas encore de parrainage. Chaque architecte trouve son lien dans « Parrainage ».":
-    "No referrals yet. Each architect finds their link under “Referral”.",
   "Relier un compte existant":
     "Link an existing account",
   "Pour un bureau venu sans le lien. Les {REFERRAL_MONTHS} mois partent de l’ouverture du compte.":
@@ -3222,14 +2648,8 @@ export const en: Record<string, string> = {
     "Questionnaire not completed yet.",
   "Aucune réponse pour l'instant.":
     "No answers yet.",
-  "Bienvenue sur Mikado Pro":
-    "Welcome to Mikado Pro",
   "Parlez-nous de votre pratique":
     "Tell us about your practice",
-  "Deux minutes, surtout des cases à cocher. Seule l’équipe Mikado Pro lit vos réponses.":
-    "Two minutes, mostly checkboxes. Only the Mikado Pro team reads your answers.",
-  "Seule l’équipe Mikado Pro lit ces réponses.{v1}":
-    "Only the Mikado Pro team reads these answers.{v1}",
   " {answered} réponses sur {total}.":
     " {answered} of {total} answered.",
   "Vos marques favorites":
@@ -3250,36 +2670,10 @@ export const en: Record<string, string> = {
     "Later",
   "Carnets du projet":
     "Project notebooks",
-  "Notes, croquis et photos, jamais chez le client.":
-    "Notes, sketches and photos, never shown to the client.",
   "Rattacher un carnet":
     "Link a notebook",
   "Carnets sans projet":
     "Notebooks without a project",
-  "Aucun carnet rattaché":
-    "No linked notebooks",
-  "Ouvrez un carnet ou rattachez-en un. Tous vos carnets : {lien}.":
-    "Open or attach a notebook. All your notebooks: {lien}.",
-  "Vos finitions mises de côté, côte à côte. Gardée sur cet appareil.":
-    "Your saved finishes, side by side. Kept on this device.",
-  "Imprimer":
-    "Print",
-  "Tout retirer":
-    "Remove all",
-  "Votre sélection est vide.":
-    "Your selection is empty.",
-  "Sur une fiche du {lien}, choisissez une finition puis « Ajouter à ma sélection ».":
-    "On a {lien} product page, pick a finish, then “Add to my selection”.",
-  "non renseignées":
-    "not specified",
-  "Ajouté le {v1}":
-    "Added on {v1}",
-  "Je veux un échantillon":
-    "I want a sample",
-  "Demander des échantillons":
-    "Request samples",
-  "Cochez « Je veux un échantillon », puis envoyez. Suivi dans {lien}.":
-    "Tick “I want a sample”, then send. Track it in {lien}.",
   "Remise":
     "Collection or delivery",
   "Je passe au magasin d'Uccle":
@@ -3292,16 +2686,6 @@ export const en: Record<string, string> = {
     "Needed by (optional)",
   "Message (facultatif)":
     "Message (optional)",
-  "Ex. pour un rendez-vous client mardi":
-    "E.g. for a client meeting on Tuesday",
-  "Demander {length} échantillons":
-    "Request {length} samples",
-  "Demander {length} échantillon":
-    "Request {length} sample",
-  "Aucune finition cochée.":
-    "No finish ticked.",
-  "Seulement si vous avez une échéance.":
-    "Only if you have a deadline.",
   "Visite au showroom":
     "Showroom visit",
   "{toConfirm} visites à confirmer.":
@@ -3364,10 +2748,6 @@ export const en: Record<string, string> = {
     "Cancel my visit",
   "Quitter sans enregistrer ?":
     "Leave without saving?",
-  "Mettre ce devis à la corbeille ?":
-    "Move this quote to the bin?",
-  "Archiver ce devis ?":
-    "Archive this quote?",
   "{title} ajouté{v1}":
     "{title} added{v1}",
   "Vous touchez {REFERRAL_RATE} % des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.":
@@ -3378,12 +2758,6 @@ export const en: Record<string, string> = {
     "No referrals yet.",
   "Choisir un nouveau mot de passe":
     "Choose a new password",
-  "Changement de mot de passe demandé pour Mikado Pro.":
-    "Password change requested for Mikado Pro.",
-  "Ouvrez ce lien pour en choisir un nouveau :":
-    "Open this link to choose a new one:",
-  "Le lien vaut une heure et ne sert qu'une fois.":
-    "The link is valid for one hour and works only once.",
   "Pas vous ? Ignorez ce message.":
     "Not you? Ignore this message.",
   "devis n° {id}":
@@ -3398,20 +2772,10 @@ export const en: Record<string, string> = {
     "Countersign by {date}.",
   "Votre proposition est acceptée.":
     "Your proposal has been accepted.",
-  "{who} a accepté « {title} ». Il manque votre contresignature.":
-    "{who} accepted “{title}”. Your countersignature is missing.",
   "Contresigner le devis":
     "Countersign the quote",
-  "Rien n’est facturé sans contresignature.":
-    "Nothing is invoiced without countersignature.",
   "Contresignature attendue sous 24 h · {ref}":
     "Countersignature expected within 24 hours · {ref}",
-  "Objectif de contresignature : {date}.":
-    "Countersignature target: {date}.",
-  "La contresignature est attendue demain.":
-    "The countersignature is expected tomorrow.",
-  "À contresigner avant le {date} : « {title} ».":
-    "To countersign by {date}: “{title}”.",
   "Contresignature en attente · {ref}":
     "Countersignature pending · {ref}",
   "{who} a accepté il y a plus de 48 heures.":
@@ -3422,46 +2786,20 @@ export const en: Record<string, string> = {
     "{who} accepted “{title}” over 48 hours ago. Nothing is invoiced without countersignature.",
   "La contresignature reste possible.":
     "You can still countersign.",
-  "{name} propose {n} changements, avec un message.":
-    "{name} proposes {n} changes, with a message.",
-  "{name} propose 1 changement, avec un message.":
-    "{name} proposes 1 change, with a message.",
-  "{name} vous laisse un message sur « {title} ».":
-    "{name} has left you a message about “{title}”.",
-  "{name} demande une révision.":
-    "{name} is asking for a revision.",
-  "« {title} » : message de votre client, pas encore d'acceptation.":
-    "“{title}”: message from your client, not yet accepted.",
-  "« {title} » : changements proposés par votre client, pas encore d'acceptation.":
-    "“{title}”: changes proposed by your client, not yet accepted.",
   "Il garde la composition proposée.":
     "They keep the proposed selection.",
   "Total selon ses choix":
     "Total based on their choices",
   "Préparer la nouvelle version":
     "Prepare the new version",
-  "Rien n’est accepté ni facturé. Reprenez ses choix dans le devis.":
-    "Nothing is accepted or invoiced. Apply their choices in the quote.",
-  "Révision demandée · {ref}":
-    "Revision requested · {ref}",
-  "Vos échantillons sont prêts au magasin":
-    "Your samples are ready at the shop",
   "Vos échantillons sont partis":
     "Your samples have been sent",
   "Demande d'échantillons annulée":
     "Sample request cancelled",
-  "{n} échantillons vous attendent chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.":
-    "{n} samples are waiting for you at Mikado Deco, Rue du Doyenné 75, 1180 Uccle.",
-  "1 échantillon vous attend chez Mikado Deco, rue du Doyenné 75, 1180 Uccle.":
-    "1 sample is waiting for you at Mikado Deco, Rue du Doyenné 75, 1180 Uccle.",
   "{n} échantillons sont en route.":
     "{n} samples are on their way.",
   "1 échantillon est en route.":
     "1 sample is on its way.",
-  "Mikado Pro a annulé cette demande.":
-    "Mikado Pro has cancelled this request.",
-  "À rapporter sous 30 jours, sauf si vous les gardez pour le projet.":
-    "Return within 30 days unless you keep them for the project.",
   "Voir mes échantillons":
     "View my samples",
   "Visite confirmée le {day} à {time}":
@@ -3512,10 +2850,6 @@ export const en: Record<string, string> = {
     "this quote",
   "Dernière version lisible : sauvegarde du {when}{v1}.":
     "Last readable version: backup from {when}{v1}.",
-  ", révision R{publishedNumber}":
-    ", revision R{publishedNumber}",
-  "Aucune version lisible. Écrivez à Mikado Pro.":
-    "No readable version. Write to Mikado Pro.",
   "Supprimé":
     "Deleted",
   "corbeille":
@@ -3640,8 +2974,6 @@ export const en: Record<string, string> = {
     "Supplier notes and confirmation",
   "Document sans prix, établi d’après le devis {number} ({version}). Merci de confirmer les références, les finitions et le délai de livraison avant de lancer la commande.":
     "Document without prices, based on quote {number} ({version}). Please confirm the references, finishes and delivery time before placing the order.",
-  "Version de travail":
-    "Working version",
   "Fiche fournisseur":
     "Supplier sheet",
   "{n} produit":
@@ -3670,54 +3002,22 @@ export const en: Record<string, string> = {
     "Project presentation",
   "Devis commercial":
     "Quote",
-  "Invitation à rejoindre {app}":
-    "Invitation to join {app}",
-  "{owner} vous invite à rejoindre {firm} sur {app}.":
-    "{owner} has invited you to join {firm} on {app}.",
-  "Choisissez votre mot de passe avec ce lien, valable 7 jours :":
-    "Choose your password with this link, valid for 7 days:",
-  "Vos devis seront au nom du bureau.":
-    "Your quotes will be in the studio’s name.",
   "Demande d’accès reçue · n° {id}":
     "Access request received · no. {id}",
-  "Demande d’accès à {app} reçue (n° {id}).":
-    "Access request for {app} received (no. {id}).",
-  "Nous la vérifions et répondons par e-mail.":
-    "We check it and reply by email.",
   "Une question ? Répondez à cet e-mail.":
     "A question? Reply to this email.",
   "Votre accès à {app} est ouvert":
     "Your access to {app} is open",
-  "Votre accès à {app} est prêt.":
-    "Your access to {app} is ready.",
   "Votre accès à {app} est ouvert · demande n° {id}":
     "Your access to {app} is open · request no. {id}",
-  "Demande d’accès à {app} acceptée (n° {id}).":
-    "Access request for {app} accepted (no. {id}).",
-  "Votre demande d’accès · n° {id}":
-    "Your access request · no. {id}",
-  "Mikado Pro n’ouvre pas d’accès à {app} pour cette demande (n° {id}).":
-    "Mikado Pro is not opening access to {app} for this request (no. {id}).",
   "Pour en parler, répondez à cet e-mail.":
     "To discuss it, reply to this email.",
   "Statut de départ : {name}, {rate} de remise.":
     "Starting status: {name}, {rate} discount.",
   "Prix publics affichés jusqu’à la confirmation de votre statut.":
     "Public prices shown until your status is confirmed.",
-  "Pour voir votre prix pro :":
-    "To see your trade price:",
-  "- ordinateur et tablette : « Prix public HTVA » en haut à droite, puis « Votre prix pro HTVA » ;":
-    "- computer and tablet: ‘Retail price excl. VAT’ top right, then ‘Your trade price excl. VAT’;",
-  "- téléphone : menu (☰), puis « Votre prix pro HTVA ».":
-    "- phone: menu (☰), then ‘Your trade price excl. VAT’.",
-  "Ce choix est gardé sur l'appareil.":
-    "This choice is saved on the device.",
   "Votre accès à {app}":
     "Your access to {app}",
-  "Une demande d’accès à {app} a été faite avec votre adresse, qui a déjà un accès.":
-    "Someone requested access to {app} with your address, which already has access.",
-  "Connectez-vous : {link}":
-    "Sign in: {link}",
   "Mot de passe oublié : {link}":
     "Forgot your password: {link}",
   "Ce lien n'est plus valable.":
@@ -3732,10 +3032,6 @@ export const en: Record<string, string> = {
     "Instagram account, e.g. @yourstudio.",
   "Indiquez le nom de votre bureau.":
     "Enter the name of your firm.",
-  "Langue de l’outil et de vos e-mails.":
-    "Language of the tool and your emails.",
-  "Chaque devis a la langue de son client.":
-    "Each quote uses its client’s language.",
   "Architecte d'intérieur":
     "Interior architect",
   "Décorateur":
@@ -3874,24 +3170,14 @@ export const en: Record<string, string> = {
     "Quotes in your name, accepted online",
   "Vous":
     "You",
-  "Demande envoyée. Fichiers par e-mail.":
-    "Request sent. Files by email.",
   "Fichiers 3D de {title} chez {vendor} : sur demande.":
     "{vendor} 3D files for {title}: on request.",
-  "Formats souhaités":
-    "Formats wanted",
   "Cochez au moins un format.":
     "Tick at least one format.",
-  "Vingt demandes aujourd’hui. Urgent ? shop@mikadodeco.be":
-    "Twenty requests today. Urgent? shop@mikadodeco.be",
-  "Échec de l’envoi. Réessayez.":
-    "Sending failed. Try again.",
   "Demander les fichiers 3D":
     "Request the 3D files",
   "Ouvrir dans pCon":
     "Open in pCon",
-  "Dans pCon.catalog, compte gratuit : cherchez « {title} » chez {vendor}.":
-    "In pCon.catalog, free account: search “{title}” under {vendor}.",
   "Lire la suite":
     "Read more",
   "Ajoutée à votre total":
@@ -3902,8 +3188,6 @@ export const en: Record<string, string> = {
     "Sign the proposal",
   "Code reçu par e-mail":
     "Code received by email",
-  "Envoyé à {to}, valable jusqu’à {time}. Voyez aussi les indésirables.":
-    "Sent to {to}, valid until {time}. Check your spam folder too.",
   "Code à 6 chiffres reçu par e-mail.":
     "6-digit code from the email.",
   "Signature…":
@@ -3914,40 +3198,14 @@ export const en: Record<string, string> = {
     "Send a new code",
   "Modifier mes informations":
     "Edit my details",
-  "Complétez, puis signez : un code de confirmation part à {to}.":
-    "Fill in, then sign: a confirmation code goes to {to}.",
   "Envoi du code…":
     "Sending the code…",
   "Signer pour {total}":
     "Sign for {total}",
   "Cochez les deux cases pour signer.":
     "Tick both boxes to sign.",
-  "{n} signature(s) sur 2":
-    "{n} of 2 signatures",
-  "{n} sur 2":
-    "{n} of 2",
-  "Votre signature, puis celle de {from}.":
-    "Your signature, then {from}'s.",
-  "Signé par vous. {from} contresigne pour lancer la commande.":
-    "Signed by you. {from} countersigns to place the order.",
-  "Signé par vous et par {from}. La commande est confirmée.":
-    "Signed by you and {from}. The order is confirmed.",
-  "Tapez le début de l'adresse et choisissez-la dans la liste.":
-    "Type the start of the address and pick it from the list.",
-  "Le livreur vous appelle avant de passer.":
-    "The delivery driver calls you before coming.",
-  "Indiquez un numéro de téléphone : le livreur vous appelle avant de passer.":
-    "Enter a phone number: the delivery driver calls you before coming.",
-  "Votre code de signature : {code}":
-    "Your signing code: {code}",
-  "Tapez ce code sur la proposition de {from} pour la signer.":
-    "Enter this code on {from}'s proposal to sign it.",
   "Votre code de signature":
     "Your signing code",
-  "Tapez ce code sur la proposition de {from} au nom de {who}.":
-    "Enter this code on the {from} proposal for {who}.",
-  "Valable {minutes} minutes, jusqu’à {date} (heure de Bruxelles). Pas vous ? Ignorez ce message : rien n’est signé sans ce code.":
-    "Valid {minutes} minutes, until {date} (Brussels time). Not you? Ignore this message: nothing is signed without this code.",
   "Ce code a expiré. Demandez-en un nouveau avec « Signer ».":
     "This code has expired. Ask for a new one with “Sign”.",
   "Trop d’essais. Demandez un nouveau code avec « Signer ».":
@@ -3960,12 +3218,6 @@ export const en: Record<string, string> = {
     "Incomplete number, e.g. 0470 12 34 56.",
   "Coordonnées du client.":
     "Client details.",
-  "envoyé par e-mail le {v1}":
-    "emailed on {v1}",
-  "pas encore envoyé ni copié":
-    "not yet sent or copied",
-  "Ce lien a été envoyé par e-mail à votre client. ":
-    "This link was emailed to your client. ",
   "C’est noté : {from} vous envoie le nouveau lien.":
     "Noted: {from} will send you the new link.",
   "C'est noté : le nouveau lien vous sera envoyé.":
@@ -3980,12 +3232,6 @@ export const en: Record<string, string> = {
     "Sign or ask a question from the page.",
   "Votre client":
     "Your client",
-  "{client} demande le nouveau lien":
-    "{client} asks for the new link",
-  "{client} a ouvert un ancien lien de {project}.":
-    "{client} opened an old link for {project}.",
-  "{client} demande le nouveau lien de « {project} ». Envoyez-le depuis « Proposition en ligne ».":
-    "{client} is asking for the new “{project}” link. Send it from “Online proposal”.",
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Quote lost: {reason}",
@@ -3995,16 +3241,10 @@ export const en: Record<string, string> = {
     "A product not in the catalogue? Tell us.",
   "Pourquoi le projet s'arrête ?":
     "Why is the project stopping?",
-  "Facultatif.":
-    "Optional.",
-  "Rangement seulement":
-    "Just tidying up",
   "Précision (facultatif)":
     "Details (optional)",
   "Ex. chaises 8 % moins cher ailleurs":
     "E.g. chairs 8% cheaper elsewhere",
-  "Archiver comme perdu":
-    "Archive as lost",
   "Une marque vous manque ? {lien}":
     "Missing a brand? {lien}",
   "Dites-le-nous":
@@ -4029,22 +3269,12 @@ export const en: Record<string, string> = {
     "Changes made after sending did not reach the client. Order and invoice follow R{n}. To propose them, reopen the quote.",
   "Le client a encore le lien de la R{n}":
     "The client still has the R{n} link",
-  "Il peut encore l’accepter sans vos modifications. Préparez le PDF pour remplacer ce lien, ou retirez-le.":
-    "The client can still accept it without your changes. Prepare the PDF to replace this link, or withdraw it.",
   "Les lignes retenues par le client. Vos modifications après l’envoi, plus bas, ne lui sont pas parvenues.":
     "The lines the client chose. Your changes after sending, below, did not reach them.",
   "Masquer le détail":
     "Hide details",
-  "Voir le détail de la proposition":
-    "See the proposal details",
-  "Signé par vous. {from} doit contresigner ; un e-mail suivra.":
-    "Signed by you. {from} must countersign; you will get an email.",
   "Indiquez un numéro de téléphone.":
     "Enter a phone number.",
-  "Signature du client":
-    "Client signature",
-  "Contresignature de {from}":
-    "Countersignature of {from}",
   "En attente de contresignature":
     "Awaiting countersignature",
   "Exemple : 0470 12 34 56":
@@ -4057,8 +3287,6 @@ export const en: Record<string, string> = {
     "Reference",
   "Scannez le QR code avec votre application bancaire.":
     "Scan the QR code with your banking app.",
-  "Requis pour l’acompte. Le client reçoit IBAN, communication et QR code à la contresignature.":
-    "Required for the deposit. The client gets IBAN, reference and QR code on countersignature.",
   "Conditions générales de vente":
     "General terms of sale",
   "Joint à chaque proposition signée.":
@@ -4075,8 +3303,1678 @@ export const en: Record<string, string> = {
     "PDF, 3 MB max.",
   "Montant à virer":
     "Amount to transfer",
-  "Pour lancer la commande, virez l'acompte sur le compte de {from} :":
-    "To start the order, transfer the deposit to {from}'s account:",
-  "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
-    "Scan the attached QR code with your banking app. Keep the reference.",
+  // Lot S : Shopify et vitesse
+  "Commande Shopify {name}":
+    "Shopify order {name}",
+  "Créer la commande Shopify":
+    "Create the Shopify order",
+  "Créer la commande Shopify ?":
+    "Create the Shopify order?",
+  "Créer la commande":
+    "Create the order",
+  "Brouillon de commande de {client}, {amount} TVAC, avec les choix acceptés. Le client ne le voit pas ; rien n'est envoyé.":
+    "Draft order for {client}, {amount} incl. VAT, with the accepted choices. The client does not see it; nothing is sent.",
+  // Lot A : e-mails et PDF
+  "{amount} ({label}) à virer dès que la commande est confirmée.":
+    "{amount} ({label}) to transfer once the order is confirmed.",
+  "Copiée":
+    "Copied",
+  "Copier":
+    "Copy",
+  "À indiquer à la commande":
+    "To be given with the order",
+  "Virement":
+    "Bank transfer",
+  "Signatures":
+    "Signatures",
+  "Le client":
+    "The client",
+  "Bon pour accord, signé en ligne par code envoyé par e-mail.":
+    "Agreed, signed online with a code sent by email.",
+  "Commande confirmée, contresignée en ligne.":
+    "Order confirmed, countersigned online.",
+  "Annexe : journal de signature":
+    "Appendix: signing log",
+  "Code demandé : {iso} (UTC)":
+    "Code requested: {iso} (UTC)",
+  "Code envoyé à : {email}":
+    "Code sent to: {email}",
+  "Contresignature : {iso} (UTC)":
+    "Countersignature: {iso} (UTC)",
+  "Valable {minutes} minutes.":
+    "Valid for {minutes} minutes.",
+  "Votre code pour signer la proposition":
+    "Your code to sign the proposal",
+  "Pas vous ? Ignorez ce message : rien n’est signé sans ce code.":
+    "Not you? Ignore this message: nothing is signed without this code.",
+  "Valable une heure, une seule fois.":
+    "Valid for one hour, single use.",
+  "Bonjour {name}, choisissez un nouveau mot de passe.":
+    "Dear {name}, choose a new password.",
+  "{name} demande une nouvelle invitation":
+    "{name} asks for a new invitation",
+  "Son invitation n'est plus valable.":
+    "Their invitation is no longer valid.",
+  "{email} n'a pas pu ouvrir son accès : son invitation n'est plus valable.":
+    "{email} could not open their access: the invitation is no longer valid.",
+  "Renvoyer depuis Mon bureau":
+    "Resend from My office",
+  "Ouvrir sa fiche":
+    "Open their record",
+  "Vous n'attendez pas cette personne ? Ignorez ce message.":
+    "Not expecting this person? Ignore this message.",
+  "Prochaine étape : la confirmation de la commande.":
+    "Next step: confirmation of the order.",
+  "Acompte à virer dès que la commande est confirmée :":
+    "Deposit to transfer once the order is confirmed:",
+  "Prochaine étape : la confirmation de la commande, puis un e-mail.":
+    "Next step: confirmation of the order, then an email.",
+  "Contresignée le {date}.":
+    "Countersigned on {date}.",
+  "Virez l'acompte pour lancer la commande :":
+    "Transfer the deposit to start the order:",
+  "Le QR code joint préremplit le virement.":
+    "The attached QR code pre-fills the transfer.",
+  "Une nouvelle version vous sera envoyée.":
+    "A new version will be sent to you.",
+  "Une nouvelle version vous sera envoyée. L’ancien lien ne permet plus de signer.":
+    "A new version will be sent to you. The old link can no longer be used to sign.",
+  "Il ne manque que votre contresignature.":
+    "Only your countersignature is missing.",
+  "Sans contresignature, rien n’est facturé.":
+    "Without a countersignature, nothing is invoiced.",
+  "À contresigner avant le {date}.":
+    "To countersign before {date}.",
+  "{who} attend votre contresignature.":
+    "{who} is waiting for your countersignature.",
+  "La validité du devis ne change pas.":
+    "The quote's validity does not change.",
+  // Lot E : catalogue, échantillons, demandes
+  "Ajouté à {quote}, {room}.":
+    "Added to {quote}, {room}.",
+  "Ajouté à {quote}.":
+    "Added to {quote}.",
+  "Ajout annulé.":
+    "Addition undone.",
+  "Dans le devis":
+    "In the quote",
+  "Nouvelle pièce…":
+    "New room…",
+  "Comme":
+    "As",
+  "Option de":
+    "Option for",
+  "Créer le devis":
+    "Create the quote",
+  "pCon.catalog, compte gratuit":
+    "pCon.catalog, free account",
+  "Problème à la livraison":
+    "Delivery problem",
+  "{pending} en cours":
+    "{pending} open",
+  "1 en cours":
+    "1 open",
+  "Aucun problème signalé.":
+    "No problem reported.",
+  "Signaler un problème":
+    "Report a problem",
+  "Réglé le {day}":
+    "Resolved on {day}",
+  "Signalé le {day} par {author}":
+    "Reported on {day} by {author}",
+  "Signalé le {day}":
+    "Reported on {day}",
+  "Photo : {kind}":
+    "Photo: {kind}",
+  "Réponse de Mikado Pro":
+    "Reply from Mikado Pro",
+  "Réponse à l'architecte":
+    "Reply to the architect",
+  "Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier":
+    "For example: glass ordered from the brand, due on 8 January",
+  "Enregistrer et prévenir l'architecte":
+    "Save and notify the architect",
+  "Signalement envoyé à Mikado Pro.":
+    "Report sent to Mikado Pro.",
+  "Photo illisible. Essayez une autre photo.":
+    "Photo unreadable. Try another photo.",
+  "Type de problème":
+    "Type of problem",
+  "Produit concerné":
+    "Product concerned",
+  "Ce qui s'est passé":
+    "What happened",
+  "Par exemple : la suspension est arrivée avec le verre fendu, carton intact":
+    "For example: the pendant arrived with cracked glass, box intact",
+  "Photo (facultatif)":
+    "Photo (optional)",
+  "Mikado Pro suit le signalement avec la marque et vous répond ici.":
+    "Mikado Pro follows up with the brand and replies to you here.",
+  "Envoyer à Mikado Pro":
+    "Send to Mikado Pro",
+  "Demande envoyée à Mikado Pro.":
+    "Request sent to Mikado Pro.",
+  "Écrire à Mikado Pro":
+    "Write to Mikado Pro",
+  "Type":
+    "Type",
+  "Formats":
+    "Formats",
+  "Par exemple : Bolia":
+    "For example: Bolia",
+  "Devis (facultatif)":
+    "Quote (optional)",
+  "Message":
+    "Message",
+  "Mikado Pro vous répond dans Demandes et par e-mail.":
+    "Mikado Pro replies in Requests and by email.",
+  "Demande {sent} envoyée à Mikado Pro.":
+    "Request {sent} sent to Mikado Pro.",
+  "Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».":
+    "No samples. On a product page, choose a finish, then ‘Sample’.",
+  "Retirer {title}":
+    "Remove {title}",
+  "Échantillon retiré.":
+    "Sample removed.",
+  "Demander {n} échantillons":
+    "Request {n} samples",
+  "Demander {n} échantillon":
+    "Request {n} sample",
+  "Envoyer la demande ?":
+    "Send the request?",
+  "{n} échantillons partent chez Mikado Pro, qui vous prévient quand ils sont prêts.":
+    "The request for {n} samples goes to Mikado Pro, who will let you know when they are ready.",
+  "{n} échantillon part chez Mikado Pro, qui vous prévient quand il est prêt.":
+    "The request for {n} sample goes to Mikado Pro, who will let you know when it is ready.",
+  "Échantillons à demander":
+    "Samples to request",
+  "Suivre mes demandes":
+    "Track my requests",
+  "Dans vos échantillons":
+    "In your samples",
+  "Échantillon":
+    "Sample",
+  "Estimation de la marque, notée le {v1}":
+    "Brand estimate, noted on {v1}",
+  "Délai : {text} (estimation) {lien}":
+    "Lead time: {text} (estimate) {lien}",
+  "Demandes":
+    "Requests",
+  "Nouvelle demande":
+    "New request",
+  "Aucune demande terminée.":
+    "No completed requests.",
+  "Aucune demande en cours.":
+    "No open requests.",
+  "Réponse envoyée.":
+    "Reply sent.",
+  "Réponse":
+    "Reply",
+  "Envoyer la réponse ?":
+    "Send the reply?",
+  "Envoyer la réponse":
+    "Send the reply",
+  "L'architecte reçoit la réponse par e-mail.":
+    "The architect receives the reply by email.",
+  "Demandes d'échantillons":
+    "Sample requests",
+  "Aucune demande. Ajoutez des finitions à votre {lien}.":
+    "No requests. Add finishes to your {lien}.",
+  "sélection":
+    "selection",
+  "Demande {number} retirée. Mikado Pro est prévenu.":
+    "Request {number} withdrawn. Mikado Pro has been notified.",
+  "Retirer la demande {number} ?":
+    "Withdraw request {number}?",
+  "Retirer la demande":
+    "Withdraw the request",
+  "Mikado Pro reçoit un e-mail et ne prépare rien.":
+    "Mikado Pro receives an email and prepares nothing.",
+  "Délai ferme":
+    "Firm lead time",
+  "Prix ou finition":
+    "Price or finish",
+  "Fichiers 3D":
+    "3D files",
+  "Marque manquante":
+    "Missing brand",
+  "Autre question":
+    "Other question",
+  "Envoyée":
+    "Sent",
+  "Répondue":
+    "Answered",
+  "Pièce abîmée ou cassée":
+    "Damaged or broken item",
+  "Pièce manquante":
+    "Missing item",
+  "Mauvaise pièce ou mauvaise finition":
+    "Wrong item or wrong finish",
+  "Autre problème":
+    "Other problem",
+  "réglé":
+    "resolved",
+  "pris en charge":
+    "being handled",
+  "signalé":
+    "reported",
+  "Problème réglé.":
+    "Problem resolved.",
+  "Nous nous en occupons.":
+    "We are on it.",
+  "Voir le suivi":
+    "View tracking",
+  "{name} propose {n} changements.":
+    "{name} suggests {n} changes.",
+  "{name} propose 1 changement.":
+    "{name} suggests 1 change.",
+  "Sur « {title} ».":
+    "About ‘{title}’.",
+  "{name} vous pose une question.":
+    "{name} has a question for you.",
+  "Sur « {title} » :":
+    "About ‘{title}’:",
+  "Répondez à cet e-mail : la réponse part au client.":
+    "Reply to this email: your answer goes to the client.",
+  "Question du client · {ref}":
+    "Client question · {ref}",
+  "{owner} vous invite sur {app}":
+    "{owner} invites you to {app}",
+  "vous rejoignez le bureau {firm}. Vos devis porteront son nom.":
+    "you are joining the office {firm}. Your quotes will carry its name.",
+  "Choisir mon mot de passe":
+    "Choose my password",
+  "Arrivée repoussée au {date}":
+    "Arrival postponed to {date}",
+  "Arrivée avancée au {date}":
+    "Arrival brought forward to {date}",
+  "{vendor}, pour « {title} ».":
+    "{vendor}, for ‘{title}’.",
+  "Prévue":
+    "Planned",
+  "Nouvelle date":
+    "New date",
+  "Cause":
+    "Cause",
+  "Vous avez déjà un accès.":
+    "You already have access.",
+  "Quelqu'un a demandé un accès avec votre adresse : vous en avez déjà un.":
+    "Someone requested access with your address: you already have access.",
+  "Ce n'était pas vous ? Ignorez ce message.":
+    "Wasn't you? Ignore this message.",
+  "Nous la vérifions et vous répondons ici.":
+    "We are checking it and will reply here.",
+  "Votre demande d'accès est bien reçue (n° {id}).":
+    "Your access request has been received (no. {id}).",
+  "Votre demande est acceptée.":
+    "Your request has been accepted.",
+  "{app} ne donne pas suite à votre demande d’accès (n° {id}).":
+    "{app} is not taking your access request further (no. {id}).",
+  "Demande d’accès non retenue · n° {id}":
+    "Access request declined · no. {id}",
+  "Pour voir vos prix pro, choisissez « Votre prix pro HTVA » dans le sélecteur de prix.":
+    "To see your trade prices, choose ‘Your trade price excl. VAT’ in the price selector.",
+  "Choisissez votre mot de passe (lien valable 7 jours).":
+    "Choose your password (link valid for 7 days).",
+  "choisissez votre mot de passe (lien valable 7 jours).":
+    "choose your password (link valid for 7 days).",
+  "Vos échantillons sont prêts":
+    "Your samples are ready",
+  "À retirer rue du Doyenné 75, 1180 Uccle.":
+    "To collect at Rue du Doyenné 75, 1180 Uccle.",
+  "Cette demande est annulée.":
+    "This request has been cancelled.",
+  "À rapporter sous 30 jours, sauf s'ils restent pour le projet.":
+    "To return within 30 days, unless they stay for the project.",
+  "Votre proposition, à consulter et signer en ligne, sans compte.":
+    "Your proposal, to view and sign online, no account needed.",
+  "voici votre proposition, à consulter et signer en ligne, sans compte.":
+    "here is your proposal, to view and sign online, no account needed.",
+  "Nouveau lien demandé":
+    "New link requested",
+  "{client} a ouvert l'ancien lien de « {project} ».":
+    "{client} opened the old link for ‘{project}’.",
+  "Envoyez-le depuis « Partager ».":
+    "Send it from ‘Share’.",
+  // Lot B : page client et adresse
+  "Commencez à taper l’adresse":
+    "Start typing the address",
+  "Recherche indisponible, saisissez l’adresse à la main.":
+    "Search unavailable, please type the address yourself.",
+  "Exemplaire signé (PDF)":
+    "Signed copy (PDF)",
+  "Comment c'est calculé ?":
+    "How is this worked out?",
+  "Est-ce garanti ?":
+    "Is this guaranteed?",
+  "Accepter":
+    "Accept",
+  "Envoyer une remarque":
+    "Send a note",
+  "Envoyée le {date}.":
+    "Sent on {date}.",
+  "Sans engagement : vos choix partent avec.":
+    "No commitment: your choices are sent with it.",
+  "Votre remarque":
+    "Your note",
+  "Envoyer la remarque":
+    "Send the note",
+  "Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.":
+    "Not yet a firm offer: {missing} still need to be confirmed. If it suits you, say so with {link}. Your architect will send you the version to accept.",
+  "Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.":
+    "Not yet a firm offer: {missing} still needs to be confirmed. If it suits you, say so with {link}. Your architect will send you the version to accept.",
+  "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à votre architecte de l’ajouter, ou dites que la proposition vous convient avec {link}.":
+    "To accept online, your email address is needed. Ask your architect to add it, or say the proposal suits you with {link}.",
+  "Étape 1 sur 2 : votre signature, puis celle de votre architecte.":
+    "Step 1 of 2: your signature, then your architect's.",
+  "Envoyé à {to}, valable jusqu’à {time}.":
+    "Sent to {to}, valid until {time}.",
+  "Un code de confirmation part à {to}.":
+    "A confirmation code goes to {to}.",
+  "Où livrer ? Votre architecte vous appelle pour fixer le jour.":
+    "Where should we deliver? Your architect will call you to set the day.",
+  "Autres articles : 14 jours après la livraison pour vous rétracter, par écrit à votre architecte ; retour à vos frais.":
+    "Other items: 14 days after delivery to withdraw, in writing to your architect; return at your expense.",
+  "Signé par vous et par votre architecte. La commande est confirmée.":
+    "Signed by you and by your architect. The order is confirmed.",
+  "Signé par vous. Votre architecte contresigne ensuite ; vous recevrez un e-mail.":
+    "Signed by you. Your architect countersigns next; you will receive an email.",
+  // Lot C : accueil, marques, accessibilité
+  "Relancer":
+    "Follow up",
+  "Valider":
+    "Confirm",
+  "Envoyer":
+    "Send",
+  "Commande à vérifier par Mikado Pro":
+    "Order to be checked by Mikado Pro",
+  "Accepté par le client : à contresigner":
+    "Accepted by the client: to countersign",
+  "Choix et remarques du client : figez une nouvelle version":
+    "Client's choices and comments: save a new version",
+  "Validité dépassée : figez une nouvelle version":
+    "Validity expired: save a new version",
+  "Dernier jour de validité":
+    "Last day of validity",
+  "Fin de validité dans {n} jours":
+    "Validity ends in {n} days",
+  "Fin de validité demain":
+    "Validity ends tomorrow",
+  "Envoyé il y a {n} jours, sans réponse":
+    "Sent {n} days ago, no reply",
+  "PDF prêt : à envoyer au client":
+    "PDF ready: to send to the client",
+  "Brouillon à compléter":
+    "Draft to complete",
+  "{n} produits sans délai":
+    "{n} products without lead time",
+  "{n} produit sans délai":
+    "{n} product without lead time",
+  "Remise garantie jusqu'au {v1}.":
+    "Discount guaranteed until {v1}.",
+  "Statut acquis 12 mois.":
+    "Tier kept for 12 months.",
+  "×2 sur votre premier devis accepté avant le {v1}.":
+    "×2 on your first quote accepted before {v1}.",
+  "×2 sur votre premier devis accepté dans les 60 jours.":
+    "×2 on your first quote accepted within 60 days.",
+  "{name} à {v1}":
+    "{name} from {v1}",
+  "remise la plus haute":
+    "highest discount",
+  "Aucun devis pour l’instant.":
+    "No quotes yet.",
+  "dont {v1} prêts à envoyer":
+    "{v1} ready to send",
+  "dont {v1} à contresigner":
+    "{v1} to countersign",
+  "Rien à faire.":
+    "Nothing to do.",
+  "Commandes en cours":
+    "Orders in progress",
+  "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
+    "Lead time of the slowest product, in working days. Mikado Pro confirms the date.",
+  "Aucun devis.":
+    "No quotes.",
+  "Aucun devis ouvert.":
+    "No open quotes.",
+  "Aucun devis à relancer.":
+    "No quotes to follow up.",
+  "Aucun devis accepté.":
+    "No accepted quotes.",
+  "Aucun brouillon.":
+    "No drafts.",
+  "Aucun devis prêt à envoyer.":
+    "No quotes ready to send.",
+  "Aucun devis envoyé.":
+    "No sent quotes.",
+  "Aucun lien en attente.":
+    "No pending links.",
+  "Aucun lien ouvert en attente.":
+    "No opened links pending.",
+  "Aucune commande.":
+    "No orders.",
+  "Aucun devis archivé.":
+    "No archived quotes.",
+  "Chercher une marque":
+    "Search for a brand",
+  "Aucune marque ne correspond à « {q} ».":
+    "No brand matches “{q}”.",
+  "Vouliez-vous dire {marque} ?":
+    "Did you mean {marque}?",
+  "Comment lire le délai habituel ?":
+    "How to read the usual lead time?",
+  "Délai indicatif de la marque jusqu'à notre showroom, pièce en stock chez elle. Nous le confirmons sur chaque devis.":
+    "The brand's indicative lead time to our showroom, when the piece is in stock with the brand. We confirm it on every quote.",
+  "Une marque vous manque ?":
+    "Missing a brand?",
+  "Délai habituel : {v1}":
+    "Usual lead time: {v1}",
+  "Les fichiers 3D se téléchargent sur chaque fiche produit de la marque":
+    "3D files are downloaded from each of the brand's product pages",
+  "Fichiers 3D sur les fiches produit":
+    "3D files on the product pages",
+  "Bibliothèque 3D":
+    "3D library",
+  "Fichiers 3D réservés aux revendeurs : demandez-nous le modèle, nous vous l'envoyons.":
+    "3D files for dealers only: ask us for the model and we will send it to you.",
+  "La bibliothèque 3D demande un compte gratuit.":
+    "The 3D library requires a free account.",
+  "Téléchargement libre sur le site de la marque.":
+    "Free download on the brand's website.",
+  "La marque demande un compte gratuit.":
+    "The brand requires a free account.",
+  "Espace réservé aux revendeurs.":
+    "Dealers-only area.",
+  "Indiquez le nom de la marque.":
+    "Enter the brand name.",
+  "Merci, nous avons déjà vos demandes du jour.":
+    "Thank you, we already have your requests for today.",
+  "Noter le versement ?":
+    "Record the payout?",
+  "Noter le versement":
+    "Record the payout",
+  "Tout le crédit, {v1}, est noté comme versé : il passe à zéro. Aucun message ne part.":
+    "The whole credit, {v1}, is recorded as paid out and goes to zero. No message is sent.",
+  "Parrainage de {name}":
+    "{name}'s referrals",
+  "Tous les parrains":
+    "All referrers",
+  "Créer l'accès de {name} ?":
+    "Create access for {name}?",
+  "Le lien du mot de passe part par e-mail à {email}.":
+    "The password link is emailed to {email}.",
+  "Écarter la demande de {name} ?":
+    "Dismiss {name}'s request?",
+  "La demande quitte la liste et un e-mail part à {email} pour le prévenir.":
+    "The request leaves the list and an email is sent to {email} to let them know.",
+  "La demande quitte la liste. Aucun message ne part.":
+    "The request leaves the list. No message is sent.",
+  "Établir les relevés ?":
+    "Issue the statements?",
+  "Les relevés de tous les parrains sont figés. Aucun message ne part.":
+    "Every referrer's statement is locked. No message is sent.",
+  "Connexion à {app}":
+    "Sign in to {app}",
+  "dont {v1} prêt à envoyer":
+    "{v1} ready to send",
+  // Lot D : bureau, compte, inscription
+  "Inviter {name} ?":
+    "Invite {name}?",
+  "{email} reçoit un e-mail pour rejoindre {firm}, avec un lien valable 7 jours.":
+    "{email} will receive an email to join {firm}, with a link valid for 7 days.",
+  "votre bureau":
+    "your practice",
+  "Vos collègues signent au nom du bureau.":
+    "Your colleagues sign on behalf of the practice.",
+  "Limiter {name} à la préparation ?":
+    "Limit {name} to preparing?",
+  "{name} prépare encore des devis, mais n’envoie plus, ne commande plus et ne contresigne plus.":
+    "{name} can still prepare quotes, but can no longer send, order or countersign.",
+  "Limiter":
+    "Limit",
+  "Autoriser {name} à engager le bureau ?":
+    "Allow {name} to commit the practice?",
+  "{name} pourra envoyer des devis, commander et contresigner au nom du bureau.":
+    "{name} will be able to send quotes, order and countersign on behalf of the practice.",
+  "Autoriser":
+    "Allow",
+  "Renvoyer l’invitation ?":
+    "Resend the invitation?",
+  "{email} reçoit un nouveau lien, valable 7 jours. L’ancien ne fonctionne plus.":
+    "{email} will receive a new link, valid for 7 days. The old one will stop working.",
+  "Retirer l’accès de {name} ?":
+    "Remove {name}'s access?",
+  "{name} ne peut plus se connecter. Ses devis restent dans le bureau.":
+    "{name} will no longer be able to sign in. Their quotes stay in the practice.",
+  "Transférer les devis de {name} ?":
+    "Transfer {name}'s quotes?",
+  "Tous les devis de {name} passent à {to}, qui les suit désormais.":
+    "All of {name}'s quotes move to {to}, who will follow them from now on.",
+  "Inviter":
+    "Invite",
+  "Vous êtes":
+    "You are",
+  "{host} reçoit de Mikado Pro {REFERRAL_RATE} % de vos achats HTVA pendant {REFERRAL_MONTHS} mois. Vos prix ne changent pas.":
+    "{host} receives {REFERRAL_RATE}% of your purchases excl. VAT from Mikado Pro for {REFERRAL_MONTHS} months. Your prices do not change.",
+  "{host} voit votre nom, votre bureau et sa commission, jamais vos devis, vos clients ni vos prix.":
+    "{host} sees your name, your practice and their commission, never your quotes, clients or prices.",
+  "Sans parrain ? {lien}.":
+    "No referrer? {lien}.",
+  "Le nom de vos devis, ou vos prénom et nom.":
+    "The name on your quotes, or your first and last name.",
+  "Et ensuite ?":
+    "What happens next?",
+  "Requis pour l’acompte de vos clients.":
+    "Required for your clients' deposit.",
+  "Fiche à compléter":
+    "Details to complete",
+  "Logo retiré.":
+    "Logo removed.",
+  "Conditions de vente retirées.":
+    "Terms of sale removed.",
+  "Langue de l’outil et de vos e-mails":
+    "Language of the tool and your emails",
+  "Privé. Alerte quand votre marge passe sous ce seuil.":
+    "Private. Alerts you when your margin falls below this threshold.",
+  "Deux minutes, surtout des cases à cocher. Visible par Mikado Pro seulement.":
+    "Two minutes, mostly tick boxes. Visible to Mikado Pro only.",
+  "Visible par Mikado Pro seulement.{v1}":
+    "Visible to Mikado Pro only.{v1}",
+  "En ouvrant votre accès, vous acceptez les {lien}, suivi compris.":
+    "By opening your access, you accept the {lien}, including usage tracking.",
+  "Vérifiez-le, ou {lien}.":
+    "Check it, or {lien}.",
+  "Documents":
+    "Documents",
+  "Fiche enregistrée.":
+    "Details saved.",
+  "Logo enregistré.":
+    "Logo saved.",
+  "Réponse enregistrée.":
+    "Answer saved.",
+  "Alerte de marge retirée.":
+    "Margin alert removed.",
+  "Accès retiré. Ses devis restent dans le bureau.":
+    "Access removed. Their quotes stay in the practice.",
+  "Ce collègue peut à nouveau engager le bureau.":
+    "This colleague can commit the practice again.",
+  "Ce collègue prépare ; il n'envoie plus, ne commande plus et ne contresigne plus.":
+    "This colleague prepares; they no longer send, order or countersign.",
+  "Nouvelle invitation envoyée, valable 7 jours. L'ancien lien ne fonctionne plus.":
+    "New invitation sent, valid for 7 days. The old link no longer works.",
+  "Conditions de vente enregistrées.":
+    "Terms of sale saved.",
+  "Signalé":
+    "Reported",
+  "Pris en charge":
+    "In hand",
+  "Réglé":
+    "Resolved",
+  "Demandée":
+    "Requested",
+  "Prête au magasin":
+    "Ready in the shop",
+  "Rendue":
+    "Returned",
+  "Annulée":
+    "Cancelled",
+  // Lot F : en-tête du devis et envoi
+  "Le dossier n’a pas pu être préparé. Réessayez.":
+    "The folder could not be prepared. Please try again.",
+  "Partager":
+    "Share",
+  "Versions":
+    "Versions",
+  "PDF de la R{n}":
+    "PDF of R{n}",
+  "Bordereau chantier (CSV)":
+    "Site schedule (CSV)",
+  "Bordereau interne (CSV)":
+    "Internal schedule (CSV)",
+  "Dossier complet (ZIP)":
+    "Full folder (ZIP)",
+  "Figer une nouvelle version":
+    "Save a new version",
+  "Il peut encore l’accepter sans vos modifications. Partagez la nouvelle version pour remplacer ce lien, ou retirez-le.":
+    "They can still accept it without your changes. Share the new version to replace this link, or withdraw it.",
+  "Archivé, en lecture seule.":
+    "Archived, read-only.",
+  "le brouillon":
+    "the draft",
+  "Figer la R{n}":
+    "Save R{n}",
+  "Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.":
+    "Check the client, the products and the terms. R{n} will not change again; the draft stays editable.",
+  "Partagez la nouvelle version pour l’envoyer.":
+    "Share the new version to send it.",
+  "Figer la R{n} ?":
+    "Save R{n}?",
+  "Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.":
+    "Catalogue prices are read again. The R{n} link closes: {client} can no longer accept it; send them the new version.",
+  "Les prix du catalogue sont relus et une nouvelle version est figée.":
+    "Catalogue prices are read again and a new version is saved.",
+  "figée le {v1}":
+    "saved on {v1}",
+  "envoyée le {v1}":
+    "sent on {v1}",
+  "PDF":
+    "PDF",
+  "R{n} reprise dans le brouillon.":
+    "R{n} restored to the draft.",
+  "Reprendre":
+    "Restore",
+  "Brouillons précédents":
+    "Earlier drafts",
+  "Brouillon du {v1} repris.":
+    "Draft of {v1} restored.",
+  "Reprendre le brouillon du {v1}":
+    "Restore the draft of {v1}",
+  "Diaporama plein écran, pour votre client":
+    "Full-screen slideshow for your client",
+  "Diaporama":
+    "Slideshow",
+  "Projet terminé ou rangé":
+    "Project finished or filed",
+  "Projet perdu":
+    "Project lost",
+  "Créé par erreur":
+    "Created by mistake",
+  "Le lien client se ferme : {client} ne pourra plus ouvrir la proposition. Le devis reste dans « Archivés ».":
+    "The client link closes: {client} can no longer open the proposal. The quote stays in “Archived”.",
+  "Le devis reste dans « Archivés », en lecture seule.":
+    "The quote stays in “Archived”, read-only.",
+  "Motif (facultatif)":
+    "Reason (optional)",
+  "Pourquoi ? (facultatif)":
+    "Why? (optional)",
+  "Objectif : contresigner avant le {v1}.":
+    "Target: countersign by {v1}.",
+  "Autres actions sur l’accord":
+    "More actions on the agreement",
+  "Contresigner la commande ?":
+    "Countersign the order?",
+  "La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.":
+    "The order goes to Mikado Pro, which invoices your studio {v1} incl. VAT. {client} receives a confirmation email.",
+  "La commande part chez Mikado Pro pour facturation. {client} reçoit un e-mail de confirmation.":
+    "The order goes to Mikado Pro for invoicing. {client} receives a confirmation email.",
+  "Rouvrir le devis ?":
+    "Reopen the quote?",
+  "Rouvrir le devis":
+    "Reopen the quote",
+  "{client} reçoit un e-mail, son accord est annulé et son lien se ferme. Vous lui enverrez la nouvelle version.":
+    "{client} receives an email, their agreement is cancelled and their link closes. You will send them the new version.",
+  "{v1} HTVA au prix pro{v2}":
+    "{v1} excl. VAT at trade price{v2}",
+  "Vous commandez vous-même, sans signature du client.":
+    "You order yourself, without the client’s signature.",
+  "Commander la R{n} ?":
+    "Order R{n}?",
+  "La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.":
+    "The order goes to Mikado Pro, which invoices your studio {v1} incl. VAT. The client link closes.",
+  "Le PDF imprime ces mentions. Elles restent dans Mon bureau.":
+    "The PDF prints these details. They stay in My studio.",
+  "IBAN du compte qui reçoit les acomptes":
+    "IBAN of the account that receives deposits",
+  "Ouvrir Mon bureau":
+    "Open My studio",
+  "Enregistrer et continuer":
+    "Save and continue",
+  "D’après {v1}.":
+    "Based on {v1}.",
+  "Part d’une version figée : figez le brouillon d’abord.":
+    "Uses a saved version: save the draft first.",
+  "Montants et conditions de la version figée.":
+    "Amounts and terms from the saved version.",
+  "Le devis commercial part d’une version figée.":
+    "The commercial quote uses a saved version.",
+  "Non enregistré : le PDF reprend le dernier brouillon enregistré.":
+    "Not saved: the PDF uses the last saved draft.",
+  "Figer la version":
+    "Save the version",
+  "Retiré du catalogue. Retirez-le du devis pour figer la version.":
+    "Removed from the catalogue. Remove it from the quote to save the version.",
+  "Lien R{n} fermé":
+    "R{n} link closed",
+  "Lien R{n}":
+    "R{n} link",
+  "envoyé le {v1}":
+    "sent on {v1}",
+  "pas encore envoyé":
+    "not sent yet",
+  "ouvert {views} fois":
+    "opened {views} times",
+  "Aperçu indisponible.":
+    "Preview unavailable.",
+  "Proposition envoyée à {to}.":
+    "Proposal sent to {to}.",
+  "Partager la R{n}":
+    "Share R{n}",
+  "{client} · R{n} · {amount}":
+    "{client} · R{n} · {amount}",
+  "Façon de partager":
+    "How to share",
+  "Lien":
+    "Link",
+  "PDF remis à la main":
+    "PDF handed over yourself",
+  "À : {gras}":
+    "To: {gras}",
+  "Le client n’a pas d’e-mail.":
+    "The client has no email address.",
+  "Ajouter son e-mail":
+    "Add their email",
+  "Un nouveau lien part ; celui de la R{n} se ferme.":
+    "A new link goes out; the R{n} link closes.",
+  "Votre mot (facultatif)":
+    "Your note (optional)",
+  "Aperçu de l’e-mail":
+    "Email preview",
+  "Objet : {gras}":
+    "Subject: {gras}",
+  "Copié. La R{n} est marquée envoyée.":
+    "Copied. R{n} is marked as sent.",
+  "Lien de la R{n} actif jusqu’au {v1} · {v2}":
+    "R{n} link active until {v1} · {v2}",
+  "Un lien privé, sans compte : {client} ouvre la R{n} et peut l’accepter en ligne.":
+    "A private link, no account needed: {client} opens R{n} and can accept it online.",
+  "R{n} marquée envoyée le {v1}.":
+    "R{n} marked as sent on {v1}.",
+  "Vous avez remis le PDF autrement ? Marquez la R{n} envoyée pour suivre la réponse.":
+    "Handed over the PDF another way? Mark R{n} as sent to track the reply.",
+  "Remplacer le lien ?":
+    "Replace the link?",
+  "{client} a ouvert ce lien {views} fois. Il se ferme : envoyez-lui le nouveau.":
+    "{client} has opened this link {views} times. It will close: send them the new one.",
+  "Le lien actuel se ferme : envoyez le nouveau à {client}.":
+    "The current link closes: send the new one to {client}.",
+  "Lien retiré.":
+    "Link withdrawn.",
+  "Retirer le lien ?":
+    "Withdraw the link?",
+  "{client} ne pourra plus ouvrir la proposition ni l’accepter.":
+    "{client} will no longer be able to open or accept the proposal.",
+  "Devis « {v1} » archivé.":
+    "Quote “{v1}” archived.",
+  "Devis restauré.":
+    "Quote restored.",
+  "Archivés":
+    "Archived",
+  // Lot G : lignes du devis et prix
+  "Ligne à corriger : {names}.":
+    "Line to correct: {names}.",
+  "Choix de {name} repris dans le devis.":
+    "{name}'s choices applied to the quote.",
+  "« {name} » retiré du devis.":
+    "‘{name}’ removed from the quote.",
+  "Déplacer":
+    "Move",
+  "Déplacer {name}":
+    "Move {name}",
+  "Ouvrir la pièce {title}":
+    "Open room {title}",
+  "Replier la pièce {title}":
+    "Collapse room {title}",
+  "Pose, menuiserie, peinture…":
+    "Fitting, joinery, painting…",
+  "Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.":
+    "Mikado Deco invoices you 40/60. Here, your terms for your client.",
+  "Le devis reste en prix public HTVA.":
+    "The quote stays at public prices excl. VAT.",
+  "Comment c’est calculé ?":
+    "How is this calculated?",
+  "Choix repris dans le devis.":
+    "Choices applied to the quote.",
+  "Reprendre les choix de {name}":
+    "Apply {name}'s choices",
+  "{to} retenu à la place de {from}":
+    "{to} chosen instead of {from}",
+  "Option ajoutée : {name}":
+    "Option added: {name}",
+  "Option retirée : {name}":
+    "Option removed: {name}",
+  "Le devis contient déjà ses choix.":
+    "The quote already contains these choices.",
+  "Reprendre ces choix":
+    "Apply these choices",
+  "Marquer comme repris":
+    "Mark as applied",
+  "Autres actions pour {name}":
+    "More actions for {name}",
+  "1 mois par version":
+    "1 month per version",
+  "Financier":
+    "Financials",
+  "Produits du catalogue, prix public HTVA":
+    "Catalogue products, public price excl. VAT",
+  "Quantité maximale : 10 000.":
+    "Maximum quantity: 10,000.",
+  "Quantité minimale : 1.":
+    "Minimum quantity: 1.",
+  "Prix maximal : 1 000 000 €.":
+    "Maximum price: €1,000,000.",
+  "Le prix ne peut pas être négatif.":
+    "The price cannot be negative.",
+  "Remise entre 0 et 100 %.":
+    "Discount between 0 and 100%.",
+  "La désignation est obligatoire.":
+    "The description is required.",
+  "Désignation trop longue.":
+    "Description too long.",
+  "Le projet est obligatoire.":
+    "The project is required.",
+  "Adresse e-mail du client invalide.":
+    "Invalid client email address.",
+  "Valeur refusée sur cette ligne.":
+    "Value rejected on this line.",
+  "Une valeur du devis est refusée.":
+    "A value in the quote was rejected.",
+  "Le total du devis dépasserait 10 000 000 000 €.":
+    "The quote total would exceed €10,000,000,000.",
+  // Lot H : carnet, mood board
+  "Page {v1} supprimée.":
+    "Page {v1} deleted.",
+  "« {name} » retiré.":
+    "“{name}” removed.",
+  "Enregistré":
+    "Saved",
+  "Le doigt dessine":
+    "Draw with finger",
+  "Pages":
+    "Pages",
+  "Page précédente":
+    "Previous page",
+  "Page suivante":
+    "Next page",
+  "Lire":
+    "Read",
+  "Supprimer ce carnet ?":
+    "Delete this notebook?",
+  "« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.":
+    "“{shownTitle}” and all its pages, photos and documents will be permanently deleted.",
+  "Tous":
+    "All",
+  "Rattachés à un projet":
+    "Linked to a project",
+  "Aucun carnet.":
+    "No notebooks.",
+  "Non enregistré":
+    "Not saved",
+  "Devis {number}":
+    "Quote {number}",
+  "Pièce : {title}":
+    "Room: {title}",
+  "Compris":
+    "Got it",
+  "Bibliothèque à mi-hauteur":
+    "Library at half height",
+  "Bibliothèque en plein écran":
+    "Library full screen",
+  "Demander une marque":
+    "Request a brand",
+  // Tour 2 R1 : messages du devis, du mood board et des réglages.
+  "Le devis a changé depuis : ce geste ne s’annule plus.":
+    "The quote has changed since: this can no longer be undone.",
+  "Devis trop volumineux.":
+    "Quote too large.",
+  "Complétez la fiche depuis « Mon bureau ».":
+    "Complete the details in ‘My studio’.",
+  "Il manque encore {missing}.":
+    "Still missing: {missing}.",
+  "Version figée. Son PDF est prêt.":
+    "Version locked. Its PDF is ready.",
+  "Version figée. Son PDF est en préparation et se télécharge dans un instant.":
+    "Version locked. Its PDF is being prepared and can be downloaded in a moment.",
+  "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».":
+    "Version locked, but its PDF could not be produced for now: try again from ‘Project › Export’.",
+  "Devis enregistré.":
+    "Quote saved.",
+  "Contresigné. Mikado Pro a reçu la commande pour facturation.":
+    "Countersigned. Mikado Pro has received the order for invoicing.",
+  "Commande transmise à Mikado Pro pour facturation.":
+    "Order sent to Mikado Pro for invoicing.",
+  "Devis rouvert. Le lien est retiré ; figez une nouvelle version.":
+    "Quote reopened. The link has been withdrawn; save a new version.",
+  "Lien retiré. Le client ne peut plus ouvrir la proposition.":
+    "Link withdrawn. The client can no longer open the proposal.",
+  "Version marquée comme envoyée.":
+    "Version marked as sent.",
+  "Version de nouveau à envoyer.":
+    "Version back to be sent.",
+  "Calcul terminé. Vérifiez les montants avant création.":
+    "Calculation done. Check the amounts before creating.",
+  "Commande provisoire créée.":
+    "Provisional order created.",
+  "Commande retrouvée.":
+    "Order found.",
+  "Action inconnue.":
+    "Unknown action.",
+  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.":
+    "The new link has been created and the old one closed, but the email was not sent. {reason} Copy the link below.",
+  "Le lien est créé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.":
+    "The link has been created, but the email was not sent. {reason} Copy the link below.",
+  "Le service d'envoi n'a pas répondu.":
+    "The sending service did not respond.",
+  "Lien illisible : créez un nouveau lien.":
+    "Unreadable link: create a new link.",
+  "Ce lien n'est plus actif : créez un nouveau lien.":
+    "This link is no longer active: create a new link.",
+  "Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.":
+    "Add the client's email in ‘Client and terms’, then send again.",
+  "Cette adresse ne peut pas recevoir d'e-mail : son domaine n'existe pas. Corrigez l'e-mail du client dans « Client et conditions ».":
+    "This address cannot receive email: its domain does not exist. Correct the client's email in ‘Client and terms’.",
+  "le nom du bureau":
+    "the studio name",
+  "la forme juridique":
+    "the legal form",
+  "le numéro d'entreprise":
+    "the company number",
+  "l'adresse":
+    "the address",
+  "l'IBAN du compte qui reçoit les acomptes":
+    "the IBAN of the account that receives deposits",
+  "Alerte sous {v} % de marge enregistrée.":
+    "Alert below {v}% margin saved.",
+  "Ce réglage appartient au bureau.":
+    "This setting belongs to the studio.",
+  "Seule la personne qui a créé le bureau règle ce seuil.":
+    "Only the person who created the studio sets this threshold.",
+  "Seuil refusé.":
+    "Threshold refused.",
+  "Seuil en pour cent entier, de 0 à 90, ou vide.":
+    "Threshold as a whole percentage, from 0 to 90, or empty.",
+  "Démonstration : le mot de passe ne se change pas ici.":
+    "Demo: the password cannot be changed here.",
+  "Les deux nouveaux mots de passe ne sont pas identiques.":
+    "The two new passwords do not match.",
+  "Le mot de passe n'a pas changé.":
+    "The password has not changed.",
+  "Aucun échantillon à demander.":
+    "No samples to request.",
+  "Trente échantillons au plus par demande.":
+    "Thirty samples at most per request.",
+  "Finition illisible. Rechargez la page.":
+    "Unreadable finish. Reload the page.",
+  "Cochez au moins une finition.":
+    "Tick at least one finish.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
+    "You have already sent ten requests today. Write to shop@mikadodeco.be if it is urgent.",
+  "Seule la personne qui a créé le bureau modifie sa fiche.":
+    "Only the person who created the studio edits its details.",
+  "Ajouté à la planche « {title} ».":
+    "Added to the board ‘{title}’.",
+  "Ajouté à la planche.":
+    "Added to the board.",
+  "Planche « {title} » recomposée depuis le devis.":
+    "Board ‘{title}’ rebuilt from the quote.",
+  "Page supprimée.":
+    "Page deleted.",
+  "R{n}":
+    "R{n}",
+  "Brouillon repris.":
+    "Draft restored.",
+  // Tour 2 R2
+  "Votre architecte vous indique où le verser.":
+    "Your architect will tell you where to pay it.",
+  "Votre architecte vous indique où le verser en confirmant la commande.":
+    "Your architect will tell you where to pay it when confirming the order.",
+  "Environ {span} après l'acompte, livraison comprise. Estimation des fabricants, confirmée à la commande.":
+    "About {span} after the deposit, delivery included. Manufacturers' estimate, confirmed on order.",
+  "Sans engagement sur les délais des fabricants.":
+    "No commitment on the manufacturers' lead times.",
+  "Fixé à l’inscription. {lien}":
+    "Set at sign-up. {lien}",
+  "Demander une correction":
+    "Request a correction",
+  "Correction du nom ou du numéro d'entreprise du bureau :":
+    "Correction to the practice's name or company number:",
+  "le code postal":
+    "the postcode",
+  "la commune":
+    "the town",
+  "l'IBAN":
+    "the IBAN",
+  "le BIC":
+    "the BIC",
+  "À corriger aussi : {v1}, voir sous le champ.":
+    "Also to correct: {v1}, see below the field.",
+  // Tour 3 R4
+  "Enregistrement en cours, réessayez dans un instant.":
+    "Saving, try again in a moment.",
+  "Enregistrez vos modifications avant cette action.":
+    "Save your changes before this action.",
+  "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient.":
+    "The connection was interrupted. Your changes are kept on this device and will be saved again once the connection is back.",
+  "Le serveur a mis trop de temps à répondre. Votre saisie est gardée sur cet appareil et se réenregistre dans un instant.":
+    "The server took too long to respond. Your changes are kept on this device and will be saved again in a moment.",
+  "Ce produit est déjà dans le lot « {name} ». Changez sa quantité dans le lot.":
+    "This product is already in the bundle ‘{name}’. Change its quantity in the bundle.",
+  "Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.":
+    "This variant is already offered for ‘{name}’. Choose another finish or another product.",
+  "Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.":
+    "This variant is already offered for this product. Choose another finish or another product.",
+  "Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %.":
+    "A Shopify item is set up without tax. Correct its tax setting in Shopify before adding it to the quote at 21%.",
+  "Ce produit n’a pas pu être ajouté. Réessayez.":
+    "This product could not be added. Try again.",
+  "PDF indisponible":
+    "PDF unavailable",
+  "Le PDF est en préparation…":
+    "The PDF is being prepared…",
+  "Le PDF est toujours en préparation. Réessayez dans une minute.":
+    "The PDF is still being prepared. Try again in a minute.",
+  "Cette version a été transmise au client : elle reste envoyée.":
+    "This version has reached the client: it stays sent.",
+  "Ajout impossible. Rechargez la page et réessayez.":
+    "Could not add. Reload the page and try again.",
+  "Le compte Mikado Deco consulte le catalogue sans devis.":
+    "The Mikado Deco account browses the catalogue without a quote.",
+  "Shopify n'a pas répondu. Réessayez dans un instant.":
+    "Shopify did not respond. Try again in a moment.",
+  "Ce produit n'est plus au catalogue.":
+    "This product is no longer in the catalogue.",
+  "Le compte Mikado Deco ne crée pas de devis.":
+    "The Mikado Deco account does not create quotes.",
+  "dans {room}":
+    "in {room}",
+  "Ajouter {where}":
+    "Add {where}",
+  "en alternative à {name}":
+    "as an alternative to {name}",
+  "au devis":
+    "to the quote",
+  "en option":
+    "as an option",
+  // Tour 3 R5
+  "version R{n}":
+    "version R{n}",
+  "Version R{n}":
+    "Version R{n}",
+  "version R{v}":
+    "version R{v}",
+  " sur la version R{revision}":
+    " on version R{revision}",
+  "{name} demande des changements.":
+    "{name} is asking for changes.",
+  "Changements demandés · {ref}":
+    "Changes requested · {ref}",
+  ", version R{publishedNumber}":
+    ", version R{publishedNumber}",
+  "Aucune version lisible. Écrivez à Mikado Pro.":
+    "No readable version. Write to Mikado Pro.",
+  "PDF prêt : envoyez la version R{n}":
+    "PDF ready: send version R{n}",
+  "Version figée. Son PDF est disponible.":
+    "Version locked. Its PDF is available.",
+  "Voir mes demandes":
+    "View my requests",
+  "Fermé en mode présentation.":
+    "Closed in presentation mode.",
+  "La photo est trop lourde. Essayez une autre photo.":
+    "The photo is too large. Try another photo.",
+  "La photo dépasse 4 Mo.":
+    "The photo is over 4 MB.",
+  "Photo en JPEG, PNG ou WebP.":
+    "Photo in JPEG, PNG or WebP.",
+  "Un problème se signale une fois le projet commandé.":
+    "A problem can be reported once the project is ordered.",
+  "Trop de signalements sur ce projet. Appelez la boutique.":
+    "Too many reports on this project. Please call the shop.",
+  "Signalement introuvable. Rechargez la page.":
+    "Report not found. Reload the page.",
+  "Choisissez le type de problème.":
+    "Choose the type of problem.",
+  "Décrivez le problème en quelques mots.":
+    "Describe the problem in a few words.",
+  "Choisissez le type de demande.":
+    "Choose the type of request.",
+  "Écrivez votre question.":
+    "Write your question.",
+  "Seul un compte architecte écrit une demande.":
+    "Only an architect account can write a request.",
+  "Vingt demandes aujourd'hui. Urgent ? shop@mikadodeco.be":
+    "Twenty requests today. Urgent? shop@mikadodeco.be",
+  "Demande introuvable. Rechargez la page.":
+    "Request not found. Reload the page.",
+  "Invitez depuis le compte de l'architecte.":
+    "Invite from the architect's account.",
+  "{name} a reçu son invitation par e-mail.":
+    "{name} has received the invitation by email.",
+  "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».":
+    "Invitation created, but the email did not go out. Try again with “Resend invitation”.",
+  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Pro.":
+    "The email did not go out. Try again in a moment or write to Mikado Pro.",
+  "{n} devis transférés.":
+    "{n} quotes transferred.",
+  "{n} devis transféré.":
+    "{n} quote transferred.",
+  "Choisissez un fichier.":
+    "Choose a file.",
+  "Vérifiez les champs, l'e-mail notamment.":
+    "Check the fields, especially the email address.",
+  "Seul un compte architecte invite des collègues.":
+    "Only an architect account can invite colleagues.",
+  "Seule la personne qui a créé le bureau invite des collègues.":
+    "Only the person who created the studio can invite colleagues.",
+  "Complétez d'abord le nom du bureau et son numéro d'entreprise.":
+    "First fill in the studio's name and company number.",
+  "Cette adresse a déjà un accès. Écrivez à Mikado Pro pour la rattacher à votre bureau.":
+    "This address already has access. Write to Mikado Pro to link it to your studio.",
+  "Votre bureau est complet. Écrivez à Mikado Pro.":
+    "Your studio is full. Write to Mikado Pro.",
+  "Trop d'invitations aujourd'hui. Réessayez demain.":
+    "Too many invitations today. Try again tomorrow.",
+  "Ce collègue a déjà ouvert son accès.":
+    "This colleague has already opened their access.",
+  "Ce collègue n'est plus dans le bureau.":
+    "This colleague is no longer in the studio.",
+  "Choisissez un autre membre du bureau.":
+    "Choose another member of the studio.",
+  "Ces comptes ne sont pas dans votre bureau.":
+    "These accounts are not in your studio.",
+  "Le compte qui reprend les devis doit être actif.":
+    "The account taking over the quotes must be active.",
+  "Indiquez son prénom.":
+    "Enter their first name.",
+  "Indiquez son nom.":
+    "Enter their last name.",
+  "Indiquez une adresse e-mail valable.":
+    "Enter a valid email address.",
+  "BIC : 8 ou 11 caractères, par exemple GEBABEBB.":
+    "BIC: 8 or 11 characters, for example GEBABEBB.",
+  "Indiquez la rue et le numéro.":
+    "Enter the street and number.",
+  "Ajoutez le numéro dans la rue, ou « s/n » si l'adresse n'en a pas.":
+    "Add the number to the street, or “s/n” if the address has none.",
+  "Le code postal belge a quatre chiffres.":
+    "A Belgian postcode has four digits.",
+  "Le code postal {cp} n'existe pas en Belgique.":
+    "The postcode {cp} does not exist in Belgium.",
+  "Indiquez la commune.":
+    "Enter the town.",
+  "Pays inconnu.":
+    "Unknown country.",
+  "Forme juridique inconnue.":
+    "Unknown legal form.",
+  "Lien des conditions de vente : une adresse en https://.":
+    "Terms of sale link: an https:// address.",
+  "IBAN : deux lettres de pays, deux chiffres, puis le numéro de compte.":
+    "IBAN: two country letters, two digits, then the account number.",
+  "Un IBAN belge a 16 caractères : BE suivi de 14 chiffres.":
+    "A Belgian IBAN has 16 characters: BE followed by 14 digits.",
+  "Cet IBAN n'existe pas : vérifiez les chiffres.":
+    "This IBAN does not exist: check the digits.",
+  "Logo de 1 Mo au plus.":
+    "Logo of 1 MB at most.",
+  "Logo en PNG, JPEG ou WebP.":
+    "Logo in PNG, JPEG or WebP.",
+  "Conditions de vente : 3 Mo au plus.":
+    "Terms of sale: 3 MB at most.",
+  "Conditions de vente en PDF.":
+    "Terms of sale as a PDF.",
+  "Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.":
+    "This PDF won't open: save it again as a PDF, without a password.",
+  // Tour 4 R6 : erreurs traduites, suivi de commande
+  "Retirée du devis depuis la commande.":
+    "Removed from the quote since the order.",
+  "Arrivée annoncée le {day}":
+    "Arrival announced for {day}",
+  "révisée au {day}":
+    "revised to {day}",
+  "Suivi de commande":
+    "Order tracking",
+  "le {day}":
+    "on {day}",
+  "Livraison au client":
+    "Delivery to the client",
+  "Livré le {day}":
+    "Delivered on {day}",
+  "Mikado Pro vous contacte pour fixer la date.":
+    "Mikado Pro will contact you to set the date.",
+  "Logo du bureau":
+    "Practice logo",
+  "À commander":
+    "To order",
+  "Commande en cours":
+    "Order in progress",
+  "Commandé chez les marques":
+    "Ordered from the brands",
+  "Arrivé chez Mikado Deco":
+    "Arrived at Mikado Deco",
+  "Livré":
+    "Delivered",
+  "Commandé":
+    "Ordered",
+  "Arrivé":
+    "Arrived",
+  "Ajouté au devis.":
+    "Added to the quote.",
+  "Quantité invalide.":
+    "Invalid quantity.",
+  "Devis introuvable.":
+    "Quote not found.",
+  "Ce produit n'est plus dans le devis. Rechargez la page.":
+    "This product is no longer in the quote. Reload the page.",
+  "Cette pièce n'est plus dans le devis. Rechargez la page.":
+    "This room is no longer in the quote. Reload the page.",
+  "Cette finition n'appartient pas au produit.":
+    "This finish does not belong to the product.",
+  "Cet article est configuré sans taxe dans Shopify. Demandez à Mikado Pro de le corriger.":
+    "This item is set up without tax in Shopify. Ask Mikado Pro to correct it.",
+  "Un incident technique empêche l'opération. Réessayez dans un instant.":
+    "A technical problem is preventing this. Try again in a moment.",
+  "Figez une version avant de la partager.":
+    "Finalise a version before sharing it.",
+  "Le compte Mikado Deco ne crée pas de devis : connectez-vous avec un compte architecte.":
+    "The Mikado Deco account does not create quotes: sign in with an architect account.",
+  "Cette version prend en charge les boutiques en EUR.":
+    "This version supports shops in EUR.",
+  "Impossible de créer le devis. Vérifiez la connexion puis réessayez.":
+    "The quote could not be created. Check the connection and try again.",
+  "Cochez la case des conditions générales de vente pour commander.":
+    "Tick the general terms of sale box to order.",
+  "Cochez la case de commande ferme pour commander.":
+    "Tick the firm order box to order.",
+  "Seul l'architecte du devis peut le commander directement.":
+    "Only the quote's architect can order it directly.",
+  "Ce devis a déjà reçu une réponse.":
+    "This quote has already received a reply.",
+  "Ce devis a changé. Rechargez la page.":
+    "This quote has changed. Reload the page.",
+  "Figez cette version avant de commander.":
+    "Save this version before ordering.",
+  "Cette version a été émise pour être facturée au client : figez une nouvelle version.":
+    "This version was issued to be invoiced to the client: save a new version.",
+  "Cette version n'est plus valable : figez une nouvelle version (prix recalculés) avant de commander.":
+    "This version is no longer valid: save a new version (prices recalculated) before ordering.",
+  "Ce devis a des prix à confirmer : il ne peut pas encore être commandé.":
+    "This quote has prices to confirm: it cannot be ordered yet.",
+  "Ce devis a changé ou a déjà reçu une réponse. Rechargez la page.":
+    "This quote has changed or has already received a reply. Reload the page.",
+  "Vérifiez les champs du devis.":
+    "Check the quote's fields.",
+  "Le mot de passe doit contenir au moins 10 caractères.":
+    "The password must contain at least 10 characters.",
+  "Mot de passe trop long.":
+    "Password too long.",
+  "Ce lien n'est plus valable. Demandez-en un nouveau à Mikado Pro.":
+    "This link is no longer valid. Ask Mikado Pro for a new one.",
+  "Ce lien n'est plus valable. Demandez-en un nouveau depuis « Mot de passe oublié ? ».":
+    "This link is no longer valid. Request a new one from ‘Forgotten password?’.",
+  "Lien invalide.":
+    "Invalid link.",
+  "Ce devis est lisible : rien à réparer.":
+    "This quote is readable: nothing to repair.",
+  "Aucune version lisible : Mikado Pro doit reprendre ce devis.":
+    "No readable version: Mikado Pro needs to take this quote over.",
+  "Ce devis n'est plus un brouillon : Mikado Pro le reprend avec vous.":
+    "This quote is no longer a draft: Mikado Pro will go over it with you.",
+  "Réparation impossible.":
+    "Repair not possible.",
+  "Le questionnaire appartient à l'architecte.":
+    "The questionnaire belongs to the architect.",
+  "Ce compte ne demande pas d'échantillons.":
+    "This account does not request samples.",
+  "Demande introuvable.":
+    "Request not found.",
+  "État inconnu.":
+    "Unknown status.",
+  "Cette demande a déjà changé : rechargez la page.":
+    "This request has already changed: reload the page.",
+  "Cette demande est déjà en préparation.":
+    "This request is already being prepared.",
+  "Catalogue indisponible pour le moment. Réessayez dans un instant.":
+    "Catalogue unavailable for now. Try again in a moment.",
+
+  // Tour 5 R7 : erreurs du serveur et du navigateur traduites
+  "Remplissez d'abord le formulaire, puis signez.":
+    "Fill in the form first, then sign.",
+  "Cette demande n'est pas valable. Recommencez depuis la proposition.":
+    "This request is not valid. Start again from the proposal.",
+  "Le mot de passe actuel n'est pas le bon.":
+    "The current password is incorrect.",
+  "Le nouveau mot de passe est le même que l'actuel.":
+    "The new password is the same as the current one.",
+  "Logo en SVG, PNG, JPEG ou WebP.":
+    "Logo in SVG, PNG, JPEG or WebP.",
+  "Ce devis n'est pas accessible.":
+    "This quote is not accessible.",
+  "Un carnet garde au moins une page.":
+    "A notebook keeps at least one page.",
+  "Page inconnue.":
+    "Unknown page.",
+  "Cette page existe déjà.":
+    "This page already exists.",
+  "Cette page est trop chargée : continuez sur une nouvelle page.":
+    "This page is too full: continue on a new page.",
+  "Une photo de la page n'existe plus. Rechargez le carnet.":
+    "A photo on this page no longer exists. Reload the notebook.",
+  "Cette page a été supprimée. Rechargez le carnet.":
+    "This page has been deleted. Reload the notebook.",
+  "Format non accepté. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, texte ou zip.":
+    "Format not accepted. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, text or zip.",
+  "Photo illisible.":
+    "Unreadable photo.",
+  "Cette photo est encore sur une page : retirez-la de la page.":
+    "This photo is still on a page: remove it from the page first.",
+  "Rattachez d'abord le carnet à un projet.":
+    "Link the notebook to a project first.",
+  "Ce projet n'est plus accessible depuis ce carnet.":
+    "This project can no longer be reached from this notebook.",
+  "Photo introuvable.":
+    "Photo not found.",
+  "Vérifiez le passage à 21 % de cet ancien devis avant de créer une nouvelle version.":
+    "Check this older quote's switch to 21% before creating a new version.",
+  "Vérifiez les prix avant de figer la version.":
+    "Check the prices before saving the version.",
+  "Les montants Shopify diffèrent du devis. Corrigez l’écart avant de figer.":
+    "The Shopify amounts differ from the quote. Correct the difference before saving.",
+  "Le devis a changé.":
+    "The quote has changed.",
+  "Aucune acceptation à traiter.":
+    "No acceptance to process.",
+  "Seul l'architecte du devis peut contresigner.":
+    "Only the quote's architect can countersign.",
+  "Cette acceptation est déjà contresignée.":
+    "This acceptance has already been countersigned.",
+  "Cette acceptation a changé. Rechargez la page.":
+    "This acceptance has changed. Reload the page.",
+  "Seul l'architecte du devis peut le rouvrir.":
+    "Only the quote's architect can reopen it.",
+  "Une acceptation contresignée ne se rouvre plus ici. Contactez Mikado Pro.":
+    "A countersigned acceptance can no longer be reopened here. Contact Mikado Pro.",
+  "Ce devis vient d'être contresigné : il ne se rouvre plus. Rechargez la page.":
+    "This quote has just been countersigned: it can no longer be reopened. Reload the page.",
+  "Cochez la confirmation pour signer.":
+    "Tick the confirmation to sign.",
+  "Retour introuvable.":
+    "Feedback not found.",
+  "Une photo ajoutée n'est plus disponible.":
+    "An added photo is no longer available.",
+  "Format accepté : JPEG, PNG ou WebP.":
+    "Accepted format: JPEG, PNG or WebP.",
+  "Photo trop lourde (3 Mo au plus).":
+    "Photo too large (3 MB maximum).",
+  "Recherche d'adresse indisponible.":
+    "Address search unavailable.",
+  "Adresse inconnue.":
+    "Unknown address.",
+  "Le devis a changé. Rechargez-le avant de modifier.":
+    "The quote has changed. Reload it before editing.",
+  "Ce devis est verrouillé par sa conversion. Dupliquez-le pour un autre projet.":
+    "This quote is locked by its conversion. Duplicate it for another project.",
+  "Le devis a changé. Rechargez la page.":
+    "The quote has changed. Reload the page.",
+  "Vérifiez la conversion avant archivage.":
+    "Check the conversion before archiving.",
+  "Restaurez le devis avant de déclarer son envoi.":
+    "Restore the quote before marking it as sent.",
+  "Cette version est déjà transmise ou n’est pas figée.":
+    "This version has already been sent or is not saved yet.",
+  "Version introuvable.":
+    "Version not found.",
+  "Ce devis a changé. Rechargez-le.":
+    "This quote has changed. Reload it.",
+  "Impossible de créer le lien de parrainage.":
+    "The referral link could not be created.",
+  "Ce lien n'est pas valable.":
+    "This link is not valid.",
+  "Votre demande est déjà partie. Le nouveau lien vous sera envoyé.":
+    "Your request has already been sent. The new link will be sent to you.",
+  "Le message n'a pas pu partir. Réessayez plus tard.":
+    "The message could not be sent. Try again later.",
+  "La validité de ce devis est passée. Figez une nouvelle version : elle vaut un mois.":
+    "This quote's validity has passed. Save a new version: it is valid for one month.",
+  "Un lien est déjà actif. Confirmez son remplacement : l’ancien cessera de fonctionner pour votre client.":
+    "A link is already active. Confirm its replacement: the old one will stop working for your client.",
+  "Shopify indisponible":
+    "Shopify unavailable",
+  "Réponse Shopify incomplète.":
+    "Incomplete response from Shopify.",
+  "Réponse Shopify incomplète":
+    "Incomplete response from Shopify",
+  "Ajoutez au moins une ligne retenue.":
+    "Add at least one selected line.",
+  "Complétez l’adresse de livraison pour calculer les taxes.":
+    "Complete the delivery address to calculate taxes.",
+  "Aucune ligne ne permet de corriger l’arrondi Shopify.":
+    "No line can absorb the Shopify rounding correction.",
+  "L’ajustement d’arrondi rend un prix invalide.":
+    "The rounding adjustment makes a price invalid.",
+  "Calcul Shopify incomplet":
+    "Incomplete Shopify calculation",
+  "La devise Shopify a changé.":
+    "The Shopify currency has changed.",
+  "Sélecteur Shopify indisponible en démonstration.":
+    "Shopify picker unavailable in the demo.",
+  "Sélection invalide.":
+    "Invalid selection.",
+  "Un produit sélectionné n’est plus disponible.":
+    "A selected product is no longer available.",
+  "Aucun fichier reçu.":
+    "No file received.",
+  "Envoi trop volumineux (4 Mo au plus).":
+    "Upload too large (4 MB maximum).",
+  "Action impossible.":
+    "Action not possible.",
+  "Saisissez les coordonnées de votre client dans le devis.":
+    "Enter your client's details in the quote.",
+  "Produit indisponible.":
+    "Product unavailable.",
+  "Recherche Shopify indisponible. Vérifiez les autorisations puis réessayez.":
+    "Shopify search unavailable. Check the permissions, then try again.",
+  "Marque manquante.":
+    "Brand missing.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte n'a pas de vignette.":
+    "SVG, PNG, JPEG or WebP, 1 MB maximum. Without a logo, the card has no thumbnail.",
+  "Demande écartée. Le demandeur en est prévenu par e-mail.":
+    "Request declined. The applicant is notified by email.",
+  "Demande écartée, sans message au demandeur.":
+    "Request declined, with no message to the applicant.",
+  "Choisissez la date.":
+    "Choose the date.",
+  "Aucune commission acquise à relever.":
+    "No earned commission to record.",
+  "Suivi enregistré.":
+    "Follow-up saved.",
+  "Choisissez un client avant de figer la version.":
+    "Choose a client before saving the version.",
+  "Rechargez le devis avant de compléter ses photos.":
+    "Reload the quote before adding its photos.",
+  "Mon bureau est complété.":
+    "My studio is complete.",
+  "Aucune photo supplémentaire disponible dans Shopify.":
+    "No additional photos available in Shopify.",
+  "Aucune photo reçue.":
+    "No photo received.",
+  "Envoi trop volumineux.":
+    "Upload too large.",
+  "Planche illisible. Rechargez la page.":
+    "Unreadable board. Reload the page.",
+  "Devis illisible.":
+    "Unreadable quote.",
+  "Le catalogue ne répond pas : la vérification n’a pas pu se faire. Réessayez dans un instant.":
+    "The catalogue is not responding: the check could not be done. Try again in a moment.",
+  "E-mail ou mot de passe incorrect.":
+    "Incorrect email or password.",
+  "Réponse illisible du serveur.":
+    "Unreadable response from the server.",
+  "Hors ligne : gardé sur cet appareil":
+    "Offline: kept on this device",
+  "Enregistrement impossible.":
+    "Could not save.",
+  "Des traits pris hors ligne ont été repris de cet appareil.":
+    "Strokes drawn offline have been restored from this device.",
+  "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.":
+    "Stylus detected: your finger now scrolls the pages. The ‘Finger’ button changes this.",
+  "Page non ajoutée.":
+    "Page not added.",
+  "Page non supprimée.":
+    "Page not deleted.",
+  "Page non remise.":
+    "Page not restored.",
+  "Photo non envoyée.":
+    "Photo not uploaded.",
+  "Document non envoyé.":
+    "Document not uploaded.",
+  "Document non remis.":
+    "Document not restored.",
+  "Document non retiré.":
+    "Document not removed.",
+  "Photo ajoutée au mood board du projet.":
+    "Photo added to the project's mood board.",
+  "Photo non ajoutée au mood board.":
+    "Photo not added to the mood board.",
+  "Titre non enregistré.":
+    "Title not saved.",
+  "Rattachement impossible.":
+    "Could not link.",
+  "Carnet non supprimé.":
+    "Notebook not deleted.",
+  "Photo remplacée, dans le même cadre.":
+    "Photo replaced, in the same frame.",
+  "Envoi impossible.":
+    "Could not upload.",
+  "Suppression impossible. Vérifiez votre réseau, puis réessayez.":
+    "Could not delete. Check your network, then try again.",
+  "Export impossible.":
+    "Could not export.",
+  "Le réglage fiscal n’a pas pu être mis à jour.":
+    "The tax setting could not be updated.",
+  "Les finitions n'ont pas pu être chargées. Réessayez.":
+    "The finishes could not be loaded. Try again.",
+  "La vérification n’a pas pu se faire. Réessayez.":
+    "The check could not be done. Try again.",
+  "Connexion interrompue : la vérification n’a pas pu se faire.":
+    "Connection lost: the check could not be done.",
+  "Recherche indisponible. Réessayez.":
+    "Search unavailable. Try again.",
+  "Connexion interrompue. Vérifiez votre réseau, puis réessayez.":
+    "Connection lost. Check your network, then try again.",
+  // Tour 6 R8 : erreurs à variables du carnet, du mood board et de l'accord
+  "{n} pages au plus par carnet.":
+    "No more than {n} pages per notebook.",
+  "« {name} » dépasse 4 Mo.":
+    "‘{name}’ is over 4 MB.",
+  "« {name} » est vide.":
+    "‘{name}’ is empty.",
+  "Ce carnet est plein ({n} photos et documents).":
+    "This notebook is full ({n} photos and documents).",
+  "« {name} » est illisible ou n'est pas du format annoncé.":
+    "‘{name}’ is unreadable or not in the stated format.",
+  "Le mood board a déjà {n} photos ajoutées.":
+    "The mood board already has {n} added photos.",
+  "{n} photos ajoutées au plus par devis.":
+    "No more than {n} added photos per quote.",
+  "Cette proposition ne peut pas encore être acceptée ferme : {a} reste à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
+    "This proposal cannot be firmly accepted yet: {a} is still to be confirmed. Give your agreement in principle with a comment; your contact will send you the complete version.",
+  "Cette proposition ne peut pas encore être acceptée ferme : {a} et {b} restent à confirmer. Donnez votre accord de principe avec une remarque ; votre interlocuteur vous enverra la version complète.":
+    "This proposal cannot be firmly accepted yet: {a} and {b} are still to be confirmed. Give your agreement in principle with a comment; your contact will send you the complete version.",
+  "Le montant a changé depuis l'affichage : {net} HTVA au prix pro, acompte {deposit}. Rechargez la page, vérifiez le récapitulatif et confirmez à nouveau.":
+    "The amount has changed since it was shown: {net} excl. VAT at trade price, deposit {deposit}. Reload the page, check the summary and confirm again.",
+  "Le montant a changé depuis l'affichage : {net} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.":
+    "The amount has changed since it was shown: {net} excl. VAT at trade price. Reload the page, check the summary and countersign again.",
+  "« {name} » n'est pas une photo lisible (JPEG, PNG ou WebP).":
+    "‘{name}’ is not a readable photo (JPEG, PNG or WebP).",
+  "« {name} » : format non accepté.":
+    "‘{name}’: format not accepted.",
+  "Document illisible.":
+    "Document unreadable.",
+  "Envoi des photos {n}/{total}…":
+    "Uploading photos {n}/{total}…",
+  "Envoi de la photo…":
+    "Uploading the photo…",
+  "Envoi de « {name} »…":
+    "Uploading ‘{name}’…",
+  "Carnet rattaché à {name}.":
+    "Notebook linked to {name}.",
+  "Carnet détaché du projet.":
+    "Notebook unlinked from the project.",
+  "Enregistrez d'abord la planche.":
+    "Save the board first.",
+  "{name} est téléchargé.":
+    "{name} has been downloaded.",
+  "Votre texte":
+    "Your text",
+  "Cette acceptation a changé depuis l'affichage. Rechargez la page avant de contresigner.":
+    "This acceptance has changed since it was shown. Reload the page before countersigning.",
+  // Tour 7 R9 : classes d'erreur traduites
+  "Cette demande a déjà servi.":
+    "This request has already been used.",
+  "Cette demande a expiré. Recommencez depuis la proposition.":
+    "This request has expired. Start again from the proposal.",
+  "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».":
+    "Too many attempts. Try again in a quarter of an hour, or click “Forgotten your password?”.",
+  "Trop d'essais. Réessayez dans un quart d'heure.":
+    "Too many attempts. Try again in a quarter of an hour.",
+  "Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.":
+    "This page was changed on another device. Reload the notebook to see it.",
+  "Les données de cette fiche sont incomplètes dans Shopify.":
+    "This product's data is incomplete in Shopify.",
+  "Un prix du catalogue diffère de celui du devis. Enregistrez le devis pour reprendre le prix du catalogue, puis figez la version.":
+    "A catalogue price differs from the one in the quote. Save the quote to take the catalogue price, then save the version.",
+  "Votre bureau est en cours de vérification par Mikado Pro. Vous pouvez préparer vos devis ; l'envoi au client et la commande s'ouvrent dès la confirmation.":
+    "Mikado Pro is still verifying your studio. You can prepare your quotes; sending to the client and ordering open once it is confirmed.",
+  "Votre bureau vous permet de préparer et modifier les devis. L'envoi au client, la commande et la contresignature reviennent à un collègue habilité.":
+    "Your studio lets you prepare and edit quotes. Sending to the client, ordering and countersigning are for an authorised colleague.",
+  "Le PDF de cette version est en préparation.":
+    "The PDF for this version is being prepared.",
+  "Le catalogue ne répond pas : les prix ne peuvent pas être vérifiés. Le brouillon est enregistré ; réessayez dans un instant.":
+    "The catalogue is not responding: prices cannot be checked. The draft is saved; try again in a moment.",
+  "Prix introuvable au catalogue pour {names}. Retirez la ligne ou demandez à Mikado Pro de vérifier la fiche avant d'envoyer ce devis.":
+    "No catalogue price found for {names}. Remove the line or ask Mikado Pro to check the product before sending this quote.",
+  "Les prix de cette version ne correspondent plus au catalogue. Figez une nouvelle version avant de vous engager.":
+    "This version's prices no longer match the catalogue. Save a new version before committing.",
+  "Shopify n'a pas confirmé à temps. Vérifiez le résultat avant de relancer.":
+    "Shopify did not confirm in time. Check the result before trying again.",
+  "Shopify répond lentement. Réessayez dans un instant.":
+    "Shopify is responding slowly. Try again in a moment.",
+  "Shopify a refusé la requête. Vérifiez les accès ou réessayez après quelques instants.":
+    "Shopify refused the request. Check the access rights or try again in a moment.",
+  "Requête refusée par Shopify avant exécution.":
+    "Request refused by Shopify before it ran.",
+  "La planche est vide.":
+    "The board is empty.",
+  "Une photo ajoutée. Figez une nouvelle version pour l'inclure.":
+    "One photo added. Save a new version to include it.",
+  "{n} photos ajoutées. Figez une nouvelle version pour les inclure.":
+    "{n} photos added. Save a new version to include them.",
+  // Relecture, tour 7 : refus du rendu PDF
+  "Le PDF n'a pas pu être produit. Réessayez.":
+    "The PDF could not be produced. Please try again.",
+  "Page illisible : rechargez le carnet.":
+    "Page unreadable: reload the notebook.",
+  "Actions":
+    "Actions",
+  "Clients":
+    "Clients",
+  "Ses devis":
+    "Their quotes",
+  "Chercher « {q} » dans le catalogue":
+    "Search the catalogue for “{q}”",
+  "Page, devis, client, produit…":
+    "Page, quote, client, product…",
+  "Résultats":
+    "Results",
+  "Aucun résultat pour « {q} »":
+    "No results for “{q}”",
+  "Recherche en cours":
+    "Searching",
+  "Largeur du catalogue":
+    "Catalogue width",
+  "Catalogue : {n} % de la largeur":
+    "Catalogue: {n}% of the width",
+  "Glisser pour élargir le catalogue ou le devis. Double-clic : largeur par défaut.":
+    "Drag to widen the catalogue or the quote. Double-click: default width.",
+  // « Voir plus » sous les listes paginées (14/12/2026).
+  "Voir plus":
+    "Show more",
+  "{shown} sur {total}":
+    "{shown} of {total}",
+  "Tout est affiché":
+    "Everything is shown",
+  "Voir les plus anciens":
+    "Show older",
+  "Livraison prévue{v1}":
+    "Expected delivery{v1}",
 };

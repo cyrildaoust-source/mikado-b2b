@@ -33,6 +33,7 @@ import { demoProducts } from "./catalog.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { launchBrowser } from "./pdf.server";
 import { imageSize } from "./image-size";
+import { KeyedError } from "../lib/keyed-error";
 export { imageSize };
 
 /** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
@@ -80,7 +81,7 @@ export async function addUpload(quoteId: number, file: File) {
   if (!MIMES.includes(file.type)) throw Error("Format accepté : JPEG, PNG ou WebP.");
   if (file.size > MAX_UPLOAD) throw Error("Photo trop lourde (3 Mo au plus).");
   if ((await db.moodImage.count({ where: { quoteId } })) >= MAX_UPLOADS)
-    throw Error(`${MAX_UPLOADS} photos ajoutées au plus par devis.`);
+    throw new KeyedError("{n} photos ajoutées au plus par devis.", { n: MAX_UPLOADS });
   const bytes = new Uint8Array(await file.arrayBuffer());
   // Le type vient des octets, pas de ce que le navigateur annonce.
   const mime = sniffImage(bytes);
@@ -215,9 +216,9 @@ export async function boardSections(
     const lines = section.groups.flatMap((g) =>
       // Un lot montre les photos de ses produits.
       g.items.flatMap((i) =>
-        (i.parts?.length ? i.parts : [i]).map((line) => ({
+        (i.parts?.length ? i.parts : [i]).map((line): { line: typeof line; tag: PaletteItem["tag"] } => ({
           line,
-          tag: (i.id === g.selected ? "produit" : "alternative") as PaletteItem["tag"],
+          tag: i.id === g.selected ? "produit" : "alternative",
         })),
       ),
     );

@@ -1,4 +1,6 @@
 import { csvCell } from "./site-sheet";
+import { isOneOf } from "./one-of";
+import { fieldOf } from "./fields";
 import { HAY, haySwatch } from "./hay-samples";
 /**
  * Échantillons en main (11/12/2026) : ce que Mikado Deco a au magasin d'Uccle,
@@ -21,7 +23,7 @@ export const KIND_LABELS: Record<StockKind, string> = {
 };
 
 export const parseKind = (v: unknown): StockKind =>
-  typeof v === "string" && (STOCK_KINDS as readonly string[]).includes(v) ? (v as StockKind) : "autre";
+  isOneOf(STOCK_KINDS, v) ? v : "autre";
 
 /** Marques à remplir d'abord, dans l'ordre de Cyril. */
 export const PRIORITY_VENDORS = ["Linie Design", "Vitra", "Kvadrat", "HAY", "Fermob"];
@@ -274,13 +276,12 @@ export function parseChecked(raw: unknown): Proposal[] {
   const out: Proposal[] = [];
   for (const x of list.slice(0, 3000)) {
     if (!x || typeof x !== "object") continue;
-    const o = x as Record<string, unknown>;
-    const finish = clean(o.finish, 200);
-    const model = clean(o.model, 150);
+    const finish = clean(fieldOf(x, "finish"), 200);
+    const model = clean(fieldOf(x, "model"), 150);
     const k = stockKey(model, finish);
     if (!finish || seen.has(k)) continue;
     seen.add(k);
-    out.push({ model, finish, group: clean(o.group, 120), kind: parseKind(o.kind) });
+    out.push({ model, finish, group: clean(fieldOf(x, "group"), 120), kind: parseKind(fieldOf(x, "kind")) });
   }
   return out;
 }
@@ -371,7 +372,9 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
 /**
  * Lien de la vignette d'un échantillon, ou "" sans photo possible. Vitra a sa
  * bibliothèque couleurs et matières : tissus, cuirs et finitions y ont leur
- * photo d'échantillon ; Fermob, son nuancier ; HAY, les pastilles de sa Sample Box. Ailleurs, seuls les tissus et tapis ont une vignette.
+ * photo d'échantillon ; Fermob, son nuancier ; HAY, les pastilles de sa
+ * Sample Box. Ailleurs, seuls les tissus et tapis ont une vignette. Le lien
+ * passe par /app/echantillons/vignette, qui lit les données de marque.
  */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
   if (norm(r.vendor) === norm(KVADRAT)) {
@@ -379,12 +382,13 @@ export function thumbUrl(r: { vendor: string; model: string; finish: string; kin
     const q = new URLSearchParams({ marque: KVADRAT, modele: r.model, finition: r.finish });
     return `/app/echantillons/vignette?${q}`;
   }
-  if (norm(r.vendor) === "hay") return r.model ? haySwatch(r.model, r.finish) : "";
-  const vitra = norm(r.vendor) === "vitra";
-  if (norm(r.vendor) === "fermob") {
+  const brand = norm(r.vendor);
+  const vitra = brand === "vitra";
+  if (brand === "fermob" || (brand === "hay" && r.model)) {
     const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
     return `/app/echantillons/vignette?${q}`;
   }
+  if (brand === "hay") return "";
   if (!vitra && (!r.model || (r.kind !== "carte" && r.kind !== "morceau"))) return "";
   const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
   if (vitra && !r.model && r.group) q.set("groupe", r.group);

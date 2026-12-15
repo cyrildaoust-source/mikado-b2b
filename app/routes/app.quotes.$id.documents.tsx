@@ -32,7 +32,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const options = readOptions(kind, url.searchParams);
   const src = await documentSource(c.shop, id, version);
   if (kind === "commercial" && !src.published)
-    throw new Response("Figez le devis (« Préparer le PDF ») avant de télécharger le devis commercial.", { status: 409 });
+    throw new Response("Figez une version du devis (« Projet › Documents ») avant de télécharger le devis commercial.", { status: 409 });
   let bytes: Uint8Array;
   if (isFrozenLayout(kind, options)) {
     try {

@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { audit } from "./audit-log.server";
+import { KeyedError } from "../lib/keyed-error";
 import { UserRefusal } from "../domain/refusal";
 
 /**
@@ -9,7 +10,7 @@ import { UserRefusal } from "../domain/refusal";
  * Mikado Deco n'a pas confirmé le rattachement par un contact indépendant
  * (téléphone ou adresse du bureau trouvés ailleurs que dans la demande).
  */
-export class IdentityPending extends UserRefusal {
+export class IdentityPending extends KeyedError {
   constructor() {
     super(
       "Votre bureau est en cours de vérification par Mikado Pro. Vous pouvez préparer vos devis ; l'envoi au client et la commande s'ouvrent dès la confirmation.",
@@ -51,7 +52,7 @@ export async function confirmIdentity(userId: number, actor: string | null) {
  * Audit, constat 03 : un collègue que le bureau limite à la préparation ne
  * publie pas de lien client, ne commande pas et ne contresigne pas.
  */
-export class CommitRefused extends UserRefusal {
+export class CommitRefused extends KeyedError {
   constructor() {
     super(
       "Votre bureau vous permet de préparer et modifier les devis. L'envoi au client, la commande et la contresignature reviennent à un collègue habilité.",

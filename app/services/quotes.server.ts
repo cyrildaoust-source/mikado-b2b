@@ -5,11 +5,11 @@ import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 import { ownerVatFranchise } from "./seller.server";
-import {
-  conversionLocks,
-  conversionPending,
-  LIVE_DECISION_STATUS,
-} from "../domain/quote-status";
+import { MAX_PAGES } from "../lib/voir-plus";
+import { conversionLocks, conversionPending, LIVE_DECISION_STATUS } from "../domain/quote-status";
+
+/** Devis par tranche dans la liste « Devis ». */
+export const QUOTES_PAGE = 25;
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
@@ -26,17 +26,19 @@ export async function listQuotes(
   shop: string,
   search = "",
   filter = "all",
+  /** Tranches affichées (« Voir plus »). */
   page = 1,
   owner: OwnerScope = null,
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const states: Record<string, Prisma.Sql> = {
-    archived: Prisma.sql`q.status = 'archived'`,
+    // Constat 23 (15/12/2026) : la corbeille disparaît, ses devis sont archivés.
+    archived: Prisma.sql`q.status IN ('archived', 'deleted')`,
     // Lien client créé, jamais ouvert (Cyril, 05/12/2026).
     unopened: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."revokedAt" IS NULL) AND NOT EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
     // Lien ouvert par le client, pas encore accepté.
     viewed: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
-    deleted: Prisma.sql`q.status = 'deleted'`,
+    deleted: Prisma.sql`q.status IN ('archived', 'deleted')`,
     ordered: Prisma.sql`q.status = 'converted'`,
     // « Acceptés ou commandés » (constat 34) : même périmètre que la carte « Acceptés ».
     accepted: Prisma.sql`q.status IN ('accepted', 'converted')`,
@@ -67,11 +69,11 @@ export async function listQuotes(
   const count = await db.$queryRaw<{ n: bigint }[]>(
     Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
   );
+  // « Voir plus » (14/12/2026) : `page` tranches de 25, depuis le début.
   const total = Number(count[0].n),
-    pages = Math.max(1, Math.ceil(total / 25)),
-    current = Math.min(Math.max(1, page), pages);
+    pages = Math.min(Math.max(1, Math.floor(page) || 1), MAX_PAGES, Math.max(1, Math.ceil(total / QUOTES_PAGE)));
   const ids = await db.$queryRaw<{ id: number }[]>(
-    Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY q."updatedAt" DESC, q.id DESC LIMIT 25 OFFSET ${(current - 1) * 25}`,
+    Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY q."updatedAt" DESC, q.id DESC LIMIT ${pages * QUOTES_PAGE}`,
   );
   const quotes = await db.quote.findMany({
     where: { shop, id: { in: ids.map((q) => q.id) } },
@@ -95,7 +97,7 @@ export async function listQuotes(
       },
     },
   });
-  return { quotes, total, page: current, pages };
+  return { quotes, total, pages, more: total > quotes.length };
 }
 export async function getQuote(shop: string, id: number) {
   if (!Number.isSafeInteger(id) || id < 1)
@@ -104,7 +106,6 @@ export async function getQuote(shop: string, id: number) {
     where: { id, shop },
     include: {
       conversion: true,
-      billingRequests: { orderBy: { createdAt: "asc" } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
       decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
       revisions: {
@@ -288,6 +289,9 @@ export async function archiveQuote(
   loss: { reason: LossReason | null; note: string } = { reason: null, note: "" },
 ) {
   return db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: { not: "deleted" } },
       include: { conversion: true },
@@ -307,7 +311,7 @@ export async function archiveQuote(
         lostAt: lost ? new Date() : null,
       },
     });
-    // Constat 25 : archiver retire le lien client ; restaurer ne le rouvre pas.
+    // Archiver retire le lien client ; restaurer ne le rouvre pas.
     await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   });
 }
@@ -326,7 +330,31 @@ export async function markSent(shop: string, id: number, version: number) {
     data: { sentAt: new Date() },
   });
   if (!result.count)
-    throw Error("Cette révision est déjà transmise ou n’est pas figée.");
+    throw Error("Cette version est déjà transmise ou n’est pas figée.");
+}
+/**
+ * Délai pendant lequel « Annuler » défait « Marquer comme envoyé » : le
+ * message dure 10 s, plus longtemps sous la souris.
+ */
+export const UNSEND_WINDOW_MS = 5 * 60_000;
+
+/**
+ * « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer.
+ * Seulement un envoi déclaré à la main, dans le délai : un lien copié ou un
+ * e-mail parti reste un envoi (relecture du 15/12/2026). Rend false sinon.
+ */
+export async function unmarkSent(shop: string, id: number, version: number, now = new Date()) {
+  await getQuote(shop, id);
+  const result = await db.revision.updateMany({
+    where: {
+      quoteId: id,
+      version,
+      sentAt: { gte: new Date(now.getTime() - UNSEND_WINDOW_MS) },
+      shares: { none: { OR: [{ copiedAt: { not: null } }, { mailedAt: { not: null } }] } },
+    },
+    data: { sentAt: null },
+  });
+  return result.count > 0;
 }
 export async function restoreRevision(
   shop: string,
@@ -343,7 +371,7 @@ export async function restoreRevision(
 }
 
 /**
- * État métier d'un devis sorti des archives ou de la corbeille (audit,
+ * État métier d'un devis sorti des archives (audit,
  * constat 71) : le rangement ne remet jamais un devis accepté, contresigné,
  * facturé ou payé en brouillon. Une décision active le garde « accepted » ;
  * une commande Shopify complète le garde « converted ».
@@ -361,51 +389,41 @@ export async function unarchiveQuote(
   shop: string,
   id: number,
   version: number,
+  /**
+   * « Annuler » juste après l'archivage (constat 23, 15/12/2026) : le lien
+   * client fermé par cet archivage se rouvre. Une restauration plus tardive,
+   * depuis le devis, ne le rouvre pas.
+   */
+  { undo = false }: { undo?: boolean } = {},
 ) {
-  await getQuote(shop, id);
+  const q = await getQuote(shop, id);
   await db.$transaction(async (tx) => {
+    // Même verrou que l'accord du client (constat 69, vérification formelle
+    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
+    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
     const result = await tx.quote.updateMany({
-      where: { id, shop, version, status: "archived" },
+      // Un devis mis à la corbeille avant le 15/12/2026 se restaure de même.
+      where: { id, shop, version, status: { in: ["archived", "deleted"] } },
       // Restauré, le devis n'est plus perdu.
       data: { status: await businessStatus(tx, id), lostReason: null, lostNote: "", lostAt: null },
     });
     if (!result.count) throw Error("Ce devis a changé. Rechargez-le.");
+    const archivedAt = new Date(q.updatedAt).getTime();
+    if (undo && Date.now() - archivedAt < UNDO_WINDOW_MS)
+      await tx.quoteShare.updateMany({
+        where: {
+          quoteId: id,
+          replacedAt: null,
+          revokedAt: { gte: new Date(archivedAt - 5000) },
+          expiresAt: { gt: new Date() },
+        },
+        data: { revokedAt: null },
+      });
   });
 }
 
-// La suppression est réversible et ne détruit aucun PDF ni historique.
-export async function trashQuote(shop: string, id: number, version: number) {
-  return db.$transaction(async (tx) => {
-    const q = await tx.quote.findFirst({
-      where: { id, shop, version, status: { in: ["draft", "archived"] } },
-      include: { conversion: true, billingRequests: true },
-    });
-    if (!q) throw Error("Ce devis a changé. Rechargez la page.");
-    if (
-      q.billingRequests.length ||
-      conversionLocks(q.conversion)
-    )
-      throw Error(
-        "Ce devis est lié à une commande. Utilisez les archives pour conserver son suivi.",
-      );
-    await tx.quote.update({ where: { id }, data: { status: "deleted" } });
-    // Constat 25 : la corbeille retire le lien client ; restaurer ne le rouvre pas.
-    await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-  });
-}
-export async function restoreTrashedQuote(
-  shop: string,
-  id: number,
-  version: number,
-) {
-  await db.$transaction(async (tx) => {
-    const result = await tx.quote.updateMany({
-      where: { id, shop, version, status: "deleted" },
-      data: { status: await businessStatus(tx, id) },
-    });
-    if (!result.count) throw Error("Ce devis a changé. Rechargez la page.");
-  });
-}
+/** Délai pendant lequel « Annuler » rouvre le lien fermé par l'archivage. */
+const UNDO_WINDOW_MS = 5 * 60 * 1000;
 
 /**
  * Constat 70 : devis dont l'état enregistré est illisible. La réparation

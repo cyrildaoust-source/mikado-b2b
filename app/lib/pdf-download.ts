@@ -1,6 +1,8 @@
 // Constats 80 et 100 : demande du PDF d'une version, sortie de l'éditeur pour
 // être testée seule. Un 202 veut dire « en préparation » : on attend l'état
 // du rendu, puis on redemande le document figé.
+import { KeyedError } from "./keyed-error";
+
 type Deps = {
   fetch: typeof fetch;
   wait: (ms: number) => Promise<void>;
@@ -28,12 +30,8 @@ export async function fetchPdf(quoteId: number, version: number, d: Deps): Promi
   }
   if (r.status === 202) throw Error("Le PDF est toujours en préparation. Réessayez dans une minute.");
   if (!r.ok) {
-    const text = await r.text();
-    let message = text;
-    try {
-      message = JSON.parse(text).message ?? text;
-    } catch {}
-    throw Error(message || "PDF indisponible");
+    const body = await r.json().catch(() => null);
+    throw new KeyedError(body?.message || "PDF indisponible", body?.vars);
   }
   return r.blob();
 }

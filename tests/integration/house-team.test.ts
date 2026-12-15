@@ -38,7 +38,7 @@ async function account(house: boolean, name: string) {
 }
 
 const ctx = (u: { id: number; name: string; email: string }, team?: number[]): Context => ({
-  shop, admin: null, demo: false, actor: `user:${u.id}`, embedded: false,
+  shop, admin: null, demo: false, actor: `user:${u.id}`,
   user: { id: u.id, email: u.email, name: u.name, role: "architect", ...(team ? { team } : {}) },
 });
 

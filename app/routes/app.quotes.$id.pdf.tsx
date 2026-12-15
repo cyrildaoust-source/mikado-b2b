@@ -23,7 +23,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     // Constat 80 : rendu en cours ailleurs ou file pleine : le navigateur attend et redemande.
     if (e instanceof PdfPending)
       return Response.json(
-        { pending: true, ...e.status, message: e.message },
+        { pending: true, ...e.status, message: e.key, vars: e.vars },
         { status: e.status.state === "failed" ? 500 : 202, headers: { "Retry-After": "3", "Cache-Control": "no-store" } },
       );
     throw e;

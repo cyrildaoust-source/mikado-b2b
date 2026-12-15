@@ -1,0 +1,24 @@
+/**
+ * Élision devant un nom (audit du 15/12/2026) : « d’Atelier Vandenbroucke »,
+ * « d’Anne-Sophie », mais « de Wouters ». Français seulement. Le h n’est pas
+ * élidé : HAY, Herman Miller ou Hugo s’écrivent avec « de ».
+ */
+const VOWEL = /^[AEIOUÀÂÄÉÈÊËÎÏÔÖÙÛÜŒÆaeiouàâäéèêëîïôöùûüœæ]|^[Yy][^aeiouyAEIOUY]/;
+
+/** Vrai si « de » s’élide devant ce mot. */
+export const elides = (word: string) => VOWEL.test(word.trim());
+
+/** « de Atelier » → « d’Atelier », « de Wouters » reste. */
+export const deName = (name: string) => (elides(name) ? `d’${name.trim()}` : `de ${name.trim()}`);
+
+/**
+ * Modèle français : « de {from} » devient « d’{from} » quand la valeur
+ * commence par une voyelle. Les variables non textuelles restent telles quelles.
+ */
+export function elide(text: string, vars?: Record<string, unknown>) {
+  if (!vars) return text;
+  return text.replace(/\b([Dd])e \{(\w+)\}/g, (all, d: string, k: string) => {
+    const v = vars[k];
+    return typeof v === "string" && elides(v) ? `${d}’{${k}}` : all;
+  });
+}
