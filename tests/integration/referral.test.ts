@@ -260,7 +260,7 @@ test("TVA active et neuve : accès ouvert tout seul, relié au parrain", async (
     // Constat 86 : classe et taux de départ, et où choisir le prix pro.
     assert.match(sent[0].text, /Statut de départ : \S+, [\d,]+ % de remise/);
     assert.match(sent[0].text, /« Votre prix pro HTVA »/);
-    assert.match(sent[0].text, /téléphone : menu/);
+    assert.match(sent[0].text, /dans le sélecteur de prix/);
     assert.doesNotMatch(sent[0].text, /s'affichent dès votre première connexion/);
     assert.match(sent[1].subject, /Nouveau compte/);
     assert.match(sent[1].text, new RegExp(`compte-${u.id}`));
@@ -443,7 +443,8 @@ test("demande d'accès en néerlandais : bienvenue, ouverture et refus dans la l
     );
     const welcome = sent.find((m) => m.to.includes(lies))!;
     assert.match(welcome.subject, /^Uw toegang tot .+ is geopend$/);
-    assert.match(welcome.text, /^Beste Lies,\n\nUw toegang tot .+ is klaar\.\nKies uw wachtwoord via deze link/);
+    assert.match(welcome.text, /^Uw toegang tot .+ is geopend\n\nBeste Lies, kies uw wachtwoord \(link 7 dagen geldig\)\./);
+    assert.match(welcome.text, /Mijn wachtwoord kiezen/);
     assert.equal((await db.referralRequest.findFirstOrThrow({ where: { email: lies } })).locale, "nl");
     assert.equal((await db.user.findUniqueOrThrow({ where: { email: lies } })).locale, "nl", "le compte s'ouvre en néerlandais");
 
@@ -460,8 +461,8 @@ test("demande d'accès en néerlandais : bienvenue, ouverture et refus dans la l
       data: { name: "Tom Smith", firm: "Studio T", email: tom, vat: vat(), referrerId: p.id, note: "test", locale: "en" },
     });
     await dismissRequest(r2.id);
-    assert.match(sent.at(-1)!.subject, /^Your access request · no\. \d+$/);
-    assert.match(sent.at(-1)!.text, /^Dear Tom,/);
+    assert.match(sent.at(-1)!.subject, /^Access request declined · no\. \d+$/);
+    assert.match(sent.at(-1)!.text, /^Mikado Pro is not taking your access request further \(no\. \d+\)\./);
   } finally {
     setMailTransport(null);
   }

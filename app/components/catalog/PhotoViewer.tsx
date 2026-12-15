@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 type Photo = { url: string; alt?: string | null };
 
@@ -75,7 +76,7 @@ export function PhotoViewer({
         )}
         {actions && <div className="photo-viewer-actions">{actions}</div>}
         <button type="button" onClick={onClose}>
-          {t("Fermer")}
+          {t(LIBELLES.fermer)}
         </button>
       </header>
       <div

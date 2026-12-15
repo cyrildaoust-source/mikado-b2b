@@ -79,10 +79,10 @@
   }
   /* Lâcher au-delà d'une borne : la séparation revient en douceur. */
   .quote-workspace.is-settling {
-    transition: grid-template-columns 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: grid-template-columns 0.2s var(--mvt-tiroir);
   }
   .quote-workspace.is-settling > .pane-divider {
-    transition: left 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+    transition: left 0.2s var(--mvt-tiroir);
   }
   /* Les cartes suivent la largeur du volet, plus celle de la fenêtre :
      trois par ligne dès qu'elles ont la place (règle du 08/12/2026), deux

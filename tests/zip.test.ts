@@ -27,3 +27,30 @@ test("zip : liste les photos et les décompresse", async () => {
 test("zip : un fichier qui n'est pas une archive est refusé", () => {
   assert.throws(() => listZip(new ArrayBuffer(100)), /archive zip/);
 });
+
+// Constat 31 (15/12/2026) : le dossier complet d'un projet porte un tableur
+// lisible, montants en euros, et plus de JSON en centimes.
+test("dossier complet : tableur des versions et accords, en euros", async () => {
+  const { projectCsv } = await import("../app/domain/project-export");
+  const { emptyQuote, lineSchema } = await import("../app/domain/quote");
+  const s = emptyQuote();
+  s.client = "Client fictif";
+  s.project = "Salon";
+  s.groups = [{ id: "g", section: "Salon", sectionId: "s", selected: "a", syncQty: true,
+    items: [lineSchema.parse({ id: "a", name: "Chaise - Chêne", sku: "CH-1", qty: 2, price: 12345, discount: 0, vatRate: 21 })] }];
+  const csv = projectCsv(
+    { number: "AAI-2026-0001", title: "Salon", customer: "Client fictif", status: "accepted", createdAt: new Date("2026-12-01") },
+    [{ name: "R1", issuedAt: new Date("2026-12-02"), state: s }],
+    [{
+      revision: "R1", status: "signed", direct: false, client: "Anne Fictive", acceptedAt: new Date("2026-12-03"),
+      remark: "=SOMME(A1)", net: 24690, tax: 5185, gross: 29875, architectName: "Archi", architectSignedAt: new Date("2026-12-04"),
+      billing: { net: 20000, tax: 4200, gross: 24200 }, invoicedAt: null, dueDate: null,
+    }],
+  );
+  assert.ok(csv.startsWith("﻿Type;Version;"));
+  const lines = csv.trim().split("\r\n");
+  assert.ok(lines.some((l) => l.startsWith("Ligne;R1;;Salon;Chaise - Chêne;CH-1;2;246,90;")));
+  assert.ok(lines.some((l) => l.startsWith("Accord du client;R1;") && l.includes(";246,90;51,85;298,75;'=SOMME(A1)")));
+  assert.ok(lines.some((l) => l.startsWith("Facture Mikado Deco;R1;") && l.includes("200,00;42,00;242,00;Pas encore facturé")));
+  assert.doesNotMatch(csv, /24690|"htva"/);
+});

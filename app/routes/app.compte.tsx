@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Form,
   redirect,
   useActionData,
+  useFetcher,
   useLoaderData,
+  useLocation,
   useNavigation,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
 import { changePassword } from "../services/auth.server";
-import { isStandalone } from "../services/mode.server";
 import { PasswordField } from "../components/PasswordField";
 import db from "../db.server";
 import { context } from "../services/context.server";
@@ -20,9 +21,13 @@ import { Swatch } from "../components/dashboard/Dashboard";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { pageTitle } from "../domain/brand";
-import { langOfMatches, translate } from "../i18n/core";
+import { LANGS, LANG_NAMES, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
+import { getMarginAlert, saveMarginAlert } from "../services/firm.server";
+import { officeTeam } from "../services/office.server";
+import { Optional } from "../components/Optional";
+import { useToast } from "../components/ui/Toast";
+import { publicError } from "../services/errors.server";
 
 // Mon compte (Cyril, 09/12/2026) : les réglages du compte, rien d'autre. Le
 // profil (accès, mot de passe, statut) ici, le bureau dans l'onglet voisin. Le parrainage a sa propre entrée
@@ -34,7 +39,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   const url = new URL(request.url);
   // Anciennes adresses : l'onglet Parrainage et le journal filtré.
   if (url.searchParams.get("onglet") === "parrainage")
@@ -42,20 +47,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (url.searchParams.has("qui") || url.searchParams.has("page"))
     throw redirect(`/app${url.search}#activite`);
   const architect = c.user.role !== "admin" ? c.user : null;
-  const [user, tier] = await Promise.all([
-    db.user.findUnique({
-      where: { id: c.user.id },
-      select: { createdAt: true },
-    }),
+  const [tier, marginAlert, team] = await Promise.all([
     architect ? architectStatus(c.shop, architect.id) : null,
+    // Réglage de l'éditeur de devis, venu de Mon bureau (audit du 15/12/2026) ;
+    // privé, Mikado Deco ne le lit pas.
+    architect ? getMarginAlert(architect.id) : null,
+    architect ? officeTeam(architect.id) : null,
   ]);
   return {
     name: c.user.name,
     email: c.user.email,
-    since: user?.createdAt.toISOString() ?? null,
     admin: !architect,
     demo: c.demo,
     tier,
+    marginAlert,
+    // Le seuil vaut pour tout le bureau : la personne qui l'a créé le règle.
+    marginEditable: Boolean(team?.isOwner),
     // Mot de passe changé : la page le dit une fois, au retour.
     changed: url.searchParams.get("mot-de-passe") === "change",
   };
@@ -64,10 +71,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
 /** Changement de mot de passe (Cyril, 09/12/2026). */
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user || !isStandalone()) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
+  const form = await request.formData();
+  if (form.get("intent") === "margin-alert") {
+    if (c.user.role === "admin") return { marginError: "Ce réglage appartient au bureau." };
+    if (!(await officeTeam(c.user.id)).isOwner)
+      return { marginError: "Seule la personne qui a créé le bureau règle ce seuil." };
+    try {
+      const v = await saveMarginAlert(c.user.id, form.get("marginAlert"));
+      return v === null
+        ? { ok: "Alerte de marge retirée." }
+        : { ok: "Alerte sous {v} % de marge enregistrée.", vars: { v } };
+    } catch (e) {
+      const r = publicError(e, "compte-marge", "Seuil refusé.");
+      return { marginError: r.error, marginVars: r.vars };
+    }
+  }
   if (c.demo)
     return { error: "Démonstration : le mot de passe ne se change pas ici." };
-  const form = await request.formData();
   const current = String(form.get("current") || "").slice(0, 250);
   const next = String(form.get("password") || "").slice(0, 250);
   if (next !== String(form.get("confirm") || "").slice(0, 250))
@@ -77,7 +98,7 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (e) {
     if (e instanceof Response) throw e;
     return {
-      error: e instanceof Error ? e.message : "Le mot de passe n'a pas changé.",
+      ...publicError(e, "compte-mot-de-passe", "Le mot de passe n'a pas changé."),
     };
   }
 }
@@ -86,7 +107,8 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
   const { t } = useT();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state === "submitting";
-  const [open, setOpen] = useState(Boolean(result?.error));
+  const error = result && "error" in result && result.error ? t(result.error) : "";
+  const [open, setOpen] = useState(Boolean(error));
   return (
     <section className="account-block account-password" aria-labelledby="password-title">
       <h2 id="password-title">{t("Mot de passe")}</h2>
@@ -110,6 +132,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Mot de passe actuel")}
             <PasswordField
               name="current"
+              aria-label={t("Mot de passe actuel")}
               autoComplete="current-password"
               required
               autoFocus
@@ -119,6 +142,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Nouveau mot de passe (10 caractères min.)")}
             <PasswordField
               name="password"
+              aria-label={t("Nouveau mot de passe (10 caractères min.)")}
               autoComplete="new-password"
               minLength={10}
               required
@@ -128,14 +152,15 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Confirmer le nouveau mot de passe")}
             <PasswordField
               name="confirm"
+              aria-label={t("Confirmer le nouveau mot de passe")}
               autoComplete="new-password"
               minLength={10}
               required
             />
           </label>
-          {result?.error && (
+          {error && (
             <p role="alert" className="error">
-              {result.error}
+              {error}
             </p>
           )}
           <p className="muted">
@@ -159,6 +184,76 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
   );
 }
 
+/** Langue de l'outil et des e-mails : un seul réglage, ici (audit du 15/12/2026). */
+function LangSelect() {
+  const { lang, t } = useT();
+  const { pathname, search } = useLocation();
+  return (
+    <Form method="post" action="/langue" reloadDocument className="account-lang-form">
+      <input type="hidden" name="next" value={pathname + search} />
+      <label>
+        {t("Langue de l’outil et de vos e-mails")}
+        <select
+          name="lang"
+          defaultValue={lang}
+          onChange={(e) => e.currentTarget.form?.requestSubmit()}
+        >
+          {LANGS.map((l) => (
+            <option key={l} value={l} lang={l}>
+              {LANG_NAMES[l]}
+            </option>
+          ))}
+        </select>
+      </label>
+    </Form>
+  );
+}
+
+/** Seuil d'alerte de marge : enregistré en quittant le champ, avec un message. */
+function MarginAlert({ value, editable }: { value: number | null; editable: boolean }) {
+  const { t } = useT();
+  const fetcher = useFetcher<typeof action>();
+  const toast = useToast();
+  const data = fetcher.data;
+  useEffect(() => {
+    if (data && "ok" in data && data.ok) toast(t(data.ok, "vars" in data ? data.vars : undefined));
+  }, [data, toast, t]);
+  const error = data && "marginError" in data && data.marginError ? t(data.marginError, "marginVars" in data ? data.marginVars : undefined) : "";
+  return (
+    <section className="account-block account-margin" aria-labelledby="margin-title">
+      <h2 id="margin-title">{t("Alerte de marge")}</h2>
+      <p className="muted">{t("Privé. Alerte quand votre marge passe sous ce seuil.")}</p>
+      {editable ? (
+        <fetcher.Form method="post" className="account-margin-form">
+          <input type="hidden" name="intent" value="margin-alert" />
+          <label>
+            <Optional>{t("Alerter sous cette marge (%)")}</Optional>
+            <input
+              name="marginAlert"
+              inputMode="numeric"
+              defaultValue={value ?? ""}
+              placeholder={t("Ex. 15")}
+              size={4}
+              aria-invalid={error ? true : undefined}
+              onBlur={(e) => {
+                if (e.currentTarget.value.trim() !== String(value ?? ""))
+                  e.currentTarget.form?.requestSubmit();
+              }}
+            />
+          </label>
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+        </fetcher.Form>
+      ) : (
+        <p>{value === null ? t("Aucun seuil.") : t("Alerte sous {marginAlert} %.", { marginAlert: value })}</p>
+      )}
+    </section>
+  );
+}
+
 export default function Account() {
   const { t, tx } = useT();
   const d = useLoaderData<typeof loader>();
@@ -166,11 +261,7 @@ export default function Account() {
   const next = d.tier?.next ?? null;
   return (
     <main className="workspace account-page">
-      <AccountHero
-        name={d.name}
-        admin={d.admin}
-        since={d.demo ? null : d.since}
-      />
+      <AccountHero title="Mon compte" />
 
       {!d.admin && <AccountTabs current="profil" />}
 
@@ -178,20 +269,15 @@ export default function Account() {
         <section className="account-block">
           <h2>{t("Votre accès")}</h2>
           <p>
-            {t("Adresse de connexion")}
+            <strong>{d.name}</strong>
             <br />
-            <strong>{d.email}</strong>
+            {d.email}
           </p>
         </section>
 
-        {/* Réglage de la langue (Cyril, 13/12/2026) : ici plutôt que dans le menu. */}
         <section className="account-block account-lang" aria-labelledby="lang-title">
           <h2 id="lang-title">{t("Langue")}</h2>
-          <p>{t("Langue de l’outil et de vos e-mails.")}</p>
-          <LangSwitch full />
-          <p className="muted">
-            {t("Chaque devis a la langue de son client.")}
-          </p>
+          <LangSelect />
         </section>
 
         <PasswordBlock email={d.email} changed={d.changed} />
@@ -214,23 +300,7 @@ export default function Account() {
           </section>
         )}
 
-        <section className="account-block">
-          <h2>Mikado Deco</h2>
-          <p>
-            {t("Rue du Doyenné 75, 1180 Uccle")}
-            <br />
-            <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a>
-            <br />
-            <a
-              href="https://www.mikadodeco.be"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t("mikadodeco.be")}
-            </a>
-          </p>
-          <a href="/conditions">{t("Conditions d'utilisation")}</a>
-        </section>
+        {!d.admin && <MarginAlert value={d.marginAlert} editable={d.marginEditable} />}
 
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">
