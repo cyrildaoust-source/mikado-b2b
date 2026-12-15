@@ -15,7 +15,7 @@ import { readBilling, type BillingSnapshot } from "../domain/billing";
 import { errorFields } from "../domain/fields";
 export { readBilling, type BillingSnapshot };
 import { audit } from "./audit-log.server";
-import db from "../db.server";
+import db, { lockQuote } from "../db.server";
 import { KeyedError } from "../lib/keyed-error";
 import {
   fiscalTotals,
@@ -159,7 +159,7 @@ export async function recordAcceptance(
       where: { id: share.shareId },
       select: { quoteId: true },
     });
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${s0.quoteId} FOR UPDATE`;
+    await lockQuote(tx, s0.quoteId);
     const s = await tx.quoteShare.findUniqueOrThrow({
       where: { id: share.shareId },
       select: {
@@ -740,7 +740,7 @@ export async function cancelSignedDecision(
       select: { id: true, quoteId: true, status: true },
     });
     if (!d) throw Error("Commande introuvable.");
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${d.quoteId} FOR UPDATE`;
+    await lockQuote(tx, d.quoteId);
     const credit = await tx.referralCreditUse.count({
       where: { decisionId: d.id, cancelledAt: null },
     });

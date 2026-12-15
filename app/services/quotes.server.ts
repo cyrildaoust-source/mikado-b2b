@@ -1,7 +1,7 @@
 import type { Received } from "../domain/form-value";
 import { Prisma } from "@prisma/client";
 import { canDeclareLoss, type LossReason } from "../domain/loss";
-import db from "../db.server";
+import db, { lockQuote } from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
@@ -14,12 +14,16 @@ export const QUOTES_PAGE = 25;
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
+const SEARCHED_LINE_FIELDS = ["sku", "name", "vendor"] as const;
+const asJsonStringBody = (s: string) => JSON.stringify(s).slice(1, -1);
+const asPosixRegexLiteral = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+
 export function lineSearchPattern(search: string) {
-  const t = search.trim();
-  if (t.length < 2) return null;
-  const json = JSON.stringify(t).slice(1, -1);
-  const re = json.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-  return `"(sku|name|vendor)":"([^"\\\\]|\\\\.)*${re}`;
+  const term = search.trim();
+  if (term.length < 2) return null;
+  const inJsonValue = asPosixRegexLiteral(asJsonStringBody(term));
+  const field = SEARCHED_LINE_FIELDS.join("|");
+  return `"(${field})":"([^"\\\\]|\\\\.)*${inJsonValue}`;
 }
 export async function listQuotes(
   shop: string,
@@ -262,9 +266,7 @@ export async function archiveQuote(
   loss: { reason: LossReason | null; note: string } = { reason: null, note: "" },
 ) {
   return db.$transaction(async (tx) => {
-    // Même verrou que l'accord du client (constat 69, vérification formelle
-    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
+    await lockQuote(tx, id);
     const q = await tx.quote.findFirst({
       where: { id, shop, version, status: { not: "deleted" } },
       include: { conversion: true },
@@ -369,9 +371,7 @@ export async function unarchiveQuote(
 ) {
   const q = await getQuote(shop, id);
   await db.$transaction(async (tx) => {
-    // Même verrou que l'accord du client (constat 69, vérification formelle
-    // du 14/12/2026) : le statut lu est celui qui sera remplacé.
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${id} FOR UPDATE`;
+    await lockQuote(tx, id);
     const result = await tx.quote.updateMany({
       // Un devis mis à la corbeille avant le 15/12/2026 se restaure de même.
       where: { id, shop, version, status: { in: ["archived", "deleted"] } },

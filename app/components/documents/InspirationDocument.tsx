@@ -1,5 +1,6 @@
 import {
   costBreakdown,
+  extraKind,
   fiscalTotals,
   lineTotal,
   type QuoteState,
@@ -37,7 +38,7 @@ export function InspirationDocument({
   const f = fiscalTotals(s);
   const breakdown = costBreakdown(s);
   const services = s.extras.filter(
-    (e) => e.selected && !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
+    (e) => e.selected && extraKind(s, e) === "service",
   );
   const rounding = f.net - breakdown.total;
   const roomBudget = o.prices === "lines" || o.prices === "rooms";

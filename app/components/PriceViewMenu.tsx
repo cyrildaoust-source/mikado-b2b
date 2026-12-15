@@ -55,7 +55,7 @@ export function PriceViewMenu({
       controls.forEach((element) => { element.inert = false; });
     };
   }, [open]);
-  if (!data || data.presentation || !data.canQuote) return null;
+  if (!data?.canQuote) return null;
   const pro = data.pro ?? null;
   const view = data.view ?? "htva";
   const current = !pro && view === "pro" ? "htva" : view;

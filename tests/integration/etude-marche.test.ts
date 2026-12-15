@@ -50,7 +50,7 @@ async function architect(tag: string) {
   const u = await db.user.create({
     data: { email: `${tag}-${Date.now()}@test.be`, name: `Archi ${tag}`, role: "architect" },
   });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", legacyAddress: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   return u;
 }
 

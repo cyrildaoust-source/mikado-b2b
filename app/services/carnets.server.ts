@@ -25,6 +25,7 @@ import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
 import { KeyedError } from "../lib/keyed-error";
 import { jeton } from "../design/jetons";
+import { isUniqueViolation } from "./errors.server";
 
 export type Who = {
   userId: number | null;
@@ -499,7 +500,7 @@ export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) 
       });
       made++;
     } catch (e) {
-      if (!(e instanceof Error && /Unique constraint/i.test(e.message))) throw e;
+      if (!isUniqueViolation(e)) throw e;
     }
   }
   return made;

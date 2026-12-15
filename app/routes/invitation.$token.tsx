@@ -70,11 +70,8 @@ export default function Invitation() {
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const refused = result && "error" in result ? result : null;
-  const fieldError =
-    refused && "field" in refused && refused.field
-      ? { error: refused.error, field: refused.field }
-      : null;
-  const check = useVerification(fieldError);
+  const refusedField = refused && "field" in refused ? refused.field : null;
+  const check = useVerification(refusedField, refused?.error);
   const reask = useVerification();
   return (
     <main className="auth-page">
@@ -90,7 +87,7 @@ export default function Invitation() {
               {tx("Mot de passe pour {email}.", { email: data.email })}
             </p>
             <ChoosePassword email={data.email} erreur={check.erreurs.password} autoFocus />
-            {refused && !fieldError && (
+            {refused && !refusedField && (
               <p role="alert" className="error">
                 {t(refused.error ?? "")}
               </p>

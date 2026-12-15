@@ -115,7 +115,7 @@ function ItemContent({
               left: 0,
               width: "max(100%, 14cqw)",
               paddingTop: "0.4cqw",
-              fontSize: `${TEXT_STYLES.small.size}cqw`,
+              fontSize: `${TEXT_STYLES.small.sizePctOfBoardWidth}cqw`,
               lineHeight: jeton("--interligne-1-3"),
               color: dark ? jeton("--couleur-d6d3cc") : jeton("--couleur-5f5d58"),
             }}
@@ -170,7 +170,7 @@ function ItemContent({
               left: 0,
               right: 0,
               paddingTop: "0.4cqw",
-              fontSize: `${TEXT_STYLES.small.size}cqw`,
+              fontSize: `${TEXT_STYLES.small.sizePctOfBoardWidth}cqw`,
               lineHeight: jeton("--interligne-1-25"),
               color: jeton("--couleur-5f5d58"),
               whiteSpace: "nowrap",
@@ -189,7 +189,7 @@ function ItemContent({
       style={{
         width: "100%",
         height: "100%",
-        fontSize: `${t.size}cqw`,
+        fontSize: `${t.sizePctOfBoardWidth}cqw`,
         fontWeight: t.weight,
         lineHeight: jeton("--interligne-1-25"),
         letterSpacing: item.style === "title" ? jeton("--approche-moins-0-01em") : undefined,

@@ -17,7 +17,7 @@ import {
 } from "../domain/orders";
 import { gql, type Admin } from "./shopify-api.server";
 import { audit } from "./audit-log.server";
-import { deliver, enqueueMail, registerMail } from "./outbox.server";
+import { deliver, enqueueMail, type Builder } from "./outbox.server";
 import { quoteRecipient } from "./recipient.server";
 import { appUrl, mikadoAlertEmail } from "./mail.server";
 import { formatLongDate, translator } from "../i18n/core";
@@ -42,7 +42,7 @@ export type ProjectOrders = {
   progress: ReturnType<typeof projectProgress>;
 };
 
-async function vendors(admin: Admin | null, ids: string[]) {
+async function legacyLineVendors(admin: Admin | null, ids: string[]) {
   const map = new Map<string, string>();
   if (!admin || !ids.length) return map;
   for (let i = 0; i < ids.length; i += 100) {
@@ -143,7 +143,7 @@ async function finish(
   let shopifyError = false;
   let map = new Map<string, string>();
   try {
-    map = await vendors(admin, [
+    map = await legacyLineVendors(admin, [
       ...new Set(
         parsed.flatMap((p) =>
           p.lines
@@ -368,11 +368,11 @@ export async function setSchedule(
       if (log) keys.push(await enqueueMail(tx, "delay-architect", log.id));
     }
   });
-  for (const k of keys) await deliver(k);
+  for (const k of keys) await deliver(k, delayArchitectMail);
   return true;
 }
 
-registerMail("delay-architect", async (logId) => {
+export const delayArchitectMail: Builder = async (logId) => {
   const log = await db.auditLog.findUnique({ where: { id: logId } });
   const b = log?.ref
     ? await db.brandOrder.findUnique({ where: { id: Number(log.ref) } })
@@ -428,4 +428,4 @@ registerMail("delay-architect", async (logId) => {
       ],
     }),
   };
-});
+};

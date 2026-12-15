@@ -30,6 +30,12 @@
     "postinstall": "prisma generate"
   },
   "type": "module",
+  "imports": {
+    "#i18n-dictionaries": {
+      "browser": "./app/i18n/dictionaries.browser.ts",
+      "default": "./app/i18n/dictionaries.server.ts"
+    }
+  },
   "engines": {
     "node": ">=20.19 <22 || >=22.12"
   },

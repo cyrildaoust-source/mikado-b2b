@@ -10,11 +10,6 @@ import { useT } from "../i18n/react";
 
 type AppLoader = typeof import("../routes/app").loader;
 
-export function usePresentation(): boolean {
-  const data = useRouteLoaderData<AppLoader>("routes/app");
-  return !!data?.presentation;
-}
-
 export function useProPricing(): ProPricing | null {
   const data = useRouteLoaderData<AppLoader>("routes/app");
   return data?.pro ?? null;

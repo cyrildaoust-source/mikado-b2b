@@ -47,7 +47,7 @@ async function setup() {
   const u = await db.user.create({
     data: { email: `d-${Date.now()}-${Math.random()}@test.be`, name: "Archi Test", role: "architect" },
   });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", legacyAddress: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(), u.id);
   await publishQuote(shop, q.id, 1, null);
   await db.revision.update({
@@ -521,7 +521,7 @@ test("reçu au client : accord, confirmation, échec puis reprise sans doublon",
   const u = await db.user.create({
     data: { email: `r-${Date.now()}-${Math.random()}@test.be`, name: "Archi Reçu", role: "architect" },
   });
-  await saveFirm(u.id, { name: "Atelier Reçu", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "atelier@example.test", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Atelier Reçu", legalForm: "PP", legacyAddress: "Rue 1", vat: "BE1", phone: "", email: "atelier@example.test", website: "", iban: "BE68539007547034" });
   const { saveTermsPdf } = await import("../../app/services/firm.server");
   const terms = await PDFDocument.create();
   terms.addPage();

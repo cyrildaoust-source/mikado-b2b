@@ -34,11 +34,11 @@ test("commission : 2 % de la marchandise, arrondie au centime", () => {
 test("commission : à venir jusqu'au paiement, acquise une fois payée, dans les 12 mois", () => {
   const from = new Date("2026-01-15T10:00:00Z");
   assert.equal(referralEnd(from).toISOString(), "2027-01-15T10:00:00.000Z");
-  const sale = (at: string, status: string, merchandise = 100000, paid = true) => ({
+  const sale = (at: string, status: string, merchandiseCents = 100000, paid = true) => ({
     quoteId: 1,
     signedAt: new Date(at),
     status,
-    merchandise,
+    merchandiseCents,
     paidAt: status === "invoiced" && paid ? new Date(at) : null,
   });
   const lines = commissionLines(
@@ -72,23 +72,23 @@ test("commission : à venir jusqu'au paiement, acquise une fois payée, dans les
 test("avoir : réduit la base, annule la commission quand il couvre tout", () => {
   const from = new Date("2026-01-15T10:00:00Z");
   const paid = new Date("2026-03-10T10:00:00Z");
-  const base = { quoteId: 1, signedAt: new Date("2026-03-01T10:00:00Z"), status: "invoiced", merchandise: 100000, paidAt: paid };
-  const [partial] = commissionLines([{ ...base, credited: 25000 }], from);
+  const base = { quoteId: 1, signedAt: new Date("2026-03-01T10:00:00Z"), status: "invoiced", merchandiseCents: 100000, paidAt: paid };
+  const [partial] = commissionLines([{ ...base, creditedCents: 25000 }], from);
   assert.deepEqual([partial.state, partial.base, partial.commission], ["earned", 75000, 1500]);
-  const [full] = commissionLines([{ ...base, credited: 100000 }], from);
+  const [full] = commissionLines([{ ...base, creditedCents: 100000 }], from);
   assert.deepEqual([full.state, full.commission], ["cancelled", 0]);
 });
 
 test("relevé : rien deux fois, avoir après coup en négatif, payé après la date exclu", () => {
   const from = new Date("2026-01-15T10:00:00Z");
-  const sale = (id: number, paidAt: string | null, credited = 0) => ({
+  const sale = (id: number, paidAt: string | null, creditedCents = 0) => ({
     quoteId: id,
     decisionId: id,
     signedAt: new Date("2026-03-01T10:00:00Z"),
     status: "invoiced",
-    merchandise: 100000,
+    merchandiseCents: 100000,
     paidAt: paidAt ? new Date(paidAt) : null,
-    credited,
+    creditedCents,
   });
   const at = (lines: ReturnType<typeof commissionLines>) => lines.map((l) => ({ ...l, filleulId: 9 }));
   const until = new Date("2026-12-31T22:59:59Z");
@@ -104,7 +104,7 @@ test("relevé : rien deux fois, avoir après coup en négatif, payé après la d
   );
   assert.deepEqual(
     statementLines(at(commissionLines([sale(1, "2026-04-01T12:00:00Z", 40000)], from)), new Map([[1, 2000]]), until).map(
-      (l) => [l.decisionId, l.commission, l.merchandise],
+      (l) => [l.decisionId, l.commission, l.merchandiseCents],
     ),
     [[1, -800, 60000]],
   );

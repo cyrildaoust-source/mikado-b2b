@@ -34,7 +34,6 @@ import {
 import { currentQuotePanel, quotePanel } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
 import { publicMessage } from "../services/errors.server";
-import { presentation } from "../services/pro-price.server";
 import db from "../db.server";
 import { brandData } from "../services/brand-data.server";
 import { leadInfo, type LeadInfo } from "../domain/lead-source";
@@ -95,15 +94,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     brandData(),
   ]);
   const lead = leadInfo(product, brand, usualLeadTimes);
-  // Constat 13 : en présentation, « Ajouter au devis » ne montre que le
-  // devis cible, jamais les projets des autres clients.
-  const shown = presentation(request)
-    ? quotes.filter((q) => q.id === target?.id)
-    : quotes;
   // Pièces et produits des devis récents : le panneau d'ajout les propose
   // sans recharger la page quand on change de devis.
   const others = await Promise.all(
-    shown
+    quotes
       .filter((q) => q.id !== target?.id)
       .slice(0, 7)
       .map((q) => quotePanel(c.shop, q.id, ownerScope(c)).catch(() => null)),
@@ -128,7 +122,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   return {
     product,
     category: product.productType ? categoryOfProduct(product) : "",
-    quotes: shown,
+    quotes,
     panels,
     initial,
     lead,

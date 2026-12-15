@@ -7,9 +7,13 @@ import {
   moodSchema,
   projectPages,
   roomOf,
+  restack,
   roomPages,
   type Board,
+  type BoardItem,
 } from "../app/domain/moodboard";
+
+const swatch = (id: string): BoardItem => ({ id, kind: "color", x: 0, y: 0, w: 0.1, h: 0.1, color: "#000000", label: "" });
 
 const page = (key: string, room?: string): Board => {
   const board: Board = { key, background: "#ffffff", items: [] };
@@ -42,4 +46,11 @@ test("nouvelle page et copie : rattachées à la pièce, identifiants neufs", ()
   assert.equal(c.room, "salon");
   assert.notEqual(c.items[0].id, b.items[0].id);
   assert.equal(moodSchema.parse({ boards: [b] }).boards[0].room, "salon");
+});
+
+test("les éléments vont de l'arrière vers l'avant : le premier plan est le dernier du tableau", () => {
+  const items = [swatch("a"), swatch("b"), swatch("c")];
+  assert.deepEqual(restack(items, "a", "front").map((i) => i.id), ["b", "c", "a"]);
+  assert.deepEqual(restack(items, "c", "back").map((i) => i.id), ["c", "a", "b"]);
+  assert.deepEqual(restack(items, "inconnu", "front").map((i) => i.id), ["a", "b", "c"]);
 });

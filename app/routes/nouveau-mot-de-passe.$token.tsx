@@ -55,7 +55,7 @@ export default function NouveauMotDePasse() {
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
   const fieldError = result && "field" in result && result.field ? result : null;
-  const check = useVerification(fieldError);
+  const check = useVerification(fieldError?.field, fieldError?.error);
   return (
     <main className="auth-page">
       <LangSwitch className="lang-corner" />

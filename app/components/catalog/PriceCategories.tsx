@@ -1,5 +1,8 @@
 import { categoryOf, type PriceCategories } from "../../domain/price-categories";
 
+const NON_BREAKING_HYPHEN = "‑";
+const noHyphenBreak = (material: string) => material.replace(/-/g, NON_BREAKING_HYPHEN);
+
 export function PriceCategoriesTable({
   categories,
   finish,
@@ -16,7 +19,7 @@ export function PriceCategoriesTable({
           {categories.rows.map((r, i) => (
             <tr key={r.label} aria-current={i === current ? "true" : undefined}>
               <th scope="row">{r.label.replace(/\s+catégorie\s+/i, " cat. ")}</th>
-              <td>{r.materials.map((m) => m.replace(/-/g, "\u2011")).join(", ")}</td>
+              <td>{r.materials.map(noHyphenBreak).join(", ")}</td>
             </tr>
           ))}
         </tbody>

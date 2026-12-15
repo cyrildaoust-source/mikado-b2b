@@ -51,7 +51,7 @@ test("variante inconnue : publication refusée, rien de figé", async () => {
 
 test("prix falsifié dans un devis enregistré : publication refusée tant qu'il n'est pas repris", async () => {
   const u = await db.user.create({ data: { email: `p2-${Date.now()}@test.be`, name: "Archi", role: "architect" } });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", legacyAddress: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(100), u.id);
   await assert.rejects(() => publishQuote(shop, q.id, 1, null), /diffère/);
   const q2 = await createQuote(shop, lockPrices(await verifyCataloguePrices(null, state(100))), u.id);
@@ -62,7 +62,7 @@ test("prix falsifié dans un devis enregistré : publication refusée tant qu'il
 
 test("version figée avant la vérification : commande refusée si le prix ne suit plus le catalogue", async () => {
   const u = await db.user.create({ data: { email: `p3-${Date.now()}@test.be`, name: "Archi", role: "architect" } });
-  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", address: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
+  await saveFirm(u.id, { name: "Atelier", legalForm: "PP", legacyAddress: "Rue 1", vat: "BE1", phone: "", email: "", website: "", iban: "BE68539007547034" });
   const q = await createQuote(shop, state(100), u.id);
   const max = await db.revision.aggregate({ _max: { publishedNumber: true } });
   await db.revision.update({

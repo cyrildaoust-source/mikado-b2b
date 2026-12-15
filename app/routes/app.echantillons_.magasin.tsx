@@ -22,7 +22,7 @@ import { allVendors, vendorListSchema } from "../services/catalog.server";
 import { cached } from "../services/read-cache.server";
 import {
   addStock,
-  resetOnce,
+  clearStockEnteredBeforeResetOnce,
   warmSamples,
   holdMany,
   releaseMany,
@@ -76,7 +76,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   }
   const url = new URL(request.url);
   const [, catalogue] = await Promise.all([
-    resetOnce().catch((e) => console.error("[échantillons] remise à zéro", e)),
+    clearStockEnteredBeforeResetOnce().catch((e) => console.error("[échantillons] remise à zéro", e)),
     // Marques du catalogue : gardées en base une heure (cache partagé).
     (c.admin ? cached("samples:vendors", 3600000, vendorListSchema, () => allVendors(c.admin)) : allVendors(c.admin)).catch(
       (): string[] => [],

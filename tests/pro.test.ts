@@ -8,7 +8,7 @@ import {
   lockPrices,
   readPriceView,
   viewPrice,
-  displayGross,
+  shopGrossFromNet,
 } from "../app/domain/pro";
 
 test("prix affiché : cookie du sélecteur, puis ancien interrupteur, puis HTVA", () => {
@@ -106,11 +106,11 @@ test("architecte : prix du catalogue rétabli, remise client conservée", () => 
 test("prix TVAC affiché : le prix de la boutique, pas 54,99 € pour 55 €", () => {
   for (let gross = 500; gross <= 2_000_000; gross += 100) {
     const net = Math.round(gross / 1.21);
-    assert.equal(displayGross(net), gross, `TVAC ${gross / 100} €`);
+    assert.equal(shopGrossFromNet(net), gross, `TVAC ${gross / 100} €`);
   }
   assert.equal(viewPrice(Math.round(5500 / 1.21), "tvac", null).cents, 5500);
-  assert.equal(displayGross(Math.round(4995 / 1.21)), 4995);
-  assert.ok(Math.abs(displayGross(12345) - 12345 * 1.21) < 1.5);
+  assert.equal(shopGrossFromNet(Math.round(4995 / 1.21)), 4995);
+  assert.ok(Math.abs(shopGrossFromNet(12345) - 12345 * 1.21) < 1.5);
 });
 
 test("acompte pro : 40 % à 4 999,99 €, 5 000 €, 5 000,01 € et 10 000 €", async () => {

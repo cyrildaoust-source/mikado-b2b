@@ -1,5 +1,5 @@
 export async function loader() {
-  throw new Response("Not Found", { status: 404 });
+  throw new Response(null, { status: 404 });
 }
 
 export default function NotFound() {

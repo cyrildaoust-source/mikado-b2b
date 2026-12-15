@@ -37,9 +37,7 @@ export function DirectOrderPanel({
 }) {
   const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string; field?: string; vars?: Vars }>();
-  const check = useVerification(
-    f.data?.error && f.data.field ? { error: f.data.error, field: f.data.field } : null,
-  );
+  const check = useVerification(f.data?.field, f.data?.error);
   const [open, setOpen] = useState(false);
   const form = useRef<HTMLFormElement | null>(null);
   const busy = f.state !== "idle";

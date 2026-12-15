@@ -3,6 +3,7 @@ import db from "../db.server";
 import { NO_QUOTE, QUOTE_PARAM } from "../domain/add-target";
 import {
   readState,
+  extraKind,
   quoteSections,
   totals,
   upgradeQuote,
@@ -90,8 +91,6 @@ export async function quotePanel(
         };
       }),
     })),
-    options: s.extras.filter(
-      (e) => !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
-    ).length,
+    options: s.extras.filter((e) => extraKind(s, e) === "service").length,
   };
 }

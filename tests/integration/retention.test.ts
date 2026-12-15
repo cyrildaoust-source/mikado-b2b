@@ -4,7 +4,7 @@ import db from "../../app/db.server";
 import { purgeSecurityTraces } from "../../app/services/activity.server";
 import { pseudonym } from "../../app/services/pseudonym.server";
 import { createReferralRequest } from "../../app/services/referral.server";
-import { setViesLookup } from "../../app/services/vies.server";
+import { setViesLookupForTests } from "../../app/services/vies.server";
 
 const day = 86400_000;
 function vat() {
@@ -13,7 +13,7 @@ function vat() {
 }
 
 test("compteurs et IP : empreintes seulement, purgés à échéance", async () => {
-  setViesLookup(async () => ({ status: "unavailable", reason: "test" }));
+  setViesLookupForTests(async () => ({ status: "unavailable", reason: "test" }));
   const email = `ret-${Date.now()}@test.be`;
   await createReferralRequest(null, { firstName: "Ana", lastName: "Test", firm: "Atelier Ana", email, vat: vat() }, "203.0.113.7");
   const r = await db.referralRequest.findFirstOrThrow({ where: { email } });
@@ -38,5 +38,5 @@ test("compteurs et IP : empreintes seulement, purgés à échéance", async () =
   const after = await db.referralRequest.findUniqueOrThrow({ where: { id: r.id } });
   assert.equal(after.ip, "");
   assert.equal(after.email, email);
-  setViesLookup(null);
+  setViesLookupForTests(null);
 });

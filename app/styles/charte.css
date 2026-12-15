@@ -242,10 +242,14 @@ html:has(.catalogue-dock):not(:has(.catalogue .brand-picker[open])) {
   scroll-padding-bottom: var(--espace-72);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"])),
 select,
 textarea {
   border-radius: var(--radius-field);
+}
+input:not([type="checkbox"]):not([type="radio"]):where(:not([type="file"], [type="range"], [type="color"])),
+select,
+textarea {
   background-color: var(--bouton-champ-fond);
   color: var(--bouton-champ-texte);
 }
@@ -604,10 +608,6 @@ button[data-steady],
 .catalogue-search input[type="search"]:focus,
 .brands-search input[type="search"]:focus {
   border-color: var(--mikado);
-}
-:is(.catalogue-filters, .catalogue-search, .brands-search)
-  input[type="search"]:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]) {
-  border-radius: var(--pill);
 }
 .picker-search {
   border-radius: var(--radius-field);

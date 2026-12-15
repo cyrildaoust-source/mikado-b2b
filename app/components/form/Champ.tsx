@@ -89,8 +89,6 @@ export function Champ({
   );
 }
 
-export type ErreurChamp = { error: string; field?: string };
-
 type Controle = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 const estControle = (e: EventTarget): e is Controle =>
@@ -146,14 +144,15 @@ function premierChamp(form: HTMLFormElement, erreurs: Record<string, string>) {
   );
 }
 
-export function useVerification(serveur?: ErreurChamp | null) {
+export function useVerification(
+  champServeur?: string | null,
+  erreurServeur?: string | null,
+) {
   const [erreurs, setErreurs] = useState<Record<string, string>>({});
   const form = useRef<HTMLFormElement | null>(null);
-  const champServeur = serveur?.field;
-  const erreurServeur = serveur?.error;
   useEffect(() => {
-    if (!champServeur) return;
-    const next = { [champServeur]: erreurServeur ?? "" };
+    if (!champServeur || !erreurServeur) return;
+    const next = { [champServeur]: erreurServeur };
     setErreurs(next);
     const f = form.current;
     const champ = f && premierChamp(f, next);

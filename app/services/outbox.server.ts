@@ -23,7 +23,11 @@ export async function enqueueMail(tx: Tx, kind: string, refId: number) {
 
 export type Delivery = "sent" | "done" | "busy" | "failed" | "none";
 
-export async function deliver(key: string, now = new Date()): Promise<Delivery> {
+export async function deliver(
+  key: string,
+  build?: Builder,
+  now = new Date(),
+): Promise<Delivery> {
   const row = await db.mailOutbox.findUnique({ where: { key } });
   if (!row) return "none";
   if (row.sentAt) return "done";
@@ -35,9 +39,9 @@ export async function deliver(key: string, now = new Date()): Promise<Delivery> 
   if (claimed.count !== 1) return "busy";
   let reason: string;
   try {
-    const build = builders.get(row.kind);
-    const mail = build ? await build(row.refId) : null;
-    if (!build) reason = "no-builder";
+    const builder = build ?? builders.get(row.kind);
+    const mail = builder ? await builder(row.refId) : null;
+    if (!builder) reason = "no-builder";
     else if (!mail) {
       await db.mailOutbox.update({
         where: { id: row.id },
@@ -90,10 +94,11 @@ export async function retryOutbox(now = new Date()) {
         createdAt: { gt: new Date(now.getTime() - RETRY_DAYS * 86_400_000) },
       },
       orderBy: { id: "asc" },
-      select: { id: true, key: true },
+      select: { id: true, key: true, kind: true },
       take: 50,
     });
-    for (const r of rows) if ((await deliver(r.key, now)) === "sent") sent++;
+    for (const r of rows)
+      if ((await deliver(r.key, builders.get(r.kind), now)) === "sent") sent++;
     if (rows.length < 50) break;
     after = rows[rows.length - 1].id;
   }

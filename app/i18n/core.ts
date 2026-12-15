@@ -1,8 +1,8 @@
-import { DICTIONARIES } from "./dictionaries";
+import { DICTIONARIES } from "#i18n-dictionaries";
 import { isOneOf } from "../domain/one-of";
 import { z } from "zod";
 import { elide } from "./elision";
-export { hasDictionary, loadDictionary } from "./dictionaries";
+export { hasDictionary, loadDictionary } from "#i18n-dictionaries";
 
 export const LANGS = ["fr", "nl", "en"] as const;
 export type Lang = (typeof LANGS)[number];

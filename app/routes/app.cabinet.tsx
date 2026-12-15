@@ -177,7 +177,6 @@ export async function action({ request }: ActionFunctionArgs) {
         country: form.get("country") ?? "BE",
         vat: form.get("vat") ?? "",
         legalForm: form.get("legalForm") ?? "",
-        rpm: form.get("rpm") ?? (await getFirm(t.id)).rpm,
         iban: form.get("iban") ?? "",
         bic: form.get("bic") ?? "",
         orderNumber: form.get("orderNumber") ?? "",

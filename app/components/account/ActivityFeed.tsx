@@ -9,28 +9,26 @@ export type Feed = Awaited<ReturnType<typeof loadFeed>>;
 
 const TZ = "Europe/Brussels";
 const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ });
-const dayLong = {
-  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
-  timeZone: TZ,
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-}).format(d),
-};
-const hour = {
-  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
-  timeZone: TZ,
-  hour: "2-digit",
-  minute: "2-digit",
-}).format(d),
-};
+const formatDayInScreenLang = (d: Date) =>
+  new Intl.DateTimeFormat(screenIntl(), {
+    timeZone: TZ,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(d);
+const formatHourInScreenLang = (d: Date) =>
+  new Intl.DateTimeFormat(screenIntl(), {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
 
 function dayTitle(day: string) {
   const today = dayKey.format(new Date());
   const yesterday = dayKey.format(new Date(Date.now() - 86_400_000));
   if (day === today) return "Aujourd'hui";
   if (day === yesterday) return "Hier";
-  const label = dayLong.format(new Date(`${day}T12:00:00Z`));
+  const label = formatDayInScreenLang(new Date(`${day}T12:00:00Z`));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
@@ -41,7 +39,7 @@ function FeedRow({ e, admin }: { e: FeedEvent; admin: boolean }) {
   const actor = FEED_ACTOR[e.kind];
   return (
     <li className={`feed-row feed-${actor}`}>
-      <time dateTime={e.at}>{hour.format(new Date(e.at))}</time>
+      <time dateTime={e.at}>{formatHourInScreenLang(new Date(e.at))}</time>
       <span className="feed-actor">
         {admin && actor === "vous" ? t("Architecte") : t(ACTOR_LABEL[actor])}
       </span>

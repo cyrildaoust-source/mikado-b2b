@@ -5,7 +5,7 @@ import { assertSameOrigin, clientIp } from "./auth.server";
 import { createReferralRequest, ReferralRefused } from "./referral.server";
 import { listClasses } from "./classes.server";
 import { PracticeError, readProfession } from "../domain/practice";
-import { PHONE_MESSAGE } from "../domain/form-messages";
+import { HONEYPOT_FIELD, PHONE_MESSAGE } from "../domain/form-messages";
 import { publicError } from "./errors.server";
 
 export function signupGuard() {
@@ -46,7 +46,7 @@ export async function handleSignup(
 ): Promise<SignupResult> {
   assertSameOrigin(request);
   const form = Object.fromEntries(await request.formData());
-  if (form.website) return { done: "received" };
+  if (form[HONEYPOT_FIELD]) return { done: "received" };
   const values = kept(form);
   try {
     readProfession(form.profession, form.professionOther);

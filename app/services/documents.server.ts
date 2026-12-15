@@ -265,25 +265,31 @@ export async function renderDocument(
   return render(cover ? [cover, body] : [body], opts.fulfill);
 }
 
-let tail: Promise<unknown> = Promise.resolve();
-let waiting = 0;
+const MAX_WAITING_RENDERS = 4;
+let renderTail: Promise<unknown> = Promise.resolve();
+let rendersWaiting = 0;
+
+async function queueRender<T>(run: () => Promise<T>): Promise<T> {
+  if (rendersWaiting >= MAX_WAITING_RENDERS)
+    throw new Response("Plusieurs PDF sont en cours. Réessayez dans quelques instants.", {
+      status: 503,
+      headers: { "Retry-After": "5" },
+    });
+  rendersWaiting += 1;
+  const job = renderTail.catch(() => {}).then(run);
+  renderTail = job;
+  try {
+    return await job;
+  } finally {
+    rendersWaiting -= 1;
+  }
+}
+
 export async function presentationPdf(
   src: DocumentSource,
   kind: DocumentKind,
   o: DocumentOptions,
   supplierLang: Lang = "fr",
 ) {
-  if (waiting >= 4)
-    throw new Response("Plusieurs PDF sont en cours. Réessayez dans quelques instants.", {
-      status: 503,
-      headers: { "Retry-After": "5" },
-    });
-  waiting += 1;
-  const job = tail.catch(() => {}).then(() => renderDocument(src, kind, o, { supplierLang }));
-  tail = job;
-  try {
-    return await job;
-  } finally {
-    waiting -= 1;
-  }
+  return queueRender(() => renderDocument(src, kind, o, { supplierLang }));
 }

@@ -7,7 +7,7 @@ import {
   inviteFromRequest,
   referralAdmin,
 } from "../../app/services/referral.server";
-import { setViesLookup } from "../../app/services/vies.server";
+import { setViesLookupForTests } from "../../app/services/vies.server";
 import {
   getPractice,
   practicePending,
@@ -24,7 +24,7 @@ function vat() {
 setMailTransport(async () => ({ sent: true, id: "x" }));
 
 test("accès ouvert tout seul : profession et site repris, Instagram dans la pratique", async () => {
-  setViesLookup(async () => ({ status: "valid", name: "ATELIER B", address: "Rue X 1\n1180 Uccle" }));
+  setViesLookupForTests(async () => ({ status: "valid", name: "ATELIER B", address: "Rue X 1\n1180 Uccle" }));
   const email = mail();
   const r = await createReferralRequest(
     null,

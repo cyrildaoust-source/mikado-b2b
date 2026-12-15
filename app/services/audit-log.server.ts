@@ -2,13 +2,33 @@ import db from "../db.server";
 
 type Tx = Pick<typeof db, "auditLog">;
 
+type ClientDataKey =
+  | "name"
+  | "firstName"
+  | "lastName"
+  | "customer"
+  | "client"
+  | "email"
+  | "phone"
+  | "address"
+  | "street"
+  | "city"
+  | "zip"
+  | "amount"
+  | "total"
+  | "price"
+  | "iban";
+
+export type AuditDetail = Record<string, string | number | boolean | null> &
+  Partial<Record<ClientDataKey, never>>;
+
 export async function audit(
   entry: {
     kind: string;
     shop?: string | null;
     actor?: string | null;
     ref?: string | number | null;
-    detail?: Record<string, string | number | boolean | null>;
+    detail?: AuditDetail;
   },
   tx: Tx = db,
 ) {

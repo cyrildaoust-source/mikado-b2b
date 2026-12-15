@@ -610,7 +610,10 @@ export async function prepareCalculation(
             roundingAdjustment: adjustment,
           },
         };
-    } catch {
+    } catch (e) {
+      console.error(
+        `[shopify] calcul avec ajustement d'arrondi écarté (${e instanceof Error ? e.name : "erreur"})`,
+      );
     }
   }
   const exact =

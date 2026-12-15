@@ -1,11 +1,15 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { context } from "../services/context.server";
+import { context, isExternal, type Context } from "../services/context.server";
 import { libraryShelf, listLibrary } from "../services/library.server";
 import { toLibraryRow } from "../domain/library";
 
+function asksFullLibrary(request: Request, c: Context) {
+  return new URL(request.url).searchParams.has("frais") && !isExternal(c);
+}
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (new URL(request.url).searchParams.has("frais") && (!c.user || c.user.role === "admin"))
+  if (asksFullLibrary(request, c))
     return Response.json((await listLibrary()).map(toLibraryRow), {
       headers: { "Cache-Control": "private, no-store" },
     });

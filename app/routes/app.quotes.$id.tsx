@@ -88,6 +88,7 @@ import { jeton } from "../design/jetons";
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
 ];
+const RECENT_REVISIONS_SENT_TO_PAGE = 20;
 async function previewSeller(ownerId: number | null) {
   const seller = await documentSeller(ownerId).catch(() => null);
   if (!seller) return null;
@@ -151,7 +152,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         : JSON.stringify({ ...st, vatFranchise: franchise });
     })(),
     revisions: full.revisions.filter(
-      (r, i) => i < 20 || r.publishedNumber || r.pdfGeneratedAt,
+      (r, i) =>
+        i < RECENT_REVISIONS_SENT_TO_PAGE || r.publishedNumber || r.pdfGeneratedAt,
     ),
   };
   return data({
@@ -478,37 +480,30 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     return publicError(e, "devis");
   }
 }
-/**
- * Clé de l'éditeur. Chaque enregistrement automatique crée une version ; si la
- * clé suivait la version, l'éditeur se remontait à chaque fois sur l'état
- * enregistré et perdait ce qui avait été tapé pendant l'envoi (lettres perdues
- * dans le nom d'une pièce). La clé ne change donc que si le devis change
- * ailleurs : reprise d'une sauvegarde, photos ajoutées, autre onglet.
- */
-/** Réponse d'un enregistrement : la version écrite. */
 const savedVersion = z.object({ version: z.number() });
 
-function useEditorKey(q: { id: number; version: number; state: string }) {
-  const sent = useRef(new Set<string>()),
-    ownVersions = useRef(new Set<number>()),
-    seen = useRef({ id: q.id, version: q.version }),
-    [epoch, setEpoch] = useState(0);
+function useKeyRemountedOnOutsideVersion(q: { id: number; version: number; state: string }) {
+  const statesWeSaved = useRef(new Set<string>()),
+    versionsOurSavesReturned = useRef(new Set<number>()),
+    shown = useRef({ id: q.id, version: q.version }),
+    [remounts, setRemounts] = useState(0);
   for (const f of useFetchers()) {
     if (f.formData?.get("intent") === "save")
-      sent.current.add(String(f.formData.get("state")));
+      statesWeSaved.current.add(String(f.formData.get("state")));
     const saved = savedVersion.safeParse(f.data);
-    if (saved.success) ownVersions.current.add(saved.data.version);
+    if (saved.success) versionsOurSavesReturned.current.add(saved.data.version);
   }
-  if (seen.current.id !== q.id || seen.current.version !== q.version) {
-    const own =
-      seen.current.id === q.id &&
-      (sent.current.has(q.state) || ownVersions.current.has(q.version));
-    seen.current = { id: q.id, version: q.version };
-    if (!own) setEpoch((n) => n + 1);
-    sent.current.clear();
-    ownVersions.current.clear();
+  if (shown.current.id !== q.id || shown.current.version !== q.version) {
+    const weWroteIt =
+      shown.current.id === q.id &&
+      (statesWeSaved.current.has(q.state) ||
+        versionsOurSavesReturned.current.has(q.version));
+    shown.current = { id: q.id, version: q.version };
+    if (!weWroteIt) setRemounts((n) => n + 1);
+    statesWeSaved.current.clear();
+    versionsOurSavesReturned.current.clear();
   }
-  return `${q.id}-${epoch}`;
+  return `${q.id}-${remounts}`;
 }
 /** Largeur du catalogue choisie par l'architecte, lue par la feuille de style. */
 type CatalogueStyle = CSSProperties & { "--catalogue-w": string };
@@ -518,7 +513,7 @@ export default function Quote() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const editorKey = useEditorKey(data.q);
+  const editorKey = useKeyRemountedOnOutsideVersion(data.q);
   // Résultats déjà traités : ils survivent au remontage de l'éditeur.
   const [handled] = useState(() => new WeakSet<object>());
   // Pièces du devis enregistré, pour choisir la pièce depuis le catalogue.

@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
 import { errorFields } from "./domain/fields";
 
 // Neon fournit DATABASE_URL ; une autre base Vercel peut ne fournir que POSTGRES_URL.
@@ -46,6 +46,10 @@ export async function retryOnceIfUnreachable<T>(run: () => Promise<T>, waitMs = 
     await new Promise((r) => setTimeout(r, waitMs));
     return run();
   }
+}
+
+export async function lockQuote(tx: Prisma.TransactionClient, quoteId: number) {
+  await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
 }
 
 function createClient() {

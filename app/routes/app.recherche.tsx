@@ -1,7 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
 import db from "../db.server";
 import { context, ownerScope, ownerWhere } from "../services/context.server";
-import { presentation } from "../services/pro-price.server";
 import { listCatalog } from "../services/catalog.server";
 import { tidy } from "../domain/typography";
 
@@ -22,26 +21,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const empty: SearchResult = { quotes: [], customers: [], products: [] };
   const headers = { "Cache-Control": "no-store" };
   if (q.length < 2) return Response.json(empty, { headers });
-  // Constat 13 : devant le client, ni devis ni noms d'autres clients.
-  const hidden = presentation(request);
   const [quotes, catalogue] = await Promise.all([
-    hidden
-      ? []
-      : db.quote.findMany({
-          where: {
-            shop: c.shop,
-            ...ownerWhere(ownerScope(c)),
-            status: { notIn: ["archived", "deleted"] },
-            OR: [
-              { title: { contains: q, mode: "insensitive" } },
-              { customer: { contains: q, mode: "insensitive" } },
-              { number: { contains: q, mode: "insensitive" } },
-            ],
-          },
-          orderBy: { updatedAt: "desc" },
-          take: 20,
-          select: { id: true, number: true, title: true, customer: true },
-        }),
+    db.quote.findMany({
+      where: {
+        shop: c.shop,
+        ...ownerWhere(ownerScope(c)),
+        status: { notIn: ["archived", "deleted"] },
+        OR: [
+          { title: { contains: q, mode: "insensitive" } },
+          { customer: { contains: q, mode: "insensitive" } },
+          { number: { contains: q, mode: "insensitive" } },
+        ],
+      },
+      orderBy: { updatedAt: "desc" },
+      take: 20,
+      select: { id: true, number: true, title: true, customer: true },
+    }),
     // Shopify muet : les devis s'affichent quand même.
     listCatalog(c.admin, { q }).catch(() => null),
   ]);
