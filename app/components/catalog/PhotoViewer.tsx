@@ -54,8 +54,8 @@ export function PhotoViewer({
     };
   }, []);
 
-  // Garder la photo entière si elle est déjà plus grande que sur la fiche.
-  // Sinon, utiliser aussi la marge du bouton et laisser défiler la hauteur.
+  // Garder la photo entière si elle gagne déjà au moins la moitié du zoom
+  // possible. Sinon, utiliser aussi la marge du bouton et laisser défiler.
   useLayoutEffect(() => {
     const box = viewport.current;
     const image = box?.querySelector("img");
@@ -67,11 +67,10 @@ export function PhotoViewer({
     const measure = () => {
       const original = image.naturalWidth ? image : sample;
       const ratio = original.naturalWidth ? Math.min(1, original.naturalHeight / original.naturalWidth) : 1;
-      // Une différence d'arrondi entre les deux cadres n'est pas un zoom.
-      const largerWhenFit = box.clientHeight > sheet.clientHeight * ratio + 2;
+      const sheetHeight = sheet.clientHeight * ratio;
       const height = Math.round(Math.min(trigger.clientWidth, box.offsetWidth) * ratio);
       const top = (height - box.clientHeight) / 2;
-      setZoom(!largerWhenFit && top > 0 ? { height, top } : undefined);
+      setZoom(box.clientHeight < (sheetHeight + height) / 2 && top > 0 ? { height, top } : undefined);
     };
     measure();
     const observer = new ResizeObserver(measure);

@@ -1065,7 +1065,7 @@ for (const w of WIDTHS) {
   note({ w, kind: "photo", what: "carte → fiche → agrandissement · photo retardée puis échec réseau", cls: 0, top: [], unusable });
 }
 if (pages.includes("/app/catalogue/:fiche")) {
-  for (const [w, h] of [[568, 320], [844, 390], [844, 480]])
+  for (const [w, h] of [[568, 320], [844, 390], [844, 482]])
     await parcours(w, h, "/app/catalogue/:fiche", `photo en paysage ${w} × ${h} · agrandir puis revoir la photo entière`, mesurePhotoPaysage);
 }
 // 8. Clavier, téléphone (375) et ordinateur (1440) :

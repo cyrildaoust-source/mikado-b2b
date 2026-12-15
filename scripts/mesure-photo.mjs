@@ -23,7 +23,8 @@ export async function mesurePhotoPaysage(page) {
   const viewer = page.getByRole("dialog");
   const image = viewer.locator(".photo-viewer-stage img");
   const agrandie = await largeurPhoto(image);
-  if (agrandie <= fiche + 2)
+  // Sur téléphone, gagner seulement quelques pixels reste imperceptible.
+  if (agrandie < fiche * 1.04)
     throw new Error(`« Agrandir » en paysage passe de ${Math.round(fiche)} à ${Math.round(agrandie)} px`);
 
   const entiere = () => image.evaluate((img) => {
