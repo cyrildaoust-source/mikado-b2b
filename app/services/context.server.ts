@@ -1,6 +1,5 @@
 import type { Admin } from "./shopify-api.server";
 import type { SessionUser } from "./auth.server";
-import { isStandalone } from "./mode.server";
 
 export function isDemo() {
   if (
@@ -17,9 +16,7 @@ export type Context = {
   admin: Admin | null;
   demo: boolean;
   actor: string | null;
-  /** Ouvert dans l'admin Shopify (App Bridge disponible). */
-  embedded: boolean;
-  /** Compte de l'outil pro ; null dans l'admin Shopify. */
+  /** Compte de l'outil pro ; null en démonstration anonyme. */
   user: SessionUser | null;
 };
 
@@ -70,31 +67,21 @@ export async function context(request: Request): Promise<Context> {
       admin: null,
       demo: true,
       actor: "demo",
-      embedded: false,
       user: (await demoAs()) ?? demoUser,
     };
   }
-  if (isStandalone()) {
-    const { requireUser } = await import("./auth.server");
-    const { standaloneAdmin, standaloneShop } = await import(
-      "./admin-client.server"
-    );
-    const user = await requireUser(request);
-    return {
-      shop: standaloneShop(),
-      admin: standaloneAdmin(),
-      demo: false,
-      actor: `user:${user.id}`,
-      embedded: false,
-      user,
-    };
-  }
-  const { authenticate } = await import("../shopify.server");
-  const result = await authenticate.admin(request);
-  const { session, admin } = result;
-  const actor =
-    ("sessionToken" in result ? String(result.sessionToken.sub) : null) || null;
-  return { shop: session.shop, admin, demo: false, actor, embedded: true, user: null };
+  const { requireUser } = await import("./auth.server");
+  const { standaloneAdmin, standaloneShop } = await import(
+    "./admin-client.server"
+  );
+  const user = await requireUser(request);
+  return {
+    shop: standaloneShop(),
+    admin: standaloneAdmin(),
+    demo: false,
+    actor: `user:${user.id}`,
+    user,
+  };
 }
 
 /** Propriétaires dont on voit les devis : null pour Mikado Deco (tous). */

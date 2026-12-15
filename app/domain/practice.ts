@@ -4,6 +4,8 @@
 // Les listes sont ici, une seule fois : le formulaire, l'enregistrement et
 // l'affichage côté équipe s'en servent tous.
 
+import { KeyedError } from "../lib/keyed-error";
+
 export type Choice = readonly [code: string, label: string];
 
 export const PROFESSIONS = [
@@ -91,13 +93,13 @@ export const PRACTICE_QUESTIONS = {
   projectTypes: { short: "Projets", label: "Vos projets", choices: PROJECT_TYPES, multiple: true },
   projectsPerYear: {
     short: "Projets par an",
-    label: "Projets par an avec du mobilier ou de la décoration",
+    label: "Projets avec mobilier par an",
     choices: PROJECTS_PER_YEAR,
     multiple: false,
   },
   budget: {
     short: "Budget moyen par projet, HTVA",
-    label: "Budget mobilier et décoration moyen par projet, HTVA",
+    label: "Budget mobilier moyen par projet, HTVA",
     choices: BUDGETS,
     multiple: false,
   },
@@ -162,12 +164,12 @@ const text = (v: unknown, max: number) =>
     .trim()
     .slice(0, max);
 
-export class PracticeError extends Error {
+export class PracticeError extends KeyedError {
   constructor(
-    message: string,
+    key: string,
     readonly field: string,
   ) {
-    super(message);
+    super(key);
   }
 }
 
@@ -181,7 +183,7 @@ export function readProfession(code: unknown, other: unknown, required = true) {
   if (!profession) {
     if (required)
       throw new PracticeError(
-        "Dites-nous quelle est votre profession.",
+        "Votre profession ?",
         "profession",
       );
     return { profession: "", professionOther: "" };
@@ -210,7 +212,7 @@ export function normalizeInstagram(raw: unknown) {
   const handle = (m ? m[1] : v.replace(/^@+/, "")).replace(/\/+$/, "");
   if (!/^[A-Za-z0-9._]{1,30}$/.test(handle))
     throw new PracticeError(
-      "Vérifiez le compte Instagram : par exemple @votrebureau.",
+      "Compte Instagram, ex. @votrebureau.",
       "instagram",
     );
   return `@${handle}`;
@@ -224,12 +226,17 @@ export function isInstagram(raw: string) {
 
 /**
  * Lit le questionnaire envoyé (FormData) : les cases inconnues sont ignorées,
- * rien n'est obligatoire sauf la profession.
+ * rien n'est obligatoire sauf la profession. Dans Ma pratique, chaque réponse
+ * s'enregistre seule : la profession peut y manquer encore
+ * (`professionRequired: false`).
  */
-export function readPractice(form: {
-  get(k: string): unknown;
-  getAll(k: string): unknown[];
-}): Practice {
+export function readPractice(
+  form: {
+    get(k: string): unknown;
+    getAll(k: string): unknown[];
+  },
+  { professionRequired = true }: { professionRequired?: boolean } = {},
+): Practice {
   const one = (k: PracticeKey) => {
     const v = text(form.get(k), 40);
     return codes(PRACTICE_QUESTIONS[k].choices).has(v) ? v : "";
@@ -242,7 +249,7 @@ export function readPractice(form: {
   };
   const source = one("source");
   return {
-    ...readProfession(form.get("profession"), form.get("professionOther")),
+    ...readProfession(form.get("profession"), form.get("professionOther"), professionRequired),
     teamSize: one("teamSize"),
     projectTypes: many("projectTypes"),
     projectsPerYear: one("projectsPerYear"),

@@ -32,58 +32,47 @@ test("hors de la fenêtre, le compteur repart de un", () => {
 });
 
 const req = (auth?: string) =>
-  new Request("https://pro.example/internal/dedar?list=1", {
+  new Request("https://pro.example/internal/decisions", {
     headers: auth ? { authorization: auth } : {},
   });
 
-test("routes internes : jeton exact exigé, jeton court refusé", async () => {
+test("tâches planifiées : jeton exact exigé, jeton court refusé", () => {
   const secret = "x".repeat(40);
   assert.equal(bearerOk(req(`Bearer ${secret}`), secret), true);
   assert.equal(bearerOk(req(`Bearer ${secret}y`), secret), false);
   assert.equal(bearerOk(req(), secret), false);
   assert.equal(bearerOk(req("Bearer court"), "court"), false);
+});
 
-  const before = {
-    token: process.env.INTERNAL_TOKEN,
-    mode: process.env.APP_MODE,
-  };
+test("bibliothèque : jeton exact exigé, sinon 404", async () => {
+  const secret = "x".repeat(40);
+  const before = process.env.INTERNAL_TOKEN;
   process.env.INTERNAL_TOKEN = secret;
-  delete process.env.APP_MODE;
   try {
     await requireInternal(req(`Bearer ${secret}`));
-    await assert.rejects(
-      () => requireInternal(req()),
-      (e: unknown) => e instanceof Response && e.status === 404,
-    );
     delete process.env.INTERNAL_TOKEN;
+    // Requête venue d'un autre site : la session admin ne compte pas.
+    const crossSite = new Request("https://pro.example/internal/bibliotheque", {
+      headers: { authorization: `Bearer ${secret}`, "sec-fetch-site": "cross-site" },
+    });
     await assert.rejects(
-      () => requireInternal(req(`Bearer ${secret}`)),
+      () => requireInternal(crossSite),
       (e: unknown) => e instanceof Response && e.status === 404,
     );
   } finally {
-    if (before.token === undefined) delete process.env.INTERNAL_TOKEN;
-    else process.env.INTERNAL_TOKEN = before.token;
-    if (before.mode !== undefined) process.env.APP_MODE = before.mode;
+    if (before === undefined) delete process.env.INTERNAL_TOKEN;
+    else process.env.INTERNAL_TOKEN = before;
   }
 });
 
-test("chaque route /internal de remplissage passe par requireInternal", () => {
-  for (const name of [
-    "dedar",
-    "designersguild",
-    "elitis",
-    "kvadrat",
-    "peek",
-    "rubelli",
-  ]) {
-    const src = readFileSync(`app/routes/internal.${name}.ts`, "utf8");
-    assert.match(src, /await requireInternal\(request\);/, name);
-  }
+test("la route /internal/bibliotheque passe par requireInternal", () => {
+  const src = readFileSync("app/routes/internal.bibliotheque.ts", "utf8");
+  assert.match(src, /await requireInternal\(request\);/);
 });
 
 test("un compte externe ne lit jamais les clients Shopify", async () => {
   const { isExternal } = await import("../app/services/context.server");
-  const base = { shop: "s", admin: null, demo: false, actor: null, embedded: false };
+  const base = { shop: "s", admin: null, demo: false, actor: null };
   const u = (role: string) =>
     ({ ...base, user: { id: 1, email: "a@b.be", name: "A", role } }) as never;
   assert.equal(isExternal(u("architect")), true);

@@ -487,3 +487,19 @@
 .b2b-paper.doc-images-large table td:nth-child(2) {
   width: 54%;
 }
+
+/* Note de ligne sous sa ligne, sur toute la largeur (audit du 15/12/2026). */
+.b2b-paper tr:has(+ tr.doc-line-note) td {
+  border-bottom: 0;
+}
+.b2b-paper tr.doc-line-note td {
+  padding-top: 0;
+  text-align: left;
+}
+.b2b-paper tr.doc-line-note td:nth-child(2) {
+  width: auto;
+}
+.b2b-paper tr.doc-line-note .line-detail {
+  max-width: none;
+  margin: 0;
+}

@@ -14,7 +14,7 @@ import {
   setDelivered,
 } from "../../app/services/orders.server";
 import {
-  applyFeedback,
+  markFeedbackApplied,
   feedbackForShare,
   quoteFeedbacks,
   sendFeedback,
@@ -89,7 +89,8 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
     choices: JSON.stringify({ groups: { g: "b" } }),
   });
   assert.equal(mails.length, 2);
-  assert.match(mails[1].text, /propose ces changements/);
+  assert.match(mails[1].text, /^Anne demande des changements\./);
+  assert.match(mails[1].text, /Préfère b à a/);
   await db.quoteFeedback.deleteMany({ where: { quoteId: q.id, message: "" } });
   mails.pop();
 
@@ -99,13 +100,15 @@ test("retour du client sans accepter : enregistré, architecte prévenu, choix r
   const share = await db.quoteShare.findFirstOrThrow({ where: { quoteId: q.id } });
   assert.equal((await feedbackForShare(share.id))?.name, "Anne");
 
-  // L'architecte reprend ses choix dans le devis en cours.
-  await assert.rejects(() => applyFeedback("autre.local", q.id, 1, fb.id), /introuvable/);
-  const v = await applyFeedback(shop, q.id, 1, fb.id);
-  const saved = JSON.parse((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).state);
-  assert.equal(v, 2);
-  assert.equal(saved.groups[0].selected, "b");
-  assert.equal(saved.extras.find((e: { id: string }) => e.id === "opt").selected, true);
+  // L'architecte reprend ses choix à l'écran ; le retour est marqué « repris »,
+  // puis « Annuler » retire la marque (constat 32).
+  assert.deepEqual(fb.choices.groups, { g: "b" });
+  assert.equal(fb.applied, false);
+  await assert.rejects(() => markFeedbackApplied("autre.local", q.id, fb.id, true), /introuvable/);
+  await markFeedbackApplied(shop, q.id, fb.id, true);
+  assert.equal((await quoteFeedbacks(q.id))[0].applied, true);
+  await markFeedbackApplied(shop, q.id, fb.id, false);
+  assert.equal((await quoteFeedbacks(q.id))[0].applied, false);
   setMailTransport(null);
 });
 
@@ -229,9 +232,10 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     [p] = (await loadOrders(shop, null, { quoteId: q.id })).projects;
     assert.equal(p.brands[0].revisedAt?.slice(0, 10), "2027-02-20");
     assert.equal(p.brands[0].delayCause, "Rupture chez la marque");
-    const delay = sent.filter((m) => m.subject.startsWith("Nouveau délai chez Vitra"));
+    const delay = sent.filter((m) => m.subject.startsWith("Arrivée repoussée au 20 février 2027"));
     assert.equal(delay.length, 1);
     assert.deepEqual(delay[0].to, [u.email]);
+    assert.match(delay[0].text, /Vitra, pour « /);
     assert.match(delay[0].text, /Rupture chez la marque/);
 
     // Constat 72 : livraison alors que Vitra et Kvadrat ne sont pas arrivés.

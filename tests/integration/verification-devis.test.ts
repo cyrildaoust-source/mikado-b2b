@@ -4,7 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { PDFDocument } from "pdf-lib";
 import db from "../../app/db.server";
 import { emptyQuote, lineSchema, type QuoteState } from "../../app/domain/quote";
-import { archiveQuote, createQuote, restoreTrashedQuote, trashQuote } from "../../app/services/quotes.server";
+import { archiveQuote, createQuote, unarchiveQuote } from "../../app/services/quotes.server";
 import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
 import { createShare } from "../../app/services/share.server";
@@ -106,11 +106,10 @@ test("LostMeansNoOrder : un devis déclaré perdu pendant la signature n'est pas
   assert.equal(after.lostReason, null, "devis accepté compté perdu");
 });
 
-test("LostMeansNoOrder : perdu, mis à la corbeille puis restauré, le devis n'est plus perdu", async () => {
+test("LostMeansNoOrder : perdu, archivé puis restauré, le devis n'est plus perdu", async () => {
   const { q } = await setup();
   await archiveQuote(shop, q.id, 1, { reason: "price", note: "" });
-  await trashQuote(shop, q.id, 1);
-  await restoreTrashedQuote(shop, q.id, 1);
+  await unarchiveQuote(shop, q.id, 1);
   const after = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
   assert.equal(after.status, "draft");
   assert.equal(after.lostReason, null, "brouillon actif encore compté perdu");
@@ -122,7 +121,9 @@ test("AttemptsCapped : des codes faux envoyés en même temps ne dépassent pas 
   t.after(() => setMailTransport(null));
   const { token } = await setup();
   await requestAcceptance(token, form);
-  const code = /(?<!\d)(\d{6})(?!\d)/.exec(sent[0].text)![1];
+  // Code groupé par trois dans l'e-mail, « 246 810 » (audit du 15/12/2026).
+  const hit = /(?<!\d)(\d{3}) (\d{3})(?!\d)/.exec(sent[0].text)!;
+  const code = hit[1] + hit[2];
   const req = await db.acceptanceRequest.findFirstOrThrow({ where: { email: CLIENT_EMAIL }, orderBy: { id: "desc" } });
   // Toutes les requêtes lisent la demande avant qu'une seule note son essai.
   let release!: () => void;

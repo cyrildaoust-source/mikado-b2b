@@ -60,16 +60,13 @@ export function ProfessionChoice({
   initial = "",
   initialOther = "",
   errors = {},
-  markRequired = false,
 }: {
   initial?: string;
   initialOther?: string;
   /** Erreurs par champ (profession, professionOther), affichées sous le choix. */
   errors?: Record<string, string>;
-  /** Mention « obligatoire » à côté de « Vous êtes ». */
-  markRequired?: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   const [value, setValue] = useState(initial);
   const error = errors.profession;
   return (
@@ -79,7 +76,7 @@ export function ProfessionChoice({
       aria-describedby={error ? "profession-erreur" : undefined}
     >
       <legend>
-        {tx("Vous êtes{v1}", { v1: markRequired && <span className="field-required">{t("obligatoire")}</span> })}
+        {t("Vous êtes")}
       </legend>
       <ChoiceChips
         name="profession"
@@ -92,15 +89,14 @@ export function ProfessionChoice({
       />
       {error && (
         <p className="champ-erreur" id="profession-erreur">
-          {error}
+          {t(error)}
         </p>
       )}
       {value === "autre" && (
         <Champ
           label={t("Précisez votre profession")}
           className="pq-other"
-          requis={markRequired}
-          aide={t("Exemple : paysagiste, home stager, scénographe")}
+          aide={t("Ex. paysagiste, home stager")}
           erreur={errors.professionOther}
         >
           <input
@@ -109,8 +105,8 @@ export function ProfessionChoice({
             minLength={2}
             maxLength={80}
             defaultValue={initialOther}
-            data-requis={t("Précisez votre profession, par exemple paysagiste.")}
-            data-format={t("Précisez votre profession en deux lettres au moins.")}
+            data-requis={t("Précisez votre profession.")}
+            data-format={t("Deux lettres au moins.")}
             autoFocus={!initialOther}
           />
         </Champ>

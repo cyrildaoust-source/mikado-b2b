@@ -7,8 +7,6 @@ import { ServerRouter } from "react-router";
 import { createReadableStreamFromReadable } from "@react-router/node";
 import { type EntryContext } from "react-router";
 import { isbot } from "isbot";
-import { addDocumentResponseHeaders } from "./shopify.server";
-import { isStandalone } from "./services/mode.server";
 
 export const streamTimeout = 5000;
 
@@ -19,13 +17,11 @@ export default async function handleRequest(
   reactRouterContext: EntryContext,
 ) {
   const nonce = randomBytes(16).toString("base64");
-  if (isStandalone()) {
-    // Outil pro autonome : aucune page ne s'affiche dans le cadre d'un autre site.
-    responseHeaders.set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
-    responseHeaders.set("X-Frame-Options", "DENY");
-    // Constat 98 : politique de scripts en observation, jeton par réponse.
-    responseHeaders.set("Content-Security-Policy-Report-Only", cspReportOnly(nonce));
-  } else addDocumentResponseHeaders(request, responseHeaders);
+  // Aucune page ne s'affiche dans le cadre d'un autre site.
+  responseHeaders.set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
+  responseHeaders.set("X-Frame-Options", "DENY");
+  // Constat 98 : politique de scripts en observation, jeton par réponse.
+  responseHeaders.set("Content-Security-Policy-Report-Only", cspReportOnly(nonce));
   const userAgent = request.headers.get("user-agent");
   const callbackName = isbot(userAgent ?? "") ? "onAllReady" : "onShellReady";
 

@@ -15,6 +15,7 @@ import { audit } from "../services/audit-log.server";
 import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { publicError } from "../services/errors.server";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis à réparer")) },
@@ -40,7 +41,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     await audit({ kind: "quote.repair", shop: c.shop, actor: c.actor, ref: id, detail: { from: source.version } });
     return redirect(`/app/quotes/${id}`);
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "Réparation impossible." };
+    return publicError(e, "reparer", "Réparation impossible.");
   }
 }
 
@@ -60,21 +61,21 @@ export default function Repair() {
       <div className="list-card repair-card">
         <h1>{tx("{v1} : données illisibles", { v1: broken.number ?? t("Devis") })}</h1>
         <p>
-          {tx("L'état enregistré de « {v1} » ne se lit plus. Les autres devis ne sont pas touchés. Rien n'est effacé : l'état illisible reste dans l'historique.", { v1: broken.title || t("ce devis") })}
+          {tx("« {v1} » ne se lit plus. Rien n’est effacé, les autres devis vont bien.", { v1: broken.title || t("ce devis") })}
         </p>
-        {result?.error && <p className="danger-text" role="alert">{result.error}</p>}
+        {result?.error && <p className="danger-text" role="alert">{t(result.error)}</p>}
         {broken.source ? (
           <Form method="post">
             <input type="hidden" name="version" value={broken.version} />
             <p>
-              {tx("Dernière version lisible : sauvegarde du {when}{v1}.", { when, v1: broken.source.publishedNumber ? t(", révision R{publishedNumber}", { publishedNumber: broken.source.publishedNumber }) : "" })}
+              {tx("Dernière version lisible : sauvegarde du {when}{v1}.", { when, v1: broken.source.publishedNumber ? t(", version R{publishedNumber}", { publishedNumber: broken.source.publishedNumber }) : "" })}
             </p>
             <button className="primary" disabled={busy}>
               {t("Reprendre cette version")}
             </button>
           </Form>
         ) : (
-          <p>{t("Aucune version lisible. Écrivez à Mikado Pro, qui reprend ce devis avec vous.")}</p>
+          <p>{t("Aucune version lisible. Écrivez à Mikado Pro.")}</p>
         )}
       </div>
     </main>
