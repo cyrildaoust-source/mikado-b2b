@@ -1563,6 +1563,30 @@ if (args.pagination) {
       await backToFirst();
     }, args.pagination);
   }
+  for (const [w, h] of [[390, 812], [812, 390]]) {
+    await parcours(w, h, "/app/catalogue", "catalogue · retrouver la carte après rotation sur la fiche", async (page) => {
+      const card = page.locator(".catalogue-card").nth(20);
+      while (!(await card.isVisible())) {
+        const n = await page.locator(".catalogue-card").count();
+        await page.locator(".catalogue-card:visible").last().scrollIntoViewIfNeeded();
+        await page.waitForFunction((count) => document.querySelectorAll(".catalogue-card").length > count, n);
+      }
+      await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+      const href = await card.getAttribute("href");
+      await card.tap();
+      await page.locator(".product-photo").waitFor();
+      await page.setViewportSize({ width: h, height: w });
+      await page.goBack();
+      await card.waitFor();
+      await settle(page, 300);
+      const visible = await card.evaluate((a) => {
+        const rect = a.getBoundingClientRect();
+        return a.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      });
+      if (!visible || await card.getAttribute("href") !== href)
+        throw new Error("carte perdue au retour de fiche après rotation");
+    }, args.pagination);
+  }
   await parcours(390, 720, "/app/catalogue?devis=:ouvert", "catalogue · même recherche à deux profondeurs", async (page, row) => {
     const cards = page.locator(".catalogue-card");
     while (await cards.count() < 30) {

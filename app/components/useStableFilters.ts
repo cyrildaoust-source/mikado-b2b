@@ -4,7 +4,8 @@ import { useLocation, useNavigation, useNavigationType, useSubmit } from "react-
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // Hauteur des listes quittées, limitée aux dernières entrées de cet onglet.
-const saved = new Map<string, { width: number; height: string; link?: string }>();
+type OpenedLink = { href: string; keyboard: boolean };
+const saved = new Map<string, { width: number; height: string; link?: OpenedLink }>();
 
 /** preventScrollReset ne peut pas conserver la position si les résultats
  * deviennent plus courts que la partie de la page déjà parcourue. */
@@ -18,7 +19,7 @@ export function useStableFilters(shelf = "") {
   const { key, search } = useLocation();
   const currentKey = useRef(key);
   const currentShelf = useRef(shelf);
-  const keyboardLink = useRef<string>();
+  const openedLink = useRef<OpenedLink>();
   const navigationType = useNavigationType();
 
   // Le retour de fiche doit retrouver la hauteur avant que ScrollRestoration
@@ -42,17 +43,26 @@ export function useStableFilters(shelf = "") {
       }
     }
     currentKey.current = key;
-    keyboardLink.current = undefined;
+    openedLink.current = undefined;
     const previous = saved.get(key);
     saved.delete(key);
-    if (main && previous?.width === window.innerWidth) {
-      main.style.minHeight = previous.height;
-      if (previous.link)
-        [...main.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => a.getAttribute("href") === previous.link)
-          ?.focus({ preventScroll: true });
+    if (main && previous) {
+      const resized = previous.width !== window.innerWidth;
+      if (!resized) main.style.minHeight = previous.height;
+      const link = previous.link;
+      if (link && (resized || link.keyboard)) {
+        const card = [...main.querySelectorAll<HTMLAnchorElement>("a[href]")]
+          .find((a) => a.getAttribute("href") === link.href);
+        if (link.keyboard) card?.focus({ preventScroll: true });
+        // Après rotation, l'ancienne ordonnée peut désigner une autre rangée.
+        // Recentrer la carte après ScrollRestoration, avant le premier affichage.
+        if (resized && card) queueMicrotask(() => {
+          if (card.isConnected) card.scrollIntoView({ block: "center", behavior: "instant" });
+        });
+      }
     }
     return () => {
-      const link = keyboardLink.current;
+      const link = openedLink.current;
       if (!main || (!main.style.minHeight && !link)) return;
       saved.set(key, { width: window.innerWidth, height: main.style.minHeight, link });
       if (saved.size > 32) saved.delete(saved.keys().next().value!);
@@ -86,8 +96,8 @@ export function useStableFilters(shelf = "") {
       const link = event.target instanceof Element && event.target.closest("a[href]");
       if (!link || link.matches('[target="_blank"], [download]')) return;
       clearTimeout(timer.current);
-      keyboardLink.current = event.detail === 0 && main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
-        ? link.getAttribute("href") ?? undefined
+      openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
+        ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
         : undefined;
     };
     let width = window.innerWidth;
