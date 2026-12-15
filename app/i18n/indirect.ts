@@ -18,6 +18,9 @@ import { COUNTRIES } from "../domain/postal-address";
 import { SIGNUP_LEAD } from "../domain/link-preview";
 import { PRACTICE_QUESTIONS, PROFESSIONS } from "../domain/practice";
 import { LOSS_REASONS } from "../domain/loss";
+import { REQUEST_KINDS, REQUEST_STATUSES } from "../domain/requests";
+import { ISSUE_KINDS, ISSUE_STATUSES } from "../domain/delivery-issue";
+import { DELIVERY_LABELS, STATUS_LABELS } from "../domain/samples";
 
 export const INDIRECT_KEYS: string[] = [
   DEFAULT_NOTE,
@@ -143,12 +146,10 @@ export const INDIRECT_KEYS: string[] = [
   "Ce lien n'est plus valable.",
   "Cochez les conditions d’utilisation.",
   "Trop de demandes. Réessayez dans une heure.",
-  "Vérifiez le formulaire.",
   "Votre profession ?",
   "Choisissez une profession dans la liste.",
   "Précisez votre profession.",
   "Compte Instagram, ex. @votrebureau.",
-  "Indiquez votre prénom et votre nom.",
   "Indiquez le nom de votre bureau.",
   // Questionnaire « Ma pratique » et professions (domain/practice.ts).
   ...PROFESSIONS.map(([, label]) => label),
@@ -171,4 +172,64 @@ export const INDIRECT_KEYS: string[] = [
   "Profil",
   "Mon bureau",
   "Ma pratique",
+  // Lot E : demandes à Mikado Deco, signalements, échantillons.
+  ...REQUEST_KINDS.map((k) => k.label),
+  ...REQUEST_STATUSES.map((k) => k.label),
+  ...ISSUE_KINDS.map((k) => k.label),
+  ...ISSUE_STATUSES.map((k) => k.label),
+  ...Object.values(STATUS_LABELS),
+  ...Object.values(DELIVERY_LABELS),
+  // Tour 2 R1 : messages du serveur affichés par t(message).
+  "Devis trop volumineux.",
+  "Complétez la fiche depuis « Mon bureau ».",
+  "Il manque encore {missing}.",
+  "Version figée. Son PDF est prêt.",
+  "Version figée. Son PDF est en préparation et se télécharge dans un instant.",
+  "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».",
+  "Devis enregistré.",
+  "Contresigné. Mikado Pro a reçu la commande pour facturation.",
+  "Commande transmise à Mikado Pro pour facturation.",
+  "Devis rouvert. Le lien est retiré ; figez une nouvelle version.",
+  "Lien retiré. Le client ne peut plus ouvrir la proposition.",
+  "Version figée. Son PDF est disponible.",
+  "Version marquée comme envoyée.",
+  "Version de nouveau à envoyer.",
+  "Calcul terminé. Vérifiez les montants avant création.",
+  "Commande provisoire créée.",
+  "Commande retrouvée.",
+  "Action inconnue.",
+  "Le nouveau lien est créé et l’ancien est fermé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.",
+  "Le lien est créé, mais l’e-mail n’est pas parti. {reason} Copiez le lien ci-dessous.",
+  "Lien illisible : créez un nouveau lien.",
+  "Ce lien n'est plus actif : créez un nouveau lien.",
+  "Ajoutez l'e-mail du client dans « Client et conditions », puis renvoyez.",
+  "Cette adresse ne peut pas recevoir d'e-mail : son domaine n'existe pas. Corrigez l'e-mail du client dans « Client et conditions ».",
+  // Ce qui manque à « Mon bureau » (firmMissing) et champ à corriger (app.cabinet.tsx).
+  "le nom du bureau",
+  "la forme juridique",
+  "le numéro d'entreprise",
+  "l'adresse",
+  "l'IBAN du compte qui reçoit les acomptes",
+  "Alerte sous {v} % de marge enregistrée.",
+  "Ce réglage appartient au bureau.",
+  "Seule la personne qui a créé le bureau règle ce seuil.",
+  "Seuil refusé.",
+  "Seuil en pour cent entier, de 0 à 90, ou vide.",
+  "Démonstration : le mot de passe ne se change pas ici.",
+  "Les deux nouveaux mots de passe ne sont pas identiques.",
+  "Le mot de passe n'a pas changé.",
+  "Aucun échantillon à demander.",
+  "Trente échantillons au plus par demande.",
+  "Finition illisible. Rechargez la page.",
+  "Cochez au moins une finition.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.",
+  "Seule la personne qui a créé le bureau modifie sa fiche.",
+  "Brouillon repris.",
+  "le code postal",
+  "la commune",
+  "l'IBAN",
+  "le BIC",
+  // Seuil d'alerte de marge enregistré (app.compte.tsx).
+  "Alerte de marge retirée.",
+  // Refus du panier d'échantillons (sample-basket.server.ts, samples.server.ts).
 ];

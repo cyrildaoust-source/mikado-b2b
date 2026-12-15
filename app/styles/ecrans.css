@@ -10,13 +10,6 @@
   grid-column: 1 / -1;
 }
 
-/* Devis, colonne des montants : « Marge 24,00 € (10 %) » débordait de la
-   colonne vers la croix. Calée à droite, elle déborde vers la gauche, sous le
-   champ de remise, qui est vide à cette hauteur. */
-.quote-lot .product-row > .line-amount > .line-margin {
-  align-self: flex-end;
-}
-
 /* Récapitulatif : acompte et solde décalés de 12 px des lignes au-dessus, sans
    cadre visible pour expliquer ce retrait. Ils s'alignent sur les autres. */
 .quote-summary .payment-summary {
@@ -53,10 +46,6 @@
     column-gap: 6px;
     white-space: normal;
   }
-  .quote-lot .product-row > .line-amount > .line-margin {
-    flex-basis: 100%;
-    text-align: left;
-  }
 }
 
 /* Devis : « Voir la fiche » partait sous la vignette, à gauche du nom du
@@ -72,28 +61,6 @@
    à droite de la recherche. */
 .list-toolbar > select + select {
   margin-left: 0;
-}
-
-/* « Mon bureau », carte « Alerte de marge » : sans marge intérieure ni écart,
-   son texte touchait le bord et la carte collait à celle du dessus. Elle prend
-   l'allure des cartes voisines (« Logo », « Équipe »). */
-.cabinet-page > .cabinet-margin {
-  display: grid;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 24px;
-}
-.cabinet-page > .cabinet-margin > h2,
-.cabinet-page > .cabinet-margin > p {
-  margin: 0;
-}
-.cabinet-page .cabinet-margin-form {
-  align-items: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
-.cabinet-page .cabinet-margin-form label {
-  margin: 0;
 }
 
 /* Accès, téléphone : « Nouveau lien », « Passer en compte Mikado Studio » et
@@ -187,8 +154,7 @@
   .quote-lot .product-name > .muted,
   .quote-lot .lot-part-name > .muted,
   .quote-lot .product-heading:has(> input[type="radio"]) .product-name > small,
-  .quote-lot .product-row > .product-details,
-  .quote-lot .product-row > .line-amount > .line-margin {
+  .quote-lot .product-row > .product-details {
     display: none;
   }
   /* Produits d'un lot : le nom sur toute la largeur, puis quantité, prix et
@@ -244,15 +210,6 @@
   .quote-lot .group-footer > details[open] {
     flex-basis: 100%;
     margin-left: 0;
-  }
-}
-
-/* Téléphone : les pièces sont déjà dans l'index « Aller à » ; le sommaire
-   ne garde que le total du devis (06/12/2026). */
-@media (max-width: 700px) {
-  .lot-summary > strong,
-  .lot-summary > div > a:not(.lot-total) {
-    display: none;
   }
 }
 
@@ -799,32 +756,20 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.catalogue-sheet-link {
-  justify-self: start;
-  margin-top: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-2, #555);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.catalogue-sheet-link:hover {
-  color: var(--ink, #202020);
-}
 
 /* Tablette et téléphone : le tiroir « Menu » prend l'allure de la barre
    latérale de l'ordinateur (fond gris, page active sur blanc, sous-pages en
    retrait), comme le tiroir de l'admin Shopify (Cyril, 07/12/2026). Il
    apparaît sans glisser ; sur iPad il s'ouvre à gauche, à sa place. */
 @media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     gap: 0;
     padding-top: 10px;
     background: var(--ground);
     border-bottom: 0;
   }
-  .pro-nav.menu-open .pro-nav-links > a,
-  .pro-nav.menu-open .nav-sub a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a,
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
     gap: 8px;
     border-radius: 8px;
     background: none;
@@ -832,30 +777,30 @@
     font-size: 14px;
     font-weight: 600;
   }
-  .pro-nav.menu-open .nav-sub a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
     padding-left: 38px;
     color: var(--ink-2);
     font-weight: 500;
   }
-  .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-  .pro-nav.menu-open .nav-sub a:not(.active):hover {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover,
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover {
     background: var(--ground);
   }
-  .pro-nav.menu-open .pro-nav-links > a.active,
-  .pro-nav.menu-open .nav-sub a.active {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a.active,
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active {
     background: var(--surface);
     color: var(--ink);
     font-weight: 650;
   }
-  .pro-nav.menu-open .nav-icon {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-icon {
     color: var(--ink-2);
   }
-  .pro-nav.menu-open .pro-nav-account {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
     border-top-color: var(--line-strong);
   }
 }
 @media (min-width: 701px) and (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     left: 0;
     right: auto;
     width: 300px;
@@ -962,18 +907,6 @@
 .price-view-list button[aria-pressed="true"] > span {
   color: var(--mikado);
 }
-.action-menu > .price-view-list .price-view-presentation {
-  margin-top: 7px;
-  position: relative;
-}
-.price-view-list .price-view-presentation::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -4px;
-  border-top: 1px solid var(--line);
-}
 /* Catalogue et sélection : le titre à gauche, le menu à droite, sur une ligne */
 .catalogue-head,
 .selection-page > .list-header {
@@ -1051,7 +984,7 @@
     flex: none;
     margin-left: auto;
   }
-  .pro-app .pro-nav.pro-nav .pro-nav-end button {
+  .pro-app .pro-nav.pro-nav .pro-nav-end :is(button, :where(summary.pro-nav-toggle)) {
     min-height: 44px;
   }
 }
@@ -1084,12 +1017,6 @@
     height: auto;
   }
   .pro-app .catalogue-pane {
-    top: var(--nav-h);
-  }
-}
-/* Pastilles du devis sur téléphone : collées sous la barre, pas dessous. */
-@media (max-width: 700px) {
-  .pro-app .room-index {
     top: var(--nav-h);
   }
 }
@@ -1161,6 +1088,27 @@ select {
   left: auto;
   right: 0;
 }
+/* Tablette et téléphone : la liste s'ouvre dans le flux, sous son bouton.
+   Posée par-dessus, elle cachait à moitié les filtres ou les finitions
+   voisines, laissant des cibles de moins de 24 px (WCAG 2.5.8). */
+@media (max-width: 900px) {
+  .price-view-menu > .price-view-list {
+    position: static;
+    margin-top: 4px;
+  }
+  /* Le menu passe sous le titre du catalogue, comme sur téléphone : ouvert,
+     il pousse les rayons sans décaler le titre. */
+  .catalogue-head > .price-view {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+/* Fiche produit, à toutes les largeurs : la liste s'ouvre dans le flux. Posée
+   par-dessus, elle cachait les finitions dessous dès 1024 px (WCAG 2.5.8). */
+.product-price-row .price-view-menu > .price-view-list {
+  position: static;
+  margin-top: 4px;
+}
 @media (min-width: 701px) {
   .selection-page > .list-header {
     flex-wrap: nowrap;
@@ -1210,14 +1158,8 @@ html:has(dialog.photo-viewer[open]) {
   overflow: hidden;
   scrollbar-gutter: auto;
 }
-/* Fiche produit : le volet « Devis ouvert » tient dans l'écran dès le haut de
-   page (son pied « Ouvrir le devis » passait sous le bord du cadre). */
-.product-layout.with-quote > .quote-panel {
-  top: 24px;
-  max-height: calc(100svh - 200px);
-}
 /* Tiroir « Menu » ouvert : au-dessus de la barre du bas du catalogue. */
-.pro-app .pro-nav.menu-open {
+.pro-app .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) {
   z-index: 70;
 }
 /* Bouton principal en lien (« Ouvrir le devis ») : il fonce au survol, comme
@@ -1265,8 +1207,9 @@ html:has(dialog.photo-viewer[open]) {
   }
 }
 /* Catalogue : le titre à la même hauteur que sur les autres pages (le menu
-   des prix, plus haut que le titre, le faisait descendre de 5 px). */
-@media (min-width: 701px) {
+   des prix, plus haut que le titre, le faisait descendre de 5 px). Jusqu'à
+   900 px, le menu passe sous le titre. */
+@media (min-width: 901px) {
   .catalogue-head {
     margin-top: calc((26.4px - var(--control)) / 2);
   }
@@ -1284,11 +1227,6 @@ html:has(dialog.photo-viewer[open]) {
 .product-sticky-what,
 .product-sticky-what > span {
   font-size: 13px;
-}
-@media (max-width: 700px) {
-  .product-sticky-where {
-    display: none;
-  }
 }
 /* Fiche, bloc « Ajouter à » : liste, quantité et bouton de même hauteur et
    de même rayon. */
@@ -1309,11 +1247,6 @@ html:has(dialog.photo-viewer[open]) {
     height: 28px;
     min-height: 28px;
   }
-}
-/* Volet « Devis ouvert » : « Ouvrir le devis » répond au survol. */
-.quote-panel footer a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 /* Barre du bas du catalogue : calée sur le contenu de la page. */
 @media (max-width: 1180px) {
@@ -1430,14 +1363,6 @@ html:has(dialog.photo-viewer[open]) {
   .brand-cover {
     padding: 4px;
   }
-  .brand-cover .brand-wordmark,
-  .brand-wordmark {
-    font-size: 11px;
-    letter-spacing: 0.03em;
-    overflow-wrap: break-word;
-    word-break: normal;
-    hyphens: none;
-  }
 }
 /* Accès en cartes (tablette, téléphone) : une carte par personne, sans trait
    à l'intérieur ni retrait ; un seul trait sépare deux personnes. */
@@ -1452,23 +1377,16 @@ html:has(dialog.photo-viewer[open]) {
     border: 0;
     box-shadow: none;
   }
-  .pro-app .quote-table.user-table td a {
-    min-height: 24px;
-  }
 }
 /* Audit automatique : tailles de texte de la charte, curseurs, contrastes. */
 .sync-line,
-.ref-req-lead,
-.signup-login {
+.ref-req-lead {
   font-size: 13px;
 }
 .ref-form .field-hint,
 .cabinet-form .field-hint,
 .field-hint {
   font-size: 12px;
-}
-.account-hero-mark {
-  font-size: 16px;
 }
 select:disabled,
 input:disabled,
@@ -1478,14 +1396,6 @@ button:disabled {
 button.product-thumb-button:not(:disabled),
 button.mood-photo:not(:disabled) {
   cursor: pointer;
-}
-.pro-app .line-margin,
-.quote-lot .product-row > .line-amount > .line-margin {
-  font-size: 12px;
-}
-.room-index > a,
-.room-index > button {
-  font-size: 14px;
 }
 .activity-page strong > em,
 .dash-stat strong > em {
@@ -1514,12 +1424,6 @@ button.mood-photo:not(:disabled) {
     margin-right: 20px;
   }
 }
-/* Ligne de produit sur téléphone : « Remise % » tient dans sa colonne. */
-@container devis (max-width: 520px) {
-  .product-row .field-label > .remise-detail {
-    display: none;
-  }
-}
 /* Simulateur de parrainage, carte sombre : titre clair (il était gris sur noir). */
 .ref-sim #ref-sim-title {
   color: #d9d9d6;
@@ -1528,50 +1432,6 @@ button.mood-photo:not(:disabled) {
 /* ------------------------------------------------------------------ */
 /* Audit du 07/12/2026, lot 2                                          */
 /* ------------------------------------------------------------------ */
-/* Mood board, barre d'outils : aucun outil caché. « Retirer », « Annuler »
-   et « Rétablir » en icônes sous 1680 px ; s'il manque encore de la place,
-   les outils passent sur une deuxième rangée au lieu de défiler sans signe
-   (« Agrandir » et « Aligner » étaient cachés sous « Retirer » à 1280 px). */
-@media (max-width: 1679px) {
-  .mood-btn-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-  .mood-toolbar button.mood-history {
-    width: var(--compact);
-    padding: 0;
-  }
-}
-.mood-toolbar,
-.mood-page .mood-toolbar {
-  flex-wrap: nowrap;
-  align-items: flex-start;
-}
-.mood-toolbar > .mood-tools {
-  flex: 1 1 0;
-  min-width: 0;
-}
-@media (max-width: 700px) {
-  .mood-tools > .mood-sep {
-    display: none;
-  }
-}
-/* Outils du mood board : une seule rangée qui défile, à toutes les largeurs.
-   Sur plusieurs rangées, la planche sautait au clic ou la barre recouvrait
-   l'élément choisi (troisième relecture, 07/12/2026). */
-.mood-tools,
-.mood-tools.has-more {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.mood-tools > * {
-  flex: none;
-}
 /* Rayon de photos : le nom en entier, pour distinguer deux produits qui
    commencent pareil (deux lignes coupaient la finition, 10/12/2026). */
 .mood-photo-name {
@@ -1580,16 +1440,6 @@ button.mood-photo:not(:disabled) {
   overflow: visible;
   overflow-wrap: break-word;
   min-height: 2.6em;
-}
-@media (max-width: 700px) {
-  .mood-toolbar,
-  .mood-page .mood-toolbar {
-    flex-wrap: wrap;
-    row-gap: 8px;
-  }
-  .mood-toolbar > .mood-tools {
-    flex: 1 1 100%;
-  }
 }
 /* Catalogue du devis en volet (tablette, téléphone) : voile sur le devis. */
 .pane-scrim {
@@ -1653,42 +1503,6 @@ button.mood-photo:not(:disabled) {
     display: none;
   }
 }
-/* Mood board : liste des styles sur la rangée des boutons, sans séparateur
-   orphelin en début de rangée. */
-.mood-toolbar select {
-  margin-top: 0;
-}
-.mood-tools > .mood-sep {
-  display: none;
-}
-.mood-toolbar > .mood-toolbar-end {
-  padding: 4px 0;
-  margin: -4px 0;
-}
-/* Mood board : la barre garde la hauteur d'une rangée, sélection ou non. */
-.mood-stage > .mood-toolbar {
-  min-height: 38px;
-}
-@media (min-width: 1001px) {
-  .mood-toolbar > .mood-tools {
-    margin-left: 0;
-    padding-left: 0;
-  }
-}
-/* Fiche, volet « Devis ouvert » : les deux actions du pied sur une ligne
-   chacune, sans se chevaucher. */
-.quote-panel footer {
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-.quote-panel footer a,
-.quote-panel footer button {
-  white-space: nowrap;
-}
-.quote-panel footer form,
-.quote-panel footer button.text-button {
-  margin-left: 0;
-}
 /* Cartes du catalogue sur téléphone étroit : le titre garde ses dimensions. */
 @media (max-width: 359px) {
   .catalogue-card strong {
@@ -1713,19 +1527,6 @@ button.mood-photo:not(:disabled) {
   flex-direction: column;
 }
 .catalogue-grid .catalogue-meta > .catalogue-row {
-  margin-top: auto;
-}
-/* Sélection : « Échantillon / Retirer » en bas de chaque carte. */
-.selection-card {
-  display: flex;
-  flex-direction: column;
-}
-.selection-card > .selection-body {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-.selection-body > .selection-row-actions {
   margin-top: auto;
 }
 /* Fiche à 320 px : le bloc « Caractéristiques » reste dans la colonne. */
@@ -1809,16 +1610,6 @@ button.mood-photo:not(:disabled) {
   }
 }
 
-/* Volet « Devis ouvert » de la fiche : un seul bord gauche. Les lignes gardent
-   leur fond de sélection, qui déborde de 6 px au lieu de rentrer le contenu. */
-.quote-panel ul > li {
-  margin-inline: -6px;
-}
-.quote-panel footer .text-button {
-  padding-inline: 0;
-  margin-inline: 0;
-}
-
 /* Ligne produit d'un devis : quantité, prix, remise et total posés sur la même
    ligne (ils étaient décalés de 2 px chacun), et le champ remise reste dans sa
    colonne au lieu de mordre sur l'écart avec le total. */
@@ -1846,32 +1637,6 @@ button.mood-photo:not(:disabled) {
   margin-left: -7px;
 }
 
-/* Volet « Devis ouvert » : l'en-tête et le pied restent en place, seule la
-   liste défile. Plus aucune ligne à moitié cachée sous « Ouvrir le devis ». */
-.quote-panel.quote-panel {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.quote-panel > header,
-.quote-panel > footer {
-  flex: none;
-}
-.quote-panel > .quote-panel-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  margin-inline: -6px;
-  padding-inline: 6px;
-}
-.quote-panel.quote-panel > footer {
-  position: static;
-  margin-top: 0;
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-top: 1px solid var(--line, #eee);
-}
-
 /* Menu replié en icônes : sur Marques, Sélection ou À facturer, l'icône de la
    rubrique parente reste allumée. Sinon aucune icône ne dit où l'on est. */
 @media (min-width: 1181px) {
@@ -1890,10 +1655,6 @@ button.mood-photo:not(:disabled) {
     align-self: flex-start;
     margin-top: -5px;
   }
-}
-/* Volet « Devis ouvert » : même rayon que les cartes voisines de la fiche. */
-.quote-panel.quote-panel {
-  border-radius: 14px;
 }
 
 /* Menu de gauche : une seule entrée de compte (Cyril, 07/12/2026). L'icône
@@ -1990,17 +1751,6 @@ button.mood-photo:not(:disabled) {
 .spec-cards {
   align-items: stretch;
 }
-/* Volet « Devis ouvert » : « + Ajouter ici » finit au bord droit du volet. */
-.quote-panel-room .text-button {
-  padding-right: 0;
-}
-/* Sélection : « Prix affichés » et « Imprimer » sur la même ligne. */
-@media (min-width: 1001px) {
-  .selection-page > .list-header > .selection-actions {
-    align-self: flex-start;
-    margin-top: -5px;
-  }
-}
 /* Parrainage à 320 : le simulateur tient dans sa carte. */
 .ref-sim-controls {
   grid-template-columns: minmax(0, 1fr);
@@ -2020,7 +1770,7 @@ button.mood-photo:not(:disabled) {
 /* Tiroir « Menu » : les sous-liens (Marques, Sélection, À facturer) ont la
    hauteur des autres entrées. */
 @media (max-width: 1180px) {
-  .pro-nav.menu-open .nav-sub a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a {
     display: flex;
     align-items: center;
     min-height: 44px;
@@ -2067,11 +1817,6 @@ ul.signup-outcomes {
 button.add-action {
   font-size: 13px;
 }
-/* Récapitulatif à 320 : la ligne du prix pro se replie au lieu de dépasser. */
-.summary-pro {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 /* Marques : mêmes gouttières dans la fenêtre « Modifier », et liens de la
    carte à la hauteur de « Modifier » au doigt. */
 .brand-edit-pair {
@@ -2083,9 +1828,7 @@ button.add-action {
   .brand-fact {
     min-height: 44px;
   }
-  .account-tabs a,
-  .selection-card .text-button,
-  .selection-actions .text-button {
+  .account-tabs a {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
@@ -2189,13 +1932,6 @@ button.catalogue-sheet {
   border-radius: 10px;
   background: #f4f4f3;
 }
-/* Sélection : les titres réservent trois lignes, pour que « Réf. », « Prix »
-   et « Délai » tombent en face d'une carte à l'autre. */
-@media (min-width: 701px) {
-  .selection-card .selection-body > a {
-    min-height: 60px;
-  }
-}
 /* Liste des devis sur téléphone : la pastille d'état se cale à droite, sous
    le montant. */
 @media (max-width: 700px) {
@@ -2207,19 +1943,15 @@ button.catalogue-sheet {
 /* ---- Lot 6 (07/12/2026) : une seule marge intérieure pour les cartes de
    page, 20 px sur ordinateur et tablette, 16 px sur téléphone. Elle variait
    de 16 à 24 px d'un écran à l'autre. */
-.workspace .dash-tier.dash-tier,
 .workspace .list-card.cabinet-form,
 .workspace .list-card.cabinet-logo,
-.workspace .list-card.cabinet-margin,
 .workspace .list-card.office-team,
 .workspace .list-card > .user-form {
   padding: 20px;
 }
 @media (max-width: 700px) {
-  .workspace .dash-tier.dash-tier,
   .workspace .list-card.cabinet-form,
   .workspace .list-card.cabinet-logo,
-  .workspace .list-card.cabinet-margin,
   .workspace .list-card.office-team,
   .workspace .list-card > .user-form,
   .workspace .list-card.invoice-tools,
@@ -2310,10 +2042,8 @@ label > .field-hint,
 .cabinet-form .field-hint,
 .address-search .field-hint,
 .ref-step-n,
-.ref-sim-tag,
 .ref-sim-dots,
 .cabinet-logo-actions,
-.cabinet-page .cabinet-margin-form,
 .library-import > p.muted,
 .activity-page .dash-section-head p,
 .dash-section-head > p.muted,
@@ -2351,14 +2081,10 @@ label > .field-hint,
   margin-bottom: 24px;
 }
 /* Pas de cadre dans un cadre : le bloc intérieur se distingue par son fond. */
-.dash-tier .dash-welcome,
 .cabinet-logo .cabinet-logo-preview {
   border-color: transparent;
 }
 /* Un titre est plus près de ce qui le suit que de ce qui le précède. */
-.dash-head .dash-summary {
-  margin-top: 4px;
-}
 .ref-sim-controls > h2 {
   margin-bottom: 0;
 }
@@ -2366,19 +2092,13 @@ label > .field-hint,
   margin-top: 0;
 }
 /* Le bonus de bienvenue se sépare du statut par un filet, sans cadre. */
-.dash-tier .dash-welcome {
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  padding-inline: 0;
-}
 .pro-app .product-row > label > .field-label,
 .pro-app .product-row > .line-fixed-price > .field-label,
 .pro-app .quote-lot .product-row .field-label,
 .pro-app .user-form > h2,
 .terms-card > h2,
 .cabinet-form fieldset.unframed > p.muted,
-.cabinet-logo > p.cabinet-logo-hint,
-.product-info > .product-selection {
+.cabinet-logo > p.cabinet-logo-hint {
   margin-top: 0;
   margin-bottom: 0;
 }
@@ -2451,10 +2171,6 @@ label > .field-hint,
 .ref-hero.ref-hero .ref-stat {
   border-color: transparent;
   background: var(--ground);
-}
-.ref-sim.ref-sim .ref-sim-tag {
-  background: var(--ground);
-  color: var(--ink-2);
 }
 .ref-sim.ref-sim .ref-sim-range input[type="range"] {
   accent-color: var(--mikado);
@@ -2581,16 +2297,16 @@ label > .field-hint,
 .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover,
 .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover,
 .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link,
-.pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-.pro-nav.menu-open .nav-sub a:not(.active):hover {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a:not(.active):hover,
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a:not(.active):hover {
   background: rgba(24, 24, 20, 0.05);
 }
 .pro-app .pro-nav.pro-nav .pro-nav-links > a.active,
 .pro-app .pro-nav.pro-nav .nav-sub a.active,
 .pro-app .pro-nav.pro-nav .account-menu > .account-link.active,
 .pro-app .pro-nav.is-collapsed .pro-nav-links a.parent-active,
-.pro-nav.menu-open .pro-nav-links > a.active,
-.pro-nav.menu-open .nav-sub a.active {
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links > a.active,
+.pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .nav-sub a.active {
   background: rgba(24, 24, 20, 0.09);
   box-shadow: none;
 }
@@ -2718,10 +2434,8 @@ label > .field-hint,
 .brand-picker-list .picker-group {
   margin: 10px 8px 2px;
   color: var(--ink-3);
-  font-size: 11px;
+  font-size: var(--t-small);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 .brand-picker-list .picker-find + .picker-group {
   margin-top: 4px;
@@ -2789,14 +2503,6 @@ label > .field-hint,
   }
 }
 
-/* Fiche produit, volet « Devis ouvert » : la liste défile dans le volet et sa
-   dernière ligne était coupée net à mi-hauteur (« gauche 119 × 150 cm - Ti »).
-   Un fondu au bas dit qu'il y a une suite. */
-.quote-panel .quote-panel-scroll {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-  padding-bottom: 20px;
-}
-
 /* Accès, sur téléphone : « Nouveau lien », « Passer en compte Mikado Studio »
    et « Retirer l'accès » passaient chacun sur sa ligne à sa propre largeur, en
    escalier (règle du 06/12, faite contre trois colonnes trop étroites). Une
@@ -2811,26 +2517,6 @@ label > .field-hint,
   }
 }
 
-/* Barre du catalogue, iPad et ordinateur : « … ajouté · Annuler » n'avait
-   plus de place entre les menus et le total ; « Annuler » passait sur le
-   montant (constaté le 14/12/2026 avec des noms longs). Le message s'affiche
-   en bulle au-dessus de la barre, comme sur téléphone, et le total reste. */
-@media (min-width: 701px) {
-  .catalogue-dock .dock-status:has(> .dock-added) {
-    position: absolute;
-    left: 12px;
-    bottom: calc(100% + 8px);
-    max-width: min(560px, calc(100% - 24px));
-    gap: 8px;
-    padding: 8px 8px 8px 14px;
-    border-radius: var(--radius-field);
-    background: var(--surface);
-    box-shadow: var(--shadow-float);
-  }
-  .catalogue-dock:has(.dock-added) .dock-total {
-    display: flex;
-  }
-}
 /* « Ouvrir le devis » : le bouton est en flex, l'espace avant « le devis »
    disparaissait (« Ouvrirle devis »). */
 .catalogue-dock .dock-open .dock-suffix {

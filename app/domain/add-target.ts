@@ -1,0 +1,37 @@
+/**
+ * « Ajouter au devis » de la fiche (audit architecte, constat 10, 15/12/2026) :
+ * un seul panneau, devis, pièce, comme produit, alternative ou option. Ces
+ * fonctions traduisent les choix en emplacement et fixent la pièce proposée
+ * d'office, la même que celle de la barre du catalogue.
+ */
+
+/** Devis cible dans l'adresse (?devis=…), plus dans un cookie. */
+export const QUOTE_PARAM = "devis";
+/** « Ne plus ajouter à ce devis » : la barre reste sans devis. */
+export const NO_QUOTE = "aucun";
+
+/** Pièce proposée : celle choisie en dernier pour ce devis, sinon la dernière. */
+export function targetRoomId(sections: { id: string }[], saved: string) {
+  if (saved && sections.some((s) => s.id === saved)) return saved;
+  return sections.at(-1)?.id ?? "";
+}
+
+export const NEW_ROOM = "nouvelle";
+
+/**
+ * Emplacement (format de parsePlacement) lu dans le formulaire : `placement`
+ * tel quel s'il est donné (bouton + du catalogue), sinon les choix du panneau.
+ */
+export function placementFromForm(form: { get(name: string): unknown }): string {
+  const given = form.get("placement");
+  if (typeof given === "string" && given) return given;
+  const as = String(form.get("as") ?? "produit");
+  const group = String(form.get("group") ?? "");
+  if ((as === "alternative" || as === "option") && group) return `${as}:${group}`;
+  const room = String(form.get("room") ?? "");
+  if (room === NEW_ROOM) {
+    const title = String(form.get("roomTitle") ?? "").replace(/\s+/g, " ").trim();
+    return title ? `newSection:${title.slice(0, 120)}` : "end";
+  }
+  return room ? `section:${room}` : "end";
+}

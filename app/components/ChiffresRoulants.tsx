@@ -32,21 +32,25 @@ export function ChiffresRoulants({ texte }: { texte: string }) {
     avant.current = texte;
   }, [texte]);
   const chars = [...texte];
+  // Un lecteur d'écran lit le montant d'un seul tenant, pas « 1 0 0 8 , 0 0 ».
   return (
-    <span className="chiffres-roulants">
-      {chars.map((c, i) => {
-        const rang = rangs[i];
-        return (
-          <span
-            // La clé change avec le chiffre : le nouveau entre, l'ancien part.
-            key={`${chars.length - i}-${c}`}
-            className={rang >= 0 ? "is-change" : undefined}
-            style={rang >= 0 ? ({ "--delai": `${delaiChiffre(rang)}ms` } as CSSProperties) : undefined}
-          >
-            {c}
-          </span>
-        );
-      })}
-    </span>
+    <>
+      <span className="visually-hidden">{texte}</span>
+      <span className="chiffres-roulants" aria-hidden="true">
+        {chars.map((c, i) => {
+          const rang = rangs[i];
+          return (
+            <span
+              // La clé change avec le chiffre : le nouveau entre, l'ancien part.
+              key={`${chars.length - i}-${c}`}
+              className={rang >= 0 ? "is-change" : undefined}
+              style={rang >= 0 ? ({ "--delai": `${delaiChiffre(rang)}ms` } as CSSProperties) : undefined}
+            >
+              {c}
+            </span>
+          );
+        })}
+      </span>
+    </>
   );
 }

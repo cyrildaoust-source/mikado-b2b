@@ -45,7 +45,7 @@ test("mouvements : les images clés passent par translate, scale et rotate, jama
 test("mouvements : un conteneur et ses enfants n'entrent jamais ensemble", () => {
   const styles = new URL("../app/styles/", import.meta.url);
   const animes = new Set<string>();
-  for (const f of readdirSync(styles).filter((n) => n.endsWith(".css"))) {
+  for (const f of readdirSync(styles).filter((n) => n.endsWith(".css") && n !== "critique.css")) {
     const src = readFileSync(new URL(f, styles), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const m of src.replace(/@(media|supports)[^{]*\{/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       if (!/\banimation(?:-name)?\s*:(?!\s*none)/.test(m[2]!)) continue;
@@ -70,8 +70,10 @@ test("chiffres du total : décalages qui se resserrent, tout fini en 300 ms", ()
 
 // Skill animate d'Emil Kowalski (.claude/skills/animate, 14/12/2026) : ce qu'il
 // refuse d'office, vérifié sur toutes les feuilles de l'outil.
+// critique.css est une copie générée (scripts/css-critique.mjs) : elle reprend
+// les jetons de mouvement.css et se régénère avec eux.
 const feuilles = readdirSync(new URL("../app/styles/", import.meta.url))
-  .filter((f) => f.endsWith(".css"))
+  .filter((f) => f.endsWith(".css") && f !== "critique.css")
   .map((f) => ({
     f,
     css: readFileSync(new URL(`../app/styles/${f}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
