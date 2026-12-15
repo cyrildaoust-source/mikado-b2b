@@ -4079,4 +4079,15 @@ export const nl: Record<string, string> = {
     "Maak het voorschot over op de rekening van {from} om de bestelling te starten:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan de bijgevoegde QR-code met uw bankapp. Behoud de mededeling.",
+  // Lot S : Shopify et vitesse
+  "Commande Shopify {name}":
+    "Shopify-bestelling {name}",
+  "Créer la commande Shopify":
+    "Shopify-bestelling aanmaken",
+  "Créer la commande Shopify ?":
+    "Shopify-bestelling aanmaken?",
+  "Créer la commande":
+    "Bestelling aanmaken",
+  "Brouillon de commande de {client}, {amount} TVAC, avec les choix acceptés. Le client ne le voit pas ; rien n'est envoyé.":
+    "Conceptbestelling van {client}, {amount} incl. btw, met de aanvaarde keuzes. De klant ziet ze niet; er wordt niets verstuurd.",
 };

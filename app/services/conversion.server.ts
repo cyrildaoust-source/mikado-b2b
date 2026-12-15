@@ -4,7 +4,10 @@ import { documentSeller } from "./seller.server";
 import { quoteLeadTimes } from "./dashboard.server";
 import { clientLeadText } from "../domain/lead-time";
 import { getQuote } from "./quotes.server";
-import { quoteSchema, reference, fiscalTotals } from "../domain/quote";
+import { quoteSchema, reference, fiscalTotals, type QuoteState } from "../domain/quote";
+import { applyChoices } from "../domain/proposal";
+import { withOrderAddress } from "../domain/order-address";
+import { money } from "../domain/format";
 import {
   prepareCalculation,
   createDraft,
@@ -308,4 +311,166 @@ async function verifyAndComplete(
     });
     throw error;
   }
+}
+
+/**
+ * Audit S1 (15/12/2026) : Mikado Deco crée la commande Shopify depuis
+ * « À facturer », sur la composition acceptée (alternatives et options du
+ * client, adresse donnée à la commande). Brouillon non visible du client ;
+ * rien ne change pour l'architecte. Statuts propres : « complete » ferait
+ * compter le devis une seconde fois dans le chiffre du programme.
+ */
+export const DECISION_ORDER = {
+  creating: "order-creating",
+  uncertain: "order-uncertain",
+  done: "ordered",
+} as const;
+
+export const decisionTag = (decisionId: number) => `mikado-decision-${decisionId}`;
+
+/** Le devis tel que le client l'a accepté, prêt pour draftInput. */
+export function decisionOrderState(
+  revisionState: string,
+  choices: string,
+  deliveryAddress: string | null,
+): QuoteState {
+  const accepted = applyChoices(
+    quoteSchema.parse(JSON.parse(revisionState)),
+    JSON.parse(choices || "{}"),
+  );
+  return withOrderAddress(accepted, deliveryAddress);
+}
+
+/** Première ligne de la note de commande : devis, révision, accord, facturation. */
+export function decisionOrderRef(d: {
+  number: string;
+  publishedNumber: number | null;
+  direct: boolean;
+  client: string;
+  billedNet: number | null;
+}) {
+  return [
+    `${d.number} / R${d.publishedNumber ?? "?"}`,
+    `${d.direct ? "commande directe de" : "accord de"} ${d.client}`,
+    d.billedNet !== null
+      ? `facturé à l'architecte ${money(d.billedNet)} HTVA au prix pro`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Commandes Shopify déjà liées aux devis de « À facturer ». */
+export async function decisionOrders(quoteIds: number[]) {
+  const rows = await db.conversion.findMany({
+    where: {
+      quoteId: { in: quoteIds },
+      status: { in: Object.values(DECISION_ORDER) },
+    },
+    select: { quoteId: true, status: true, draftId: true, draftName: true },
+  });
+  return new Map(rows.map((r) => [r.quoteId, r]));
+}
+
+export async function orderFromDecision(
+  shop: string,
+  decisionId: number,
+  admin: Admin | null,
+) {
+  if (!admin)
+    throw Error("Boutique non connectée : aucune commande Shopify en démonstration.");
+  const d = await db.quoteDecision.findFirst({
+    where: { id: decisionId, quote: { shop }, status: { in: ["signed", "invoiced"] } },
+    include: {
+      revision: { select: { state: true, version: true, publishedNumber: true } },
+      quote: { select: { id: true, number: true, createdAt: true, conversion: true } },
+    },
+  });
+  if (!d) throw Error("Commande introuvable ou annulée.");
+  const before = d.quote.conversion;
+  if (before?.status === DECISION_ORDER.done) return before;
+  if (before?.status === "complete") throw Error("Ce devis a déjà sa commande Shopify.");
+  const state = decisionOrderState(d.revision.state, d.choices, d.deliveryAddress);
+  const billing = d.billing ? (JSON.parse(d.billing) as { kind?: string; net?: number }) : null;
+  const ref = decisionOrderRef({
+    number: d.quote.number || reference(d.quote.id, d.quote.createdAt),
+    publishedNumber: d.revision.publishedNumber,
+    direct: d.direct,
+    client: `${d.clientFirstName} ${d.clientLastName}`,
+    billedNet: billing?.kind === "architect" && typeof billing.net === "number" ? billing.net : null,
+  });
+  const tag = decisionTag(d.id);
+  const { input, calculation } = await prepareCalculation(admin, state, ref, tag);
+  if (!calculation.matches)
+    throw Error("Les montants Shopify diffèrent de la commande acceptée. Vérifiez les prix dans Shopify.");
+  const pending =
+    before?.status === DECISION_ORDER.creating || before?.status === DECISION_ORDER.uncertain;
+  const quoteId = d.quote.id;
+  if (!pending) {
+    const claimed = before
+      ? await db.conversion.updateMany({
+          where: { id: before.id, status: before.status },
+          data: { status: DECISION_ORDER.creating, version: d.revision.version, error: null },
+        })
+      : await db.conversion
+          .create({
+            data: {
+              quoteId,
+              version: d.revision.version,
+              status: DECISION_ORDER.creating,
+              preview: "null",
+            },
+          })
+          .then(() => ({ count: 1 }))
+          .catch(() => ({ count: 0 }));
+    if (claimed.count !== 1) throw Error("Création déjà en cours. Rechargez la page.");
+  }
+  const mark = (status: string, error: string) =>
+    db.conversion.update({ where: { quoteId }, data: { status, error } });
+  const finish = async (draft: { id: string; name: string }) => {
+    await db.conversion.update({
+      where: { quoteId },
+      data: { draftId: draft.id, draftName: draft.name },
+    });
+    try {
+      const ok = await verifyCreatedDraft(admin, draft.id, state, calculation);
+      return await db.conversion.update({
+        where: { quoteId },
+        data: { status: DECISION_ORDER.done, draftId: ok.id, draftName: ok.name, error: null },
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Vérification impossible.";
+      await mark(DECISION_ORDER.uncertain, message);
+      throw error;
+    }
+  };
+  // Toujours chercher avant de créer : une réponse perdue ne fait pas deux commandes.
+  let found: { id: string; name: string }[];
+  try {
+    found = await recoverDraft(admin, tag);
+  } catch {
+    await mark(DECISION_ORDER.uncertain, "Recherche impossible. Vérifiez dans Shopify.");
+    throw Error("Recherche impossible : vérifiez dans Shopify avant de recommencer.");
+  }
+  if (found.length === 1) return finish(found[0]);
+  if (found.length > 1) {
+    await mark(DECISION_ORDER.uncertain, "Plusieurs commandes portent la référence.");
+    throw Error("Plusieurs commandes portent la référence : vérifiez dans Shopify.");
+  }
+  if (pending)
+    throw Error("Aucune commande retrouvée dans Shopify. Vérifiez avant toute nouvelle création.");
+  let draft: { id: string; name: string };
+  try {
+    draft = await createDraft(admin, input);
+  } catch (error) {
+    const rejected = definiteRejection(error);
+    if (rejected) await db.conversion.update({ where: { quoteId }, data: { status: "rejected", error: "Requête refusée par Shopify." } });
+    else await mark(DECISION_ORDER.uncertain, "Réponse interrompue. Vérifiez dans Shopify.");
+    throw Error(
+      rejected
+        ? "Shopify a refusé la création. Corrigez la cause puis recommencez."
+        : "Résultat incertain : utilisez « Vérifier dans Shopify ». Aucune commande ne sera recréée automatiquement.",
+    );
+  }
+  return finish(draft);
 }

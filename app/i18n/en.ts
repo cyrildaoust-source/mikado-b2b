@@ -4079,4 +4079,15 @@ export const en: Record<string, string> = {
     "To start the order, transfer the deposit to {from}'s account:",
   "Scannez le QR code joint avec votre application bancaire. Gardez la communication.":
     "Scan the attached QR code with your banking app. Keep the reference.",
+  // Lot S : Shopify et vitesse
+  "Commande Shopify {name}":
+    "Shopify order {name}",
+  "Créer la commande Shopify":
+    "Create the Shopify order",
+  "Créer la commande Shopify ?":
+    "Create the Shopify order?",
+  "Créer la commande":
+    "Create the order",
+  "Brouillon de commande de {client}, {amount} TVAC, avec les choix acceptés. Le client ne le voit pas ; rien n'est envoyé.":
+    "Draft order for {client}, {amount} incl. VAT, with the accepted choices. The client does not see it; nothing is sent.",
 };
