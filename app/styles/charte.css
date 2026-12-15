@@ -881,7 +881,7 @@ dialog.photo-viewer::backdrop {
     padding-block: var(--espace-4);
   }
   .photo-viewer-title {
-    font-size: var(--texte-13);
+    font-size: var(--t-name);
     line-height: var(--interligne-18);
     max-height: var(--taille-54);
     overflow-y: auto;
@@ -893,8 +893,8 @@ dialog.photo-viewer::backdrop {
     padding-block: var(--espace-4) max(var(--espace-4), env(safe-area-inset-bottom));
   }
   .photo-viewer-thumbs button {
-    width: var(--taille-44);
-    height: var(--taille-44);
+    width: var(--touch);
+    height: var(--touch);
   }
   @media (max-width: 700px) {
     .photo-viewer .photo-viewer-nav {
