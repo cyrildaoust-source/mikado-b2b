@@ -193,6 +193,66 @@ function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }
   );
 }
 
+/** Virement de l'acompte : montant, compte, communication structurée (constat 3). */
+type PayTransfer = {
+  name: string;
+  iban: string;
+  bic: string;
+  amount: number;
+  label: string;
+  reference: string;
+  qr: string | null;
+};
+
+function PayBlock({ transfer, confirmed }: { transfer: PayTransfer; confirmed: boolean }) {
+  const { t, money } = useT();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(transfer.reference);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {}
+  };
+  const amount = { amount: money(transfer.amount), label: transfer.label.toLowerCase() };
+  return (
+    <div className={`sign-pay${transfer.qr ? "" : " is-plain"}`}>
+      {transfer.qr && (
+        <div className="sign-pay-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: transfer.qr }} />
+      )}
+      <div>
+        <p className="sign-pay-title">
+          {confirmed
+            ? t("Virez {amount} ({label}) pour lancer la commande.", amount)
+            : t("{amount} ({label}) à virer dès que la commande est confirmée.", amount)}
+        </p>
+        <dl className="sign-pay-rows">
+          <dt>{t("Bénéficiaire")}</dt>
+          <dd>{transfer.name}</dd>
+          <dt>{t("IBAN")}</dt>
+          <dd>{transfer.iban}</dd>
+          {transfer.bic && (
+            <>
+              <dt>{t("BIC")}</dt>
+              <dd>{transfer.bic}</dd>
+            </>
+          )}
+          <dt>{t("Communication")}</dt>
+          <dd className="sign-pay-ref">
+            <span>{transfer.reference}</span>
+            <button type="button" className="button sign-pay-copy" onClick={copy}>
+              {copied ? t("Copiée") : t("Copier")}
+            </button>
+          </dd>
+        </dl>
+        {transfer.qr && (
+          <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire.")}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Proposition vue par le client final, pensée pour le téléphone. Le client
  * compare les alternatives et coche les options ; le total suit, calculé comme
@@ -225,16 +285,8 @@ export function ClientProposal({
   confirmTo?: string | null;
   /** Lien de confirmation envoyé : l'accord attend le clic du client. */
   pending?: { sentTo: string; expiresAt: string } | null;
-  /** Commande confirmée : virement de l'acompte au bureau (14/12/2026). */
-  transfer?: {
-    name: string;
-    iban: string;
-    bic: string;
-    amount: number;
-    label: string;
-    reference: string;
-    qr: string;
-  } | null;
+  /** Virement de l'acompte au bureau, dès l'accord ; QR une fois la commande confirmée. */
+  transfer?: PayTransfer | null;
   /** Conditions essentielles encore à confirmer : accord de principe seulement (constat 29). */
   missing?: string[];
   /** Adresse de livraison absente du devis : demandée avec l'accord (13/12/2026). */
@@ -347,10 +399,6 @@ export function ClientProposal({
   // Audit architecte du 12/12/2026 : après l'accord, le client sait combien
   // verser et où, sans attendre un autre message.
   const firstPayment = decision ? paymentSchedule(s, f.gross)[0] ?? null : null;
-  const iban =
-    seller?.legal
-      ?.map((l) => l.match(/^IBAN ([A-Z0-9 ]+?)(?: · BIC .*)?$/)?.[1])
-      .find(Boolean) ?? null;
   const lines = sellerLines(seller);
   const logo = safeLogo(seller?.logo);
   const fixed = services(s).filter((e) => e.selected);
@@ -388,45 +436,16 @@ export function ClientProposal({
               {/* Après la signature, l'essentiel seulement (Cyril, 14/12/2026) :
                   la prochaine étape, le reçu, et le détail sur demande. */}
               {transfer ? (
-                <div className="sign-pay">
-                  <div className="sign-pay-qr" aria-hidden="true" dangerouslySetInnerHTML={{ __html: transfer.qr }} />
-                  <div>
-                    <p className="sign-pay-title">
-                      {t("Virez {amount} ({label}) pour lancer la commande.", {
-                        amount: money(transfer.amount),
-                        label: transfer.label.toLowerCase(),
-                      })}
-                    </p>
-                    <dl className="sign-pay-rows">
-                      <dt>{t("Bénéficiaire")}</dt>
-                      <dd>{transfer.name}</dd>
-                      <dt>{t("IBAN")}</dt>
-                      <dd>{transfer.iban}</dd>
-                      {transfer.bic && (
-                        <>
-                          <dt>{t("BIC")}</dt>
-                          <dd>{transfer.bic}</dd>
-                        </>
-                      )}
-                      <dt>{t("Communication")}</dt>
-                      <dd>{transfer.reference}</dd>
-                    </dl>
-                    <p className="sign-pay-note">{t("Scannez le QR code avec votre application bancaire.")}</p>
-                  </div>
-                </div>
+                <PayBlock transfer={transfer} confirmed={Boolean(decision.confirmedAt)} />
               ) : firstPayment && (
                 <p className="sign-next">
                   {t("Prochaine étape : {step}, {amount}.", {
                     step: firstPayment.label.toLowerCase(),
                     amount: money(firstPayment.amount) + (s.vatFranchise ? "" : ` ${t("TVAC")}`),
                   })}{" "}
-                  {iban
-                    ? decision.confirmedAt
-                      ? t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès maintenant.", { iban, from, number })
-                      : t("À verser sur le compte {iban} de {from}, avec la référence {number}, dès que la commande est confirmée.", { iban, from, number })
-                    : decision.confirmedAt
-                      ? t("{from} vous indique où le verser.", { from })
-                      : t("{from} vous indique où le verser en confirmant la commande.", { from })}
+                  {decision.confirmedAt
+                    ? t("{from} vous indique où le verser.", { from })
+                    : t("{from} vous indique où le verser en confirmant la commande.", { from })}
                 </p>
               )}
               <p className="sign-links">

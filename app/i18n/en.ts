@@ -4090,4 +4090,175 @@ export const en: Record<string, string> = {
     "Create the order",
   "Brouillon de commande de {client}, {amount} TVAC, avec les choix acceptés. Le client ne le voit pas ; rien n'est envoyé.":
     "Draft order for {client}, {amount} incl. VAT, with the accepted choices. The client does not see it; nothing is sent.",
+  // Lot A : e-mails et PDF
+  "{amount} ({label}) à virer dès que la commande est confirmée.":
+    "{amount} ({label}) to transfer once the order is confirmed.",
+  "Copiée":
+    "Copied",
+  "Copier":
+    "Copy",
+  "À indiquer à la commande":
+    "To be given with the order",
+  "Virement":
+    "Bank transfer",
+  "Signatures":
+    "Signatures",
+  "Le client":
+    "The client",
+  "Bon pour accord, signé en ligne par code envoyé par e-mail.":
+    "Agreed, signed online with a code sent by email.",
+  "Commande confirmée, contresignée en ligne.":
+    "Order confirmed, countersigned online.",
+  "Annexe : journal de signature":
+    "Appendix: signing log",
+  "Code demandé : {iso} (UTC)":
+    "Code requested: {iso} (UTC)",
+  "Code envoyé à : {email}":
+    "Code sent to: {email}",
+  "Contresignature : {iso} (UTC)":
+    "Countersignature: {iso} (UTC)",
+  "Valable {minutes} minutes.":
+    "Valid for {minutes} minutes.",
+  "Votre code pour signer la proposition":
+    "Your code to sign the proposal",
+  "Pas vous ? Ignorez ce message : rien n’est signé sans ce code.":
+    "Not you? Ignore this message: nothing is signed without this code.",
+  "Valable une heure, une seule fois.":
+    "Valid for one hour, single use.",
+  "Bonjour {name}, choisissez un nouveau mot de passe.":
+    "Dear {name}, choose a new password.",
+  "{name} demande une nouvelle invitation":
+    "{name} asks for a new invitation",
+  "Son invitation n'est plus valable.":
+    "Their invitation is no longer valid.",
+  "{email} n'a pas pu ouvrir son accès : son invitation n'est plus valable.":
+    "{email} could not open their access: the invitation is no longer valid.",
+  "Renvoyer depuis Mon bureau":
+    "Resend from My office",
+  "Ouvrir sa fiche":
+    "Open their record",
+  "Vous n'attendez pas cette personne ? Ignorez ce message.":
+    "Not expecting this person? Ignore this message.",
+  "Révision":
+    "Revision",
+  "Prochaine étape : la confirmation de la commande.":
+    "Next step: confirmation of the order.",
+  "Acompte à virer dès que la commande est confirmée :":
+    "Deposit to transfer once the order is confirmed:",
+  "Prochaine étape : la confirmation de la commande, puis un e-mail.":
+    "Next step: confirmation of the order, then an email.",
+  "Contresignée le {date}.":
+    "Countersigned on {date}.",
+  "Virez l'acompte pour lancer la commande :":
+    "Transfer the deposit to start the order:",
+  "Le QR code joint préremplit le virement.":
+    "The attached QR code pre-fills the transfer.",
+  "Une nouvelle version vous sera envoyée.":
+    "A new version will be sent to you.",
+  "Une nouvelle version vous sera envoyée. L’ancien lien ne permet plus de signer.":
+    "A new version will be sent to you. The old link can no longer be used to sign.",
+  "Ne virez pas d'acompte.":
+    "Do not transfer a deposit.",
+  "Il ne manque que votre contresignature.":
+    "Only your countersignature is missing.",
+  "Sans contresignature, rien n’est facturé.":
+    "Without a countersignature, nothing is invoiced.",
+  "À contresigner avant le {date}.":
+    "To countersign before {date}.",
+  "{who} attend votre contresignature.":
+    "{who} is waiting for your countersignature.",
+  "La validité du devis ne change pas.":
+    "The quote's validity does not change.",
+  "Pièce abîmée ou cassée":
+    "Damaged or broken item",
+  "Pièce manquante":
+    "Missing item",
+  "Mauvaise pièce ou mauvaise finition":
+    "Wrong item or wrong finish",
+  "Autre problème":
+    "Other problem",
+  "réglé":
+    "resolved",
+  "pris en charge":
+    "being handled",
+  "signalé":
+    "reported",
+  "Problème réglé.":
+    "Problem resolved.",
+  "Nous nous en occupons.":
+    "We are on it.",
+  "Voir le suivi":
+    "View tracking",
+  "{name} propose {n} changements.":
+    "{name} suggests {n} changes.",
+  "{name} propose 1 changement.":
+    "{name} suggests 1 change.",
+  "Sur « {title} ».":
+    "About ‘{title}’.",
+  "{name} vous pose une question.":
+    "{name} has a question for you.",
+  "Sur « {title} » :":
+    "About ‘{title}’:",
+  "Répondez à cet e-mail : la réponse part au client.":
+    "Reply to this email: your answer goes to the client.",
+  "Question du client · {ref}":
+    "Client question · {ref}",
+  "{owner} vous invite sur {app}":
+    "{owner} invites you to {app}",
+  "vous rejoignez le bureau {firm}. Vos devis porteront son nom.":
+    "you are joining the office {firm}. Your quotes will carry its name.",
+  "Choisir mon mot de passe":
+    "Choose my password",
+  "Arrivée repoussée au {date}":
+    "Arrival postponed to {date}",
+  "Arrivée avancée au {date}":
+    "Arrival brought forward to {date}",
+  "{vendor}, pour « {title} ».":
+    "{vendor}, for ‘{title}’.",
+  "Prévue":
+    "Planned",
+  "Nouvelle date":
+    "New date",
+  "Cause":
+    "Cause",
+  "Vous avez déjà un accès.":
+    "You already have access.",
+  "Quelqu'un a demandé un accès avec votre adresse : vous en avez déjà un.":
+    "Someone requested access with your address: you already have access.",
+  "Ce n'était pas vous ? Ignorez ce message.":
+    "Wasn't you? Ignore this message.",
+  "Nous la vérifions et vous répondons ici.":
+    "We are checking it and will reply here.",
+  "Votre demande d'accès est bien reçue (n° {id}).":
+    "Your access request has been received (no. {id}).",
+  "Votre demande est acceptée.":
+    "Your request has been accepted.",
+  "{app} ne donne pas suite à votre demande d’accès (n° {id}).":
+    "{app} is not taking your access request further (no. {id}).",
+  "Demande d’accès non retenue · n° {id}":
+    "Access request declined · no. {id}",
+  "Pour voir vos prix pro, choisissez « Votre prix pro HTVA » dans le sélecteur de prix.":
+    "To see your trade prices, choose ‘Your trade price excl. VAT’ in the price selector.",
+  "Choisissez votre mot de passe (lien valable 7 jours).":
+    "Choose your password (link valid for 7 days).",
+  "choisissez votre mot de passe (lien valable 7 jours).":
+    "choose your password (link valid for 7 days).",
+  "Vos échantillons sont prêts":
+    "Your samples are ready",
+  "À retirer rue du Doyenné 75, 1180 Uccle.":
+    "To collect at Rue du Doyenné 75, 1180 Uccle.",
+  "Cette demande est annulée.":
+    "This request has been cancelled.",
+  "À rapporter sous 30 jours, sauf s'ils restent pour le projet.":
+    "To return within 30 days, unless they stay for the project.",
+  "Votre proposition, à consulter et signer en ligne, sans compte.":
+    "Your proposal, to view and sign online, no account needed.",
+  "voici votre proposition, à consulter et signer en ligne, sans compte.":
+    "here is your proposal, to view and sign online, no account needed.",
+  "Nouveau lien demandé":
+    "New link requested",
+  "{client} a ouvert l'ancien lien de « {project} ».":
+    "{client} opened the old link for ‘{project}’.",
+  "Envoyez-le depuis « Proposition en ligne ».":
+    "Send it from ‘Online proposal’.",
 };

@@ -128,26 +128,28 @@ registerMail("feedback-architect", async (id) => {
   const to = recipient.email;
   // Dans la langue de l'architecte (13/12/2026).
   const t = translator(recipient.lang);
+  // Un message sans changement est une question, pas une révision (audit du 15/12/2026).
+  const question = !changes.length;
   const mail = renderMail({
     lang: t.lang,
     preheader: changes.length > 1
-      ? t("{name} propose {n} changements, avec un message.", { name: fb.name, n: changes.length })
+      ? t("{name} propose {n} changements.", { name: fb.name, n: changes.length })
       : changes.length
-        ? t("{name} propose 1 changement, avec un message.", { name: fb.name })
-        : t("{name} vous laisse un message sur « {title} ».", { name: fb.name, title: q.title }),
+        ? t("{name} propose 1 changement.", { name: fb.name })
+        : t("Sur « {title} ».", { title: q.title }),
     meta: [q.number],
-    title: t("{name} demande une révision.", { name: fb.name }),
-    lead: fb.message
-      ? t("« {title} » : message de votre client, pas encore d'acceptation.", { title: q.title })
-      : t("« {title} » : changements proposés par votre client, pas encore d'acceptation.", { title: q.title }),
+    title: question
+      ? t("{name} vous pose une question.", { name: fb.name })
+      : t("{name} demande une révision.", { name: fb.name }),
+    lead: t("Sur « {title} » :", { title: q.title }),
     blocks: [
       ...(fb.message ? [{ kind: "quote" as const, text: fb.message }] : []),
       ...(changes.length
         ? [{ kind: "list" as const, items: changes }]
-        : choosable
+        : choosable && !fb.message
           ? [{ kind: "text" as const, text: t("Il garde la composition proposée.") }]
           : []),
-      ...(fb.gross
+      ...(fb.gross && !question
         ? [
             {
               kind: "rows" as const,
@@ -163,18 +165,18 @@ registerMail("feedback-architect", async (id) => {
         : []),
       {
         kind: "button",
-        label: t("Préparer la nouvelle version"),
+        label: question ? t("Ouvrir le devis") : t("Préparer la nouvelle version"),
         href: `${appUrl()}/app/quotes/${q.id}`,
       },
-      {
-        kind: "note",
-        text: t("Rien n’est accepté ni facturé. Reprenez ses choix dans le devis."),
-      },
+      ...(revState?.email.trim() ? [{ kind: "note" as const, text: t("Répondez à cet e-mail : la réponse part au client.") }] : []),
     ],
   });
+  const ref = q.number || t("devis n° {id}", { id: q.id });
   return {
     to: [to],
-    subject: t("Révision demandée · {ref}", { ref: q.number || t("devis n° {id}", { id: q.id }) }),
+    // La réponse de l'architecte va au client, pas à noreply.
+    ...(revState?.email.trim() ? { replyTo: revState.email.trim() } : {}),
+    subject: question ? t("Question du client · {ref}", { ref }) : t("Révision demandée · {ref}", { ref }),
     ...mail,
   };
 });

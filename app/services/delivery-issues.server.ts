@@ -12,6 +12,8 @@ import { audit } from "./audit-log.server";
 import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { appUrl, mikadoAlertEmail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
+import { translator } from "../i18n/core";
+import { APP_NAME } from "../domain/brand";
 import { quoteRecipient } from "./recipient.server";
 
 // Problème à la livraison (14/12/2026) : l'architecte signale, Mikado Deco
@@ -259,19 +261,31 @@ registerMail("issue-architect", async (logId) => {
   if (!i) return null;
   const to = await quoteRecipient(i.quote.id);
   if (to.via === "mikado") return null;
+  // Dans la langue de l'architecte (audit du 15/12/2026).
+  const t = translator(to.lang);
+  const kinds: Record<string, string> = {
+    broken: t("Pièce abîmée ou cassée"),
+    missing: t("Pièce manquante"),
+    wrong: t("Mauvaise pièce ou mauvaise finition"),
+  };
+  const kind = kinds[i.kind] ?? t("Autre problème");
+  const resolved = i.status === "resolved";
+  const status = resolved ? t("réglé") : i.status === "progress" ? t("pris en charge") : t("signalé");
+  const subject = `${kind} : ${status} · ${i.quote.number || t("devis n° {id}", { id: i.quote.id })}`;
   return {
     to: [to.email],
-    subject: `${issueStatusLabel(i.status)} · ${issueKindLabel(i.kind)} · ${ref(i.quote)}`,
+    // Une réponse va à Mikado Deco, qui suit le signalement.
+    replyTo: mikadoAlertEmail(),
+    subject,
     ...renderMail({
-      preheader: i.response || `Statut : ${issueStatusLabel(i.status)}.`,
+      lang: to.lang,
+      preheader: i.response || subject,
       meta: [i.quote.number],
-      title:
-        i.status === "resolved" ? "Problème réglé." : "Mikado Pro suit votre signalement.",
-      lead: `${issueKindLabel(i.kind)}${i.product ? ` : ${i.product}` : ""}, projet « ${i.quote.title} ».`,
+      title: resolved ? t("Problème réglé.") : t("Nous nous en occupons."),
+      lead: `${kind}${i.product ? ` : ${i.product}` : ""}, « ${i.quote.title} ».`,
       blocks: [
-        ...(i.response ? [{ kind: "quote" as const, text: i.response, by: "Mikado Pro" }] : []),
-        { kind: "rows", rows: [{ label: "Statut", value: issueStatusLabel(i.status), strong: true }] },
-        { kind: "button", label: "Voir le suivi", href: `${appUrl()}/app/quotes/${i.quote.id}` },
+        ...(i.response ? [{ kind: "quote" as const, text: i.response, by: APP_NAME }] : []),
+        { kind: "button", label: t("Voir le suivi"), href: `${appUrl()}/app/quotes/${i.quote.id}` },
       ],
     }),
   };

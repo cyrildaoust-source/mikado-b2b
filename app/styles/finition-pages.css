@@ -2203,6 +2203,25 @@ main.shared-quote .order-address {
   font-size: var(--t-small);
   color: var(--ink-2);
 }
+.sign-pay.is-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sign-pay-rows .sign-pay-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  user-select: auto;
+}
+.sign-pay-ref > span {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.sign-pay-copy {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: var(--t-small);
+}
 @media (max-width: 520px) {
   .sign-pay {
     grid-template-columns: 1fr;
