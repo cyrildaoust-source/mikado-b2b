@@ -5,6 +5,10 @@ import { ownerWhere, type OwnerScope } from "./context.server";
 import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
 import { ownerVatFranchise } from "./seller.server";
+import { MAX_PAGES } from "../lib/voir-plus";
+
+/** Devis par tranche dans la liste « Devis ». */
+export const QUOTES_PAGE = 25;
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
@@ -21,6 +25,7 @@ export async function listQuotes(
   shop: string,
   search = "",
   filter = "all",
+  /** Tranches affichées (« Voir plus »). */
   page = 1,
   owner: OwnerScope = null,
 ) {
@@ -63,11 +68,11 @@ export async function listQuotes(
   const count = await db.$queryRaw<{ n: bigint }[]>(
     Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
   );
+  // « Voir plus » (14/12/2026) : `page` tranches de 25, depuis le début.
   const total = Number(count[0].n),
-    pages = Math.max(1, Math.ceil(total / 25)),
-    current = Math.min(Math.max(1, page), pages);
+    pages = Math.min(Math.max(1, Math.floor(page) || 1), MAX_PAGES, Math.max(1, Math.ceil(total / QUOTES_PAGE)));
   const ids = await db.$queryRaw<{ id: number }[]>(
-    Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY q."updatedAt" DESC, q.id DESC LIMIT 25 OFFSET ${(current - 1) * 25}`,
+    Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY q."updatedAt" DESC, q.id DESC LIMIT ${pages * QUOTES_PAGE}`,
   );
   const quotes = await db.quote.findMany({
     where: { shop, id: { in: ids.map((q) => q.id) } },
@@ -91,7 +96,7 @@ export async function listQuotes(
       },
     },
   });
-  return { quotes, total, page: current, pages };
+  return { quotes, total, pages, more: total > quotes.length };
 }
 export async function getQuote(shop: string, id: number) {
   if (!Number.isSafeInteger(id) || id < 1)

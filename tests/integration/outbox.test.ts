@@ -113,7 +113,7 @@ test("commande directe et retour du client passent aussi par la file", async () 
     const m = sent.find((x) => x.idempotencyKey === `direct-mikado-${d.id}`)!;
     // Constat 94 : référence et révision dans les deux formats, dossier exact.
     assert.match(m.text, /version R1/);
-    assert.match(m.text, new RegExp(`a-facturer#decision-${d.id}`));
+    assert.match(m.text, new RegExp(`a-facturer\\?dossier=${d.id}#decision-${d.id}`));
     assert.match(m.text, /Montant pro (à facturer|avant crédit)/);
 
     const fb = await sendFeedback(b.token, { firstName: "Gaëlle", lastName: "Reconnaissable", message: REMARK, choices: "{}" });

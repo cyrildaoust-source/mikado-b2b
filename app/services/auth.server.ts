@@ -705,7 +705,7 @@ export async function requestNewInvite(request: Request, email: string) {
       : null;
     const where = owner
       ? `${appUrl()}/app/cabinet`
-      : `${appUrl()}/app/utilisateurs#compte-${user.id}`;
+      : `${appUrl()}/app/utilisateurs?compte=${user.id}#compte-${user.id}`;
     // Le bureau lit sa langue ; Mikado Deco garde le français.
     const t = translator(owner && isLang(owner.locale) ? owner.locale : "fr");
     const title = t("{name} demande une nouvelle invitation", { name: user.name });

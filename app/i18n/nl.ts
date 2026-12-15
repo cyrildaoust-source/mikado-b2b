@@ -1364,14 +1364,6 @@ export const nl: Record<string, string> = {
     "Onleesbare gegevens, te herstellen",
   "Vente finale acceptée":
     "Definitieve verkoop aanvaard",
-  "{total} devis{v1}":
-    "{total} offertes{v1}",
-  " · page {page} sur {pages}":
-    " · pagina {page} van {pages}",
-  "Précédent":
-    "Vorige",
-  "Suivant":
-    "Volgende",
   "Aucun devis pour « {search} »":
     "Geen offertes voor ‘{search}’",
   "Essayez un client ou une référence.":
@@ -2080,20 +2072,12 @@ export const nl: Record<string, string> = {
     "Logboek filteren",
   "Tout":
     "Alles",
-  "{windowDays} derniers jours, {v1}{v2}.":
-    "Laatste {windowDays} dagen, {v1}{v2}.",
+  "{windowDays} derniers jours, {v1}.":
+    "Laatste {windowDays} dagen, {v1}.",
   "1 événement":
     "1 gebeurtenis",
   "{total} événements":
     "{total} gebeurtenissen",
-  " (page {page} sur {pages})":
-    " (pagina {page} van {pages})",
-  "Pages du journal":
-    "Pagina's van het logboek",
-  "Plus récents":
-    "Recentere",
-  "Plus anciens":
-    "Oudere",
   "Rien depuis {windowDays} jours.":
     "Niets sinds {windowDays} dagen.",
   "Avenue Brugmann 12":
@@ -4986,4 +4970,13 @@ export const nl: Record<string, string> = {
     "Catalogus: {n} % van de breedte",
   "Glisser pour élargir le catalogue ou le devis. Double-clic : largeur par défaut.":
     "Sleep om de catalogus of de offerte te verbreden. Dubbelklik: standaardbreedte.",
+  // « Voir plus » sous les listes paginées (14/12/2026).
+  "Voir plus":
+    "Meer tonen",
+  "{shown} sur {total}":
+    "{shown} van {total}",
+  "Tout est affiché":
+    "Alles wordt getoond",
+  "Voir les plus anciens":
+    "Oudere tonen",
 };

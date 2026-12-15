@@ -996,7 +996,8 @@ export function remainingNet(b: BillingSnapshot, credited: number) {
  * Avec `search`, toutes les factures émises qui correspondent, payées ou non,
  * quelle que soit leur date (constat 40 : rattacher un avoir tardif).
  */
-export async function invoiceQueue(shop: string, search = "") {
+/** File « À facturer », ou recherche d'une facture émise (`take` lignes au plus). */
+export async function invoiceQueue(shop: string, search = "", take = 50) {
   const term = search.trim().slice(0, 100);
   const rows = await db.quoteDecision.findMany({
     where: term
@@ -1034,7 +1035,7 @@ export async function invoiceQueue(shop: string, search = "") {
           ],
         },
     orderBy: [{ acceptedAt: "asc" }, { id: "asc" }],
-    ...(term ? { take: 50 } : {}),
+    ...(term ? { take } : {}),
     include: {
       quote: {
         select: {
@@ -1284,7 +1285,7 @@ registerMail("direct-mikado", async (decisionId) => {
         {
           kind: "button",
           label: "Ouvrir ce dossier à facturer",
-          href: `${appUrl()}/app/a-facturer#decision-${d.id}`,
+          href: `${appUrl()}/app/a-facturer?dossier=${d.id}#decision-${d.id}`,
         },
         ...(credit > 0
           ? [

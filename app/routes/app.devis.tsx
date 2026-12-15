@@ -32,6 +32,8 @@ import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { VoirPlus } from "../components/VoirPlus";
+import { pagesOf } from "../lib/voir-plus";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis")) },
@@ -42,7 +44,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     search = (u.searchParams.get("q") || "").slice(0, 150),
     // Ancien filtre « Corbeille » : ses devis sont dans « Archivés » (15/12/2026).
     filter = (u.searchParams.get("status") || "all").replace(/^deleted$/, "archived"),
-    page = Math.max(1, parseInt(u.searchParams.get("page") || "1") || 1);
+    page = pagesOf(u.searchParams, "page");
   const admin = c.user?.role === "admin";
   // Mikado Deco filtre par architecte ; un architecte ne voit que les siens.
   const picked = Number(u.searchParams.get("archi")) || null;
@@ -155,7 +157,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 export default function Quotes() {
   const { t, tx, parts } = useT();
-  const { quotes, total, page, pages, search, filter, archived, archi, architects, demo, showOwner, canQuote } =
+  const { quotes, total, pages, more, search, filter, archived, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
   // Devis qui vient d'être archivé : message « Annuler » 10 s, puis
@@ -192,17 +194,6 @@ export default function Quotes() {
     timer.current = setTimeout(
       () => submit(form, { replace: true, preventScrollReset: true }),
       delay,
-    );
-  }
-  function href(p: number) {
-    return (
-      "?" +
-      new URLSearchParams({
-        q: search,
-        status: filter,
-        ...(archi ? { archi: String(archi) } : {}),
-        page: String(p),
-      })
     );
   }
   return (
@@ -330,35 +321,7 @@ export default function Quotes() {
           <EmptyList search={search} filter={filter} canQuote={canQuote} />
         )}
         {total > 0 && (
-          <footer className="pagination">
-            <span>
-              {tx("{total} devis{v1}", { total, v1: pages > 1 && t(" · page {page} sur {pages}", { page, pages }) })}
-            </span>
-            {pages > 1 && (
-              <div>
-                {/* Les deux boutons restent en place ; celui qui ne mène
-                    nulle part est grisé, pour ne pas déplacer l’autre. */}
-                {page > 1 ? (
-                  <Link className="button" to={href(page - 1)}>
-                    {t("Précédent")}
-                  </Link>
-                ) : (
-                  <span className="button" aria-disabled="true">
-                    {t("Précédent")}
-                  </span>
-                )}
-                {page < pages ? (
-                  <Link className="button" to={href(page + 1)}>
-                    {t("Suivant")}
-                  </Link>
-                ) : (
-                  <span className="button" aria-disabled="true">
-                    {t("Suivant")}
-                  </span>
-                )}
-              </div>
-            )}
-          </footer>
+          <VoirPlus page={{ items: quotes, key: "page", pages, more, total }} />
         )}
       </div>
     </main>

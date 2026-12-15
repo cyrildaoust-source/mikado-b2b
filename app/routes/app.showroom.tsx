@@ -30,6 +30,7 @@ import {
   VISIT_LABELS,
   visitNumber,
   type VisitItem,
+  OPEN_VISIT_STATUSES,
   type VisitStatus,
 } from "../domain/showroom";
 import {
@@ -41,6 +42,8 @@ import {
 } from "../services/showroom.server";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { voirPlus } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 // Visite au showroom d'Uccle (feuille de route du 11/12/2026, chantier 7) :
 // l'architecte vient avec son client, les produits du devis sont sortis.
@@ -60,8 +63,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   const u = new URL(request.url);
   const quoteId = Number(u.searchParams.get("devis"));
-  const [rows, quotes, chosen] = await Promise.all([
-    listVisits({ id: c.user.id, admin }),
+  // Passées et annulées : 25 par tranche, « Voir plus » (14/12/2026).
+  const done = voirPlus(u, "passees");
+  const [lists, quotes, chosen] = await Promise.all([
+    listVisits({ id: c.user.id, admin }, done.take),
     admin
       ? []
       : db.quote.findMany({
@@ -75,8 +80,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
       : null,
   ]);
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const { items: closed, ...closedPage } = done.cut(lists.closed);
+  const rows = [...lists.open, ...closed];
   return {
     admin,
+    closedPage,
     tomorrow,
     created: u.searchParams.get("demandee"),
     quotes,
@@ -136,11 +144,11 @@ export async function action({ request }: ActionFunctionArgs) {
   throw new Response("Action inconnue", { status: 400 });
 }
 
-const OPEN: VisitStatus[] = ["requested", "confirmed"];
+const OPEN = OPEN_VISIT_STATUSES;
 
 export default function Showroom() {
   const { t, tx } = useT();
-  const { admin, tomorrow, created, quotes, chosen, visits } = useLoaderData<typeof loader>();
+  const { admin, tomorrow, created, quotes, chosen, visits, closedPage } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
   const [params] = useSearchParams();
@@ -258,6 +266,7 @@ export default function Showroom() {
               <Visit key={v.id} v={v} admin={admin} busy={busy} />
             ))}
           </div>
+          <VoirPlus page={{ ...closedPage, items: closed }} />
         </section>
       )}
       {admin && !visits.length && (
