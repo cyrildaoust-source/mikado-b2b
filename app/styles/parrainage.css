@@ -692,7 +692,7 @@
 }
 .ref-landing-head > h1 {
   margin: 0;
-  font-size: 36px;
+  font-size: var(--t-display);
   overflow-wrap: anywhere;
 }
 .ref-landing-head > .ref-landing-from {
@@ -710,7 +710,7 @@
 .signup-more {
   margin: -4px 0 0;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--t-meta);
 }
 .signup-more > summary {
   min-height: 24px;
@@ -736,6 +736,6 @@
     padding-top: 36px;
   }
   .ref-landing-head > h1 {
-    font-size: 26px;
+    font-size: var(--t-display-phone);
   }
 }

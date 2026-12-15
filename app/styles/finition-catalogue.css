@@ -582,9 +582,9 @@
 .product-sample-count {
   min-width: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: var(--pill);
   background: var(--ground);
-  font-size: 12px;
+  font-size: var(--t-small);
   font-variant-numeric: tabular-nums;
 }
 @media (pointer: coarse) {
@@ -631,7 +631,7 @@ dialog.sample-basket-panel {
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   object-fit: cover;
   background: var(--ground);
 }
@@ -777,7 +777,7 @@ main.samples-page .samples-head > div {
   white-space: pre-line;
 }
 .requests-status {
-  font-size: 13px;
+  font-size: var(--t-meta);
   color: var(--ink-2);
 }
 .requests-answer {
@@ -789,7 +789,7 @@ main.samples-page .samples-head > div {
 }
 .requests-answer span {
   display: block;
-  font-size: 12px;
+  font-size: var(--t-small);
   color: var(--ink-2);
 }
 .requests-answer-form {

@@ -58,6 +58,15 @@
   --control-pad: 16px;
   --compact-pad: 12px;
   --control-font: 13px;
+
+  /* Tailles de texte hors de l'échelle --t-* (15/12/2026) : mention fine,
+     texte d'appoint, grand titre des pages d'entrée. */
+  --t-tiny: 11px;
+  --t-meta: 13px;
+  --t-display: 36px;
+  --t-display-phone: 26px;
+  /* Feuille posée sur la table (carnet). */
+  --shadow-sheet: 0 0 0 1px rgba(16, 24, 40, 0.06), 0 4px 16px rgba(16, 24, 40, 0.08);
 }
 @media (pointer: coarse) {
   :root {

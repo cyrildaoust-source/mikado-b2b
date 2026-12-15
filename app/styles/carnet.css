@@ -640,9 +640,7 @@ body:has(.cn-editor) {
 .cn-sheet-wrap {
   position: relative;
   border-radius: 4px;
-  box-shadow:
-    0 0 0 1px rgba(16, 24, 40, 0.06),
-    0 4px 16px rgba(16, 24, 40, 0.08);
+  box-shadow: var(--shadow-sheet);
 }
 .cn-sheet-wrap .cn-sheet {
   border-radius: 4px;
@@ -944,7 +942,7 @@ body:has(.cn-editor) {
 .cn-read-count {
   min-width: 44px;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -955,9 +953,7 @@ body:has(.cn-editor) {
 .cn-read-sheet {
   overflow: hidden;
   border-radius: 4px;
-  box-shadow:
-    0 0 0 1px rgba(16, 24, 40, 0.06),
-    0 4px 16px rgba(16, 24, 40, 0.08);
+  box-shadow: var(--shadow-sheet);
 }
 .cn-editor.cn-reading .cn-scroller {
   padding: 12px;
@@ -973,7 +969,7 @@ body:has(.cn-editor) {
     display: none;
   }
   .cn-top .cn-status {
-    font-size: 11px;
+    font-size: var(--t-tiny);
   }
   .cn-toolbar-row {
     overflow-x: auto;
