@@ -12,14 +12,13 @@ type Shop = Record<keyof typeof BRAND_DATA_KEYS, { value: string } | null>;
 
 /**
  * Données de marque publiées par l'importateur (domain/brand-data.ts), lues
- * une fois par heure. Démonstration, mode intégré ou Shopify indisponible :
+ * une fois par heure. Démonstration ou Shopify indisponible :
  * vide, et l'erreur n'est pas gardée en cache.
  */
 export async function brandData(): Promise<BrandData> {
   try {
     const { isDemo } = await import("./context.server");
-    const { isStandalone } = await import("./mode.server");
-    if (isDemo() || !isStandalone()) return EMPTY_BRAND_DATA;
+    if (isDemo()) return EMPTY_BRAND_DATA;
     const { standaloneAdmin } = await import("./admin-client.server");
     return await memo("brand-data", 3_600_000, async () => {
       const { shop } = await gql<{ shop: Shop }>(standaloneAdmin(), query);

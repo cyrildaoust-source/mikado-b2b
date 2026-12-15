@@ -49,7 +49,7 @@ const origin = (request: Request) => new URL(request.url).origin;
  * ou la page d'une architecte avec ?compte=. */
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   const admin = c.user.role === "admin";
   // Le parrainage a sa propre entrée dans le menu, pour tous les comptes
   // architectes (Cyril, 09 et 10/12/2026).
@@ -85,7 +85,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   requireAdmin(c);
   const form = await readForm(request);
   const intent = String(form.get("intent"));
