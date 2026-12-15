@@ -904,7 +904,7 @@ function AttachDialog({
           </button>
         </header>
         <p className="cn-dialog-lede">
-          {t("Le carnet suit alors le projet : on le retrouve depuis le devis. Rien n'en paraît dans le devis ni chez le client.")}
+          {t("Visible depuis le devis, jamais chez le client.")}
         </p>
         <input
           ref={input}

@@ -8,9 +8,9 @@
 
 export const LOSS_REASONS = [
   { key: "price", label: "Le client a trouvé moins cher ailleurs" },
-  { key: "client_bought", label: "Le client a acheté lui-même, en magasin ou en ligne" },
-  { key: "billing", label: "Facturer moi-même ne convenait pas (TVA, acompte, garantie)" },
-  { key: "delay", label: "Délai trop long ou pas de date de livraison" },
+  { key: "client_bought", label: "Le client a acheté lui-même" },
+  { key: "billing", label: "Facturer moi-même ne convenait pas" },
+  { key: "delay", label: "Délai trop long" },
   { key: "brand", label: "Marque ou produit absent du catalogue" },
   { key: "project", label: "Projet abandonné ou reporté" },
   { key: "other", label: "Autre raison" },
