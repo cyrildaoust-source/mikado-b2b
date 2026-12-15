@@ -218,9 +218,8 @@ export default function Catalogue() {
   const nextTarget = navigation.location?.pathname === location.pathname
     ? new URLSearchParams(navigation.location.search).get(QUOTE_PARAM)
     : target;
-  const { page, apply, beforeAppend, takePendingFilters } = useStableFilters(
+  const { page, apply, beforeAppend, beginSelection } = useStableFilters(
     `${filters.rayon}/${filters.univers ?? ""}`,
-    navigation.formAction === "/app/prix-pro" || nextTarget !== target,
   );
   const champ = useRef<HTMLInputElement>(null);
   const aideLongue = pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…");
@@ -258,7 +257,7 @@ export default function Catalogue() {
   const withFilters = (id?: number | null) => {
     // En changeant de tarif, conserver l'adresse exacte si le catalogue
     // est à jour. Sinon reprendre la saisie, comme au changement de devis.
-    const pending = takePendingFilters();
+    const pending = beginSelection();
     if (id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
     const form = champ.current?.form;
     const p = new URLSearchParams(form ? "" : location.search);
