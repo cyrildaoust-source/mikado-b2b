@@ -1453,6 +1453,38 @@ if (args.pagination) {
       await backToFirst();
     }, args.pagination);
   }
+  await parcours(390, 720, "/app/catalogue?devis=:ouvert", "catalogue · même recherche à deux profondeurs", async (page, row) => {
+    const cards = page.locator(".catalogue-card");
+    while (await cards.count() < 30) {
+      const n = await cards.count();
+      await cards.last().scrollIntoViewIfNeeded();
+      await page.waitForFunction((count) => document.querySelectorAll(".catalogue-card").length > count, n);
+    }
+    const card = cards.nth(20);
+    await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+    await settle(page, 300);
+    const y = await scrollY(page);
+    const before = await card.boundingBox();
+    const toggle = await page.locator(".pro-nav-toggle").boundingBox();
+    await page.touchscreen.tap(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
+    await page.locator('.pro-nav a[href="/app/catalogue"]:visible').first().click();
+    await page.waitForURL(args.pagination + "/app/catalogue");
+    await settle(page, 300);
+    const search = page.locator('.catalogue-filters input[name="q"]');
+    await search.fill("EV8H");
+    await page.waitForFunction(() => document.querySelectorAll(".catalogue-card").length === 1);
+    await search.fill("");
+    await page.waitForFunction(() => document.querySelectorAll(".catalogue-card").length >= 8);
+    await settle(page, 300);
+    if (await cards.count() > 20) throw new Error("seconde grille déjà complète");
+    await page.goBack();
+    await page.waitForURL((u) => u.searchParams.has("devis"));
+    await settle(page, 300);
+    row.scroll = await scrollY(page) - y;
+    const after = await card.boundingBox();
+    if (!before || !after || Math.abs(after.y - before.y) > 2)
+      throw new Error("position perdue entre deux grilles de même recherche");
+  }, args.pagination);
 }
 await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut", async (page) => {
   const search = page.locator('.list-toolbar input[name="q"]');

@@ -401,14 +401,17 @@ export default function Catalogue() {
     () => JSON.stringify([userId, shelf, next, items.map((i) => i.id)]),
     [userId, shelf, next, items],
   );
-  const [pages, setPages] = useState<ExtraPage | null>(null);
+  const [pages, setPages] = useState<(ExtraPage & { key: string }) | null>(null);
   const saved = navigationType === "POP" && userId != null ? recentGrids.get(location.key) : null;
-  const extra = pages?.scope === scope ? pages : saved?.scope === scope ? saved : null;
+  // Deux entrées avec les mêmes filtres peuvent être descendues à des
+  // profondeurs différentes. Un changement de devis remplace la même entrée.
+  const current = pages?.key === location.key || navigationType === "REPLACE";
+  const extra = current && pages?.scope === scope ? pages : saved?.scope === scope ? saved : null;
   const requested = useRef<string>();
   useEffect(() => {
     requested.current = undefined;
-    setPages(extra);
-  }, [scope]);
+    setPages(extra && { ...extra, key: location.key });
+  }, [scope, location.key]);
   useEffect(() => {
     const d = more.data;
     if (!d || more.state !== "idle" || !d.filters.after || requested.current !== d.filters.after) return;
@@ -417,6 +420,7 @@ export default function Catalogue() {
       const previous = p?.scope === scope ? p.items : [];
       const known = new Set([...items, ...previous].map((i) => i.id));
       return {
+        key: location.key,
         scope,
         items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
         next: d.next,
