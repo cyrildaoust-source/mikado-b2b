@@ -112,13 +112,14 @@ test("commande directe et retour du client passent aussi par la file", async () 
     assert.ok(direct.sentAt && direct.providerId);
     const m = sent.find((x) => x.idempotencyKey === `direct-mikado-${d.id}`)!;
     // Constat 94 : référence et révision dans les deux formats, dossier exact.
-    assert.match(m.text, /révision R1/);
-    assert.match(m.text, new RegExp(`a-facturer#decision-${d.id}`));
+    assert.match(m.text, /version R1/);
+    assert.match(m.text, new RegExp(`a-facturer\\?dossier=${d.id}#decision-${d.id}`));
     assert.match(m.text, /Montant pro (à facturer|avant crédit)/);
 
     const fb = await sendFeedback(b.token, { firstName: "Gaëlle", lastName: "Reconnaissable", message: REMARK, choices: "{}" });
     const fm = sent.find((x) => x.idempotencyKey === `feedback-architect-${fb.id}`)!;
-    assert.match(fm.subject, /^Révision demandée · /);
+    // Un mot sans changement de choix : une question, pas une révision (15/12/2026).
+    assert.match(fm.subject, /^Question du client · /);
     assert.ok(!fm.subject.includes("Gaëlle") && !fm.subject.includes("Villa"));
   } finally {
     setMailTransport(null);

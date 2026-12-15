@@ -16,6 +16,7 @@ import {
 } from "../../domain/quote";
 import { isOneOf } from "../../domain/one-of";
 import { useT } from "../../i18n/react";
+import { Disclosure } from "../Disclosure";
 const longDay = (iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
     weekday: "long",
@@ -108,6 +109,7 @@ export function PaymentTerms({
           {t("Acompte %")}
           <input
             type="number"
+            inputMode="numeric"
             min="0"
             max="100"
             step=".01"
@@ -142,7 +144,7 @@ export function PaymentTerms({
             />
           </label>
           <p className="muted full-width">
-            {t("Pour afficher un acompte chiffré, choisissez une modalité d’acompte. Les conditions libres n’ajoutent pas d’échéance automatique.")}
+            {t("Choisissez une modalité d’acompte pour afficher son montant.")}
           </p>
         </>
       )}
@@ -177,7 +179,7 @@ export function PaymentTerms({
           </label>
         ))}
         <p className="muted">
-          {t("Pourcentage du montant des produits retenus après remise, hors TVA. Il se recalcule lorsque les produits changent.")}
+          {t("Sur les produits retenus après remise, HTVA.")}
         </p>
         {fee && (
           <strong>
@@ -201,7 +203,7 @@ export function PaymentTerms({
         <span className="field-label">{t("Valable jusqu’au")}</span>
         <span className="validity-date">{longDay(s.validity)}</span>
         <small className="muted">
-          {t("Un mois, recompté à chaque version PDF : les prix des marques peuvent changer.")}
+          {t("1 mois par version")}
         </small>
       </div>
     </div>
@@ -234,13 +236,11 @@ function AccessFields({
   return (
     // Replié par défaut : ces détails se précisent plus tard, ils ne doivent
     // pas allonger le devis sur téléphone (Cyril, 06/12/2026).
-    <details className="full-width delivery-access-band">
-      <summary>
-        <span>{t("Accès au lieu de livraison")}</span>
-        <small className="muted">
-          {missing.length ? t("À préciser : {v1}", { v1: missing.join(" et ") }) : t("Renseigné")}
-        </small>
-      </summary>
+    <Disclosure
+      className="full-width delivery-access-band"
+      title={t("Accès au lieu de livraison")}
+      aside={missing.length ? t("À préciser : {v1}", { v1: missing.join(" et ") }) : t("Renseigné")}
+    >
     <fieldset className="delivery-access">
       <label>
         {t("Étage")}
@@ -308,12 +308,11 @@ function AccessFields({
           onChange={(e) => set({ notes: e.target.value })}
         />
       </label>
+      {/* Ce qui manque est déjà dans l'en-tête : la phrase ne le répète pas. */}
       <p className="muted full-width">
-        {missing.length
-          ? t("À préciser : {v1}. Mikado Pro confirme la faisabilité avant de fixer la date.", { v1: missing.join(" et ") })
-          : t("Mikado Pro relit ces informations avant de fixer la date.")}
+        {t("Mikado Pro vérifie avant de fixer la date.")}
       </p>
     </fieldset>
-    </details>
+    </Disclosure>
   );
 }

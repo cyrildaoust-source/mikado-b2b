@@ -5,7 +5,13 @@ export { expandLine, isLot } from "./lot";
 import { dashed, money } from "./format";
 export { dashed, money };
 const text = z.string().max(4000);
-const cent = z.number().int().min(0).max(1000000000000);
+/** Plafond d'un prix unitaire saisi : 1 000 000 €. */
+export const LINE_PRICE_MAX = 100000000;
+/** Plafond des totaux ; la livraison calculée en % le suit (constat 14, 15/12/2026). */
+export const TOTAL_MAX = 1000000000000;
+export const TOTAL_TOO_BIG = "Le total du devis dépasserait 10 000 000 000 €.";
+export const PRICE_TOO_BIG = "Prix maximal : 1 000 000 €.";
+const cent = z.number().int().min(0).max(TOTAL_MAX);
 export const addressSchema = z.object({
   address1: text.default(""),
   address2: text.default(""),
@@ -81,7 +87,7 @@ const baseLine = z.object({
     .default(null),
   image: z.string().max(2000).default(""),
   qty: z.number().int().min(1).max(10000),
-  price: z.number().int().min(0).max(100000000),
+  price: z.number().int().min(0).max(LINE_PRICE_MAX),
   discount: z.number().min(0).max(100),
   taxable: z.boolean().default(true),
   requiresShipping: z.boolean().default(true),
@@ -95,7 +101,7 @@ const baseLine = z.object({
   // le retour à « Montant fixe » le rétablit au lieu du montant calculé.
   fixed: z
     .object({
-      price: z.number().int().min(0).max(100000000),
+      price: z.number().int().min(0).max(LINE_PRICE_MAX),
       qty: z.number().int().min(1).max(10000),
       discount: z.number().min(0).max(100),
     })
@@ -188,6 +194,9 @@ export const quoteSchema = z
         lineSchema.extend({
           selected: z.boolean(),
           parent: z.string().max(100).optional(),
+          // Prix calculé (livraison en %) : plafond des totaux ; prix saisi :
+          // plafond d'une ligne, vérifié plus bas.
+          price: cent,
         }),
       )
       .max(100),
@@ -249,6 +258,10 @@ export const quoteSchema = z
         });
       ids.add(e.id);
     }
+    s.extras.forEach((e, index) => {
+      if (e.chargePercent === null && e.price > LINE_PRICE_MAX)
+        ctx.addIssue({ code: "custom", path: ["extras", index, "price"], message: PRICE_TOO_BIG });
+    });
     if (ids.size > 499)
       ctx.addIssue({
         code: "custom",
@@ -264,6 +277,19 @@ export const quoteSchema = z
       new Date(s.validity).toISOString().slice(0, 10) !== s.validity
     )
       ctx.addIssue({ code: "custom", message: "Date de validité incorrecte." });
+    // Une sélection manquante est déjà signalée : pas de total à calculer.
+    if (s.groups.every((g) => g.items.some((i) => i.id === g.selected))) {
+      const base = chargeBase(s);
+      const total =
+        s.groups.reduce((n, g) => n + lineTotal(g.items.find((i) => i.id === g.selected)!), 0) +
+        s.extras
+          .filter((e) => e.selected)
+          .reduce(
+            (n, e) => n + (e.chargePercent === null ? lineTotal(e) : Math.round((base * e.chargePercent) / 100)),
+            0,
+          );
+      if (total > TOTAL_MAX) ctx.addIssue({ code: "custom", message: TOTAL_TOO_BIG });
+    }
   })
   .transform((raw) => {
     const s = { ...raw, groups: raw.groups.map((g) => ({ ...g, items: g.items.map(syncLot) })) };
@@ -296,6 +322,55 @@ export const quoteSchema = z
   });
 
 export type QuoteState = z.infer<typeof quoteSchema>;
+
+/** Erreur de validation rattachée à sa ligne, avec un message français. */
+export type QuoteIssue = { lineId: string | null; message: string };
+
+/**
+ * Constat 14 : le message brut de Zod (« Too big: expected number… ») ne sort
+ * plus. Chaque erreur est rattachée à la ligne en cause et dite en français ;
+ * l'écran la traduit et la pose sous la ligne.
+ */
+export function quoteIssues(s: QuoteState, issues: readonly z.core.$ZodIssue[]): QuoteIssue[] {
+  const seen = new Set<string>();
+  return issues.flatMap((issue) => {
+    const [where, a, b, c] = issue.path;
+    let lineId: string | null = null;
+    if (where === "groups" && typeof a === "number" && b === "items" && typeof c === "number")
+      lineId = s.groups[a]?.items[c]?.id ?? null;
+    if (where === "extras" && typeof a === "number") lineId = s.extras[a]?.id ?? null;
+    const field = issue.path.at(-1);
+    const big = issue.code === "too_big", small = issue.code === "too_small";
+    const message =
+      issue.code === "custom"
+        ? issue.message
+        : field === "qty" && big
+          ? "Quantité maximale : 10 000."
+          : field === "qty" && small
+            ? "Quantité minimale : 1."
+            : field === "price" && big
+              ? PRICE_TOO_BIG
+              : field === "price"
+                ? "Le prix ne peut pas être négatif."
+                : field === "discount"
+                  ? "Remise entre 0 et 100 %."
+                  : field === "name" && small
+                    ? "La désignation est obligatoire."
+                    : field === "name"
+                      ? "Désignation trop longue."
+                      : field === "project"
+                        ? "Le projet est obligatoire."
+                        : field === "email"
+                          ? "Adresse e-mail du client invalide."
+                          : lineId
+                            ? "Valeur refusée sur cette ligne."
+                            : "Une valeur du devis est refusée.";
+    const key = `${lineId}:${message}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    return [{ lineId, message }];
+  });
+}
 export type Line = z.infer<typeof lineSchema>;
 type PricedLine = Pick<
   Line,
@@ -601,6 +676,69 @@ export function removeLine(s: QuoteState, id: string): QuoteState {
     ),
   };
 }
+/**
+ * « Annuler » après une suppression : remet la ligne retirée à sa place dans
+ * le devis actuel, sans toucher aux retouches faites depuis (relecture du
+ * 15/12/2026 : rendre l'instantané d'avant perdait une quantité changée).
+ */
+export function restoreLine(current: QuoteState, before: QuoteState, id: string): QuoteState {
+  const insert = <T extends { id: string }>(list: T[], item: T, at: number) =>
+    list.some((x) => x.id === item.id)
+      ? list
+      : [...list.slice(0, at), item, ...list.slice(at)];
+  const extraAt = before.extras.findIndex((e) => e.id === id);
+  if (extraAt >= 0) return { ...current, extras: insert(current.extras, before.extras[extraAt], extraAt) };
+  const lot = before.groups.flatMap((g) => g.items).find((i) => i.parts?.some((p) => p.id === id));
+  const live = lot && current.groups.flatMap((g) => g.items).find((i) => i.id === lot.id);
+  if (lot && live) {
+    const part = lot.parts!.find((p) => p.id === id)!;
+    const at = lot.parts!.indexOf(part);
+    return {
+      ...current,
+      groups: current.groups.map((g) => ({
+        ...g,
+        items: g.items.map((i) =>
+          i.id === lot.id ? syncLot({ ...i, parts: insert(i.parts ?? [], part, at) }) : i,
+        ),
+      })),
+    };
+  }
+  // Un lot vidé part avec son dernier produit : c'est le lot qui revient.
+  const itemId = lot?.id ?? id;
+  const group = before.groups.find((g) => g.items.some((i) => i.id === itemId));
+  if (!group) return current;
+  const item = group.items.find((i) => i.id === itemId)!;
+  const kept = current.groups.find((g) => g.id === group.id);
+  if (kept)
+    return {
+      ...current,
+      groups: current.groups.map((g) =>
+        g.id === group.id
+          ? {
+              ...g,
+              items: insert(g.items, item, group.items.indexOf(item)),
+              selected: group.selected === itemId ? itemId : g.selected,
+            }
+          : g,
+      ),
+    };
+  // Produit entier retiré : il revient après le produit qui le précédait,
+  // avec ses options.
+  const at = before.groups.indexOf(group);
+  const previous = before.groups
+    .slice(0, at)
+    .reverse()
+    .find((g) => current.groups.some((x) => x.id === g.id));
+  const index = previous ? current.groups.findIndex((g) => g.id === previous.id) + 1 : 0;
+  const options = before.extras.filter(
+    (e) => e.parent === group.id && !current.extras.some((x) => x.id === e.id),
+  );
+  return {
+    ...current,
+    groups: insert(current.groups, group, index),
+    extras: [...current.extras, ...options],
+  };
+}
 /** Options rattachées à un produit du devis. */
 export const optionsOf = (s: QuoteState, groupId: string) =>
   s.extras.filter((e) => e.parent === groupId);
@@ -671,7 +809,7 @@ export const reference = (id: number, date: string | Date) =>
 /** Livraison souhaitée : la date de l'architecte ou de son client, pas un
  *  engagement de Mikado Deco (Cyril, 05/12/2026). */
 export const DELIVERY_WISH_NOTE =
-  "Date souhaitée, sans engagement sur les délais des fabricants.";
+  "Sans engagement sur les délais des fabricants.";
 /**
  * Validité d'un devis : un mois, fixe (Cyril, 05/12/2026). Les prix des marques
  * changent ; au-delà, on prépare une nouvelle version. Le serveur la recalcule
@@ -985,8 +1123,8 @@ export function commercialStatus(q: {
     pdfGeneratedAt?: unknown;
   }[];
 }) {
-  if (q.status === "deleted") return "Supprimé · corbeille";
-  if (q.status === "archived") return "Archivé";
+  // Constat 23 (15/12/2026) : plus de corbeille, un devis supprimé avant se lit archivé.
+  if (q.status === "deleted" || q.status === "archived") return "Archivé";
   if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
     return "À vérifier";
   if (q.status === "converted") return "Commande créée";

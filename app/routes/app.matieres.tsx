@@ -19,6 +19,7 @@ import {
 
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
+import { useConfirmation } from "../components/Confirmation";
 
 export const meta = () => [{ title: pageTitle("Matières") }];
 
@@ -67,6 +68,7 @@ async function post(body: FormData) {
 
 export default function Materials() {
   const { head, totals, count } = useLoaderData<typeof loader>();
+  const { ask, dialog } = useConfirmation();
   // Bibliothèque entière : lue une fois qu'on en a besoin, puis relue après
   // chaque ajout, retrait ou correction (le chargeur renvoie un nouveau début).
   const [all, setAll] = useState<LibraryEntry[] | null>(null);
@@ -220,10 +222,15 @@ export default function Materials() {
   }
 
   async function remove(ids: string[], label: string, all = false) {
-    const question = all
-      ? `Retirer ${label} de la bibliothèque ? Elles disparaîtront aussi des mood boards.`
-      : `Retirer ${label} de la bibliothèque ? Cette matière disparaîtra aussi des mood boards.`;
-    if (!window.confirm(question)) return;
+    const ok = await ask({
+      title: `Retirer ${label} de la bibliothèque ?`,
+      detail: all
+        ? "Elles disparaîtront aussi des mood boards."
+        : "Cette matière disparaîtra aussi des mood boards.",
+      confirm: "Retirer",
+      danger: true,
+    });
+    if (!ok) return;
     const body = new FormData();
     body.set("intent", "delete");
     ids.forEach((id) => body.append("id", id));
@@ -587,6 +594,7 @@ export default function Materials() {
           ))
         )}
       </section>
+      {dialog}
     </main>
   );
 }

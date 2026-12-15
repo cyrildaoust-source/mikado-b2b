@@ -15,6 +15,13 @@ const REGIONS = ["be", "fr", "lu", "nl", "de"];
 const key = () => (process.env.GOOGLE_MAPS_API_KEY || "").trim();
 export const placesEnabled = () => key() !== "";
 
+/**
+ * Langue des suggestions et des noms de commune : celle du client (constat 35,
+ * un client néerlandophone lit « Gent », pas « Gand »). Français par défaut.
+ */
+export const placesLanguage = (lang: unknown) =>
+  lang === "nl" || lang === "en" ? lang : "fr";
+
 export type PlaceSuggestion = { id: string; main: string; secondary: string };
 
 const label = z.object({ text: z.string() });
@@ -53,6 +60,7 @@ export async function suggestAddresses(
   session: string,
   /** Pays choisi dans le formulaire (code ISO) : les suggestions s'y limitent. */
   region = "",
+  lang = "fr",
 ): Promise<PlaceSuggestion[]> {
   const q = input.trim().slice(0, 150);
   if (!placesEnabled() || q.length < 3) return [];
@@ -61,7 +69,7 @@ export async function suggestAddresses(
     body: JSON.stringify({
       input: q,
       sessionToken: session,
-      languageCode: "fr",
+      languageCode: placesLanguage(lang),
       includedRegionCodes: REGIONS.includes(region) ? [region] : REGIONS,
       regionCode: REGIONS.includes(region) ? region : "be",
     }),
@@ -77,10 +85,17 @@ export async function suggestAddresses(
     }));
 }
 
-export async function placeAddress(id: string, session: string): Promise<PlaceAddress> {
+export async function placeAddress(
+  id: string,
+  session: string,
+  lang = "fr",
+): Promise<PlaceAddress> {
   if (!placesEnabled()) throw Error("Recherche d'adresse indisponible.");
   if (!/^[\w-]{10,300}$/.test(id)) throw Error("Adresse inconnue.");
-  const qs = new URLSearchParams({ languageCode: "fr", sessionToken: session });
+  const qs = new URLSearchParams({
+    languageCode: placesLanguage(lang),
+    sessionToken: session,
+  });
   const data = await call(
     `${API}/places/${id}?${qs}`,
     { method: "GET" },

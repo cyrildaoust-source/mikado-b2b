@@ -192,14 +192,15 @@ export function accountFeed(
 export const FEED_PAGE = 30;
 
 /** Une page du journal, numérotée à partir de 1, avec le total sur la période. */
+/** « Voir plus » (14/12/2026) : les `page` premières tranches du journal. */
 export function feedPage(events: FeedEvent[], page: number, size = FEED_PAGE) {
-  const pages = Math.max(1, Math.ceil(events.length / size));
-  const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+  const most = Math.max(1, Math.ceil(events.length / size));
+  const pages = Math.min(Math.max(1, Math.floor(page) || 1), most);
   return {
-    events: events.slice((p - 1) * size, p * size),
+    events: events.slice(0, pages * size),
     total: events.length,
-    page: p,
     pages,
+    more: events.length > pages * size,
   };
 }
 

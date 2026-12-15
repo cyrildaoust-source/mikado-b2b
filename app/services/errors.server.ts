@@ -1,3 +1,5 @@
+import type { Vars } from "../i18n/core";
+import { KeyedError } from "../lib/keyed-error";
 import { errorText } from "../domain/fields";
 
 /**
@@ -37,4 +39,14 @@ export function publicMessage(e: unknown, where: string, fallback = TECHNICAL_ME
   const code = errorText(e, "code");
   console.error(`[${where}] ${name}${code ? ` ${code}` : ""}`);
   return fallback;
+}
+
+/** Corps d'une réponse d'erreur : la clé à passer à t() et ses variables. */
+export function publicError(
+  e: unknown,
+  where: string,
+  fallback = TECHNICAL_MESSAGE,
+): { error: string; vars?: Vars } {
+  if (e instanceof KeyedError) return { error: e.key, vars: e.vars };
+  return { error: publicMessage(e, where, fallback) };
 }

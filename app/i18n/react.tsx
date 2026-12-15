@@ -1,3 +1,4 @@
+import { elide } from "./elision";
 import { createContext, Fragment, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   DEFAULT_LANG,
@@ -51,7 +52,7 @@ export function richTranslate(
   src: string,
   vars: Record<string, ReactNode>,
 ): ReactNode {
-  const text = translate(lang, src);
+  const text = lang === "fr" ? elide(translate(lang, src), vars) : translate(lang, src);
   const parts = text.split(/\{(\w+)\}/g);
   return parts.map((p, i) =>
     i % 2 === 0 ? (

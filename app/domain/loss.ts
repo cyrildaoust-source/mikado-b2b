@@ -8,9 +8,9 @@
 
 export const LOSS_REASONS = [
   { key: "price", label: "Le client a trouvé moins cher ailleurs" },
-  { key: "client_bought", label: "Le client a acheté lui-même, en magasin ou en ligne" },
-  { key: "billing", label: "Facturer moi-même ne convenait pas (TVA, acompte, garantie)" },
-  { key: "delay", label: "Délai trop long ou pas de date de livraison" },
+  { key: "client_bought", label: "Le client a acheté lui-même" },
+  { key: "billing", label: "Facturer moi-même ne convenait pas" },
+  { key: "delay", label: "Délai trop long" },
   { key: "brand", label: "Marque ou produit absent du catalogue" },
   { key: "project", label: "Projet abandonné ou reporté" },
   { key: "other", label: "Autre raison" },
@@ -46,6 +46,20 @@ export function readLoss(form: { get(name: string): unknown }): {
         .slice(0, LOSS_NOTE_MAX)
     : "";
   return { reason, note };
+}
+
+/**
+ * Motif de l'archivage (constat 23, 15/12/2026) : seul « perdu » compte dans
+ * les devis perdus, avec sa raison ou « autre » ; tout autre motif range le
+ * devis sans raison.
+ */
+export function archiveLoss(form: { get(name: string): unknown }): {
+  reason: LossReason | null;
+  note: string;
+} {
+  if (String(form.get("motive") || "done") !== "lost") return { reason: null, note: "" };
+  const loss = readLoss(form);
+  return loss.reason ? loss : { reason: "other", note: "" };
 }
 
 /** Un devis accepté, contresigné ou commandé ne se déclare pas perdu. */

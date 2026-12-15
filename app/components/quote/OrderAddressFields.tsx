@@ -9,6 +9,7 @@ import {
   ZIP_MESSAGE,
 } from "../../domain/form-messages";
 import { Champ } from "../form/Champ";
+import { fillEmpty } from "../../domain/address";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
 
@@ -69,8 +70,9 @@ export function OrderAddressFields({
             onChange={setStreet}
             onPick={(a) => {
               setStreet(a.address1);
-              if (a.zip) setZip(a.zip);
-              if (a.city) setCity(a.city);
+              const filled = fillEmpty({ zip, city }, a);
+              setZip(filled.zip);
+              setCity(filled.city);
               if (a.countryCode && COUNTRIES.some(([c]) => c === a.countryCode))
                 setCountry(a.countryCode);
             }}
@@ -80,7 +82,7 @@ export function OrderAddressFields({
             placeholder={t("Exemple : Avenue Brugmann 12")}
             required
             dataAttrs={{
-              "data-requis": t("Indiquez la rue et le numéro de la livraison, comme Avenue Brugmann 12."),
+              "data-requis": t("Rue et numéro, ex. Avenue Brugmann 12."),
             }}
           />
         </Champ>
@@ -113,7 +115,7 @@ export function OrderAddressFields({
             maxLength={150}
             value={city}
             onChange={(e) => setCity(e.currentTarget.value)}
-            data-requis={t("Indiquez la commune de livraison, comme Uccle.")}
+            data-requis={t("Commune, ex. Uccle.")}
           />
         </Champ>
         <Champ

@@ -140,10 +140,15 @@ async function sharedQuote() {
 }
 
 test("archives et corbeille : le lien client se ferme et ne se rouvre pas", async () => {
-  const { archiveQuote, unarchiveQuote, trashQuote, restoreTrashedQuote } = await import("../../app/services/quotes.server");
+  const { archiveQuote, unarchiveQuote } = await import("../../app/services/quotes.server");
+  // Ancienne corbeille : le statut seul, plus aucun geste n'y met un devis.
+  const trash = async (shop: string, id: number, _version?: number) => {
+    await db.quote.update({ where: { id }, data: { status: "deleted" } });
+    await db.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+  };
   const { resolveShare: resolve, sharePdf: pdfOf, createShare: share } = await import("../../app/services/share.server");
   const { acceptProposal } = await import("../../app/services/decision.server");
-  for (const [put, back] of [[archiveQuote, unarchiveQuote], [trashQuote, restoreTrashedQuote]] as const) {
+  for (const [put, back] of [[archiveQuote, unarchiveQuote], [trash, unarchiveQuote]] as const) {
     const { q, token, u } = await sharedQuote();
     assert.equal((await resolve(token, false)).status, "open");
     const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
@@ -153,10 +158,32 @@ test("archives et corbeille : le lien client se ferme et ne se rouvre pas", asyn
     await back(shop, q.id, v);
     assert.equal((await resolve(token, false)).status, "closed", "restaurer ne rouvre pas l'ancien lien");
     assert.equal(await pdfOf(token), null);
-    await assert.rejects(() => acceptProposal(token, { firstName: "A", lastName: "B", terms: "on", firm: "on", remark: "", choices: "{}" }), /plus valable/);
+    await assert.rejects(() => acceptProposal(token, { firstName: "A", lastName: "B", terms: "on", firm: "on", remark: "", choices: "{}" }), /Lien périmé/);
     const fresh = await share(shop, q.id, 1, u.id);
     assert.equal((await resolve(fresh.token, false)).status, "open", "nouveau partage volontaire");
   }
+});
+
+// Constat 23 (15/12/2026) : « Annuler » juste après l'archivage rouvre le lien.
+test("archiver puis annuler : le devis revient, son lien client aussi", async () => {
+  const { archiveQuote, unarchiveQuote } = await import("../../app/services/quotes.server");
+  const { q, token } = await sharedQuote();
+  const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
+  await archiveQuote(shop, q.id, v);
+  assert.equal((await resolveShare(token, false)).status, "closed");
+  await unarchiveQuote(shop, q.id, v, { undo: true });
+  assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
+  assert.equal((await resolveShare(token, false)).status, "open", "annuler rouvre le lien fermé par l'archivage");
+});
+
+// Un devis de l'ancienne corbeille se restaure comme un devis archivé.
+test("ancienne corbeille : restaurée par « Restaurer »", async () => {
+  const { unarchiveQuote } = await import("../../app/services/quotes.server");
+  const { q } = await sharedQuote();
+  const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
+  await db.quote.update({ where: { id: q.id }, data: { status: "deleted" } });
+  await unarchiveQuote(shop, q.id, v);
+  assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
 });
 
 // Audit, constat 21 : l'écran ne casse pas un lien vivant sans confirmation,
@@ -168,6 +195,9 @@ test("remplacer un lien vivant se confirme ; la copie est notée une fois", asyn
   await markShareCopied(shop, q.id);
   const first = (await activeShare(q.id))?.copiedAt;
   assert.ok(first);
+  // Constat 2 (15/12/2026) : copier le lien marque la version envoyée.
+  const sent = await db.revision.findUnique({ where: { quoteId_version: { quoteId: q.id, version: 1 } }, select: { sentAt: true } });
+  assert.ok(sent?.sentAt, "copier le lien vaut envoi");
   await new Promise((r) => setTimeout(r, 5));
   await markShareCopied(shop, q.id);
   assert.equal((await activeShare(q.id))?.copiedAt, first, "première copie gardée");
@@ -190,4 +220,84 @@ test("remplacer un lien vivant se confirme ; la copie est notée une fois", asyn
   });
   const fresh = await createShare(shop, q.id, 1, u.id, false);
   assert.equal((await resolveShare(fresh.token, false)).status, "open");
+});
+
+// Relecture du 15/12/2026 : « Partager › E-mail » remplace le lien puis
+// l'envoie. Si l'envoi échoue, le nouveau lien est le seul valable et
+// l'écran le dit.
+test("partager par e-mail : envoi refusé, le nouveau lien reste à copier", async () => {
+  const { createAndSendShare } = await import("../../app/services/share-mail.server");
+  const { q, token, u } = await sharedQuote();
+  // Le client du devis n'a pas d'e-mail : l'envoi est refusé.
+  const r = await createAndSendShare(shop, q.id, 1, u.id, "https://pro.test", "Bonjour");
+  assert.equal(r.sent, false);
+  if (r.sent) return;
+  assert.equal(r.replaced, true, "l'ancien lien était actif");
+  assert.match(String((r.error as Error).message), /e-mail du client/);
+  assert.equal((await resolveShare(token, false)).status, "closed", "l'ancien lien est fermé");
+  const fresh = r.url.split("/d/")[1];
+  assert.match(r.url, /^https:\/\/pro\.test\/d\//);
+  assert.equal((await resolveShare(fresh, false)).status, "open", "le nouveau lien s'ouvre");
+  assert.equal((await activeShare(q.id))?.mailedAt, null, "rien n'est noté envoyé");
+
+  // Sans lien actif, rien n'est fermé : l'écran ne parle pas d'ancien lien.
+  await revokeShares(shop, q.id);
+  const again = await createAndSendShare(shop, q.id, 1, u.id, "https://pro.test", "");
+  assert.equal(!again.sent && again.replaced, false);
+});
+
+// Relecture du tour 4 : la raison est dite une fois, « Copiez le lien » aussi.
+test("partager par e-mail : service d'envoi muet, un seul message lisible", async () => {
+  const { createAndSendShare, shareSendFailure } = await import("../../app/services/share-mail.server");
+  const { setMailTransport } = await import("../../app/services/mail.server");
+  const { translate } = await import("../../app/i18n/core");
+  const { q, u } = await sharedQuote();
+  const s = { ...state(), email: "client@mikadodeco.be" };
+  const v = await saveQuote(shop, q.id, 1, s);
+  await ready(q.id, v);
+  setMailTransport(async () => ({ sent: false, reason: "network" }));
+  let r;
+  try {
+    r = await createAndSendShare(shop, q.id, v, u.id, "https://pro.test", "");
+  } finally {
+    setMailTransport(null);
+  }
+  assert.equal(r.sent, false);
+  if (r.sent) return;
+  const f = shareSendFailure(r);
+  const shown = (lang: "fr" | "nl" | "en") =>
+    translate(lang, f.error, { reason: translate(lang, f.reason) });
+  assert.equal(
+    shown("fr"),
+    "Le lien est créé, mais l’e-mail n’est pas parti. Le service d'envoi n'a pas répondu. Copiez le lien ci-dessous.",
+  );
+  assert.equal(shown("fr").match(/[Cc]opiez/g)?.length, 1);
+  assert.equal(
+    shown("en"),
+    "The link has been created, but the email was not sent. The sending service did not respond. Copy the link below.",
+  );
+  assert.doesNotMatch(shown("nl"), /e-mail n|Copiez/);
+});
+
+// Relecture du 15/12/2026 : le panneau « Proposition en ligne » n'existe
+// plus ; l'e-mail à l'architecte renvoie vers « Partager ».
+test("ancien lien : l'architecte est prévenu et renvoyé vers « Partager »", async () => {
+  const { askForNewLink } = await import("../../app/services/share-mail.server");
+  const { setMailTransport } = await import("../../app/services/mail.server");
+  const { q, token, u } = await sharedQuote();
+  await createShare(shop, q.id, 1, u.id, true);
+  const outbox: { to: string[]; subject: string; text?: string; html?: string }[] = [];
+  setMailTransport(async (mail) => {
+    outbox.push(mail);
+    return { sent: true, id: `sim-${outbox.length}` };
+  });
+  try {
+    await askForNewLink(token);
+  } finally {
+    setMailTransport(null);
+  }
+  assert.equal(outbox.length, 1);
+  assert.deepEqual(outbox[0].to, [u.email]);
+  assert.match(outbox[0].text ?? "", /Envoyez-le depuis « Partager »\./);
+  assert.doesNotMatch(`${outbox[0].text}${outbox[0].html}`, /Proposition en ligne/);
 });

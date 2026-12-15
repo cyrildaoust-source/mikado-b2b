@@ -1,5 +1,4 @@
 import { csvCell } from "./site-sheet";
-import { haySwatch } from "./hay-samples";
 import { isOneOf } from "./one-of";
 import { fieldOf } from "./fields";
 /**
@@ -372,7 +371,9 @@ export function thumbsOf(products: ThumbProduct[], vendor: string, model: string
 /**
  * Lien de la vignette d'un échantillon, ou "" sans photo possible. Vitra a sa
  * bibliothèque couleurs et matières : tissus, cuirs et finitions y ont leur
- * photo d'échantillon ; Fermob, son nuancier ; HAY, les pastilles de sa Sample Box. Ailleurs, seuls les tissus et tapis ont une vignette.
+ * photo d'échantillon ; Fermob, son nuancier ; HAY, les pastilles de sa
+ * Sample Box. Ailleurs, seuls les tissus et tapis ont une vignette. Le lien
+ * passe par /app/echantillons/vignette, qui lit les données de marque.
  */
 export function thumbUrl(r: { vendor: string; model: string; finish: string; kind?: string; group?: string }) {
   if (norm(r.vendor) === norm(KVADRAT)) {
@@ -380,12 +381,13 @@ export function thumbUrl(r: { vendor: string; model: string; finish: string; kin
     const q = new URLSearchParams({ marque: KVADRAT, modele: r.model, finition: r.finish });
     return `/app/echantillons/vignette?${q}`;
   }
-  if (norm(r.vendor) === "hay") return r.model ? haySwatch(r.model, r.finish) : "";
-  const vitra = norm(r.vendor) === "vitra";
-  if (norm(r.vendor) === "fermob") {
+  const brand = norm(r.vendor);
+  const vitra = brand === "vitra";
+  if (brand === "fermob" || (brand === "hay" && r.model)) {
     const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
     return `/app/echantillons/vignette?${q}`;
   }
+  if (brand === "hay") return "";
   if (!vitra && (!r.model || (r.kind !== "carte" && r.kind !== "morceau"))) return "";
   const q = new URLSearchParams({ marque: r.vendor, modele: r.model, finition: r.finish });
   if (vitra && !r.model && r.group) q.set("groupe", r.group);

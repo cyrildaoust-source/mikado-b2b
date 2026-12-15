@@ -2,10 +2,12 @@ import { z } from "zod";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
 import { createInvite, normalizeEmail } from "./auth.server";
-import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
+import { appUrl, mikadoAlertEmail, sendMail, shortSenderName } from "./mail.server";
+import { renderMail } from "./mail-layout.server";
 import { APP_NAME } from "../domain/brand";
 import { firstName } from "../domain/dashboard";
 import { asLang, translate } from "../i18n/core";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Bureau partagé (Cyril, 03/12/2026). La personne qui crée le bureau en tient
@@ -85,7 +87,7 @@ export async function officeTeam(userId: number) {
 }
 export type OfficeTeam = Awaited<ReturnType<typeof officeTeam>>;
 
-export class OfficeRefused extends Error {}
+export class OfficeRefused extends KeyedError {}
 
 const colleagueSchema = z.object({
   firstName: z.string().trim().min(1, "Indiquez son prénom.").max(80),
@@ -105,6 +107,7 @@ async function ownerOnly(userId: number) {
       active: true,
       officeId: true,
       locale: true,
+      email: true,
       firm: { select: { name: true, vat: true } },
     },
   });
@@ -153,7 +156,7 @@ export async function inviteColleague(userId: number, raw: Record<string, unknow
     subject: `[${APP_NAME}] Collègue invité · compte n° ${colleague.id}`,
     text: [
       `${owner.name} a invité ${name} (${email}) dans son bureau ${owner.firm.name} (${owner.firm.vat}).`,
-      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs#compte-${colleague.id}`,
+      `Pour retirer l'accès : ${appUrl()}/app/utilisateurs?compte=${colleague.id}#compte-${colleague.id}`,
     ].join("\n"),
     idempotencyKey: `office-invite-alert-${colleague.id}`,
   }).catch((e) => console.error("[bureau] alerte", e));
@@ -169,22 +172,24 @@ async function sendColleagueInvite(
 ) {
   const link = `${appUrl()}/invitation/${await createInvite(colleague.id)}`;
   // Dans la langue de l'invitant : celle de son bureau.
-  const t = (src: string, v?: Record<string, string>) => translate(asLang(owner.locale), src, v);
+  const lang = asLang(owner.locale);
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
+  const title = t("{owner} vous invite sur {app}", { owner: owner.name, app: APP_NAME });
   return sendMail({
     to: [colleague.email],
-    subject: t("Invitation à rejoindre {app}", { app: APP_NAME }),
-    text: [
-      t("Bonjour {name},", { name: colleague.firstName }),
-      "",
-      t("{owner} vous invite à rejoindre {firm} sur {app}.", { owner: owner.name, firm: owner.firm.name, app: APP_NAME }),
-      t("Choisissez votre mot de passe avec ce lien, valable 7 jours :"),
-      link,
-      "",
-      t("Vos devis porteront le nom du bureau, et vos commandes comptent pour son statut."),
-      "",
-      "Mikado Pro",
-    ].join("\n"),
-    replyTo: mikadoAlertEmail(),
+    subject: title,
+    // Une réponse va à l'invitant, pas à Mikado Deco (audit du 15/12/2026).
+    replyTo: owner.email || mikadoAlertEmail(),
+    ...renderMail({
+      lang,
+      preheader: t("Lien valable 7 jours."),
+      title,
+      lead: `${t("Bonjour {name},", { name: colleague.firstName })} ${t("vous rejoignez le bureau {firm}. Vos devis porteront son nom.", { firm: shortSenderName(owner.firm.name) })}`,
+      blocks: [
+        { kind: "button", label: t("Choisir mon mot de passe"), href: link },
+        { kind: "note", text: t("Lien valable 7 jours.") },
+      ],
+    }),
   });
 }
 

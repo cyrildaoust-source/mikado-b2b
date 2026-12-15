@@ -24,7 +24,6 @@ const SOCIETE = new Set([
   "app/services/mail-layout.server.ts",
   "app/services/recipient.server.ts",
   "app/services/project-export.server.ts",
-  "app/routes/premier-acces.tsx",
   "app/components/LegacyQuoteDocument.tsx",
   "app/components/QuoteDocument.tsx",
   // Traductions (13/12/2026) : chaque entrée reprend un texte français déjà

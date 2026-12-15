@@ -179,7 +179,8 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
         ) : (
           <strong
             className="cn-card-title"
-            title={t("Double-cliquer pour renommer")}
+            data-coupe-admise="nom entier dans le carnet"
+            title={`${title}\n${t("Double-cliquer pour renommer")}`}
             onClick={onTitleClick}
             onDoubleClick={(e) => e.preventDefault()}
             onPointerDown={onPointerDown}

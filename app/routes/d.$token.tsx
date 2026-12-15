@@ -31,9 +31,9 @@ import { clientQuote, fromClientQuote } from "../domain/client-quote";
 import { clientView } from "../domain/quote";
 import { feedbackForShare, sendFeedback } from "../services/feedback.server";
 import { shareDelivery } from "../services/lead-times.server";
-import { publicMessage } from "../services/errors.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import { useT } from "../i18n/react";
-import { translate, type Lang } from "../i18n/core";
+import { translate, type Lang, type Vars } from "../i18n/core";
 import { errorText } from "../domain/fields";
 
 /**
@@ -71,7 +71,7 @@ export const meta = ({
   const from = d?.seller?.name || "Mikado Deco";
   const description =
     d?.status === "open"
-      ? translate(lang, "Proposition de {from}, à consulter et accepter en ligne.", { from })
+      ? translate(lang, "Proposition de {from}, à accepter en ligne.", { from })
       : translate(lang, "Cette proposition n'est plus disponible.");
   return [
     { title },
@@ -144,9 +144,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       confirmTo: confirmTarget(share.state.email),
       // Code déjà envoyé et encore valable : la carte attend le code (14/12/2026).
       pending: decision ? null : await pendingCode(share.shareId),
-      // Commande confirmée : virement de l'acompte avec QR code (14/12/2026).
+      // Virement de l'acompte (14/12/2026), une seule communication structurée
+      // dès l'accord (audit du 15/12/2026) ; le QR code une fois la commande confirmée.
       transfer: await (async () => {
-        if (!decision?.confirmedAt) return null;
+        if (!decision) return null;
         const t = transferFor(decision, share.state, share.seller);
         return t
           ? {
@@ -156,7 +157,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
               amount: t.amount,
               label: t.label,
               reference: t.reference,
-              qr: await transferQrSvg(t),
+              qr: decision.confirmedAt ? await transferQrSvg(t) : null,
             }
           : null;
       })(),
@@ -216,7 +217,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       return data({ ok: true as const, signed: true }, { headers: PRIVATE });
     } catch (e) {
       return data(
-        { ok: false as const, error: publicMessage(e, "d.code"), field: "code" },
+        { ok: false as const, ...publicError(e, "d.code"), field: "code" },
         { status: 400, headers: PRIVATE },
       );
     }
@@ -232,14 +233,14 @@ export async function action({ request, params }: ActionFunctionArgs) {
     // Adresse de livraison donnée avec l'accord : l'erreur va sous son champ.
     if (e instanceof OrderAddressError)
       return data(
-        { ok: false as const, error: e.message, field: e.field },
+        { ok: false as const, ...publicError(e, "accord"), field: e.field },
         { status: 400, headers: PRIVATE },
       );
     const error =
       e instanceof ZodError
-        ? e.issues[0]?.message || "Vérifiez le formulaire."
-        : publicMessage(e, "d.accept");
-    return data({ ok: false as const, error }, { status: 400, headers: PRIVATE });
+        ? { error: e.issues[0]?.message || "Vérifiez le formulaire." }
+        : publicError(e, "d.accept");
+    return data({ ok: false as const, ...error }, { status: 400, headers: PRIVATE });
   }
 }
 
@@ -262,7 +263,7 @@ export default function SharedQuote() {
           <p>
             {d.replaced.current
               ? d.replaced.shown
-                ? t("Une version plus récente (R{current}) a été préparée à la place de la R{shown} que montrait ce lien.", { current: d.replaced.current, shown: d.replaced.shown })
+                ? t("Une version plus récente (R{current}) remplace la R{shown}.", { current: d.replaced.current, shown: d.replaced.shown })
                 : t("Une version plus récente (R{current}) a été préparée.", { current: d.replaced.current })
               : t("Un nouveau lien a été créé pour cette proposition.")}{" "}
             {t("Ce lien ne permet plus de l'accepter.")}
@@ -271,7 +272,7 @@ export default function SharedQuote() {
             result.ok ? (
               <p role="status" className="success">
                 {d.from
-                  ? t("C'est noté : {from} est prévenu et vous envoie le nouveau lien.", { from: d.from })
+                  ? t("C’est noté : {from} vous envoie le nouveau lien.", { from: d.from })
                   : t("C'est noté : le nouveau lien vous sera envoyé.")}
               </p>
             ) : (
@@ -281,7 +282,7 @@ export default function SharedQuote() {
             )
           ) : (
             <Form method="post" className="relink">
-              <p>{t("Le nouveau lien ne vous est pas parvenu ? Pensez aux indésirables, ou demandez-le ici.")}</p>
+              <p>{t("Pas reçu le nouveau lien ? Voyez les indésirables, ou demandez-le ici.")}</p>
               <button className="primary" name="intent" value="relink" disabled={busy}>
                 {busy ? t("Envoi…") : d.from ? t("Demander le nouveau lien à {from}", { from: d.from }) : t("Demander le nouveau lien")}
               </button>
@@ -314,13 +315,13 @@ export default function SharedQuote() {
         <h1>{t("Proposition indisponible")}</h1>
         <p>
           {d.status === "expired"
-            ? t("Ce lien a dépassé sa date de validité.")
+            ? t("Ce lien a expiré.")
             : d.status === "closed"
               ? t("Ce lien a été remplacé ou retiré.")
               : t("Ce lien n'existe pas ou n'est plus valable.")}{" "}
           {d.from
             ? t("Demandez un nouveau lien à {from}.", { from: d.from })
-            : t("Demandez un nouveau lien à la personne qui vous l'a envoyé.")}
+            : t("Demandez un nouveau lien à son expéditeur.")}
         </p>
         </div>
       </main>
@@ -348,6 +349,7 @@ export default function SharedQuote() {
         pending={result && result.ok && "pending" in result ? result.pending : d.pending}
         transfer={d.transfer}
         error={result && !result.ok && !isFeedback(result) ? result.error : undefined}
+        errorVars={result && !result.ok && "vars" in result ? (result.vars as Vars | undefined) : undefined}
         feedbackError={result && !result.ok && isFeedback(result) ? result.error : undefined}
       />
     </main>

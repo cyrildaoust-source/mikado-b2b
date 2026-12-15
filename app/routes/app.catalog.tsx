@@ -14,6 +14,7 @@ import {
   visibilityQuery,
 } from "../services/catalog.server";
 import { lineFor } from "../services/catalog-quote.server";
+import { publicError } from "../services/errors.server";
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request),
     u = new URL(request.url),
@@ -163,7 +164,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       );
     } catch (e) {
       return Response.json(
-        { error: e instanceof Error ? e.message : "Produit indisponible." },
+        publicError(e, "catalog", "Produit indisponible."),
         { status: 404 },
       );
     }
@@ -178,10 +179,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
               c.admin,
               q,
               after,
-              // Hors admin Shopify : mêmes fiches que le catalogue pro.
-              c.embedded
-                ? undefined
-                : visibilityQuery(await brandRules(), "product_status"),
+              visibilityQuery(await brandRules(), "product_status"),
             )),
       { headers: { "Cache-Control": "no-store" } },
     );

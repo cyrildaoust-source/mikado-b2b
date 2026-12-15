@@ -70,9 +70,10 @@ function Thumb({ kind }: { kind: DocumentKind }) {
 }
 
 /**
- * Présentations PDF du devis (Cyril, 10/12/2026) : choix du modèle, réglages,
- * aperçu dans un nouvel onglet et téléchargement. Le PDF reprend la dernière
- * version enregistrée ; le devis commercial demande une révision figée.
+ * Documents du devis (Cyril, 10/12/2026 ; renommés au constat 7 du
+ * 15/12/2026) : choix du modèle, réglages, aperçu dans un nouvel onglet et
+ * téléchargement. Le PDF reprend le brouillon enregistré ; le devis
+ * commercial part d'une version figée (R1, R2…), qu'on fige d'ici.
  */
 export function PresentationsModal({
   quoteId,
@@ -80,15 +81,18 @@ export function PresentationsModal({
   versionLabel,
   published,
   dirty,
+  canFreeze = false,
   onPrepare,
   onClose,
 }: {
+  /** Le brouillon diffère de la dernière version : on peut en figer une. */
+  canFreeze?: boolean;
   quoteId: number;
   version: number;
   versionLabel: string;
   published: boolean;
   dirty: boolean;
-  /** Ouvre « Préparer le PDF » de l'éditeur, pour figer une révision. */
+  /** Ouvre « Figer la version » de l'éditeur. */
   onPrepare: () => void;
   onClose: () => void;
 }) {
@@ -162,14 +166,14 @@ export function PresentationsModal({
   );
   return (
     <Modal
-      title={t("Présentations PDF")}
+      title={t("Documents")}
       wide
       className="presentation-dialog"
       onClose={onClose}
     >
       <div className="presentation-body">
         <p className="presentation-intro">
-          {tx("Trois documents depuis le même devis, d’après la {v1}. Choisissez un modèle, réglez-le, puis ouvrez l’aperçu.", { v1: versionLabel.toLowerCase() })}
+          {t("D’après {v1}.", { v1: versionLabel })}
         </p>
         <div
           className="presentation-models"
@@ -189,10 +193,10 @@ export function PresentationsModal({
               />
               <Thumb kind={k} />
               <strong>{DOCUMENT_MODELS[k].title}</strong>
-              <small>{DOCUMENT_MODELS[k].summary}</small>
-              <em>
+              <small>
+                {DOCUMENT_MODELS[k].summary}{" "}
                 {DOCUMENT_MODELS[k].landscape ? t("A4 paysage") : t("A4 portrait")}
-              </em>
+              </small>
             </label>
           ))}
         </div>
@@ -224,20 +228,20 @@ export function PresentationsModal({
           {kind === "commercial" && (
             <p className="presentation-note">
               {blocked
-                ? t("Ces réglages s’appliqueront à la révision figée par « Préparer le PDF ».")
+                ? t("Part d’une version figée : figez le brouillon d’abord.")
                 : changed
-                  ? t("Version personnalisée du devis, préparée à la demande. Les montants et les conditions sont ceux de la révision figée.")
-                  : t("Réglages d’origine : c’est le PDF figé de la révision, celui de la page client.")}
+                  ? t("Montants et conditions de la version figée.")
+                  : t("Réglages d’origine : le PDF de la page client.")}
             </p>
           )}
           {kind === "fournisseur" && (
             <p className="presentation-note">
-              {t("Aucun prix sur ce document. Les lots sont dépliés en articles, les prestations et la livraison n’y figurent pas.")}
+              {t("Sans prix, lots dépliés, sans prestations ni livraison.")}
             </p>
           )}
           {kind === "inspiration" && (
             <p className="presentation-note">
-              {t("Seuls les produits retenus y figurent, sans alternatives. Les planches viennent du mood board enregistré.")}
+              {t("Produits retenus seulement, planches du mood board.")}
             </p>
           )}
         </fieldset>
@@ -247,11 +251,11 @@ export function PresentationsModal({
             pas et rien ne passe sous le pli (Cyril, 10/12/2026). */}
         {blocked ? (
           <span className="presentation-status warn">
-            {t("Le devis commercial part d’une révision figée.")}
+            {t("Le devis commercial part d’une version figée.")}
           </span>
         ) : dirty ? (
           <span className="presentation-status warn">
-            {t("Modifications non enregistrées : le PDF reprend la dernière version enregistrée.")}
+            {t("Non enregistré : le PDF reprend le dernier brouillon enregistré.")}
           </span>
         ) : (
           <span className="presentation-status" />
@@ -269,11 +273,16 @@ export function PresentationsModal({
               {t("Aperçu")}
             </button>
             <button type="button" className="primary" onClick={onPrepare}>
-              {t("Préparer le PDF")}
+              {t("Figer la version")}
             </button>
           </>
         ) : (
           <>
+            {canFreeze && (
+              <button type="button" onClick={onPrepare}>
+                {t("Figer la version")}
+              </button>
+            )}
             <a
               className="button"
               href={`${href}&apercu=1`}

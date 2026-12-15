@@ -12,6 +12,11 @@ export type Customer = {
 /** Choix rendu par la fenêtre : un client, ou des produits cochés. */
 export type PickerChoice = { kind: "customer"; customer: Customer } | { kind: "lines"; lines: Line[] };
 
+/**
+ * Fenêtre de recherche : clients Shopify du devis, et produits quand
+ * l'éditeur n'a pas le catalogue à côté (devis ouvert par l'équipe Mikado
+ * Deco, constat 10). L'architecte ajoute ses produits depuis le catalogue.
+ */
 export function ProductPicker({
   kind,
   onClose,
@@ -103,7 +108,7 @@ export function ProductPicker({
       </p>
       {error && (
         <p role="alert" className="error">
-          {error}
+          {t(error)}
         </p>
       )}
       {busy && !items.length && <SqueletteLignes />}
@@ -204,27 +209,6 @@ const initials = (name: string) =>
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() || "")
     .join("") || "?";
-
-export async function nativeProducts(): Promise<Line[] | null> {
-  const selection = await window.shopify.resourcePicker({
-    type: "product",
-    multiple: true,
-    action: "add",
-  });
-  if (!selection) return null;
-  const ids = [...new Set(selection.flatMap((product) =>
-    product.variants.map((variant) => variant.id),
-  ))];
-  if (!ids.length) return null;
-  if (ids.length > 100)
-    throw Error("Ajoutez au maximum 100 variantes à la fois.");
-  const r = await fetch(
-    "/app/catalog?kind=variants&ids=" + encodeURIComponent(ids.join(",")),
-  );
-  const d = await r.json();
-  if (!r.ok) throw Error(d.error || "Catalogue indisponible");
-  return d.items;
-}
 
 /** Lignes d'une liste à choisir (produits, clients) pendant la première recherche. */
 function SqueletteLignes({ n = 4 }: { n?: number }) {

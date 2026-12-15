@@ -6,13 +6,11 @@ import { fiscalTotals, quoteSchema } from "../domain/quote";
 import {
   applyChoices,
   choiceChanges,
-  hasChoices,
   choicesSchema,
-  readChoices,
-  selectChoices,
+  hasChoices,
+  type Choices,
 } from "../domain/proposal";
 import { resolveShare } from "./share.server";
-import { saveQuote } from "./quotes.server";
 import { appUrl } from "./mail.server";
 import { deliver, enqueueMail, registerMail } from "./outbox.server";
 import { renderMail } from "./mail-layout.server";
@@ -53,7 +51,7 @@ export async function sendFeedback(
   const share = await resolveShare(token, false);
   if (share.status !== "open")
     throw Error(
-      "Ce lien n'est plus valable : demandez une nouvelle proposition.",
+      "Lien périmé : demandez une nouvelle proposition.",
     );
   if (share.quoteStatus !== "draft")
     throw Error("Cette proposition a déjà été acceptée.");
@@ -63,11 +61,11 @@ export async function sendFeedback(
   });
   if (sent >= FEEDBACK_LIMIT)
     throw Error(
-      "Vos messages sont bien arrivés. Attendez la nouvelle proposition.",
+      "Messages reçus. La nouvelle proposition suit.",
     );
   if (!input.message && !choiceChanges(share.state, input.choices).length)
     throw Error(
-      "Changez un choix ci-dessus ou écrivez un mot à votre architecte.",
+      "Changez un choix ou écrivez un mot.",
     );
   const chosen = applyChoices(share.state, input.choices);
   const f = fiscalTotals(chosen);
@@ -124,26 +122,28 @@ registerMail("feedback-architect", async (id) => {
   const to = recipient.email;
   // Dans la langue de l'architecte (13/12/2026).
   const t = translator(recipient.lang);
+  // Un message sans changement est une question, pas une révision (audit du 15/12/2026).
+  const question = !changes.length;
   const mail = renderMail({
     lang: t.lang,
     preheader: changes.length > 1
-      ? t("{name} propose {n} changements et vous laisse un message.", { name: fb.name, n: changes.length })
+      ? t("{name} propose {n} changements.", { name: fb.name, n: changes.length })
       : changes.length
-        ? t("{name} propose 1 changement et vous laisse un message.", { name: fb.name })
-        : t("{name} vous laisse un message sur « {title} ».", { name: fb.name, title: q.title }),
+        ? t("{name} propose 1 changement.", { name: fb.name })
+        : t("Sur « {title} ».", { title: q.title }),
     meta: [q.number],
-    title: t("{name} demande une révision.", { name: fb.name }),
-    lead: fb.message
-      ? t("Pas encore d'acceptation pour « {title} » : votre client vous laisse ce message.", { title: q.title })
-      : t("Pas encore d'acceptation pour « {title} » : votre client propose ces changements.", { title: q.title }),
+    title: question
+      ? t("{name} vous pose une question.", { name: fb.name })
+      : t("{name} demande des changements.", { name: fb.name }),
+    lead: t("Sur « {title} » :", { title: q.title }),
     blocks: [
       ...(fb.message ? [{ kind: "quote" as const, text: fb.message }] : []),
       ...(changes.length
         ? [{ kind: "list" as const, items: changes }]
-        : choosable
+        : choosable && !fb.message
           ? [{ kind: "text" as const, text: t("Il garde la composition proposée.") }]
           : []),
-      ...(fb.gross
+      ...(fb.gross && !question
         ? [
             {
               kind: "rows" as const,
@@ -159,18 +159,18 @@ registerMail("feedback-architect", async (id) => {
         : []),
       {
         kind: "button",
-        label: t("Préparer la nouvelle version"),
+        label: question ? t("Ouvrir le devis") : t("Préparer la nouvelle version"),
         href: `${appUrl()}/app/quotes/${q.id}`,
       },
-      {
-        kind: "note",
-        text: t("Ouvrez le devis pour reprendre ses choix, puis partagez la nouvelle version. Rien n'est accepté ni facturé."),
-      },
+      ...(revState?.email.trim() ? [{ kind: "note" as const, text: t("Répondez à cet e-mail : la réponse part au client.") }] : []),
     ],
   });
+  const ref = q.number || t("devis n° {id}", { id: q.id });
   return {
     to: [to],
-    subject: t("Révision demandée · {ref}", { ref: q.number || t("devis n° {id}", { id: q.id }) }),
+    // La réponse de l'architecte va au client, pas à noreply.
+    ...(revState?.email.trim() ? { replyTo: revState.email.trim() } : {}),
+    subject: question ? t("Question du client · {ref}", { ref }) : t("Changements demandés · {ref}", { ref }),
     ...mail,
   };
 });
@@ -227,6 +227,9 @@ export async function quoteFeedbacks(quoteId: number) {
       choosable,
       /** Sur la dernière révision envoyée : pas encore de nouvelle version. */
       current: rev?.id === latest?.id,
+      /** Choix du client, repris dans le brouillon depuis l'écran du devis. */
+      choices: readChoices(f.choices),
+      applied: f.appliedAt !== null,
     };
   });
 }
@@ -234,24 +237,33 @@ export type QuoteFeedbackView = Awaited<
   ReturnType<typeof quoteFeedbacks>
 >[number];
 
-/** L'architecte reprend les choix du client dans le devis en cours. */
-export async function applyFeedback(
+function readChoices(raw: string): Choices {
+  try {
+    const c = JSON.parse(raw) as Partial<Choices>;
+    return { groups: c.groups ?? {}, options: c.options ?? {} };
+  } catch {
+    return { groups: {}, options: {} };
+  }
+}
+
+/**
+ * Constat 32 : les choix se reprennent dans le brouillon, à l'écran, comparés
+ * au brouillon actuel ; le serveur garde seulement la trace « repris », que
+ * « Annuler » retire.
+ */
+export async function markFeedbackApplied(
   shop: string,
   quoteId: number,
-  version: number,
   feedbackId: number,
+  applied: boolean,
 ) {
   const fb = await db.quoteFeedback.findFirst({
     where: { id: feedbackId, quoteId, quote: { shop } },
+    select: { id: true },
   });
   if (!fb) throw Error("Retour introuvable.");
-  const q = await db.quote.findFirstOrThrow({
-    where: { id: quoteId, shop },
-    select: { state: true },
+  await db.quoteFeedback.update({
+    where: { id: fb.id },
+    data: { appliedAt: applied ? new Date() : null },
   });
-  const next = selectChoices(
-    quoteSchema.parse(JSON.parse(q.state)),
-    readChoices(fb.choices),
-  );
-  return saveQuote(shop, quoteId, version, next);
 }

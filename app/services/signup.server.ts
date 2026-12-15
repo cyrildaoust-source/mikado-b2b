@@ -1,19 +1,18 @@
 import { redirect } from "react-router";
 import { requestLang } from "../i18n/lang.server";
 import { ZodError } from "zod";
-import { isStandalone } from "./mode.server";
 import { isDemo } from "./context.server";
 import { assertSameOrigin, clientIp } from "./auth.server";
 import { createReferralRequest, ReferralRefused } from "./referral.server";
 import { listClasses } from "./classes.server";
 import { PracticeError, readProfession } from "../domain/practice";
 import { PHONE_MESSAGE } from "../domain/form-messages";
+import { publicError } from "./errors.server";
 
 // Inscription publique, directe (/inscription) ou par le lien d'un parrain
 // (/parrainage/:code) : même formulaire, même contrôle de la TVA.
 
 export function signupGuard() {
-  if (!isStandalone() && !isDemo()) throw redirect("/app");
 }
 
 /** Remises de la grille en vigueur : celle de départ et la plus haute. */
@@ -62,14 +61,14 @@ export async function handleSignup(
   try {
     readProfession(form.profession, form.professionOther);
   } catch (e) {
-    if (e instanceof PracticeError) return { error: e.message, field: e.field, values };
+    if (e instanceof PracticeError) return { ...publicError(e, "inscription"), field: e.field, values };
     throw e;
   }
   if (String(form.phone ?? "").replace(/\D/g, "").length < 8)
     return { error: PHONE_MESSAGE, field: "phone", values };
   if (form.terms !== "on")
     return {
-      error: "Cochez la case des conditions d'utilisation pour créer votre accès.",
+      error: "Cochez les conditions d’utilisation.",
       field: "terms",
       values,
     };
@@ -85,7 +84,7 @@ export async function handleSignup(
         values,
       };
     }
-    if (e instanceof PracticeError) return { error: e.message, field: e.field, values };
+    if (e instanceof PracticeError) return { ...publicError(e, "inscription"), field: e.field, values };
     if (e instanceof ReferralRefused) return { error: e.message, values };
     throw e;
   }

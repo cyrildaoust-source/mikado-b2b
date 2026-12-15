@@ -28,9 +28,13 @@ import { loyaltyStatus, percent } from "../domain/dashboard";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
-import { publicMessage } from "../services/errors.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
+import { publishStatusAfter } from "../services/program-status.server";
+import { useConfirmation } from "../components/Confirmation";
+import { voirPlus, type Tranche } from "../lib/voir-plus";
+import { VoirPlus } from "../components/VoirPlus";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -40,7 +44,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Un seul compte administrateur : tout autre est désactivé (Cyril, 03/12/2026).
   await retireOtherAdmins();
   const users = await db.user.findMany({
-    orderBy: { createdAt: "asc" },
+    // Les plus récents d'abord : avec « Voir plus », un compte qu'on vient
+    // d'inviter reste en haut de la première tranche (14/12/2026).
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       email: true,
@@ -72,8 +78,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const history = byOffice(raw, offices, users.map((u) => u.id));
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
-  return {
-    users: users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
+  const rows = users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
       const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
@@ -101,7 +106,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
         current: status.current,
         guarantee: status.guarantee,
       };
-    }),
+    });
+  // Deux listes paginées (« Voir plus ») : les accès, et le statut des architectes.
+  const url = new URL(request.url);
+  const architects = rows.filter((u) => u.role !== "admin" && !u.house && u.active);
+  return {
+    // Lien d'un e-mail (`?compte=12#compte-12`) : la tranche du compte est là.
+    users: voirPlus(url, "comptes").cut(
+      rows,
+      rows.length,
+      (u) => u.id === Number(url.searchParams.get("compte")),
+    ),
+    architects: voirPlus(url, "statuts").cut(architects, architects.length),
     classes,
     me: c.user?.id ?? null,
     // Constat 46 : les effacements n'existent pas en production.
@@ -186,7 +202,7 @@ export async function action({ request }: ActionFunctionArgs) {
     try {
       n = await purgeQuotes(c.shop, c.actor);
     } catch (e) {
-      if (e instanceof PurgeRefused) return { error: e.message };
+      if (e instanceof PurgeRefused) return publicError(e, "purge");
       throw e;
     }
     return {
@@ -219,6 +235,7 @@ export async function action({ request }: ActionFunctionArgs) {
       return { error: "Statut ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
     if (done.count) await audit({ kind: "account.class", actor: c.actor, ref: id, detail: { classId } });
+    if (done.count) publishStatusAfter(c.shop, c.admin, { userId: id });
     return done.count
       ? { ok: "Statut enregistré." }
       : { error: "Accès introuvable." };
@@ -331,9 +348,11 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Users() {
-  const { users, me, classes, purge } = useLoaderData<typeof loader>();
+  const { users: accounts, architects, me, classes, purge } = useLoaderData<typeof loader>();
+  const users = accounts.items;
   const result = useActionData<typeof action>();
   const invite = useVerification();
+  const { guardClick, dialog } = useConfirmation();
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -447,14 +466,12 @@ export default function Users() {
                           <button
                             name="intent"
                             value="verify"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  `Confirmer que ${u.name} agit pour ce bureau ? Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            onClick={guardClick({
+                              title: `Confirmer que ${u.name} agit pour ce bureau ?`,
+                              detail:
+                                "Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).",
+                              confirm: "Confirmer le bureau",
+                            })}
                           >
                             Confirmer le bureau
                           </button>
@@ -468,16 +485,21 @@ export default function Users() {
                           <button
                             name="intent"
                             value="kind"
-                            onClick={(e) => {
-                              if (
-                                !window.confirm(
-                                  u.house
-                                    ? `Passer ${u.name} en accès architecte ? Ses prochains devis seront facturés au bureau, avec sa remise pro.`
-                                    : `Passer ${u.name} en compte Mikado Studio ? Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            onClick={guardClick(
+                              u.house
+                                ? {
+                                    title: `Passer ${u.name} en accès architecte ?`,
+                                    detail:
+                                      "Ses prochains devis seront facturés au bureau, avec sa remise pro.",
+                                    confirm: "Passer en accès architecte",
+                                  }
+                                : {
+                                    title: `Passer ${u.name} en compte Mikado Studio ?`,
+                                    detail:
+                                      "Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.",
+                                    confirm: "Passer en compte Mikado Studio",
+                                  },
+                            )}
                           >
                             {u.house ? "Passer en architecte" : "Passer en compte Mikado Studio"}
                           </button>
@@ -487,16 +509,18 @@ export default function Users() {
                             name="intent"
                             value="toggle"
                             className={u.active ? "danger" : undefined}
-                            onClick={(e) => {
-                              // Retrait immédiat : on demande confirmation.
-                              if (
-                                u.active &&
-                                !window.confirm(
-                                  `Retirer l'accès de ${u.name} ? Ses devis sont conservés et l'accès peut être rouvert.`,
-                                )
-                              )
-                                e.preventDefault();
-                            }}
+                            // Retrait immédiat : on demande confirmation.
+                            onClick={
+                              u.active
+                                ? guardClick({
+                                    title: `Retirer l'accès de ${u.name} ?`,
+                                    detail:
+                                      "Ses devis sont conservés et l'accès peut être rouvert.",
+                                    confirm: "Retirer l'accès",
+                                    danger: true,
+                                  })
+                                : undefined
+                            }
                           >
                             {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
                           </button>
@@ -514,6 +538,7 @@ export default function Users() {
             <p>Ajoutez une première personne ci-dessous.</p>
           </div>
         )}
+        <VoirPlus page={accounts} />
       </div>
       <div className="list-card">
         {/* La clé vide le formulaire une fois l'accès créé. */}
@@ -582,7 +607,7 @@ export default function Users() {
       </div>
       <Classes
         classes={classes}
-        architects={users.filter((u) => u.role !== "admin" && !u.house && u.active)}
+        architects={architects}
       />
       {purge && (
         <>
@@ -629,6 +654,7 @@ export default function Users() {
           </section>
         </>
       )}
+      {dialog}
     </main>
   );
 }
@@ -692,18 +718,20 @@ function Classes({
   architects,
 }: {
   classes: ClassRow[];
-  architects: {
+  architects: Tranche<{
     id: number;
     name: string;
     classId: number | null;
     volume: number;
     current: ClassRow | null;
     guarantee: { until: string; keep: number; soon: boolean } | null;
-  }[];
+  }>;
 }) {
   const euros = (c: number) => String(Math.round(c / 100));
+  const { guardClick, dialog } = useConfirmation();
   return (
     <>
+      {dialog}
       <section className="list-card class-card" aria-labelledby="classes-title">
         <div className="class-head">
           <h2 id="classes-title">Statuts et remises</h2>
@@ -767,14 +795,12 @@ function Classes({
                       name="intent"
                       value="class-delete"
                       className="danger"
-                      onClick={(e) => {
-                        if (
-                          !window.confirm(
-                            `Supprimer le statut ${k.name} ? Ses architectes suivront leur chiffre.`,
-                          )
-                        )
-                          e.preventDefault();
-                      }}
+                      onClick={guardClick({
+                        title: `Supprimer le statut ${k.name} ?`,
+                        detail: "Ses architectes suivront leur chiffre.",
+                        confirm: "Supprimer",
+                        danger: true,
+                      })}
                     >
                       Supprimer
                     </button>
@@ -829,7 +855,7 @@ function Classes({
           </tbody>
         </table>
       </section>
-      {classes.length > 0 && architects.length > 0 && (
+      {classes.length > 0 && architects.items.length > 0 && (
         <section className="list-card class-card" aria-labelledby="class-users">
           <div className="class-head">
             <h2 id="class-users">Statut des architectes</h2>
@@ -844,7 +870,7 @@ function Classes({
               </tr>
             </thead>
             <tbody>
-              {architects.map((u) => (
+              {architects.items.map((u) => (
                 <tr key={u.id}>
                   <td data-label="Architecte">{u.name}</td>
                   <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
@@ -888,6 +914,7 @@ function Classes({
               ))}
             </tbody>
           </table>
+          <VoirPlus page={architects} />
         </section>
       )}
     </>
