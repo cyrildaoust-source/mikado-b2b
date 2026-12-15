@@ -234,6 +234,24 @@ html.menus-places
   }
 }
 
+.product-price > .shown-price.inline {
+  display: inline-grid;
+  grid-template-columns: auto 1fr;
+  justify-items: start;
+  font-variant-numeric: tabular-nums;
+}
+.product-price .price-reserve {
+  display: contents;
+  visibility: hidden;
+}
+.product-price .shown-price > span:first-child,
+.product-price .price-reserve > span {
+  grid-area: 1 / 1;
+}
+.product-price .shown-price-kind {
+  grid-area: 1 / 2;
+}
+
 .price-view-menu > summary {
   min-width: 0;
 }

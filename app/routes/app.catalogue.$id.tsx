@@ -364,7 +364,7 @@ export default function Product() {
           {variant && (
             <div className="product-price-row">
               <p className="product-price">
-                <CataloguePrice cents={variant.price} className="inline" />
+                <CataloguePrice cents={variant.price} className="inline" reserveViews />
               </p>
               <PriceViewMenu />
             </div>

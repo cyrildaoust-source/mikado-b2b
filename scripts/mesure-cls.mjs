@@ -1209,9 +1209,9 @@ async function checkCard(page, card, href) {
   if (!visible || await card.getAttribute("href") !== href)
     throw new Error("carte inaccessible au retour de fiche");
 }
-async function parcours(w, height, raw, what, run, origin = base) {
+async function parcours(w, height, raw, what, run, origin = base, language = locale) {
   const page = await browser.newPage({
-    locale, viewport: { width: w, height }, isMobile: w < 1024, hasTouch: w < 1024,
+    locale: language, viewport: { width: w, height }, isMobile: w < 1024, hasTouch: w < 1024,
   });
   const row = { w, kind: "commande", what, cls: 0, top: [] };
   try {
@@ -1226,6 +1226,35 @@ async function parcours(w, height, raw, what, run, origin = base) {
     await page.close();
   }
   note(row);
+}
+// Selon la langue, le libellé du tarif pro faisait passer le sélecteur
+// sous le montant, décalant toutes les options de la fiche de 38 px.
+if (fiche) for (const [w, lang] of [[1100, "fr-BE"], [1440, "nl-BE"], [1440, "en-GB"]]) {
+  await parcours(w, 900, "/app/catalogue/:fiche", `fiche · changement de tarif en ${lang}`, async (page, row) => {
+    const menu = page.locator(".product-price-row .price-view-menu");
+    const buttons = menu.locator("button");
+    const price = page.locator(".product-price");
+    const position = () => menu.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return [r.left, r.top, e.closest(".product-price-row").getBoundingClientRect().bottom];
+    });
+    const before = await position();
+    const amounts = new Set([await price.innerText()]);
+    await take(page);
+    for (const i of [1, 2, 0]) {
+      await menu.locator("summary").click();
+      const choice = buttons.nth(i);
+      await choice.click();
+      await page.waitForFunction((b) => b.getAttribute("aria-pressed") === "true", await choice.elementHandle());
+      const after = await position();
+      amounts.add(await price.innerText());
+      row.moved = Math.max(row.moved ?? 0, ...after.map((v, j) => Math.abs(v - before[j])));
+    }
+    if (amounts.size !== 3) throw new Error("les trois tarifs de la démo ne sont pas affichés");
+    const shifts = await take(page);
+    row.cls = sum(shifts, true);
+    row.top = top(shifts);
+  }, base, lang);
 }
 for (const w of [375, 1440]) {
   const height = w === 375 ? 780 : 900;
