@@ -44,6 +44,10 @@ export function useStableFilters(shelf = "") {
         select.value = [...select.options].find((o) => o.value === value)?.value ?? select.options[0].value;
       }
     }
+    // « Tout effacer » et le retour au catalogue depuis une recherche
+    // vide gardent le défilement, mais rendent à la grille sa pleine hauteur.
+    if (currentKey.current !== key && navigationType === "PUSH" && main?.style.minHeight)
+      reserve(main.querySelector<HTMLElement>(":scope > .catalogue-results"));
     currentKey.current = key;
     const previous = saved.get(key);
     saved.delete(key);

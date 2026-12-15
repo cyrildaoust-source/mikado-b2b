@@ -9,6 +9,8 @@ import {
 } from "../../domain/relations";
 import { useT } from "../../i18n/react";
 
+type SpecLinks = { vendor: string; keepQuote: (path: string) => string };
+
 /**
  * Détails d'une fiche en volets (Cyril, 14/12/2026 : « la description doit
  * être dans des dropdowns, organisée : un pour les dimensions, un pour une
@@ -21,11 +23,10 @@ import { useT } from "../../i18n/react";
 export function ProductDetails({
   groups,
   description,
-  vendor,
-}: {
+  ...links
+}: SpecLinks & {
   groups: SpecGroup[];
   description: string;
-  vendor: string;
 }) {
   const { t } = useT();
   const dims = groups.find((g) => /^dimension/i.test(g.title));
@@ -52,7 +53,7 @@ export function ProductDetails({
       )}
       {rest.map((g) => (
         <Volet key={g.title} title={g.title}>
-          <SpecList specs={g.specs} vendor={vendor} />
+          <SpecList specs={g.specs} {...links} />
         </Volet>
       ))}
       {(paragraphs.length > 0 || about) && (
@@ -62,7 +63,7 @@ export function ProductDetails({
               {para}
             </p>
           ))}
-          {about && <SpecList specs={about.specs} vendor={vendor} />}
+          {about && <SpecList specs={about.specs} {...links} />}
         </Volet>
       )}
       {docs && (
@@ -109,15 +110,15 @@ function Volet({
   );
 }
 
-/** Une liste libellé / valeur ; un designer ou une collection mène à sa page. */
-function SpecList({ specs, vendor }: { specs: Spec[]; vendor: string }) {
+/** Une liste libellé / valeur. Un designer ou une collection mène à sa page. */
+function SpecList({ specs, ...links }: SpecLinks & { specs: Spec[] }) {
   return (
     <dl className="fiche-liste">
       {specs.map((s) => (
         <div key={`${s.label}-${s.value}`}>
           <dt>{s.label}</dt>
           <dd>
-            <SpecValue spec={s} vendor={vendor} />
+            <SpecValue spec={s} {...links} />
           </dd>
         </div>
       ))}
@@ -125,7 +126,7 @@ function SpecList({ specs, vendor }: { specs: Spec[]; vendor: string }) {
   );
 }
 
-function SpecValue({ spec, vendor }: { spec: Spec; vendor: string }) {
+function SpecValue({ spec, vendor, keepQuote }: SpecLinks & { spec: Spec }) {
   if (spec.url)
     return (
       <a href={spec.url} target="_blank" rel="noreferrer noopener">
@@ -133,9 +134,9 @@ function SpecValue({ spec, vendor }: { spec: Spec; vendor: string }) {
       </a>
     );
   if (spec.key && DESIGNER_KEYS.includes(spec.key))
-    return <Link to={designerHref(spec.value)}>{spec.value}</Link>;
+    return <Link to={keepQuote(designerHref(spec.value))}>{spec.value}</Link>;
   if (spec.key && COLLECTION_KEYS.includes(spec.key))
-    return <Link to={collectionHref(vendor, spec.value)}>{spec.value}</Link>;
+    return <Link to={keepQuote(collectionHref(vendor, spec.value))}>{spec.value}</Link>;
   return <>{spec.value}</>;
 }
 

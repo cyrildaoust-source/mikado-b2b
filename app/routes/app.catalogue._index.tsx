@@ -38,7 +38,7 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
-import { NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/add-target";
+import { catalogueLinks, NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/add-target";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
@@ -247,13 +247,7 @@ export default function Catalogue() {
   })();
   // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
   // ouverts sur deux devis ne se mélangent plus.
-  const keepQuote = (path: string) => {
-    if (!target) return path;
-    const [url, search] = path.split("?");
-    const params = new URLSearchParams(search);
-    params.set(QUOTE_PARAM, target);
-    return `${url}?${params}`;
-  };
+  const keepQuote = catalogueLinks(target);
   const withFilters = (id?: number | null) => {
     // En changeant de tarif, conserver l'adresse exacte si le catalogue
     // est à jour. Sinon reprendre la saisie, comme au changement de devis.

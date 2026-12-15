@@ -2102,6 +2102,35 @@ if (ouvert) await parcours(844, 390, "/app/quotes/:ouvert", "devis en paysage ·
   await page.locator(".product-summary").waitFor({ state: "visible" });
 });
 
+await parcours(390, 690, "/app/catalogue", "catalogue · première carte après une recherche vide", async (page, row) => {
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  const empty = (url) => url.searchParams.get("q") === "yyyyzzzz";
+  await page.route(empty, async (route) => {
+    await gate;
+    await route.continue().catch(() => null);
+  });
+  const search = page.locator('.catalogue-filters input[name="q"]');
+  let y;
+  try {
+    await Promise.all([page.waitForRequest((r) => empty(new URL(r.url()))), search.fill("yyyyzzzz")]);
+    await page.mouse.move(230, 420);
+    await page.mouse.wheel(0, 1200);
+    await page.waitForFunction(() => window.scrollY > 1000);
+    y = await scrollY(page);
+  } finally {
+    release();
+  }
+  await page.locator(".catalogue .empty-state a.button").click();
+  const card = page.locator(".catalogue-card").first();
+  await card.waitFor();
+  await settle(page, 250);
+  row.scroll = await scrollY(page) - y;
+  const box = await card.boundingBox();
+  if (!box || box.y < 64 || box.y + box.height > 610)
+    throw new Error(`première carte masquée au retour au catalogue (y=${box?.y})`);
+});
+
 // Changer de rayon ou effacer une recherche ne doit pas réactiver le
 // devis par défaut quand l'architecte a choisi de parcourir sans devis.
 await parcours(1440, 900, "/app/catalogue?devis=aucun", "catalogue · rayon et filtres sans devis", async (page) => {
@@ -2116,6 +2145,11 @@ await parcours(1440, 900, "/app/catalogue?devis=aucun", "catalogue · rayon et f
   await page.waitForFunction(() => document.querySelector(".catalogue-filters input[name=q]")?.value === "", null, { timeout: 5000 });
   if (new URL(page.url()).searchParams.get("devis") !== "aucun" ||
       await page.locator(".dock-open").count()) throw new Error("devis réactivé ou recherche restée affichée");
+  await page.locator(".catalogue-card:not(.is-group)").first().click();
+  await page.locator(".breadcrumb a").first().click();
+  await page.locator(".catalogue-card").first().waitFor();
+  if (new URL(page.url()).searchParams.get("devis") !== "aucun" ||
+      await page.locator(".dock-open, .catalogue-add").count()) throw new Error("devis réactivé par le fil d’Ariane");
 });
 
 // Une réponse pendant le défilement ne doit pas placer les champs sous la

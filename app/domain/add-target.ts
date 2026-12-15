@@ -11,6 +11,17 @@ export const QUOTE_PARAM = "devis";
 /** « Ne plus ajouter à ce devis » : la barre reste sans devis. */
 export const NO_QUOTE = "aucun";
 
+/** Les liens du catalogue et des fiches gardent aussi le choix « sans devis ». */
+export function catalogueLinks(target: string | null) {
+  return (path: string) => {
+    if (!target) return path;
+    const [url, search] = path.split("?");
+    const params = new URLSearchParams(search);
+    params.set(QUOTE_PARAM, target);
+    return `${url}?${params}`;
+  };
+}
+
 /** Pièce proposée : celle choisie en dernier pour ce devis, sinon la dernière. */
 export function targetRoomId(sections: { id: string }[], saved: string) {
   if (saved && sections.some((s) => s.id === saved)) return saved;
