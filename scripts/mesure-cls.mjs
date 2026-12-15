@@ -1748,6 +1748,50 @@ await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture a
 });
 // La même démo avec des pages de huit cartes force le défilement infini.
 if (args.pagination) {
+  for (const w of [380, 1375]) {
+    await parcours(w, 700, "/app", "catalogue · lecture pendant trois arrivées de produits", async (page, row) => {
+      const batches = [8, 16, 24].map((count) => {
+        let release;
+        const ready = new Promise((ok) => { release = ok; });
+        return { count, release, ready };
+      });
+      await page.route((url) => url.searchParams.has("apres"), async (route) => {
+        const after = new URL(route.request().url()).searchParams.get("apres");
+        await batches.find((batch) => batch.count === Number(after))?.ready;
+        await route.continue().catch(() => null);
+      });
+      const cards = page.locator(".catalogue-card");
+      const shifts = [];
+      try {
+        await page.goto(args.pagination + "/app/catalogue", { waitUntil: "domcontentloaded" });
+        await cards.first().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        for (const { count, release } of batches) {
+          await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+          await page.locator(".catalogue-more button:disabled").waitFor();
+          await page.waitForTimeout(250);
+          const last = page.locator(".catalogue-card:visible").last();
+          const href = await last.getAttribute("href");
+          const before = await last.boundingBox();
+          const y = await scrollY(page);
+          await take(page);
+          release();
+          await cards.nth(count).waitFor({ state: "attached" });
+          await page.waitForTimeout(250);
+          const after = await page.locator(`.catalogue-card[href="${href}"]`).first().boundingBox();
+          if (!before || before.y >= 700 || before.y + before.height < 0 || !after)
+            throw new Error("dernière carte inaccessible");
+          row.moved = Math.max(row.moved ?? 0, Math.abs(after.y - before.y));
+          row.scroll = Math.max(row.scroll ?? 0, Math.abs(await scrollY(page) - y));
+          shifts.push(...await take(page));
+        }
+      } finally {
+        for (const batch of batches) batch.release();
+      }
+      row.cls = sum(shifts, true);
+      row.top = top(shifts);
+    }, args.pagination);
+  }
   for (const w of [1090, 1450]) {
     await parcours(w, 700, "/app", "catalogue · lecture avant le chargement du script", async (page, row) => {
       let start, append;

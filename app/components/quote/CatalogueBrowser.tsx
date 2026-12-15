@@ -671,7 +671,7 @@ export function CatalogueBrowser({
           </div>
         )}
         {nextPage && (
-          <div className="catalogue-more" ref={sentinel}>
+          <div key={nextPage} className="catalogue-more" ref={sentinel}>
             <MoreProducts loading={more.state !== "idle"} disabled={!cursor} error={pageError} load={loadMore} />
           </div>
         )}

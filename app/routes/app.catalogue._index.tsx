@@ -825,8 +825,9 @@ export default function Catalogue() {
               </li>
             ))}
           </ul>
+          {/* Le bouton de chaque page cède sa place aux produits demandés. */}
           {cursor && (
-            <div className="catalogue-more" ref={sentinel}>
+            <div key={cursor} className="catalogue-more" ref={sentinel}>
               <MoreProducts loading={more.state !== "idle"} error={pageError} load={loadMore} />
             </div>
           )}

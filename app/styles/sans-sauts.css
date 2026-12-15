@@ -44,6 +44,17 @@
   }
 }
 
+.catalogue-more > button {
+  display: inline-grid;
+  place-items: center;
+}
+.catalogue-more > button > span {
+  grid-area: 1 / 1;
+}
+.catalogue-more > button > [aria-hidden] {
+  visibility: hidden;
+}
+
 .workspace.devis-page > .list-card {
   position: sticky;
   top: var(--nav-h);
