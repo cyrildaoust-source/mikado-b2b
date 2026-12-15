@@ -35,6 +35,8 @@ import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { LIBELLES } from "../i18n/libelles";
+import { CommandPalette } from "../components/CommandPalette";
+
 const editorHandle = z.object({ editor: z.boolean().catch(false) }).catch({ editor: false });
 
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
@@ -484,6 +486,45 @@ function ProNav({
   useMenus();
   const ahead = useNavPrefetch();
   const account = demo ? t("Mode local · catalogue fictif") : user?.name;
+  // Pages de la palette ⌘K : celles du menu, selon le compte.
+  const palettePages = [
+    { label: t("Accueil"), to: "/app", words: "tableau de bord" },
+    { label: admin ? t("Devis") : t("Mes devis"), to: "/app/devis" },
+    ...(canQuote ? [{ label: t("Carnets"), to: "/app/carnets", words: "notes" }] : []),
+    ...(admin
+      ? [
+          { label: t("Commandes"), to: "/app/commandes" },
+          { label: t("À facturer"), to: "/app/a-facturer", words: "factures" },
+        ]
+      : []),
+    ...(canQuote || admin ? [{ label: t("Catalogue"), to: "/app/catalogue", words: "produits" }] : []),
+    { label: t("Marques"), to: "/app/marques" },
+    ...(canQuote
+      ? [
+          { label: t("Sélection"), to: "/app/selection", words: "favoris" },
+          { label: t("Échantillons"), to: "/app/echantillons" },
+        ]
+      : []),
+    ...(canQuote || admin
+      ? [{ label: t("Pièces détachées"), to: "/app/catalogue?rayon=pieces" }]
+      : []),
+    ...(admin
+      ? [
+          { label: t("Échantillons"), to: "/app/echantillons" },
+          { label: t("Matières"), to: "/app/matieres", words: "tissus" },
+          { label: t("Activité"), to: "/app/activite" },
+          { label: t("Accès"), to: "/app/utilisateurs", words: "utilisateurs comptes" },
+        ]
+      : []),
+    ...(user ? [{ label: tt("Parrainage"), to: "/app/parrainage" }] : []),
+    ...(user && !admin
+      ? [
+          { label: t("Mon compte"), to: "/app/compte", words: "profil" },
+          { label: t("Mon bureau"), to: "/app/cabinet", words: "logo conditions" },
+          { label: t("Ma pratique"), to: "/app/pratique" },
+        ]
+      : []),
+  ];
   return (
     <nav
       ref={navRef}
@@ -527,6 +568,19 @@ function ProNav({
         </button>
       )}
       <div className="pro-nav-links" id="pro-nav-links">
+        {user && (
+          <CommandPalette
+            pages={palettePages}
+            canQuote={canQuote}
+            collapsed={collapsed}
+            icon={
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="m10.5 10.5 3.5 3.5" />
+              </svg>
+            }
+          />
+        )}
         <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
           <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />

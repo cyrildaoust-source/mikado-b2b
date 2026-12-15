@@ -4966,4 +4966,26 @@ export const nl = {
     "De PDF kon niet worden gemaakt. Probeer opnieuw.",
   "Page illisible : rechargez le carnet.":
     "Pagina onleesbaar: laad het notitieboek opnieuw.",
+  "Actions":
+    "Acties",
+  "Clients":
+    "Klanten",
+  "Ses devis":
+    "Offertes van deze klant",
+  "Chercher « {q} » dans le catalogue":
+    "Zoek “{q}” in de catalogus",
+  "Page, devis, client, produit…":
+    "Pagina, offerte, klant, product…",
+  "Résultats":
+    "Resultaten",
+  "Aucun résultat pour « {q} »":
+    "Geen resultaten voor “{q}”",
+  "Recherche en cours":
+    "Bezig met zoeken",
+  "Largeur du catalogue":
+    "Breedte van de catalogus",
+  "Catalogue : {n} % de la largeur":
+    "Catalogus: {n} % van de breedte",
+  "Glisser pour élargir le catalogue ou le devis. Double-clic : largeur par défaut.":
+    "Sleep om de catalogus of de offerte te verbreden. Dubbelklik: standaardbreedte.",
 } satisfies Record<string, string>;

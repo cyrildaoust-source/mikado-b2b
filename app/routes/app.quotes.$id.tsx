@@ -56,7 +56,9 @@ import {
   CatalogueBrowser,
   type CatalogueTarget,
 } from "../components/quote/CatalogueBrowser";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PaneDivider } from "../components/quote/PaneDivider";
+import { readCatalogueWidth } from "../domain/catalogue-width";
 import { useFetchers } from "react-router";
 import {
   currentDecision,
@@ -197,6 +199,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     previewSeller: seller,
     leadTimes,
     directOrder,
+    // Largeur du catalogue choisie par l'architecte (14/12/2026).
+    catalogueWidth: readCatalogueWidth(request.headers.get("Cookie")),
   });
 }
 /** Coupure réseau pendant un envoi : la page reste, la saisie aussi. */
@@ -550,6 +554,10 @@ function useEditorKey(q: { id: number; version: number; state: string }) {
   }
   return `${q.id}-${epoch}`;
 }
+/** Largeur du catalogue choisie par l'architecte, lue par la feuille de style. */
+type CatalogueStyle = CSSProperties & { "--catalogue-w": string };
+const catalogueStyle = (px: number): CatalogueStyle => ({ "--catalogue-w": `${px}px` });
+
 export default function Quote() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
@@ -563,6 +571,9 @@ export default function Quote() {
     return state ? quoteSections(state, { empty: true }).map((x) => ({ id: x.id, title: x.title })) : [];
   }, [data.q.state]);
   const [catalogue, setCatalogue] = useState(false);
+  // Séparation déplaçable : largeur lue une fois, le glissé la garde ensuite.
+  const workspace = useRef<HTMLDivElement>(null);
+  const [catalogueWidth] = useState(data.catalogueWidth);
   // Alternative ou option en cours : le catalogue ajoute sous ce produit.
   const [alternative, setAlternative] = useState<CatalogueTarget | null>(null);
   const chooseAlternative = (t: CatalogueTarget | null) => {
@@ -626,7 +637,11 @@ export default function Quote() {
     />
   );
   return (
-    <div className={`quote-workspace${catalogue ? " catalogue-open" : ""}`}>
+    <div
+      ref={workspace}
+      className={`quote-workspace${catalogue ? " catalogue-open" : ""}`}
+      style={catalogueWidth ? catalogueStyle(catalogueWidth) : undefined}
+    >
       <CatalogueBrowser
         open={catalogue}
         onClose={() => {
@@ -638,6 +653,7 @@ export default function Quote() {
         onTarget={chooseAlternative}
         rooms={rooms}
       />
+      <PaneDivider workspace={workspace} />
       <div className="quote-pane">
         <button
           type="button"
