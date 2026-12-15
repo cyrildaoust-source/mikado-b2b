@@ -45,7 +45,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 ];
 
 async function target(request: Request, c: Context) {
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   if (c.user.role !== "admin")
     return { id: c.user.id, name: c.user.name, own: true };
   const id = Number(new URL(request.url).searchParams.get("compte"));
@@ -167,7 +167,7 @@ export default function Pratique() {
             <h1>{t("Pratique de {name}", { name: who.name })}</h1>
             <p>
               {completedAt
-                ? t("Questionnaire rempli, dernière mise à jour le {v1}.", { v1: new Date(completedAt).toLocaleDateString(screenIntl()) })
+                ? t("Rempli, mis à jour le {v1}.", { v1: new Date(completedAt).toLocaleDateString(screenIntl()) })
                 : t("Questionnaire pas encore rempli.")}
             </p>
           </div>
@@ -197,7 +197,7 @@ export default function Pratique() {
           <p className="pq-kicker">{t("Bienvenue sur Mikado Pro")}</p>
           <h1>{t("Parlez-nous de votre pratique")}</h1>
           <p>
-            {t("Deux minutes, surtout des cases à cocher. Vos réponses nous aident à vous proposer les bonnes marques, les bons échantillons et le bon interlocuteur. Seule l'équipe Mikado Pro les lit ; vos clients ne les voient jamais.")}
+            {t("Deux minutes, surtout des cases à cocher. Seule l’équipe Mikado Pro lit vos réponses.")}
           </p>
         </header>
       ) : (
@@ -205,7 +205,7 @@ export default function Pratique() {
           <AccountHero name={who.name} admin={false} since={since} />
           <AccountTabs current="pratique" />
           <p className="pq-lead">
-            {tx("Ce que vous faites et comment vous travaillez. Seule l'équipe Mikado Pro lit ces réponses ; vos clients ne les voient jamais.{v1}", { v1: progress.answered < progress.total &&
+            {tx("Seule l’équipe Mikado Pro lit ces réponses.{v1}", { v1: progress.answered < progress.total &&
               t(" {answered} réponses sur {total}.", { answered: progress.answered, total: progress.total }) })}
           </p>
         </>
@@ -235,7 +235,7 @@ export default function Pratique() {
         <Question k="regions" value={practice.regions} />
         <Question k="styles" value={practice.styles} />
         <label className="pq-text">
-          <Optional>{t("Les marques que vous prescrivez souvent")}</Optional>
+          <Optional>{t("Vos marques favorites")}</Optional>
           <input
             name="brands"
             maxLength={300}

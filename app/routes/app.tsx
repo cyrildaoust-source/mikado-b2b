@@ -1,4 +1,4 @@
-import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -19,8 +19,6 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
-import { boundary } from "@shopify/shopify-app-react-router/server";
 import { canCreateQuotes, context } from "../services/context.server";
 import {
   presentation,
@@ -28,7 +26,6 @@ import {
   proPricing,
 } from "../services/pro-price.server";
 import { presentationBlocks } from "../domain/pro";
-import type { PriceView } from "../domain/pro";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
@@ -44,20 +41,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   // Constat 13 : en présentation, seules les pages sans données d'autres
   // clients ni prix d'achat s'ouvrent ; le reste ramène au catalogue.
-  const showing = !c.embedded && presentation(request);
+  const showing = presentation(request);
   if (showing && presentationBlocks(new URL(request.url).pathname))
     throw redirect("/app/catalogue");
   return {
     presentation: showing,
-    apiKey: process.env.SHOPIFY_API_KEY || "",
     demo: c.demo,
-    embedded: c.embedded,
     user: c.user,
     canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
-    view: c.embedded ? ("htva" as PriceView) : priceView(request),
+    view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
-    track: !c.demo && !c.embedded && !!c.user && c.user.role !== "admin",
+    track: !c.demo && !!c.user && c.user.role !== "admin",
     // Mentions du pied de page : numéro de TVA de Mikado Deco s'il est réglé.
     vat: process.env.SELLER_VAT || "",
     // Menu réduit aux icônes : lu côté serveur (témoin), la page arrive déjà
@@ -67,9 +62,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 export default function App() {
   const {
-    apiKey,
     demo,
-    embedded,
     user,
     canQuote,
     track,
@@ -85,13 +78,6 @@ export default function App() {
   const editor = useMatches().some(
     (m) => (m.handle as { editor?: boolean } | undefined)?.editor,
   );
-  if (embedded)
-    return (
-      <AppProvider embedded apiKey={apiKey}>
-        <Outlet />
-        <FinishChooserHost />
-      </AppProvider>
-    );
   return (
     <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
       {presentation ? (
@@ -122,7 +108,7 @@ function PresentationBar() {
     <header className="presentation-bar" role="banner">
       <span className="presentation-mark">{t("Mode présentation")}</span>
       <span className="muted">
-        {t("Prix publics seulement · ni prix d'achat, ni remise, ni autres clients")}
+        {t("Prix publics seulement")}
       </span>
       <nav aria-label={t("Pages ouvertes")}>
         <NavLink to="/app/catalogue">{t("Catalogue")}</NavLink>
@@ -890,13 +876,6 @@ function useMenus(enabled: boolean) {
 }
 export function ErrorBoundary() {
   const error = useRouteError();
-  if (
-    isRouteErrorResponse(error) &&
-    typeof error.data === "string" &&
-    error.data.includes("<")
-  )
-    // Les réponses d'authentification Shopify portent du HTML à exécuter.
-    return boundary.error(error);
   return <ErrorPage error={error} />;
 }
 
@@ -930,11 +909,11 @@ function ErrorPage({ error }: { error: unknown }) {
   const text =
     status === 404
       ? detail && detail !== "Not Found"
-        ? `${t(detail)}. ${t("Il a peut-être été supprimé, ou le lien est incomplet.")}`
-        : t("Cette adresse ne mène à aucune page de l'outil. Le lien est peut-être incomplet.")
+        ? `${t(detail)}. ${t("Supprimé, ou lien incomplet.")}`
+        : t("Le lien est peut-être incomplet.")
       : status === 403 || status === 401
         ? t(detail || "Cette page est réservée à Mikado Deco.")
-        : t("Rechargez la page. Si le problème persiste, prévenez Mikado Pro.");
+        : t("Rechargez la page, ou prévenez Mikado Pro.");
   const body = (
     <main className="workspace error-page">
       <div className="error-card">
@@ -946,7 +925,7 @@ function ErrorPage({ error }: { error: unknown }) {
         <div className="error-actions">
           <a
             className="button primary"
-            href={app && !app.embedded ? "/app/devis" : "/app"}
+            href="/app/devis"
           >
             {t("Voir les devis")}
           </a>
@@ -959,7 +938,7 @@ function ErrorPage({ error }: { error: unknown }) {
       </div>
     </main>
   );
-  if (!app || app.embedded) return body;
+  if (!app) return body;
   return (
     <div className="pro-app">
       <ProNav
@@ -972,4 +951,3 @@ function ErrorPage({ error }: { error: unknown }) {
     </div>
   );
 }
-export const headers: HeadersFunction = (args) => boundary.headers(args);

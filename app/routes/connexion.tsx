@@ -7,7 +7,6 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   currentUser,
@@ -28,14 +27,12 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 ];
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   const next = safeNext(new URL(request.url).searchParams.get("suite") || "");
   if (await currentUser(request)) throw redirect(next);
   return { next };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
   const form = await request.formData(),
     email = String(form.get("email") || "").slice(0, 250),
@@ -110,7 +107,7 @@ export default function Connexion() {
         <p className="auth-terms">
           <a href="/conditions">{t("Conditions d'utilisation")}</a> ·{" "}
           <a href="/mentions-legales">{t("Mentions légales")}</a> ·{" "}
-          {t("Mikado Deco suit l'utilisation de l'outil pour l'améliorer.")}
+          {t("Mikado Deco suit l'utilisation de l'outil.")}
         </p>
       </Form>
     </main>

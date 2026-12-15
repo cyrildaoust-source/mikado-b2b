@@ -1356,14 +1356,14 @@ export function MoodBoardEditor({
                   onClick={() => download("pptx")}
                 >
                   {tx("PowerPoint{el}", { el: <small>
-                    {tt("Une diapositive par page, s'ouvre dans Canva et Keynote")}
+                    {tt("Pour Canva et Keynote")}
                   </small> })}
                 </button>
                 <button
                   disabled={!!busy || !nonEmpty}
                   onClick={() => download("docx")}
                 >
-                  {tx("Word{el}", { el: <small>{tt("Une page par planche, avec le nom de la pièce")}</small> })}
+                  {tx("Word{el}", { el: <small>{tt("Une page par planche")}</small> })}
                 </button>
                 <button
                   disabled={!!busy || !nonEmpty}
@@ -1434,7 +1434,7 @@ export function MoodBoardEditor({
         <section className="empty-state mood-empty mbe-empty">
           <h2>{tt("Aucun produit dans ce devis")}</h2>
           <p>
-            {tt("Ajoutez des produits au devis : chaque pièce aura sa planche, avec les photos déjà posées.")}
+            {tt("Ajoutez des produits au devis : chaque pièce aura sa planche.")}
           </p>
           <Link className="button primary" to={quoteLink}>
             {tt("Ouvrir le devis")}
@@ -1539,7 +1539,7 @@ export function MoodBoardEditor({
                           onClick={act(() => setConfirmRecompose(true))}
                         >
                           {tx("Recomposer depuis le devis…{el}", { el: <small>
-                            {tt("Replace les photos des produits en grille")}
+                            {tt("Photos en grille")}
                           </small> })}
                         </button>
                       </>,
@@ -1768,7 +1768,7 @@ export function MoodBoardEditor({
             {replacing && (
               <p className="mbe-replace" role="status">
                 <span>
-                  {tt("Choisissez dans la bibliothèque la photo qui prendra ce cadre, ou")}{" "}
+                  {tt("Choisissez une photo de la bibliothèque, ou")}{" "}
                   <button
                     type="button"
                     className="text-button"
@@ -1857,7 +1857,7 @@ export function MoodBoardEditor({
                   !board.items.length && (
                     <div className="mood-board-state">
                       <span>
-                        {tt("Planche vide. Ajoutez une photo de la bibliothèque, une matière ou un texte.")}
+                        {tt("Planche vide.")}
                       </span>
                     </div>
                   )
@@ -1944,10 +1944,10 @@ export function MoodBoardEditor({
               </div>
               <p className="muted mbe-hint">
                 <span className="hint-fine">
-                  {tt("Glissez pour déplacer, tirez le rond du coin pour la taille, double-cliquez sur un texte pour l'écrire.")}
+                  {tt("Glissez pour déplacer, tirez le coin pour la taille, double-cliquez un texte pour l’écrire.")}
                 </span>
                 <span className="hint-coarse">
-                  {tt("Touchez pour choisir, glissez pour déplacer, touchez à nouveau un texte pour l'écrire.")}
+                  {tt("Touchez pour choisir, glissez pour déplacer, retouchez un texte pour l’écrire.")}
                 </span>
               </p>
             </div>
@@ -2132,7 +2132,7 @@ export function MoodBoardEditor({
                     </ul>
                   ) : (
                     <p className="mood-palette-empty">
-                      {tt("Aucune photo pour cette pièce. Importez les vôtres : JPEG, PNG ou WebP.")}
+                      {tt("Aucune photo. Importez les vôtres : JPEG, PNG ou WebP.")}
                     </p>
                   )}
                 </>
@@ -2224,7 +2224,7 @@ export function MoodBoardEditor({
                     />
                   ))}
                   <p className="muted mood-hint">
-                    {tt("Textures génériques Poly Haven, libres de droits (CC0).")}
+                    {tt("Textures Poly Haven, CC0.")}
                   </p>
                 </div>
               )}
@@ -2296,10 +2296,10 @@ export function MoodBoardEditor({
         >
           <div className="mbe-confirm">
             <p>
-              {tx("La planche « {title} » est refaite à partir du devis : les photos des produits retenus sont replacées en grille et le titre en haut à gauche.", { title: section.title })}
+              {tx("La planche « {title} » est refaite d’après le devis : photos en grille, titre en haut à gauche.", { title: section.title })}
             </p>
             <p>
-              {tt("Vos textes, matières, couleurs et photos importées restent sur la planche, rangés autour. Leur place actuelle est perdue, mais « Annuler » remet la planche telle qu'elle est maintenant.")}
+              {tt("Vos textes, matières et photos importées restent, rangés autour. « Annuler » remet la planche actuelle.")}
             </p>
             <div className="mbe-confirm-actions">
               <button
@@ -2612,7 +2612,7 @@ const LibraryShelf = memo(function LibraryShelf({
           />
           {total > LIBRARY_SHOWN && (
             <p className="muted mood-hint">
-              {tx("{v1} autres : précisez la recherche.", { v1: total - LIBRARY_SHOWN })}
+              {tx("{v1} autres : affinez.", { v1: total - LIBRARY_SHOWN })}
             </p>
           )}
         </div>

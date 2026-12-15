@@ -7,7 +7,6 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { isStandalone } from "../services/mode.server";
 import {
   assertSameOrigin,
   completePasswordReset,
@@ -28,7 +27,6 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 export const headers = () => ({ "Referrer-Policy": "no-referrer" });
 
 export async function loader({ params }: LoaderFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   const reset = await findPasswordReset(String(params.token));
   return reset
     ? { valid: true as const, email: reset.user.email }
@@ -36,7 +34,6 @@ export async function loader({ params }: LoaderFunctionArgs) {
 }
 
 export async function action({ request, params }: ActionFunctionArgs) {
-  if (!isStandalone()) throw redirect("/app");
   assertSameOrigin(request);
   const form = await request.formData(),
     password = String(form.get("password") || ""),
@@ -74,7 +71,7 @@ export default function NouveauMotDePasse() {
               style={{ display: "none" }}
             />
             <label>
-              {t("Nouveau mot de passe (10 caractères au moins)")}
+              {t("Nouveau mot de passe (10 caractères min.)")}
               <PasswordField
                 name="password"
                 autoComplete="new-password"
@@ -105,7 +102,7 @@ export default function NouveauMotDePasse() {
           <>
             <h1>{t("Lien expiré")}</h1>
             <p className="muted">
-              {t("Ce lien a déjà servi ou a dépassé une heure. Demandez-en un nouveau, il arrive en quelques secondes.")}
+              {t("Lien utilisé ou expiré. Demandez-en un nouveau.")}
             </p>
             <a className="button primary" href="/mot-de-passe-oublie">
               {t("Recevoir un nouveau lien")}
