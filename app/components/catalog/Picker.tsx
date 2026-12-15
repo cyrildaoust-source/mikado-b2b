@@ -41,6 +41,22 @@ export function Picker({
   useEffect(() => {
     if (disabled && ref.current?.open) ref.current.open = false;
   }, [disabled]);
+  // La liste masque la barre fixe du devis. La rétablir dès que le bouton
+  // et la liste sont hors écran, avant un clic sur une carte en bas de page.
+  useEffect(() => {
+    const picker = ref.current;
+    if (!picker?.open || !picker.closest(".catalogue")) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      if (!visible.size) picker.open = false;
+    });
+    for (const part of picker.children) observer.observe(part);
+    return () => observer.disconnect();
+  }, [searchAtOpen]);
   const clearAll = (from: Element) => {
     const form = from.closest("form")!;
     ref.current

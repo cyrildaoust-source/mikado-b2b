@@ -43,9 +43,10 @@ export function useStableFilters(shelf = "") {
       }
     }
     currentKey.current = key;
-    openedLink.current = undefined;
     const previous = saved.get(key);
     saved.delete(key);
+    // Suivant puis Précédent peut rouvrir cette fiche sans nouveau clic.
+    openedLink.current = previous?.link;
     if (main && previous) {
       const resized = previous.width !== window.innerWidth;
       if (!resized) main.style.minHeight = previous.height;
@@ -53,6 +54,10 @@ export function useStableFilters(shelf = "") {
       if (link && (resized || link.keyboard)) {
         const card = [...main.querySelectorAll<HTMLAnchorElement>("a[href]")]
           .find((a) => a.getAttribute("href") === link.href);
+        // La nouvelle rangée peut attendre sa dernière carte. Montrer les
+        // produits déjà lus sans attendre la réponse de la page suivante.
+        if (resized && card && !card.getClientRects().length)
+          card.closest(".catalogue-grid")?.lastElementChild?.setAttribute("data-reprise", "");
         if (link.keyboard) card?.focus({ preventScroll: true });
         // Après rotation, l'ancienne ordonnée peut désigner une autre rangée.
         // Recentrer la carte après ScrollRestoration, avant le premier affichage.

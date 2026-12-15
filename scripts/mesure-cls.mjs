@@ -1296,6 +1296,24 @@ for (const w of [375, 820]) {
     row.scroll = Math.max(Math.abs(during - before), Math.abs((await scrollY(page)) - before));
   });
 }
+await parcours(1440, 840, "/app/catalogue", "catalogue · barre du devis après défilement au-delà de la liste", async (page, row) => {
+  const picker = page.locator(".catalogue-filters details.brand-picker").nth(1);
+  const dock = page.locator(".catalogue-dock");
+  await dock.waitFor();
+  await picker.locator("summary").click();
+  await picker.locator(".brand-picker-list").waitFor();
+  if (await dock.isVisible()) throw new Error("la barre du devis recouvre la liste");
+  await take(page);
+  await page.mouse.move(1400, 500);
+  await page.mouse.wheel(0, 960);
+  await page.waitForFunction(() => window.scrollY > 840);
+  await settle(page, 300);
+  if (!(await dock.isVisible())) throw new Error("barre du devis masquée par une liste hors écran");
+  row.scroll = await scrollY(page) - 960;
+  const shifts = await take(page);
+  row.cls = sum(shifts, true);
+  row.top = top(shifts);
+});
 await parcours(1440, 900, "/app/catalogue", "catalogue · passer des prix aux marques en un clic", async (page) => {
   await page.locator(".price-view-menu summary").click();
   const brands = page.locator(".brand-picker").first();
@@ -1563,6 +1581,55 @@ if (args.pagination) {
       await backToFirst();
     }, args.pagination);
   }
+  await parcours(390, 844, "/app/catalogue", "catalogue · retour au clavier avant la dernière rangée", async (page, row) => {
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    await page.route((url) => url.searchParams.get("apres") === "32", async (route) => {
+      await gate;
+      await route.continue().catch(() => null);
+    });
+    const cards = page.locator(".catalogue-card");
+    const card = cards.nth(31);
+    const photo = page.locator(".product-photo");
+    const more = page.locator(".catalogue-more");
+    const check = () => card.evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      if (a !== document.activeElement) throw new Error("focus perdu au retour au clavier");
+      if (!a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)))
+        throw new Error("dernière carte lue hors écran");
+      return r.top;
+    });
+    let y;
+    try {
+      for (let n = await cards.count(); n < 32; n = await cards.count()) {
+        await cards.last().scrollIntoViewIfNeeded();
+        await cards.nth(n).waitFor();
+      }
+      await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
+      await more.locator("button:disabled").waitFor();
+      await card.press("Enter");
+      await photo.waitFor();
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+      await page.goBack();
+      await card.waitFor();
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+      await check();
+      await page.goForward();
+      await photo.waitFor();
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.goBack();
+      await cards.first().waitFor();
+      await more.locator("button:disabled").waitFor();
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
+      y = await check();
+    } finally {
+      release();
+    }
+    await more.waitFor({ state: "detached" });
+    await settle(page, 200);
+    row.moved = Math.abs((await check()) - y);
+  }, args.pagination);
   for (const [w, h] of [[390, 812], [812, 390]]) {
     await parcours(w, h, "/app/catalogue", "catalogue · retrouver la carte après rotation sur la fiche", async (page) => {
       const card = page.locator(".catalogue-card").nth(20);
@@ -1575,10 +1642,14 @@ if (args.pagination) {
       const href = await card.getAttribute("href");
       await card.tap();
       await page.locator(".product-photo").waitFor();
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
       await page.setViewportSize({ width: h, height: w });
+      await page.waitForFunction((width) => window.innerWidth === width, h);
       await page.goBack();
       await card.waitFor();
       await settle(page, 300);
+      // Pendant la transition, elementFromPoint renvoie la racine du document.
+      await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
       const visible = await card.evaluate((a) => {
         const rect = a.getBoundingClientRect();
         return a.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
