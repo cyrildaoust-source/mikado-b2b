@@ -1936,6 +1936,7 @@ export function MoodBoardEditor({
                           board={b}
                           resolve={thumbResolve}
                           className="mbe-page-thumb"
+                          decorative
                         />
                         <span className="mbe-page-number">{n + 1}</span>
                       </button>
@@ -2455,6 +2456,7 @@ function ProjectOverview({
                       board={b}
                       resolve={resolve}
                       className="mbe-page-thumb"
+                      decorative
                     />
                     <span>{tx("Page {v1}", { v1: n + 1 })}</span>
                   </button>
