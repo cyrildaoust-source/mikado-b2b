@@ -1210,6 +1210,40 @@ button.catalogue-add:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
 }
 
+/* Message commun de l'outil (ui/Toast.tsx), même rendu que celui du catalogue */
+.toast-region:empty {
+  display: none;
+}
+/* Menu « ⋯ » d'une ligne (ui/RowMenu.tsx) : un bouton carré, sans flèche */
+.row-menu > summary {
+  justify-content: center;
+  width: var(--control);
+  padding: 0;
+}
+.row-menu > summary::after {
+  content: none;
+}
+.row-menu > div a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  text-decoration: none;
+}
+.row-menu > div a:hover {
+  background: var(--ground);
+}
+/* Confirmation d'un geste à effet externe (ui/ConfirmDialog.tsx) */
+.confirm-dialog {
+  width: 460px;
+}
+.confirm-dialog-body {
+  display: grid;
+  gap: 8px;
+}
+
 /* Catalogue : barre du devis en cours, toujours visible en bas */
 .catalogue:has(.catalogue-dock) {
   padding-bottom: 120px;

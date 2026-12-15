@@ -1,3 +1,4 @@
+import { ToastProvider } from "./components/ui/Toast";
 import { useEffect } from "react";
 import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
@@ -85,7 +86,9 @@ export default function App() {
       </head>
       <body>
         <LangProvider lang={lang}>
-          <Outlet />
+          <ToastProvider>
+            <Outlet />
+          </ToastProvider>
         </LangProvider>
         {root?.insights && <MesureVitesse />}
         <ScrollRestoration nonce={nonce} />
