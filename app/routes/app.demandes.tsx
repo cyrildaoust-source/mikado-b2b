@@ -49,7 +49,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     admin
       ? []
       : db.quote.findMany({
-          where: { shop: c.shop, status: { not: "deleted" }, ...ownerWhere(owner) },
+          where: { shop: c.shop, ...ownerWhere(owner) },
           orderBy: { updatedAt: "desc" },
           take: 30,
           select: { id: true, title: true },
@@ -178,7 +178,7 @@ function RequestItem({ r, admin }: { r: FeedRow; admin: boolean }) {
       {r.message && <p className="requests-text">{r.message}</p>}
       {r.answer && (
         <blockquote className="requests-answer">
-          <span>{t("Réponse de Mikado Deco")}</span>
+          <span>{t("Réponse de Mikado Pro")}</span>
           {r.answer}
         </blockquote>
       )}

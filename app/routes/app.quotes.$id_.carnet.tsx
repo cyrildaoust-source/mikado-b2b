@@ -23,7 +23,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
   const q = await getQuote(c.shop, id);
-  if (q.status === "deleted") throw new Response("Ce devis est à la corbeille.", { status: 404 });
   const who = whoOf(c);
   await importLegacy(who, c.shop, [id]).catch((e) => console.error("Reprise de l'ancien carnet", e));
   const [attached, free] = await Promise.all([

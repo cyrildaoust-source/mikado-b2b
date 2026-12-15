@@ -50,9 +50,9 @@ export function visibleWhere(who: Who): Prisma.NotebookWhereInput {
   return { OR: [{ ownerId: { in: who.owners } }, { quote: { ownerId: { in: who.owners } } }] };
 }
 
-/** Devis auxquels on peut rattacher un carnet : ceux qu'on voit, hors corbeille. */
+/** Devis auxquels on peut rattacher un carnet : ceux qu'on voit, archivés compris. */
 function quoteWhere(who: Who, shop: string): Prisma.QuoteWhereInput {
-  const base: Prisma.QuoteWhereInput = { shop, status: { not: "deleted" } };
+  const base: Prisma.QuoteWhereInput = { shop };
   if (who.owners === null || who.admin) return base;
   return { ...base, ownerId: { in: who.owners } };
 }

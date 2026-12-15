@@ -365,7 +365,7 @@ export async function restoreRevision(
 }
 
 /**
- * État métier d'un devis sorti des archives ou de la corbeille (audit,
+ * État métier d'un devis sorti des archives (audit,
  * constat 71) : le rangement ne remet jamais un devis accepté, contresigné,
  * facturé ou payé en brouillon. Une décision active le garde « accepted » ;
  * une commande Shopify complète le garde « converted ».

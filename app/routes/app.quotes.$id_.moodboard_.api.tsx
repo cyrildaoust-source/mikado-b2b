@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
-import { assertQuoteAccess, getQuote } from "../services/quotes.server";
+import { assertQuoteAccess } from "../services/quotes.server";
 import {
   addUpload,
   deleteUpload,
@@ -13,9 +13,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
-  const q = await getQuote(c.shop, id);
-  if (q.status === "deleted")
-    return Response.json({ error: "Ce devis est à la corbeille." }, { status: 409 });
   if (Number(request.headers.get("content-length")) > MAX_UPLOAD + 200_000)
     return Response.json({ error: "Envoi trop volumineux." }, { status: 413 });
   try {
