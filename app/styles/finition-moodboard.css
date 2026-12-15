@@ -98,6 +98,13 @@ button.mood-photo {
 button.mood-photo:disabled {
   cursor: default;
 }
+/* Nom de produit saisi : il passe à la ligne dans sa carte (constat 9). */
+button.mood-photo {
+  grid-template-columns: minmax(0, 1fr);
+}
+button.mood-photo .mood-photo-name {
+  overflow-wrap: anywhere;
+}
 .mood-photo-name {
   font-size: var(--t-small);
 }

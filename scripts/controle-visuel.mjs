@@ -10,7 +10,8 @@
 //   coin-coupe      un texte touche le coin arrondi d'un cadre qui masque ce qui dépasse
 //   texte-coupe     un texte dépasse de son cadre masqué sans points de suspension
 //   recouvert       un bouton, un lien ou un champ est caché par un autre élément
-//   debord-page     la page défile de côté
+//   debord-page     la page défile de côté : un élément sort de la fenêtre (liste
+//                   des éléments fautifs ; html et body ne masquent plus rien)
 //   hauteurs        des boutons alignés sur une même ligne n'ont pas la même hauteur
 //   decentre        le libellé d'un bouton n'est pas centré en hauteur dans sa pilule
 //   rangee          deux commandes côte à côte ont la même boîte, mais le texte ou
@@ -23,7 +24,9 @@
 //   tronque         un texte est coupé par des points de suspension ou limité en lignes
 //                   (sauf data-coupe-admise="raison" : barre compacte, nom entier ailleurs)
 //   chevauche       deux textes d'une même couche sont posés l'un sur l'autre
-//   mot-coupe       un mot est partagé sur deux lignes
+//   mot-coupe       un mot est partagé sur deux lignes (sauf un mot plus large que sa colonne)
+//   (data-apercu : page de carnet ou planche dessinée, textes posés librement,
+//   exclue des contrôles de texte)
 //   page-erreur     la page répond en erreur ou affiche la page d'erreur de l'outil
 //   redirection     la page renvoie ailleurs (rôle erroné, session absente)
 //   attendu         un contenu attendu manque (titre, message du lien expiré)
@@ -156,6 +159,8 @@ function inspect() {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       if (!n.textContent.trim() || !n.parentElement || !visible(n.parentElement)) continue;
+      // Page de carnet, planche : textes posés librement par l'architecte.
+      if (n.parentElement.closest("[data-apercu]")) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) rects.push({ r, node: n.parentElement });
@@ -182,9 +187,10 @@ function inspect() {
     for (const { r, node } of textRects(e)) {
       if (reported) break;
       if (node !== e && node.closest("[style*='overflow'], .ellipsis")) continue;
-      // ignorer ce qui est sous un autre cadre masquant plus proche (il est contrôlé à son tour)
+      // ignorer ce qui est sous un autre cadre masquant plus proche (il est contrôlé à son
+      // tour) ou dans une zone qui défile (on y fait défiler le texte jusqu'à soi)
       let p = node, inner = false;
-      while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v === "hidden" || v === "clip")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
+      while (p && p !== e) { const pc = getComputedStyle(p); if (p !== node && [pc.overflowX, pc.overflowY].some((v) => v !== "visible")) { inner = true; break; } if (pc.textOverflow === "ellipsis") { inner = true; break; } p = p.parentElement; }
       if (inner) continue;
       // texte hors du cadre (horizontalement : c'est une coupure)
       const tol = 1.5;
@@ -336,13 +342,26 @@ function inspect() {
     out.push(["hors-ecran", `${label(e)} sort de l'écran (${Math.round(r.left)}–${Math.round(r.right)} px pour ${vw} px)`]);
   }
 
-  // 4. défilement horizontal de la page
+  // 4. défilement horizontal de la page (constat 9) : html et body ne masquent
+  // plus ce qui dépasse, la page défile dès qu'un élément sort de la fenêtre.
+  // On nomme les éléments fautifs les plus hauts (pas leurs enfants), hors des
+  // zones qui défilent ou masquent elles-mêmes.
   const sw = document.documentElement.scrollWidth;
-  if (sw > vw + 1) {
-    const wide = [...document.querySelectorAll("body *")].filter((e) => visible(e) && e.getBoundingClientRect().right > vw + 1)
-      .filter((e) => { let p = e.parentElement; while (p) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return false; p = p.parentElement; } return true; })
-      .slice(-1);
-    out.push(["debord-page", `la page défile de ${sw - vw}px de côté${wide.length ? ` (${label(wide[0])})` : ""}`]);
+  if (sw > window.innerWidth) {
+    const contained = (e) => {
+      for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        const o = getComputedStyle(p).overflowX;
+        if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true;
+      }
+      return false;
+    };
+    const over = (e) => visible(e) && e.getBoundingClientRect().right > window.innerWidth + 1 && !contained(e);
+    const wide = [...document.querySelectorAll("body *")].filter((e) => over(e) && !(e.parentElement && over(e.parentElement)));
+    const list = wide.slice(0, 5).map((e) => `${label(e)} jusqu'à ${Math.round(e.getBoundingClientRect().right)} px`);
+    out.push([
+      "debord-page",
+      `la page défile de ${sw - window.innerWidth}px de côté${list.length ? ` : ${list.join(" ; ")}${wide.length > 5 ? ` (+ ${wide.length - 5})` : ""}` : ""}`,
+    ]);
   }
 
   // 5. boutons d'une même rangée de hauteurs différentes
@@ -391,7 +410,7 @@ function inspect() {
   // n'ayant ni cadre ni fond.
   const inner = (e) => {
     const parts = textRects(e).filter(({ node }) => !node.closest("svg")).map(({ r }) => r);
-    for (const g of e.querySelectorAll("svg, img")) if (visible(g)) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
+    for (const g of e.querySelectorAll("svg, img")) if (visible(g) && !g.closest("[data-apercu]")) { const r = g.getBoundingClientRect(); if (r.width > 1 && r.height > 1) parts.push(r); }
     if (!parts.length) return null;
     return (Math.min(...parts.map((r) => r.top)) + Math.max(...parts.map((r) => r.bottom))) / 2;
   };
@@ -420,7 +439,7 @@ function inspect() {
   // « … » était tenu pour voulu. Un nom, une adresse, un montant se lisent en
   // entier ; seul un élément marqué data-coupe-admise="raison" peut couper.
   for (const e of document.querySelectorAll("body *")) {
-    if (!visible(e) || e.closest("[data-coupe-admise]")) continue;
+    if (!visible(e) || e.closest("[data-coupe-admise], [data-apercu]")) continue;
     const cs = getComputedStyle(e);
     const ellipsis = cs.textOverflow === "ellipsis" && [cs.overflowX].some((v) => v === "hidden" || v === "clip");
     const clamp = cs.webkitLineClamp !== "none" && cs.webkitLineClamp !== "" && cs.overflowY !== "visible";
@@ -491,15 +510,20 @@ function inspect() {
   const seenWord = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || !n.textContent.trim() || !visible(el) || el.closest("svg, script, style, [data-coupe-admise]")) continue;
+    if (!el || !n.textContent.trim() || !visible(el) || el.closest("svg, script, style, [data-coupe-admise], [data-apercu]")) continue;
     const r0 = el.getBoundingClientRect();
     if (r0.bottom < 0 || r0.top > vh) continue;
     for (const m of n.textContent.matchAll(/[\p{L}\p{N}]{4,}/gu)) {
       const range = document.createRange();
       range.setStart(n, m.index);
       range.setEnd(n, m.index + m[0].length);
-      const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => Math.round(r.top)));
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0.5);
+      const tops = new Set(rects.map((r) => Math.round(r.top)));
       if (tops.size < 2) continue;
+      // Un mot saisi plus large que sa colonne doit passer à la ligne (constat 9).
+      let box = el;
+      while (box.parentElement && getComputedStyle(box).display.startsWith("inline")) box = box.parentElement;
+      if (rects.reduce((w, r) => w + r.width, 0) > box.clientWidth + 1) continue;
       const k = `${label(el)}|${m[0]}`;
       if (seenWord.has(k)) continue;
       seenWord.add(k);

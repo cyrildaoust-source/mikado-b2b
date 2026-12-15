@@ -12,6 +12,7 @@ import {
   deletePage,
   photoToMoodBoard,
   renameNotebook,
+  restorePage,
   savePage,
   whoOf,
 } from "../services/carnets.server";
@@ -38,6 +39,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
       case "delete-page":
         await deletePage(who, id, str("page"));
         return Response.json({ ok: true });
+      case "restore-page":
+        return Response.json({ page: await restorePage(who, id, str("page"), Number(body.index), body.content) });
       case "rename":
         await renameNotebook(who, id, body.title);
         return Response.json({ ok: true });

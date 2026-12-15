@@ -266,7 +266,7 @@ export default function Quotes() {
           </noscript>
         </Form>
         {quotes.length ? (
-          <table className="quote-table" aria-busy={busy}>
+          <table className="quote-table devis-list" aria-busy={busy}>
             <thead>
               <tr>
                 <th>{t("Projet")}</th>
@@ -280,7 +280,9 @@ export default function Quotes() {
               {quotes.map((q) => (
                 <tr key={q.id}>
                   <td>
-                    <Link to={`/app/quotes/${q.id}`}>{tidy(q.title)}</Link>
+                    <Link to={`/app/quotes/${q.id}`} title={tidy(q.title)} data-coupe-admise="nom entier dans le devis">
+                      {tidy(q.title)}
+                    </Link>
                     <small>{q.number}</small>
                     {q.hits && (
                       <ul className="line-hits">

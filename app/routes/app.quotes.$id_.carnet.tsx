@@ -1,4 +1,4 @@
-import { Form, Link, redirect, useLoaderData, useNavigation, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
+import { Form, redirect, useLoaderData, useNavigation, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
 import { reference } from "../domain/quote";
@@ -64,7 +64,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
 }
 
 export default function QuoteCarnets() {
-  const { t, tx } = useT();
+  const { t } = useT();
   const { id, number, project, attached, free, me, now } = useLoaderData<typeof loader>();
   const nav = useNavigation();
   const busy = nav.state !== "idle" && nav.formMethod === "POST";
@@ -78,12 +78,7 @@ export default function QuoteCarnets() {
         ]}
       />
       <header className="cn-head">
-        <div>
-          <h1>{t("Carnets du projet")}</h1>
-          <p className="cn-lede">
-            {t("Notes, croquis et photos, jamais chez le client.")}
-          </p>
-        </div>
+        <h1>{t("Carnets du projet")}</h1>
         <div className="cn-head-actions">
           {free.length > 0 && (
             <details className="action-menu cn-attach-menu">
@@ -112,12 +107,7 @@ export default function QuoteCarnets() {
       {attached.length ? (
         <CarnetGrid notebooks={attached} now={now} me={me} showProject={false} />
       ) : (
-        <div className="cn-empty">
-          <h2>{t("Aucun carnet rattaché")}</h2>
-          <p>
-            {tx("Ouvrez un carnet ou rattachez-en un. Tous vos carnets : {lien}.", { lien: <Link to="/app/carnets">{t("Carnets")}</Link> })}
-          </p>
-        </div>
+        <p className="cn-none">{t("Aucun carnet.")}</p>
       )}
     </main>
   );

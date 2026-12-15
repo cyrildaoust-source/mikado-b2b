@@ -187,27 +187,46 @@ export async function attachableQuotes(who: Who, shop: string) {
 
 /* ——— Pages ——— */
 
+/** Range une page à l'indice voulu : les pages qui suivent descendent d'un cran. */
+async function insertPage(
+  tx: Prisma.TransactionClient,
+  id: string,
+  index: number | null,
+  data: { id?: string; content: string },
+) {
+  const pages = await tx.notebookPage.findMany({
+    where: { notebookId: id },
+    orderBy: { position: "asc" },
+    select: { id: true, position: true },
+  });
+  if (pages.length >= MAX_PAGES) throw Error(`${MAX_PAGES} pages au plus par carnet.`);
+  const at = index === null || index < 0 || index > pages.length ? pages.length : index;
+  for (const p of pages.slice(at).reverse())
+    await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
+  const page = await tx.notebookPage.create({
+    data: { ...data, notebookId: id, position: at },
+    select: { id: true, version: true },
+  });
+  await tx.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
+  return { ...page, index: at };
+}
+
 export async function addPage(who: Who, id: string, after: string | null, paper: Paper) {
   await assertNotebook(who, id);
   return db.$transaction(async (tx) => {
-    const pages = await tx.notebookPage.findMany({
-      where: { notebookId: id },
-      orderBy: { position: "asc" },
-      select: { id: true, position: true },
-    });
-    if (pages.length >= MAX_PAGES) throw Error(`${MAX_PAGES} pages au plus par carnet.`);
-    const at = after ? pages.findIndex((p) => p.id === after) + 1 : pages.length;
-    const index = at <= 0 ? pages.length : at;
-    // Les pages qui suivent descendent d'un cran.
-    for (const p of pages.slice(index).reverse())
-      await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
+    let index: number | null = null;
+    if (after) {
+      const pages = await tx.notebookPage.findMany({
+        where: { notebookId: id },
+        orderBy: { position: "asc" },
+        select: { id: true },
+      });
+      const at = pages.findIndex((p) => p.id === after) + 1;
+      index = at > 0 ? at : null;
+    }
     const content = emptyPage(paper);
-    const page = await tx.notebookPage.create({
-      data: { notebookId: id, position: index, content: JSON.stringify(content) },
-      select: { id: true, version: true },
-    });
-    await tx.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
-    return { ...page, index, content };
+    const page = await insertPage(tx, id, index, { content: JSON.stringify(content) });
+    return { ...page, content };
   });
 }
 
@@ -219,6 +238,33 @@ export async function deletePage(who: Who, id: string, pageId: string) {
   await touch(id);
 }
 
+/**
+ * « Annuler » après la suppression d'une page : elle revient à sa place, avec
+ * son identifiant, pour que l'historique d'annulation de la page reste valable.
+ */
+export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: unknown) {
+  await assertNotebook(who, id);
+  if (!/^[a-z0-9]{20,40}$/.test(pageId)) throw Error("Page inconnue.");
+  const json = await checkedPage(id, raw);
+  if (await db.notebookPage.findUnique({ where: { id: pageId }, select: { id: true } }))
+    throw Error("Cette page existe déjà.");
+  const safeIndex = Number.isInteger(index) ? index : null;
+  return db.$transaction((tx) => insertPage(tx, id, safeIndex, { id: pageId, content: json }));
+}
+
+/** Contenu d'une page relu, borné, et dont chaque photo existe dans ce carnet. */
+async function checkedPage(id: string, raw: unknown) {
+  const content = parsePage(raw);
+  const json = JSON.stringify(content);
+  if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
+  const photos = [...new Set(photoIds(content))];
+  if (photos.length) {
+    const known = await db.notebookFile.count({ where: { notebookId: id, id: { in: photos } } });
+    if (known !== photos.length) throw Error("Une photo de la page n'existe plus. Rechargez le carnet.");
+  }
+  return json;
+}
+
 export class Conflict extends Error {}
 
 /**
@@ -227,14 +273,7 @@ export class Conflict extends Error {}
  */
 export async function savePage(who: Who, id: string, pageId: string, version: number, raw: unknown) {
   await assertNotebook(who, id);
-  const content = parsePage(raw);
-  const json = JSON.stringify(content);
-  if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
-  const photos = photoIds(content);
-  if (photos.length) {
-    const known = await db.notebookFile.count({ where: { notebookId: id, id: { in: [...new Set(photos)] } } });
-    if (known !== new Set(photos).size) throw Error("Une photo de la page n'existe plus. Rechargez le carnet.");
-  }
+  const json = await checkedPage(id, raw);
   const done = await db.notebookPage.updateMany({
     where: { id: pageId, notebookId: id, version },
     data: { content: json, version: { increment: 1 } },

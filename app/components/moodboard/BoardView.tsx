@@ -42,6 +42,7 @@ export function BoardView({
   return (
     <div
       className={className}
+      data-apercu=""
       style={{
         position: "relative",
         width: "100%",

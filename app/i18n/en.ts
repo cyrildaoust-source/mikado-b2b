@@ -4967,4 +4967,43 @@ export const en: Record<string, string> = {
     "A value in the quote was rejected.",
   "Le total du devis dépasserait 10 000 000 000 €.":
     "The quote total would exceed €10,000,000,000.",
+  // Lot H : carnet, mood board
+  "Page {v1} supprimée.":
+    "Page {v1} deleted.",
+  "« {name} » retiré.":
+    "“{name}” removed.",
+  "Enregistré":
+    "Saved",
+  "Le doigt dessine":
+    "Draw with finger",
+  "Pages":
+    "Pages",
+  "Page précédente":
+    "Previous page",
+  "Page suivante":
+    "Next page",
+  "Lire":
+    "Read",
+  "Supprimer ce carnet ?":
+    "Delete this notebook?",
+  "« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.":
+    "“{shownTitle}” and all its pages, photos and documents will be permanently deleted.",
+  "Tous":
+    "All",
+  "Rattachés à un projet":
+    "Linked to a project",
+  "Aucun carnet.":
+    "No notebooks.",
+  "Non enregistré":
+    "Not saved",
+  "Devis {number}":
+    "Quote {number}",
+  "Pièce : {title}":
+    "Room: {title}",
+  "Compris":
+    "Got it",
+  "Bibliothèque à mi-hauteur":
+    "Library at half height",
+  "Bibliothèque en plein écran":
+    "Library full screen",
 };

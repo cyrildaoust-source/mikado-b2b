@@ -4967,4 +4967,43 @@ export const nl: Record<string, string> = {
     "Een waarde in de offerte is geweigerd.",
   "Le total du devis dépasserait 10 000 000 000 €.":
     "Het totaal van de offerte zou € 10.000.000.000 overschrijden.",
+  // Lot H : carnet, mood board
+  "Page {v1} supprimée.":
+    "Pagina {v1} verwijderd.",
+  "« {name} » retiré.":
+    "‘{name}’ verwijderd.",
+  "Enregistré":
+    "Opgeslagen",
+  "Le doigt dessine":
+    "Tekenen met de vinger",
+  "Pages":
+    "Pagina's",
+  "Page précédente":
+    "Vorige pagina",
+  "Page suivante":
+    "Volgende pagina",
+  "Lire":
+    "Lezen",
+  "Supprimer ce carnet ?":
+    "Dit notitieboek verwijderen?",
+  "« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.":
+    "‘{shownTitle}’ wordt definitief gewist, met alle pagina's, foto's en documenten.",
+  "Tous":
+    "Alle",
+  "Rattachés à un projet":
+    "Gekoppeld aan een project",
+  "Aucun carnet.":
+    "Geen notitieboeken.",
+  "Non enregistré":
+    "Niet opgeslagen",
+  "Devis {number}":
+    "Offerte {number}",
+  "Pièce : {title}":
+    "Ruimte: {title}",
+  "Compris":
+    "Begrepen",
+  "Bibliothèque à mi-hauteur":
+    "Bibliotheek half open",
+  "Bibliothèque en plein écran":
+    "Bibliotheek op volledig scherm",
 };
