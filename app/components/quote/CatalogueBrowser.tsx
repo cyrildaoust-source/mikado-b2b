@@ -158,31 +158,65 @@ export function CatalogueBrowser({
     if (cursor && more.state === "idle") more.load(url(query, cursor));
   };
   useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !cursor) return;
     const panel = pane.current;
-    const list = panel?.querySelector(".pane-scroll");
+    const list = panel?.querySelector<HTMLElement>(".pane-scroll");
+    if (!panel || !list) return;
+    const el = sentinel.current;
     let io: IntersectionObserver | undefined;
-    // En paysage ou sur tablette courte, le volet entier défile. Une
-    // rotation peut changer le conteneur sans provoquer de rendu React.
-    const landscape = window.matchMedia(
+    // Sur un écran bas, le volet entier défile. En tournant le téléphone,
+    // conserver le produit lu, même si le nombre de colonnes change.
+    const compact = window.matchMedia(
       `(max-height: ${jeton("--rupture-640")}), ` +
       `(min-width: ${jeton("--rupture-1001")}) and (max-width: ${jeton("--rupture-1180")}) and (max-height: ${jeton("--rupture-720")})`,
     );
+    let root = compact.matches ? panel : list;
+    let anchor: { card: Element; offset: number } | undefined;
+    const remember = () => {
+      if (compact.matches !== (root === panel)) return;
+      anchor = undefined;
+      if (!root.scrollTop) return;
+      const cards = list.getElementsByClassName("catalogue-item");
+      const top = root.getBoundingClientRect().top;
+      // Chercher la première rangée visible sans relire toute la liste.
+      let lo = 0, hi = cards.length;
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (cards[mid].getBoundingClientRect().bottom <= top) lo = mid + 1;
+        else hi = mid;
+      }
+      const card = cards[lo];
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      if (rect.height && rect.top < top + root.clientHeight)
+        anchor = { card, offset: (rect.top - top) / rect.height };
+    };
     const observe = () => {
-      const root = list && getComputedStyle(list).overflowY !== "visible" ? list : panel;
-      if (io?.root === root) return;
-      io?.disconnect();
+      if (!el || !cursor) return;
       io = new IntersectionObserver(
         (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
         { root, rootMargin: `${jeton("--taille-600")} 0px` },
       );
       io.observe(el);
     };
+    const rotate = () => {
+      io?.disconnect();
+      root.removeEventListener("scroll", remember);
+      root.scrollTop = 0;
+      root = compact.matches ? panel : list;
+      if (anchor?.card.isConnected) {
+        const rect = anchor.card.getBoundingClientRect();
+        root.scrollTop += rect.top - root.getBoundingClientRect().top - rect.height * anchor.offset;
+      } else root.scrollTop = 0;
+      root.addEventListener("scroll", remember, { passive: true });
+      observe();
+    };
+    remember();
     observe();
-    landscape.addEventListener("change", observe);
+    root.addEventListener("scroll", remember, { passive: true });
+    compact.addEventListener("change", rotate);
     return () => {
-      landscape.removeEventListener("change", observe);
+      root.removeEventListener("scroll", remember);
+      compact.removeEventListener("change", rotate);
       io?.disconnect();
     };
   });

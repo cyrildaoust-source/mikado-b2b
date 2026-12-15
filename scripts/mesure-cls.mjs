@@ -1406,8 +1406,37 @@ for (const term of ["xxyz", "EV8H"]) {
     if (!box || box.y < 0 || box.y + box.height > 820)
       throw new Error(`résultat hors écran après défilement (y=${box?.y})`);
     row.scroll = (await scrollY(page)) - y;
+    await page.mouse.wheel(0, -100);
+    await page.waitForFunction((initial) => window.scrollY < initial, y);
+    const back = await result.boundingBox();
+    if (!back || Math.abs(back.y - box.y - 100) > 2)
+      throw new Error("le premier geste vers le haut ne ramène pas les filtres");
   });
 }
+await parcours(390, 670, "/app/catalogue", "catalogue · remonter après une recherche sur plusieurs rangées", async (page, row) => {
+  await page.route(/\.data(\?|$)/, async (route) => {
+    await new Promise((ok) => setTimeout(ok, 800));
+    await route.continue().catch(() => null);
+  });
+  const search = page.locator('.catalogue-filters input[name="q"]');
+  await search.fill("lampe");
+  await search.press("Enter");
+  await page.mouse.move(260, 450);
+  await page.mouse.wheel(0, 1250);
+  await page.waitForFunction(() => window.scrollY > 1200);
+  const y = await scrollY(page);
+  await page.waitForURL((u) => u.searchParams.get("q") === "lampe");
+  await settle(page, 200);
+  row.scroll = await scrollY(page) - y;
+  const grid = page.locator(".catalogue-grid");
+  const start = (await grid.boundingBox()).y;
+  for (let i = 1; i <= 3; i++) {
+    await page.mouse.wheel(0, -100);
+    await page.waitForTimeout(200);
+    if (Math.abs((await grid.boundingBox()).y - start - i * 100) > 2)
+      throw new Error("la grille ne suit pas le défilement vers les filtres");
+  }
+});
 await parcours(1440, 900, "/app/catalogue", "catalogue · sortir de la liste par tabulation", async (page) => {
   const picker = page.locator('.brand-picker:has(input[name="famille"])');
   await picker.locator("summary").click();
@@ -1480,7 +1509,7 @@ if (ouvert) await parcours(844, 390, "/app/quotes/:ouvert", "devis en paysage ·
 // devis par défaut quand l'architecte a choisi de parcourir sans devis.
 await parcours(1440, 900, "/app/catalogue?devis=aucun", "catalogue · rayon et filtres sans devis", async (page) => {
   await page.locator('.catalogue-shelves a[href*="univers=luminaires"]').click();
-  await page.waitForURL((u) => u.searchParams.get("univers") === "luminaires");
+  await page.locator('.catalogue-filters input[name="univers"][value="luminaires"]').waitFor({ state: "attached" });
   const search = page.locator('.catalogue-filters input[name="q"]');
   await search.fill("xxyz");
   await search.press("Enter");
@@ -1543,6 +1572,29 @@ await parcours(390, 680, "/app/catalogue", "catalogue · clavier tactile et list
 });
 
 if (ouvert) {
+  await parcours(390, 844, "/app/quotes/:ouvert", "devis · retrouver le produit après rotation", async (page) => {
+    await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+    const pane = page.locator(".catalogue-pane");
+    const list = pane.locator(".pane-scroll");
+    await pane.locator(".catalogue-sheet").first().waitFor();
+    await list.evaluate((s) => s.scrollTo(0, 2450));
+    await page.waitForTimeout(300);
+    const visible = () => list.evaluate((s) => {
+      const top = Math.max(s.parentElement.getBoundingClientRect().top, s.getBoundingClientRect().top);
+      return Array.from(s.querySelectorAll(".catalogue-item")).findIndex((card) => {
+        const r = card.getBoundingClientRect();
+        return r.bottom > top && r.top < innerHeight;
+      });
+    });
+    const first = await visible();
+    if (first < 1) throw new Error("défilement initial du catalogue impossible");
+    for (const [width, height] of [[844, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      if (await visible() !== first) throw new Error("produit perdu pendant la rotation");
+    }
+  });
+
   await parcours(1024, 720, "/app/quotes/:ouvert", "devis · filtrage dans le volet défilant", async (page, row) => {
     const pane = page.locator(".catalogue-pane");
     const picker = pane.locator(".brand-picker:has(input[name=famille])");

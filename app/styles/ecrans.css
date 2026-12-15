@@ -446,6 +446,8 @@
   .pro-app .pro-nav.pro-nav .nav-sub a {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
+    width: auto;
     height: var(--taille-28);
     min-height: var(--taille-28);
     margin: 0;

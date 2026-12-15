@@ -102,10 +102,38 @@ export function useStableFilters(shelf = "") {
         if (main?.style.minHeight) reserve();
       }
     }
+    let previousY = window.scrollY;
     function scroll() {
+      const up = previousY - window.scrollY;
+      previousY = window.scrollY;
       // Suivre la position pendant la requête, puis libérer la réserve
       // en haut de page. Le défilement seul ne doit pas créer de hauteur.
-      if (pending.current || (window.scrollY <= 0 && main?.style.minHeight)) reserve();
+      if (pending.current || (window.scrollY <= 0 && main?.style.minHeight)) return reserve();
+      if (up <= 0 || !main?.style.minHeight) return;
+
+      // Une liste courte peut rester collée pendant toute la remontée.
+      // Mesurer sa place sans ancrage et retirer seulement le vide qui
+      // la précède, en conservant la distance du premier geste.
+      const list = main.querySelector<HTMLElement>(
+        ":scope > :is(.catalogue-grid, .empty-state, .list-card)",
+      );
+      if (!list) return;
+      const rect = list.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(list).top);
+      if (Math.round(rect.top) !== Math.round(top)) return;
+      // Sur les listes plus grandes que l’écran, une partie du geste a
+      // déjà déplacé les cartes avant que la première rangée ne se fixe.
+      const bottom = main.getBoundingClientRect().bottom - parseFloat(getComputedStyle(main).paddingBottom);
+      const frozen = Math.min(up, bottom - rect.bottom);
+      if (frozen <= 0) return;
+      const inlineTop = list.style.top;
+      list.style.top = "auto";
+      const gap = rect.top - list.getBoundingClientRect().top;
+      list.style.top = inlineTop;
+      if (gap <= 0) return;
+      window.scrollTo({ top: window.scrollY - gap - frozen, behavior: "instant" });
+      previousY = window.scrollY;
+      reserve();
     }
     document.addEventListener("click", followLink, true);
     window.addEventListener("resize", resize);
