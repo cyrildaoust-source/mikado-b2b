@@ -2442,7 +2442,11 @@ export const en: Record<string, string> = {
   "Choisissez d'abord une marque": "Choose a brand first",
   "Pas de catégorie à choisir": "No category to choose",
   "À la fin du devis": "At the end of the quote",
-  "Stock d’Uccle, quantité confirmée au devis.": "Uccle stock, quantity confirmed on the quote.",
+  "Stock d’Uccle, quantité confirmée au devis.": "Uccle stock, confirmed on the quote.",
+  "Produit, designer…": "Product, designer…",
+  "Projet, client, n°…": "Project, client, no.…",
+  "Rechercher…": "Search…",
+  "Pièce, référence…": "Part, reference…",
   "Pas d'autre emplacement dans ce devis": "No other placement in this quote",
   "Emplacement":
     "Position",

@@ -10,6 +10,7 @@ import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
+import { useAideCourte } from "../useAideCourte";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -100,6 +101,9 @@ export function CatalogueBrowser({
   onCancelAlternative?: () => void;
 }) {
   const { t: tt, tx } = useT();
+  // Recherche du volet : texte d'aide raccourci s'il ne tient pas (petit téléphone).
+  const champ = useRef<HTMLInputElement>(null);
+  useAideCourte(champ, [tt("Produit, designer, référence…"), tt("Produit, designer…"), tt("Rechercher…")]);
   const first = useFetcher<Page>();
   const more = useFetcher<Page>();
   const [query, setQuery] = useState(() => new URLSearchParams());
@@ -405,6 +409,7 @@ export function CatalogueBrowser({
             name="q"
             type="search"
             placeholder={tt("Produit, designer, référence…")}
+            ref={champ}
             onChange={(e) => apply(e.currentTarget.form!, 350)}
           />
         </label>

@@ -34,6 +34,7 @@ import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
+import { useAideCourte } from "../components/useAideCourte";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
@@ -240,6 +241,16 @@ export default function Catalogue() {
     error,
   } = useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
+  // Sur petit téléphone, la recherche partage sa ligne avec « En stock » :
+  // le texte d'aide se raccourcit pour tenir sans être coupé (15/12/2026).
+  const champ = useRef<HTMLInputElement>(null);
+  const aideLongue = pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…");
+  useAideCourte(
+    champ,
+    pieces
+      ? [aideLongue, tt("Pièce, référence…"), tt("Rechercher…")]
+      : [aideLongue, tt("Produit, designer…"), tt("Rechercher…")],
+  );
   const stocked = filters.enStock;
   const univers = filters.univers;
   const home = pieces
@@ -551,7 +562,8 @@ export default function Catalogue() {
           name="q"
           type="search"
           aria-label={pieces ? tt("Rechercher une pièce détachée") : tt("Rechercher")}
-          placeholder={pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…")}
+          placeholder={aideLongue}
+          ref={champ}
           defaultValue={filters.q}
           onChange={(e) => apply(e.currentTarget.form!, 400)}
         />
@@ -663,12 +675,13 @@ export default function Catalogue() {
         </p>
       )}
       {/* La ligne « En stock » a sa place gardée (invisible sans la case
-          cochée) : cocher « En stock » ne pousse plus les produits. Sur
+          cochée), rayon des pièces compris : cocher « En stock » ou changer
+          de rayon ne pousse plus les produits. Sur
           téléphone, une version courte tient sur une ligne (15/12/2026). */}
-      {!pieces && !error && (
+      {!error && (
         <p
-          className={stocked ? "catalogue-stock-note" : "catalogue-stock-note is-empty"}
-          aria-hidden={stocked ? undefined : true}
+          className={stocked && !pieces ? "catalogue-stock-note" : "catalogue-stock-note is-empty"}
+          aria-hidden={stocked && !pieces ? undefined : true}
         >
           <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
           <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>

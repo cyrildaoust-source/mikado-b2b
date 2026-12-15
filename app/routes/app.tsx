@@ -469,7 +469,7 @@ function ProNav({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       setOpen(false);
       toggle.current?.focus();
     };
@@ -799,7 +799,12 @@ function useMenus(enabled: boolean) {
       const open = menus();
       // Échap ferme la liste ouverte, rien d'autre : le volet du catalogue
       // qui la contient (téléphone, tablette) reste ouvert.
-      if (open.length) e.stopPropagation();
+      // stopImmediatePropagation : le tiroir du menu écoute aussi
+      // `document` ; preventDefault le prévient si son écouteur passe avant.
+      if (open.length) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
       open.forEach((d) => {
         d.open = false;
         d.querySelector("summary")?.focus({ preventScroll: true });

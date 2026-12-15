@@ -1,5 +1,6 @@
 import { tidy } from "../domain/typography";
 import { useEffect, useRef, useState } from "react";
+import { useAideCourte } from "../components/useAideCourte";
 import { useAutoDismiss } from "../components/useAutoDismiss";
 import {
   Form,
@@ -181,6 +182,9 @@ export default function Quotes() {
   // /app/devis dans l'outil pro ; /app dans l'admin Shopify, où l'accueil reste la liste.
   const base = useLocation().pathname;
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  // Petit téléphone : texte d'aide raccourci plutôt que coupé.
+  const champ = useRef<HTMLInputElement>(null);
+  useAideCourte(champ, [t("Projet, client, n°, référence, marque"), t("Projet, client, n°…"), t("Rechercher…")]);
   const busy =
     navigation.state === "loading" && navigation.location?.pathname === base;
   function apply(form: HTMLFormElement | null, delay = 0) {
@@ -251,6 +255,7 @@ export default function Quotes() {
             name="q"
             aria-label={t("Rechercher un devis")}
             placeholder={t("Projet, client, n°, référence, marque")}
+            ref={champ}
             defaultValue={search}
           />
           <select

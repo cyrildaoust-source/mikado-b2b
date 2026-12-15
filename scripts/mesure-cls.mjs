@@ -35,7 +35,8 @@
 //                  mais ne compte pas comme un défaut.
 //   sans-js      une liste ouverte avant le chargement du script reste visible
 //   menu-reduit  menu réduit aux icônes (témoin) : rien ne bouge au chargement
-//   marge        titre de chaque page à 28 px au moins du haut (390, 820, 1440)
+//   marge        premier élément visible de chaque page à 28 px au moins du haut
+//                (390, 820, 1440)
 //   photo        fiche : photo d'attente et grande photo dans le même cadre, et la
 //                photo qui voyage depuis la carte est ce cadre (géométrie seule :
 //                l'allure du fondu se regarde, ralenti, à l'œil)
@@ -521,6 +522,23 @@ for (const w of WIDTHS) {
         ]
           .filter((e) => e.offsetParent && e.getBoundingClientRect().width < 80)
           .map((e) => `${e.closest("details")?.className || e.tagName} ${Math.round(e.getBoundingClientRect().width)}px`)
+          .concat(
+            // Texte d'aide de la recherche plus large que le champ : coupé.
+            [...document.querySelectorAll("input[type=search]")]
+              .filter((e) => e.offsetParent && !e.value && e.placeholder)
+              .filter((e) => {
+                const cs = getComputedStyle(e);
+                const ctx = document.createElement("canvas").getContext("2d");
+                ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+                const room = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                return ctx.measureText(e.placeholder).width > room + 1;
+              })
+              .map((e) => `texte d'aide coupé « ${e.placeholder} » (${Math.round(e.clientWidth)}px)`),
+            // Ligne « En stock » (place gardée même invisible) : abrégée.
+            [...document.querySelectorAll(".catalogue-stock-note")]
+              .filter((e) => e.offsetParent && e.scrollWidth > e.clientWidth + 1)
+              .map((e) => `ligne « En stock » coupée (${e.scrollWidth}px pour ${e.clientWidth}px)`),
+          )
           .join(", "),
       )
       .catch(() => "");
@@ -574,8 +592,25 @@ for (const w of WIDTHS) {
   }
   // Rayons du catalogue (onglets sous le titre) : le titre change de
   // longueur, rien d'autre ne doit bouger.
+  // Le haut du contenu (premier bloc visible après les filtres : produits,
+  // ou message « rien ici ») doit être à la même hauteur dans tous les
+  // rayons, même vide : la démo n'a pas de pièces détachées, la grille seule
+  // ne suffit pas à le voir.
+  const debut = () =>
+    page
+      .evaluate(() => {
+        const f = document.querySelector(".catalogue > .catalogue-filters");
+        for (let e = f?.nextElementSibling; e; e = e.nextElementSibling) {
+          const r = e.getBoundingClientRect();
+          if (!r.height || getComputedStyle(e).visibility === "hidden") continue;
+          return Math.round(r.top + scrollY);
+        }
+        return null;
+      })
+      .catch(() => null);
   await open("/app/catalogue");
   await take(page);
+  const debuts = [["/app/catalogue", await debut()]];
   for (const to of [
     "/app/catalogue?univers=luminaires",
     "/app/catalogue?rayon=pieces",
@@ -592,12 +627,30 @@ for (const w of WIDTHS) {
       .catch(() => null);
     await settle(page);
     const s = await take(page);
+    debuts.push([href, await debut()]);
     note({
       w,
       kind: "navigation",
       what: `${from.pathname + from.search} → ${href}`,
       cls: sum(s, true),
       top: top(s),
+    });
+  }
+  {
+    const ys = debuts.filter(([, y]) => y != null).map(([, y]) => y);
+    const ecart = ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
+    note({
+      w,
+      kind: "navigation",
+      what: `rayons : contenu à ${debuts.map(([h, y]) => `${h.replace("/app/catalogue", "") || "tout"} ${y ?? "?"}`).join(", ")}`,
+      cls: 0,
+      top: [],
+      unusable:
+        debuts.length < 3 || ys.length < debuts.length
+          ? "rayons introuvables"
+          : ecart > 2
+            ? `le contenu commence ${ecart}px plus bas dans un rayon`
+            : "",
     });
   }
   // Ouvrir une fiche depuis le catalogue, un devis depuis la liste : clic
@@ -768,21 +821,44 @@ for (const w of [390, 820, 1440]) {
           /sticky|fixed/.test(getComputedStyle(bar).position) &&
           bar.offsetWidth >= innerWidth / 2;
         const out = [];
-        for (const h of document.querySelectorAll(
-          "main h1, .catalogue-pane .pane-head h2",
-        )) {
-          const r = h.getBoundingClientRect();
-          if (!r.width) continue;
-          // Le cadre au-dessus du titre : barre collée, sinon le panneau ou
-          // le volet qui le contient.
-          const box = h.closest(".catalogue-pane, .mbe, main");
+        // Premier élément visible de chaque cadre (la page, et le catalogue
+        // à côté du devis) : texte, image ou champ, quel qu'il soit.
+        const premier = (cadre, sauf) => {
+          let best = null;
+          const walk = document.createTreeWalker(cadre, NodeFilter.SHOW_ELEMENT);
+          for (let e = walk.nextNode(); e; e = walk.nextNode()) {
+            if (sauf && e.closest(sauf)) continue;
+            const cs = getComputedStyle(e);
+            if (cs.visibility === "hidden" || cs.display === "none") continue;
+            const own =
+              /^(IMG|INPUT|BUTTON|SELECT|TEXTAREA|VIDEO|CANVAS|svg)$/.test(e.tagName) ||
+              [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+            if (!own) continue;
+            const r = e.getBoundingClientRect();
+            if (!r.width || !r.height || e.closest("[hidden], .visually-hidden, .sr-only")) continue;
+            if (!best || r.top < best[1].top) best = [e, r];
+          }
+          return best;
+        };
+        const cadres = [
+          [document.querySelector("main"), ".catalogue-pane"],
+          ...[...document.querySelectorAll(".catalogue-pane")]
+            .filter((p) => p.getBoundingClientRect().width)
+            .map((p) => [p, null]),
+        ];
+        for (const [cadre, sauf] of cadres) {
+          if (!cadre) continue;
+          const found = premier(cadre, sauf);
+          if (!found) continue;
+          const [h, r] = found;
+          const mbe = h.closest(".mbe");
           const haut = sticky
-            ? bar.getBoundingClientRect().bottom
-            : box.getBoundingClientRect().top;
-          const pad = h.closest(".mbe")
-            ? parseFloat(getComputedStyle(h.closest(".mbe-top")).paddingTop)
+            ? Math.max(bar.getBoundingClientRect().bottom, cadre.getBoundingClientRect().top)
+            : cadre.getBoundingClientRect().top;
+          const pad = mbe
+            ? parseFloat(getComputedStyle(h.closest(".mbe-top") ?? mbe).paddingTop)
             : Math.round(r.top - haut);
-          out.push([h.textContent.trim().slice(0, 30), pad, !!h.closest(".mbe")]);
+          out.push([(h.textContent || h.getAttribute("aria-label") || h.tagName).trim().slice(0, 30), pad, !!mbe]);
         }
         return out;
       })
