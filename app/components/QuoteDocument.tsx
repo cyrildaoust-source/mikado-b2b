@@ -122,6 +122,8 @@ export function QuoteDocument({
     prestations = s.extras.filter(
       (e) => !s.groups.some((g) => g.id === e.parent),
     );
+  const note = (i: Line) =>
+    !i.variantId ? i.detail || "" : layout.descriptions ? plainText(i.detail) : "";
   // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni
   // « Proposition de base » sous chaque ligne (parcours réel, 07/12/2026).
   const row = (
@@ -150,14 +152,6 @@ export function QuoteDocument({
                     : t("Lot de {n} produit", { n: i.parts.length })
                   : i.sku}
               </small>
-            )}
-            {!i.variantId && i.detail && (
-              <p className="preline line-detail">{i.detail}</p>
-            )}
-            {layout.descriptions && i.variantId && plainText(i.detail) && (
-              <p className="preline line-detail line-description">
-                {plainText(i.detail)}
-              </p>
             )}
             {!alone && showAll && (
               <>
@@ -195,6 +189,16 @@ export function QuoteDocument({
       </>
       )}
     </tr>
+    {/* Note de ligne sous la ligne, sur toute la largeur (audit du 15/12/2026) :
+        dans la colonne produit, une longue note étirait la ligne sur des pages. */}
+    {note(i) && (
+      <tr className={`doc-line-note ${selected ? "retained" : "excluded"}`}>
+        <td />
+        <td colSpan={cols - 1}>
+          <p className={`preline line-detail${i.variantId ? " line-description" : ""}`}>{note(i)}</p>
+        </td>
+      </tr>
+    )}
     {/* Lot : ses produits en sous-lignes grises, sans prix propre. */}
     {i.parts?.map((p) => (!selected && !showAll ? null :
       <tr key={p.id} className={`lot-part-row ${selected ? "retained" : "excluded"}`}>
@@ -256,7 +260,7 @@ export function QuoteDocument({
           <div className="preline">
             {(s.billingSame ? s.shipping : s.billing).address1.trim()
               ? addr(s.billingSame ? s.shipping : s.billing)
-              : t("Adresse à confirmer")}
+              : t("À indiquer à la commande")}
           </div>
           {s.phone && <p>{t("Tél.")} {s.phone}</p>}
           {s.customerVat && <p>{t("N° TVA client : {vat}", { vat: s.customerVat })}</p>}
@@ -266,7 +270,7 @@ export function QuoteDocument({
           <div className="preline">
             {s.shipping.address1.trim()
               ? addr(s.shipping)
-              : t("Adresse à confirmer")}
+              : t("À indiquer à la commande")}
           </div>
         </div>
       </div>

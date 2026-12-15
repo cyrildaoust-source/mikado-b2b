@@ -1,8 +1,11 @@
 import type { Lang } from "../i18n/core";
 import { createHash, randomBytes } from "node:crypto";
 import db from "../db.server";
-import { acceptedLines, withAcceptance, type AcceptedLine } from "../domain/acceptance-pdf";
-import { endOfBrusselsDay, quoteSchema, reference, validityFrom } from "../domain/quote";
+import { acceptedLines, withAcceptance, type AcceptanceRecord, type AcceptedLine } from "../domain/acceptance-pdf";
+import { endOfBrusselsDay, quoteSchema, reference, validityFrom, type QuoteState } from "../domain/quote";
+import { withOrderAddress } from "../domain/order-address";
+import { formatIban } from "../domain/firm-legal";
+import { transferFor } from "./payment-transfer.server";
 import type { Seller } from "../domain/seller";
 import { requireCommitRight, requireVerifiedIdentity } from "./identity.server";
 import { officeOwnerId } from "./office.server";
@@ -311,7 +314,11 @@ async function withTerms(signed: Uint8Array, quoteId: number, revisionId: number
 }
 
 const acceptanceSelect = {
+  id: true,
   direct: true,
+  deliveryAddress: true,
+  requestedAt: true,
+  confirmedEmail: true,
   billing: true,
   clientFirstName: true,
   clientLastName: true,
@@ -337,26 +344,52 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
     select: acceptanceSelect,
   });
   if (!d) return null;
-  const { choices, revision, ...rest } = d;
-  // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
-  let lines: AcceptedLine[] = [];
-  let consumer = false;
-  let lang: Lang = "fr";
-  try {
-    const state = quoteSchema.parse(JSON.parse(revision.state));
-    lines = acceptedLines(state, JSON.parse(choices));
-    consumer = !state.customerVat.trim();
-    lang = state.language;
-  } catch {
-    lines = [];
-  }
+  const { choices, revision, id, deliveryAddress, ...rest } = d;
   let seller: Seller | null = null;
   try {
     seller = revision.documentMeta ? JSON.parse(revision.documentMeta) : null;
   } catch {
     seller = null;
   }
-  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang };
+  // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
+  let lines: AcceptedLine[] = [];
+  let consumer = false;
+  let lang: Lang = "fr";
+  let delivery: string[] = [];
+  let payment: AcceptanceRecord["payment"] = null;
+  try {
+    const state = quoteSchema.parse(JSON.parse(revision.state));
+    lines = acceptedLines(state, JSON.parse(choices));
+    consumer = !state.customerVat.trim();
+    lang = state.language;
+    delivery = addressLines(withOrderAddress(state, deliveryAddress).shipping, lang);
+    const t = d.direct ? null : transferFor({ id, gross: d.gross }, state, seller);
+    payment = t
+      ? { label: t.label, amount: t.amount, name: t.name, iban: formatIban(t.iban), reference: t.reference }
+      : null;
+  } catch {
+    lines = [];
+  }
+  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang, delivery, payment };
+}
+
+/** Adresse de livraison en lignes, pays en toutes lettres ; vide si inconnue. */
+function addressLines(a: QuoteState["shipping"], lang: Lang) {
+  if (!a.address1.trim()) return [];
+  let country = a.countryCode;
+  try {
+    country = new Intl.DisplayNames([lang], { type: "region" }).of(a.countryCode) || a.countryCode;
+  } catch {}
+  return [
+    a.company,
+    [a.firstName, a.lastName].filter(Boolean).join(" "),
+    a.address1,
+    a.address2,
+    [a.zip, a.city].filter(Boolean).join(" "),
+    country,
+  ]
+    .map((l) => (l || "").trim())
+    .filter(Boolean);
 }
 
 /**
