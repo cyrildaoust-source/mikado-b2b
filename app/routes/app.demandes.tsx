@@ -226,7 +226,7 @@ function AnswerForm({ r }: { r: FeedRow }) {
       <button>{t("Répondre")}</button>
       {f.data?.error && (
         <p className="error" role="alert">
-          {f.data.error}
+          {t(f.data.error)}
         </p>
       )}
       {confirm && (

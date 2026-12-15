@@ -2144,8 +2144,6 @@ export const en: Record<string, string> = {
     "Enter the first name.",
   "Indiquez le nom.":
     "Enter the last name.",
-  "Envoyer l’invitation":
-    "Send invitation",
   "Lien valable 7 jours.":
     "Link valid for 7 days.",
   "Documents joints{v1}":
@@ -4383,4 +4381,112 @@ export const en: Record<string, string> = {
     "PDF ready: send version R{n}",
   "Version figée. Son PDF est disponible.":
     "Version locked. Its PDF is available.",
+  "Voir mes demandes":
+    "View my requests",
+  "Fermé en mode présentation.":
+    "Closed in presentation mode.",
+  "La photo est trop lourde. Essayez une autre photo.":
+    "The photo is too large. Try another photo.",
+  "La photo dépasse 4 Mo.":
+    "The photo is over 4 MB.",
+  "Photo en JPEG, PNG ou WebP.":
+    "Photo in JPEG, PNG or WebP.",
+  "Un problème se signale une fois le projet commandé.":
+    "A problem can be reported once the project is ordered.",
+  "Trop de signalements sur ce projet. Appelez la boutique.":
+    "Too many reports on this project. Please call the shop.",
+  "Signalement introuvable. Rechargez la page.":
+    "Report not found. Reload the page.",
+  "Choisissez le type de problème.":
+    "Choose the type of problem.",
+  "Décrivez le problème en quelques mots.":
+    "Describe the problem in a few words.",
+  "Choisissez le type de demande.":
+    "Choose the type of request.",
+  "Écrivez votre question.":
+    "Write your question.",
+  "Seul un compte architecte écrit une demande.":
+    "Only an architect account can write a request.",
+  "Vingt demandes aujourd'hui. Urgent ? shop@mikadodeco.be":
+    "Twenty requests today. Urgent? shop@mikadodeco.be",
+  "Demande introuvable. Rechargez la page.":
+    "Request not found. Reload the page.",
+  "Invitez depuis le compte de l'architecte.":
+    "Invite from the architect's account.",
+  "{name} a reçu son invitation par e-mail.":
+    "{name} has received the invitation by email.",
+  "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».":
+    "Invitation created, but the email did not go out. Try again with “Resend invitation”.",
+  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco.":
+    "The email did not go out. Try again in a moment or write to Mikado Deco.",
+  "{n} devis transférés.":
+    "{n} quotes transferred.",
+  "{n} devis transféré.":
+    "{n} quote transferred.",
+  "Choisissez un fichier.":
+    "Choose a file.",
+  "Vérifiez les champs, l'e-mail notamment.":
+    "Check the fields, especially the email address.",
+  "Seul un compte architecte invite des collègues.":
+    "Only an architect account can invite colleagues.",
+  "Seule la personne qui a créé le bureau invite des collègues.":
+    "Only the person who created the studio can invite colleagues.",
+  "Complétez d'abord le nom du bureau et son numéro d'entreprise.":
+    "First fill in the studio's name and company number.",
+  "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.":
+    "This address already has access. Write to Mikado Deco to link it to your studio.",
+  "Votre bureau est complet. Écrivez à Mikado Deco.":
+    "Your studio is full. Write to Mikado Deco.",
+  "Trop d'invitations aujourd'hui. Réessayez demain.":
+    "Too many invitations today. Try again tomorrow.",
+  "Ce collègue a déjà ouvert son accès.":
+    "This colleague has already opened their access.",
+  "Ce collègue n'est plus dans le bureau.":
+    "This colleague is no longer in the studio.",
+  "Choisissez un autre membre du bureau.":
+    "Choose another member of the studio.",
+  "Ces comptes ne sont pas dans votre bureau.":
+    "These accounts are not in your studio.",
+  "Le compte qui reprend les devis doit être actif.":
+    "The account taking over the quotes must be active.",
+  "Indiquez son prénom.":
+    "Enter their first name.",
+  "Indiquez son nom.":
+    "Enter their last name.",
+  "Indiquez une adresse e-mail valable.":
+    "Enter a valid email address.",
+  "BIC : 8 ou 11 caractères, par exemple GEBABEBB.":
+    "BIC: 8 or 11 characters, for example GEBABEBB.",
+  "Indiquez la rue et le numéro.":
+    "Enter the street and number.",
+  "Ajoutez le numéro dans la rue, ou « s/n » si l'adresse n'en a pas.":
+    "Add the number to the street, or “s/n” if the address has none.",
+  "Le code postal belge a quatre chiffres.":
+    "A Belgian postcode has four digits.",
+  "Le code postal {cp} n'existe pas en Belgique.":
+    "The postcode {cp} does not exist in Belgium.",
+  "Indiquez la commune.":
+    "Enter the town.",
+  "Pays inconnu.":
+    "Unknown country.",
+  "Forme juridique inconnue.":
+    "Unknown legal form.",
+  "Lien des conditions de vente : une adresse en https://.":
+    "Terms of sale link: an https:// address.",
+  "IBAN : deux lettres de pays, deux chiffres, puis le numéro de compte.":
+    "IBAN: two country letters, two digits, then the account number.",
+  "Un IBAN belge a 16 caractères : BE suivi de 14 chiffres.":
+    "A Belgian IBAN has 16 characters: BE followed by 14 digits.",
+  "Cet IBAN n'existe pas : vérifiez les chiffres.":
+    "This IBAN does not exist: check the digits.",
+  "Logo de 1 Mo au plus.":
+    "Logo of 1 MB at most.",
+  "Logo en PNG, JPEG ou WebP.":
+    "Logo in PNG, JPEG or WebP.",
+  "Conditions de vente : 3 Mo au plus.":
+    "Terms of sale: 3 MB at most.",
+  "Conditions de vente en PDF.":
+    "Terms of sale as a PDF.",
+  "Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.":
+    "This PDF won't open: save it again as a PDF, without a password.",
 };

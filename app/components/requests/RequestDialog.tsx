@@ -131,7 +131,7 @@ export function RequestDialog({
         </p>
         {f.data?.error && (
           <p className="error" role="alert">
-            {f.data.error}
+            {t(f.data.error)}
           </p>
         )}
         <div className="modal-actions">

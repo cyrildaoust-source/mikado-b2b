@@ -2144,8 +2144,6 @@ export const nl: Record<string, string> = {
     "Vul de voornaam in.",
   "Indiquez le nom.":
     "Vul de achternaam in.",
-  "Envoyer l’invitation":
-    "Uitnodiging versturen",
   "Lien valable 7 jours.":
     "Link 7 dagen geldig.",
   "Documents joints{v1}":
@@ -4383,4 +4381,112 @@ export const nl: Record<string, string> = {
     "Pdf klaar: verstuur versie R{n}",
   "Version figée. Son PDF est disponible.":
     "Versie vastgelegd. De pdf is beschikbaar.",
+  "Voir mes demandes":
+    "Mijn aanvragen bekijken",
+  "Fermé en mode présentation.":
+    "Gesloten in presentatiemodus.",
+  "La photo est trop lourde. Essayez une autre photo.":
+    "De foto is te zwaar. Probeer een andere foto.",
+  "La photo dépasse 4 Mo.":
+    "De foto is groter dan 4 MB.",
+  "Photo en JPEG, PNG ou WebP.":
+    "Foto in JPEG, PNG of WebP.",
+  "Un problème se signale une fois le projet commandé.":
+    "Een probleem meldt u zodra het project besteld is.",
+  "Trop de signalements sur ce projet. Appelez la boutique.":
+    "Te veel meldingen voor dit project. Bel de winkel.",
+  "Signalement introuvable. Rechargez la page.":
+    "Melding niet gevonden. Herlaad de pagina.",
+  "Choisissez le type de problème.":
+    "Kies het soort probleem.",
+  "Décrivez le problème en quelques mots.":
+    "Beschrijf het probleem in een paar woorden.",
+  "Choisissez le type de demande.":
+    "Kies het soort aanvraag.",
+  "Écrivez votre question.":
+    "Schrijf uw vraag.",
+  "Seul un compte architecte écrit une demande.":
+    "Alleen een architectenaccount kan een aanvraag schrijven.",
+  "Vingt demandes aujourd'hui. Urgent ? shop@mikadodeco.be":
+    "Twintig aanvragen vandaag. Dringend? shop@mikadodeco.be",
+  "Demande introuvable. Rechargez la page.":
+    "Aanvraag niet gevonden. Herlaad de pagina.",
+  "Invitez depuis le compte de l'architecte.":
+    "Nodig uit vanuit het account van de architect.",
+  "{name} a reçu son invitation par e-mail.":
+    "{name} heeft de uitnodiging per e-mail ontvangen.",
+  "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».":
+    "Uitnodiging aangemaakt, maar de e-mail is niet vertrokken. Probeer opnieuw met ‘Uitnodiging opnieuw sturen’.",
+  "L'e-mail n'est pas parti. Réessayez dans un instant ou écrivez à Mikado Deco.":
+    "De e-mail is niet vertrokken. Probeer zo dadelijk opnieuw of schrijf naar Mikado Deco.",
+  "{n} devis transférés.":
+    "{n} offertes overgedragen.",
+  "{n} devis transféré.":
+    "{n} offerte overgedragen.",
+  "Choisissez un fichier.":
+    "Kies een bestand.",
+  "Vérifiez les champs, l'e-mail notamment.":
+    "Controleer de velden, vooral het e-mailadres.",
+  "Seul un compte architecte invite des collègues.":
+    "Alleen een architectenaccount kan collega's uitnodigen.",
+  "Seule la personne qui a créé le bureau invite des collègues.":
+    "Alleen wie het bureau aanmaakte, kan collega's uitnodigen.",
+  "Complétez d'abord le nom du bureau et son numéro d'entreprise.":
+    "Vul eerst de naam van het bureau en het ondernemingsnummer in.",
+  "Cette adresse a déjà un accès. Écrivez à Mikado Deco pour la rattacher à votre bureau.":
+    "Dit adres heeft al toegang. Schrijf naar Mikado Deco om het aan uw bureau te koppelen.",
+  "Votre bureau est complet. Écrivez à Mikado Deco.":
+    "Uw bureau is volzet. Schrijf naar Mikado Deco.",
+  "Trop d'invitations aujourd'hui. Réessayez demain.":
+    "Te veel uitnodigingen vandaag. Probeer morgen opnieuw.",
+  "Ce collègue a déjà ouvert son accès.":
+    "Deze collega heeft de toegang al geopend.",
+  "Ce collègue n'est plus dans le bureau.":
+    "Deze collega maakt geen deel meer uit van het bureau.",
+  "Choisissez un autre membre du bureau.":
+    "Kies een ander lid van het bureau.",
+  "Ces comptes ne sont pas dans votre bureau.":
+    "Deze accounts horen niet bij uw bureau.",
+  "Le compte qui reprend les devis doit être actif.":
+    "Het account dat de offertes overneemt, moet actief zijn.",
+  "Indiquez son prénom.":
+    "Vul de voornaam in.",
+  "Indiquez son nom.":
+    "Vul de naam in.",
+  "Indiquez une adresse e-mail valable.":
+    "Vul een geldig e-mailadres in.",
+  "BIC : 8 ou 11 caractères, par exemple GEBABEBB.":
+    "BIC: 8 of 11 tekens, bijvoorbeeld GEBABEBB.",
+  "Indiquez la rue et le numéro.":
+    "Vul de straat en het huisnummer in.",
+  "Ajoutez le numéro dans la rue, ou « s/n » si l'adresse n'en a pas.":
+    "Voeg het huisnummer toe aan de straat, of ‘z/n’ als het adres er geen heeft.",
+  "Le code postal belge a quatre chiffres.":
+    "Een Belgische postcode heeft vier cijfers.",
+  "Le code postal {cp} n'existe pas en Belgique.":
+    "De postcode {cp} bestaat niet in België.",
+  "Indiquez la commune.":
+    "Vul de gemeente in.",
+  "Pays inconnu.":
+    "Onbekend land.",
+  "Forme juridique inconnue.":
+    "Onbekende rechtsvorm.",
+  "Lien des conditions de vente : une adresse en https://.":
+    "Link naar de verkoopvoorwaarden: een adres met https://.",
+  "IBAN : deux lettres de pays, deux chiffres, puis le numéro de compte.":
+    "IBAN: twee landletters, twee cijfers, dan het rekeningnummer.",
+  "Un IBAN belge a 16 caractères : BE suivi de 14 chiffres.":
+    "Een Belgisch IBAN heeft 16 tekens: BE gevolgd door 14 cijfers.",
+  "Cet IBAN n'existe pas : vérifiez les chiffres.":
+    "Dit IBAN bestaat niet: controleer de cijfers.",
+  "Logo de 1 Mo au plus.":
+    "Logo van hoogstens 1 MB.",
+  "Logo en PNG, JPEG ou WebP.":
+    "Logo in PNG, JPEG of WebP.",
+  "Conditions de vente : 3 Mo au plus.":
+    "Verkoopvoorwaarden: hoogstens 3 MB.",
+  "Conditions de vente en PDF.":
+    "Verkoopvoorwaarden in pdf.",
+  "Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.":
+    "Deze pdf gaat niet open: sla hem opnieuw op als pdf, zonder wachtwoord.",
 };

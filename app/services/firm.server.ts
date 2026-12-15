@@ -16,6 +16,7 @@ import {
   postalCodeValid,
 } from "../domain/postal-address";
 import { citiesFor } from "./postcodes.server";
+import { translate } from "../i18n/core";
 
 const text = (max: number) => z.string().trim().max(max).default("");
 
@@ -58,7 +59,7 @@ export const firmSchema = z
       .transform((v) => v.toUpperCase().replace(/\s/g, "")),
     orderNumber: text(30),
     phone: z.string().trim().max(40),
-    email: z.union([z.literal(""), z.string().trim().email().max(250)]),
+    email: z.union([z.literal(""), z.string().trim().email("Indiquez une adresse e-mail valable.").max(250)]),
     website: z.string().trim().max(250),
     // Conditions de vente du bureau, montrées à son client à l'accord.
     salesTermsUrl: z
@@ -252,9 +253,11 @@ export async function completeFirm(userId: number, form: { get(name: string): un
 export class FirmIssueError extends Error {
   constructor(
     readonly field: FirmField,
-    message: string,
+    /** Clé de traduction et ses variables, pour l'écran. */
+    readonly key: string,
+    readonly vars?: Record<string, string>,
   ) {
-    super(message);
+    super(translate("fr", key, vars));
   }
 }
 
@@ -266,7 +269,9 @@ export type FirmField = "iban" | "bic" | "street" | "postalCode" | "city";
  * qu'il vise, pour l'afficher sous ce champ (audit du 11/12/2026 : l'erreur
  * tombait en haut de page, sans dire où corriger).
  */
-export function firmIssue(f: FirmInput): { field: FirmField; message: string } | null {
+export function firmIssue(
+  f: FirmInput,
+): { field: FirmField; message: string; vars?: Record<string, string> } | null {
   const iban = ibanProblem(f.iban);
   if (iban) return { field: "iban", message: iban };
   if (!bicValid(f.bic)) return { field: "bic", message: "BIC : 8 ou 11 caractères, par exemple GEBABEBB." };
@@ -285,7 +290,11 @@ export function firmIssue(f: FirmInput): { field: FirmField; message: string } |
           f.country === "BE" ? "Le code postal belge a quatre chiffres." : "Vérifiez le code postal.",
       };
     if (f.country === "BE" && !citiesFor(f.postalCode).length)
-      return { field: "postalCode", message: `Le code postal ${f.postalCode} n'existe pas en Belgique.` };
+      return {
+        field: "postalCode",
+        message: "Le code postal {cp} n'existe pas en Belgique.",
+        vars: { cp: f.postalCode },
+      };
     if (!f.city) return { field: "city", message: "Indiquez la commune." };
   }
   return null;
@@ -293,7 +302,8 @@ export function firmIssue(f: FirmInput): { field: FirmField; message: string } |
 
 /** Contrôle d'une fiche avant l'enregistrement ; renvoie le premier problème. */
 export function firmProblem(f: FirmInput): string | null {
-  return firmIssue(f)?.message ?? null;
+  const issue = firmIssue(f);
+  return issue ? translate("fr", issue.message, issue.vars) : null;
 }
 
 /** Le problème d'une fiche déjà enregistrée, avant toute saisie. */
@@ -332,7 +342,7 @@ export async function saveFirm(
   userId = await officeOwnerId(userId);
   const data: FirmInput & { vatActive?: boolean } = firmSchema.parse(raw);
   const issue = firmIssue(data);
-  if (issue) throw new FirmIssueError(issue.field, issue.message);
+  if (issue) throw new FirmIssueError(issue.field, issue.message, issue.vars);
   // Seul Mikado Deco change ce drapeau, depuis la fiche ouverte par « Accès ».
   if (vatActive !== undefined) data.vatActive = vatActive;
   if (lockIdentity) {
