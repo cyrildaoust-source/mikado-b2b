@@ -9,7 +9,7 @@ import { JOURNAL_DAYS } from "../domain/journal";
 import { Journal } from "../components/activity/Journal";
 import { models3dUsage } from "../services/models3d-usage.server";
 import { activityTrends } from "../services/admin-home.server";
-import { Sparkline } from "../components/Sparkline";
+import { StatCard, StatGrid } from "../components/activity/StatCard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { Button } from "~/components/ui/button";
@@ -43,42 +43,40 @@ export default function Activity() {
         </div>
       </header>
 
-      {/* Constat 19 : une courbe sur 12 semaines sous chaque chiffre.
-          Constat 17 de la relecture : l'unité dans chaque libellé, même période. */}
-      <div className="dash-stats activity-stats admin-trend-stats">
-        <div className="dash-stat">
-          <span>Architectes venus</span>
-          <strong>
-            {totals.seen}
-            <em> / {totals.accounts}</em>
-          </strong>
-          <Sparkline values={trends.seen} label="Par semaine, 12 semaines" />
-        </div>
-        <div className="dash-stat">
-          <span>Visites</span>
-          <strong>{totals.visits}</strong>
-          <Sparkline values={trends.visits} label="Par semaine, 12 semaines" />
-        </div>
-        <div className="dash-stat">
-          <span>Temps passé</span>
-          <strong>{totals.time ? duration(totals.time) : "0 min"}</strong>
-          <Sparkline values={trends.time} label="Par semaine, 12 semaines" />
-        </div>
-        <div className="dash-stat">
-          <span>Devis créés</span>
-          <strong>{totals.recentQuotes}</strong>
-          <Sparkline values={trends.quotes} label="Par semaine, 12 semaines" />
-        </div>
-        {/* pCon : seulement s'il y a quelque chose à compter (constat 16). */}
-        {pcon && (
-          <div className="dash-stat" title={models3d.pconByVendor.map((v) => `${v.vendor} (${v.opens})`).join(", ") || undefined}>
-            <span>pCon et fichiers 3D</span>
-            <strong>
-              {models3d.pconOpens}
-              <em> · {models3d.requests} demande{models3d.requests > 1 ? "s" : ""}</em>
-            </strong>
-          </div>
-        )}
+      {/* Constat 19 : une courbe sur 12 semaines sous chaque chiffre, sauf à
+          zéro (défaut 21). Même carte que l'accueil (défaut 7). */}
+      <div className="activity-stats">
+        <StatGrid label="Chiffres des 30 derniers jours">
+          <StatCard
+            label="Architectes venus"
+            value={totals.seen}
+            extra={` / ${totals.accounts}`}
+            zero={totals.seen === 0}
+            trend={trends.seen}
+          />
+          <StatCard label="Visites" value={totals.visits} zero={totals.visits === 0} trend={trends.visits} />
+          <StatCard
+            label="Temps passé"
+            value={totals.time ? duration(totals.time) : "0 min"}
+            zero={!totals.time}
+            trend={trends.time}
+          />
+          <StatCard
+            label="Devis créés"
+            value={totals.recentQuotes}
+            zero={totals.recentQuotes === 0}
+            trend={trends.quotes}
+          />
+          {/* pCon : seulement s'il y a quelque chose à compter (constat 16). */}
+          {pcon && (
+            <StatCard
+              label="pCon et fichiers 3D"
+              value={models3d.pconOpens}
+              extra={` · ${models3d.requests} demande${models3d.requests > 1 ? "s" : ""}`}
+              zero={false}
+            />
+          )}
+        </StatGrid>
       </div>
 
       <Tabs defaultValue="fil" className="mt-6 gap-4">
@@ -98,7 +96,7 @@ export default function Activity() {
           <section className="list-card dash-section" aria-labelledby="act-funnel">
             <div className="dash-section-head">
               <h2 id="act-funnel">Parcours des architectes</h2>
-              <p className="muted">Architectes ayant franchi chaque étape, sur {totals.accounts}</p>
+              <p className="muted">Sur {totals.accounts} architectes</p>
             </div>
             <Funnel steps={steps.filter((s) => KEY_STEPS.includes(s.key))} total={totals.accounts} />
             <Collapsible>

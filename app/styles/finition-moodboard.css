@@ -538,9 +538,6 @@ button.mood-material:hover:not(:disabled) .mood-material-color {
   justify-content: space-between;
   gap: 8px;
 }
-.library-list-head input {
-  width: min(320px, 100%);
-}
 .library-maker {
   display: grid;
   gap: 8px;
@@ -820,11 +817,6 @@ button.mood-material:focus-visible {
 }
 
 /* Bibliothèque : recherche à droite du titre, cartes régulières */
-.library-page .library-list-head input[type="search"] {
-  flex: 0 1 320px;
-  width: auto;
-  min-width: 0;
-}
 .library-maker + .library-maker {
   padding-top: 14px;
   border-top: 1px solid var(--line);

@@ -1649,7 +1649,8 @@ button.mood-photo:not(:disabled) {
   flex: 1 1 auto;
   flex-direction: column;
 }
-.catalogue-grid .catalogue-meta > .catalogue-row {
+.catalogue-grid .catalogue-meta > .catalogue-foot {
+  display: block;
   margin-top: auto;
 }
 /* Sélection : « Échantillon / Retirer » en bas de chaque carte. */
@@ -2003,12 +2004,7 @@ button.add-action {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-/* Marques : mêmes gouttières dans la fenêtre « Modifier », et liens de la
-   carte à la hauteur de « Modifier » au doigt. */
-.brand-edit-pair {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
-}
+/* Marques : liens de la carte à la hauteur de « Modifier » au doigt. */
 @media (pointer: coarse) {
   .brand-link,
   .brand-fact {
@@ -2158,33 +2154,6 @@ button.catalogue-sheet {
     padding: 16px;
   }
 }
-/* Parrainage (suivi) : les tuiles de chiffres au style de celles de l'accueil,
-   libellé au-dessus, chiffre de 28 px, rayon 12, gouttière 12. */
-.ref-admin-stats {
-  gap: 12px;
-}
-.ref-admin-stats > .ref-stat {
-  flex-direction: column;
-  justify-content: flex-start;
-  padding: 16px 20px;
-  border-radius: 12px;
-}
-.ref-admin-stats > .ref-stat dd {
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-}
-@media (max-width: 480px) {
-  .ref-admin-stats > .ref-stat:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 700px) {
-  .ref-admin-stats > .ref-stat {
-    padding: 16px;
-  }
-}
-
 /* ---- Contraste (Cyril, 07/12/2026 : « pas assez de contraste ») ----
    Même direction artistique, valeurs plus franches : textes secondaires plus
    foncés, filets et cadres visibles, fond du menu plus soutenu, bleu plus net. */

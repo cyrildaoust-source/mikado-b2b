@@ -55,6 +55,7 @@ import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { InfoTip } from "~/components/ui/info-tip";
 
 export const meta = () => [{ title: pageTitle("Architectes") }];
 
@@ -472,7 +473,8 @@ export default function Users() {
       <div className="list-card">
         {users.length > 0 ? (
           <Table className="table-fixed">
-            <TableHeader>
+            {/* Téléphone : des cartes, pas d'en-tête seul au-dessus (défaut 35). */}
+            <TableHeader className="max-sm:sr-only">
               <TableRow className="hover:bg-transparent">
                 <TableHead scope="col">Personne</TableHead>
                 {kinds.size > 1 && (
@@ -564,13 +566,16 @@ export default function Users() {
           </div>
         )}
       </div>
-      <section className="list-card grid gap-3" aria-labelledby="classes-title">
+      {/* Le seul tableau des paliers : Réglages y renvoie (défaut 24). */}
+      <section id="paliers" className="list-card grid scroll-mt-6 gap-3" aria-labelledby="classes-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
-            id="classes-title"
-            title="Palier = le plus haut entre le minimum choisi pour l'architecte et son chiffre pro HTVA sur 12 mois (hors livraison). Chaque architecte voit sa remise et la suivante."
-          >
+          <h2 id="classes-title" className="flex items-center gap-1">
             Paliers
+            <InfoTip label="Comment le palier se calcule">
+              Le plus haut entre le minimum choisi pour l'architecte et son chiffre pro
+              HTVA sur 12 mois, hors livraison. Chaque architecte voit sa remise et la
+              suivante.
+            </InfoTip>
           </h2>
           <Button variant="outline" size="sm" type="button" onClick={() => setEditingClasses(true)}>
             Modifier les paliers

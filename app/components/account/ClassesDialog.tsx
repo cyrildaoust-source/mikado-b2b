@@ -64,22 +64,37 @@ function UnitInput({
   );
 }
 
+/** Résumé des paliers pour Réglages : « 3 paliers, remise de 5 % à 15 % ». */
+export function classesSummary(classes: Klass[]) {
+  if (!classes.length) return "Aucun palier : aucune remise pro";
+  const d = classes.map((k) => k.discount);
+  const lo = Math.min(...d),
+    hi = Math.max(...d);
+  const n = `${classes.length} palier${classes.length > 1 ? "s" : ""}`;
+  return lo === hi ? `${n}, remise de ${percent(lo)}` : `${n}, remise de ${percent(lo)} à ${percent(hi)}`;
+}
+
 /** Table en lecture : Lin · 10 % · dès 0 €. */
 export function ClassesTable({ classes, architects }: { classes: Klass[]; architects?: Architect[] }) {
   if (!classes.length)
     return <p className="text-sm text-muted-foreground">Aucun palier : aucune remise pro.</p>;
   return (
-    <table className="w-full text-sm" data-slot="table">
+    <table className="w-full text-sm max-[359px]:[&_td]:px-1 max-[359px]:[&_th]:px-1" data-slot="table">
       <thead>
         <tr className="border-b text-left text-muted-foreground">
           <th scope="col" className="h-10 px-2 font-medium">Palier</th>
           <th scope="col" className="h-10 px-2 text-right font-medium">Remise</th>
-          <th scope="col" className="h-10 px-2 text-right font-medium" title="Chiffre pro HTVA sur 12 mois, hors livraison">
-            Dès (12 mois HTVA)
+          {/* Libellé court : la base du seuil est dans l'infobulle du titre
+              « Paliers » (relecture du 15/12/2026, défaut 35). */}
+          <th scope="col" className="h-10 px-2 text-right font-medium">
+            Dès
           </th>
           {architects && (
-            <th scope="col" className="hidden h-10 px-2 text-right font-medium sm:table-cell">
-              Architectes
+            <th scope="col" className="h-10 px-2 text-right font-medium">
+              {/* Téléphone étroit : libellé court, nom complet lu à voix haute. */}
+              <span className="max-[399px]:hidden">Architectes</span>
+              <span className="min-[400px]:hidden" aria-hidden="true">Archi.</span>
+              <span className="sr-only min-[400px]:hidden">Architectes</span>
             </th>
           )}
         </tr>
@@ -91,7 +106,7 @@ export function ClassesTable({ classes, architects }: { classes: Klass[]; archit
             <td className="p-2 text-right tabular-nums">{percent(k.discount)}</td>
             <td className="p-2 text-right tabular-nums">{money(k.threshold).replace(/,00(?=\s?€)/, "")}</td>
             {architects && (
-              <td className="hidden p-2 text-right tabular-nums text-muted-foreground sm:table-cell">
+              <td className="p-2 text-right tabular-nums text-muted-foreground">
                 {architects.filter((a) => a.current?.id === k.id).length}
               </td>
             )}

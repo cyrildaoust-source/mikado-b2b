@@ -34,7 +34,10 @@ import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server
 import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
-import { Picker } from "../components/catalog/Picker";
+import { FilterChips, type Chip } from "../components/lists/Filters";
+import { SearchField } from "~/components/ui/search-field";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { SearchXIcon } from "lucide-react";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
@@ -405,6 +408,54 @@ export default function Catalogue() {
   const familyList = (
     families.length ? families : facets.types.map((type) => ({ type, count: 0 }))
   ).filter((f) => !univers || universeOfCategory(f.type) === univers);
+  const several = (list: string[], plural: string) =>
+    list.length === 0 ? null : list.length === 1 ? list[0] : `${list.length} ${tt(plural)}`;
+  const chips: Chip[] = [
+    {
+      label: tt("Marque"),
+      value: several(filters.vendors, "marques"),
+      params: ["marque"],
+      multiple: true,
+      // Catégories, designers et modèle dépendent des marques : on repart de tous.
+      clears: ["famille", "designer", "modele"],
+      searchLabel: tt("Rechercher une marque"),
+      options: facets.vendors.map((v) => ({ value: v, label: v })),
+    },
+    ...(familyList.length > 1 || filters.types.length
+      ? [
+          {
+            label: tt("Catégorie"),
+            value: several(filters.types, "catégories"),
+            params: ["famille"],
+            multiple: true,
+            searchLabel: tt("Rechercher une catégorie"),
+            options: familyList.map((f) => ({
+              value: f.type,
+              label: f.type,
+              group: groupOf(f.type),
+              hint: f.count || undefined,
+              keywords: facets.keywords?.[f.type]?.join(" "),
+            })),
+          } satisfies Chip,
+        ]
+      : []),
+    ...(designers.length > 1 || filters.designers.length
+      ? [
+          {
+            label: tt("Designer"),
+            value: several(filters.designers, "designers"),
+            params: ["designer"],
+            multiple: true,
+            searchLabel: tt("Rechercher un designer"),
+            options: designers.map((d) => ({ value: d.name, label: d.name, hint: d.count })),
+          } satisfies Chip,
+        ]
+      : []),
+    // En stock : vaut pour tout le catalogue, sauf les pièces détachées (Cyril, 11/12/2026).
+    ...(!pieces
+      ? [{ label: tt("En stock"), value: stocked ? tt("En stock") : null, params: ["stock"], toggle: true } satisfies Chip]
+      : []),
+  ];
 
   // Défilement continu : la page suivante se charge en approchant du bas.
   const search = useLocation().search;
@@ -462,6 +513,7 @@ export default function Catalogue() {
     if (!cursor || all.length < cols) return all;
     return all.slice(0, all.length - (all.length % cols));
   }, [items, extra.items, cursor, cols]);
+  const anyLead = shown.some((p) => p.leadTime);
   return (
     <main className="workspace catalogue">
       <header className="catalogue-head">
@@ -485,82 +537,30 @@ export default function Catalogue() {
           { to: "/app/catalogue?rayon=pieces", label: tt("Pièces détachées"), active: pieces },
         ]}
       />
+      {/* Recherche et pastilles sur une rangée, comme Devis. */}
+      <div className="catalogue-toolbar">
       <Form method="get" className="catalogue-filters">
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
-        <Input
+        <SearchField
           name="q"
-          type="search"
+          wrapperClassName="max-w-none"
           aria-label={pieces ? tt("Rechercher une pièce détachée") : tt("Rechercher")}
           placeholder={pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…")}
           defaultValue={filters.q}
           onChange={(e) => apply(e.currentTarget.form!, 400)}
         />
-        <Picker
-          name="marque"
-          all="Toutes les marques"
-          plural="marques"
-          options={facets.vendors.map((v) => ({ value: v, count: 0 }))}
-          selected={filters.vendors}
-          onChange={(form) => {
-            // Catégories et designers dépendent des marques : on repart de tous.
-            form
-              .querySelectorAll<HTMLInputElement>(
-                'input[name="famille"], input[name="designer"]',
-              )
-              .forEach((c) => (c.checked = false));
-            form
-              .querySelectorAll<HTMLInputElement>('input[name="modele"]')
-              .forEach((c) => (c.disabled = true));
-            apply(form);
-          }}
-        />
-        {familyList.length > 1 && (
-          <Picker
-            name="famille"
-            all="Toutes les catégories"
-            plural="catégories"
-            options={familyList.map((f) => ({
-              value: f.type,
-              count: f.count,
-              group: groupOf(f.type),
-              keywords: facets.keywords?.[f.type],
-            }))}
-            selected={filters.types}
-            onChange={(form) => apply(form)}
-          />
-        )}
-        {designers.length > 1 && (
-          <Picker
-            name="designer"
-            all="Tous les designers"
-            plural="designers"
-            options={designers.map((d) => ({ value: d.name, count: d.count }))}
-            selected={filters.designers}
-            onChange={(form) => apply(form)}
-          />
-        )}
+        {/* Filtres posés, gardés quand la recherche change. */}
+        {filters.vendors.map((v) => <input key={v} type="hidden" name="marque" value={v} />)}
+        {filters.types.map((v) => <input key={v} type="hidden" name="famille" value={v} />)}
+        {filters.designers.map((v) => <input key={v} type="hidden" name="designer" value={v} />)}
         {filters.model && <input type="hidden" name="modele" value={filters.model} />}
-        {/* En stock : une case qui vaut pour tout le catalogue, le mobilier et
-            les objets (Cyril, 11/12/2026). */}
-        {!pieces && (
-          <label className="catalogue-instock-toggle">
-            <input
-              type="checkbox"
-              name="stock"
-              value="1"
-              defaultChecked={stocked}
-              onChange={(e) => apply(e.currentTarget.form!)}
-            />
-            {tt("En stock")}
-          </label>
-        )}
-        {filtered && (
-          <Link to={home} reloadDocument className="catalogue-reset">
-            {tt("Tout effacer")}
-          </Link>
-        )}
+        {stocked && <input type="hidden" name="stock" value="1" />}
       </Form>
+      {/* Filtres en pastilles, comme Devis (relecture du 15/12/2026, défaut 34) :
+          « + Marque », « + Catégorie », « + Designer », « En stock ». */}
+      <FilterChips chips={chips} />
+      </div>
       {model && (
         <nav className="catalogue-model" aria-label={tt("Versions du modèle")}>
           <Link to={link({ model: "" })} className="text-button">
@@ -683,6 +683,10 @@ export default function Catalogue() {
                 <div className="catalogue-meta">
                   <small>{p.vendor}</small>
                   <strong title={p.title}>{tidy(p.title)}</strong>
+                  {/* Pied collé en bas : prix et délai sur la même ligne d'une
+                      carte à l'autre, quel que soit le titre (défaut 34). La
+                      ligne du délai est gardée dès qu'une carte en a un. */}
+                  <span className="catalogue-foot">
                   <span className="catalogue-row">
                     <span
                       className="catalogue-finish"
@@ -700,9 +704,12 @@ export default function Catalogue() {
                   </span>
                   {stocked ? (
                     <small className="catalogue-lead catalogue-instock">{tt("En stock")}</small>
+                  ) : p.leadTime ? (
+                    <small className="catalogue-lead">{p.leadTime}</small>
                   ) : (
-                    p.leadTime && <small className="catalogue-lead">{p.leadTime}</small>
+                    anyLead && <small className="catalogue-lead" aria-hidden="true">&nbsp;</small>
                   )}
+                  </span>
                 </div>
               </Link>
             </li>
@@ -710,9 +717,15 @@ export default function Catalogue() {
         </ul>
       ) : (
         !error && (
-          <div className="empty-state">
-            <h2>{tt("Aucun produit trouvé")}</h2>
-            <p>{tt("Retirez un filtre ou changez de mot.")}</p>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SearchXIcon />
+              </EmptyMedia>
+              <EmptyTitle>{tt("Aucun produit trouvé")}</EmptyTitle>
+              <EmptyDescription>{tt("Retirez un filtre ou changez de mot")}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
             {filters.q && (
               <p className="muted">
                 {tx("Une marque vous manque ? {lien}", {
@@ -725,7 +738,8 @@ export default function Catalogue() {
               </p>
             )}
             {filtered && (
-              <Link to={home} reloadDocument className="button">
+              <Button variant="outline" asChild>
+              <Link to={home} reloadDocument>
                 {pieces
                   ? tt("Voir toutes les pièces détachées")
                   : univers === "mobilier"
@@ -736,8 +750,10 @@ export default function Catalogue() {
                       ? tt("Voir tous les objets")
                       : tt("Voir tout le catalogue")}
               </Link>
+              </Button>
             )}
-          </div>
+            </EmptyContent>
+          </Empty>
         )
       )}
       {openQuote && (

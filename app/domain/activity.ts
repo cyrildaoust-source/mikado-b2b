@@ -154,15 +154,24 @@ export function halt(j: Journey, now: Date): Halt {
 }
 
 /**
- * Architectes qui ont franchi chaque étape, même après un trou dans le
- * parcours (relecture du 14/12/2026, constat 17) : un compte ouvert avant le
- * suivi n'a pas de date d'ouverture, et ses devis comptaient pour zéro.
+ * Architectes arrivés au moins jusqu'à chaque étape. Une étape plus avancée
+ * vaut passage par toutes celles d'avant : un compte ouvert avant le suivi
+ * n'a pas de date d'ouverture, un devis accepté en rendez-vous n'a pas de
+ * lien envoyé (relectures du 14/12/2026, constat 17, et du 15/12/2026,
+ * défaut 21). L'entonnoir ne remonte donc jamais d'une étape à la suivante.
  */
 export function funnel(journeys: Journey[]) {
-  return STEPS.map((s) => ({
+  const far = journeys.map((j) => {
+    let last = -1;
+    STEPS.forEach((s, i) => {
+      if (j[s.key]) last = i;
+    });
+    return last;
+  });
+  return STEPS.map((s, i) => ({
     key: s.key,
     label: s.label,
-    count: journeys.filter((j) => j[s.key] !== null).length,
+    count: far.filter((f) => f >= i).length,
   }));
 }
 

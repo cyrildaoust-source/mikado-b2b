@@ -537,3 +537,18 @@
 .models-request .button {
   justify-self: start;
 }
+
+/* Recherche et filtres en pastilles sur une rangée (relecture du 15/12/2026,
+   défaut 34) ; la rangée passe à la ligne sur téléphone. */
+.catalogue-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 16px;
+}
+.catalogue-toolbar > .catalogue-filters {
+  flex: 0 1 24rem;
+  min-width: min(100%, 16rem);
+  padding: 0;
+}
