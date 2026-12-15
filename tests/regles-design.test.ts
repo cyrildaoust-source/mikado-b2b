@@ -22,6 +22,8 @@ import {
   nuances,
   nettoyer,
   varBouton,
+  valeurBouton,
+  PROPRIETE_GROUPES,
 } from "../app/domain/regles";
 
 // Règles du design (/mark, Cyril, 14/12/2026) : une seule source, des règles
@@ -202,4 +204,19 @@ test("les feuilles des PDF n'emploient aucune teinte de base", () => {
     assert.deepEqual(teintes, [], `${f} : ${teintes.join(", ")}`);
     assert.ok(!/^\s*--(ink|paper|soft|faint|rule)\s*:/m.test(css), `${f} redéfinit un rôle de l'outil`);
   }
+});
+
+// Chaque valeur d'origine d'un bouton figure dans la liste de sa propriété :
+// sinon la liste afficherait « Aucun » à la place (relecture du 15/12/2026).
+test("chaque couleur d'origine d'un bouton se trouve dans sa liste de choix", () => {
+  const manquent: string[] = [];
+  for (const b of BOUTONS)
+    for (const e of etatsDe(b))
+      for (const p of PROPRIETES) {
+        const v = valeurBouton(b, e.cle, p.cle, {});
+        if (v === "transparent" || v === "herite") continue;
+        const j = JETONS.find((x) => x.cle === v);
+        if (!j || !PROPRIETE_GROUPES[p.cle].includes(j.groupe)) manquent.push(`${b.cle}.${e.cle}.${p.cle} = ${v}`);
+      }
+  assert.deepEqual(manquent, []);
 });

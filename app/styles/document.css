@@ -5,7 +5,7 @@
   padding: var(--espace-45);
   max-width: var(--taille-900);
   margin: auto;
-  background: var(--paper);
+  background: var(--doc-fond);
   color: var(--doc-encre);
   box-shadow: var(--ombre-8);
 }
@@ -206,7 +206,7 @@
   }
   html,
   body {
-    background: var(--paper) !important;
+    background: var(--doc-fond) !important;
   }
   body {
     margin: 0;

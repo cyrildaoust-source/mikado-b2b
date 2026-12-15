@@ -5513,6 +5513,12 @@
       "valeur": "var(--couleur-f4f2ee)",
       "groupe": "Devis",
       "role": "Fond derrière les photos des présentations PDF"
+    },
+    {
+      "variable": "--doc-fond",
+      "valeur": "var(--couleur-ffffff)",
+      "groupe": "Devis",
+      "role": "Fond du devis et de ses PDF"
     }
   ]
 }

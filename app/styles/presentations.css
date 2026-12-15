@@ -25,7 +25,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--paper);
+  background: var(--doc-fond);
   color: var(--pres-encre);
   font-family: var(--police-3);
   -webkit-print-color-adjust: exact;
@@ -56,7 +56,7 @@ img {
 .cover {
   display: grid;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--doc-fond);
 }
 .cover-portrait {
   width: var(--taille-210mm);
@@ -89,7 +89,7 @@ img {
   height: 100%;
   object-fit: contain;
   padding: var(--espace-8mm);
-  background: var(--paper);
+  background: var(--doc-fond);
 }
 .cover-blank {
   background: var(--pres-fond-photo);
@@ -339,7 +339,7 @@ img {
    n'applique pas les modes de fusion à l'impression). */
 .deck-product-photo {
   aspect-ratio: 4 / 3;
-  background: var(--paper);
+  background: var(--doc-fond);
   display: flex;
   align-items: center;
   justify-content: center;

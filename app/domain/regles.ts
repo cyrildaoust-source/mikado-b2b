@@ -70,6 +70,12 @@ export type JetonCouleur = {
 type Libelle = { nom: string; groupe: string; role: string; encre?: string };
 const LIBELLES = composantsJson.couleurs as Record<string, Libelle>;
 
+/** Familles de couleurs proposées pour chaque propriété d'un bouton (un gris de bordure peut servir de fond appuyé). */
+export const PROPRIETE_GROUPES: Record<string, string[]> = {
+  fond: ["Fonds", "Fonds accentués", "Bordures", "Marque", "Textes", "États"],
+  texte: ["Textes", "Marque", "États"],
+  filet: ["Bordures", "Marque", "Textes", "États"],
+};
 export const GROUPES = ["Marque", "Fonds", "Fonds accentués", "Textes", "Bordures", "États", "Devis et PDF"];
 
 export const JETONS: JetonCouleur[] = Object.entries(LIBELLES)

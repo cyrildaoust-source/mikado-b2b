@@ -366,9 +366,9 @@
       "role": "Cartes, panneaux, menus, bouton secondaire."
     },
     "paper": {
-      "nom": "Fond du document",
+      "nom": "Fond clair",
       "groupe": "Fonds",
-      "role": "Le devis et son PDF."
+      "role": "Sélecteur de langue, panneau Catalogue du devis, lignes et boutons sous la souris."
     },
     "ground": {
       "nom": "Fond de page",
@@ -544,6 +544,11 @@
       "nom": "Fond des photos des présentations",
       "groupe": "Devis et PDF",
       "role": "Le papier chaud derrière les photos."
+    },
+    "doc-fond": {
+      "nom": "Fond du document",
+      "groupe": "Devis et PDF",
+      "role": "Le papier du devis à l'écran, de son PDF et des présentations."
     }
   },
   "paires": [
@@ -621,39 +626,47 @@
     ],
     [
       "doc-encre",
-      "paper"
+      "doc-fond"
     ],
     [
       "doc-encre-2",
-      "paper"
+      "doc-fond"
     ],
     [
       "doc-encre-3",
-      "paper"
+      "doc-fond"
+    ],
+    [
+      "pres-encre",
+      "doc-fond"
+    ],
+    [
+      "pres-encre-2",
+      "doc-fond"
+    ],
+    [
+      "pres-encre",
+      "pres-fond-photo"
+    ],
+    [
+      "pres-pale",
+      "doc-fond"
+    ],
+    [
+      "pres-pale",
+      "pres-fond-photo"
     ],
     [
       "ink",
       "paper"
     ],
     [
-      "pres-encre",
+      "ink-2",
       "paper"
     ],
     [
-      "pres-encre-2",
-      "paper"
-    ],
-    [
-      "pres-encre",
-      "pres-fond-photo"
-    ],
-    [
-      "pres-pale",
-      "paper"
-    ],
-    [
-      "pres-pale",
-      "pres-fond-photo"
+      "ink",
+      "doc-fond"
     ]
   ],
   "mesures": [

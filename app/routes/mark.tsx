@@ -65,6 +65,7 @@ import {
   nomCouleur,
   nuances,
   primitiveMesure,
+  PROPRIETE_GROUPES,
   styleApercu,
   valeurBouton,
   valeurCode,
@@ -449,7 +450,12 @@ export default function Mark() {
               </div>
             )}
             {rien ? (
-              <p className="mark-desc mark-vide">Aucune règle ne correspond à « {q.trim()} ».</p>
+              <p className="mark-desc mark-vide" role="status">
+                Aucune règle ne correspond à « {q.trim()} ».{" "}
+                <button type="button" className="text-button" onClick={() => setQ("")}>
+                  Tout afficher
+                </button>
+              </p>
             ) : (
               !!n && (
                 <p className="mark-desc mark-compte" role="status">
@@ -498,7 +504,7 @@ export default function Mark() {
               <Section id="boutons" titre="Boutons">
                 <p className="mark-desc">
                   Chaque case se choisit parmi les couleurs ci-dessus, jamais une couleur libre. Un texte illisible sur
-                  son fond bloque l'enregistrement. Un bouton « actif » a trois sens : appuyé (pendant le clic,
+                  son fond bloque l'enregistrement. Un bouton « actif » a trois sens : appuyé (pendant le clic,
                   ci-dessous), choisi (onglet, langue, option enfoncée : dans{" "}
                   <a href="#composants">Onglets, langues et options</a>) et page en cours (dans le menu de gauche).
                 </p>
@@ -643,12 +649,12 @@ export default function Mark() {
                 </span>
               ) : resultat?.ok ? (
                 <span className="mark-ok">
-                  Enregistré. Les couleurs s'appliquent à tout l'outil, les tailles en partie : voir{" "}
-                  <a href="#hors">Pas encore réglable</a>.
+                  Enregistré. Les couleurs s'appliquent à l'outil, sauf quelques exceptions, et les tailles en partie :
+                  voir <a href="#hors">Pas encore réglable</a>.
                 </span>
               ) : (
                 <span>
-                  Les couleurs s'appliquent à tout l'outil, les tailles en partie : voir{" "}
+                  Les couleurs s'appliquent à l'outil, sauf quelques exceptions, et les tailles en partie : voir{" "}
                   <a href="#hors">Pas encore réglable</a>.
                 </span>
               )}
@@ -679,11 +685,7 @@ export default function Mark() {
                 </button>
               </>
             )}
-            <Fenetre
-              ouverte={confirmer && modifie}
-              fermer={() => setConfirmer(false)}
-              titre="Appliquer à tout l'outil ?"
-            >
+            <Fenetre ouverte={confirmer && modifie} fermer={() => setConfirmer(false)} titre="Appliquer ces règles ?">
               <p className="mark-desc">
                 {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} dans Mikado Pro et les PDF
                 produits ensuite, dans la minute. Le PDF d'un devis déjà publié garde ses couleurs ; sa page en ligne
@@ -711,7 +713,7 @@ export default function Mark() {
                   Revenir à la page
                 </button>
                 <button className="primary" disabled={nav.state !== "idle"}>
-                  {nav.state === "submitting" ? "Enregistrement…" : "Appliquer à tout l'outil"}
+                  {nav.state === "submitting" ? "Enregistrement…" : "Appliquer"}
                 </button>
               </div>
             </Fenetre>
@@ -1013,12 +1015,6 @@ function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; 
     </>
   );
 }
-
-const PROPRIETE_GROUPES: Record<string, string[]> = {
-  fond: ["Fonds", "Fonds accentués", "Marque", "Textes", "États"],
-  texte: ["Textes", "Marque", "États"],
-  filet: ["Bordures", "Marque", "Textes", "États"],
-};
 
 /** Choix d'une couleur de la charte, rangée par groupe, avec sa pastille. */
 function ChoixCouleur({
@@ -1632,8 +1628,10 @@ function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
         des boutons et des champs, les marges, les arrondis et les ombres, en partie seulement : beaucoup d'écrans faits
         avant cette page (cartes du catalogue, Mon compte, Marques, listes) gardent les leurs. Tu as demandé que l'outil
         prenne les tailles, marges et arrondis des nouveaux composants (shadcn/ui), seules les couleurs venant de la
-        marque : ces écrans les prendront un par un, avec ce passage. Les valeurs d'origine de cette page sont déjà
-        celles de shadcn, sauf deux, marquées « À trancher » (texte des boutons, hauteur compacte).
+        marque : ces écrans les prendront un par un, avec ce passage. Hauteurs des boutons et des champs, marges
+        intérieures, arrondis, texte courant et petit texte d'origine sont déjà ceux de shadcn, sauf le texte des
+        boutons et la hauteur compacte, marqués « À trancher ». Les titres, la marge de page, la cible au doigt et
+        l'ombre des menus sont propres à l'outil : shadcn n'en fixe pas.
       </p>
       <p>
         <strong>À trancher avec toi :</strong> une fois l'outil passé à shadcn, une taille réglée ici doit-elle encore

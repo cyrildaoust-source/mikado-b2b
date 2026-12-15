@@ -924,6 +924,7 @@ export const JETONS = {
   "--pres-pale": "var(--couleur-6f6c66)",
   "--pres-trait": "var(--couleur-dcd8d0)",
   "--pres-fond-photo": "var(--couleur-f4f2ee)",
+  "--doc-fond": "var(--couleur-ffffff)",
 } as const;
 
 export type NomJeton = keyof typeof JETONS;
