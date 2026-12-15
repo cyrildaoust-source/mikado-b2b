@@ -133,7 +133,7 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
         </label>
         {(send.data?.error || basket.error) && (
           <p className="error" role="alert">
-            {send.data?.error || basket.error}
+            {t(send.data?.error || basket.error || "")}
           </p>
         )}
         <button className="primary" disabled={send.state !== "idle"}>

@@ -181,4 +181,23 @@ export const INDIRECT_KEYS: string[] = [
   ...ISSUE_STATUSES.map((k) => k.label),
   ...Object.values(STATUS_LABELS),
   ...Object.values(DELIVERY_LABELS),
+  // Ce qui manque à « Mon bureau » (firmMissing) et champ à corriger (app.cabinet.tsx).
+  "le nom du bureau",
+  "la forme juridique",
+  "le numéro d'entreprise",
+  "l'adresse",
+  "l'IBAN du compte qui reçoit les acomptes",
+  "le code postal",
+  "la commune",
+  "l'IBAN",
+  "le BIC",
+  // Seuil d'alerte de marge enregistré (app.compte.tsx).
+  "Alerte de marge retirée.",
+  "Alerte sous {v} % de marge enregistrée.",
+  // Refus du panier d'échantillons (sample-basket.server.ts, samples.server.ts).
+  "Trente échantillons au plus par demande.",
+  "Finition illisible. Rechargez la page.",
+  "Aucun échantillon à demander.",
+  "Cochez au moins une finition.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.",
 ];

@@ -78,7 +78,10 @@ export async function action({ request }: ActionFunctionArgs) {
       return { error: "Seule la personne qui a créé le bureau règle ce seuil." };
     try {
       const v = await saveMarginAlert(c.user.id, form.get("marginAlert"));
-      return { ok: v === null ? "Alerte de marge retirée." : `Alerte sous ${v} % de marge enregistrée.` };
+      // Une clé et ses variables : l'écran traduit dans la langue de l'architecte.
+      return v === null
+        ? { ok: "Alerte de marge retirée.", vars: {} as Record<string, number> }
+        : { ok: "Alerte sous {v} % de marge enregistrée.", vars: { v } };
     } catch (e) {
       return { marginError: e instanceof Error ? e.message : "Seuil refusé." };
     }
@@ -209,7 +212,7 @@ function MarginAlert({ value, editable }: { value: number | null; editable: bool
   const toast = useToast();
   const data = fetcher.data;
   useEffect(() => {
-    if (data && "ok" in data && data.ok) toast(t(data.ok));
+    if (data && "ok" in data && data.ok) toast(t(data.ok, data.vars));
   }, [data, toast, t]);
   const error = data && "marginError" in data ? data.marginError : "";
   return (

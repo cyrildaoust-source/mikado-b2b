@@ -5008,4 +5008,53 @@ export const nl: Record<string, string> = {
     "Bibliotheek op volledig scherm",
   "Demander une marque":
     "Een merk aanvragen",
+  // Tour 2 R2 : mots du client, demandes, messages traduits
+  "Votre architecte vous indique où le verser.":
+    "Uw architect laat u weten waar u het bedrag stort.",
+  "Votre architecte vous indique où le verser en confirmant la commande.":
+    "Uw architect laat u bij de bevestiging van de bestelling weten waar u het bedrag stort.",
+  "Environ {span} après l'acompte, livraison comprise. Estimation des fabricants, confirmée à la commande.":
+    "Ongeveer {span} na het voorschot, levering inbegrepen. Schatting van de fabrikanten, bevestigd bij bestelling.",
+  "Sans engagement sur les délais des fabricants.":
+    "Zonder verbintenis over de levertermijnen van de fabrikanten.",
+  "Fixé à l’inscription. {lien}":
+    "Vastgelegd bij inschrijving. {lien}",
+  "Demander une correction":
+    "Correctie aanvragen",
+  "Correction du nom ou du numéro d'entreprise du bureau :":
+    "Correctie van de naam of het ondernemingsnummer van het bureau:",
+  "Alerte sous {v} % de marge enregistrée.":
+    "Waarschuwing onder {v} % marge opgeslagen.",
+  "Trente échantillons au plus par demande.":
+    "Hoogstens dertig stalen per aanvraag.",
+  "Finition illisible. Rechargez la page.":
+    "Afwerking onleesbaar. Laad de pagina opnieuw.",
+  "Aucun échantillon à demander.":
+    "Geen stalen om aan te vragen.",
+  "Cochez au moins une finition.":
+    "Vink minstens één afwerking aan.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
+    "U hebt vandaag al tien aanvragen verstuurd. Schrijf naar shop@mikadodeco.be als het dringend is.",
+  "le nom du bureau":
+    "de naam van het bureau",
+  "la forme juridique":
+    "de rechtsvorm",
+  "le numéro d'entreprise":
+    "het ondernemingsnummer",
+  "l'adresse":
+    "het adres",
+  "l'IBAN du compte qui reçoit les acomptes":
+    "het IBAN van de rekening voor de voorschotten",
+  "le code postal":
+    "de postcode",
+  "la commune":
+    "de gemeente",
+  "l'IBAN":
+    "het IBAN",
+  "le BIC":
+    "de BIC",
+  "À corriger aussi : {v1}, voir sous le champ.":
+    "Ook te verbeteren: {v1}, zie onder het veld.",
+  "Il manque encore {v1}.":
+    "Er ontbreekt nog {v1}.",
 };

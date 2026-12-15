@@ -5008,4 +5008,53 @@ export const en: Record<string, string> = {
     "Library full screen",
   "Demander une marque":
     "Request a brand",
+  // Tour 2 R2 : mots du client, demandes, messages traduits
+  "Votre architecte vous indique où le verser.":
+    "Your architect will tell you where to pay it.",
+  "Votre architecte vous indique où le verser en confirmant la commande.":
+    "Your architect will tell you where to pay it when confirming the order.",
+  "Environ {span} après l'acompte, livraison comprise. Estimation des fabricants, confirmée à la commande.":
+    "About {span} after the deposit, delivery included. Manufacturers' estimate, confirmed on order.",
+  "Sans engagement sur les délais des fabricants.":
+    "No commitment on the manufacturers' lead times.",
+  "Fixé à l’inscription. {lien}":
+    "Set at sign-up. {lien}",
+  "Demander une correction":
+    "Request a correction",
+  "Correction du nom ou du numéro d'entreprise du bureau :":
+    "Correction to the practice's name or company number:",
+  "Alerte sous {v} % de marge enregistrée.":
+    "Alert below {v}% margin saved.",
+  "Trente échantillons au plus par demande.":
+    "Thirty samples at most per request.",
+  "Finition illisible. Rechargez la page.":
+    "Finish unreadable. Reload the page.",
+  "Aucun échantillon à demander.":
+    "No samples to request.",
+  "Cochez au moins une finition.":
+    "Tick at least one finish.",
+  "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.":
+    "You have already sent ten requests today. Write to shop@mikadodeco.be if it is urgent.",
+  "le nom du bureau":
+    "the practice name",
+  "la forme juridique":
+    "the legal form",
+  "le numéro d'entreprise":
+    "the company number",
+  "l'adresse":
+    "the address",
+  "l'IBAN du compte qui reçoit les acomptes":
+    "the IBAN of the account that receives deposits",
+  "le code postal":
+    "the postcode",
+  "la commune":
+    "the town",
+  "l'IBAN":
+    "the IBAN",
+  "le BIC":
+    "the BIC",
+  "À corriger aussi : {v1}, voir sous le champ.":
+    "Also to correct: {v1}, see below the field.",
+  "Il manque encore {v1}.":
+    "Still missing: {v1}.",
 };
