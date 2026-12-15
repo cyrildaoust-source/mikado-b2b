@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import db from "../app/db.server";
-import { adminAllowed, createInvite, normalizeEmail } from "../app/services/auth.server";
+import { adminAllowed, authReady, createInvite, normalizeEmail } from "../app/services/auth.server";
 
 const { values } = parseArgs({
   options: {
@@ -21,7 +21,7 @@ if (values.role === "admin" && !adminAllowed(email)) {
 const user =
   (await db.user.findUnique({ where: { email } })) ??
   (await db.user.create({ data: { email, name: values.name, role: values.role! } }));
-const token = await createInvite(user.id, user.passwordHash ? "recovery" : "activation");
+const token = await createInvite(user.id, authReady(user) ? "recovery" : "activation");
 const base = (process.env.SHOPIFY_APP_URL || "http://localhost:3000").replace(/\/$/, "");
 console.log(`Lien pour ${user.name} (${user.email}) : ${base}/invitation/${token}`);
 await db.$disconnect();

@@ -9,6 +9,7 @@ import {
   type IssueStatus,
 } from "../domain/delivery-issue";
 import { sniffImage } from "./firm.server";
+import { readFile, storeFile } from "./object-storage.server";
 import { audit } from "./audit-log.server";
 import { deliver, enqueueMail, type Builder } from "./outbox.server";
 import { appUrl, mikadoAlertEmail } from "./mail.server";
@@ -97,7 +98,8 @@ async function readPhoto(file: FormValue) {
   const data = new Uint8Array(await file.arrayBuffer());
   const mime = sniffImage(data);
   if (!mime) throw new IssueRefused("Photo en JPEG, PNG ou WebP.");
-  return { data, mime };
+
+  return { ...(await storeFile("deliveryissue", data, mime)), mime };
 }
 
 export async function reportIssue(
@@ -121,9 +123,11 @@ export async function reportIssue(
         quoteId,
         userId,
         ...input,
-        photo: photo ? Buffer.from(photo.data) : null,
+        photo: photo?.bytes ?? null,
+        photoPath: photo?.path ?? null,
         photoMime: photo?.mime ?? null,
       },
+      select: { id: true, kind: true },
     });
     await audit({ kind: "issue.report", shop, actor, ref: quoteId, detail: { issue: i.id, kind: input.kind } }, tx);
     key = await enqueueMail(tx, "issue-mikado", i.id);
@@ -167,9 +171,13 @@ export async function updateIssue(
 export async function issuePhoto(quoteId: number, issueId: number) {
   const i = await db.deliveryIssue.findFirst({
     where: { id: issueId, quoteId },
-    select: { photo: true, photoMime: true },
+    select: { photo: true, photoPath: true, photoMime: true },
   });
-  return i?.photo && i.photoMime ? { data: i.photo, mime: i.photoMime } : null;
+
+  if (!i?.photoMime) return null;
+  const data = await readFile(i.photo, i.photoPath);
+
+  return data ? { data, mime: i.photoMime } : null;
 }
 
 export async function openIssues(shop: string) {

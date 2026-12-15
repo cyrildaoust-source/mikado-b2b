@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { readFile } from "./object-storage.server";
 import { readState, reference } from "../domain/quote";
 import { projectCsv, type ExportRevision } from "../domain/project-export";
 import { withAcceptance } from "../domain/acceptance-pdf";
@@ -18,7 +19,7 @@ export async function exportProject(shop: string, quoteId: number) {
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "asc" },
-        select: { id: true, version: true, publishedNumber: true, state: true, pdf: true, issuedAt: true },
+        select: { id: true, version: true, publishedNumber: true, state: true, pdf: true, pdfPath: true, issuedAt: true },
       },
       decisions: { orderBy: { acceptedAt: "asc" } },
     },
@@ -32,13 +33,14 @@ export async function exportProject(shop: string, quoteId: number) {
     const name = `R${r.publishedNumber}`;
     const state = readState(r.state);
     if (state) revisions.push({ name, issuedAt: r.issuedAt, state });
-    if (!r.pdf) continue;
-    root.file(`versions/${name}.pdf`, r.pdf);
+    const pdf = await readFile(r.pdf, r.pdfPath);
+    if (!pdf) continue;
+    root.file(`versions/${name}.pdf`, pdf);
     const accepted = await acceptanceForRevision(q.id, r.id);
     if (accepted)
       root.file(
         `versions/${name}-${accepted.direct ? "commande" : "signe"}.pdf`,
-        await withAcceptance(r.pdf, { ...accepted, number, version: r.publishedNumber! }),
+        await withAcceptance(pdf, { ...accepted, number, version: r.publishedNumber! }),
       );
   }
   const revisionName = new Map(q.revisions.map((r) => [r.id, `R${r.publishedNumber}`]));

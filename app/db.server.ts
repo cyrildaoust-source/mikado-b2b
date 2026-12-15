@@ -1,7 +1,8 @@
 import { type Prisma, PrismaClient } from "@prisma/client";
+import { assertSupabaseTarget, supabaseEnabled } from "./services/supabase-config.server";
 import { errorFields } from "./domain/fields";
 
-// Neon fournit DATABASE_URL ; une autre base Vercel peut ne fournir que POSTGRES_URL.
+if (supabaseEnabled()) assertSupabaseTarget();
 process.env.DATABASE_URL ||= process.env.POSTGRES_URL;
 if (process.env.VERCEL_ENV === "preview") {
   if (!process.env.PREVIEW_DATABASE_URL)

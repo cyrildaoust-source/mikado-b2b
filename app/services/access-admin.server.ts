@@ -1,7 +1,7 @@
 import db from "../db.server";
 import type { ArchitectClass } from "../domain/dashboard";
 import { audit } from "./audit-log.server";
-import { createInvite, normalizeEmail, refusedAdmin } from "./auth.server";
+import { authReady, createInvite, normalizeEmail, refusedAdmin } from "./auth.server";
 
 /**
  * Écran « Accès » de Mikado Deco : statuts des architectes, création des
@@ -72,7 +72,7 @@ export function findAccess(id: number) {
 /** Nouveau lien : activation, ou lien de secours qui remplace le mot de passe. */
 export async function newAccessLink(actor: Actor, user: AccessUser): Promise<AccessResult> {
   if (refusedAdmin(user)) return { error: "Aucun lien pour un autre compte administrateur." };
-  const mode = user.passwordHash ? "recovery" : "activation";
+  const mode = authReady(user) ? "recovery" : "activation";
   const token = await createInvite(user.id, mode);
   await audit({ kind: "account.invite-link", actor, ref: user.id, detail: { mode } });
   return { ok: `Nouveau lien pour ${user.name}. Les liens précédents ne fonctionnent plus.`, token };

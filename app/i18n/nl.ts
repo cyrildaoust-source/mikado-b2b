@@ -4980,4 +4980,47 @@ export const nl = {
     "door {designer}",
   "Règles du design":
     "Ontwerpregels",
+  // Fichiers et configuration Supabase
+  "Fichier de note introuvable.":
+    "Het bestand bij deze notitie is niet gevonden.",
+  "Le PDF figé est indisponible.":
+    "De vastgelegde pdf is niet beschikbaar.",
+  "Le stockage privé est indisponible.":
+    "De privéopslag is niet beschikbaar.",
+  "Le contenu du fichier ne correspond pas à son empreinte.":
+    "De inhoud van het bestand komt niet overeen met de verwachte hashwaarde.",
+  "Impossible de confirmer que le bucket est privé.":
+    "We konden niet controleren of de bucket privé is.",
+  "Bucket privé absent.":
+    "De privébucket ontbreekt.",
+  "Catégorie de fichier invalide.":
+    "Ongeldige bestandscategorie.",
+  "Chemin de fichier invalide.":
+    "Ongeldig bestandspad.",
+  "Le service de connexion est momentanément indisponible.":
+    "De aanmeldservice is tijdelijk niet beschikbaar.",
+  "Valeur MIKADO_BACKEND inconnue.":
+    "Onbekende waarde voor MIKADO_BACKEND.",
+  "Supabase est désactivé.":
+    "Supabase is uitgeschakeld.",
+  "URL du projet Supabase absente ou invalide.":
+    "De URL van het Supabase-project ontbreekt of is ongeldig.",
+  "Clés Supabase manquantes ou incorrectes.":
+    "De Supabase-sleutels ontbreken of zijn onjuist.",
+  "Nom du bucket privé invalide.":
+    "De naam van de privébucket is ongeldig.",
+  "Les projets Supabase de préversion et de production doivent être distincts.":
+    "Gebruik aparte Supabase-projecten voor de previewomgeving en de productieomgeving.",
+  "La connexion Postgres doit viser le projet Supabase configuré.":
+    "De Postgres-verbinding moet naar het geconfigureerde Supabase-project verwijzen.",
+  "Utilisez la connexion directe ou le pooler de session pour les migrations.":
+    "Gebruik voor migraties de directe verbinding of de pooler in sessiemodus.",
+  "Les connexions Supabase exigent TLS et le schéma public.":
+    "Supabase-verbindingen vereisen TLS en het schema ‘public’.",
+  "La connexion de migration ne peut pas utiliser le mode transaction.":
+    "De verbinding voor migraties mag de transactiemodus niet gebruiken.",
+  "Le pooler en mode transaction requiert pgbouncer=true avec Prisma 6.":
+    "Met Prisma 6 vereist de pooler in transactiemodus de instelling pgbouncer=true.",
+  "URL de migration absente.":
+    "De migratie-URL ontbreekt.",
 } satisfies Record<string, string>;

@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createHash } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import db from "../../app/db.server";
+import { readFile } from "../../app/services/object-storage.server";
+import { migrateField, storageFields } from "../../scripts/migrate-storage";
+import { storage } from "../supabase-storage";
+
+const pdf = new TextEncoder().encode("%PDF-1.7\n");
+const photo = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x80, 0xff, 0xd9]);
+
+test("migration des fichiers sur PostgreSQL, reprise et pagination des clés entières et texte", async (t) => {
+  const http = storage(t);
+  await db.$transaction(async (tx) => {
+    // Les autres tests ont leurs propres fichiers dans le même schéma.
+    for (const model of new Set(storageFields.map((f) => f.model))) {
+      const table = Prisma.raw(`"${model}"`);
+      await tx.$executeRaw`CREATE TEMP TABLE ${table} ON COMMIT DROP AS SELECT * FROM ${table} WITH NO DATA`;
+    }
+
+    await tx.$executeRaw`SET LOCAL search_path TO pg_temp`;
+
+    const [checksum] = await tx.$queryRaw<{ hex: string }[]>`
+      SELECT encode(pg_catalog.sha256(${photo}), 'hex') AS hex`;
+
+    assert.equal(checksum.hex, createHash("sha256").update(photo).digest("hex"));
+    await tx.$executeRaw`INSERT INTO "Revision" (id, pdf) VALUES (10, ${pdf}), (2, ${pdf}), (3, NULL)`;
+    await tx.$executeRaw`INSERT INTO "FirmProfile" ("userId", "salesTermsPdf", logo, "logoMime")
+      VALUES (1, ${pdf}, ${photo}, 'image/jpeg')`;
+    await tx.$executeRaw`INSERT INTO "BrandSetting" (vendor, logo, "logoMime")
+      VALUES ('Atelier', ${photo}, 'image/jpeg'), ('L''autre', ${photo}, NULL)`;
+    await tx.$executeRaw`INSERT INTO "MoodImage" (id, data, mime)
+      VALUES ('image-2', ${photo}, 'image/jpeg'), ('image-10', ${photo}, 'image/jpeg')`;
+    await tx.$executeRaw`INSERT INTO "ProjectNoteFile" (id, data, mime) VALUES ('note', ${pdf}, 'application/pdf')`;
+    await tx.$executeRaw`INSERT INTO "NotebookFile" (id, data, mime) VALUES ('carnet', ${photo}, 'image/jpeg')`;
+    await tx.$executeRaw`INSERT INTO "LibraryMaterial" (id, mime, remote, data)
+      VALUES ('lien', 'image/jpeg', 'https://example.com', NULL), ('matière', 'image/jpeg', NULL, ${photo})`;
+    await tx.$executeRaw`INSERT INTO "QuoteDecision" (id, "termsPdf") VALUES (8, ${pdf})`;
+    await tx.$executeRaw`INSERT INTO "DeliveryIssue" (id, photo, "photoMime") VALUES (4, ${photo}, 'image/jpeg')`;
+
+    const pairs = new Set(["Revision", "MoodImage", "BrandSetting"]);
+
+    for (const field of storageFields) {
+      const count = pairs.has(field.model) ? 2 : 1;
+      const before = await migrateField(tx, field, "--verify");
+      assert.equal(before.pending, count);
+      assert.equal(before.verified, 0);
+    }
+
+    assert.equal(http.mock.callCount(), 0);
+
+    for (const field of storageFields) {
+      const count = pairs.has(field.model) ? 2 : 1;
+      const applied = await migrateField(tx, field, "--apply");
+      assert.equal(applied.migrated, count);
+      assert.equal(applied.verified, count);
+      const again = await migrateField(tx, field, "--apply");
+      assert.equal(again.migrated, 0);
+      assert.equal(again.verified, count);
+      const verified = await migrateField(tx, field, "--verify");
+      assert.equal(verified.pending, 0);
+      assert.equal(verified.verified, count);
+    }
+
+    const files = await tx.$queryRaw<{ data: Uint8Array | null; path: string }[]>`
+      SELECT pdf AS data, "pdfPath" AS path FROM "Revision" WHERE id = 2 UNION ALL
+      SELECT data, "dataPath" FROM "MoodImage" WHERE id = 'image-10'`;
+
+    assert.equal(files.length, 2);
+
+    for (const file of files) {
+      assert.equal(file.data, null);
+      assert.deepEqual(await readFile(null, file.path), file.path.includes("/revision/") ? pdf : photo);
+    }
+
+    const notebook = storageFields.find((f) => f.model === "NotebookFile");
+    assert.ok(notebook);
+    await tx.$executeRaw`UPDATE "NotebookFile" SET data = ${photo}, "dataPath" = NULL WHERE id = 'carnet'`;
+    http.mock.mockImplementationOnce(async () => {
+      await tx.$executeRaw`UPDATE "NotebookFile" SET data = ${pdf} WHERE id = 'carnet'`;
+
+      return Response.json({ id: "test-files", public: false });
+    });
+    await assert.rejects(migrateField(tx, notebook, "--apply"), /modifié/);
+
+    const [modified] = await tx.$queryRaw<{ data: Uint8Array; dataPath: string | null }[]>`
+      SELECT data, "dataPath" FROM "NotebookFile" WHERE id = 'carnet'`;
+
+    assert.deepEqual(modified, { data: pdf, dataPath: null });
+    await tx.$executeRaw`INSERT INTO "NotebookFile" (id, mime) VALUES ('vide', 'image/jpeg')`;
+    await assert.rejects(migrateField(tx, notebook, "--verify"), /obligatoire absent/);
+  });
+});

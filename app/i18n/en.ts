@@ -4980,4 +4980,47 @@ export const en = {
     "by {designer}",
   "Règles du design":
     "Design rules",
+  // Fichiers et configuration Supabase
+  "Fichier de note introuvable.":
+    "The file attached to this note could not be found.",
+  "Le PDF figé est indisponible.":
+    "The saved PDF is unavailable.",
+  "Le stockage privé est indisponible.":
+    "Private storage is unavailable.",
+  "Le contenu du fichier ne correspond pas à son empreinte.":
+    "The file contents do not match the expected hash.",
+  "Impossible de confirmer que le bucket est privé.":
+    "Could not verify that the bucket is private.",
+  "Bucket privé absent.":
+    "The private bucket is missing.",
+  "Catégorie de fichier invalide.":
+    "Invalid file category.",
+  "Chemin de fichier invalide.":
+    "Invalid file path.",
+  "Le service de connexion est momentanément indisponible.":
+    "The sign-in service is temporarily unavailable.",
+  "Valeur MIKADO_BACKEND inconnue.":
+    "Unknown value for MIKADO_BACKEND.",
+  "Supabase est désactivé.":
+    "Supabase is disabled.",
+  "URL du projet Supabase absente ou invalide.":
+    "The Supabase project URL is missing or invalid.",
+  "Clés Supabase manquantes ou incorrectes.":
+    "The Supabase keys are missing or incorrect.",
+  "Nom du bucket privé invalide.":
+    "Invalid private bucket name.",
+  "Les projets Supabase de préversion et de production doivent être distincts.":
+    "Use separate Supabase projects for preview and production.",
+  "La connexion Postgres doit viser le projet Supabase configuré.":
+    "The Postgres connection must point to the configured Supabase project.",
+  "Utilisez la connexion directe ou le pooler de session pour les migrations.":
+    "Use the direct connection or the session pooler for migrations.",
+  "Les connexions Supabase exigent TLS et le schéma public.":
+    "Supabase connections require TLS and the public schema.",
+  "La connexion de migration ne peut pas utiliser le mode transaction.":
+    "The migration connection cannot use transaction mode.",
+  "Le pooler en mode transaction requiert pgbouncer=true avec Prisma 6.":
+    "With Prisma 6, the transaction pooler requires pgbouncer=true.",
+  "URL de migration absente.":
+    "The migration URL is missing.",
 } satisfies Record<string, string>;

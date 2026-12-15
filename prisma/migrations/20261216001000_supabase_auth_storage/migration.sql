@@ -1,0 +1,15 @@
+ALTER TABLE "User" ADD COLUMN "supabaseId" UUID;
+CREATE UNIQUE INDEX "User_supabaseId_key" ON "User"("supabaseId");
+ALTER TABLE "Revision" ADD COLUMN "pdfPath" TEXT;
+ALTER TABLE "FirmProfile" ADD COLUMN "salesTermsPdfPath" TEXT;
+ALTER TABLE "FirmProfile" ADD COLUMN "logoPath" TEXT;
+ALTER TABLE "BrandSetting" ADD COLUMN "logoPath" TEXT;
+ALTER TABLE "MoodImage" ALTER COLUMN "data" DROP NOT NULL;
+ALTER TABLE "MoodImage" ADD COLUMN "dataPath" TEXT;
+ALTER TABLE "ProjectNoteFile" ALTER COLUMN "data" DROP NOT NULL;
+ALTER TABLE "ProjectNoteFile" ADD COLUMN "dataPath" TEXT;
+ALTER TABLE "LibraryMaterial" ADD COLUMN "dataPath" TEXT;
+ALTER TABLE "QuoteDecision" ADD COLUMN "termsPdfPath" TEXT;
+ALTER TABLE "NotebookFile" ALTER COLUMN "data" DROP NOT NULL;
+ALTER TABLE "NotebookFile" ADD COLUMN "dataPath" TEXT;
+ALTER TABLE "DeliveryIssue" ADD COLUMN "photoPath" TEXT;

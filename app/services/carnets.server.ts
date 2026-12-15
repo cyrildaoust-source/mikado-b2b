@@ -23,6 +23,8 @@ import {
 import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
+import { saveMoodImage } from "./mood-image.server";
+import { readFile, storeFile } from "./object-storage.server";
 import { KeyedError } from "../lib/keyed-error";
 import { jeton } from "../design/jetons";
 import { isUniqueViolation } from "./errors.server";
@@ -336,6 +338,7 @@ export async function addFile(who: Who, id: string, file: File) {
   const kind = fileKind(mime);
   const size = kind === "photo" ? imageSize(bytes, mime) : null;
   if (kind === "photo" && !size) throw Error("Photo illisible.");
+  const stored = await storeFile("notebookfile", bytes, mime);
   const created = await db.notebookFile.create({
     data: {
       notebookId: id,
@@ -343,7 +346,8 @@ export async function addFile(who: Who, id: string, file: File) {
       mime,
       name: safeName(file.name),
       size: bytes.length,
-      data: bytes,
+      data: stored.bytes,
+      dataPath: stored.path,
       width: size?.width ?? null,
       height: size?.height ?? null,
     },
@@ -363,7 +367,16 @@ export async function deleteFile(who: Who, id: string, fileId: string) {
 
 export async function getFile(who: Who, id: string, fileId: string) {
   await assertNotebook(who, id);
-  return db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
+
+  const file = await db.notebookFile.findFirst({
+    where: { id: fileId, notebookId: id },
+    select: { data: true, dataPath: true, mime: true, name: true },
+  });
+
+  if (!file) return null;
+  const data = await readFile(file.data, file.dataPath);
+
+  return data ? { data, mime: file.mime, name: file.name } : null;
 }
 
 export async function photoToMoodBoard(who: Who, id: string, fileId: string, shop: string) {
@@ -376,8 +389,14 @@ export async function photoToMoodBoard(who: Who, id: string, fileId: string, sho
   if (!f || f.kind !== "photo") throw Error("Photo introuvable.");
   if ((await db.moodImage.count({ where: { quoteId: n.quoteId } })) >= MAX_UPLOADS)
     throw new KeyedError("Le mood board a déjà {n} photos ajoutées.", { n: MAX_UPLOADS });
-  await db.moodImage.create({
-    data: { quoteId: n.quoteId, mime: f.mime, data: f.data, width: f.width ?? 1, height: f.height ?? 1, name: f.name },
+  const bytes = await readFile(f.data, f.dataPath);
+
+  if (!bytes) throw Error("Photo introuvable.");
+  await saveMoodImage(n.quoteId, bytes, {
+    mime: f.mime,
+    width: f.width ?? 1,
+    height: f.height ?? 1,
+    name: f.name,
   });
 }
 
@@ -477,9 +496,22 @@ export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) 
         text: true,
         room: true,
         createdAt: true,
-        files: { orderBy: { createdAt: "asc" }, select: { id: true, kind: true, mime: true, name: true, size: true, data: true, width: true, height: true } },
+        files: {
+          orderBy: { createdAt: "asc" },
+          select: { ...fileSelect, data: true, dataPath: true },
+        },
       },
     });
+
+    const files: { sourceId: string; copy: Omit<Prisma.NotebookFileUncheckedCreateInput, "notebookId"> }[] = [];
+
+    for (const { id, data, dataPath, ...file } of notes.flatMap((note) => note.files)) {
+      const bytes = await readFile(data, dataPath);
+
+      if (!bytes) throw Error("Fichier de note introuvable.");
+      const stored = await storeFile("notebookfile", bytes, file.mime);
+      files.push({ sourceId: id, copy: { ...file, data: stored.bytes, dataPath: stored.path } });
+    }
     try {
       await db.$transaction(async (tx) => {
         const nb = await tx.notebook.create({
@@ -487,12 +519,14 @@ export async function importLegacy(who: Who, shop: string, quoteIds?: number[]) 
           select: { id: true },
         });
         const ids = new Map<string, string>();
-        for (const f of notes.flatMap((n) => n.files)) {
+
+        for (const { sourceId, copy } of files) {
           const c = await tx.notebookFile.create({
-            data: { notebookId: nb.id, kind: f.kind, mime: f.mime, name: f.name, size: f.size, data: f.data, width: f.width, height: f.height },
+            data: { notebookId: nb.id, ...copy },
             select: { id: true },
           });
-          ids.set(f.id, c.id);
+
+          ids.set(sourceId, c.id);
         }
         const pages = legacyPages(notes, (old) => ids.get(old) ?? old);
         for (const [i, p] of pages.entries())

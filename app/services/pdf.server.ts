@@ -6,6 +6,7 @@ import inter700 from "../../public/fonts/inter-700.woff2?inline";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import db from "../db.server";
+import { readFile, storeFile } from "./object-storage.server";
 import { getQuote } from "./quotes.server";
 import { readCalculation } from "./shopify-api.server";
 import { quoteSchema, reference } from "../domain/quote";
@@ -20,7 +21,7 @@ const embeddedCss = (jetonsCss + css)
   .replaceAll("/fonts/inter-700.woff2", inter700);
 
 export { launchBrowser } from "./browser.server";
-import { MAX_WAIT, PdfPending, claimRender, pdfStatus, releaseRender } from "./pdf-lease.server";
+import { MAX_WAIT, NO_FROZEN_PDF, PdfPending, claimRender, pdfStatus, releaseRender } from "./pdf-lease.server";
 export { PdfPending, pdfStatus } from "./pdf-lease.server";
 import { launchBrowser } from "./browser.server";
 import { jeton } from "../design/jetons";
@@ -64,7 +65,8 @@ async function generatePdf(
   const fileVersion = r.publishedNumber
     ? `R${r.publishedNumber}`
     : `v${version}`;
-  if (r.pdf) return { bytes: Buffer.from(r.pdf), number, fileVersion };
+  const existing = await readFile(r.pdf, r.pdfPath);
+  if (existing) return { bytes: Buffer.from(existing), number, fileVersion };
   const state = quoteSchema.parse(JSON.parse(r.state));
   const seller: Seller | undefined = r.documentMeta
     ? JSON.parse(r.documentMeta)
@@ -123,17 +125,25 @@ async function generatePdf(
       ...documentChrome(number, seller, state.language ?? "fr"),
       margin: { top: jeton("--espace-15mm"), bottom: jeton("--espace-18mm"), left: jeton("--espace-15mm"), right: jeton("--espace-15mm") },
     });
-    await db.revision.updateMany({
-      where: { id: r.id, pdf: null },
+    const stored = await storeFile("revision", bytes, "application/pdf");
+    const frozen = await db.revision.updateMany({
+      where: { id: r.id, ...NO_FROZEN_PDF },
       data: {
-        pdf: new Uint8Array(bytes),
+        pdf: stored.bytes,
+        pdfPath: stored.path,
         pdfGeneratedAt: new Date(),
         pdfRenderStartedAt: null,
         pdfRenderError: null,
       },
     });
-    const frozen = await db.revision.findUniqueOrThrow({ where: { id: r.id } });
-    return { bytes: Buffer.from(frozen.pdf!), number, fileVersion };
+    if (frozen.count) return { bytes, number, fileVersion };
+    const winner = await db.revision.findUniqueOrThrow({
+      where: { id: r.id },
+      select: { pdf: true, pdfPath: true },
+    });
+    const pdf = await readFile(winner.pdf, winner.pdfPath);
+    if (!pdf) throw Error("Le PDF figé est indisponible.");
+    return { bytes: Buffer.from(pdf), number, fileVersion };
   } catch (e) {
     await releaseRender(r.id, e);
     throw e;

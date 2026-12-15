@@ -51,7 +51,6 @@ import {
 } from "./referral.server";
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
-import { getTermsPdf } from "./firm.server";
 import { isUniqueViolation } from "./errors.server";
 import { storedState } from "../domain/line-search";
 import { LIVE_DECISION_STATUS } from "../domain/quote-status";
@@ -181,15 +180,21 @@ export async function recordAcceptance(
     });
     if (moved.count !== 1)
       throw Error("Cette proposition a déjà reçu une réponse.");
-    const owner = await tx.quote.findUnique({
+    const { owner } = await tx.quote.findUniqueOrThrow({
       where: { id: s.quoteId },
-      select: { ownerId: true },
+      select: { owner: { select: { id: true, officeId: true } } },
     });
-    const terms = owner?.ownerId ? await getTermsPdf(owner.ownerId) : null;
+    const terms = owner && await tx.firmProfile.findUnique({
+      where: { userId: owner.officeId ?? owner.id },
+      select: { salesTermsPdf: true, salesTermsPdfPath: true },
+    });
     const created = await tx.quoteDecision.create({
+      omit: { termsPdf: true, termsPdfPath: true },
       data: {
         quoteId: s.quoteId,
-        termsPdf: terms ? Buffer.from(terms.data) : null,
+        // Le chemin est immuable : un remplacement au bureau ne change pas les CGV signées.
+        termsPdf: terms?.salesTermsPdf ?? null,
+        termsPdfPath: terms?.salesTermsPdfPath ?? null,
         revisionId: s.revisionId,
         shareId: share.shareId,
         choices: JSON.stringify(input.choices),

@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { readFile } from "./object-storage.server";
 import { isDemo } from "./context.server";
 import { audit } from "./audit-log.server";
 import { KeyedError } from "../lib/keyed-error";
@@ -70,16 +71,41 @@ export async function resetPro(shop: string, actor: string | null = null) {
   });
 }
 
+async function backupFiles<T, U>(rows: T[], includeBytes: (row: T) => Promise<U>) {
+  const out: U[] = [];
+  const batchSize = 5;
+  for (let i = 0; i < rows.length; i += batchSize) {
+    const batch = rows.slice(i, i + batchSize);
+    out.push(...await Promise.all(batch.map(includeBytes)));
+  }
+  return out;
+}
+
 export async function backupPro(shop: string) {
   const where = { quote: { shop } };
   return {
     at: new Date().toISOString(),
-    users: await db.user.findMany({ omit: { passwordHash: true } }),
-    firms: await db.firmProfile.findMany({ omit: { logo: true } }),
+    users: await db.user.findMany({ omit: { passwordHash: true, supabaseId: true } }),
+    firms: await backupFiles(
+      await db.firmProfile.findMany({ omit: { logo: true, logoPath: true } }),
+      async ({ salesTermsPdf, salesTermsPdfPath, ...firm }) => ({
+        ...firm,
+        salesTermsPdf: await readFile(salesTermsPdf, salesTermsPdfPath),
+      }),
+    ),
     quotes: await db.quote.findMany({ where: { shop } }),
-    revisions: await db.revision.findMany({ where }),
+    revisions: await backupFiles(
+      await db.revision.findMany({ where }),
+      async ({ pdf, pdfPath, ...revision }) => ({ ...revision, pdf: await readFile(pdf, pdfPath) }),
+    ),
     shares: await db.quoteShare.findMany({ where }),
-    decisions: await db.quoteDecision.findMany({ where }),
+    decisions: await backupFiles(
+      await db.quoteDecision.findMany({ where }),
+      async ({ termsPdf, termsPdfPath, ...decision }) => ({
+        ...decision,
+        termsPdf: await readFile(termsPdf, termsPdfPath),
+      }),
+    ),
     feedback: await db.quoteFeedback.findMany({ where }),
     conversions: await db.conversion.findMany({ where }),
     brandOrders: await db.brandOrder.findMany({ where }),

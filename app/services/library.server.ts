@@ -1,6 +1,8 @@
+import type { Prisma } from "@prisma/client";
 import type { FormValue } from "../domain/form-value";
 import type { JsonInput } from "../domain/json-tree";
 import { sniffImage } from "./firm.server";
+import { readFile, storeFile } from "./object-storage.server";
 import db from "../db.server";
 import { LIBRARY_MAX_BYTES, libraryHead, type LibraryEntry } from "../domain/library";
 import { memo } from "./memo.server";
@@ -31,6 +33,15 @@ export function libraryShelf() {
   });
 }
 
+async function saveMaterial(id: string | undefined, data: Prisma.LibraryMaterialCreateInput) {
+  if (!id) return db.libraryMaterial.create({ data, select });
+
+  const updated = await db.libraryMaterial.update({ where: { id }, data, select });
+  clearSizedImages(id);
+
+  return updated;
+}
+
 export async function addLibrary(input: { maker: FormValue; collection: FormValue; colour: FormValue; file: File }) {
   const maker = clean(input.maker, 80),
     collection = clean(input.collection, 120),
@@ -48,10 +59,10 @@ export async function addLibrary(input: { maker: FormValue; collection: FormValu
     where: { maker: { equals: maker, mode: "insensitive" }, collection: { equals: collection, mode: "insensitive" }, colour: { equals: colour, mode: "insensitive" } },
     select: { id: true },
   });
-  const data = { maker, collection, colour, mime, data: bytes, width: size.width, height: size.height };
-  return same
-    ? db.libraryMaterial.update({ where: { id: same.id }, data, select })
-    : db.libraryMaterial.create({ data, select });
+
+  const stored = await storeFile("librarymaterial", bytes, mime);
+
+  return saveMaterial(same?.id, { maker, collection, colour, mime, ...size, data: stored.bytes, dataPath: stored.path });
 }
 
 export async function updateLibrary(id: string, input: { maker: FormValue; collection: FormValue; colour: FormValue }) {
@@ -67,20 +78,30 @@ export async function updateLibrary(id: string, input: { maker: FormValue; colle
 
 export async function deleteLibrary(ids: string[]) {
   await db.libraryMaterial.deleteMany({ where: { id: { in: ids } } });
+  ids.forEach(clearSizedImages);
 }
 
 const DEDAR_REMOTE = /^https:\/\/cdn\.dedar\.com\/bc-(?:swatch|variant)-\d+-[a-f0-9]+\.(?:jpe?g|png|webp)$/i;
 const REMOTE = { test: (u: string) => DEDAR_REMOTE.test(u) || RUBELLI_IMAGE.test(u) || DG_IMAGE.test(u) || ELITIS_IMAGE.test(u) };
 
 export async function getLibraryImage(id: string): Promise<{ mime: string; data: Uint8Array } | null> {
-  const row = await db.libraryMaterial.findUnique({ where: { id }, select: { mime: true, data: true, remote: true } });
+  const row = await db.libraryMaterial.findUnique({ where: { id }, select: { mime: true, data: true, dataPath: true, remote: true } });
+
   if (!row) return null;
-  if (row.data) return { mime: row.mime, data: row.data };
+
+  const data = await readFile(row.data, row.dataPath);
+
+  if (data) return { mime: row.mime, data };
+
   return row.remote ? remoteImage(row.remote) : null;
 }
 
 export const LIBRARY_WIDTHS = [240, 800, 1600] as const;
 const sizedCache = new Map<string, { mime: string; data: Uint8Array }>();
+
+function clearSizedImages(id: string) {
+  for (const width of LIBRARY_WIDTHS) sizedCache.delete(`${id}:${width}`);
+}
 
 export async function getLibraryImageSized(id: string, width: number) {
   const key = `${id}:${width}`;
@@ -130,10 +151,10 @@ export async function addRemoteLibrary(input: { maker: string; collection: strin
     where: { remote: { in: [input.remote, ...(input.previous ? [input.previous] : [])] } },
     select: { id: true },
   });
-  const data = { maker, collection, colour, mime: "image/jpeg", data: null, remote: input.remote, width: 0, height: 0 };
-  return same
-    ? db.libraryMaterial.update({ where: { id: same.id }, data, select })
-    : db.libraryMaterial.create({ data, select });
+
+  return saveMaterial(same?.id, {
+    maker, collection, colour, mime: "image/jpeg", data: null, dataPath: null, remote: input.remote, width: 0, height: 0,
+  });
 }
 
 export async function addRemoteLibraryBatch(maker: string, rows: { collection: string; colour: string; remote: string }[]) {

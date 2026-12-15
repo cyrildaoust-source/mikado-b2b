@@ -33,6 +33,9 @@ if [ -z "$direct" ]; then
 fi
 export DATABASE_URL_UNPOOLED="$direct"
 export DATABASE_URL="${DATABASE_URL:-$direct}"
+if [ -n "${MIKADO_BACKEND:-}${PREVIEW_MIKADO_BACKEND:-}" ]; then
+  node --import tsx scripts/check-supabase.ts
+fi
 npx prisma generate
 npx react-router build
 if [ "$VERCEL_ENV" = "production" ] || [ "$VERCEL_ENV" = "preview" ]; then

@@ -2,6 +2,7 @@ import { rawText, type FormValue, type Received } from "../domain/form-value";
 import { z } from "zod";
 import db from "../db.server";
 import { officeOwnerId } from "./office.server";
+import { readFile, storeFile } from "./object-storage.server";
 import {
   INDIVIDUAL,
   LEGAL_FORMS,
@@ -327,7 +328,7 @@ export async function saveLogo(userId: number, file: File | null) {
   if (!file) {
     await db.firmProfile.updateMany({
       where: { userId },
-      data: { logo: null, logoMime: null },
+      data: { logo: null, logoPath: null, logoMime: null },
     });
     return;
   }
@@ -335,10 +336,12 @@ export async function saveLogo(userId: number, file: File | null) {
   const logo = Buffer.from(await file.arrayBuffer());
   const logoMime = sniffImage(logo);
   if (!logoMime) throw Error("Logo en PNG, JPEG ou WebP.");
+  const { bytes, path } = await storeFile("firmprofile", logo, logoMime);
+  const data = { logo: bytes, logoPath: path, logoMime };
   await db.firmProfile.upsert({
     where: { userId },
-    create: { userId, logo, logoMime },
-    update: { logo, logoMime },
+    create: { userId, ...data },
+    update: data,
   });
 }
 
@@ -349,7 +352,7 @@ export async function saveTermsPdf(userId: number, file: File | null) {
   if (!file) {
     await db.firmProfile.updateMany({
       where: { userId },
-      data: { salesTermsPdf: null, salesTermsPdfName: "" },
+      data: { salesTermsPdf: null, salesTermsPdfPath: null, salesTermsPdfName: "" },
     });
     return;
   }
@@ -364,19 +367,23 @@ export async function saveTermsPdf(userId: number, file: File | null) {
     throw Error("Ce PDF ne s'ouvre pas : enregistrez-le à nouveau en PDF, sans mot de passe.");
   }
   const name = (file.name || "conditions-de-vente.pdf").replace(/[^\p{L}\p{N} ._-]/gu, "").slice(0, 120);
+  const stored = await storeFile("firmprofile", bytes, "application/pdf");
+  const data = { salesTermsPdf: stored.bytes, salesTermsPdfPath: stored.path, salesTermsPdfName: name };
   await db.firmProfile.upsert({
     where: { userId },
-    create: { userId, salesTermsPdf: bytes, salesTermsPdfName: name },
-    update: { salesTermsPdf: bytes, salesTermsPdfName: name },
+    create: { userId, ...data },
+    update: data,
   });
 }
 
 export async function getTermsPdf(userId: number) {
   const f = await db.firmProfile.findUnique({
     where: { userId: await officeOwnerId(userId) },
-    select: { salesTermsPdf: true, salesTermsPdfName: true },
+    select: { salesTermsPdf: true, salesTermsPdfPath: true, salesTermsPdfName: true },
   });
-  return f?.salesTermsPdf ? { data: f.salesTermsPdf, name: f.salesTermsPdfName } : null;
+  if (!f) return null;
+  const data = await readFile(f.salesTermsPdf, f.salesTermsPdfPath);
+  return data ? { data, name: f.salesTermsPdfName } : null;
 }
 
 export function sniffImage(b: Uint8Array): string | null {
@@ -392,9 +399,11 @@ export function sniffImage(b: Uint8Array): string | null {
 export async function getLogo(userId: number) {
   const f = await db.firmProfile.findUnique({
     where: { userId: await officeOwnerId(userId) },
-    select: { logo: true, logoMime: true },
+    select: { logo: true, logoPath: true, logoMime: true },
   });
-  return f?.logo && f.logoMime ? { data: f.logo, mime: f.logoMime } : null;
+  if (!f?.logoMime) return null;
+  const data = await readFile(f.logo, f.logoPath);
+  return data ? { data, mime: f.logoMime } : null;
 }
 
 /** Constat 14 : seuil d'alerte de marge du bureau, privé, en %. null : aucun. */
