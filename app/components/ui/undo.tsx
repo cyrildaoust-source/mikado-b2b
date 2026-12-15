@@ -4,7 +4,7 @@
  * app/lib/undo.ts ; l'envoi inverse part d'ici, par UndoHost (monté dans
  * app/routes/app.tsx), même si l'écran de l'action a changé depuis.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   useFetcher,
   useSubmit,
@@ -38,12 +38,25 @@ export function undoLast(id?: string): boolean {
 /** Inscrit une action faite et montre le toast « label · Annuler ». */
 export function registerUndo(action: UndoAction): UndoEntry {
   const entry = undoRegistry.push(action);
-  toast(action.label, {
+  toast(toastTitle(action), {
     id: entry.id,
     duration: UNDO_TOAST_MS,
     action: { label: undoText, onClick: () => undoLast(entry.id) },
   });
   return entry;
+}
+
+/** Libellé du toast, le nom de l'objet (`subject`) en gras. */
+function toastTitle({ label, subject }: UndoAction): ReactNode {
+  const at = subject ? label.indexOf(subject) : -1;
+  if (!subject || at < 0) return label;
+  return (
+    <span>
+      {label.slice(0, at)}
+      <strong className="font-semibold">{subject}</strong>
+      {label.slice(at + subject.length)}
+    </span>
+  );
 }
 
 /** Hôte : envoie les actions inverses et écoute Cmd+Z. Une seule fois, dans app.tsx. */

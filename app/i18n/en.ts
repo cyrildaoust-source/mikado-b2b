@@ -4417,4 +4417,10 @@ export const en: Record<string, string> = {
     "Each architect refers from their Referral page",
   "Pour un bureau arrivé sans passer par le lien de son parrain. Les {REFERRAL_MONTHS} mois partent de l'ouverture du compte":
     "For a firm that arrived without its referrer's link. The {REFERRAL_MONTHS} months run from the account opening",
+  "Voir les marges":
+    "Show margins",
+  "Sélection commandée · {count}":
+    "Ordered selection · {count}",
+  "Lignes retenues · {count}":
+    "Selected lines · {count}",
 };

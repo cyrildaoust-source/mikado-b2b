@@ -10,6 +10,14 @@ import { useT } from "../../i18n/react";
 /** Bureau en franchise de TVA : marge calculée TVAC des deux côtés. */
 export const FranchiseContext = createContext(false);
 
+/**
+ * Prix pro et marges visibles sur la fiche devis. L'architecte les voit
+ * toujours (Cyril, 26/11/2026) ; le compte Mikado Deco les replie derrière
+ * « Voir les marges » (relecture 3 du 15/12/2026, divulgation progressive).
+ */
+export const MarginsContext = createContext(true);
+export const useMarginsVisible = () => useContext(MarginsContext);
+
 function text(m: Pick<Margin, "margin" | "percent">) {
   return `Marge ${money(m.margin)}${m.percent === null ? "" : ` (${String(m.percent).replace(".", ",")} %)`}`;
 }
@@ -17,7 +25,8 @@ function text(m: Pick<Margin, "margin" | "percent">) {
 export function LineMargin({ line }: { line: Line }) {
   const pro = useProPricing();
   const franchise = useContext(FranchiseContext);
-  if (!pro || pro.discount === null || !isCataloguePrice(line)) return null;
+  const visible = useMarginsVisible();
+  if (!visible || !pro || pro.discount === null || !isCataloguePrice(line)) return null;
   const m = lineMargin(line, pro.discount, franchise);
   const warn = marginWarning(m, pro.marginAlert ?? null);
   return (
@@ -31,7 +40,8 @@ export function LineMargin({ line }: { line: Line }) {
 export function ProjectMargin({ state }: { state: QuoteState }) {
   const { t, tx } = useT();
   const pro = useProPricing();
-  if (!pro || pro.discount === null) return null;
+  const visible = useMarginsVisible();
+  if (!visible || !pro || pro.discount === null) return null;
   const m = projectMargin(state, pro.discount);
   if (m.sale === 0) return null;
   const warn = marginWarning(m, pro.marginAlert ?? null);

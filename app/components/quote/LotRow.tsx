@@ -3,6 +3,7 @@ import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { ProductThumb } from "./ProductThumb";
 import { ProPrice } from "../ProPrice";
+import { useMarginsVisible } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 import { Textarea } from "~/components/ui/textarea";
@@ -49,6 +50,7 @@ export function LotRow({
   priceLocked?: boolean;
 }) {
   const { t, tx } = useT();
+  const margins = useMarginsVisible();
   const parts = lot.parts ?? [];
   const nameRef = useRef<HTMLTextAreaElement>(null);
   // Nom vidé puis abandonné : on reprend celui du premier produit.
@@ -168,7 +170,7 @@ export function LotRow({
         <span>{t("Total HTVA")}</span>
         <strong>{money(lineTotal(lot))}</strong>
         {/* Prix pro : seulement si tout le lot vient du catalogue. */}
-        {catalogue.length > 0 && catalogue.length === parts.length && (
+        {margins && catalogue.length > 0 && catalogue.length === parts.length && (
           <ProPrice always cents={publicTotal} />
         )}
       </div>

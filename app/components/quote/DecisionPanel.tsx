@@ -12,6 +12,8 @@ import { acceptedVersusCurrent, type Montants } from "../../domain/fiche-devis";
 import { useT } from "../../i18n/react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
+import { ChevronRightIcon } from "lucide-react";
 
 export type Supplier = {
   legalName: string;
@@ -107,13 +109,22 @@ export function DecisionPanel({
       )}
       {/* Constat 32 : la vente finale, distincte de l'offre initiale. */}
       {d.lines.length > 0 && (
-        <details className="decision-lines">
-          <summary className="tabular-nums">
-            {d.direct
-              ? t("Sélection commandée")
-              : t("Lignes retenues")}
-            {/* Défaut 17 : le total vit dans le récapitulatif, pas ici. */}
-          </summary>
+        <Collapsible className="decision-lines">
+          {/* Relecture 3, défaut 9 : un titre sans rien dessous. C'est un
+              volet replié ; il se lit comme tel, chevron et nombre de lignes. */}
+          <CollapsibleTrigger asChild>
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto min-h-6 w-fit gap-1 p-0 has-[>svg]:px-0 text-sm text-muted-foreground [&[data-state=open]>svg]:rotate-90"
+            >
+              <ChevronRightIcon className="size-3.5 transition-transform" aria-hidden="true" />
+              {d.direct
+                ? t("Sélection commandée · {count}", { count: d.lines.length })
+                : t("Lignes retenues · {count}", { count: d.lines.length })}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
           <table>
             <tbody>
               {d.lines.map((l, i) => (
@@ -134,7 +145,8 @@ export function DecisionPanel({
               {t("Le devis plus bas a changé depuis l’envoi : le client n’a pas reçu ces modifications.")}
             </p>
           )}
-        </details>
+          </CollapsibleContent>
+        </Collapsible>
       )}
       {d.status === "accepted" &&
         signPreview?.kind === "architect" &&

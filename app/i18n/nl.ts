@@ -4417,4 +4417,10 @@ export const nl: Record<string, string> = {
     "Elke architect wordt peter via de eigen pagina Peterschap",
   "Pour un bureau arrivé sans passer par le lien de son parrain. Les {REFERRAL_MONTHS} mois partent de l'ouverture du compte":
     "Voor een bureau dat niet via de link van de peter kwam. De {REFERRAL_MONTHS} maanden lopen vanaf de opening van het account",
+  "Voir les marges":
+    "Marges tonen",
+  "Sélection commandée · {count}":
+    "Bestelde selectie · {count}",
+  "Lignes retenues · {count}":
+    "Gekozen regels · {count}",
 };

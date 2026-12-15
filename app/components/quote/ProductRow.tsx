@@ -4,7 +4,7 @@ import { MoneyField, NumberField } from "./NumberField";
 import { ProductThumb } from "./ProductThumb";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { ProPrice } from "../ProPrice";
-import { LineMargin } from "./Margin";
+import { LineMargin, useMarginsVisible } from "./Margin";
 import { isCataloguePrice, publicUnitPrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 import { Textarea } from "~/components/ui/textarea";
@@ -42,6 +42,7 @@ export function ProductRow({
   onRemove: () => void;
 }) {
   const { t, tx } = useT();
+  const margins = useMarginsVisible();
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue && !readOnly ? onInfo : undefined;
@@ -103,7 +104,7 @@ export function ProductRow({
               {i.name}
             </button>
           ) : (
-            <strong>{i.name}</strong>
+            <strong title={i.name}>{i.name}</strong>
           )}
           <span className="muted">
             {i.sku || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
@@ -234,7 +235,7 @@ export function ProductRow({
       <div className="line-amount">
         <span>{t("Total HTVA")}</span>
         <strong>{money(lineTotal(i))}</strong>
-        {i.sourcePrice !== null && (
+        {i.sourcePrice !== null && margins && (
           <ProPrice always cents={publicUnitPrice(i) * i.qty} />
         )}
         {i.sourcePrice !== null && <LineMargin line={i} />}
