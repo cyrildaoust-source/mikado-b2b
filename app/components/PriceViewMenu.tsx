@@ -8,7 +8,6 @@ type AppData =
       pro?: ProPricing | null;
       view?: PriceView;
       canQuote?: boolean;
-      embedded?: boolean;
       presentation?: boolean;
     }
   | undefined;
@@ -21,13 +20,20 @@ type AppData =
  * Pas de formulaire : le menu se pose aussi à l'intérieur d'un formulaire
  * (fiche produit), et un formulaire dans un autre n'est pas permis.
  */
-export function PriceViewMenu({ className = "" }: { className?: string }) {
+export function PriceViewMenu({
+  className = "",
+  inQuote = false,
+}: {
+  className?: string;
+  /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
+  inQuote?: boolean;
+}) {
   const { t } = useT();
   const data = useRouteLoaderData("routes/app") as AppData;
   const { pathname, search } = useLocation();
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);
-  if (!data || data.embedded || data.presentation || !data.canQuote) return null;
+  if (!data || data.presentation || !data.canQuote) return null;
   const pro = data.pro ?? null;
   const view = data.view ?? "htva";
   const current = !pro && view === "pro" ? "htva" : view;
@@ -77,6 +83,9 @@ export function PriceViewMenu({ className = "" }: { className?: string }) {
           ))}
         </div>
       </details>
+      {inQuote && current !== "htva" && (
+        <small className="price-view-note">{t("Le devis reste en prix public HTVA.")}</small>
+      )}
     </div>
   );
 }

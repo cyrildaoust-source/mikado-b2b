@@ -7,6 +7,8 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
+  useSearchParams,
+  useFetcher,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
@@ -36,6 +38,9 @@ import { listStock, warmSamples } from "../services/sample-stock.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { useEffect, useState } from "react";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useToast } from "../components/ui/Toast";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 
@@ -150,18 +155,19 @@ export default function Echantillons() {
   const open = requests.filter((r) => OPEN.includes(r.status as SampleStatus));
   const closed = requests.filter((r) => !OPEN.includes(r.status as SampleStatus));
   const toPrepare = requests.filter((r) => r.status === "requested").length;
+  const done = useSearchParams()[0].get("onglet") === "terminees";
   return (
     <main className="workspace samples-page">
       <header className="list-header">
         <div>
           <h1>{t("Échantillons")}</h1>
-          <p className="muted">
-            {admin
-              ? toPrepare
+          {admin && (
+            <p className="muted">
+              {toPrepare
                 ? (toPrepare > 1 ? t("{toPrepare} demandes à préparer.", { toPrepare }) : t("{toPrepare} demande à préparer.", { toPrepare }))
-                : t("Aucune demande à préparer.")
-              : t("Vos demandes d’échantillons.")}
-          </p>
+                : t("Aucune demande à préparer.")}
+            </p>
+          )}
         </div>
         <div className="samples-header-actions">
           <Link to="/app/echantillons/magasin" className="button">
@@ -169,7 +175,7 @@ export default function Echantillons() {
           </Link>
           {!admin && (
             <Link to="/app/selection" className="button">
-              {t("Demander depuis ma sélection")}
+              {t("Ma sélection")}
             </Link>
           )}
         </div>
@@ -181,48 +187,36 @@ export default function Echantillons() {
       )}
       {result?.error && (
         <p className="error" role="alert">
-          {result.error}
+          {t(result.error)}
         </p>
       )}
-      {!requests.length ? (
-        <section className="list-card empty-state samples-empty">
-          <p>
-            <strong>{t("Aucune demande pour l'instant.")}</strong>
-          </p>
-          {!admin && (
-            <p className="muted">
-              {tx("Ajoutez une finition à votre sélection depuis le {lien}, puis demandez l’échantillon dans {lien1}.", { lien: <Link to="/app/catalogue">{t("catalogue")}</Link>, lien1: <Link to="/app/selection">{t("Ma sélection")}</Link> })}
-            </p>
-          )}
-        </section>
+      {/* En cours / Terminées en onglets (audit architecte, constat 11) :
+          trente demandes ne font plus une page sans fin. */}
+      <nav className="samples-tabs" aria-label={t("Demandes d'échantillons")}>
+        <Link to="/app/echantillons" aria-current={done ? undefined : "page"} replace preventScrollReset>
+          {t("En cours")} <span className="muted">{open.length}</span>
+        </Link>
+        <Link to="?onglet=terminees" aria-current={done ? "page" : undefined} replace preventScrollReset>
+          {t("Terminées")} <span className="muted">{closed.length}</span>
+        </Link>
+      </nav>
+      {(done ? closed : open).length === 0 ? (
+        <p className="muted samples-empty">
+          {done
+            ? t("Aucune demande terminée.")
+            : admin
+              ? t("Aucune demande en cours.")
+              : tx("Aucune demande. Ajoutez des finitions à votre {lien}.", {
+                  lien: <Link to="/app/selection">{t("sélection")}</Link>,
+                })}
+        </p>
       ) : (
-        <>
-          {open.length > 0 && (
-            <section aria-labelledby="samples-open">
-              <h2 id="samples-open" className="samples-section">
-                {t("En cours")}
-              </h2>
-              <div className="samples-list">
-                {open.map((r) => (
-                  <Request key={r.id} r={r} admin={admin} busy={busy} />
-                ))}
-              </div>
-            </section>
-          )}
-          {closed.length > 0 && (
-            <section aria-labelledby="samples-closed">
-              <h2 id="samples-closed" className="samples-section">
-                {t("Terminées")}
-              </h2>
-              <div className="samples-list">
-                {closed.map((r) => (
-                  <Request key={r.id} r={r} admin={admin} busy={busy} />
-                ))}
-              </div>
-              <VoirPlus page={{ ...closedPage, items: closed }} />
-            </section>
-          )}
-        </>
+        <div className="samples-list">
+          {(done ? closed : open).map((r) => (
+            <Request key={r.id} r={r} admin={admin} busy={busy} />
+          ))}
+          {done && <VoirPlus page={{ ...closedPage, items: closed }} />}
+        </div>
       )}
       <section aria-labelledby="samples-in-store" className="samples-in-store">
         <h2 id="samples-in-store" className="samples-section">
@@ -316,7 +310,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
       )}
       {r.answer && (
         <blockquote className="samples-note">
-          <small className="muted">{t("Mikado Pro")}</small>
+          <small className="muted">{t("Réponse de Mikado Pro")}</small>
           {r.answer}
         </blockquote>
       )}
@@ -344,14 +338,46 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           </div>
         </Form>
       )}
-      {!admin && canCancelOwn(status) && (
-        <Form method="post" className="samples-actions">
-          <input type="hidden" name="id" value={r.id} />
-          <button type="submit" name="intent" value="withdraw" className="text-button" disabled={busy}>
-            {t("Retirer ma demande")}
-          </button>
-        </Form>
-      )}
+      {!admin && canCancelOwn(status) && <Withdraw id={r.id} number={r.number} />}
     </article>
+  );
+}
+
+/** Retirer sa demande prévient Mikado Deco : on le dit avant. */
+function Withdraw({ id, number }: { id: number; number: string }) {
+  const { t } = useT();
+  const toast = useToast();
+  const f = useFetcher<{ ok?: boolean; error?: string }>();
+  const [confirm, setConfirm] = useState(false);
+  useEffect(() => {
+    if (f.state !== "idle" || !f.data) return;
+    setConfirm(false);
+    if (f.data.ok) toast(t("Demande {number} retirée. Mikado Pro est prévenu.", { number }));
+  }, [f.state, f.data]);
+  return (
+    <div className="samples-actions">
+      <button type="button" className="text-button" onClick={() => setConfirm(true)}>
+        {t("Retirer ma demande")}
+      </button>
+      {f.data?.error && (
+        <p className="error" role="alert">
+          {t(f.data.error)}
+        </p>
+      )}
+      {confirm && (
+        <ConfirmDialog
+          title={t("Retirer la demande {number} ?", { number })}
+          confirmLabel={t("Retirer la demande")}
+          danger
+          busy={f.state !== "idle"}
+          onClose={() => setConfirm(false)}
+          onConfirm={() =>
+            f.submit({ intent: "withdraw", id: String(id) }, { method: "post", action: "/app/echantillons" })
+          }
+        >
+          <p>{t("Mikado Pro reçoit un e-mail et ne prépare rien.")}</p>
+        </ConfirmDialog>
+      )}
+    </div>
   );
 }

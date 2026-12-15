@@ -8,6 +8,7 @@ const loadPdfLib = async () => (pdfLib ??= await import("pdf-lib"));
 import { lineTotal, type QuoteState } from "./quote";
 import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
+import { maskEmail } from "./acceptance-confirm";
 import { formatMoney, formatStamp, translate, type Lang } from "../i18n/core";
 
 /**
@@ -88,6 +89,13 @@ export type AcceptanceRecord = {
   shared?: boolean;
   /** Langue du client (13/12/2026) : celle de sa page d'acceptation. */
   lang?: Lang;
+  /** Adresse de livraison, celle du devis ou celle saisie avec l'accord (lignes). */
+  delivery?: string[];
+  /** Virement de l'acompte, avec la communication structurée de l'accord (constat 3). */
+  payment?: { label: string; amount: number; name: string; iban: string; reference: string } | null;
+  /** Journal de signature : demande du code, adresse qui l'a reçu. */
+  requestedAt?: Date | null;
+  confirmedEmail?: string | null;
 };
 
 /** Montants au prix pro d'une commande directe, s'ils sont lisibles. */
@@ -171,22 +179,31 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     y -= opts.gap ?? 0;
   };
   const row = (label: string, value: string) => {
-    page.drawText(encodable(regular, label), {
+    const l = encodable(regular, label);
+    page.drawText(l, {
       x: left,
       y,
       size: 10.5,
       font: regular,
       color: muted,
     });
+    // Une valeur trop longue passe sous son libellé, coupée à la largeur.
+    const room = width - regular.widthOfTextAtSize(l, 10.5) - 16;
     const v = encodable(bold, value);
-    page.drawText(v, {
-      x: left + width - bold.widthOfTextAtSize(v, 10.5),
-      y,
-      size: 10.5,
-      font: bold,
-      color: ink,
-    });
-    y -= 18;
+    const below = bold.widthOfTextAtSize(v, 10.5) > room;
+    const lines = below ? wrap(bold, 10.5, v, width) : [v];
+    if (below) y -= 15;
+    for (const line of lines) {
+      page.drawText(line, {
+        x: left + width - bold.widthOfTextAtSize(line, 10.5),
+        y,
+        size: 10.5,
+        font: bold,
+        color: ink,
+      });
+      y -= below ? 15 : 18;
+    }
+    if (below) y -= 3;
   };
   const box = (label: string, checked: boolean) => {
     page.drawRectangle({
@@ -250,7 +267,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
 
   if (r.direct) {
     text("Commande directe", { font: bold, size: 18, gap: 4 });
-    text(`${r.number} · révision R${r.version}`, { color: muted, gap: 18 });
+    text(`${r.number} · version R${r.version}`, { color: muted, gap: 18 });
     const by = `${r.clientFirstName} ${r.clientLastName}`.trim();
     text(
       `Commandé par ${by}, architecte, le ${when(r.acceptedAt)}, sans signature du client.`,
@@ -273,7 +290,7 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     y -= 10;
     selection("Sélection commandée (prix public du devis, HTVA)");
     if (r.remark) {
-      text("Remarque pour Mikado Deco", { font: bold, size: 11, gap: 2 });
+      text("Remarque pour Mikado Pro", { font: bold, size: 11, gap: 2 });
       text(r.remark, { gap: 14 });
     }
     annex();
@@ -284,10 +301,18 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   }
 
   text(tr("Acceptation du devis"), { font: bold, size: 18, gap: 4 });
-  text(`${r.number} · ${tr("révision R{v}", { v: r.version })}`, { color: muted, gap: 18 });
+  text(`${r.number} · ${tr("version R{v}", { v: r.version })}`, { color: muted, gap: 18 });
 
   const name = `${r.clientFirstName} ${r.clientLastName}`.trim();
   text(tr("Accepté en ligne par {name} le {date}.", { name, date: when(r.acceptedAt) }), { gap: 14 });
+
+  // Constat 6 (audit du 15/12/2026) : l'adresse saisie avec l'accord figure
+  // sur le bon, la proposition figée en annexe ne la connaît pas.
+  if (r.delivery?.length) {
+    text(tr("Adresse de livraison"), { font: bold, size: 11, gap: 2 });
+    for (const l of r.delivery) text(l);
+    y -= 14;
+  }
 
   text(tr("Cases cochées par le client avant d'accepter"), {
     font: bold,
@@ -305,60 +330,107 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   });
 
   selection(tr("Sélection acceptée"));
+  const room = (h: number) => {
+    if (y - h >= 80) return;
+    page = pdf.addPage([595.28, 841.89]);
+    y = page.getHeight() - 70;
+  };
+  room(80);
   text(tr("Montants acceptés"), { font: bold, size: 11, gap: 4 });
   row(tr("Total HTVA"), money(r.net));
   row(tr("TVA"), money(r.tax));
   row(tr("Total TVAC"), money(r.gross));
   y -= 10;
 
+  if (r.payment) {
+    room(90);
+    text(tr("Virement"), { font: bold, size: 11, gap: 4 });
+    row(r.payment.label, money(r.payment.amount));
+    row(tr("Bénéficiaire"), r.payment.name);
+    row(tr("IBAN"), r.payment.iban);
+    row(tr("Communication"), r.payment.reference);
+    y -= 10;
+  }
+
   if (r.remark) {
+    room(40);
     text(tr("Remarque du client"), { font: bold, size: 11, gap: 2 });
     text(r.remark, { gap: 14 });
   }
-  // Test complet du 14/12/2026 : les deux signatures se voient sur le PDF,
-  // comme sur la carte de signature de la page.
-  const signatures = () => {
-    const h = 92;
-    if (y - h < 90) {
-      page = pdf.addPage([595.28, 841.89]);
-      y = page.getHeight() - 70;
-    }
-    const col = (width - 20) / 2;
-    const cell = (x: number, label: string, who: string, date: Date | null, waiting: string) => {
-      page.drawRectangle({ x, y: y - h, width: col, height: h, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.8 });
-      page.drawText(encodable(regular, label), { x: x + 12, y: y - 18, size: 8.5, font: regular, color: muted });
-      if (date) {
-        let size = 20;
-        const sig = encodable(script, who);
-        while (size > 10 && script.widthOfTextAtSize(sig, size) > col - 24) size -= 1;
-        page.drawText(sig, { x: x + 12, y: y - 52, size, font: script, color: rgb(0.08, 0.15, 0.4) });
-        page.drawLine({ start: { x: x + 12, y: y - 60 }, end: { x: x + col - 12, y: y - 60 }, thickness: 0.6, color: muted });
-        page.drawText(encodable(regular, when(date)), { x: x + 12, y: y - 76, size: 8, font: regular, color: muted });
-      } else {
-        page.drawText(encodable(regular, waiting), { x: x + 12, y: y - 52, size: 9.5, font: regular, color: muted });
-      }
-    };
-    cell(left, tr("Signature du client"), name, r.acceptedAt, "");
-    cell(
-      left + col + 20,
-      tr("Contresignature de {from}", { from: r.seller?.name || "Mikado Deco" }),
-      r.architectName || "",
-      r.architectName && r.architectSignedAt ? r.architectSignedAt : null,
-      tr("En attente de contresignature"),
-    );
-    y -= h + 18;
-  };
-  signatures();
 
-  annex();
+  // Dernière page : les deux signatures côte à côte, puis le journal en annexe.
+  page = pdf.addPage([595.28, 841.89]);
+  y = page.getHeight() - 70;
+  text(tr("Signatures"), { font: bold, size: 18, gap: 4 });
+  text(`${r.number} · ${tr("version R{v}", { v: r.version })}`, { color: muted, gap: 18 });
+  const from = r.seller?.name || "Mikado Deco";
+  const signed = Boolean(r.architectName && r.architectSignedAt);
+  const col = (width - 20) / 2;
+  const cells = [
+    {
+      label: tr("Le client"),
+      who: name,
+      date: r.acceptedAt as Date | null,
+      mention: tr("Bon pour accord, signé en ligne par code envoyé par e-mail."),
+    },
+    {
+      label: from,
+      who: signed ? r.architectName! : "",
+      date: signed ? r.architectSignedAt : null,
+      mention: signed ? tr("Commande confirmée, contresignée en ligne.") : tr("En attente de contresignature"),
+    },
+  ];
+  // Chaque texte est coupé à la largeur de sa colonne : rien ne sort de la page.
+  const cellLines = (font: PDFFont, size: number, value: string) =>
+    wrap(font, size, encodable(font, value), col - 24);
+  const blocks = cells.map((c) => ({
+    ...c,
+    label: cellLines(bold, 10, c.label),
+    mention: cellLines(regular, 8.5, c.mention),
+  }));
+  const h = Math.max(...blocks.map((b) => 26 + b.label.length * 13 + 52 + b.mention.length * 11 + 10));
+  blocks.forEach((b, i) => {
+    const x = left + i * (col + 20);
+    let cy = y - 20;
+    page.drawRectangle({ x, y: y - h, width: col, height: h, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.8 });
+    for (const l of b.label) {
+      page.drawText(l, { x: x + 12, y: cy, size: 10, font: bold, color: ink });
+      cy -= 13;
+    }
+    cy -= 26;
+    if (b.date) {
+      let size = 20;
+      const sig = encodable(script, b.who);
+      while (size > 8 && script.widthOfTextAtSize(sig, size) > col - 24) size -= 1;
+      page.drawText(sig, { x: x + 12, y: cy, size, font: script, color: rgb(0.08, 0.15, 0.4) });
+    }
+    page.drawLine({ start: { x: x + 12, y: cy - 8 }, end: { x: x + col - 12, y: cy - 8 }, thickness: 0.6, color: muted });
+    cy -= 22;
+    const date = b.date ? when(b.date) : "";
+    for (const l of [...(b.who ? cellLines(regular, 8.5, b.who) : []), ...(date ? [encodable(regular, date)] : [])]) {
+      page.drawText(l, { x: x + 12, y: cy, size: 8.5, font: regular, color: ink });
+      cy -= 11;
+    }
+    for (const l of b.mention) {
+      page.drawText(l, { x: x + 12, y: cy, size: 8.5, font: regular, color: muted });
+      cy -= 11;
+    }
+  });
+  y -= h + 30;
+
+  text(tr("Annexe : journal de signature"), { font: bold, size: 11, gap: 4 });
   // Constat 24 : la copie diffusée par le lien ne porte pas l'IP ; la preuve
   // technique reste en base, à l'accès de Mikado Deco et de l'architecte.
-  const trace = [
+  const journal = [
+    r.requestedAt ? tr("Code demandé : {iso} (UTC)", { iso: r.requestedAt.toISOString() }) : "",
+    r.confirmedEmail ? tr("Code envoyé à : {email}", { email: r.shared ? maskEmail(r.confirmedEmail) : r.confirmedEmail }) : "",
     tr("Heure de l'accord : {iso} (UTC)", { iso: r.acceptedAt.toISOString() }),
     r.acceptedIp && !r.shared ? tr("Adresse IP : {ip}", { ip: r.acceptedIp }) : "",
+    signed ? tr("Contresignature : {iso} (UTC)", { iso: r.architectSignedAt!.toISOString() }) : "",
   ].filter(Boolean);
-  y = Math.min(y, 90);
-  for (const t of trace) text(t, { size: 8.5, color: muted });
+  for (const l of journal) text(l, { size: 9, color: muted });
+  y -= 10;
+  annex();
 
   return finish();
 }

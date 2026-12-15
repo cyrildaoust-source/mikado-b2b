@@ -39,3 +39,20 @@ test("QR de virement EPC : champs dans l'ordre, IBAN compacté, montant en euros
     "+++000/0000/01919+++",
   ]);
 });
+
+// Constat 3 (audit du 15/12/2026) : une seule communication, née avec l'accord.
+test("communication structurée : une par accord, contrôle modulo 97 juste", () => {
+  const seen = new Set<string>();
+  for (let id = 1; id <= 500; id++) {
+    const ref = structuredReference(id);
+    assert.match(ref, /^\+\+\+\d{3}\/\d{4}\/\d{5}\+\+\+$/);
+    assert.ok(validStructuredReference(ref));
+    const digits = ref.replace(/\D/g, "");
+    assert.equal(Number(digits.slice(10)), Number(BigInt(digits.slice(0, 10)) % 97n) || 97);
+    seen.add(ref);
+  }
+  assert.equal(seen.size, 500);
+  // Une faute de frappe sur un chiffre est détectée.
+  assert.equal(validStructuredReference("+++000/0000/04243+++"), false);
+  assert.equal(validStructuredReference(structuredReference(42)), true);
+});

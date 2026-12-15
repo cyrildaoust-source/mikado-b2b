@@ -25,13 +25,13 @@ test("problème à la livraison : type et description exigés", () => {
   assert.ok("description" in long && long.description.length === ISSUE_TEXT_MAX);
 });
 
-test("problème à la livraison : suivi de Mikado Pro", () => {
+test("problème à la livraison : suivi de Mikado Deco", () => {
   assert.deepEqual(readIssueUpdate(form({ status: "bidon" })), { error: "Statut inconnu." });
   assert.deepEqual(readIssueUpdate(form({ status: "resolved", response: " Verre remplacé " })), {
     status: "resolved",
     response: "Verre remplacé",
   });
   assert.equal(issueKindLabel("missing"), "Pièce manquante");
-  assert.equal(issueStatusLabel("progress"), "Pris en charge par Mikado Pro");
+  assert.equal(issueStatusLabel("progress"), "Pris en charge");
   assert.equal(issueStatusLabel("??"), "Signalé");
 });

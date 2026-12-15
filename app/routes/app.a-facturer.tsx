@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Form,
   Link,
@@ -21,6 +22,10 @@ import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
+import { decisionOrders, orderFromDecision } from "../services/conversion.server";
+import { publishStatusAfter } from "../services/program-status.server";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useT } from "../i18n/react";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 
@@ -46,6 +51,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const focus = Number(url.searchParams.get("dossier")) || null;
   const results = voirPlus(url, "resultats");
   const found = q ? await invoiceQueue(c.shop, q, results.take) : null;
+  const orders = await decisionOrders([...rows, ...(found ?? [])].map((r) => r.quoteId));
   return {
     groups: [
       group(
@@ -80,6 +86,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
     q,
     found: found ? results.cut(found) : null,
+    /** Audit S1 : commande Shopify liée à chaque devis, par numéro de devis. */
+    orders: Object.fromEntries(orders),
+    shop: c.shop,
+    connected: Boolean(c.admin),
   };
 }
 
@@ -101,6 +111,10 @@ export async function action({ request }: ActionFunctionArgs) {
     if (form.get("intent") === "cancel") {
       await cancelSignedDecision(c.shop, id, c.user?.id ?? null, String(form.get("reason") || ""));
       return { ok: "Commande annulée : le devis est archivé." };
+    }
+    if (form.get("intent") === "shopify-order") {
+      const o = await orderFromDecision(c.shop, id, c.admin);
+      return { ok: `Commande Shopify ${o.draftName ?? ""} créée en brouillon.` };
     }
     if (form.get("intent") === "release") {
       await releaseCredit(c.shop, id);
@@ -140,6 +154,7 @@ export async function action({ request }: ActionFunctionArgs) {
         Math.round(euros * 100),
         c.user?.id ?? null,
       );
+      publishStatusAfter(c.shop, c.admin, { decisionId: id });
       return {
         ok: left
           ? `Avoir noté. Crédit parrainage restant sur la facture : ${money(left)}.`
@@ -154,6 +169,7 @@ export async function action({ request }: ActionFunctionArgs) {
       Number(form.get("credit") || 0),
       String(form.get("invoiceNumber") || ""),
     );
+    publishStatusAfter(c.shop, c.admin, { decisionId: id });
     return {
       ok: credit
         ? `Noté comme facturé, crédit parrainage de ${money(credit)} déduit.`
@@ -293,6 +309,69 @@ function CancelOrder({ row }: { row: Row }) {
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
     </details>
+  );
+}
+
+type Order = { status: string; draftId: string | null; draftName: string | null };
+
+/**
+ * Audit S1 (15/12/2026) : Mikado Deco crée le brouillon de commande Shopify
+ * de la composition acceptée. Rien ne part chez le client ni chez l'architecte.
+ */
+function ShopifyOrder({ row, order }: { row: Row; order?: Order }) {
+  const { shop, connected } = useLoaderData<typeof loader>();
+  const { t } = useT();
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  const [asking, setAsking] = useState(false);
+  const busy = f.state !== "idle";
+  const send = () => {
+    f.submit({ id: String(row.id), intent: "shopify-order" }, { method: "post" });
+    setAsking(false);
+  };
+  if (order?.status === "ordered" && order.draftId)
+    return (
+      <p className="invoice-shopify">
+        {t("Commande Shopify {name}", { name: order.draftName ?? "" })} ·{" "}
+        <a
+          href={`https://${shop}/admin/draft_orders/${order.draftId.split("/").at(-1)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t("Ouvrir dans Shopify")}
+        </a>
+      </p>
+    );
+  const pending = order?.status === "order-creating" || order?.status === "order-uncertain";
+  return (
+    <div className="invoice-shopify">
+      <button
+        type="button"
+        disabled={busy || !connected}
+        aria-busy={busy || undefined}
+        onClick={() => (pending ? send() : setAsking(true))}
+      >
+        {pending ? t("Vérifier dans Shopify") : t("Créer la commande Shopify")}
+      </button>
+      {!connected && <small className="muted">{t("Boutique non connectée.")}</small>}
+      {f.data?.ok && <span className="success">{f.data.ok}</span>}
+      {f.data?.error && <span className="error">{f.data.error}</span>}
+      {asking && (
+        <ConfirmDialog
+          title={t("Créer la commande Shopify ?")}
+          confirmLabel={t("Créer la commande")}
+          busy={busy}
+          onConfirm={send}
+          onClose={() => setAsking(false)}
+        >
+          <p>
+            {t(
+              "Brouillon de commande de {client}, {amount} TVAC, avec les choix acceptés. Le client ne le voit pas ; rien n'est envoyé.",
+              { client: row.client, amount: money(row.clientGross) },
+            )}
+          </p>
+        </ConfirmDialog>
+      )}
+    </div>
   );
 }
 
@@ -436,6 +515,7 @@ function BalanceSteps({ row }: { row: Row }) {
 }
 
 function InvoiceRow({ r }: { r: Row }) {
+  const { orders } = useLoaderData<typeof loader>();
   return (
     <li id={`decision-${r.id}`} className={r.late ? "is-late" : undefined}>
       <div className="invoice-what">
@@ -460,6 +540,9 @@ function InvoiceRow({ r }: { r: Row }) {
           <span className="notice">
             Délai de 48 h dépassé le {day(r.deadline)}
           </span>
+        )}
+        {(r.status === "signed" || r.status === "invoiced") && (
+          <ShopifyOrder row={r} order={orders[r.quoteId]} />
         )}
       </div>
       <Amount row={r} />

@@ -1,5 +1,6 @@
 import { memo } from "./memo.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
+import { sourcedBrands } from "./lead-times.server";
 import {
   brandRules,
   card,
@@ -153,7 +154,7 @@ async function cardsFor(
       }
     return out;
   }
-  const info = await shopInfo(admin);
+  const [info, sourced] = await Promise.all([shopInfo(admin), sourcedBrands()]);
   const data = await gql<{ nodes: (RawListed | null)[] }>(
     admin,
     `query Cards($ids: [ID!]!, $variants: Int!) {
@@ -167,7 +168,7 @@ async function cardsFor(
     if (!p?.variants?.nodes.length) continue;
     const nodes = enStock ? stockedFirst(p.variants.nodes) : p.variants.nodes;
     const stocked = enStock ? nodes.filter((v) => (v.inventoryQuantity ?? 0) > 0).length : 0;
-    out.set(p.id, listedCard(card(p, info.taxesIncluded), nodes[0], stocked === 1));
+    out.set(p.id, listedCard(card(p, info.taxesIncluded, sourced), nodes[0], stocked === 1));
   }
   return out;
 }

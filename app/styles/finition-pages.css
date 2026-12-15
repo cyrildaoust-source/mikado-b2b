@@ -7,20 +7,6 @@
 .pro-nav-scrim {
   display: none;
 }
-.pro-nav .pro-user {
-  max-width: 220px;
-}
-/* Écran moyen (portable 13 pouces, iPad Pro paysage) : la barre complète
-   d'un compte Mikado Deco ne tient pas. Le nom du compte reste dans le menu
-   et en infobulle, le libellé « Prix » s'efface, les trois choix restent. */
-@media (max-width: 1440px) {
-  .pro-nav-end .pro-user {
-    display: none;
-  }
-  .pro-nav-end .price-switch-label {
-    display: none;
-  }
-}
 /* iPad (portrait et paysage) : la barre passe au menu, comme sur téléphone.
    Sinon le sélecteur des prix sortait de l'écran à 1024 px (audit 27/11). */
 @media (min-width: 701px) and (max-width: 1180px) {
@@ -37,17 +23,14 @@
     display: inline-flex;
     align-items: center;
   }
-  .pro-nav-links,
-  .pro-nav-end .pro-user,
-  .pro-nav-end .pro-logout-form,
-  .pro-nav-end .pro-price-toggle {
+  .pro-nav-links {
     display: none;
   }
   .pro-nav-end {
     gap: 8px;
     margin-left: 0;
   }
-  .pro-nav.menu-open .pro-nav-links a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a {
     min-height: var(--touch);
     display: flex;
     align-items: center;
@@ -59,12 +42,12 @@
     justify-content: center;
     min-width: 76px;
   }
-  .pro-nav.menu-open .pro-nav-toggle {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-toggle {
     background: var(--ground);
     border-color: var(--line-hover);
   }
   /* Le menu s'ouvre sous la barre, par-dessus la page, sans la pousser */
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     position: absolute;
     top: 100%;
     left: 0;
@@ -81,28 +64,28 @@
     background: var(--surface);
     box-shadow: var(--shadow-float);
   }
-  .pro-nav.menu-open .pro-nav-links a {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links a {
     padding: 0 12px;
     font-size: var(--t-name);
   }
-  .pro-nav.menu-open .pro-nav-account {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account {
     display: grid;
     gap: 8px;
     margin-top: 8px;
     padding: 12px 12px 0;
     border-top: 1px solid var(--line);
   }
-  .pro-nav.menu-open .pro-nav-account .muted {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .muted {
     font-size: var(--t-small);
   }
-  .pro-nav.menu-open .pro-nav-account form {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account form {
     margin: 0;
   }
-  .pro-nav.menu-open .pro-nav-account button {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account button {
     width: 100%;
     min-height: var(--touch);
   }
-  .pro-nav.menu-open .pro-nav-scrim {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-scrim {
     display: block;
     position: absolute;
     top: 100%;
@@ -115,12 +98,12 @@
 }
 /* iPad : le menu s'ouvre en panneau à droite, pas sur toute la largeur. */
 @media (min-width: 701px) and (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-links {
     left: auto;
     width: 380px;
     border-left: 1px solid var(--line);
   }
-  .pro-nav.menu-open .pro-nav-scrim {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-scrim {
     height: calc(100svh - 56px);
   }
 }
@@ -174,6 +157,12 @@
 }
 .user-table td small {
   overflow-wrap: anywhere;
+}
+/* « Fiche bureau », « Pratique » : des cibles de 24 px au moins (WCAG 2.5.8). */
+.user-table td small > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 .user-table td,
 .user-table th {
@@ -351,10 +340,6 @@
 
 /* ------------------------------------------------------------------ */
 /* Marques                                                             */
-/* ------------------------------------------------------------------ */
-.brand-table td:first-child {
-  font-weight: 500;
-}
 
 /* ------------------------------------------------------------------ */
 /* Connexion et invitation                                             */
@@ -447,20 +432,12 @@
 
 /* Menu téléphone et iPad : les trois choix de prix à hauteur de doigt */
 @media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-account .price-switch button {
+  .pro-nav:is(.menu-open, :where(:has(.pro-nav-menu[open]))) .pro-nav-account .price-switch button {
     min-height: var(--touch);
   }
 }
 
-/* Accès : « Fiche cabinet » se touche sans viser, en-têtes alignés */
-@media (max-width: 900px) {
-  .user-table td small a {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch);
-    margin: -4px 0 -8px;
-  }
-}
+/* Accès : en-têtes alignés */
 @media (max-width: 700px) {
   .class-head {
     padding-left: 16px;
@@ -611,8 +588,6 @@
     min-height: var(--touch);
     margin-top: 12px;
     border-radius: var(--radius);
-    background: var(--ink);
-    color: var(--surface);
     text-decoration: none;
   }
 }
@@ -661,8 +636,7 @@
   column-gap: 12px;
   row-gap: 2px;
   min-height: var(--touch);
-  margin: 0 -16px;
-  padding: 14px 16px;
+  padding: 14px 0;
   list-style: none;
   cursor: pointer;
 }
@@ -832,76 +806,6 @@
   display: grid;
   gap: 6px;
 }
-/* Constat 44 : le simulateur est un exemple, distinct du relevé. */
-.ref-sim-tag {
-  display: inline-block;
-  margin: 0 0 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  justify-self: start;
-  width: max-content;
-  background: rgba(255, 255, 255, 0.14);
-  font-size: 12px;
-  color: inherit;
-}
-/* Constat 49 : sélection à comparer. */
-.selection-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.selection-card {
-  border: 1px solid var(--line, #ddd);
-  border-radius: 12px;
-  overflow: hidden;
-  background: #fff;
-}
-.selection-card img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  background: var(--paper-2, #f4f4f2);
-}
-.selection-body {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  font-size: 14px;
-}
-.selection-body dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 2px 8px;
-  margin: 6px 0;
-  font-size: 13px;
-}
-.selection-body dt {
-  color: var(--ink-3, #6b6e74);
-}
-.selection-body dd {
-  margin: 0;
-}
-.selection-row-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.selection-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.selection-samples {
-  padding: 16px;
-}
-@media print {
-  .selection-actions,
-  .selection-row-actions,
-  .selection-samples {
-    display: none;
-  }
-}
 /* Constat 13 : mode présentation, visible tant qu'il est actif. */
 .presentation-bar {
   display: flex;
@@ -944,11 +848,6 @@
 }
 .presentation-exit label {
   color: rgba(255, 255, 255, 0.85);
-}
-
-/* Fiche : à quoi sert « Ajouter à ma sélection ». */
-.product-selection .selection-hint {
-  display: block;
 }
 
 /* Échantillons suivis (11/12/2026) : une carte par demande, ses étapes, ses finitions. */
@@ -1089,19 +988,6 @@
   gap: 8px;
   align-items: center;
 }
-.selection-samples .samples-delivery {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.selection-samples .samples-delivery legend {
-  width: 100%;
-  margin-bottom: 4px;
-  font-size: 13px;
-}
 @media (max-width: 600px) {
   .samples-page .samples-steps li {
     font-size: 12px;
@@ -1214,61 +1100,6 @@
   flex: 1 1 260px;
   min-width: 0;
 }
-.stock-page .stock-count {
-  margin: 0 0 12px;
-  font-size: 13px;
-}
-.stock-page .stock-groups {
-  display: grid;
-  gap: 10px;
-}
-.stock-page .stock-group {
-  padding: 12px 18px;
-}
-.stock-page .stock-group + .stock-group {
-  border-top: 1px solid var(--line, #e3e3e3);
-}
-.stock-page .stock-group summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
-}
-.stock-page .stock-group[open] summary {
-  margin-bottom: 6px;
-}
-.stock-page .stock-group ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 6px 16px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.stock-page .stock-group .check {
-  min-height: 32px;
-  font-size: 14px;
-}
-.stock-page .stock-save {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-  padding: 12px 0;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-}
-.stock-page .stock-manual {
-  display: grid;
-  gap: 10px;
-  margin-top: 24px;
-  padding: 16px;
-}
-.stock-page .stock-manual h2,
-.stock-page .stock-manual p {
-  margin: 0;
-}
 .stock-page .stock-add {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -1280,50 +1111,8 @@
   gap: 4px;
   min-width: 0;
 }
-.stock-page .stock-manual-list {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stock-page .stock-manual-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
 /* Liste de l'architecte (audit UI du 12/12/2026) : une seule carte, une marque
    par ligne séparée par un filet, comme le résumé « Échantillons en main ». */
-.stock-page .stock-vendors {
-  margin-top: 16px;
-  padding: 0;
-  overflow: hidden;
-}
-.stock-page .stock-vendor {
-  display: grid;
-  gap: 8px;
-  padding: 14px 18px;
-}
-.stock-page .stock-vendor + .stock-vendor {
-  border-top: 1px solid var(--line, #e3e3e3);
-}
-.stock-page .stock-vendor h2 {
-  margin: 0;
-  font-size: 16px;
-}
-.stock-page .stock-line {
-  display: grid;
-  grid-template-columns: minmax(120px, 220px) 1fr;
-  gap: 12px;
-  font-size: 14px;
-}
-@media (max-width: 600px) {
-  .stock-page .stock-line {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-}
 .stock-badge {
   margin: 8px 0 0;
   padding: 8px 12px;
@@ -1344,21 +1133,6 @@
 .stock-page .stock-section-title {
   margin: 4px 0 0;
   font-size: 16px;
-}
-.stock-page .stock-group summary {
-  list-style: none;
-}
-.stock-page .stock-group summary::-webkit-details-marker {
-  display: none;
-}
-.stock-page .stock-group summary strong::before {
-  content: "▸";
-  display: inline-block;
-  width: 1.1em;
-  transition: transform 0.15s;
-}
-.stock-page .stock-group[open] summary strong::before {
-  transform: rotate(90deg);
 }
 /* Échantillons en main (12/12/2026, Cyril : « mal cadré ») : une seule carte
    par liste, des lignes séparées par un filet, comme les autres listes de
@@ -1402,7 +1176,7 @@
   display: inline-block;
   width: 10px;
   color: var(--ink-3, #888);
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .stock-brand[open] > summary::before,
 .stock-family[open] > summary::before {
@@ -1480,31 +1254,6 @@
   object-fit: cover;
   background: var(--ground, #f1efea);
   border: 1px solid var(--line, #e3e3e3);
-}
-.stock-page .stock-group .check .stock-thumb {
-  width: 36px;
-  height: 36px;
-}
-.stock-page .stock-group ul:has(.stock-thumb) .check {
-  min-height: 44px;
-}
-.stock-page .stock-chips {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 8px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stock-page .stock-chips li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.stock-page .stock-chips li > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 /* Refonte des échantillons au magasin (13/12/2026, Cyril : « moche », « je ne
    comprends rien à comment ajouter ») : onglets Au magasin / Ajouter, une
@@ -1601,17 +1350,13 @@
   content: "▸";
   display: inline-block;
   width: 1.1em;
-  transition: transform 0.15s;
+  transition: transform 0.15s var(--mvt-courbe);
 }
 .stock-page .stock-collection[open] summary strong::before {
   transform: rotate(90deg);
 }
 .stock-page .stock-collection:not([open]) summary {
   margin-bottom: 0;
-}
-.stock-page .stock-bulk {
-  margin: -4px 0 12px;
-  font-size: 13px;
 }
 .stock-page .stock-cards {
   display: grid;
@@ -1681,25 +1426,6 @@
 }
 .stock-page .stock-card.is-off .stock-thumb.is-large {
   opacity: 0.8;
-}
-.stock-page .stock-card-status {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--danger, #b42318);
-}
-.stock-page .stock-card-status.is-held {
-  color: var(--ok, #2f6b4a);
-}
-.stock-page .stock-toast-undo {
-  margin-left: 12px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #9db8ff;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
 }
 .stock-page .stock-toast:empty {
   display: none;
@@ -1792,13 +1518,6 @@ html:has(main.shared-quote, main.shared-closed),
 body:has(main.shared-quote, main.shared-closed) {
   background: #fff;
 }
-/* Grand écran : le récapitulatif reste à sa place en haut, il ne suit plus
-   la page (le panneau qui descendait ne plaisait pas). */
-@media (min-width: 1024px) {
-  .cp-top > .cp-total {
-    position: static;
-  }
-}
 /* Nom du produit, puis ses finitions en petit dessous. */
 .cp-name .cp-title {
   display: block;
@@ -1837,158 +1556,33 @@ body:has(main.shared-quote, main.shared-closed) {
   white-space: nowrap;
 }
 
-/* Carte de signature, d'après la référence de Cyril (14/12/2026). */
+/* Proposition signée : une carte simple (constat 8, 15/12/2026). Les textes
+   saisis passent à la ligne au lieu de sortir de l'écran (constat 9). */
 .sign-card {
   display: grid;
-  grid-template-columns: 128px minmax(0, 1fr);
-  gap: 20px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.05);
-}
-.sign-doc {
-  display: grid;
-  align-content: start;
-  gap: 7px;
-  padding: 12px 12px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fff;
-  min-height: 150px;
-  align-self: start;
-}
-.sign-doc-title {
-  margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.sign-doc-line {
-  height: 5px;
-  border-radius: 3px;
-  background: #eeeeec;
-}
-.sign-doc-line.is-short {
-  width: 60%;
-}
-.sign-doc-sign {
-  position: relative;
-  display: flex;
-  align-items: end;
-  height: 34px;
-  margin-top: auto;
-  border-bottom: 1px solid #cfcfcc;
-}
-.sign-doc-cross {
-  color: #b9b9b5;
-  font-size: 12px;
-  line-height: 1;
-  padding-bottom: 3px;
-}
-.sign-doc-ink {
-  width: 100%;
-  height: 34px;
-  overflow: hidden;
-}
-.sign-doc-ink text {
-  font-family: "Segoe Script", "Bradley Hand", "Snell Roundhand", "Brush Script MT", cursive;
-  font-size: 22px;
-  fill: var(--ink);
-}
-.sign-card.is-fresh .sign-doc-ink text {
-  clip-path: inset(0 100% 0 0);
-  animation: sign-ink 1.1s 0.25s cubic-bezier(0.45, 0, 0.25, 1) forwards;
-}
-@keyframes sign-ink {
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-.sign-info {
-  display: grid;
-  align-content: start;
   gap: 6px;
   min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
 }
-.sign-people {
-  display: flex;
-  margin-bottom: 4px;
-}
-.sign-avatar {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #2b2b2b;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-}
-.sign-avatar.is-you {
-  z-index: 1;
-  width: auto;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  background: #f1f1ef;
-  color: var(--ink-2);
-}
-.sign-avatar.is-you.is-done {
-  background: var(--mikado);
-  color: #fff;
-}
-.sign-avatar + .sign-avatar {
-  margin-left: -4px;
-}
-.sign-avatar.is-done::after {
-  content: "";
-  position: absolute;
-  right: -3px;
-  bottom: -3px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  background: #22a559
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.2l2 2 4-4.4' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / 100% no-repeat;
+/* Téléphone : pas de second cadre, la carte prend toute la colonne. */
+@media (max-width: 420px) {
+  .sign-card {
+    padding: 0;
+    border: 0;
+  }
 }
 .sign-title {
-  font-size: 17px;
+  font-size: var(--t-section);
   line-height: 1.3;
   color: var(--ink);
 }
 .sign-sub {
   color: var(--ink-3);
   font-size: var(--t-small);
-}
-.sign-progress {
-  display: grid;
-  grid-template-columns: 44px 44px auto;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 2px;
-}
-.sign-progress small {
-  margin-left: 6px;
-  color: var(--ink-3);
-  font-size: var(--t-small);
-}
-.sign-bar {
-  height: 4px;
-  border-radius: 2px;
-  background: #e6e6e3;
-}
-.sign-bar.is-next {
-  background: var(--mikado-soft, #dce4f3);
-}
-.sign-bar.is-done {
-  background: #22a559;
 }
 .sign-who,
 .sign-hint {
@@ -2025,20 +1619,6 @@ body:has(main.shared-quote, main.shared-closed) {
 .sign-row button.sign-button {
   min-height: var(--touch);
   padding-inline: 22px;
-  border-radius: 999px;
-  background: var(--ink, #111);
-  border-color: var(--ink, #111);
-  color: #fff;
-}
-.sign-row button.sign-button:hover:not(:disabled),
-.sign-row button.sign-button:focus-visible {
-  background: #333;
-  border-color: #333;
-}
-.sign-row button.sign-button:disabled {
-  background: #d9d9d6;
-  border-color: #d9d9d6;
-  color: #6b6b68;
 }
 /* Sur la page client, l'adresse reste dans la carte blanche, sans aplat bleu. */
 main.shared-quote .order-address {
@@ -2052,26 +1632,8 @@ main.shared-quote .order-address {
   margin: 0;
   font-size: var(--t-small);
 }
-.cp-accept .sign-card {
-  margin-bottom: 18px;
-}
 .cp-accepted .sign-card {
   margin-bottom: 14px;
-}
-@media (max-width: 520px) {
-  .sign-card {
-    grid-template-columns: 1fr;
-  }
-  .sign-doc {
-    min-height: 0;
-    max-width: 200px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sign-card.is-fresh .sign-doc-ink text {
-    animation: none;
-    clip-path: none;
-  }
 }
 
 /* Lien remplacé : demander le nouveau lien, joindre le bureau (14/12/2026). */
@@ -2197,8 +1759,126 @@ main.shared-quote .order-address {
   font-size: var(--t-small);
   color: var(--ink-2);
 }
+.sign-pay.is-plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sign-pay-rows .sign-pay-ref {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  user-select: auto;
+}
+.sign-pay-ref > span {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.sign-pay-copy {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: var(--t-small);
+}
 @media (max-width: 520px) {
   .sign-pay {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Page client : le devis à gauche, la carte d'accord collée à droite sur
+   grand écran, en bas sur téléphone (constat 8, 15/12/2026). */
+.cp-head h1,
+.cp-room-head {
+  overflow-wrap: anywhere;
+}
+.cp-deal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.cp .cp-deal a.cp-to-accept {
+  margin-top: 0;
+}
+.cp .cp-deal a.cp-to-feedback {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cp-until {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+@media (min-width: 1024px) {
+  .cp-top > .cp-total {
+    position: sticky;
+    top: 24px;
+  }
+  .cp-deal {
+    display: grid;
+    padding: 0 20px 20px;
+  }
+  .cp .cp-deal a.cp-to-accept {
+    display: flex;
+    justify-content: center;
+    justify-self: stretch;
+  }
+  .cp .cp-deal a.cp-to-feedback {
+    justify-content: center;
+  }
+  .cp-until {
+    text-align: center;
+  }
+}
+@media (max-width: 1023px) {
+  .cp {
+    padding-bottom: calc(190px + env(safe-area-inset-bottom));
+  }
+  .cp-deal {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 16px 10px;
+  }
+  .cp .cp-deal a.cp-to-accept {
+    flex: 1 1 120px;
+    padding: 0 16px;
+  }
+}
+/* Étape de signature : une ligne, puis le code ou le formulaire. */
+.cp-step {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+}
+.cp-sign {
+  margin-bottom: 16px;
+}
+/* Précision repliée sous une valeur (constat 15). */
+.cp-more-info {
+  margin-top: 2px;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+}
+.cp-more-info summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cp-more-info p {
+  margin: 0;
+}
+/* Tiroir « Menu » : le doigt le referme vers son bord (gestures.ts) ; il
+   défile toujours à la verticale. */
+@media (max-width: 1180px) {
+  .pro-nav.menu-open .pro-nav-links {
+    touch-action: pan-y;
   }
 }

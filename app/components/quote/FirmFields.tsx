@@ -1,0 +1,114 @@
+import { useEffect } from "react";
+import { Link, useFetcher } from "react-router";
+import { LEGAL_FORMS } from "../../domain/firm-legal";
+import type { Address } from "../../domain/postal-address";
+import { FirmAddress } from "../account/FirmAddress";
+import { Modal } from "./Modal";
+import { useT } from "../../i18n/react";
+import type { Vars } from "../../i18n/core";
+
+/**
+ * Constat 13 (15/12/2026) : il manque à « Mon bureau » ce que le PDF imprime
+ * (forme juridique, IBAN…). La fenêtre ne demande que ces champs, les
+ * enregistre dans la fiche du bureau, puis le PDF continue.
+ */
+export function FirmFields({
+  quoteId,
+  fields,
+  address,
+  onClose,
+  onDone,
+}: {
+  quoteId: number;
+  /** Adresse actuelle du bureau, à corriger si elle est refusée. */
+  address?: Address | null;
+  /** Champs du formulaire « Mon bureau » qui manquent. */
+  fields: string[];
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const { t, list } = useT();
+  const f = useFetcher<{ ok?: string; error?: string; field?: string; missing?: string[]; vars?: Vars }>();
+  // Erreur du serveur, traduite ; les champs manquants le sont un par un.
+  const message = f.data?.error
+    ? t(f.data.error, f.data.missing ? { missing: list(f.data.missing.map((m) => t(m))) } : f.data.vars)
+    : "";
+  const busy = f.state !== "idle";
+  useEffect(() => {
+    if (f.state === "idle" && f.data?.ok) onDone();
+  }, [f.state, f.data]);
+  const issue = (name: string) =>
+    f.state === "idle" && f.data?.error && f.data.field === name ? (
+      <p role="alert" className="error">
+        {message}
+      </p>
+    ) : null;
+  const has = (k: string) => fields.includes(k);
+  const shown = (field?: string) =>
+    Boolean(field) &&
+    (has(field!) || (has("street") && ["postalCode", "city"].includes(field!)));
+  return (
+    <Modal title={t("Compléter Mon bureau")} onClose={onClose}>
+      <p className="muted">{t("Le PDF imprime ces mentions. Elles restent dans Mon bureau.")}</p>
+      <f.Form method="post" className="quote-firm-form">
+        <input type="hidden" name="intent" value="firm" />
+        {has("legalForm") && (
+          <label>
+            {t("Forme juridique")}
+            <select name="legalForm" required defaultValue="">
+              <option value="" disabled>
+                {t("Choisir…")}
+              </option>
+              {LEGAL_FORMS.map(([code, label]) => (
+                <option key={code} value={code}>
+                  {t(label)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {has("name") && (
+          <label>
+            {t("Nom du bureau")}
+            <input name="name" required maxLength={150} autoComplete="organization" />
+          </label>
+        )}
+        {has("vat") && (
+          <label>
+            {t("Numéro d'entreprise")}
+            <input name="vat" required maxLength={20} placeholder={t("BE0123456789")} />
+          </label>
+        )}
+        {has("street") && (
+          <>
+            <FirmAddress initial={address ?? { street: "", box: "", postalCode: "", city: "", country: "BE" }} />
+            {issue("street") ?? issue("postalCode") ?? issue("city")}
+          </>
+        )}
+        {has("iban") && (
+          <label>
+            {t("IBAN du compte qui reçoit les acomptes")}
+            <input name="iban" required maxLength={42} autoComplete="off" placeholder="BE68 5390 0754 7034" />
+            {issue("iban")}
+          </label>
+        )}
+        {/* Problème ailleurs dans la fiche (adresse sans numéro…) : il se
+            corrige dans « Mon bureau ». */}
+        {f.state === "idle" && f.data?.error && !shown(f.data.field) && (
+          <p role="alert" className="error">
+            {message}{" "}
+            <Link to={`/app/cabinet?retour=/app/quotes/${quoteId}`}>{t("Ouvrir Mon bureau")}</Link>
+          </p>
+        )}
+        <footer className="modal-actions">
+          <button type="button" onClick={onClose}>
+            {t("Annuler")}
+          </button>
+          <button className="primary" disabled={busy} aria-busy={busy || undefined}>
+            {busy ? t("Enregistrement…") : t("Enregistrer et continuer")}
+          </button>
+        </footer>
+      </f.Form>
+    </Modal>
+  );
+}

@@ -1,6 +1,5 @@
 import { redirect } from "react-router";
 import { SALES_TERMS_URL, TERMS_VERSION_LABEL } from "../domain/legal";
-import { isStandalone } from "../services/mode.server";
 import { isDemo } from "../services/context.server";
 import { RETENTION_MONTHS } from "../domain/activity";
 import { pageTitle, APP_NAME } from "../domain/brand";
@@ -16,7 +15,6 @@ export const meta = () => [
 ];
 
 export async function loader() {
-  if (!isStandalone() && !isDemo()) throw redirect("/app");
   return null;
 }
 

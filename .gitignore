@@ -44,3 +44,10 @@ pnpm-lock.yaml
 # Vercel
 .vercel
 controle-visuel.txt
+
+# Mesure de vitesse (scripts/mesure-vitesse-complet.sh)
+/vitesse.md
+/vitesse.json
+/vitesse-rapports/
+/poids-js.json
+/poids-js.txt

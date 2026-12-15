@@ -2,6 +2,7 @@ import { reactRouter } from "@react-router/dev/vite";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { fileURLToPath } from "node:url";
+import { survolPointeur } from "./scripts/survol-pointeur";
 
 /**
  * Traductions (14/12/2026) : le navigateur reçoit des dictionnaires vides,
@@ -72,10 +73,11 @@ export default defineConfig({
     reactRouter(),
     tsconfigPaths(),
   ],
+  css: {
+    // Survols réservés à la souris : au doigt, ils restaient collés.
+    postcss: { plugins: [survolPointeur()] },
+  },
   build: {
     assetsInlineLimit: 0,
-  },
-  optimizeDeps: {
-    include: ["@shopify/app-bridge-react"],
   },
 }) satisfies UserConfig;
