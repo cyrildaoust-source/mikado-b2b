@@ -168,8 +168,9 @@ main .catalogue-pane .empty-state {
 /* ------------------------------------------------------------------ */
 /* Identité et Logo sur deux colonnes, puis Alerte de marge et Équipe sur
    toute la largeur : la grille changeait en cours de page et la carte Logo
-   laissait un trou. Une colonne de 760 px, Logo en tête. */
-.cabinet-page > * {
+   laissait un trou. Une colonne de 760 px, Logo en tête. Une fenêtre posée
+   dans la page garde sa propre largeur. */
+.cabinet-page > :not(dialog) {
   max-width: 760px;
 }
 
