@@ -1227,6 +1227,43 @@ async function parcours(w, height, raw, what, run, origin = base, language = loc
   }
   note(row);
 }
+for (const back of [true, false]) {
+  const action = back ? "au retour du navigateur" : "pendant un changement de rayon";
+  await parcours(390, 780, "/app/catalogue", `catalogue · fermeture du menu ${action}`, async (page) => {
+    const shelf = page.locator('.catalogue-shelves a[href*="univers=luminaires"]');
+    const menu = page.locator(".price-view-menu");
+    const open = async () => {
+      await menu.locator("summary").click();
+      await menu.locator(".price-view-list").waitFor();
+    };
+    const lights = (url) => url.searchParams.get("univers") === "luminaires";
+    if (back) {
+      await shelf.click();
+      await page.waitForURL(lights);
+      await page.locator('.catalogue-filters input[name="univers"]').waitFor({ state: "attached" });
+      await open();
+      await page.goBack();
+      await page.locator('.catalogue-filters input[name="univers"]').waitFor({ state: "detached" });
+    } else {
+      let release;
+      const gate = new Promise((ok) => { release = ok; });
+      await page.route(lights, async (route) => {
+        await gate;
+        await route.continue().catch(() => null);
+      });
+      try {
+        await Promise.all([page.waitForRequest((r) => lights(new URL(r.url()))), shelf.click()]);
+        await open();
+      } finally {
+        release();
+      }
+      await page.locator('.catalogue-filters input[name="univers"]').waitFor({ state: "attached" });
+    }
+    await settle(page, 250);
+    if (await menu.evaluate((el) => el.open) || await page.locator(".catalogue-filters [inert]").count())
+      throw new Error("la liste des prix recouvre les filtres du nouveau rayon");
+  });
+}
 for (const w of [340, 1224]) {
   await parcours(w, 750, "/app/catalogue", "tarifs hors écran · accès au filtre de stock", async (page, row) => {
     const menu = page.locator(".price-view-menu");

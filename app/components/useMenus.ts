@@ -1,6 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLocation, useNavigationType } from "react-router";
 import { stickyBarBottom } from "../lib/barre";
 
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const MENU = "details:is(.action-menu, .brand-picker)";
 
 export function openMenus() {
@@ -85,6 +87,17 @@ export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) 
 }
 
 export function useMenus(enabled = true) {
+  const { key } = useLocation();
+  const navigation = useNavigationType();
+  const previousKey = useRef(key);
+  useClientLayoutEffect(() => {
+    // Un rayon peut réutiliser le menu du précédent. Le fermer à l’arrivée,
+    // sauf quand les filtres remplacent l’adresse pendant la sélection.
+    if (enabled && previousKey.current !== key && navigation !== "REPLACE")
+      openMenus().forEach((menu) => (menu.open = false));
+    previousKey.current = key;
+  }, [enabled, key, navigation]);
+
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
