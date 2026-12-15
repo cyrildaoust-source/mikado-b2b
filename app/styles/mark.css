@@ -908,6 +908,13 @@
   .mark :where(p, li, span) > a {
     padding-block: var(--espace-14);
   }
+  /* Liste des problèmes : lignes serrées, chaque lien prend sa propre ligne de 44 px. */
+  .mark .mark-problemes li > a {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch);
+    padding-block: 0;
+  }
 }
 @media (max-width: 760px) {
   .mark.mark {

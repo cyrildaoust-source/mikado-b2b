@@ -331,7 +331,7 @@
     "focus": {
       "nom": "Contour au clavier",
       "jeton": "mikado",
-      "usage": "Quand on avance avec la touche Tab, ce qui est atteint prend ce contour de 2 px, décalé de 2 px. Il part de la couleur d'action ; il peut en prendre une autre."
+      "usage": "Quand on avance avec la touche Tab, ce qui est atteint prend ce contour de 2 px, décalé de 2 px. Il part de la couleur d'action ; il peut en prendre une autre. Le halo pâle d'un champ en cours de saisie suit la même couleur."
     },
     "desactive": {
       "nom": "Désactivé",

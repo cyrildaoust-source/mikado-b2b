@@ -234,6 +234,13 @@ export function feuilleRegles(): string {
 }
 
 /** Déclarations des couleurs et mesures changées (sans les boutons). */
+/**
+ * Au doigt, une commande garde la cible au doigt même si sa hauteur est
+ * réglée plus bas : --plancher-doigt n'existe que sur écran tactile (charte.css).
+ */
+const AU_DOIGT = new Set(["control", "compact"]);
+const plancher = (cle: string, v: string) => (AU_DOIGT.has(cle) ? `max(${v}, var(--plancher-doigt, ${v}))` : v);
+
 function declarationsJetons(s: Surcharges): [string, string][] {
   const out: [string, string][] = [];
   for (const j of JETONS) {
@@ -243,7 +250,7 @@ function declarationsJetons(s: Surcharges): [string, string][] {
   for (const m of MESURES) {
     const v = s[cleMesure(m.cle)];
     if (v && v !== primitiveMesure(m) && choixMesure(m).some((c) => c.variable === v))
-      out.push([`--${m.cle}`, valeurMesure(m, v)]);
+      out.push([`--${m.cle}`, plancher(m.cle, valeurMesure(m, v))]);
   }
   return out;
 }
@@ -266,7 +273,12 @@ export function cssSurcharges(s: Surcharges): string {
  * pas un aperçu posé plus bas dans la page : /mark les redéclare avec lui.
  */
 const DERIVEES: [string, string][] = (() => {
-  const sources = new Set([...JETONS.map((j) => j.variable), ...MESURES.map((m) => `--${m.cle}`)]);
+  // Les couleurs des boutons aussi : --mikado-ring et --focus suivent le contour au clavier.
+  const sources = new Set([
+    ...JETONS.map((j) => j.variable),
+    ...MESURES.map((m) => `--${m.cle}`),
+    ...declarationsBoutons().map(([k]) => k),
+  ]);
   const out: [string, string][] = [];
   let ajout = true;
   while (ajout) {
@@ -296,7 +308,7 @@ export function styleApercu(s: Surcharges, enregistrees: Surcharges = {}): Recor
     if (s[k] === undefined && enregistrees[k] === undefined) continue;
     const x = s[k] ?? primitiveMesure(m);
     // Une primitive non changée (graisse) garde sa valeur : var() sur elle-même l'annulerait.
-    if (x !== `--${m.cle}`) v[`--${m.cle}`] = valeurMesure(m, x);
+    if (x !== `--${m.cle}`) v[`--${m.cle}`] = plancher(m.cle, valeurMesure(m, x));
   }
   for (const [k, x] of DERIVEES) v[k] = x;
   for (const [k, x] of declarationsBoutons(s)) v[k] = x;

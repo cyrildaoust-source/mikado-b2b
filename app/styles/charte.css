@@ -29,6 +29,8 @@
   :root {
     --control: var(--touch, var(--taille-44));
     --compact: var(--touch, var(--taille-44));
+    /* Plancher des hauteurs réglées dans /mark (regles.ts, plancher). */
+    --plancher-doigt: var(--touch, var(--taille-44));
   }
 }
 

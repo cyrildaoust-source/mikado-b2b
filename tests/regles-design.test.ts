@@ -24,6 +24,7 @@ import {
   varBouton,
   valeurBouton,
   PROPRIETE_GROUPES,
+  styleApercu,
 } from "../app/domain/regles";
 
 // Règles du design (/mark, Cyril, 14/12/2026) : une seule source, des règles
@@ -219,4 +220,16 @@ test("chaque couleur d'origine d'un bouton se trouve dans sa liste de choix", ()
         if (!j || !PROPRIETE_GROUPES[p.cle].includes(j.groupe)) manquent.push(`${b.cle}.${e.cle}.${p.cle} = ${v}`);
       }
   assert.deepEqual(manquent, []);
+});
+
+test("une hauteur réglée garde la cible au doigt sur écran tactile", () => {
+  const css = cssSurcharges({ "mesure:control": "--taille-40" });
+  assert.match(css, /--control:max\(var\(--taille-40\), var\(--plancher-doigt, var\(--taille-40\)\)\)/);
+  assert.match(readFileSync("app/styles/charte.css", "utf8"), /--plancher-doigt:/);
+});
+
+test("l'aperçu fait suivre le halo des champs au contour au clavier", () => {
+  const v = styleApercu({});
+  assert.match(v["--mikado-ring"] ?? "", /--bouton-focus/);
+  assert.ok(v["--focus"]);
 });

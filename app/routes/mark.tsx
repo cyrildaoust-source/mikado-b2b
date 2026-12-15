@@ -200,7 +200,7 @@ const DESCRIPTIONS: Record<string, string> = {
 
 /** Mots que la recherche comprend en plus des noms affichés. */
 const SYNONYMES: Record<string, string> = {
-  couleurs: "couleur color teinte brand",
+  couleurs: "couleur color teinte brand code hex",
   composants: "champ input formulaire pastille badge statut lien link onglet tab sélection case checkbox radio",
   lisibilite: "lisible contraste contrast accessibilité wcag",
   fixes: "fixe toujours interdit contrôle règle",
@@ -333,7 +333,11 @@ export default function Mark() {
 
   const boutons = BOUTONS.filter((b) => (b.section ?? "boutons") === "boutons" && voitBouton(b));
   const autres = BOUTONS.filter((b) => b.section === "composants" && voitBouton(b));
-  const voitCommuns = voit("focus", "clavier", "tab", "désactivé", "disabled", "opacité", COMMUNS.focus.nom);
+  const voitCommuns = voit(
+    "focus clavier tab désactivé disabled opacité transparence halo",
+    COMMUNS.focus.nom,
+    COMMUNS.focus.usage,
+  );
   const voitCases = voit(SYNONYMES.composants, "case cochée choix");
 
   const [actif, aller] = useSectionActive();
@@ -349,6 +353,8 @@ export default function Mark() {
       /radius/.test(m.cle) || m.cle === "pill" ? "arrondi coin rayon" : undefined,
       m.graisse || m.cle.startsWith("graisse") ? "gras graisse" : undefined,
       m.shadcn ? "à trancher shadcn" : undefined,
+      m.cle.startsWith("t-") || m.cle.endsWith("-font") ? "taille texte police" : undefined,
+      m.cle.endsWith("-pad") ? "padding" : undefined,
     ),
   );
   const fixesVues = voit("Règles que tout respecte", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
@@ -1021,7 +1027,9 @@ function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; 
         }}
       />
       {sorti && !valide && (
-        <span className="mark-refus">Pas une couleur (six chiffres ou lettres de a à f, comme 1a2b3c) : la règle reste {valeur}</span>
+        <span className="mark-refus">
+          Pas une couleur (six chiffres ou lettres de a à f, comme 1a2b3c) : la règle reste {valeur}
+        </span>
       )}
     </>
   );
@@ -1315,7 +1323,7 @@ function RegleBouton({
                   }
                 : { borderColor: `var(${varBouton(b.cle, e.cle, "filet")})` }),
             };
-            // Le halo du champ en saisie suit la couleur d'action, comme dans l'outil.
+            // Le halo du champ en saisie suit le contour au clavier, comme dans l'outil.
             if (b.cle === "champ" && e.cle === "focus") apercu.boxShadow = "0 0 0 var(--espace-3) var(--mikado-ring)";
             if (b.cle === "champ" && e.cle === "erreur")
               apercu.boxShadow = `0 0 0 var(--espace-1) var(${varBouton(b.cle, e.cle, "filet")})`;
