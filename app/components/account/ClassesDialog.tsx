@@ -163,9 +163,10 @@ export function ClassesDialog({
             className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_2.25rem] gap-2 text-xs font-medium text-muted-foreground sm:grid"
             aria-hidden="true"
           >
-            <span>Palier</span>
-            <span className="text-right">Remise</span>
-            <span className="text-right">Dès (12 mois)</span>
+            {/* En-têtes alignés sur les chiffres, avant l'unité (relecture 6, défaut 18). */}
+            <span className="pl-3">Palier</span>
+            <span className="pr-8 text-right">Remise</span>
+            <span className="pr-8 text-right">Dès (12 mois)</span>
             <span />
           </div>
           {classes.map((k) => (
@@ -237,7 +238,8 @@ export function ClassesDialog({
             {f.data.error}
           </p>
         )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        {/* Même pied que les autres fenêtres : filet, actions à droite (relecture 6, défaut 18). */}
+        <div className="modal-actions">
           <Button variant="outline" type="button" onClick={onClose}>
             Annuler
           </Button>

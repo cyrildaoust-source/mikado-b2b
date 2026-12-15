@@ -187,9 +187,21 @@
   .pro-app .catalogue-dock.is-folded .dock-total {
     display: flex;
   }
+  /* Repliée sur téléphone : une ligne pleine largeur, « Devis en cours »,
+     le total puis « Ouvrir » (relecture 6, défaut 5). */
+  .pro-app .catalogue-dock.is-folded {
+    left: var(--gutter, 16px);
+    right: var(--gutter, 16px);
+  }
+  .pro-app .catalogue-dock.is-folded .dock-total {
+    margin-left: auto;
+  }
 }
-@media (max-width: 400px) {
+@media (max-width: 359px) {
   .pro-app .catalogue-dock.is-folded .dock-total {
     display: none;
+  }
+  .pro-app .catalogue-dock.is-folded .dock-open {
+    margin-left: auto;
   }
 }

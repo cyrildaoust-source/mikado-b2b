@@ -1,4 +1,5 @@
 import db from "../db.server";
+import { lastActivity } from "../domain/access-state";
 import { lossCounts, lossLabel } from "../domain/loss";
 import type { SessionUser } from "./auth.server";
 import {
@@ -318,7 +319,7 @@ export async function activityOverview(shop: string, now = new Date()) {
   const users = await architects();
   const ids = users.map((u) => u.id);
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
-  const [paths, visits, lastVisits, incidents] = await Promise.all([
+  const [paths, visits, lastVisits, incidents, lastQuotes] = await Promise.all([
     journeys(shop, users),
     db.proVisit.findMany({
       where: { userId: { in: ids }, lastSeenAt: { gte: since } },
@@ -338,13 +339,25 @@ export async function activityOverview(shop: string, now = new Date()) {
       },
       _count: { _all: true },
     }),
+    // Un seul critère d'activité, celui de la page Architectes (« Actif le … ») :
+    // visite, connexion ou devis, le plus récent (relecture 6, défaut 9).
+    db.quote.groupBy({
+      by: ["ownerId"],
+      where: { shop, ownerId: { in: ids } },
+      _max: { updatedAt: true },
+    }),
   ]);
   const rows = users.map((u) => {
     const mine = visits.filter((v) => v.userId === u.id);
     const time = mine.reduce((n, v) => n + visitMs(v), 0);
-    const lastSeen =
-      lastVisits.find((v) => v.userId === u.id)?._max.lastSeenAt ??
-      u.lastLoginAt;
+    const seenAt = [
+      lastVisits.find((v) => v.userId === u.id)?._max.lastSeenAt,
+      lastActivity({
+        lastLoginAt: u.lastLoginAt,
+        lastQuoteAt: lastQuotes.find((q) => q.ownerId === u.id)?._max.updatedAt ?? null,
+      }),
+    ].filter((d): d is Date => !!d);
+    const lastSeen = seenAt.length ? new Date(Math.max(...seenAt.map((d) => d.getTime()))) : null;
     const count = (kind: string) =>
       incidents.find((i) => i.userId === u.id && i.kind === kind)?._count
         ._all ?? 0;

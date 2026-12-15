@@ -42,7 +42,9 @@ import {
   applyCredit,
   creditPlan,
   lockReferral,
+  referralExclusion,
 } from "./referral.server";
+import { referralEnd } from "../domain/referral";
 import { invoiceBalance, netAfterCredits } from "../domain/invoice-balance";
 import { withFullName } from "../domain/person";
 import { getTermsPdf } from "./firm.server";
@@ -1042,8 +1044,14 @@ export async function invoiceQueue(shop: string, search = "") {
             select: {
               name: true,
               email: true,
-              firm: { select: { name: true } },
+              house: true,
+              createdAt: true,
+              referredAt: true,
+              firm: { select: { name: true, vat: true } },
               office: { select: { firm: { select: { name: true } } } },
+              referredBy: {
+                select: { name: true, house: true, firm: { select: { vat: true } } },
+              },
             },
           },
         },
@@ -1087,6 +1095,20 @@ export async function invoiceQueue(shop: string, search = "") {
       d.quote.owner?.office?.firm?.name ||
       d.quote.owner?.name ||
       "Mikado Pro",
+    /**
+     * Parrain dont la commission devient acquise au paiement, ou null : pas de
+     * parrain, compte exclu, ou devis hors des mois de parrainage (relecture 6,
+     * défaut 16 ; mêmes règles que commissionLines).
+     */
+    referrer: (() => {
+      const o = d.quote.owner;
+      if (!o?.referredBy || referralExclusion(o.referredBy, o)) return null;
+      const from = o.referredAt ?? o.createdAt;
+      const signed = d.architectSignedAt ?? d.acceptedAt;
+      return signed >= from && signed < referralEnd(from) ? o.referredBy.name : null;
+    })(),
+    /** Nom de l'architecte, trouvé par la recherche d'À facturer (relecture 6, défaut 1). */
+    architect: d.quote.owner?.name ?? null,
     /** Adresse de l'architecte, pour « Relancer l'architecte » (relecture 2, défaut 16). */
     ownerEmail: d.quote.owner?.email ?? null,
     /** Personne qui a accepté le devis en ligne. */

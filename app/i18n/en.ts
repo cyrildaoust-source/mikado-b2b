@@ -792,6 +792,10 @@ export const en: Record<string, string> = {
     "Open the menu",
   "accueil":
     "home",
+  "Réduire le menu":
+    "Collapse the menu",
+  "Déplier le menu":
+    "Expand the menu",
   "Réduire le menu aux icônes":
     "Collapse the menu to icons",
   "Accueil":

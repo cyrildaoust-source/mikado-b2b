@@ -91,8 +91,8 @@ test("barre latérale : pied aligné sur la navigation, menu du compte complet, 
 
 test("palette : correspondance exacte en tête, compteur, filet clair", () => {
   const src = read("app/components/ui/CommandPalette.tsx");
-  // Relecture 5, défaut 17 : groupes classés par rang (tests/coquille-r5.test.ts).
-  assert.match(src, /rankGroups\(/);
+  // Relecture 6, défaut 17 : groupes dans un ordre fixe (tests/coquille-r5.test.ts).
+  assert.match(src, /orderGroups\(/);
   assert.match(src, /résultats/);
   assert.match(src, /border-t border-border px-3 py-2/);
 });

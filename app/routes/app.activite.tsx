@@ -107,6 +107,8 @@ export default function Activity() {
   const pcon = models3d.pconOpens > 0 || models3d.requests > 0;
   // Écart des chiffres : les mêmes jours juste avant (relecture 4, défaut 11).
   const compare = `vs ${WINDOW_DAYS} j préc.`;
+  // Courbes sur la même période que la page (relecture 6, défaut 9).
+  const span = `${WINDOW_DAYS} j`;
   return (
     <main id="contenu" className="workspace activity-page">
       <header className="list-header">
@@ -116,7 +118,7 @@ export default function Activity() {
         </div>
       </header>
 
-      {/* Constat 19 : une courbe sur 12 semaines sous chaque chiffre.
+      {/* Constat 19 : une courbe sous chaque chiffre, sur les 30 jours de la page.
           Constat 17 de la relecture : l'unité dans chaque libellé, même période. */}
       <KpiGrid className="activity-stats" label="Chiffres">
         <KpiCard
@@ -126,6 +128,7 @@ export default function Activity() {
           trend={trends.seen}
           delta={kpiDelta(totals.seen, trends.previous.seen)}
           compare={compare}
+          span={span}
         />
         <KpiCard
           label="Visites"
@@ -134,6 +137,7 @@ export default function Activity() {
           trend={trends.visits}
           delta={kpiDelta(totals.visits, trends.previous.visits)}
           compare={compare}
+          span={span}
         />
         <KpiCard
           label="Temps passé"
@@ -142,6 +146,7 @@ export default function Activity() {
           trend={trends.time}
           delta={kpiDelta(totals.time, trends.previous.time, { percent: true, format: (ms) => duration(Math.max(ms, 60_000)) })}
           compare={compare}
+          span={span}
         />
         <KpiCard
           label="Devis créés"
@@ -150,6 +155,7 @@ export default function Activity() {
           trend={trends.quotes}
           delta={kpiDelta(totals.recentQuotes, trends.previous.quotes)}
           compare={compare}
+          span={span}
         />
         {/* pCon : seulement s'il y a quelque chose à compter (constat 16). */}
         {pcon && (
@@ -159,6 +165,7 @@ export default function Activity() {
             trend={trends.pcon}
             delta={kpiDelta(models3d.pconOpens, trends.previous.pcon)}
             compare={compare}
+          span={span}
             foot={`${models3d.requests} demande${models3d.requests > 1 ? "s" : ""}`}
             title={models3d.pconByVendor.map((v) => `${v.vendor} (${v.opens})`).join(", ") || undefined}
           />

@@ -90,7 +90,7 @@ export function DirectOrderPanel({
               intro={t("Où livrer cette commande ?")}
             />
           )}
-          <dl className="direct-order-sum">
+          <dl className="direct-order-sum tabular-nums">
             <div>
               <dt>
                 {tx("Marchandise au prix pro{v1}", { v1: p.className && p.discount

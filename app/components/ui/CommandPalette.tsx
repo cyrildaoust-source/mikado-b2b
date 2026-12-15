@@ -47,7 +47,7 @@ import { useT } from "../../i18n/react";
 import { navPages, type IconKey, type NavAccess } from "../shell/sections";
 import { ICONS } from "../shell/icons";
 import type { MatchReason } from "../../domain/search-fold";
-import { NO_MATCH, bestRank, byRank, rankGroups } from "./palette-rank";
+import { bestRank, byRank, orderGroups } from "./palette-rank";
 import {
   ArrowLeft,
   FileText,
@@ -375,12 +375,14 @@ export function CommandPalette(access: PaletteAccess) {
   const products = found?.products ?? [];
   const orders = found?.orders ?? [];
   const loading = Boolean(term) && search.state !== "idle";
-  // Classement (relecture 5, défaut 17) : chaque résultat a un rang (nom
-  // exact, début du nom, mot du nom, dans le nom, autre champ, contenu) ; les
-  // groupes suivent leur meilleur résultat. « Ver » ouvre Verpan d'abord.
+  // Classement (relecture 5, défaut 17 ; relecture 6, défaut 17) : dans
+  // chaque groupe, un début de mot passe avant un milieu de mot, le nom avant
+  // les autres champs ; les groupes gardent toujours le même ordre.
+  const matched = (m: Found["quotes"][number]["match"]) =>
+    !m ? null : "vendor" in m ? m.vendor : "sku" in m ? m.sku : m.name;
   const rankOf = {
     devis: (q: Found["quotes"][number]) =>
-      bestRank([q.title, q.customer, q.number], term, [q.owner]),
+      bestRank([q.title, q.customer, q.number], term, [q.owner, matched(q.match)]),
     commandes: (o: Found["orders"][number]) =>
       bestRank([o.title, o.number], term, o.vendors),
     architectes: (a: Found["architects"][number]) =>
@@ -394,14 +396,12 @@ export function CommandPalette(access: PaletteAccess) {
   const rankedArchitects = byRank(architects, rankOf.architectes);
   const rankedBrands = byRank(brands, rankOf.marques);
   const rankedProducts = byRank(products, rankOf.produits);
-  const top = <T,>(items: T[], rank: (x: T) => number) =>
-    items.length ? rank(items[0]) : NO_MATCH;
-  const groups = rankGroups([
-    { id: "devis", rank: top(rankedQuotes, rankOf.devis), keys: rankedQuotes.map((q) => `devis-${q.id}`) },
-    { id: "commandes", rank: top(rankedOrders, rankOf.commandes), keys: rankedOrders.map((o) => `commande-${o.id}`) },
-    { id: "architectes", rank: top(rankedArchitects, rankOf.architectes), keys: rankedArchitects.map((a) => `archi-${a.id}`) },
-    { id: "marques", rank: top(rankedBrands, rankOf.marques), keys: rankedBrands.map((b) => `marque-${b}`) },
-    { id: "produits", rank: top(rankedProducts, rankOf.produits), keys: rankedProducts.map((p) => `produit-${p.variant}`) },
+  const groups = orderGroups([
+    { id: "devis", keys: rankedQuotes.map((q) => `devis-${q.id}`) },
+    { id: "commandes", keys: rankedOrders.map((o) => `commande-${o.id}`) },
+    { id: "architectes", keys: rankedArchitects.map((a) => `archi-${a.id}`) },
+    { id: "marques", keys: rankedBrands.map((b) => `marque-${b}`) },
+    { id: "produits", keys: rankedProducts.map((p) => `produit-${p.variant}`) },
   ]).filter((g) => g.keys.length > 0);
   const count =
     quotes.length +
@@ -618,7 +618,7 @@ rankedProducts.length > 0 && (
               {loading
                 ? t("Recherche…")
                 : term
-                  ? t("Aucun résultat.")
+                  ? t("Aucun résultat")
                   : t("Tapez pour chercher")}
             </CommandEmpty>
             {term ? (
@@ -670,7 +670,8 @@ rankedProducts.length > 0 && (
             <span className="pointer-coarse:hidden">
               <CommandShortcut>{t("Échap")}</CommandShortcut> {t("fermer")}
             </span>
-            {term && !loading && (
+            {/* À 0, l'état vide le dit déjà (relecture 6, défaut 19). */}
+            {term && !loading && count > 0 && (
               <span className="ml-auto tabular-nums" role="status">
                 {count === 1
                   ? t("1 résultat")

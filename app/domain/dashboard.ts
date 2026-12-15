@@ -71,6 +71,18 @@ export type LeadTime =
 const FORMAT =
   /^([1-9][0-9]*)(?:\s*[-–]\s*([1-9][0-9]*))?\s+(jours?\s+ouvrés?|jours?|semaines?)$/i;
 
+/**
+ * Délai tel qu'il s'affiche : un intervalle prend le demi-cadratin,
+ * « 5–7 jours ouvrés », quelle que soit la saisie (« 5-7 », « 5 - 7 »),
+ * relecture 6, défaut 20. Les données Shopify restent telles quelles.
+ */
+export function formatLeadTime(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/(\d)\s*[-–—]\s*(?=\d)/g, "$1–");
+}
+
 /** Lit un délai. En jours ouvrés (cinq par semaine). Illisible : null. */
 export function parseLeadTime(raw: string | null | undefined): LeadTime | null {
   const text = (raw || "").trim().replace(/\s+/g, " ");
@@ -92,7 +104,7 @@ export function parseLeadTime(raw: string | null | undefined): LeadTime | null {
     kind: "days",
     min: Math.round(a * factor),
     max: Math.round(b * factor),
-    text,
+    text: formatLeadTime(text),
   };
 }
 

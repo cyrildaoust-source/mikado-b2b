@@ -136,9 +136,9 @@ export function KpiCard({
   span?: string;
 }) {
   const { t } = useT();
-  // Rien sur la période (valeur et série à zéro) : carte compacte, sans
-  // courbe plate ni « stable », calée en haut de sa rangée ; elle garde sa
-  // colonne, son libellé et sa valeur au même niveau que ses voisines.
+  // Rien sur la période (valeur et série à zéro) : carte sans courbe plate
+  // ni « stable » ; elle prend la hauteur de sa rangée, libellé et valeur au
+  // même niveau que ses voisines.
   const empty = kpiEmpty(zero, trend);
   const curve = !!trend && trend.length > 1 && !empty;
   if (empty && delta?.tone === "neutral") delta = null;
@@ -184,10 +184,9 @@ export function KpiCard({
       )}
     </>
   );
-  const box = cn(
-    "kpi-card flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-4 text-card-foreground",
-    empty && "self-start",
-  );
+  // Toutes les cartes d'une rangée à la même hauteur, valeur en haut, vide
+  // ou non (relecture 6, défaut 8, W1 Retool et Whop).
+  const box = "kpi-card flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-card p-4 text-card-foreground";
   if (!to)
     return (
       <div className={box} title={title} data-vide={empty || undefined}>

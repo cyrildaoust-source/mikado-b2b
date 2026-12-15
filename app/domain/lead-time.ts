@@ -14,6 +14,7 @@
 import { INTL, translate, type Lang } from "../i18n/core";
 import {
   addWorkingDays,
+  formatLeadTime,
   parseLeadTime,
   type LeadTime,
 } from "./dashboard";
@@ -68,10 +69,11 @@ export function usualLeadTimes(
   settings: { vendor: string; leadTime: string | null }[],
   defaults: Record<string, string>,
 ): Record<string, string> {
-  const out: Record<string, string> = { ...defaults };
+  const out: Record<string, string> = {};
+  for (const [vendor, t] of Object.entries(defaults)) out[vendor] = formatLeadTime(t);
   for (const s of settings) {
     const t = s.leadTime?.trim();
-    if (t) out[s.vendor] = t;
+    if (t) out[s.vendor] = formatLeadTime(t);
   }
   return out;
 }

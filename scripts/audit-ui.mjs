@@ -80,8 +80,8 @@ const ETATS = args["sans-etats"]
       ["archi", "/app/catalogue", null, ".dock-pick-quote > summary", "dock-devis"],
       ["admin", "/app", [320, 390], ".shell-menu", "menu"],
       // Menu replié en icônes : en dernier, le choix reste dans le navigateur.
-      ["archi", "/app", [1280, 1440], ".shell-side [aria-label='Réduire le menu aux icônes']", "menu-replie"],
-      ["admin", "/app", [1280, 1440], ".shell-side [aria-label='Réduire le menu aux icônes']", "menu-replie"],
+      ["archi", "/app", [1280, 1440], ".shell-side [aria-label='Réduire le menu']", "menu-replie"],
+      ["admin", "/app", [1280, 1440], ".shell-side [aria-label='Réduire le menu']", "menu-replie"],
     ];
 
 /* ------------------------------------------------------------------ */

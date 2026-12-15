@@ -94,16 +94,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
   const [result, counts] = await Promise.all([
     listQuotes(c.shop, search, filter, page, scope, opts),
-    // Compteurs des vues sans la recherche : ils ne tombent pas à 0 pendant
-    // la saisie (relecture 2, défaut 30) ; la liste dit combien de devis répondent.
-    countQuoteViews(c.shop, "", scope, opts),
+    // Compteurs des vues avec la recherche : chaque onglet dit combien de
+    // devis répondent dans sa vue (relecture 6, défaut 4).
+    countQuoteViews(c.shop, search, scope, opts),
   ]);
-  // Recherche sans résultat dans la vue : combien dans chaque autre vue
-  // (relecture 5, défaut 5, W9 Eventbrite), pour proposer celle qui en a.
-  const elsewhere =
-    search.trim() && result.quotes.length === 0 && page === 1
-      ? await countQuoteViews(c.shop, search, scope, opts)
-      : null;
+  // Recherche sans résultat dans la vue : les autres vues qui en ont
+  // (relecture 5, défaut 5, W9 Eventbrite), pour proposer celle qui répond.
+  const elsewhere = search.trim() && result.quotes.length === 0 && page === 1 ? counts : null;
   // Lectures indépendantes une fois la page de devis connue : ensemble.
   const ids = result.quotes.map((q) => q.id);
   const [architects, decided, sent, trashed] = await Promise.all([
@@ -423,7 +420,6 @@ export default function Quotes() {
         param="status"
         fallback="all"
         label={t("Vues des devis")}
-        dimCounts={!!search}
       >
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex w-full min-w-0 items-center gap-2 min-[701px]:w-auto">
@@ -546,9 +542,12 @@ export default function Quotes() {
                       la date passent à la ligne entre eux s'il le faut
                       (relecture 5, défaut 26). */}
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 text-sm">
+                    {/* Sous 360 px, la date passe sur sa ligne, sans « · » laissé
+                        en fin de ligne (relecture 6, défaut 13). */}
                     <span className="min-w-0 text-muted-foreground">
-                      <span className="whitespace-nowrap">{q.number}</span> ·{" "}
-                      <span className="whitespace-nowrap tabular-nums">{dateOf(q)}</span>
+                      <span className="whitespace-nowrap">{q.number}</span>
+                      <span className="max-[359px]:hidden"> · </span>
+                      <span className="whitespace-nowrap tabular-nums max-[359px]:block">{dateOf(q)}</span>
                     </span>
                     <span className="font-medium whitespace-nowrap tabular-nums">{amountOf(q)}</span>
                   </div>

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { productSpecs } from "../app/domain/specs";
 import { demoProducts } from "../app/services/catalog.server";
 import assert from "node:assert/strict";
+import { formatLeadTime } from "../app/domain/dashboard";
 import {
   clientLeadText,
   deliveryEstimate,
@@ -14,16 +15,16 @@ import {
 import { parseLeadTime } from "../app/domain/dashboard";
 
 test("délai publié par la marque, sinon délai habituel en estimation", () => {
-  assert.equal(leadTimeLabel("4-5 semaines", "HKliving"), "Délai marque : 4-5 semaines");
+  assert.equal(leadTimeLabel("4-5 semaines", "HKliving"), "Délai marque : 4–5 semaines");
   // Marque qui ne publie pas : le métachamp est ignoré, le délai habituel sert.
   assert.equal(
     leadTimeLabel("1 semaine", "Serax", undefined, "6-8 semaines"),
-    "Estimation : 6-8 semaines",
+    "Estimation : 6–8 semaines",
   );
   // Marque qui publie, fiche sans délai : délai habituel.
   assert.equal(
     leadTimeLabel(null, "Fermob", undefined, "3-5 semaines"),
-    "Estimation : 3-5 semaines",
+    "Estimation : 3–5 semaines",
   );
   assert.equal(leadTimeLabel(null, "Serax"), null);
   assert.equal(leadTimeLabel(null, "Serax", undefined, "bientôt"), null);
@@ -38,7 +39,7 @@ test("le réglage de la page Marques remplace la liste par défaut", () => {
     { HAY: "7-10 jours ouvrés", Muuto: "5-7 jours ouvrés" },
   );
   assert.equal(u.HAY, "3 semaines");
-  assert.equal(u.Muuto, "5-7 jours ouvrés");
+  assert.equal(u.Muuto, "5–7 jours ouvrés");
 });
 
 test("livraison estimée : délai le plus long, en jours ouvrés depuis aujourd'hui", () => {
@@ -135,8 +136,8 @@ test("devis : seulement les produits retenus, une fois par variante", () => {
 /* Règle du 05/12/2026, toujours en vigueur pour les marques qui publient leurs délais. */
 
 test("marque qui publie ses délais : le délai de la fiche s'affiche tel quel", () => {
-  assert.equal(leadTimeLabel("4-5 semaines", "Fermob"), "Délai marque : 4-5 semaines");
-  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HKliving"), "Délai marque : 7-10 jours ouvrés");
+  assert.equal(leadTimeLabel("4-5 semaines", "Fermob"), "Délai marque : 4–5 semaines");
+  assert.equal(leadTimeLabel("7-10 jours ouvrés", "HKliving"), "Délai marque : 7–10 jours ouvrés");
   assert.equal(leadTimeLabel("Sur demande", "Fermob"), "Délai marque : sur demande");
 });
 
@@ -186,7 +187,7 @@ test("devis de démonstration : le délai suit la référence, une fiche sans d�
     ],
   };
   const out = await quoteLeadTimes(null, true, JSON.stringify(state));
-  assert.equal(out.labels["DEMO-102-1"], "Délai marque : 3-4 semaines");
+  assert.equal(out.labels["DEMO-102-1"], "Délai marque : 3–4 semaines");
   assert.equal(out.labels["DEMO-101-1"], undefined);
   assert.ok(out.delivery && out.delivery.kind === "dates");
   assert.equal(out.delivery.missing, 1);
@@ -209,4 +210,12 @@ test("délai pour le client : en semaines, jamais une date", () => {
     clientLeadText({ kind: "onRequest", vendor: "Fermob", missing: 0 }),
     /^À confirmer/,
   );
+});
+
+test("délai : intervalle au demi-cadratin à l'affichage, quelle que soit la saisie", () => {
+  assert.equal(formatLeadTime("5-7 jours ouvrés"), "5–7 jours ouvrés");
+  assert.equal(formatLeadTime(" 7 - 10  jours ouvrés"), "7–10 jours ouvrés");
+  assert.equal(formatLeadTime("3–4 semaines"), "3–4 semaines");
+  assert.equal(formatLeadTime("3 semaines"), "3 semaines");
+  assert.equal(parseLeadTime("5-7 jours ouvrés")?.text, "5–7 jours ouvrés");
 });

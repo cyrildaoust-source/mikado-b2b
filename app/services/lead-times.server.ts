@@ -1,6 +1,7 @@
 import db from "../db.server";
 import { DEFAULT_LEAD_TIMES } from "../domain/brand-page";
 import { ESTIMATE_PREFIX, usualLeadTimes } from "../domain/lead-time";
+import { formatLeadTime } from "../domain/dashboard";
 
 /** Délai habituel de chaque marque (page Marques, sinon liste par défaut). Base indisponible : la liste par défaut. */
 export async function loadUsualLeadTimes(): Promise<Record<string, string>> {
@@ -18,7 +19,7 @@ export function withUsualLead<T extends { vendor: string; leadTime: string | nul
   return items.map((p) =>
     p.leadTime || !usual[p.vendor]?.trim()
       ? p
-      : { ...p, leadTime: `${ESTIMATE_PREFIX}${usual[p.vendor].trim()}` },
+      : { ...p, leadTime: `${ESTIMATE_PREFIX}${formatLeadTime(usual[p.vendor])}` },
   );
 }
 

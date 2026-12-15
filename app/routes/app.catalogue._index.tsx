@@ -321,7 +321,10 @@ export default function Catalogue() {
   const [folded, setFolded] = useState(false);
   useEffect(() => {
     try {
-      setFolded(localStorage.getItem("mikado-barre-devis") === "repliee");
+      // Téléphone : repliée par défaut sur une ligne (total, « Ouvrir »), la
+      // grille garde sa place ; un toucher la déplie (relecture 6, défaut 5).
+      const saved = localStorage.getItem("mikado-barre-devis");
+      setFolded(saved ? saved === "repliee" : window.matchMedia("(max-width: 700px)").matches);
     } catch {}
   }, []);
   const fold = (next: boolean) => {

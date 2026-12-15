@@ -1,11 +1,16 @@
 /**
  * Classement des résultats de la palette ⌘K (relecture 5, défaut 17 ; Mobbin
- * W8) : une correspondance sur le nom passe avant une correspondance dans le
- * contenu. « Ver » ouvre la marque Verpan avant les devis qui citent un
- * « Vert foncé » dans une ligne.
+ * W8) : dans chaque groupe, une correspondance sur le nom passe avant une
+ * correspondance dans le contenu.
  *
- *   0 nom exact · 1 début du nom · 2 début d'un mot du nom · 3 dans le nom
- *   4 autre champ (marque d'une commande, e-mail, SKU) · 5 contenu seul
+ *   0 nom exact · 1 début du nom · 2 début d'un mot du nom
+ *   3 début d'un mot d'un autre champ ou du contenu trouvé (marque d'une
+ *     ligne, SKU, e-mail) · 4 milieu d'un mot du nom · 5 milieu d'un mot
+ *     d'un autre champ · 6 contenu seul
+ *
+ * Un début de mot passe toujours avant un milieu de mot (relecture 6,
+ * défaut 17) : pour « Ver », un devis qui cite Verpan passe avant un devis
+ * « cuisine ouverte ».
  */
 import { fold } from "../../domain/search-fold";
 
@@ -19,16 +24,25 @@ export function nameRank(name: string | null | undefined, term: string): number 
   if (n === q) return 0;
   if (n.startsWith(q)) return 1;
   if (` ${n}`.includes(` ${q}`)) return 2;
-  if (n.includes(q)) return 3;
+  if (n.includes(q)) return 4;
   return NO_MATCH;
 }
 
-/** Meilleur rang parmi des noms ; `other` (4) si un autre champ correspond,
- * sinon 5 (contenu). */
+/** Rang d'un autre champ : 3 au début d'un mot, 5 au milieu. */
+function otherRank(text: string | null | undefined, term: string): number {
+  const r = nameRank(text, term);
+  return r === NO_MATCH ? NO_MATCH : r <= 2 ? 3 : 5;
+}
+
+/** Meilleur rang parmi des noms et d'autres champs ; 6 (contenu seul) si
+ * rien ne contient la saisie. */
 export function bestRank(names: (string | null | undefined)[], term: string, others: (string | null | undefined)[] = []) {
-  const r = Math.min(NO_MATCH, ...names.map((n) => nameRank(n, term)));
-  if (r < NO_MATCH) return r;
-  return others.some((o) => nameRank(o, term) < NO_MATCH) ? 4 : 5;
+  const r = Math.min(
+    NO_MATCH,
+    ...names.map((n) => nameRank(n, term)),
+    ...others.map((o) => otherRank(o, term)),
+  );
+  return r < NO_MATCH ? r : 6;
 }
 
 /** Trie sans casser l'ordre du serveur à rang égal. */
@@ -39,7 +53,16 @@ export function byRank<T>(items: T[], rank: (x: T) => number): T[] {
     .map((e) => e.x);
 }
 
-/** Groupes classés par leur meilleur résultat ; à rang égal, l'ordre donné. */
-export function rankGroups<G extends { rank: number }>(groups: G[]): G[] {
-  return byRank(groups, (g) => g.rank);
+/**
+ * Ordre des groupes, toujours le même quelle que soit la saisie (relecture 6,
+ * défaut 17) : Devis, Commandes, Architectes, Marques, Produits.
+ */
+export const GROUP_ORDER = ["devis", "commandes", "architectes", "marques", "produits"] as const;
+
+export function orderGroups<G extends { id: string }>(groups: G[]): G[] {
+  const at = (id: string) => {
+    const i = (GROUP_ORDER as readonly string[]).indexOf(id);
+    return i < 0 ? GROUP_ORDER.length : i;
+  };
+  return [...groups].sort((a, b) => at(a.id) - at(b.id));
 }

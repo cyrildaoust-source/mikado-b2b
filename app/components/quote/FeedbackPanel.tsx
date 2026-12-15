@@ -34,7 +34,7 @@ export function FeedbackPanel({
           {tx("{name} a envoyé ses choix et remarques{v1}", { name: fb.name, v1: fb.revision && t(" sur la révision R{revision}", { revision: fb.revision }) })}
         </strong>
         <span className="muted">
-          {tx("Le {v1}{v2}", { v1: when(fb.createdAt), v2: fb.gross > 0 && t(" · {v1} TVAC selon ses choix", { v1: money(fb.gross) }) })}
+          {tx("Le {v1}{v2}", { v1: when(fb.createdAt), v2: fb.gross > 0 && tx(" · {v1} TVAC selon ses choix", { v1: <span className="tabular-nums">{money(fb.gross)}</span> }) })}
         </span>
       </div>
       {fb.message && (

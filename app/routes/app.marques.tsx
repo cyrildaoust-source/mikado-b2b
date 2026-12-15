@@ -30,6 +30,7 @@ import {
   type BrandRow,
 } from "../domain/brand-page";
 import { ACCESS_NOTE } from "../domain/models3d";
+import { formatLeadTime } from "../domain/dashboard";
 import { closest, matches } from "../domain/search-fold";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
@@ -353,7 +354,8 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
               {r.quoted || "—"}
               {/* Défaut 18 : « hors catalogue » pour une marque du catalogue ne se
                   comprenait pas. Ce sont des lignes saisies à la main. */}
-              {r.quotedOff > 0 && r.inCatalogue && (
+              {/* Seulement si la précision diffère du total (relecture 6, défaut 15). */}
+              {r.quotedOff > 0 && r.quotedOff < r.quoted && r.inCatalogue && (
                 <small title="Projets où la marque figure sur une ligne saisie à la main, sans produit du catalogue">
                   dont {r.quotedOff} en ligne libre
                 </small>
@@ -447,7 +449,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
           >
             Délai
           </span>
-          <strong className="font-medium">{b.leadTime}</strong>
+          <strong className="font-medium">{formatLeadTime(b.leadTime)}</strong>
         </p>
       )}
       <BrandLinks brand={b} catalogueHref={catalogueHref} />
@@ -689,7 +691,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           <input type="hidden" name="intent" value="edit" />
           <div className="brand-edit-field">
             <Label htmlFor={id("lead")}>Délai habituel</Label>
-            <Input id={id("lead")} name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
+            <Input id={id("lead")} name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3–4 semaines" maxLength={60} />
           </div>
           <div className="brand-edit-field">
             <Label htmlFor={id("media")}>Mediabox</Label>

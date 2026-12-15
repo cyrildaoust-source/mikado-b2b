@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { bestRank, byRank, nameRank, rankGroups } from "../app/components/ui/palette-rank";
+import { bestRank, byRank, nameRank, orderGroups } from "../app/components/ui/palette-rank";
 import { kpiColumns, kpiEmpty } from "../app/components/ui/kpi-card";
 import { morePages } from "../app/components/shell/ProNav";
 import { navSections } from "../app/components/shell/sections";
@@ -37,19 +37,25 @@ test("palette : titre et sous-titre entiers, liste remise en haut à chaque frap
   assert.match(src, /list\.scrollTop = 0/);
 });
 
-test("palette : le nom passe avant le contenu (« Ver » ouvre Verpan d'abord)", () => {
+test("palette : début de mot avant milieu de mot, groupes dans un ordre fixe", () => {
   assert.equal(nameRank("Verpan", "verpan"), 0);
   assert.equal(nameRank("Verpan", "Ver"), 1);
   assert.equal(nameRank("Maison Coghen", "cog"), 2);
-  assert.equal(nameRank("Bureau Flagey", "lag"), 3);
-  assert.equal(bestRank(["Bureau Flagey", "Société civile"], "Ver"), 5);
-  assert.equal(bestRank(["Bureau"], "serax", ["Serax"]), 4);
-  const groups = rankGroups([
-    { id: "devis", rank: bestRank(["Bureau Flagey"], "Ver") },
-    { id: "commandes", rank: bestRank(["Bureau Flagey"], "Ver", ["Verpan"]) },
-    { id: "marques", rank: bestRank(["Verpan"], "Ver") },
+  assert.equal(nameRank("Bureau Flagey", "lag"), 4);
+  assert.equal(bestRank(["Bureau Flagey", "Société civile"], "Ver"), 6);
+  assert.equal(bestRank(["Bureau"], "serax", ["Serax"]), 3);
+  // Relecture 6, défaut 17 : « Verpan » dans une ligne du devis (début de
+  // mot) passe avant « cuisine ouverte » dans le titre (milieu de mot).
+  const ouverte = bestRank(["Penthouse, cuisine ouverte"], "Ver");
+  const verpan = bestRank(["Bureau Flagey"], "Ver", ["Verpan"]);
+  assert.ok(verpan < ouverte);
+  const groups = orderGroups([
+    { id: "marques" },
+    { id: "produits" },
+    { id: "devis" },
+    { id: "commandes" },
   ]);
-  assert.deepEqual(groups.map((g) => g.id), ["marques", "commandes", "devis"]);
+  assert.deepEqual(groups.map((g) => g.id), ["devis", "commandes", "marques", "produits"]);
   assert.deepEqual(byRank(["b", "a", "c"], (x) => (x === "c" ? 0 : 1)), ["c", "b", "a"]);
 });
 

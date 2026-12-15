@@ -378,13 +378,16 @@ export function purchaseOrdersUrl() {
  * créés, semaine par semaine.
  */
 export async function activityTrends(shop: string, now = new Date()) {
-  const since = trendStart(now);
+  // Courbes sur la période de la page, un point par jour (relecture 6,
+  // défaut 9) ; lecture sur deux périodes pour l'écart.
+  const since = new Date(now.getTime() - 2 * WINDOW_DAYS * DAY);
+  const daily = (items: { at: Date | null; value?: number }[]) => sumByWeek(items, now, WINDOW_DAYS, DAY);
   const users = await db.user.findMany({
     where: { role: { not: "admin" }, active: true },
-    select: { id: true },
+    select: { id: true, lastLoginAt: true },
   });
   const ids = users.map((u) => u.id);
-  const [visits, quotes, pcon] = await Promise.all([
+  const [visits, quotes, pcon, touched] = await Promise.all([
     db.proVisit.findMany({
       where: { userId: { in: ids }, startedAt: { gte: since } },
       select: { userId: true, startedAt: true, lastSeenAt: true },
@@ -398,13 +401,23 @@ export async function activityTrends(shop: string, now = new Date()) {
       where: { kind: "models3d.pcon", shop, at: { gte: since }, actor: { in: ids.map((id) => `user:${id}`) } },
       select: { at: true },
     }),
+    db.quote.findMany({
+      where: { shop, ownerId: { in: ids }, updatedAt: { gte: since } },
+      select: { ownerId: true, updatedAt: true },
+    }),
   ]);
-  const seenWeeks = sumByWeek(visits.map((v) => ({ at: v.startedAt })), now);
-  // Architectes venues : une par semaine, quel que soit le nombre de visites.
-  const firstByWeek = new Map<string, Date>();
-  for (const v of visits) {
-    const k = `${v.userId}-${Math.floor((now.getTime() - v.startedAt.getTime()) / (7 * 86_400_000))}`;
-    if (!firstByWeek.has(k)) firstByWeek.set(k, v.startedAt);
+  // Architectes venues : une par jour, quel que soit le nombre de visites.
+  // Même critère que les chiffres de la page et la page Architectes : visite,
+  // connexion ou devis modifié (relecture 6, défaut 9).
+  const events = [
+    ...visits.map((v) => ({ user: v.userId, at: v.lastSeenAt })),
+    ...users.flatMap((u) => (u.lastLoginAt && u.lastLoginAt >= since ? [{ user: u.id, at: u.lastLoginAt }] : [])),
+    ...touched.map((q) => ({ user: q.ownerId!, at: q.updatedAt })),
+  ];
+  const firstByDay = new Map<string, Date>();
+  for (const e of events) {
+    const k = `${e.user}-${Math.floor((now.getTime() - e.at.getTime()) / DAY)}`;
+    if (!firstByDay.has(k)) firstByDay.set(k, e.at);
   }
   // Période précédente, de même durée que les chiffres de la page (les
   // WINDOW_DAYS jours d'avant), pour l'écart de chaque carte (relecture 4,
@@ -414,14 +427,14 @@ export async function activityTrends(shop: string, now = new Date()) {
   const inPrevious = (d: Date) => d.getTime() >= start && d.getTime() < end;
   const before = visits.filter((v) => inPrevious(v.lastSeenAt));
   return {
-    seen: sumByWeek([...firstByWeek.values()].map((at) => ({ at })), now),
-    visits: seenWeeks,
-    time: sumByWeek(visits.map((v) => ({ at: v.startedAt, value: visitMs(v) })), now),
-    quotes: sumByWeek(quotes.map((q) => ({ at: q.createdAt })), now),
-    pcon: sumByWeek(pcon.map((e) => ({ at: e.at })), now),
+    seen: daily([...firstByDay.values()].map((at) => ({ at }))),
+    visits: daily(visits.map((v) => ({ at: v.lastSeenAt }))),
+    time: daily(visits.map((v) => ({ at: v.lastSeenAt, value: visitMs(v) }))),
+    quotes: daily(quotes.map((q) => ({ at: q.createdAt }))),
+    pcon: daily(pcon.map((e) => ({ at: e.at }))),
     previous: {
       pcon: pcon.filter((e) => inPrevious(e.at)).length,
-      seen: new Set(before.map((v) => v.userId)).size,
+      seen: new Set(events.filter((e) => inPrevious(e.at)).map((e) => e.user)).size,
       visits: before.length,
       time: before.reduce((n, v) => n + visitMs(v), 0),
       quotes: quotes.filter((q) => inPrevious(q.createdAt)).length,

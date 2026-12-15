@@ -185,7 +185,7 @@ async function filleulsOf(shop: string, referrerId: number) {
   const out: Filleul[] = [
     ...users.map((u) => {
       const from = u.referredAt ?? u.createdAt;
-      const excluded = exclusion(parrain, u);
+      const excluded = referralExclusion(parrain, u);
       const lines = commissionLines(sales.get(u.id) || [], from).map((l) =>
         excluded ? { ...l, commission: 0, state: "cancelled" as const } : l,
       );
@@ -231,7 +231,7 @@ async function filleulsOf(shop: string, referrerId: number) {
  * Pas de commission entre deux comptes d'un même cabinet (même numéro de TVA)
  * ni pour un compte boutique de Mikado Deco.
  */
-function exclusion(
+export function referralExclusion(
   parrain: { house: boolean; firm: { vat: string } | null } | null,
   filleul: { house: boolean; firm: { vat: string } | null },
 ) {
@@ -864,7 +864,7 @@ export async function setReferrer(
       select: { house: true, firm: { select: { vat: true } } },
     });
     if (!p) throw new ReferralRefused("Parrain introuvable.");
-    const why = exclusion(p, u);
+    const why = referralExclusion(p, u);
     if (why)
       throw new ReferralRefused(
         `Parrainage impossible : ${why.toLowerCase()}.`,

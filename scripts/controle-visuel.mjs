@@ -91,11 +91,18 @@ const PAGES_ARCHI = [
 // Pages publiques : connexion, mot de passe oublié (et lien expiré), inscription, page client d'un devis partagé (--partage <jeton>).
 const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-passe/lien-expire", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
 // États à ouvrir en plus de la page telle qu'elle arrive : [page, formats, clic].
+const TELS = ["tel", "tel-320", "tel-300"];
+const LARGES = Object.keys(FORMATS).filter((f) => !TELS.includes(f));
 const ETATS = [
   ["/app", ["tel", "tel-320"], ".shell-menu"],
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
-  ["/app/catalogue", null, ".dock-pick-quote > summary"],
-  ["/app/catalogue", null, ".dock-pick-room > summary"],
+  // Téléphone : la barre du devis arrive repliée (relecture 6, défaut 5) ; on
+  // la déplie d'abord si elle l'est encore. Plusieurs clics à la suite se
+  // séparent par « ;; » ; un clic précédé de « ? » est facultatif.
+  ["/app/catalogue", LARGES, ".dock-pick-quote > summary"],
+  ["/app/catalogue", LARGES, ".dock-pick-room > summary"],
+  ["/app/catalogue", TELS, "?.catalogue-dock.is-folded .dock-fold ;; .dock-pick-quote > summary"],
+  ["/app/catalogue", TELS, "?.catalogue-dock.is-folded .dock-fold ;; .dock-pick-room > summary"],
   // Prix affichés : le menu déroulant du catalogue et de la fiche.
   ["/app/catalogue", null, ".price-view-menu > summary"],
   ["/app/catalogue/:fiche", null, ".price-view-menu > summary"],
@@ -780,10 +787,20 @@ for (const [role, base, pages] of targets) {
       if (ATTENDUS[path] && !ATTENDUS[path].test(text)) defaut("attendu", `contenu attendu absent (${ATTENDUS[path]})`, `${role} ${path}`, f);
       if (!(await page.locator("h1:visible, h2:visible").count().catch(() => 0))) defaut("attendu", "aucun titre visible", `${role} ${path}`, f);
       if (click) {
-        const target = page.locator(click).first();
-        if (!(await target.isVisible().catch(() => false))) { defaut("action-absente", `${click} introuvable`, `${role} ${path}`, f); continue; }
-        await target.click();
-        await page.waitForTimeout(400);
+        let missing = null;
+        for (const raw of click.split(" ;; ")) {
+          const optional = raw.startsWith("?");
+          const step = optional ? raw.slice(1) : raw;
+          const target = page.locator(step).first();
+          if (!(await target.isVisible().catch(() => false))) {
+            if (optional) continue;
+            missing = step;
+            break;
+          }
+          await target.click();
+          await page.waitForTimeout(400);
+        }
+        if (missing) { defaut("action-absente", `${missing} introuvable`, `${role} ${path}`, f); continue; }
       }
       pagesSeen++;
       const seen = new Set();

@@ -15,18 +15,20 @@ import { DateInput } from "~/components/ui/date-input";
 // sections en intertitres, « Payés (30 j) » replié, détail dans un tiroir
 // latéral avec la frise Accepté → Contresigné → Facturé → Payé (W4 Midday,
 // M3 On), sélection et « Facturer la sélection » (W2 Outseta).
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Form,
   Link,
   useFetcher,
   useLoaderData,
+  useSubmit,
   useSearchParams,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
-import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
+import { ChevronRightIcon, MoreHorizontalIcon, SearchX } from "lucide-react";
+import { EmptyState } from "~/components/ui/empty";
 import { toast } from "sonner";
 import { context, requireAdmin } from "../services/context.server";
 import {
@@ -49,6 +51,7 @@ import {
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { nextInvoiceNumbers } from "../domain/invoice-number";
+import { invoiceMatches } from "../domain/invoice-search";
 import { publicMessage } from "../services/errors.server";
 import { Modal } from "../components/quote/Modal";
 import { ConfirmAction, useConfirm } from "../components/ui/ConfirmAction";
@@ -94,8 +97,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const billable = rows.filter((r) => r.status !== "accepted");
   const read = await readOdooInvoices(c.shop, billable);
   if (await applyOdooFacts(c.shop, billable, read)) rows = await invoiceQueue(c.shop);
-  // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
-  const found = q ? await invoiceQueue(c.shop, q) : null;
+  // La recherche filtre la file affichée (relecture 6, défaut 1). Constat 40 :
+  // une facture plus ancienne que la file (payée depuis plus de 30 jours) se
+  // retrouve aussi, pour un avoir, dans une section à part.
+  const inQueue = new Set(rows.map((r) => r.id));
+  if (q) rows = rows.filter((r) => invoiceMatches(r, q));
+  const found = q ? (await invoiceQueue(c.shop, q)).filter((r) => !inQueue.has(r.id)) : null;
   const more = found?.filter((r) => !read.byDecision.has(r.id)) ?? [];
   const extra = read.available && more.length
     ? (await readOdooInvoices(c.shop, more)).byDecision
@@ -268,6 +275,9 @@ const amountOf = (r: Row) => r.billing?.net ?? r.clientNet;
 /** Montant à facturer, null tant que le devis n'est pas contresigné. */
 const billedOf = (r: Row) => r.billing?.net ?? null;
 const BILLED = "À facturer HTVA";
+/** Une facture émise : « Facturé HTVA / TVAC », plus « À facturer » (relecture 6, défaut 6). */
+const billedLabel = (r: Row, base: "HTVA" | "TVAC") =>
+  `${r.status === "invoiced" ? "Facturé" : "À facturer"} ${base}`;
 const PUBLIC = "Prix public HTVA";
 /** Montant TVAC, quand il est connu. */
 const grossOf = (r: Row) => r.billing?.gross ?? (r.billing?.kind === "architect" ? null : r.clientGross);
@@ -402,7 +412,7 @@ function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
       {items.map(([k, v, strong], i) => (
         <Fragment key={i}>
           <dt className={cn("m-0 text-muted-foreground", strong && "font-medium text-foreground", strong && i > 0 && "border-t border-border pt-1.5")}>{k}</dt>
-          <dd className={cn("m-0 pl-4 text-right break-words", strong && "font-medium", strong && i > 0 && "border-t border-border pt-1.5")}>{v}</dd>
+          <dd className={cn("m-0 pl-4 text-right break-words tabular-nums", strong && "font-medium", strong && i > 0 && "border-t border-border pt-1.5")}>{v}</dd>
         </Fragment>
       ))}
     </dl>
@@ -557,7 +567,12 @@ function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; 
             : ([["À encaisser HTVA", money(dueOf(row)), true]] as [ReactNode, ReactNode, boolean?][])),
         ]}
       />
-      <p className="text-sm text-muted-foreground">La commission de parrainage devient acquise</p>
+      {/* Seulement si le bureau a un parrain, nommé (relecture 6, défaut 16). */}
+      {row.referrer && (
+        <p className="text-sm break-words text-muted-foreground">
+          La commission de parrainage de {row.referrer} devient acquise
+        </p>
+      )}
       <f.Form method="post" className="lt-form">
         <input type="hidden" name="id" value={row.id} />
         <input type="hidden" name="intent" value="paid" />
@@ -675,10 +690,10 @@ function breakdown(row: Row) {
   }
   if (b) {
     const gross = b.gross ?? (b.kind === "direct" ? row.clientGross : null);
-    lines.push([BILLED, money(b.net), true]);
+    lines.push([billedLabel(row, "HTVA"), money(b.net), true]);
     if (gross !== null) {
       lines.push(["TVA", money(b.tax ?? gross - b.net)]);
-      lines.push(["À facturer TVAC", money(gross)]);
+      lines.push([billedLabel(row, "TVAC"), money(gross)]);
     }
     if (b.kind !== "direct") lines.push([PUBLIC, money(row.clientNet)]);
   } else {
@@ -752,9 +767,13 @@ function InvoiceCell({ r, today }: { r: Row; today: string }) {
       {r.paidAt ? (
         <span className="whitespace-nowrap">payé le {shortDay(r.paidAt)}</span>
       ) : r.dueDate ? (
-        <span className={cn("whitespace-nowrap", overdue(r, today) && "font-medium text-(--warn)")}>éch. {shortDay(r.dueDate)}</span>
+        // Échéance et échéance relative sur une ligne (relecture 6, défaut 3).
+        <span className="flex flex-wrap gap-x-1">
+          <span className={cn("whitespace-nowrap", overdue(r, today) && "font-medium text-(--warn)")}>éch. {shortDay(r.dueDate)}</span>
+          <span aria-hidden="true">·</span>
+          <DueIn due={r.dueDate} today={today} />
+        </span>
       ) : null}
-      {!r.paidAt && r.dueDate && <DueIn due={r.dueDate} today={today} />}
     </span>
   );
 }
@@ -905,7 +924,7 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
                 <Status r={r} today={today} />
               </div>
               <p className="mt-3 grid gap-0.5">
-                <span className="text-sm text-muted-foreground">{r.billing ? BILLED : PUBLIC}</span>
+                <span className="text-sm text-muted-foreground">{r.billing ? billedLabel(r, "HTVA") : PUBLIC}</span>
                 <span className="text-2xl font-semibold whitespace-nowrap tabular-nums">{money(amountOf(r))}</span>
               </p>
             </SheetHeader>
@@ -984,7 +1003,7 @@ function GroupRows({
   const some = selectable && sorted.some((r) => selected.has(r.id));
   const head = (
     <TableRow className="hover:bg-transparent">
-      <th colSpan={7} scope="colgroup" className="bg-muted/40 px-2 pt-5 pb-2 text-left align-bottom font-normal max-lg:px-0 max-lg:bg-transparent">
+      <th colSpan={7} scope="colgroup" className="bg-(--paper) px-2 pt-5 pb-2 text-left align-bottom font-normal max-lg:px-0 max-lg:bg-transparent">
         <span className="flex items-center gap-3">
           {selectable && sorted.length > 0 && (
             <Checkbox
@@ -1064,10 +1083,15 @@ function GroupRows({
                 >
                   <span className="break-words">{r.project}</span>
                 </Button>
-                {/* Le nom en titre, le numéro dessous (relecture 5, défaut 15). */}
-                <span className="block text-xs whitespace-nowrap text-muted-foreground">{r.number}</span>
-                {/* Client final, puis l'architecte nommé comme tel (relecture 4, défaut 7). */}
-                <span className="block text-xs break-words text-muted-foreground">
+                {/* Le nom en titre, le numéro dessous (relecture 5, défaut 15) ;
+                    sans la colonne Date (moins de 1280 px), la date le suit. */}
+                <span className="block text-xs whitespace-nowrap text-muted-foreground">
+                  {r.number}
+                  <span className="hidden lg:max-xl:inline"> · {shortDay(dateOf(r))}</span>
+                </span>
+                {/* Sous 1280 px : client final, puis l'architecte nommé comme tel
+                    (relecture 4, défaut 7) ; au-delà, colonne Client. */}
+                <span className="block text-xs break-words text-muted-foreground xl:hidden">
                   {r.customer}
                   {!r.direct && (
                     <>
@@ -1079,7 +1103,28 @@ function GroupRows({
               </div>
             </div>
           </TableCell>
-          <TableCell className="align-top text-muted-foreground tabular-nums max-lg:hidden">{shortDay(dateOf(r))}</TableCell>
+          {/* Client et architecte dans leur colonne : la ligne garde deux ou
+              trois lignes de texte (relecture 6, défaut 3). */}
+          {/* Sous 1280 px, les colonnes Client et Date se replient à 0 en
+              gardant leur cellule (grille fixe du tableau) ; leur contenu
+              passe sous le titre. */}
+          <TableCell className="align-top break-words whitespace-normal text-xs max-xl:p-0 max-lg:hidden">
+            {/* Client puis architecte à la suite, sans ligne à moitié vide ;
+                l'en-tête « Client · Architecte » les nomme. */}
+            <span className="max-xl:hidden">
+              {r.customer}
+              {!r.direct && (
+                <span className="text-muted-foreground">
+                  {" · "}
+                  <span className="sr-only">Architecte : </span>
+                  {r.firm}
+                </span>
+              )}
+            </span>
+          </TableCell>
+          <TableCell className="align-top text-muted-foreground tabular-nums max-xl:p-0 max-lg:hidden">
+            <span className="max-xl:hidden">{shortDay(dateOf(r))}</span>
+          </TableCell>
           <TableCell className="align-top text-right max-lg:col-start-2 max-lg:row-start-2 max-lg:w-auto max-lg:self-center max-lg:p-0">
             {/* Une seule base dans la colonne : le montant à facturer ; le prix
                 public en sous-ligne grise nommée (relecture 3, défaut 1). */}
@@ -1107,15 +1152,9 @@ function GroupRows({
                 <DueIn due={r.dueDate} today={today} />
               </span>
             )}
-            {/* Sans la colonne Facture (moins de 1280 px), la ligne de facture passe sous le badge. */}
-            <span className="mt-1 block xl:hidden max-lg:hidden">
-              <InvoiceCell r={r} today={today} />
-            </span>
-          </TableCell>
-          {/* Sous 1280 px la colonne Facture se replie à 0 mais garde sa cellule :
-              les actions restent dans leur colonne. */}
-          <TableCell className="align-top max-xl:p-0 max-lg:hidden">
-            <span className="max-xl:hidden">
+            {/* La facture sous le badge : pas de colonne vide dans les groupes
+                sans facture (relecture 6, défaut 3). */}
+            <span className="mt-1 block max-lg:hidden">
               <InvoiceCell r={r} today={today} />
             </span>
           </TableCell>
@@ -1190,7 +1229,11 @@ export default function ToInvoice() {
     { key: "invoiced", title: "À encaisser", rows: rows.filter((r) => r.status === "invoiced" && !r.paidAt) },
     { key: "paid", title: "Payés (30 j)", rows: rows.filter((r) => r.status === "invoiced" && r.paidAt), fold: true },
   ];
-  const shown = filter ? groups.filter((g) => g.key === filter) : groups;
+  // Recherche : seuls les groupes qui répondent restent, sans « Rien pour
+  // l'instant » au-dessus des autres (relecture 6, défaut 1).
+  const shown = (filter ? groups.filter((g) => g.key === filter) : groups).filter((g) => !q || g.rows.length > 0);
+  const older = found?.length ? found : null;
+  const nothing = !!q && shown.length === 0 && !older;
   // Une ligne traitée (facturée, annulée) sort de la sélection.
   const signedIds = useMemo(() => new Set(groups[0].rows.map((r) => r.id)), [rows]);
   useEffect(() => {
@@ -1213,6 +1256,26 @@ export default function ToInvoice() {
     const s = p.toString();
     return s ? `?${s}` : ".";
   };
+  const clearSearch = (() => {
+    const p = new URLSearchParams(params);
+    p.delete("q");
+    const s = p.toString();
+    return s ? `?${s}` : ".";
+  })();
+  // Recherche pendant la frappe, avec un délai (même mécanisme que Devis).
+  const submit = useSubmit();
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  function apply(form: HTMLFormElement | null, delay = 0) {
+    if (!form) return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => submit(form, { replace: true, preventScrollReset: true }), delay);
+  }
+  // Le champ suit l'adresse (« Effacer la recherche », retour arrière) sauf pendant la saisie.
+  const searchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const el = searchRef.current;
+    if (el && document.activeElement !== el && el.value !== q) el.value = q;
+  }, [q]);
   return (
     <main id="contenu" className="workspace invoice-page">
       <header className="list-header">
@@ -1265,10 +1328,13 @@ export default function ToInvoice() {
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Form method="get" role="search" className="min-w-0 flex-1 sm:max-w-sm">
           {filter && <input type="hidden" name="etat" value={filter} />}
+          {/* La file se filtre pendant la frappe, comme Devis (relecture 6, défaut 1). */}
           <SearchField
+            ref={searchRef}
             wrapperClassName="max-w-none"
             name="q"
             defaultValue={q}
+            onChange={(e) => apply(e.currentTarget.form, 250)}
             aria-label="Rechercher une facture"
             placeholder="Rechercher un devis, un client…"
             title="N° de facture, devis, projet, client ou bureau"
@@ -1281,11 +1347,12 @@ export default function ToInvoice() {
             </Link>
           </Button>
         )}
-        {/* Tri en feuille tant que le tableau est en cartes. */}
-        <span className="lg:hidden">
+        {/* Tri en feuille tant que le tableau est en cartes ou sans colonne Date. */}
+        <span className="xl:hidden">
           <SortSheet sort={sort} always />
         </span>
       </div>
+      {!nothing && (
       <Collapsible asChild>
         <table data-slot="table" className="mt-4 w-full caption-bottom text-sm lg:table-fixed">
           <TableHeader className="sticky top-0 z-10 max-[1180px]:top-16 max-lg:sr-only [&_th]:bg-background [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
@@ -1295,26 +1362,30 @@ export default function ToInvoice() {
               </TableHead>
               <TableHead className="text-muted-foreground">Projet</TableHead>
               {/* Colonnes à la largeur de leur contenu, Projet prend le reste
-                  (relecture 5, défaut 3) : même grille pour tous les groupes. */}
-              <SortHeader column="date" sort={sort} className="w-20">
+                  (relecture 5, défaut 3) : même grille pour tous les groupes.
+                  Client à part, facture sous le statut (relecture 6, défaut 3). */}
+              <TableHead className="w-60 text-muted-foreground max-xl:w-0 max-xl:px-0">
+                <span className="max-xl:hidden">Client · Architecte</span>
+              </TableHead>
+              <SortHeader column="date" sort={sort} className="w-20 max-xl:w-0 max-xl:px-0 max-xl:[&>*]:hidden">
                 Date
               </SortHeader>
               <SortHeader column="montant" sort={sort} className="lt-num w-36">
                 {BILLED}
               </SortHeader>
-              <TableHead className="w-32 text-muted-foreground lg:max-xl:w-40">Statut</TableHead>
-              <TableHead className="w-52 text-muted-foreground max-xl:w-0 max-xl:px-0">
-                <span className="max-xl:hidden">Facture</span>
-              </TableHead>
+              <TableHead className="w-44 text-muted-foreground max-xl:w-36">Statut</TableHead>
               {/* Largeur fixe : « Marquer payé » et « … » au même x dans tous les groupes (défaut 6). */}
-              <TableHead className="w-42 pr-0">
+              <TableHead className="w-40 pr-0">
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
           </TableHeader>
-          {found && (
+          {shown.map((g) => (
+            <GroupRows key={g.key} g={g} sort={sort} open={open} odoo={odooAvailable} today={today} selected={selected} toggle={toggle} active={detail?.id ?? null} />
+          ))}
+          {older && (
             <GroupRows
-              g={{ key: "found", title: `« ${q} »`, rows: found }}
+              g={{ key: "found", title: "Factures plus anciennes", rows: older }}
               sort={sort}
               open={open}
               odoo={odooAvailable}
@@ -1324,11 +1395,24 @@ export default function ToInvoice() {
               active={detail?.id ?? null}
             />
           )}
-          {shown.map((g) => (
-            <GroupRows key={g.key} g={g} sort={sort} open={open} odoo={odooAvailable} today={today} selected={selected} toggle={toggle} active={detail?.id ?? null} />
-          ))}
         </table>
       </Collapsible>
+      )}
+      {nothing && (
+        <EmptyState
+          role="status"
+          icon={<SearchX />}
+          title={`Aucune facture pour « ${q} »`}
+          description="N° de facture, devis, projet, client ou bureau"
+          action={
+            <Button variant="outline" asChild>
+              <Link to={clearSearch} replace preventScrollReset>
+                Effacer la recherche
+              </Link>
+            </Button>
+          }
+        />
+      )}
       {/* Barre d'actions groupées, à la sélection (défaut 45, W2 Outseta). */}
       {picked.length > 0 && (
         <div

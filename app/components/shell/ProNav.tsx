@@ -784,18 +784,36 @@ export function ProNav({
             </Link>
           </RailTip>
           {demo && !rail && <DemoBadge />}
+          {/* Réduire et déplier au même endroit, en haut, avec des libellés
+              symétriques (relecture 6, défaut 12). */}
           {!rail && (
             <Button
               variant="ghost"
               size="icon-sm"
               className="ml-auto hidden text-muted-foreground min-[1181px]:inline-flex"
-              aria-label={t("Réduire le menu aux icônes")}
+              aria-label={t("Réduire le menu")}
+              title={t("Réduire le menu")}
               onClick={() => collapse(true)}
             >
               <PanelLeftClose aria-hidden="true" />
             </Button>
           )}
         </div>
+        {collapsed && (
+          <div className="hidden shrink-0 justify-center px-2 pb-2 min-[1181px]:flex">
+            <RailTip rail label={t("Déplier le menu")}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground"
+                aria-label={t("Déplier le menu")}
+                onClick={() => collapse(false)}
+              >
+                <PanelLeftOpen aria-hidden="true" />
+              </Button>
+            </RailTip>
+          </div>
+        )}
         <div
           className={cn(
             "flex shrink-0 flex-col gap-2 pb-3",
@@ -841,19 +859,6 @@ export function ProNav({
             rail ? "items-center px-2" : "px-3",
           )}
         >
-          {collapsed && (
-            <RailTip rail label={t("Ouvrir le menu")}>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hidden h-8 min-h-0 w-full text-muted-foreground min-[1181px]:inline-flex"
-                aria-label={t("Ouvrir le menu")}
-                onClick={() => collapse(false)}
-              >
-                <PanelLeftOpen aria-hidden="true" />
-              </Button>
-            </RailTip>
-          )}
           {admin && <SettingsLink rail={rail} active={settingsOn} />}
           {user && <AccountMenu user={user} demo={demo} rail={rail} />}
         </div>

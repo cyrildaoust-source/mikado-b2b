@@ -31,6 +31,7 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { TableHead } from "~/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { TabCount, Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { cn } from "~/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -142,7 +143,7 @@ function BrandRow({
       <tbody className="group/row border-b border-border last:border-b-0 max-sm:block">
         <tr
           data-state={checked ? "selected" : undefined}
-          className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-accent/50 max-sm:grid max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3"
+          className="transition-colors hover:bg-muted/50 data-[state=selected]:bg-accent/50 max-sm:grid max-sm:grid-cols-[1.5rem_minmax(0,1fr)_auto_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:py-3"
         >
           <td className="w-10 p-2 pr-0 align-top max-sm:row-span-2 max-sm:p-0 max-sm:pt-0.5">
             <Checkbox
@@ -168,7 +169,9 @@ function BrandRow({
               </CollapsibleTrigger>
             </span>
           </td>
-          <td className="p-2 align-top max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0">
+          {/* Téléphone : le projet sur toute la largeur, sous la marque ;
+              « … » sur la ligne de la marque et du montant (relecture 6, défaut 14). */}
+          <td className="p-2 align-top max-sm:col-span-3 max-sm:col-start-2 max-sm:row-start-2 max-sm:p-0">
             <ProjectLink p={p} />
           </td>
           <td className="w-44 p-2 align-top text-muted-foreground max-sm:hidden">
@@ -181,7 +184,14 @@ function BrandRow({
           <td className="w-36 p-2 text-right align-top font-medium tabular-nums max-sm:col-start-3 max-sm:row-start-1 max-sm:w-auto max-sm:p-0">
             {money(brandNet(b))}
           </td>
-          <td className="w-44 p-2 text-right align-top max-sm:col-start-3 max-sm:row-start-2 max-sm:w-auto max-sm:p-0 max-sm:self-start [&_.orders-controls]:m-0 [&_.orders-row]:m-0 [&_.orders-row]:justify-end">
+          <td
+            className={cn(
+              "w-44 p-2 text-right align-top max-sm:w-auto max-sm:p-0 max-sm:self-start [&_.orders-controls]:m-0 [&_.orders-row]:m-0 [&_.orders-row]:justify-end",
+              b.link === "offline"
+                ? "max-sm:col-start-4 max-sm:row-start-1"
+                : "max-sm:col-span-3 max-sm:col-start-2 max-sm:row-start-3 max-sm:text-left",
+            )}
+          >
             {b.link === "offline" ? (
               <>
                 {/* Défaut 14 : la référence et la date se demandent dans la fenêtre.
@@ -196,7 +206,7 @@ function BrandRow({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="-mr-1.5 sm:hidden"
+                      className="-my-1 -mr-1.5 sm:hidden"
                       aria-label={`Actions pour ${b.vendor}, ${p.number ?? p.title}`}
                     >
                       <MoreHorizontalIcon />

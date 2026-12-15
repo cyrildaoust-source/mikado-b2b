@@ -73,8 +73,9 @@ export function DecisionPanel({
       <div className="decision-head">
         <strong>
           {d.direct
-            ? t("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null && !presenting ? ` · ${money(d.billedNet)} HTVA au prix pro` : "" })
-            : t("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: money(d.gross) })}
+            ? tx("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null && !presenting ? <span className="tabular-nums">{` · ${money(d.billedNet)} HTVA au prix pro`}</span> : "" })
+            : // Montant en chiffres de largeur fixe, comme les tableaux (relecture 6, défaut 7).
+              tx("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: <span className="tabular-nums">{money(d.gross)}</span> })}
         </strong>
         <span className="muted">
           {d.direct ? t("Commande directe, sans signature client, le") : t("Le ")}
@@ -151,7 +152,7 @@ export function DecisionPanel({
       {d.status === "accepted" &&
         signPreview?.kind === "architect" &&
         !presenting && (
-          <div className="decision-cost">
+          <div className="decision-cost tabular-nums">
             <strong>{t("Achat chez Mikado Deco au prix pro")}</strong>
             <span className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</span>
             <p>
@@ -265,7 +266,7 @@ export function DecisionPanel({
               t(", échéance le {v1}", { v1: dateFiche(d.dueDate) }) })}
           </p>
           {d.balance && !presenting && (
-            <dl className="invoice-steps">
+            <dl className="invoice-steps tabular-nums">
               <div>
                 <dt>{t("Facturé")}</dt>
                 <dd>{tx("{v1} HTVA", { v1: money(d.balance.net) })}</dd>

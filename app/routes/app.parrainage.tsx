@@ -256,7 +256,7 @@ function LinkForm({
           {result.linkError}
         </p>
       )}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="modal-actions">
         <Button variant="outline" type="button" onClick={onCancel}>
           {t("Annuler")}
         </Button>
@@ -564,7 +564,7 @@ function AdminView({ data }: { data: AdminData }) {
                 max={new Date().toISOString().slice(0, 10)}
               />
             </Champ>
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="modal-actions">
               <Button variant="outline" type="button" onClick={() => setDialog(null)}>
                 {t("Annuler")}
               </Button>

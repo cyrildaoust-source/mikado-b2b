@@ -99,13 +99,13 @@ test("lecture des délais", () => {
     kind: "days",
     min: 7,
     max: 10,
-    text: "7-10 jours ouvrés",
+    text: "7–10 jours ouvrés",
   });
   assert.deepEqual(parseLeadTime("6-10 semaines"), {
     kind: "days",
     min: 30,
     max: 50,
-    text: "6-10 semaines",
+    text: "6–10 semaines",
   });
   assert.deepEqual(parseLeadTime("3 semaines"), {
     kind: "days",
@@ -133,7 +133,7 @@ test("le délai le plus long d'un devis", () => {
   const p = parseLeadTime;
   assert.equal(
     longest([p("7-10 jours ouvrés"), p("3-4 semaines"), null])?.text,
-    "3-4 semaines",
+    "3–4 semaines",
   );
   assert.equal(
     longest([p("3-4 semaines"), p("sur demande")])?.text,
@@ -149,7 +149,7 @@ test("le délai le plus long d'un devis", () => {
     { ...quoteLeadTime(["a", "b", "c", "a", "d"], map), longest: undefined },
     { longest: undefined, missing: 2, products: 4 },
   );
-  assert.equal(quoteLeadTime(["a", "b"], map).longest?.text, "6-10 semaines");
+  assert.equal(quoteLeadTime(["a", "b"], map).longest?.text, "6–10 semaines");
 });
 
 test("arrivée estimée en jours ouvrés", () => {

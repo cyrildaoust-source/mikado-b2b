@@ -29,6 +29,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 
@@ -103,7 +104,6 @@ export function ViewTabs({
   param,
   fallback,
   label,
-  dimCounts = false,
   children,
 }: {
   tabs: ViewTab[];
@@ -114,8 +114,6 @@ export function ViewTabs({
   /** Vue de l'adresse sans paramètre. */
   fallback: string;
   label: string;
-  /** Compteurs atténués : ils ne tiennent pas compte de la recherche en cours. */
-  dimCounts?: boolean;
   /** Contenu de la vue active. */
   children: ReactNode;
 }) {
@@ -125,8 +123,27 @@ export function ViewTabs({
   const rare = more.find((v) => v.key === current);
   const shown = rare ? [...tabs, rare] : tabs;
   const scroller = useFadeScroll(current);
-  // Recherche en cours : les compteurs restent lisibles (contraste AA), en italique.
-  const countClass = dimCounts ? "italic" : undefined;
+  // Vues rares : celles qui ont des devis d'abord, celles à 0 grisées en bas
+  // du menu, compteur gardé comme dans les onglets (relecture 6, défaut 10).
+  const busy = more.filter((v) => v.count !== 0);
+  const idle = more.filter((v) => v.count === 0);
+  const moreItem = (v: ViewTab, empty: boolean) => (
+    <DropdownMenuItem key={v.key} asChild className={empty ? "text-(--ink-3)" : undefined}>
+      <Link
+        to={to(v.key)}
+        replace
+        preventScrollReset
+        aria-current={v.key === current ? "page" : undefined}
+      >
+        <span className="flex-1">{v.label}</span>
+        <Count n={v.count} />
+        <CheckIcon
+          aria-hidden="true"
+          className={v.key === current ? "text-foreground" : "invisible"}
+        />
+      </Link>
+    </DropdownMenuItem>
+  );
   return (
     <Tabs value={current} activationMode="manual" className="min-w-0 gap-4">
       <div className="flex min-w-0 items-center gap-2">
@@ -137,7 +154,7 @@ export function ViewTabs({
               <TabsTrigger key={v.key} value={v.key} asChild className="flex-none px-3">
                 <Link to={to(v.key)} replace preventScrollReset>
                   {v.label}
-                  <Count n={v.count} className={countClass} />
+                  <Count n={v.count} />
                 </Link>
               </TabsTrigger>
             ))}
@@ -152,23 +169,9 @@ export function ViewTabs({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-56">
-              {more.map((v) => (
-                <DropdownMenuItem key={v.key} asChild>
-                  <Link
-                    to={to(v.key)}
-                    replace
-                    preventScrollReset
-                    aria-current={v.key === current ? "page" : undefined}
-                  >
-                    <span className="flex-1">{v.label}</span>
-                    <Count n={v.count} />
-                    <CheckIcon
-                      aria-hidden="true"
-                      className={v.key === current ? "text-foreground" : "invisible"}
-                    />
-                  </Link>
-                </DropdownMenuItem>
-              ))}
+              {busy.map((v) => moreItem(v, false))}
+              {busy.length > 0 && idle.length > 0 && <DropdownMenuSeparator />}
+              {idle.map((v) => moreItem(v, true))}
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -316,10 +319,11 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
       {chips.map((c) => (
         <Popover key={c.label} open={open === c.label} onOpenChange={(o) => setOpen(o ? c.label : null)}>
           {c.value ? (
+            // Puce appliquée : la valeur (un nom) se lit en entier et passe à la
+            // ligne, jamais coupée par « … » (relecture 6, défaut 2).
             <span
               className={cn(
-                chipRound,
-                "inline-flex max-w-full min-w-0 items-center border border-primary/40 bg-accent text-sm text-accent-foreground",
+                "inline-flex min-h-8 max-w-full min-w-0 items-center rounded-2xl border border-primary/40 bg-accent text-sm text-accent-foreground",
               )}
             >
               {c.toggle ? (
@@ -329,10 +333,9 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-full min-w-0 max-w-80 rounded-l-full rounded-r-none bg-transparent pr-1 pl-3 font-normal hover:bg-transparent"
-                    title={`${c.label} : ${c.value}`}
+                    className="h-auto min-h-8 min-w-0 shrink justify-start rounded-l-2xl rounded-r-none bg-transparent py-1 pr-1 pl-3 text-left font-normal whitespace-normal hover:bg-transparent"
                   >
-                    <span className="truncate">
+                    <span className="min-w-0 break-words">
                       <span className="text-muted-foreground">{c.label} :</span> {c.value}
                     </span>
                   </Button>

@@ -792,6 +792,10 @@ export const nl: Record<string, string> = {
     "Menu openen",
   "accueil":
     "start",
+  "Réduire le menu":
+    "Menu inklappen",
+  "Déplier le menu":
+    "Menu uitklappen",
   "Réduire le menu aux icônes":
     "Menu tot pictogrammen beperken",
   "Accueil":
