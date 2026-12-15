@@ -6,6 +6,7 @@ import { Champ, useVerification } from "../form/Champ";
 import {
   EMAIL_MESSAGE,
   EMAIL_PATTERN,
+  HONEYPOT_FIELD,
   PHONE_MESSAGE,
   VAT_EXAMPLE,
   VAT_MESSAGE,
@@ -73,7 +74,7 @@ export function SignupPage({
   const { t, tx } = useT();
   const result = useActionData<SignupResult>();
   const refused = result && "error" in result ? result : null;
-  const check = useVerification(refused?.field ? refused : null);
+  const check = useVerification(refused?.field, refused?.error);
   const errors = check.erreurs;
   const general = refused && !refused.field ? refused.error : "";
   const kept = refused?.values ?? {};
@@ -232,7 +233,7 @@ export function SignupPage({
               </Champ>
               <label className="ref-trap" aria-hidden="true">
                 {t("Site web")}
-                <input name="website" tabIndex={-1} autoComplete="off" />
+                <input name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
               </label>
               <div className="champ-case" data-erreur={errors.terms ? "" : undefined}>
                 <label className="signup-terms">

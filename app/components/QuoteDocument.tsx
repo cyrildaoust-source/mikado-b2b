@@ -3,6 +3,7 @@ import {
   chosen,
   quoteSections,
   clientView,
+  extraKind,
   lineTotal,
   costBreakdown,
   fiscalTotals,
@@ -113,9 +114,7 @@ export function QuoteDocument({
       .filter(Boolean)
       .join("\n");
   const sections = quoteSections(s),
-    prestations = s.extras.filter(
-      (e) => !s.groups.some((g) => g.id === e.parent),
-    );
+    prestations = s.extras.filter((e) => extraKind(s, e) !== "option");
   const note = (i: Line) =>
     !i.variantId ? i.detail || "" : layout.descriptions ? plainText(i.detail) : "";
   // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni

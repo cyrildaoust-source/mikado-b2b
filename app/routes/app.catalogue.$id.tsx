@@ -34,7 +34,6 @@ import {
 import { currentQuotePanel, quotePanel, quoteParam } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
 import { publicMessage } from "../services/errors.server";
-import { presentation } from "../services/pro-price.server";
 import db from "../db.server";
 import { brandData } from "../services/brand-data.server";
 import { leadInfo, type LeadInfo } from "../domain/lead-source";
@@ -95,15 +94,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     brandData(),
   ]);
   const lead = leadInfo(product, brand, usualLeadTimes);
-  // Constat 13 : en présentation, « Ajouter au devis » ne montre que le
-  // devis cible, jamais les projets des autres clients.
-  const shown = presentation(request)
-    ? quotes.filter((q) => q.id === target?.id)
-    : quotes;
   // Pièces et produits des devis récents : le panneau d'ajout les propose
   // sans recharger la page quand on change de devis.
   const others = await Promise.all(
-    shown
+    quotes
       .filter((q) => q.id !== target?.id)
       .slice(0, 7)
       .map((q) => quotePanel(c.shop, q.id, ownerScope(c)).catch(() => null)),
@@ -128,7 +122,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   return {
     product,
     category: product.productType ? categoryOfProduct(product) : "",
-    quotes: shown,
+    quotes,
     catalogueTarget: target ? String(target.id) : quoteParam(request) === NO_QUOTE ? NO_QUOTE : null,
     panels,
     initial,
@@ -265,7 +259,7 @@ export default function Product() {
   const [shown, setShown] = useState<number | null>(null);
   const photo = images[shown ?? 0];
   const preview = photo && (photoDeCarte(photo.url) ?? sized(photo.url, 600));
-  const [viewer, setViewer] = useState<{ url: string; src: string }>();
+  const [viewer, setViewer] = useState<{ url: string; src: string; trigger: HTMLButtonElement }>();
   const [asking, setAsking] = useState<RequestKind | null>(null);
   const canAdd = !readOnly && (panels.length > 0 || quotes.length > 0 || canQuote);
 
@@ -291,9 +285,10 @@ export default function Product() {
               <button
                 type="button"
                 className="product-photo-open"
+                data-no-steady=""
                 onClick={(e) => {
                   const image = e.currentTarget.querySelector<HTMLImageElement>("img[data-charge]");
-                  setViewer({ url: photo.url, src: image?.currentSrc || preview });
+                  setViewer({ url: photo.url, src: image?.currentSrc || preview, trigger: e.currentTarget });
                 }}
                 aria-label={tt("Agrandir la photo de {title}", { title: product.title })}
                 style={{ backgroundImage: `url("${preview}")` }}
@@ -490,6 +485,7 @@ export default function Product() {
       </div>
       {viewer && images.length > 0 && (
         <PhotoViewer
+          trigger={viewer.trigger}
           images={images}
           index={shown ?? 0}
           preview={viewer.url === photo?.url ? viewer.src : undefined}

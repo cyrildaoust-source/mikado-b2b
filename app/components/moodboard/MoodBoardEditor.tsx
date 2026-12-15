@@ -48,6 +48,7 @@ import {
   projectPages,
   replacePhoto,
   resize,
+  restack,
   roomOf,
   roomPages,
   sized,
@@ -516,28 +517,30 @@ export function MoodBoardEditor({
     [measure, project, client],
   );
 
+  const atOpen = useRef({ sections, boards: mood.boards, layoutFor, scheduleSave });
+
   useEffect(() => {
-    const missing = sections.filter(
+    const open = atOpen.current;
+    const missing = open.sections.filter(
       (s) =>
-        s.key !== WHOLE_PROJECT && !mood.boards.some((b) => b.key === s.key),
+        s.key !== WHOLE_PROJECT && !open.boards.some((b) => b.key === s.key),
     );
     if (!missing.length) return;
     let alive = true;
-    void Promise.all(missing.map((s) => layoutFor(s))).then((made) => {
+    void Promise.all(missing.map((s) => open.layoutFor(s))).then((made) => {
       if (!alive) return;
       setBoards((cur) => {
         const next = [
           ...cur,
           ...made.filter((m) => !cur.some((b) => b.key === m.key)),
         ];
-        scheduleSave(next);
+        open.scheduleSave(next);
         return next;
       });
     });
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const place = (w: number, h: number, at?: { x: number; y: number }) => {
@@ -708,12 +711,9 @@ export function MoodBoardEditor({
     setEditing(null);
   };
   addFinishRef.current = (f) => addFinish(f);
-  const reorder = (front: boolean) => {
+  const reorder = (to: "front" | "back") => {
     if (!item) return;
-    updateBoard((b) => {
-      const rest = b.items.filter((i) => i.id !== item.id);
-      return { ...b, items: front ? [...rest, item] : [item, ...rest] };
-    });
+    updateBoard((b) => ({ ...b, items: restack(b.items, item.id, to) }));
   };
   const duplicate = () => {
     if (!item) return;
@@ -1142,7 +1142,7 @@ export function MoodBoardEditor({
             }
             onFocus={(e) => e.currentTarget.select()}
             style={{
-              fontSize: `${TEXT_STYLES[it.style].size}cqw`,
+              fontSize: `${TEXT_STYLES[it.style].sizePctOfBoardWidth}cqw`,
               color: it.color,
               textAlign: it.align,
             }}
@@ -1264,10 +1264,10 @@ export function MoodBoardEditor({
   const arrange = item && (
     <>
       <span className="mood-menu-label">{tt("Disposition")}</span>
-      <button type="button" onClick={act(() => reorder(true))}>
+      <button type="button" onClick={act(() => reorder("front"))}>
         {tt("Premier plan")}
       </button>
-      <button type="button" onClick={act(() => reorder(false))}>
+      <button type="button" onClick={act(() => reorder("back"))}>
         {tt("Arrière-plan")}
       </button>
       <button type="button" onClick={act(duplicate)}>

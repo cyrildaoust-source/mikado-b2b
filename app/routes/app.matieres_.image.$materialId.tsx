@@ -13,7 +13,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     headers: {
       "Content-Type": img.mime,
       "Cache-Control": "private, max-age=604800",
-      "Vercel-CDN-Cache-Control": "max-age=604800, stale-while-revalidate=86400",
       "X-Content-Type-Options": "nosniff",
     },
   });

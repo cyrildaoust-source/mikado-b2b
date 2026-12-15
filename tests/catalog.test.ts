@@ -16,7 +16,7 @@ import {
   verifyPassword,
 } from "../app/services/auth.server";
 import { emptyQuote, lineSchema, selectedLines } from "../app/domain/quote";
-import { sized } from "../app/components/catalog/image";
+import { sized, widths } from "../app/components/catalog/image";
 
 test("sans réglage, les fiches actives et en brouillon sont visibles, jamais les archivées", () => {
   assert.equal(visibilityQuery([]), "(((status:active OR status:draft)))");
@@ -128,6 +128,12 @@ test("les photos Shopify sont demandées à la bonne taille", () => {
   );
   assert.equal(sized("data:image/svg+xml,abc", 600), "data:image/svg+xml,abc");
   assert.equal(sized("https://example.com/a.jpg", 600), "https://example.com/a.jpg");
+  assert.equal(
+    widths("https://cdn.shopify.com/s/files/a.jpg", [300, 600]),
+    "https://cdn.shopify.com/s/files/a.jpg?width=300 300w, https://cdn.shopify.com/s/files/a.jpg?width=600 600w",
+  );
+  assert.equal(widths("data:image/svg+xml,abc", [300, 600]), undefined);
+  assert.equal(widths("https://example.com/a.jpg", [300, 600]), undefined);
 });
 
 test("une référence cherchée exactement présélectionne sa finition", async () => {

@@ -684,46 +684,6 @@
   display: grid;
   gap: var(--espace-6);
 }
-.presentation-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--espace-8) var(--espace-16);
-  padding: var(--espace-12) var(--espace-32);
-  background: var(--couleur-11161f);
-  color: var(--couleur-ffffff);
-}
-.presentation-bar .muted {
-  color: var(--couleur-ffffff-a70);
-  font-size: var(--texte-13);
-}
-.presentation-mark {
-  font-weight: var(--graisse-600);
-  font-size: var(--texte-13);
-  padding: var(--espace-3) var(--espace-10);
-  border: var(--trait-1) solid var(--couleur-ffffff-a50);
-  border-radius: var(--rayon-999);
-}
-.presentation-bar nav {
-  display: flex;
-  gap: var(--espace-12);
-}
-.presentation-bar nav a {
-  color: var(--couleur-ffffff);
-}
-.presentation-bar nav a[aria-current="page"] {
-  text-decoration: underline;
-}
-.presentation-exit {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-8);
-  margin-left: auto;
-  font-size: var(--texte-13);
-}
-.presentation-exit label {
-  color: var(--couleur-ffffff-a85);
-}
 
 .samples-page .samples-flash {
   margin: 0 0 var(--espace-16);

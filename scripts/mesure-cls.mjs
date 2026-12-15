@@ -48,7 +48,7 @@
 // la démo, ou avec trop peu de mesures, le script s'arrête (code 2).
 // Code de sortie 1 s'il reste un défaut.
 import { chromium } from "playwright";
-import { mesurePhoto } from "./mesure-photo.mjs";
+import { mesurePhoto, mesurePhotoPaysage } from "./mesure-photo.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const args = Object.fromEntries(
@@ -357,6 +357,19 @@ async function measureMenu(page, h) {
       throw new Error("liste toujours ouverte après Échap");
     if (Math.abs((await scrollY(page)) - y0) > 2)
       unusable ||= "défilement de la page après fermeture de la liste";
+    if (distance > 0) {
+      await page.keyboard.press("Enter");
+      await panel.asElement().waitForElementState("visible", { timeout: 2000 });
+      const restored = await panel.evaluate((p) => p.scrollTop);
+      if (Math.abs(restored - distance) > 2)
+        unusable ||= `position perdue dans la liste à la réouverture (${distance} → ${restored}px)`;
+      if (await h.evaluate((e) => e === document.activeElement && !!e.parentElement.querySelector(".picker-search"))) {
+        await page.keyboard.press("Tab");
+        if (Math.abs(await panel.evaluate((p) => p.scrollTop) - restored) > 2)
+          unusable ||= "la liste défile quand la recherche fixe reçoit le focus";
+      }
+      await page.keyboard.press("Escape");
+    }
     // Page descendue au plus loin : la liste juste sous la barre du haut,
     // le début des filtres caché dessous.
     await h.evaluate((e) => {
@@ -1051,6 +1064,10 @@ for (const w of WIDTHS) {
   }
   note({ w, kind: "photo", what: "carte → fiche → agrandissement · photo retardée puis échec réseau", cls: 0, top: [], unusable });
 }
+if (pages.includes("/app/catalogue/:fiche")) {
+  for (const [w, h] of [[568, 320], [844, 390], [844, 482]])
+    await parcours(w, h, "/app/catalogue/:fiche", `photo en paysage ${w} × ${h} · agrandir puis revoir la photo entière`, mesurePhotoPaysage);
+}
 // 8. Clavier, téléphone (375) et ordinateur (1440) :
 // - Entrée dans la recherche du catalogue et de la liste des devis (la touche
 //   « Rechercher » du téléphone), page descendue : la page reste où elle est ;
@@ -1262,10 +1279,12 @@ if (ouvert) for (const action of ["rechercher", "changer de devis", "changer de 
     await page.waitForURL((url) => url.searchParams.get("devis") === devis && (url.searchParams.get("q") || "") === q);
     if (action === "changer de tarif")
       await price.locator("button[aria-pressed=true]:last-child").waitFor({ state: "attached" });
-    await settle(page, 300);
+    // L’adresse peut déjà avoir changé pendant que l’ancienne carte Wave
+    // est encore visible. Attendre les nouveaux résultats et leurs filtres.
+    await page.locator(".catalogue-filters input:checked").first().waitFor({ state: "detached" });
+    await page.locator(".catalogue-card").nth(1).waitFor();
     const params = new URL(page.url()).searchParams;
-    if (params.has("stock") || params.has("marque") || await search.inputValue() !== q ||
-        await page.locator(".catalogue-filters input:checked").count() || !await page.locator(".catalogue-card").count())
+    if (params.has("stock") || params.has("marque") || await search.inputValue() !== q)
       throw new Error("les filtres effacés sont revenus");
   });
 }

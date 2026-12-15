@@ -7,7 +7,7 @@ import {
 } from "../../domain/quote";
 import { billingMilestones } from "../../domain/billing";
 import { proBilling, publicMerchandise } from "../../domain/pro";
-import { usePresentation, useProPricing } from "../ProPrice";
+import { useProPricing } from "../ProPrice";
 import { ProjectMargin } from "./Margin";
 import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
@@ -69,13 +69,12 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
 
 /**
  * Constat 17 : prix pro et marge réunis une seule fois, hors des lignes.
- * Privé : ni dans le PDF ni sur la page du client, rien en mode présentation.
+ * Privé : ni dans le PDF ni sur la page du client.
  */
 export function Financier({ state }: { state: QuoteState }) {
   const { t } = useT();
   const pro = useProPricing();
-  const presenting = usePresentation();
-  if (!pro || presenting) return null;
+  if (!pro) return null;
   const sale = publicMerchandise(state);
   if (sale === 0) return null;
   const privateNote = t("Privé : jamais dans le PDF ni chez le client.");

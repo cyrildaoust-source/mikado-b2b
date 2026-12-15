@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { isLocked, nextThrottle, THROTTLE } from "../app/services/auth.server";
 import {
   bearerOk,
@@ -71,6 +71,16 @@ test("bibliothèque : jeton exact exigé, sinon 404", async () => {
 test("la route /internal/bibliotheque passe par requireInternal", () => {
   const src = readFileSync("app/routes/internal.bibliotheque.ts", "utf8");
   assert.match(src, /await requireInternal\(request\);/);
+});
+
+test("une réponse privée n'est jamais confiée au cache partagé du CDN", () => {
+  for (const e of readdirSync("app/routes", { withFileTypes: true })) {
+    if (!e.isFile() || !/\.tsx?$/.test(e.name)) continue;
+    const name = e.name;
+    const src = readFileSync(`app/routes/${name}`, "utf8");
+    if (/"Cache-Control":\s*"private/.test(src))
+      assert.doesNotMatch(src, /CDN-Cache-Control/, name);
+  }
 });
 
 test("un compte externe ne lit jamais les clients Shopify", async () => {

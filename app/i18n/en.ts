@@ -526,22 +526,12 @@ export const en = {
     "Terms of use",
   "Mentions légales":
     "Legal notice",
-  "Mode présentation":
-    "Presentation mode",
-  "Prix publics seulement":
-    "Retail prices only",
-  "Pages ouvertes":
-    "Available pages",
   "Catalogue":
     "Catalogue",
   "Marques":
     "Brands",
   "Sélection":
     "Selection",
-  "Le client ne voit plus l'écran":
-    "The client can no longer see the screen",
-  "Quitter la présentation":
-    "Leave presentation",
   "Conditions de vente":
     "Terms of sale",
   "Mon compte":
@@ -4417,8 +4407,6 @@ export const en = {
     "Version locked. Its PDF is available.",
   "Voir mes demandes":
     "View my requests",
-  "Fermé en mode présentation.":
-    "Closed in presentation mode.",
   "La photo est trop lourde. Essayez une autre photo.":
     "The photo is too large. Try another photo.",
   "La photo dépasse 4 Mo.":

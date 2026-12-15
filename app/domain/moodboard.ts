@@ -16,15 +16,19 @@ export const BACKGROUNDS = [
 ] as const;
 
 export const TEXT_STYLES = {
-  title: { label: "Titre", size: 3.2, weight: 400 },
-  body: { label: "Texte", size: 1.5, weight: 400 },
-  small: { label: "Légende", size: 1.1, weight: 400 },
+  title: { label: "Titre", sizePctOfBoardWidth: 3.2, weight: 400 },
+  body: { label: "Texte", sizePctOfBoardWidth: 1.5, weight: 400 },
+  small: { label: "Légende", sizePctOfBoardWidth: 1.1, weight: 400 },
 } as const;
 export type TextStyle = keyof typeof TEXT_STYLES;
 
 const fraction = z.number().min(-1).max(2);
 const size = z.number().min(0.02).max(1.5);
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+
+const PAGE_MARK = "#p";
+const ROOM_IN_PAGE_KEY = new RegExp(`^(.*)${PAGE_MARK}[a-z0-9]+$`);
+const pageKeySchema = z.string().min(1).max(100);
 
 export const photoSource = z
   .string()
@@ -99,7 +103,7 @@ export function materialCaption(m: { maker: string; reference: string }) {
 }
 
 export const boardSchema = z.object({
-  key: z.string().min(1).max(100),
+  key: pageKeySchema,
   room: z.string().min(1).max(100).optional(),
   background: hex.default(jeton("--couleur-ffffff")),
   // Ordre = superposition : le dernier est au premier plan.
@@ -107,15 +111,22 @@ export const boardSchema = z.object({
 });
 export type Board = z.infer<typeof boardSchema>;
 
+export function restack(items: BoardItem[], id: string, to: "front" | "back"): BoardItem[] {
+  const item = items.find((i) => i.id === id);
+  if (!item) return items;
+  const rest = items.filter((i) => i.id !== id);
+  return to === "front" ? [...rest, item] : [item, ...rest];
+}
+
 export const moodSchema = z.object({
   boards: z.array(boardSchema).max(400),
 });
 export type MoodState = z.infer<typeof moodSchema>;
 
-export const pageKey = (room: string) => `${room}#p${newId()}`;
+export const pageKey = (room: string) => `${room}${PAGE_MARK}${newId()}`;
 
 export function roomOf(b: { key: string; room?: string }) {
-  return b.room || /^(.*)#p[a-z0-9]+$/.exec(b.key)?.[1] || b.key;
+  return b.room || ROOM_IN_PAGE_KEY.exec(b.key)?.[1] || b.key;
 }
 
 export function roomPages(boards: Board[], room: string) {
@@ -130,8 +141,8 @@ const TITLE_WIDE = 0.92,
   TITLE_HALF = 0.54;
 
 export function titleHeight(text: string, width: number) {
-  const em = TEXT_STYLES.title.size / 100;
-  const perLine = Math.max(1, Math.floor(width / (em * 0.55)));
+  const fontSizeFraction = TEXT_STYLES.title.sizePctOfBoardWidth / 100;
+  const perLine = Math.max(1, Math.floor(width / (fontSizeFraction * 0.55)));
   const words = text.trim().split(/\s+/);
   let lines = 1,
     used = 0;
@@ -142,7 +153,7 @@ export function titleHeight(text: string, width: number) {
       used = w.length;
     } else used += len;
   }
-  return Math.min(0.3, Math.max(0.09, lines * em * 1.2 * BOARD_RATIO + 0.02));
+  return Math.min(0.3, Math.max(0.09, lines * fontSizeFraction * 1.2 * BOARD_RATIO + 0.02));
 }
 
 /** Nouvelle page vide d'une pièce, avec le titre de la pièce. */

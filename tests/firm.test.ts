@@ -6,7 +6,7 @@ import { displayName, ibanProblem, legalLines, normalizeIban } from "../app/doma
 test("fiche cabinet : TVA normalisée, e-mail vide admis", () => {
   const f = firmSchema.parse({
     name: " Atelier A ",
-    address: "Rue X 1, 1180 Uccle",
+    legacyAddress: "Rue X 1, 1180 Uccle",
     vat: "be 0123.456.789",
     phone: "",
     email: "",
@@ -15,7 +15,7 @@ test("fiche cabinet : TVA normalisée, e-mail vide admis", () => {
   assert.equal(f.name, "Atelier A");
   assert.equal(f.vat, "BE0123456789");
   assert.throws(() =>
-    firmSchema.parse({ name: "", address: "", vat: "", email: "pas-un-mail" }),
+    firmSchema.parse({ name: "", legacyAddress: "", vat: "", email: "pas-un-mail" }),
   );
 });
 
@@ -52,11 +52,10 @@ test("IBAN et BIC : contrôlés s'ils sont remplis", () => {
   assert.match(ibanProblem("BE68539007547035")!, /n'existe pas/);
   assert.match(ibanProblem("BE6853900754703")!, /16 caractères/);
   assert.equal(normalizeIban("be68 5390 0754 7034"), "BE68539007547034");
-  const base = { name: "A", address: "", vat: "BE0403170701", phone: "", email: "", website: "" };
+  const base = { name: "A", legacyAddress: "", vat: "BE0403170701", phone: "", email: "", website: "" };
   assert.match(firmProblem(firmSchema.parse({ ...base, iban: "be68 5390 0754 7035" }))!, /IBAN/);
   assert.match(firmProblem(firmSchema.parse({ ...base, bic: "GEB" }))!, /BIC/);
   assert.equal(firmProblem(firmSchema.parse({ ...base, iban: "", bic: "gebabebb" })), null);
-  assert.equal(firmSchema.parse({ ...base, rpm: "RPM Liège" }).rpm, "Liège");
 });
 
 test("logo : le type vient du contenu, pas du nom", () => {

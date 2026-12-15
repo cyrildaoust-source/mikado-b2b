@@ -14,7 +14,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (!(await underLimit(`places:share:${share.shareId}`, 150, 60)))
     return Response.json({ enabled: false, suggestions: [] }, { status: 429, headers: NO_STORE });
   const url = new URL(request.url);
-  const session = (url.searchParams.get("s") || "").slice(0, 64);
+  const session = (url.searchParams.get("session") || "").slice(0, 64);
   const id = url.searchParams.get("id");
   const region = (url.searchParams.get("pays") || "").toLowerCase();
   // Langue du client, celle de la proposition (constat 35).

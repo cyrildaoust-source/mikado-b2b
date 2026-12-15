@@ -14,7 +14,6 @@ import {
   invoiceQueue,
   markInvoiced,
   markPaid,
-  remindOverdue,
 } from "../services/decision.server";
 import { readForm } from "../services/form.server";
 import { releaseCredit, reserveCredit } from "../services/referral.server";
@@ -35,7 +34,6 @@ export const meta = () => [{ title: pageTitle("À facturer") }];
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  await remindOverdue().catch((e) => console.error("[rappels]", e));
   const q = (new URL(request.url).searchParams.get("q") || "").trim();
   const url = new URL(request.url);
   const rows = await invoiceQueue(c.shop);

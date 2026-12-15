@@ -3,17 +3,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../i18n/react";
 
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
-const MONTH = {
-  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), { month: "long", year: "numeric" }).format(d),
-};
-const LONG = {
-  format: (d: Date) => new Intl.DateTimeFormat(screenIntl(), {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-}).format(d),
-};
+const formatMonth = (d: Date) =>
+  new Intl.DateTimeFormat(screenIntl(), { month: "long", year: "numeric" }).format(d);
+const formatLongDay = (d: Date) =>
+  new Intl.DateTimeFormat(screenIntl(), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(d);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const isoDay = (d: Date) =>
@@ -102,7 +100,7 @@ export function DateField({
         }}
       >
         <span id={`${id}-value`}>
-          {selected ? LONG.format(selected) : t("Choisir une date")}
+          {selected ? formatLongDay(selected) : t("Choisir une date")}
         </span>
         <svg className="icone-16" aria-hidden="true" viewBox="0 0 16 16">
           <rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" />
@@ -115,7 +113,7 @@ export function DateField({
             <button type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
               ‹
             </button>
-            <strong>{MONTH.format(view)}</strong>
+            <strong>{formatMonth(view)}</strong>
             <button type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
               ›
             </button>
@@ -136,7 +134,7 @@ export function DateField({
                   data-outside={d.getMonth() !== view.getMonth() || undefined}
                   data-today={iso === todayIso || undefined}
                   aria-pressed={iso === value}
-                  aria-label={LONG.format(d)}
+                  aria-label={formatLongDay(d)}
                   disabled={!!min && iso < min}
                   onClick={() => pick(d)}
                 >

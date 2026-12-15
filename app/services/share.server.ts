@@ -1,6 +1,6 @@
 import type { Lang } from "../i18n/core";
 import { createHash, randomBytes } from "node:crypto";
-import db from "../db.server";
+import db, { lockQuote } from "../db.server";
 import { readChoices } from "../domain/proposal";
 import { acceptedLines, withAcceptance, type AcceptanceRecord, type AcceptedLine } from "../domain/acceptance-pdf";
 import { endOfBrusselsDay, quoteSchema, reference, validityFrom, type QuoteState } from "../domain/quote";
@@ -41,10 +41,7 @@ export async function createShare(
   await requireCommitRight(userId);
   const token = randomBytes(32).toString("base64url");
   const share = await db.$transaction(async (tx) => {
-    // Constat 69 : même verrou que l'accord du client. Un lien qui en remplace
-    // un autre attend la fin d'une signature en cours, puis trouve le devis
-    // accepté (vérification formelle du 14/12/2026).
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
+    await lockQuote(tx, quoteId);
     const q = await tx.quote.findFirst({
       where: { id: quoteId, shop, version, status: "draft" },
       select: { id: true },
@@ -96,7 +93,7 @@ export async function revokeShares(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
   await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM "Quote" WHERE id = ${quoteId} FOR UPDATE`;
+    await lockQuote(tx, quoteId);
     await tx.quoteShare.updateMany({
       where: { quoteId, revokedAt: null },
       data: { revokedAt: new Date() },

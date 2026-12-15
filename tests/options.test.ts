@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { dropOnQuote } from "../app/domain/move";
 import {
   emptyQuote,
+  extraKind,
   fiscalTotals,
   lineSchema,
   optionsOf,
@@ -116,4 +117,14 @@ test("sans montant mis de côté, le retour en montant fixe repart de zéro, à 
     (e) => e.id === "menuisier",
   )!;
   assert.deepEqual([f.price, f.qty, f.priceConfirmed], [0, 1, false]);
+});
+
+test("un extra est une option, une livraison ou une prestation : le groupe parent tranche", () => {
+  const s = quote();
+  const byId = (id: string) => s.extras.find((e) => e.id === id)!;
+  assert.equal(extraKind(s, byId("opt")), "option");
+  assert.equal(extraKind(s, byId("menuisier")), "service");
+  assert.equal(extraKind(s, { parent: "supprime" }), "service");
+  assert.equal(extraKind(s, { deliveryFee: true }), "delivery");
+  assert.equal(extraKind(s, { parent: "g1", deliveryFee: true }), "option");
 });

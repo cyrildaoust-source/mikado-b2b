@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { INDIRECT_KEYS } from "./indirect";
 
-const CALL = /(?<![\w.])(?:tt?|tt?x|tr|translate\(\s*[\w.?"()]+\s*,)\(?\s*"((?:[^"\\\n]|\\.)*)"/g;
+const CALL = /(?<![\w.])(?:(?:tt?|tt?x|tr)\(|translate\(\s*[\w.?"()]+\s*,)\s*"((?:[^"\\\n]|\\.)*)"/g;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -23,8 +23,6 @@ export function codeKeys(root = "app"): Map<string, string> {
   for (const f of files(root)) {
     const src = readFileSync(f, "utf8");
     for (const m of src.matchAll(CALL)) {
-      const head = m[0].slice(0, m[0].indexOf('"'));
-      if (!/\(\s*$|,\s*$/.test(head)) continue;
       // SAFETY: une chaîne JSON entre guillemets se lit toujours en chaîne.
       const key = JSON.parse(`"${m[1]}"`) as string;
       if (!out.has(key)) out.set(key, f);

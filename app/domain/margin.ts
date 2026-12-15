@@ -1,5 +1,5 @@
 import { proBilling, proPrice, publicUnitPrice, isCataloguePrice } from "./pro";
-import { expandLine, lineTax, lineTotal, type QuoteState } from "./quote";
+import { expandLine, extraKind, lineTax, lineTotal, type QuoteState } from "./quote";
 
 export type Margin = { sale: number; cost: number; margin: number; percent: number | null };
 
@@ -25,10 +25,7 @@ export function projectMargin(s: QuoteState, discount: number) {
       return l ? expandLine(l) : [];
     }),
     ...s.extras.filter(
-      (e) =>
-        e.selected &&
-        (e.chargePercent ?? null) === null &&
-        s.groups.some((g) => g.id === e.parent),
+      (e) => e.selected && (e.chargePercent ?? null) === null && extraKind(s, e) === "option",
     ),
   ];
   const franchise = s.vatFranchise;
@@ -41,9 +38,7 @@ export function projectMargin(s: QuoteState, discount: number) {
   const cost = franchise ? b.gross : b.net;
   const outside = [
     ...chosen.filter((l) => !isCataloguePrice(l)),
-    ...s.extras.filter(
-      (e) => e.selected && !e.deliveryFee && !s.groups.some((g) => g.id === e.parent),
-    ),
+    ...s.extras.filter((e) => e.selected && extraKind(s, e) === "service"),
   ];
   return {
     sale,

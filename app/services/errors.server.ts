@@ -25,6 +25,12 @@ const BUG_NAMES = new Set([
   "TimeoutError",
 ]);
 
+const PRISMA_UNIQUE_VIOLATION = "P2002";
+
+export function isUniqueViolation(cause: unknown): boolean {
+  return errorFields(cause).code === PRISMA_UNIQUE_VIOLATION;
+}
+
 /** Panne technique, par opposition à un refus rédigé pour l'utilisateur. */
 export function isTechnicalError(cause: unknown): boolean {
   if (cause instanceof UserRefusal) return false;

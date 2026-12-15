@@ -1,7 +1,7 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 import { context } from "../services/context.server";
 import { safeNext } from "../services/auth.server";
-import { PRICE_VIEW_COOKIE, PRICE_VIEWS, PRO_COOKIE, type PriceView } from "../domain/pro";
+import { PRICE_VIEW_COOKIE, PRICE_VIEWS, LEGACY_PRO_COOKIE, type PriceView } from "../domain/pro";
 import { isOneOf } from "../domain/one-of";
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -18,7 +18,7 @@ export async function action({ request }: ActionFunctionArgs) {
   );
   headers.append(
     "Set-Cookie",
-    `${PRO_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${secure}`,
+    `${LEGACY_PRO_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax; HttpOnly${secure}`,
   );
   return redirect(next, { headers });
 }

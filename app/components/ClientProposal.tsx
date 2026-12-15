@@ -328,9 +328,7 @@ export function ClientProposal({
   const choices = decision?.choices ?? picked;
   const locked = Boolean(decision);
   const principleOnly = !locked && missing.length > 0;
-  const acceptCheck = useVerification(
-    refusal && errorField ? { error: refusal, field: errorField } : null,
-  );
+  const acceptCheck = useVerification(errorField, refusal);
   const navigation = useNavigation();
   const busy = navigation.state !== "idle";
   const sending =
@@ -353,9 +351,7 @@ export function ClientProposal({
   const banner = useRef<HTMLParagraphElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
-  const codeCheck = useVerification(
-    refusal && errorField === "code" ? { error: refusal, field: "code" } : null,
-  );
+  const codeCheck = useVerification(errorField === "code" ? "code" : null, refusal);
   useEffect(() => {
     if (!pending) return;
     setEditing(false);

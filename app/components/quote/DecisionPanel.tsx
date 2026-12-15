@@ -5,7 +5,6 @@ import { useFetcher } from "react-router";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { RowMenu } from "../ui/RowMenu";
 import { money } from "../../domain/format";
-import { usePresentation } from "../ProPrice";
 import type {
   CurrentDecision,
   SignPreview,
@@ -53,7 +52,6 @@ export function DecisionPanel({
   const { t, tx } = useT();
   const f = useFetcher<{ ok?: string; error?: string; vars?: Vars }>();
   const busy = f.state !== "idle";
-  const presenting = usePresentation();
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
   // Constat 1 (15/12/2026) : contresigner et rouvrir passent par une fenêtre
   // qui dit ce qui part et à qui.
@@ -73,7 +71,7 @@ export function DecisionPanel({
       <div className="decision-head">
         <strong>
           {d.direct
-            ? t("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null && !presenting ? ` · ${money(d.billedNet)} HTVA au prix pro` : "" })
+            ? t("Commandé par {clientName}{v2}", { clientName: d.clientName, v2: d.billedNet !== null ? ` · ${money(d.billedNet)} HTVA au prix pro` : "" })
             : t("Accepté par {clientName} · {v2} TVAC", { clientName: d.clientName, v2: money(d.gross) })}
         </strong>
         <span className="muted">
@@ -124,9 +122,7 @@ export function DecisionPanel({
           </p>
         </details>
       )}
-      {d.status === "accepted" &&
-        signPreview?.kind === "architect" &&
-        !presenting && (
+      {d.status === "accepted" && signPreview?.kind === "architect" && (
           <div className="decision-cost">
             <strong>{t("Achat chez Mikado Pro au prix pro")}</strong>
             <span className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</span>
@@ -197,7 +193,7 @@ export function DecisionPanel({
               !d.paidAt &&
               t(", échéance le {v1}", { v1: screenDay(d.dueDate) }) })}
           </p>
-          {d.balance && !presenting && (
+          {d.balance && (
             <dl className="invoice-steps">
               <div>
                 <dt>{t("Facturé")}</dt>
@@ -237,7 +233,7 @@ export function DecisionPanel({
           onConfirm={() => signForm.current?.requestSubmit()}
         >
           <p>
-            {signPreview?.kind === "architect" && !presenting
+            {signPreview?.kind === "architect"
               ? t("La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.", { v1: money(signPreview.gross), client: d.clientName })
               : t("La commande part chez Mikado Pro pour facturation. {client} reçoit un e-mail de confirmation.", { client: d.clientName })}
           </p>

@@ -355,12 +355,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-11161f",
-      "valeur": "#11161f",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-15336f",
       "valeur": "#15336f",
       "groupe": "Couleurs",
@@ -1201,12 +1195,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-ffffff-a50",
-      "valeur": "rgba(255, 255, 255, 0.5)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ffffff-a55",
       "valeur": "rgba(255, 255, 255, 0.55)",
       "groupe": "Couleurs",
@@ -1239,12 +1227,6 @@
     {
       "variable": "--couleur-ffffff-a80",
       "valeur": "rgba(255, 255, 255, 0.8)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-ffffff-a85",
-      "valeur": "rgba(255, 255, 255, 0.85)",
       "groupe": "Couleurs",
       "role": ""
     },

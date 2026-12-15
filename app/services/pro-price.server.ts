@@ -2,20 +2,10 @@ import type { Context } from "./context.server";
 import { architectStatus, listClasses } from "./classes.server";
 import { memo } from "./memo.server";
 import { getMarginAlert } from "./firm.server";
-import {
-  readPresentation,
-  readPriceView,
-  type ProPricing,
-} from "../domain/pro";
-
-export function presentation(_request: Request) {
-  void readPresentation;
-  return false;
-}
+import { readPriceView, type ProPricing } from "../domain/pro";
 
 export function priceView(request: Request) {
-  const view = readPriceView(request.headers.get("cookie"));
-  return view === "pro" && presentation(request) ? "htva" : view;
+  return readPriceView(request.headers.get("cookie"));
 }
 
 function showProCookie(request: Request) {
@@ -26,8 +16,6 @@ export async function proPricing(
   request: Request,
   c: Context,
 ): Promise<ProPricing | null> {
-  // Constat 13 : en présentation, ni remise, ni classe, ni prix pro.
-  if (presentation(request)) return null;
   const show = showProCookie(request);
   if (c.demo) {
     const cls = (await listClasses())

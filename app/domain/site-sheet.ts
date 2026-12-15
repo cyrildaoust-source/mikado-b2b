@@ -1,6 +1,6 @@
 import { csvCell } from "./csv";
 import { proPrice, publicUnitPrice, isCataloguePrice } from "./pro";
-import { expandLine, lineTotal, quoteSections, type QuoteState } from "./quote";
+import { expandLine, extraKind, lineTotal, quoteSections, type QuoteState } from "./quote";
 
 export { csvCell };
 
@@ -82,7 +82,7 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
         rows.push(row(section.title, "Option", e, mode, discount));
     }
   }
-  for (const e of s.extras.filter((x) => x.selected && !x.deliveryFee && !s.groups.some((g) => g.id === x.parent)))
+  for (const e of s.extras.filter((x) => x.selected && extraKind(s, x) === "service"))
     rows.push(row("Prestations", "Prestation", e, mode, discount));
   return rows;
 }

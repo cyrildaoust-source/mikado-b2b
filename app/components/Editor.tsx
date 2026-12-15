@@ -36,7 +36,6 @@ import { ProjectOrdersPanel } from "./orders/OrderControls";
 import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
-import { usePresentation } from "./ProPrice";
 import { NumberField } from "./quote/NumberField";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -172,6 +171,18 @@ const PREPARE_STEPS = [
   "Mise en page du PDF…",
 ];
 
+function takePdfRequest() {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("pdf") !== "1") return false;
+  url.searchParams.delete("pdf");
+  window.history.replaceState(
+    window.history.state,
+    "",
+    url.pathname + url.search + url.hash,
+  );
+  return true;
+}
+
 export default function Editor({
   q,
   demo,
@@ -247,7 +258,6 @@ export default function Editor({
   handled: WeakSet<object>;
 }) {
   const { t: tt, tx, parts } = useT();
-  const presenting = usePresentation();
   const draft = useDraft(
       q.state,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
@@ -925,17 +935,8 @@ export default function Editor({
     setModal("pdf");
   }
   useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("pdf") !== "1") return;
-    url.searchParams.delete("pdf");
-    window.history.replaceState(
-      window.history.state,
-      "",
-      url.pathname + url.search + url.hash,
-    );
-    if (!firmMissing.length) prepare();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (takePdfRequest() && !firmMissing.length) prepare();
+  }, [firmMissing, prepare]);
   // Constat 5 : les gestes rares d'un produit, dans son menu ⋯.
   function groupActions(g: QuoteState["groups"][number]) {
     return (
@@ -1725,7 +1726,7 @@ export default function Editor({
                 {statusLabel}
               </span>
             </s-badge>
-            <SyncLine at={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
+            <SyncLine confirmedAt={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
             <ShareStatus share={share} />
           </div>
         </div>
@@ -1772,17 +1773,13 @@ export default function Editor({
                 {tt("PDF de la R{n}", { n: lastReady.publishedNumber ?? 1 })}
               </button>
             )}
-            {!presenting && (
-              <>
-                <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
-                  {tt("Bordereau chantier (CSV)")}
-                </a>
-                <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
-                  {tt("Bordereau interne (CSV)")}
-                </a>
-              </>
-            )}
-            {q.revisions.some((r) => r.publishedNumber) && !presenting && (
+            <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
+              {tt("Bordereau chantier (CSV)")}
+            </a>
+            <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
+              {tt("Bordereau interne (CSV)")}
+            </a>
+            {q.revisions.some((r) => r.publishedNumber) && (
               <button disabled={zipBusy} aria-busy={zipBusy || undefined} onClick={exportZip}>
                 {zipBusy ? tt("Préparation…") : tt("Dossier complet (ZIP)")}
               </button>
@@ -2052,27 +2049,23 @@ export default function Editor({
           </details>
           {/* L'architecte peut aussi commander lui-même, sans signature du
               client (Cyril, 03/12/2026). */}
-          {q.status === "draft" &&
-            ready &&
-            !dirty &&
-            directOrder &&
-            !presenting && (
-              <DirectOrderPanel
-                version={q.version}
-                preview={directOrder}
-                supplier={supplier}
-                signerName={signerName}
-                disabled={busy}
-                deliveryTo={!s.shipping.address1.trim() ? "" : [
-                  s.shipping.address1,
-                  s.shipping.address2,
-                  `${s.shipping.zip} ${s.shipping.city}`.trim(),
-                ]
-                  .flatMap((x) => x.trim() || [])
-                  .join(", ")}
-                leadText={clientLeadText(delivery, screenLangNow())}
-              />
-            )}
+          {q.status === "draft" && ready && !dirty && directOrder && (
+            <DirectOrderPanel
+              version={q.version}
+              preview={directOrder}
+              supplier={supplier}
+              signerName={signerName}
+              disabled={busy}
+              deliveryTo={!s.shipping.address1.trim() ? "" : [
+                s.shipping.address1,
+                s.shipping.address2,
+                `${s.shipping.zip} ${s.shipping.city}`.trim(),
+              ]
+                .flatMap((x) => x.trim() || [])
+                .join(", ")}
+              leadText={clientLeadText(delivery, screenLangNow())}
+            />
+          )}
           <div className="recap" id="recapitulatif">
             {summarySection}
             {shopifySection}

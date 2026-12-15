@@ -10,7 +10,7 @@ import {
 } from "../domain/delivery-issue";
 import { sniffImage } from "./firm.server";
 import { audit } from "./audit-log.server";
-import { deliver, enqueueMail, registerMail } from "./outbox.server";
+import { deliver, enqueueMail, type Builder } from "./outbox.server";
 import { appUrl, mikadoAlertEmail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
 import { translator } from "../i18n/core";
@@ -129,7 +129,7 @@ export async function reportIssue(
     key = await enqueueMail(tx, "issue-mikado", i.id);
     return i;
   });
-  await deliver(key).catch(() => null);
+  await deliver(key, issueMikadoMail).catch(() => null);
   return issue.id;
 }
 
@@ -160,7 +160,7 @@ export async function updateIssue(
     );
     if (log) key = await enqueueMail(tx, "issue-architect", log.id);
   });
-  if (key) await deliver(key).catch(() => null);
+  if (key) await deliver(key, issueArchitectMail).catch(() => null);
   return true;
 }
 
@@ -203,7 +203,7 @@ export async function openIssues(shop: string) {
 
 const ref = (q: { id: number; number: string | null }) => q.number || `devis n° ${q.id}`;
 
-registerMail("issue-mikado", async (issueId) => {
+export const issueMikadoMail: Builder = async (issueId) => {
   const i = await db.deliveryIssue.findUnique({
     where: { id: issueId },
     select: {
@@ -239,9 +239,9 @@ registerMail("issue-mikado", async (issueId) => {
       ],
     }),
   };
-});
+};
 
-registerMail("issue-architect", async (logId) => {
+export const issueArchitectMail: Builder = async (logId) => {
   const log = await db.auditLog.findUnique({ where: { id: logId } });
   const i = log?.ref
     ? await db.deliveryIssue.findUnique({
@@ -286,4 +286,4 @@ registerMail("issue-architect", async (logId) => {
       ],
     }),
   };
-});
+};

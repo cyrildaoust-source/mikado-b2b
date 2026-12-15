@@ -526,22 +526,12 @@ export const nl = {
     "Gebruiksvoorwaarden",
   "Mentions légales":
     "Wettelijke vermeldingen",
-  "Mode présentation":
-    "Presentatiemodus",
-  "Prix publics seulement":
-    "Alleen publieksprijzen",
-  "Pages ouvertes":
-    "Open pagina's",
   "Catalogue":
     "Catalogus",
   "Marques":
     "Merken",
   "Sélection":
     "Selectie",
-  "Le client ne voit plus l'écran":
-    "De klant ziet het scherm niet meer",
-  "Quitter la présentation":
-    "Presentatie verlaten",
   "Conditions de vente":
     "Verkoopvoorwaarden",
   "Mon compte":
@@ -4417,8 +4407,6 @@ export const nl = {
     "Versie vastgelegd. De pdf is beschikbaar.",
   "Voir mes demandes":
     "Mijn aanvragen bekijken",
-  "Fermé en mode présentation.":
-    "Gesloten in presentatiemodus.",
   "La photo est trop lourde. Essayez une autre photo.":
     "De foto is te zwaar. Probeer een andere foto.",
   "La photo dépasse 4 Mo.":

@@ -21,9 +21,9 @@ export type ReferralSale = {
   decisionId?: number;
   signedAt: Date;
   status: string;
-  merchandise: number;
+  merchandiseCents: number;
   paidAt?: Date | null;
-  credited?: number;
+  creditedCents?: number;
 };
 
 export type CommissionLine = ReferralSale & {
@@ -44,11 +44,11 @@ export function commissionLines(
         (s.status === "signed" || s.status === "invoiced") &&
         s.signedAt >= referredAt &&
         s.signedAt < end &&
-        s.merchandise > 0,
+        s.merchandiseCents > 0,
     )
     .sort((a, b) => b.signedAt.getTime() - a.signedAt.getTime())
     .map((s) => {
-      const base = Math.max(0, s.merchandise - Math.max(0, s.credited ?? 0));
+      const base = Math.max(0, s.merchandiseCents - Math.max(0, s.creditedCents ?? 0));
       const state: CommissionLine["state"] =
         base === 0 ? "cancelled" : s.status === "invoiced" && s.paidAt ? "earned" : "pending";
       return { ...s, base, commission: state === "cancelled" ? 0 : commissionOf(base), state };
@@ -59,7 +59,7 @@ export type StatementLine = {
   decisionId: number;
   quoteId: number;
   filleulId: number;
-  merchandise: number;
+  merchandiseCents: number;
   commission: number;
 };
 
@@ -80,7 +80,7 @@ export function statementLines(
         decisionId: l.decisionId,
         quoteId: l.quoteId,
         filleulId: l.filleulId,
-        merchandise: counts ? l.base : 0,
+        merchandiseCents: counts ? l.base : 0,
         commission: delta,
       });
   }

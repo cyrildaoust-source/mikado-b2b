@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect as useClientLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect as useClientLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   PAGE_H,
   PAGE_W,
@@ -26,6 +26,19 @@ type Style = { color: string; size: number };
 type Rect = { x: number; y: number; w: number; h: number };
 
 const drawing = (t: Tool) => t === "pen" || t === "marker" || t === "eraser";
+
+const itemOf = (content: PageContent, selection: Selection): Item | null =>
+  selection ? content.items.find((i) => i.id === selection.item) ?? null : null;
+
+const rectOf = (item: Item, sheet: HTMLDivElement | null): Rect | null => {
+  if (item.t === "ink") return inkBounds(item);
+  if (item.t === "photo") return { x: item.x, y: item.y, w: item.w, h: item.h };
+  const el = sheet?.querySelector<HTMLElement>(`[data-item="${item.id}"]`);
+  const r = sheet?.getBoundingClientRect();
+  if (!el || !r) return { x: item.x, y: item.y, w: item.w, h: item.size * 1.4 };
+  const e = el.getBoundingClientRect();
+  return { x: item.x, y: item.y, w: item.w, h: Math.max(item.size * 1.4, (e.height / r.height) * PAGE_H) };
+};
 
 export function SheetEditor({
   page,
@@ -82,21 +95,11 @@ export function SheetEditor({
   };
   const reach = (px = 12) => (px / (sheet.current?.getBoundingClientRect().width || PAGE_W)) * PAGE_W;
 
-  const rectOf = (item: Item): Rect | null => {
-    if (item.t === "ink") return inkBounds(item);
-    if (item.t === "photo") return { x: item.x, y: item.y, w: item.w, h: item.h };
-    const el = sheet.current?.querySelector<HTMLElement>(`[data-item="${item.id}"]`);
-    const r = sheet.current?.getBoundingClientRect();
-    if (!el || !r) return { x: item.x, y: item.y, w: item.w, h: item.size * 1.4 };
-    const e = el.getBoundingClientRect();
-    return { x: item.x, y: item.y, w: item.w, h: Math.max(item.size * 1.4, (e.height / r.height) * PAGE_H) };
-  };
-
-  const selected = selection ? content.items.find((i) => i.id === selection.item) ?? null : null;
+  const selected = itemOf(content, selection);
   useLayoutEffect(() => {
-    setBox(selected ? rectOf(selected) : null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, content]);
+    const item = itemOf(content, selection);
+    setBox(item ? rectOf(item, sheet.current) : null);
+  }, [content, selection]);
 
   const hitTest = (x: number, y: number) => {
     const items = content.items;
@@ -108,7 +111,7 @@ export function SheetEditor({
       for (let i = items.length - 1; i >= 0; i--) {
         const it = items[i];
         if (it.t !== kind) continue;
-        const r = rectOf(it);
+        const r = rectOf(it, sheet.current);
         if (r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return it;
       }
     return null;
@@ -133,31 +136,33 @@ export function SheetEditor({
   }, []);
 
   const lastText = useRef("");
-  const commitText = (t: TextItem | null) => {
-    if (!t) return;
-    const key = `${t.id}:${t.text}:${t.x}:${t.y}`;
-    if (lastText.current === key) return;
-    lastText.current = key;
-    const exists = contentRef.current.items.some((i) => i.id === t.id);
-    const text = t.text.replace(/\s+$/, "");
-    let items: Item[];
-    if (!text.trim()) {
-      if (!exists) return;
-      items = contentRef.current.items.filter((i) => i.id !== t.id);
-    } else if (exists) items = contentRef.current.items.map((i) => (i.id === t.id ? { ...t, text } : i));
-    else items = [...contentRef.current.items, { ...t, text }];
-    const before = contentRef.current.items.find((i) => i.id === t.id);
-    if (before && before.t === "text" && before.text === text) return;
-    onCommit(page.id, { ...contentRef.current, items });
-  };
+  const commitText = useCallback(
+    (t: TextItem | null) => {
+      if (!t) return;
+      const key = `${t.id}:${t.text}:${t.x}:${t.y}`;
+      if (lastText.current === key) return;
+      lastText.current = key;
+      const exists = contentRef.current.items.some((i) => i.id === t.id);
+      const text = t.text.replace(/\s+$/, "");
+      let items: Item[];
+      if (!text.trim()) {
+        if (!exists) return;
+        items = contentRef.current.items.filter((i) => i.id !== t.id);
+      } else if (exists) items = contentRef.current.items.map((i) => (i.id === t.id ? { ...t, text } : i));
+      else items = [...contentRef.current.items, { ...t, text }];
+      const before = contentRef.current.items.find((i) => i.id === t.id);
+      if (before && before.t === "text" && before.text === text) return;
+      onCommit(page.id, { ...contentRef.current, items });
+    },
+    [onCommit, page.id],
+  );
 
   useEffect(() => {
     if (tool !== "text" && tool !== "select" && editing) {
       commitText(editing);
       setEditing(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tool]);
+  }, [tool, editing, commitText]);
 
   const startPan = () => {
     const pts = [...touches.current.values()];

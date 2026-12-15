@@ -475,7 +475,7 @@ function addMaterialCaption(
       w: Math.max(box.w, 1.9),
       h: 0.45,
       fontFace: "Inter",
-      fontSize: pt(TEXT_STYLES.small.size),
+      fontSize: pt(TEXT_STYLES.small.sizePctOfBoardWidth),
       margin: 0,
       valign: "top",
     });
@@ -534,7 +534,7 @@ export async function moodPptx(
             w: Math.max(box.w, 1.2),
             h: 0.3,
             fontFace: "Inter",
-            fontSize: pt(TEXT_STYLES.small.size),
+            fontSize: pt(TEXT_STYLES.small.sizePctOfBoardWidth),
             color: "5F5D58",
             margin: 0,
             valign: "top",
@@ -543,7 +543,7 @@ export async function moodPptx(
         slide.addText(item.text, {
           ...box,
           fontFace: "Inter",
-          fontSize: pt(TEXT_STYLES[item.style].size),
+          fontSize: pt(TEXT_STYLES[item.style].sizePctOfBoardWidth),
           color: item.color.slice(1),
           align: item.align,
           valign: "top",

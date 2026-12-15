@@ -1,6 +1,5 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { context, isExternal, ownerScope } from "../services/context.server";
-import { presentation } from "../services/pro-price.server";
 import { assertQuoteAccess } from "../services/quotes.server";
 import {
   IssueRefused,
@@ -16,8 +15,6 @@ const MAX_REQUEST = 4_400_000;
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
-  // Constat 13 : route de ressource, le garde de routes/app ne la couvre pas.
-  if (presentation(request)) throw new Response("Introuvable", { status: 404 });
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
   const issueId = Number(new URL(request.url).searchParams.get("photo"));
@@ -34,7 +31,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const c = await context(request);
-  if (presentation(request)) return { error: "Fermé en mode présentation." };
   const id = Number(params.id);
   await assertQuoteAccess(c.shop, id, ownerScope(c));
   if (Number(request.headers.get("content-length")) > MAX_REQUEST)
