@@ -1,6 +1,7 @@
 import { screenIntl } from "../../i18n/core";
-import { useEffect, useState } from "react";
-import { Form, useNavigation } from "react-router";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Form, useNavigation, useSubmit } from "react-router";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import type {
   Credit,
   FilleulSummary,
@@ -16,7 +17,6 @@ import {
 import { money } from "../../domain/format";
 import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
-import { useConfirmation } from "../Confirmation";
 
 // Parrainage d'une architecte : sur « Mon compte » pour elle (Cyril,
 // 03/12/2026), et sur « Parrainage » pour Mikado Deco qui ouvre sa page.
@@ -97,13 +97,6 @@ export function ReferralSections({ data }: { data: ReferralData }) {
             {t("Mikado Pro ouvre son accès, avec ses prix pro.")}
           </span>
         </li>
-        <li>
-          <span className="ref-step-n">3</span>
-          <strong>{tx("Vous touchez {REFERRAL_RATE} %", { REFERRAL_RATE: REFERRAL_RATE })}</strong>
-          <span>
-            {tx("Sur la marchandise HTVA de ses devis signés pendant {REFERRAL_MONTHS} mois, acquise à sa facture payée.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
-          </span>
-        </li>
       </ol>
 
       <section className="list-card ref-list" aria-labelledby="ref-list-title">
@@ -123,12 +116,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           </ul>
         ) : (
           <div className="empty-state ref-empty">
-            <p>
-              <strong>{t("Pas encore de filleul.")}</strong>
-            </p>
-            <p className="muted">
-              {t("Pensez aux bureaux avec qui vous partagez des chantiers.")}
-            </p>
+            <p>{t("Pas encore de filleul.")}</p>
           </div>
         )}
       </section>
@@ -177,7 +165,7 @@ export function CreditLedger({
 }) {
   const { t, tx } = useT();
   const busy = useNavigation().state !== "idle";
-  const { guard, dialog } = useConfirmation();
+  const ask = useFormConfirm();
   const moves = [
     ...statements.map((st) => ({
       key: `s${st.id}`,
@@ -231,13 +219,8 @@ export function CreditLedger({
         <Form
           method="post"
           className="ref-st-settle ref-payout"
-          onSubmit={guard({
-            title: t("Noter le versement de tout le crédit, {amount} ?", {
-              amount: money(credit.balance + open),
-            }),
-            detail: t("Le crédit passe à zéro."),
-            confirm: t("Noter le versement"),
-          })}
+          ref={ask.ref}
+          onSubmit={ask.onSubmit}
         >
           <input type="hidden" name="intent" value="payout" />
           <input type="hidden" name="id" value={payout} />
@@ -251,9 +234,87 @@ export function CreditLedger({
           <button disabled={busy}>
             {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
           </button>
+          {ask.open && (
+            <ConfirmDialog
+              title={t("Noter le versement ?")}
+              confirmLabel={t("Noter le versement")}
+              busy={busy}
+              onConfirm={ask.confirm}
+              onClose={ask.close}
+            >
+              {t("Tout le crédit, {v1}, est noté comme versé : il passe à zéro. Aucun message ne part.", { v1: money(credit.balance + open) })}
+            </ConfirmDialog>
+          )}
         </Form>
       )}
-      {dialog}
+    </>
+  );
+}
+
+/**
+ * Formulaire à confirmer (constat 1) : l'envoi ouvre la fenêtre de
+ * confirmation, qui soumet le formulaire tel qu'il est rempli.
+ */
+export function useFormConfirm() {
+  const submit = useSubmit();
+  const ref = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  return {
+    ref,
+    open,
+    onSubmit: (e: FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      setOpen(true);
+    },
+    close: () => setOpen(false),
+    confirm: () => {
+      if (ref.current) submit(ref.current);
+      setOpen(false);
+    },
+  };
+}
+
+/** Bouton dont l'action part après confirmation, avec les données données. */
+export function ConfirmButton({
+  data,
+  label,
+  className,
+  title,
+  confirmLabel,
+  danger = false,
+  children,
+}: {
+  data: Record<string, string>;
+  label: string;
+  className?: string;
+  title: string;
+  confirmLabel: string;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  const submit = useSubmit();
+  const busy = useNavigation().state !== "idle";
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} disabled={busy} onClick={() => setOpen(true)}>
+        {label}
+      </button>
+      {open && (
+        <ConfirmDialog
+          title={title}
+          confirmLabel={confirmLabel}
+          busy={busy}
+          danger={danger}
+          onConfirm={() => {
+            submit(data, { method: "post" });
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        >
+          {children}
+        </ConfirmDialog>
+      )}
     </>
   );
 }
@@ -397,7 +458,6 @@ function Simulator() {
   return (
     <section className="ref-sim" aria-labelledby="ref-sim-title">
       <div className="ref-sim-controls">
-        <p className="ref-sim-tag">{t("Exemple, pas un relevé")}</p>
         <h2 id="ref-sim-title">{t("Et si vous parrainiez…")}</h2>
         <label className="ref-sim-range">
           <span>

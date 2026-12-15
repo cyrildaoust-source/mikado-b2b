@@ -300,9 +300,11 @@
   font-size: var(--control-font, 13px);
   line-height: 1.2;
 }
-.quote-check .quote-check-choice label:hover {
-  border-color: var(--line-hover);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .quote-check .quote-check-choice label:hover {
+    border-color: var(--line-hover);
+    color: var(--ink);
+  }
 }
 .quote-check .quote-check-choice label.is-on {
   border-color: var(--ink);

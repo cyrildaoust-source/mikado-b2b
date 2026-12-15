@@ -57,7 +57,11 @@ export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate 
         ) })}
       </span>
       <strong>{deliveryText(delivery)}</strong>
-      <small className="muted">{deliveryDetail(delivery)}</small>
+      {/* Constat 15 : le calcul (55 mots) se replie sous la date. */}
+      <details className="delivery-estimate-detail">
+        <summary>{t("Comment c’est calculé ?")}</summary>
+        <small className="muted">{deliveryDetail(delivery)}</small>
+      </details>
     </div>
   );
 }

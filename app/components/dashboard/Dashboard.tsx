@@ -2,11 +2,12 @@ import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { liste } from "../../lib/liste";
 import { useState } from "react";
-import { Form, Link, useNavigation } from "react-router";
+import { Link } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
 import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { PROJECT_STEP_LABEL } from "../../domain/orders";
+import { todos, type Todo } from "./todos";
 import {
   FOLLOW_UP_DAYS,
   afterOrder,
@@ -25,8 +26,8 @@ import { SupplierOrdersSection } from "./SupplierOrders";
 import { OpenIssuesSection, type OpenIssue } from "./OpenIssues";
 import { useT } from "../../i18n/react";
 
-// Accueil de l'outil pro : « Bonjour », les chiffres du moment, ce qu'il y a à
-// faire, puis les devis en attente du client et les commandes en cours.
+// Accueil de l'outil pro : « Bonjour », le statut, les quatre compteurs qui
+// mènent à Mes devis, la liste « À faire », puis les commandes en cours.
 
 const TZ = "Europe/Brussels";
 const day = (iso: string) =>
@@ -35,99 +36,46 @@ const day = (iso: string) =>
     month: "short",
     timeZone: TZ,
   });
-const fullDay = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: TZ,
-  });
-const ago = (n: number | null) =>
-  n === null
-    ? ""
-    : n <= 0
-      ? "aujourd'hui"
-      : n === 1
-        ? "hier"
-        : `il y a ${n} jours`;
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n > 1 ? many : one}`;
+// Paliers de statut en euros ronds : « Chêne à 20 000 € ».
+const euros = (cents: number) =>
+  new Intl.NumberFormat(screenIntl(), {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  }).format(cents / 100);
 
-type Todo = {
-  q: DashboardQuote;
-  text: string;
-  tone: "warning" | "critical" | "info" | "success";
-  rank: number;
-};
-
-/** Ce qu'il y a à faire, du plus urgent au moins urgent. */
-function todos(quotes: DashboardQuote[]): Todo[] {
-  const out: Todo[] = [];
-  for (const q of quotes) {
-    if (q.feedbackAt)
-      out.push({
-        q,
-        rank: 0,
-        tone: "info",
-        text: `Le client a envoyé ses choix et remarques le ${day(q.feedbackAt)} : préparez une nouvelle version`,
-      });
-    if (q.stage === "check")
-      out.push({
-        q,
-        rank: 0,
-        tone: "critical",
-        text: "Commande à vérifier par Mikado Pro",
-      });
-    if (q.stage === "sent" && q.validityLeft !== null && q.validityLeft < 0)
-      out.push({
-        q,
-        rank: 1,
-        tone: "critical",
-        text: `Validité dépassée depuis le ${day(q.validity + "T12:00:00Z")}  : préparez une nouvelle version PDF, valable un mois`,
-      });
-    else if (
-      q.stage === "sent" &&
-      q.validityLeft !== null &&
-      q.validityLeft <= 7
-    )
-      out.push({
-        q,
-        rank: 2,
-        tone: "warning",
-        text:
-          q.validityLeft === 0
-            ? "Dernier jour de validité"
-            : `Valable encore ${plural(q.validityLeft, "jour", "jours")}`,
-      });
-    else if (q.stage === "sent" && (q.sentDays ?? 0) >= FOLLOW_UP_DAYS)
-      out.push({
-        q,
-        rank: 3,
-        tone: "warning",
-        text: `Relancer le client : devis envoyé ${ago(q.sentDays)}`,
-      });
-    // Constat 34 : la tâche vient de la décision, pas du libellé ni du marquage
-    // d'envoi. Contresigné ou facturé : plus rien à signer.
-    if (
-      q.stage === "accepted" &&
-      q.decision?.status === "accepted" &&
-      !q.decision.direct
-    )
-      out.push({
-        q,
-        rank: 0,
-        tone: "success",
-        text: `Accepté par le client : à contresigner, objectif le ${day(q.decision.deadline)}`,
-      });
-    else if (q.stage === "ready")
-      out.push({
-        q,
-        rank: 4,
-        tone: "info",
-        text: `PDF prêt : envoyez la révision R${q.revision} au client`,
-      });
+/** Texte d'une ligne « À faire ». */
+function TodoText({ todo }: { todo: Todo }) {
+  const { t } = useT();
+  const { q, days = 0 } = todo;
+  switch (todo.kind) {
+    case "check":
+      return <>{t("Commande à vérifier par Mikado Pro")}</>;
+    case "countersign":
+      return <>{t("Accepté par le client : à contresigner")}</>;
+    case "feedback":
+      return <>{t("Choix et remarques du client : figez une nouvelle version")}</>;
+    case "expired":
+      return <>{t("Validité dépassée : figez une nouvelle version")}</>;
+    case "expiring":
+      return days === 0 ? (
+        <>{t("Dernier jour de validité")}</>
+      ) : days > 1 ? (
+        <>{t("Fin de validité dans {n} jours", { n: days })}</>
+      ) : (
+        <>{t("Fin de validité demain")}</>
+      );
+    case "follow-up":
+      return <>{t("Envoyé il y a {n} jours, sans réponse", { n: days })}</>;
+    case "send":
+      return q.revision ? (
+        <>{t("PDF prêt : envoyez la version R{n}", { n: q.revision })}</>
+      ) : (
+        <>{t("PDF prêt : à envoyer au client")}</>
+      );
+    case "complete":
+      return <>{t("Brouillon à compléter")}</>;
   }
-  return out.sort((a, b) => a.rank - b.rank).slice(0, 8);
 }
 
 function LeadText({ q }: { q: DashboardQuote }) {
@@ -140,7 +88,9 @@ function LeadText({ q }: { q: DashboardQuote }) {
       {q.lead === "sur demande" ? t("Délai sur demande") : q.lead}
       {q.leadMissing > 0 && (
         <small>
-          {plural(q.leadMissing, "produit sans délai", "produits sans délai")}
+          {q.leadMissing > 1
+            ? t("{n} produits sans délai", { n: q.leadMissing })
+            : t("{n} produit sans délai", { n: q.leadMissing })}
         </small>
       )}
     </>
@@ -194,7 +144,7 @@ function Progress({
         : undefined;
   return (
     <>
-      <s-badge tone={tone}>{PROJECT_STEP_LABEL[p.step]}</s-badge>
+      <s-badge tone={tone}>{t(PROJECT_STEP_LABEL[p.step])}</s-badge>
       {p.total > 0 && p.step !== "delivered" && (
         <small>
           {(p.total > 1 ? tx("{ordered}/{total} commandées · {arrived}/{total2} arrivées", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }) : tx("{ordered}/{total} commandée · {arrived}/{total2} arrivée", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }))}
@@ -231,46 +181,28 @@ const longDate = (iso: string) =>
     year: "numeric",
   });
 
-/** Garantie de 12 mois et premier devis de bienvenue, en une ou deux phrases. */
+/** Garantie de 12 mois et bonus de bienvenue, une ligne chacun. */
 function TierPromise({ tier }: { tier: ClassStatus }) {
-  const { t, tx } = useT();
+  const { t } = useT();
   const { current, guarantee } = tier;
   return (
     <>
       {current && guarantee ? (
-        <p
-          className={
-            guarantee.soon ? "dash-tier-note dash-tier-soon" : "dash-tier-note"
-          }
-        >
-          {tx("Votre remise de {v1} est garantie jusqu'au {v2}. {v3}", { v1: percent(current.discount), v2: longDate(guarantee.until), v3: guarantee.soon
-            ? t("Encore {v1} HTVA d’ici là pour la garder.", { v1: money(guarantee.keep) })
-            : t("Un statut atteint reste acquis 12 mois.") })}
+        <p className={guarantee.soon ? "dash-status-note dash-status-soon" : "dash-status-note"}>
+          {t("Remise garantie jusqu'au {v1}.", { v1: longDate(guarantee.until) })}
+          {guarantee.soon &&
+            " " + t("Encore {v1} HTVA d’ici là pour la garder.", { v1: money(guarantee.keep) })}
         </p>
       ) : current && tier.earned ? (
-        <p className="dash-tier-note">
-          {t("Un statut atteint reste acquis 12 mois.")}
-        </p>
+        <p className="dash-status-note">{t("Statut acquis 12 mois.")}</p>
       ) : null}
       {tier.welcome === "counted" ? (
-        <p className="dash-tier-note">
-          {t("Votre premier devis accepté a compté double.")}
-        </p>
+        <p className="dash-status-note">{t("Votre premier devis accepté a compté double.")}</p>
       ) : tier.welcome === "open" ? (
-        <p className="dash-welcome">
-          <b className="dash-welcome-mark" aria-hidden="true">
-            ×2
-          </b>
-          <span>
-            <strong>
-              {t("Bonus : votre premier devis accepté compte double")}
-            </strong>
-            <span>
-              {tier.welcomeUntil
-                ? t("S’il est accepté au plus tard le {v1}. Il compte à la commande confirmée.", { v1: longDate(tier.welcomeUntil) })
-                : t("S’il est accepté dans les 60 jours suivant votre inscription.")}
-            </span>
-          </span>
+        <p className="dash-status-welcome">
+          {tier.welcomeUntil
+            ? t("×2 sur votre premier devis accepté avant le {v1}.", { v1: longDate(tier.welcomeUntil) })
+            : t("×2 sur votre premier devis accepté dans les 60 jours.")}
         </p>
       ) : null}
     </>
@@ -332,30 +264,34 @@ function OrderSimulation({ tier }: { tier: ClassStatus }) {
   );
 }
 
+/**
+ * Statut en une ligne (constat 12) : « Lin · 10 % · Chêne à 20 000 € ». Le
+ * détail et le simulateur s'ouvrent dessous, au clic.
+ */
 function TierCard({ tier }: { tier: ClassStatus }) {
   const { t, tx } = useT();
   const { current, next } = tier;
   return (
-    <section className="dash-tier" aria-label={t("Votre statut et votre remise")}>
-      <div className="dash-tier-now">
-        {current && <Swatch name={current.name} />}
-        <div className="dash-tier-figures">
-          <span className="dash-tier-label">
-            {current ? t("Statut {name}", { name: current.name }) : t("Pas encore de statut")}
-          </span>
-          <strong>{current ? percent(current.discount) : "—"}</strong>
-          <span className="dash-tier-sub">{t("de remise Mikado Pro")}</span>
-        </div>
-      </div>
-      <div className="dash-tier-next">
+    <details className="dash-status">
+      <summary>
+        {current && <Swatch name={current.name} small />}
+        <span className="dash-status-line">
+          {current ? (
+            <>
+              <strong>{current.name}</strong> · {percent(current.discount)}
+            </>
+          ) : (
+            t("Pas encore de statut")
+          )}
+          {next
+            ? " · " + t("{name} à {v1}", { name: next.name, v1: euros(next.threshold) })
+            : " · " + t("remise la plus haute")}
+          {tier.welcome === "open" && <span className="dash-status-bonus"> · ×2</span>}
+        </span>
+      </summary>
+      <div className="dash-status-panel">
         {next ? (
           <>
-            <p className="dash-tier-goal">
-              <Swatch name={next.name} small />
-              <span>
-                {tx("Prochain statut : {gras}, {v1} de remise", { gras: <strong>{next.name}</strong>, v1: percent(next.discount) })}
-              </span>
-            </p>
             <div
               className="dash-tier-bar"
               role="progressbar"
@@ -366,23 +302,22 @@ function TierCard({ tier }: { tier: ClassStatus }) {
             >
               <span style={{ width: `${Math.max(2, tier.progress * 100)}%` }} />
             </div>
-            <small>
+            <p className="dash-status-note">
               {tx("Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.", { v1: money(tier.remaining), v2: money(tier.volume) })}
-            </small>
+            </p>
             <TierPromise tier={tier} />
             <OrderSimulation tier={tier} />
           </>
         ) : (
           <>
-            <p>{t("Vous êtes à la remise la plus haute.")}</p>
-            <small>
+            <p className="dash-status-note">
               {tx("{v1} HTVA sur les 15 derniers mois.", { v1: money(tier.volume) })}
-            </small>
+            </p>
             <TierPromise tier={tier} />
           </>
         )}
       </div>
-    </section>
+    </details>
   );
 }
 
@@ -419,91 +354,58 @@ export function DashboardView({
   error?: string;
   canQuote?: boolean;
 }) {
-  const { t: tt, tx, parts } = useT();
+  const { t: tt, tx } = useT();
   const { quotes, counts } = data;
-  // Un seul devis par clic : le bouton attend la réponse du serveur.
-  const nav = useNavigation();
-  const creating =
-    nav.state !== "idle" &&
-    nav.formMethod === "POST" &&
-    !!nav.formAction?.startsWith("/app/devis");
-  const sent = quotes
-    .filter((q) => q.stage === "sent")
-    .sort((a, b) => (a.sentAt || "").localeCompare(b.sentAt || ""));
+  // Commandes en cours : ce que Mes devis ne montre pas (arrivée, suivi des
+  // marques). Un accord à contresigner est dans « À faire ».
   const ordered = quotes
     .filter(
-      (q) => q.stage === "ordered" || q.stage === "accepted" || q.progress,
+      (q) =>
+        q.stage === "ordered" ||
+        q.progress ||
+        (q.stage === "accepted" && q.decision?.status !== "accepted"),
     )
     .slice(0, 12);
-  const preparing = quotes
-    .filter((q) => q.stage === "draft" || q.stage === "ready")
-    .slice(0, 5);
   const todo = todos(quotes);
-  const toSign = quotes.filter(
-    (q) =>
-      q.stage === "accepted" &&
-      q.decision?.status === "accepted" &&
-      !q.decision.direct,
-  ).length;
+  const toSign = todo.filter((x) => x.kind === "countersign").length;
   const todayIso = new Date().toISOString().slice(0, 10);
-  const today = new Date().toLocaleDateString(screenIntl(), {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: TZ,
-  });
-  const summary = [
-    counts.sent &&
-      `${plural(counts.sent, "devis attend", "devis attendent")} la réponse ${counts.sent > 1 ? "des clients" : "du client"}`,
-    data.followUps &&
-      `${plural(data.followUps, "est à relancer", "sont à relancer")}`,
-    toSign &&
-      `${plural(toSign, "accord attend", "accords attendent")} votre contresignature`,
-    counts.ordered &&
-      `${plural(counts.ordered, "commande", "commandes")} en cours`,
-  ].filter(Boolean);
+  // Constat 27 : la date sous « Bonjour », en casse de phrase, sans surtitre.
+  const today = new Date()
+    .toLocaleDateString(screenIntl(), {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: TZ,
+    })
+    .replace(/^./, (c) => c.toUpperCase());
 
   return (
     <main className="workspace dashboard">
       <header className="dash-head">
         <div>
-          <p className="dash-date">{today}</p>
           <h1>
             {tx("Bonjour{v1}{v2}", { v1: name ? "," : "", v2: name && <span className="dash-name">{name}</span> })}
           </h1>
-          <p className="dash-summary">
-            {quotes.length
-              ? summary.length
-                ? summary.join(", ").replace(/^./, (c) => c.toUpperCase()) + "."
-                : tt("Aucun devis en attente de réponse.")
-              : tt("Bienvenue dans Mikado Pro.")}
-          </p>
+          <p className="dash-today">{today}</p>
         </div>
-        <div className="dash-actions">
-          {canQuote ? (
-            // « Nouveau devis » est déjà dans le menu, sur chaque écran : un
-            // second bouton bleu ici doublait l'action (critique Interface Craft).
-            <Link className="button" to="/app/catalogue">
-              {tt("Parcourir le catalogue")}
+        {/* Constat 12 : « Nouveau devis » reste dans la barre du haut, seul. */}
+        {!canQuote && (
+          <div className="dash-actions">
+            <Link className="button primary" to="/app/commandes">
+              {tt("Commandes par marque")}
             </Link>
-          ) : (
-            <>
-              <Link className="button primary" to="/app/commandes">
-                {tt("Commandes par marque")}
-              </Link>
-              <Link className="button" to="/app/a-facturer">
-                {tt("À facturer")}
-              </Link>
-            </>
-          )}
-        </div>
+            <Link className="button" to="/app/a-facturer">
+              {tt("À facturer")}
+            </Link>
+          </div>
+        )}
       </header>
       {demo && (
         <p className="demo-ribbon">{tt("Démonstration · données et délais fictifs")}</p>
       )}
       {error && (
         <p role="alert" className="error">
-          {error}
+          {tt(error)}
         </p>
       )}
       {firmMissing.length > 0 && (
@@ -545,15 +447,9 @@ export function DashboardView({
         <>
           <div className="list-card">
             <div className="empty-state">
-              <h2>{tt("Votre premier projet commence ici")}</h2>
-              <p>
-                {tt("Vos devis s’afficheront ici.")}
-              </p>
-              <Form method="post" action="/app/devis">
-                <button className="primary" disabled={creating}>
-                  {tt("Créer un devis")}
-                </button>
-              </Form>
+              <p>{tt("Aucun devis pour l’instant.")}</p>
+              {/* « Nouveau devis » est dans la barre du haut (relecture du 15/12/2026). */}
+              {canQuote && <Link to="/app/catalogue">{tt("Ouvrir le catalogue")}</Link>}
             </div>
           </div>
           <OpenIssuesSection issues={issues} />
@@ -567,10 +463,12 @@ export function DashboardView({
               className="dash-stat"
             >
               <span>{tt("Devis ouverts")}</span>
-              <strong>{counts.draft}</strong>
+              <strong>{counts.draft + counts.ready}</strong>
               <small>
                 {counts.ready
-                  ? `+ ${plural(counts.ready, "prêt à envoyer", "prêts à envoyer")}`
+                  ? counts.ready > 1
+                    ? tt("dont {v1} prêts à envoyer", { v1: counts.ready })
+                    : tt("dont {v1} prêt à envoyer", { v1: counts.ready })
                   : tt("brouillons et modifications")}
               </small>
             </Link>
@@ -588,7 +486,7 @@ export function DashboardView({
               <strong>{counts.accepted + counts.ordered}</strong>
               <small>
                 {toSign
-                  ? tt("dont {v1}", { v1: plural(toSign, "à contresigner", "à contresigner") })
+                  ? tt("dont {v1} à contresigner", { v1: toSign })
                   : counts.accepted + counts.ordered
                     ? tt("{v1} HTVA", { v1: money(data.orderedTotal) })
                     : tt("aucun accord")}
@@ -604,258 +502,144 @@ export function DashboardView({
             </Link>
           </nav>
 
-          {todo.length > 0 && (
-            <section
-              className="list-card dash-section"
-              aria-labelledby="dash-todo"
-            >
+          <section className="list-card dash-section" aria-labelledby="dash-todo">
+            <div className="dash-section-head">
               <h2 id="dash-todo">{tt("À faire")}</h2>
-              <ul className="dash-todo">
-                {todo.map((t) => (
-                  <li key={`${t.q.id}-${t.rank}`}>
-                    <s-badge tone={t.tone}>
-                      {t.tone === "success"
-                        ? tt("À signer")
-                        : t.tone === "info"
-                          ? tt("À envoyer")
-                          : t.tone === "critical"
-                            ? tt("Urgent")
-                            : tt("À suivre")}
-                    </s-badge>
-                    <Link to={`/app/quotes/${t.q.id}`}>
-                      <strong>{tidy(t.q.title)}</strong>
+              {todo.length > 8 && <Link to="/app/devis">{tt("Tous les devis")}</Link>}
+            </div>
+            {todo.length ? (
+              <ul className="dash-todo-list">
+                {todo.slice(0, 8).map((x) => (
+                  <li key={`${x.q.id}-${x.kind}`}>
+                    <time dateTime={x.date.slice(0, 10)}>{day(x.date)}</time>
+                    <span className="dash-todo-verb">{tt(x.verb)}</span>
+                    <Link to={`/app/quotes/${x.q.id}`}>
+                      <strong>{tidy(x.q.title)}</strong>
                       <span>
-                        {t.q.customer && `${t.q.customer} · `}
-                        {t.text}
+                        {x.q.customer && `${x.q.customer} · `}
+                        <TodoText todo={x} />
                       </span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            ) : (
+              <p className="dash-empty">{tt("Rien à faire.")}</p>
+            )}
+          </section>
 
-          {/* Vide, la section répétait le 0 de la tuile au-dessus : on la tait
-              (critique Interface Craft, « less, but better »). */}
-          {sent.length > 0 && (
-          <section
-            className="list-card dash-section"
-            aria-labelledby="dash-sent"
-          >
-            <div className="dash-section-head">
-              <h2 id="dash-sent">{tt("En attente du client")}</h2>
-              {counts.sent > 0 && (
-                <Link to="/app/devis?status=sent">{tt("Voir les devis envoyés")}</Link>
-              )}
-            </div>
+          {ordered.length > 0 && (
+            <section className="list-card dash-section" aria-labelledby="dash-orders">
+              <div className="dash-section-head">
+                <h2 id="dash-orders">{tt("Commandes en cours")}</h2>
+              </div>
               <table className="dash-table">
                 <thead>
                   <tr>
                     <th>{tt("Projet")}</th>
                     <th>{tt("Client")}</th>
-                    <th>{tt("Envoyé")}</th>
-                    <th>{tt("Valable jusqu'au")}</th>
-                    <th>{tt("Délai le plus long")}</th>
+                    <th>{tt("Commande")}</th>
+                    <th>{tt("Délai annoncé")}</th>
+                    <th>{tt("Arrivée chez Mikado")}</th>
+                    <th>{tt("Suivi")}</th>
                     <th>{tt("Total HTVA")}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sent.slice(0, 12).map((q) => (
+                  {ordered.map((q) => (
                     <tr key={q.id}>
-                      <td data-label="Projet">
+                      <td data-label={tt("Projet")}>
                         <Project q={q} />
                       </td>
-                      <td data-label="Client">
+                      <td data-label={tt("Client")}>
                         <Who q={q} admin={admin} />
                       </td>
-                      <td data-label="Envoyé">
-                        {q.sentAt ? day(q.sentAt) : "—"}
-                        <small
-                          className={
-                            (q.sentDays ?? 0) >= FOLLOW_UP_DAYS
-                              ? "dash-late"
-                              : undefined
+                      <td data-label={tt("Commande")}>
+                        <s-badge
+                          tone={
+                            q.delivery === "Livrée"
+                              ? "success"
+                              : q.delivery === "Commande annulée"
+                                ? "critical"
+                                : undefined
                           }
                         >
-                          {ago(q.sentDays)}
-                          {q.revision ? ` · R${q.revision}` : ""}
+                          {q.confirmed
+                            ? q.delivery ? tt(q.delivery) : tt("Confirmée")
+                            : q.stage === "ordered"
+                              ? tt("Provisoire")
+                              : q.decision?.direct
+                                ? tt("Commandé directement")
+                                : q.decision?.status === "invoiced"
+                                  ? tt("Facturé")
+                                  : tt("Contresigné")}
+                        </s-badge>
+                        <small>
+                          {q.orderName}
+                          {q.orderedAt && ` · ${day(q.orderedAt)}`}
                         </small>
                       </td>
-                      <td data-label="Valable jusqu'au">
-                        {q.validity ? day(q.validity + "T12:00:00Z") : "—"}
-                        {q.validityLeft !== null && q.validityLeft < 0 && (
-                          <small className="dash-late">{tt("dépassée")}</small>
-                        )}
-                      </td>
-                      <td data-label="Délai le plus long">
+                      <td data-label={tt("Délai annoncé")}>
                         <LeadText q={q} />
                       </td>
-                      <td data-label="Total HTVA" className="dash-num">
+                      <td data-label={tt("Arrivée chez Mikado")}>
+                        {q.delivery === "Livrée" ||
+                        q.progress?.step === "delivered" ? (
+                          tt("Livrée")
+                        ) : q.progress?.step === "arrived" ? (
+                          tt("Arrivée")
+                        ) : q.arrival ? (
+                          <>
+                            {day(q.arrival.from) === day(q.arrival.to)
+                              ? tt("Vers le {v1}", { v1: day(q.arrival.to) })
+                              : tt("Du {v1} au {v2}", { v1: day(q.arrival.from), v2: day(q.arrival.to) })}
+                            {q.arrival.to < todayIso ? (
+                              <small className="dash-late">
+                                {tt("date passée : à confirmer avec Mikado Pro")}
+                              </small>
+                            ) : (
+                              q.leadMissing > 0 && (
+                                <small>{tt("estimation partielle")}</small>
+                              )
+                            )}
+                          </>
+                        ) : q.confirmed ? (
+                          <span className="muted">
+                            {q.lead === "sur demande"
+                              ? tt("Sur demande")
+                              : tt("À confirmer")}
+                          </span>
+                        ) : (
+                          <span className="muted">{tt("Dès la confirmation")}</span>
+                        )}
+                      </td>
+                      <td data-label={tt("Suivi")}>
+                        <Progress
+                          q={q}
+                          admin={admin}
+                          purchase={
+                            supplier?.state === "ok"
+                              ? supplier.projects[q.id]
+                              : undefined
+                          }
+                        />
+                      </td>
+                      <td data-label={tt("Total HTVA")} className="dash-num">
                         {money(q.total)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-          </section>
-          )}
-
-          {ordered.length > 0 && (
-          <section
-            className="list-card dash-section"
-            aria-labelledby="dash-orders"
-          >
-            <div className="dash-section-head">
-              <h2 id="dash-orders">{tt("Devis acceptés et commandes")}</h2>
-              {counts.accepted + counts.ordered > 0 && (
-                <Link to="/app/devis?status=accepted">
-                  {tt("Voir les devis acceptés")}
-                </Link>
-              )}
-            </div>
-              <>
-                <table className="dash-table">
-                  <thead>
-                    <tr>
-                      <th>{tt("Projet")}</th>
-                      <th>{tt("Client")}</th>
-                      <th>{tt("Commande")}</th>
-                      <th>{tt("Délai annoncé")}</th>
-                      <th>{tt("Arrivée chez Mikado")}</th>
-                      <th>{tt("Suivi")}</th>
-                      <th>{tt("Total HTVA")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ordered.map((q) => (
-                      <tr key={q.id}>
-                        <td data-label="Projet">
-                          <Project q={q} />
-                        </td>
-                        <td data-label="Client">
-                          <Who q={q} admin={admin} />
-                        </td>
-                        <td data-label="Commande">
-                          <s-badge
-                            tone={
-                              q.delivery === "Livrée"
-                                ? "success"
-                                : q.delivery === "Commande annulée"
-                                  ? "critical"
-                                  : undefined
-                            }
-                          >
-                            {q.confirmed
-                              ? q.delivery || tt("Confirmée")
-                              : q.stage === "ordered"
-                                ? tt("Provisoire")
-                                : q.decision?.direct
-                                  ? tt("Commandé directement")
-                                  : q.decision?.status === "accepted"
-                                    ? tt("À contresigner")
-                                    : q.decision?.status === "invoiced"
-                                      ? tt("Facturé")
-                                      : tt("Contresigné")}
-                          </s-badge>
-                          <small>
-                            {q.orderName}
-                            {q.orderedAt && ` · ${day(q.orderedAt)}`}
-                          </small>
-                        </td>
-                        <td data-label="Délai annoncé">
-                          <LeadText q={q} />
-                        </td>
-                        <td data-label="Arrivée chez Mikado">
-                          {q.delivery === "Livrée" ||
-                          q.progress?.step === "delivered" ? (
-                            tt("Livrée")
-                          ) : q.progress?.step === "arrived" ? (
-                            tt("Arrivée")
-                          ) : q.arrival ? (
-                            <>
-                              {day(q.arrival.from) === day(q.arrival.to)
-                                ? tt("Vers le {v1}", { v1: day(q.arrival.to) })
-                                : tt("Du {v1} au {v2}", { v1: day(q.arrival.from), v2: day(q.arrival.to) })}
-                              {q.arrival.to < todayIso ? (
-                                <small className="dash-late">
-                                  {tt("date passée : à confirmer avec Mikado Pro")}
-                                </small>
-                              ) : (
-                                q.leadMissing > 0 && (
-                                  <small>{tt("estimation partielle")}</small>
-                                )
-                              )}
-                            </>
-                          ) : q.confirmed ? (
-                            <span className="muted">
-                              {q.lead === "sur demande"
-                                ? tt("Sur demande")
-                                : tt("À confirmer")}
-                            </span>
-                          ) : (
-                            <span className="muted">{tt("Dès la confirmation")}</span>
-                          )}
-                        </td>
-                        <td data-label="Suivi">
-                          <Progress
-                            q={q}
-                            admin={admin}
-                            purchase={
-                              supplier?.state === "ok"
-                                ? supplier.projects[q.id]
-                                : undefined
-                            }
-                          />
-                        </td>
-                        <td data-label="Total HTVA" className="dash-num">
-                          {money(q.total)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="dash-note">
-                  {tt("Estimation de la marque pour le produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.")}
-                </p>
-              </>
-          </section>
+              <p className="dash-note">
+                {tt("Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.")}
+              </p>
+            </section>
           )}
 
           <OpenIssuesSection issues={issues} />
           {supplier && <SupplierOrdersSection block={supplier} />}
 
-          {preparing.length > 0 && (
-            <section
-              className="list-card dash-section"
-              aria-labelledby="dash-prep"
-            >
-              <div className="dash-section-head">
-                <h2 id="dash-prep">{tt("Devis ouverts")}</h2>
-                <Link to="/app/devis">{tt("Tous les devis")}</Link>
-              </div>
-              <ul className="dash-recent">
-                {preparing.map((q) => (
-                  <li key={q.id}>
-                    <Link to={`/app/quotes/${q.id}`}>
-                      <strong>{tidy(q.title)}</strong>
-                      <span>
-                        {q.customer || tt("Client à choisir")}
-                        {admin && q.owner && ` · ${q.owner}`}
-                        {q.editing && tt(" · une révision est déjà chez le client")}
-                      </span>
-                    </Link>
-                    <s-badge tone={q.stage === "ready" ? "success" : undefined}>
-                      {parts(q.label)}
-                    </s-badge>
-                    <span className="dash-recent-meta">
-                      {money(q.total)}
-                      <small>{tx("modifié le {v1}", { v1: fullDay(q.updatedAt) })}</small>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {data.truncated && (
             <p className="dash-note">
               {tt("Calculé sur les 300 derniers devis.")}

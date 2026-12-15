@@ -1,14 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
-import { useT } from "../i18n/react";
+import { useCallback, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
 
 export type Question = {
   /** La question, en titre : « Retirer l'accès de Marie Dubois ? ». */
@@ -27,8 +18,8 @@ type Pending = Question & { resolve: (ok: boolean) => void };
 
 /**
  * Confirmation dans l'outil, à la place de `window.confirm` (skill baseline-ui :
- * une action irréversible passe par une fenêtre d'alerte). La fenêtre garde le
- * focus, Échap ou « Annuler » refuse, et le focus revient au bouton d'origine.
+ * une action irréversible passe par une fenêtre d'alerte), dans la fenêtre
+ * commune ui/ConfirmDialog : Échap ou « Annuler » refuse.
  *
  *   const { ask, guard, guardClick, dialog } = useConfirmation();
  *   <Form onSubmit={guard({ title, confirm })}>…</Form>      // tout le formulaire
@@ -66,78 +57,28 @@ export function useConfirmation() {
     });
   };
 
+  const answer = (ok: boolean) => {
+    if (!pending) return;
+    setPending(null);
+    pending.resolve(ok);
+  };
   const dialog = pending ? (
     <ConfirmDialog
-      question={pending}
-      onAnswer={(ok) => {
-        setPending(null);
-        pending.resolve(ok);
-      }}
-    />
+      title={pending.title}
+      confirmLabel={pending.confirm}
+      cancelLabel={pending.cancel}
+      danger={pending.danger}
+      onConfirm={() => answer(true)}
+      onClose={() => answer(false)}
+    >
+      {(pending.detail ?? "")
+        .split(/\n+/)
+        .filter(Boolean)
+        .map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+    </ConfirmDialog>
   ) : null;
 
   return { ask, guard, guardClick, dialog };
-}
-
-function ConfirmDialog({
-  question,
-  onAnswer,
-}: {
-  question: Question;
-  onAnswer: (ok: boolean) => void;
-}) {
-  const { t } = useT();
-  const ref = useRef<HTMLDialogElement>(null);
-  const cancel = useRef<HTMLButtonElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const dialog = ref.current;
-    const opener = document.activeElement as HTMLElement | null;
-    dialog?.showModal();
-    // Le focus va sur « Annuler » : Entrée par réflexe ne détruit rien.
-    cancel.current?.focus();
-    return () => {
-      dialog?.close();
-      if (!opener?.isConnected) return;
-      // Ouvreur rangé dans un menu refermé : le focus revient au bouton du menu.
-      const menu = opener.closest("details:not([open])");
-      (menu?.querySelector<HTMLElement>("summary") ?? opener).focus({
-        preventScroll: true,
-      });
-    };
-  }, []);
-  const paragraphs: ReactNode[] = (question.detail ?? "")
-    .split(/\n+/)
-    .filter(Boolean)
-    .map((p, i) => <p key={i}>{p}</p>);
-  return (
-    <dialog
-      ref={ref}
-      className="confirm-dialog"
-      role="alertdialog"
-      aria-labelledby={`${id}-titre`}
-      aria-describedby={paragraphs.length ? `${id}-detail` : undefined}
-      onCancel={(e) => {
-        e.preventDefault();
-        onAnswer(false);
-      }}
-    >
-      <header className="modal-head">
-        <h2 id={`${id}-titre`}>{question.title}</h2>
-      </header>
-      {paragraphs.length > 0 && <div id={`${id}-detail`}>{paragraphs}</div>}
-      <footer className="modal-actions">
-        <button type="button" ref={cancel} onClick={() => onAnswer(false)}>
-          {question.cancel ?? t("Annuler")}
-        </button>
-        <button
-          type="button"
-          className={question.danger ? "danger" : "primary"}
-          onClick={() => onAnswer(true)}
-        >
-          {question.confirm}
-        </button>
-      </footer>
-    </dialog>
-  );
 }

@@ -60,8 +60,10 @@ export function Champ({
     >
       <label htmlFor={id} className="champ-nom">
         {tr(label)}
-        {requis && <span className="field-required">{t("obligatoire")}</span>}
-        {facultatif && <span className="field-optional">{t("facultatif")}</span>}
+        {/* L'espace sépare les mots dans le nom lu par un lecteur d'écran
+            (« Prénom obligatoire », pas « Prénomobligatoire »). */}
+        {requis && <> <span className="field-required">{t("obligatoire")}</span></>}
+        {facultatif && <> <span className="field-optional">{t("facultatif")}</span></>}
       </label>
       {cloneElement(children, {
         id,
@@ -199,8 +201,14 @@ export function useVerification(serveur?: ErreurChamp | null) {
     });
   }, []);
 
+  const setForm = useCallback((el: HTMLFormElement | null) => {
+    form.current = el;
+  }, []);
+
   return {
     erreurs,
+    /** Pour un formulaire qui garde aussi sa propre référence. */
+    setForm,
     /** Efface l'erreur d'un champ (contrôle piloté par l'état, par exemple). */
     effacer: (name: string) =>
       setErreurs((cur) => {

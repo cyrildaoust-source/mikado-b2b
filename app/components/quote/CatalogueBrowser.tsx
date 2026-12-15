@@ -10,6 +10,7 @@ import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -240,15 +241,14 @@ export function CatalogueBrowser({
     >
       <header className="pane-head">
         <h2>{tt("Catalogue")}</h2>
-        {/* Le bandeau « Ajouter dans » donne déjà la consigne (« + ou glisser »). */}
-        {!roomBanner && <small>{tt("Glissez ou utilisez +")}</small>}
-        <PriceViewMenu className="pane-price-view" />
+        <small>{tt("Glissez ou utilisez +")}</small>
+        <PriceViewMenu className="pane-price-view" inQuote />
         <button
           type="button"
           className="text-button pane-close"
           onClick={onClose}
         >
-          {tt("Fermer")}
+          {tt(LIBELLES.fermer)}
         </button>
       </header>
       {roomBanner && (
@@ -287,7 +287,6 @@ export function CatalogueBrowser({
                 {tx("Ajouter dans {gras}", { gras: <strong>{alternative?.name}</strong> })}
               </>
             )}
-            <small>{tt("+ ou glisser")}</small>
           </p>
           {alternative && (
             <button type="button" className="text-button" onClick={onCancelAlternative}>
@@ -401,7 +400,7 @@ export function CatalogueBrowser({
             name="q"
             type="search"
             placeholder={tt("Produit, designer, référence…")}
-            onChange={(e) => apply(e.currentTarget.form!, 350)}
+            onChange={(e) => apply(e.currentTarget.form!, 250)}
           />
         </label>
         <Picker
@@ -446,7 +445,7 @@ export function CatalogueBrowser({
       <div className="pane-scroll">
         {data?.error && (
           <p role="alert" className="error">
-            {data.error}
+            {tt(data.error)}
           </p>
         )}
         {items.length > 0 && (

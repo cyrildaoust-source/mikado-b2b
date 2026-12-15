@@ -33,8 +33,7 @@ export function LangSwitch({
           value={l}
           lang={l}
           aria-pressed={l === lang}
-          // Le nom lu commence par le texte affiché (WCAG 2.5.3, label in name).
-          title={full ? undefined : LANG_NAMES[l]}
+          // Constat 28 : le nom accessible commence par le texte visible (« NL, Nederlands »).
           aria-label={full ? undefined : `${LANG_SHORT[l]}, ${LANG_NAMES[l]}`}
         >
           {full ? LANG_NAMES[l] : LANG_SHORT[l]}

@@ -1,9 +1,14 @@
+import { shownError } from "../lib/browser-error";
+import { KeyedError } from "../lib/keyed-error";
 import { LANGS, LANG_NAMES, asLang, screenIntl, screenLangNow } from "../i18n/core";
-import { SharePanel } from "./quote/SharePanel";
+import { ShareDialog, ShareStatus, UnshareConfirm } from "./quote/SharePanel";
+import { ConfirmDialog } from "./ui/ConfirmDialog";
+import { RowMenu } from "./ui/RowMenu";
+import { useToast } from "./ui/Toast";
+import { FirmFields } from "./quote/FirmFields";
 import { FranchiseContext } from "./quote/Margin";
 import { liste } from "../lib/liste";
 import { clientLeadText } from "../domain/lead-time";
-import { useAutoDismiss } from "./useAutoDismiss";
 import { useChangement, useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
@@ -25,8 +30,7 @@ import { ProjectOrdersPanel } from "./orders/OrderControls";
 import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
-import { ProPrice, usePresentation } from "./ProPrice";
-import { proBilling, publicMerchandise } from "../domain/pro";
+import { usePresentation } from "./ProPrice";
 import { NumberField } from "./quote/NumberField";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -35,9 +39,7 @@ import {
   useNavigation,
   useSubmit,
   useNavigate,
-  useRevalidator,
 } from "react-router";
-import { SaveBar } from "@shopify/app-bridge-react";
 import {
   missingEssentials,
   hasDeliveryAddress,
@@ -51,6 +53,7 @@ import {
   moveRoom,
   fillRoom,
   removeLine,
+  restoreLine,
   setChargeMode,
   setQuantity,
   money,
@@ -89,6 +92,16 @@ import { DraftConflict, SyncLine } from "./quote/DraftConflict";
 import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
 import { LotRow } from "./quote/LotRow";
+import { Financier } from "./quote/QuoteSummary";
+import { LIBELLES } from "../i18n/libelles";
+import { quoteIssues, type QuoteIssue } from "../domain/quote";
+import {
+  feedbackMarkFields,
+  pendingFeedbackMark,
+  undoFeedbackChoices,
+  withFeedbackChoices,
+  type FeedbackMark,
+} from "../domain/feedback";
 import { ProductInfo } from "./quote/ProductInfo";
 import { QuoteSummary } from "./quote/QuoteSummary";
 import { PaymentTerms } from "./quote/PaymentTerms";
@@ -102,12 +115,15 @@ import { CustomerEmailAutocomplete } from "./quote/CustomerEmailAutocomplete";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import {
   ProductPicker,
-  nativeProducts,
   type Customer,
 } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
+import { Disclosure } from "./Disclosure";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
+/** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
+const withoutLines = (lines: Line[]) => (current: QuoteState) =>
+  lines.reduce((x, l) => removeLine(x, l.id), current);
 type Target = {
   kind: "products" | "customers";
   group?: string;
@@ -144,7 +160,7 @@ function fromCustomer(d: QuoteState, c: Customer): QuoteState {
   };
 }
 
-/** Étapes de « Créer la version PDF », dans l'ordre où le serveur les fait. */
+/** Étapes de « Figer la version », dans l'ordre où le serveur les fait. */
 const PREPARE_STEPS = [
   "Relecture des prix du catalogue…",
   "Enregistrement de la version…",
@@ -154,15 +170,13 @@ const PREPARE_STEPS = [
 export default function Editor({
   q,
   demo,
-  embedded = !demo,
   admin = true,
   catalogueTarget = null,
   onCatalogueTarget,
   shop,
   actor,
   result,
-  billingMode,
-  odooUrl,
+  handled,
   share = null,
   decision = null,
   signPreview = null,
@@ -171,6 +185,8 @@ export default function Editor({
   canSign = false,
   directOrder = null,
   firmMissing = [],
+  firmFields = [],
+  firmAddress = null,
   feedbacks = [],
   orders = null,
   ordersEditable = false,
@@ -204,20 +220,36 @@ export default function Editor({
   directOrder?: DirectOrderPreview | null;
   /** Champs de « Mon bureau » qui manquent au PDF de l'architecte. */
   firmMissing?: string[];
+  /** Les mêmes, par nom de champ, quand l'architecte peut les remplir ici. */
+  firmFields?: string[];
+  firmAddress?: { street: string; box: string; postalCode: string; city: string; country: string } | null;
   q: RecordQuote;
   /** Lien en ligne actif du devis, sans son jeton. */
   share?: ActiveShare | null;
-  billingMode: "disabled" | "simulation" | "live";
-  odooUrl: string | null;
   demo: boolean;
-  embedded?: boolean;
   admin?: boolean;
   /** Espace devis : produit dont on cherche une alternative dans le catalogue. */
   catalogueTarget?: CatalogueTarget | null;
   onCatalogueTarget?: (target: CatalogueTarget | null) => void;
   shop: string;
   actor: string | null;
-  result?: { ok?: string; error?: string };
+  result?: {
+    ok?: string;
+    error?: string;
+    field?: string;
+    frozen?: boolean;
+    firm?: boolean;
+    undo?: Record<string, string | number | undefined>;
+    /** Variables du message, traduit à l'écran. */
+    vars?: Record<string, string | number>;
+    /** Version figée depuis « Partager » : la fenêtre de partage s'ouvre. */
+    share?: boolean;
+  };
+  /**
+   * Résultats déjà traités, gardés par la page : une version figée remonte
+   * l'éditeur, qui ne doit pas rouvrir « Partager » ni répéter un message.
+   */
+  handled: WeakSet<object>;
 }) {
   const { t: tt, tx, parts } = useT();
   // Constat 13 : en mode présentation, ni commande directe ni prix pro.
@@ -231,7 +263,6 @@ export default function Editor({
     { state: s, dirty, change } = draft;
   // Livraison estimée : recalculée à chaque choix de produit (Cyril, 11/12/2026).
   const delivery = quoteDelivery(s, leadTimes.leads, new Date());
-  const undoPause = useAutoDismiss(draft.undoToken, draft.dismissUndo);
   // Constat 59 : saisie récupérée dans ce nouveau devis, la copie locale de
   // l'ancien n'a plus lieu d'être.
   useEffect(() => {
@@ -243,14 +274,6 @@ export default function Editor({
   }, []);
   // Fiche résumée d'un produit du devis, ouverte d'un clic sur le produit.
   const [infoLine, setInfoLine] = useState<Line | null>(null);
-  const revalidator = useRevalidator();
-  useEffect(() => {
-    if (billingMode !== "live" || dirty || !q.billingRequests.length) return;
-    const timer = setInterval(() => {
-      if (revalidator.state === "idle") revalidator.revalidate();
-    }, 60000);
-    return () => clearInterval(timer);
-  }, [billingMode, dirty, q.billingRequests.length, revalidator]);
   const submit = useSubmit(),
     navigation = useNavigation(),
     navigate = useNavigate();
@@ -263,18 +286,22 @@ export default function Editor({
       | "client"
       | "pdf"
       | "leave"
-      | "trash"
       | "archive"
       | "policy"
       | "convert"
       | "check"
       | "documents"
+      | "share"
+      | "versions"
+      | "firm"
+      | "unshare"
+      | "refresh"
       | null
     >(null),
     [policy, setPolicy] = useState<QuoteState | null>(null),
     [newLot, setNewLot] = useState(false),
     [clientDraft, setClientDraft] = useState(s),
-    [showHistory, setShowHistory] = useState(false),
+    [zipBusy, setZipBusy] = useState(false),
     // Page ouverte après « Quitter » : la liste des devis ou le mood board.
     [leaveTo, setLeaveTo] = useState("/app"),
     // Glisser-déposer : produit (avec ses alternatives) ou alternative seule.
@@ -283,10 +310,29 @@ export default function Editor({
     // Outil pro : coordonnées en bandeau replié d'office (Cyril, 06/12/2026) :
     // le devis commence par ses produits ; le bandeau dit « Client à compléter ».
     [coordsOpen, setCoordsOpen] = useState(false);
+  const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
+  const toast = useToast();
+  // Constat 5 : sur un grand devis, les pièces sont repliées sauf la première ;
+  // une pièce repliée ne dessine pas ses lignes.
+  const [folded, setFolded] = useState<Set<string>>(() => {
+    const all = quoteSections(draft.state, { empty: true });
+    const lines = all.reduce((n, x) => n + x.groups.length, 0);
+    return new Set(lines > 40 ? all.slice(1).map((x) => x.id) : []);
+  });
+  const unfold = (id: string) =>
+    setFolded((f) => {
+      if (!f.has(id)) return f;
+      const next = new Set(f);
+      next.delete(id);
+      return next;
+    });
+  // Produit dont on règle la place (pièce, ordre, quantités) : fenêtre « Déplacer ».
+  const [moving, setMoving] = useState<string | null>(null);
   // Fiche client : erreurs posées sous les champs (Cyril, 13/12/2026).
   const clientCheck = useVerification();
   // PDF demandé sans client : on ajoute le client, puis l'aperçu revient.
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
+  const [shareNext, setShareNext] = useState(false);
   const busy = navigation.state !== "idle" || working,
     // Création de la version PDF : les étapes du serveur, dans l'ordre
     // (relecture des prix, version figée, rendu), au lieu d'une attente muette.
@@ -315,18 +361,28 @@ export default function Editor({
       (r) => r.version === q.version && r.publishedNumber,
     ),
     lastReady = q.revisions.find((r) => r.pdfGeneratedAt),
+    // Numéro de la prochaine version figée (R1, R2…).
+    nextNumber = Math.max(0, ...q.revisions.map((r) => r.publishedNumber ?? 0)) + 1,
     ready = Boolean(current?.pdfGeneratedAt),
     fiscal = fiscalTotals(s),
     // Test de la variante (14/12/2026) : client et architecte ne voient pas la même offre.
     olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
     drift = !!decision && decision.offer !== offerFingerprint(s);
   useEffect(() => {
-    if (
-      result?.ok === "Devis enregistré." ||
-      result?.ok?.startsWith("Votre PDF")
-    ) {
+    if (result?.ok === "Devis enregistré." || result?.frozen) {
       draft.saved();
       setModal(null);
+      feedbackMark.current = pendingFeedbackMark(feedbackMark.current, feedbackSent.current, true);
+    }
+    if (!result || handled.has(result)) return;
+    handled.add(result);
+    if (result.frozen && result.share) setModal("share");
+    // Geste réversible (constat 1) : un message avec « Annuler » qui le défait.
+    if (result.ok && result.undo) {
+      const undo = Object.fromEntries(
+        Object.entries(result.undo).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)]])),
+      );
+      toast(tt(result.ok, result.vars), () => submit(undo, { method: "post" }));
     }
   }, [result]);
   // Hors Shopify, chaque modification s'enregistre seule, sans bouton.
@@ -338,9 +394,12 @@ export default function Editor({
       offline?: boolean;
     }>(),
     autoSaving = autosave.state !== "idle",
+    // Retour du client repris : marqué par l'enregistrement qui porte ses choix.
+    feedbackMark = useRef<FeedbackMark | null>(null),
+    feedbackSent = useRef<FeedbackMark | null>(null),
     autoSent = useRef<QuoteState | null>(null),
     autoFailed = useRef<QuoteState | null>(null),
-    auto = !embedded && !locked,
+    auto = !locked,
     [retryTick, setRetryTick] = useState(0);
   const statusLabel = dirty
     ? auto
@@ -355,15 +414,18 @@ export default function Editor({
       const parsed = quoteSchema.safeParse(s);
       if (!parsed.success) {
         autoFailed.current = s;
-        setError(parsed.error.issues.map((e) => e.message).join(" "));
+        reject(quoteIssues(s, parsed.error.issues));
         return;
       }
+      setLineErrors({});
       autoSent.current = s;
+      feedbackSent.current = feedbackMark.current;
       autosave.submit(
         {
           intent: "save",
           version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
+          ...feedbackMarkFields(feedbackMark.current),
         },
         { method: "post" },
       );
@@ -376,9 +438,11 @@ export default function Editor({
       // Panne passagère ou réseau coupé : on réessaie seul, la saisie reste.
       autoFailed.current = autoSent.current;
       setError(
-        autosave.data.offline
-          ? "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient."
-          : autosave.data.error,
+        tt(
+          autosave.data.offline
+            ? "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient."
+            : autosave.data.error,
+        ),
       );
       const t = setTimeout(() => {
         autoFailed.current = null;
@@ -388,8 +452,11 @@ export default function Editor({
     }
     if (autosave.data.error) {
       autoFailed.current = autoSent.current;
-      setError(autosave.data.error);
-    } else if (autoSent.current === s) {
+      setError(tt(autosave.data.error));
+      return;
+    }
+    feedbackMark.current = pendingFeedbackMark(feedbackMark.current, feedbackSent.current, true);
+    if (autoSent.current === s) {
       draft.saved();
       setError("");
     } else if (typeof autosave.data.version === "number") {
@@ -398,6 +465,20 @@ export default function Editor({
       setError("");
     }
   }, [autosave.state, autosave.data]);
+  // Constat 14 : l'erreur d'une ligne se dit sous la ligne, en français ; le
+  // bandeau d'erreur nomme la ligne, la pièce repliée qui la contient s'ouvre.
+  function reject(issues: QuoteIssue[]) {
+    const byLine: Record<string, string> = {};
+    for (const i of issues) if (i.lineId && !byLine[i.lineId]) byLine[i.lineId] = i.message;
+    setLineErrors(byLine);
+    const general = issues.filter((i) => !i.lineId).map((i) => tt(i.message));
+    const names = [...s.groups.flatMap((g) => g.items), ...s.extras]
+      .filter((l) => byLine[l.id])
+      .map((l) => l.name);
+    if (names.length)
+      general.push(tt("Ligne à corriger : {names}.", { names: names.join(", ") }));
+    setError(general.join(" "));
+  }
   function field<K extends keyof QuoteState>(key: K, value: QuoteState[K]) {
     change({ ...s, [key]: value });
     setError("");
@@ -420,30 +501,72 @@ export default function Editor({
     if (dirty && !["save", "prepare"].includes(intent)) {
       setError(
         auto
-          ? "Enregistrement en cours, réessayez dans un instant."
-          : "Enregistrez vos modifications avant cette action.",
+          ? tt("Enregistrement en cours, réessayez dans un instant.")
+          : tt("Enregistrez vos modifications avant cette action."),
       );
       return;
     }
     if (["save", "prepare"].includes(intent)) {
       const parsed = quoteSchema.safeParse(s);
       if (!parsed.success) {
-        setError(parsed.error.issues.map((e) => e.message).join(" "));
+        reject(quoteIssues(s, parsed.error.issues));
         return;
       }
+      feedbackSent.current = feedbackMark.current;
       submit(
         {
           intent,
           version: draft.baseVersion,
           state: JSON.stringify(parsed.data),
+          ...feedbackMarkFields(feedbackMark.current),
           ...extra,
         },
         { method: "post" },
       );
     } else submit({ intent, version: q.version, ...extra }, { method: "post" });
   }
-  function remove(id: string) {
-    change((current) => removeLine(current, id), true);
+  // Geste réversible (constat 1) : un message avec « Annuler » qui défait ce
+  // geste seul. Sans inverse propre, « Annuler » rend l'état d'avant tant que
+  // rien n'a changé depuis (relecture du 15/12/2026).
+  function undoable(
+    message: string,
+    next: QuoteState | ((current: QuoteState) => QuoteState),
+    inverse?: (current: QuoteState) => QuoteState,
+    after?: () => void,
+  ) {
+    const before = s;
+    change(next);
+    const mark = draft.revision();
+    toast(message, () => {
+      if (inverse) change(inverse);
+      else if (draft.revision() === mark) change(before);
+      else return toast(tt("Le devis a changé depuis : ce geste ne s’annule plus."));
+      after?.();
+    });
+  }
+  // Constat 32 : les choix du client se posent sur le brouillon actuel ; le
+  // retour est marqué « repris » par l'enregistrement qui les contient.
+  function applyFeedback(fb: QuoteFeedbackView) {
+    const before = s,
+      applied = withFeedbackChoices(s, fb.choices);
+    feedbackMark.current = { feedback: fb.id, applied: true };
+    undoable(
+      tt("Choix de {name} repris dans le devis.", { name: fb.name }),
+      applied,
+      (current) => undoFeedbackChoices(current, before, applied),
+      () => {
+        feedbackMark.current = { feedback: fb.id, applied: false };
+      },
+    );
+  }
+  // Constat 5 : « Supprimer » part tout de suite ; « Annuler » remet la ligne.
+  function remove(id: string, name: string) {
+    const before = s;
+    undoable(
+      tt("« {name} » retiré du devis.", { name }),
+      (current) => removeLine(current, id),
+      (current) => restoreLine(current, before, id),
+    );
   }
   function add(items: (Line | Customer)[], target: Target, reversible = false) {
     if (target.kind === "customers") {
@@ -467,11 +590,13 @@ export default function Editor({
         )
       ) {
         setError(
-          `Ce produit est déjà dans le lot « ${lot.name} ». Changez sa quantité dans le lot.`,
+          tt("Ce produit est déjà dans le lot « {name} ». Changez sa quantité dans le lot.", { name: lot.name }),
         );
         return;
       }
-      change((previous) => addToLot(previous, target.lot!, lines), reversible);
+      const next = (previous: QuoteState) => addToLot(previous, target.lot!, lines);
+      if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
+      else change(next);
       setPicker(null);
       return;
     }
@@ -490,18 +615,20 @@ export default function Editor({
         )
       ) {
         setError(
-          `Cette variante est déjà proposée pour « ${g?.items[0].name || "ce produit"} ». Choisissez une autre finition ou un autre produit.`,
+          g
+            ? tt("Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.", { name: g.items[0].name })
+            : tt("Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit."),
         );
         return;
       }
     }
     if (lines.some((i) => !i.taxable)) {
       setError(
-        "Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %.",
+        tt("Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %."),
       );
       return;
     }
-    change((previous) => {
+    const next = (previous: QuoteState): QuoteState => {
       if (target.extra)
         return {
           ...previous,
@@ -553,7 +680,9 @@ export default function Editor({
       if (insertAfter >= 0) groups.splice(insertAfter + 1, 0, ...newGroups);
       else groups.push(...newGroups);
       return fillRoom({ ...previous, groups }, sectionId);
-    }, reversible);
+    };
+    if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
+    else change(next);
     setPicker(null);
   }
   // Catalogue à gauche du devis : une carte glissée ou ajoutée par +.
@@ -575,12 +704,12 @@ export default function Editor({
             )
           : [],
         action: target.lot
-          ? "Ajouter au lot"
+          ? tt("Ajouter au lot")
           : target.extra
-            ? "Ajouter en option"
+            ? tt("Ajouter en option")
             : target.group
-              ? "Proposer en alternative"
-              : "Ajouter au devis",
+              ? tt("Proposer en alternative")
+              : tt("Ajouter au devis"),
       });
       if (!chosen) return;
       variant = chosen;
@@ -592,13 +721,11 @@ export default function Editor({
       url.searchParams.set("variante", variant);
       const r = await fetch(url);
       const d = await r.json();
-      if (!r.ok || !d.items?.length) throw Error(d.error || "");
+      if (!r.ok || !d.items?.length) throw new KeyedError(d.error || "Ce produit n’a pas pu être ajouté. Réessayez.", d.vars);
       add(d.items, target, true);
     } catch (e) {
-      setError(
-        (e instanceof Error && e.message) ||
-          "Ce produit n’a pas pu être ajouté. Réessayez.",
-      );
+      const shown = shownError(e, "Ce produit n’a pas pu être ajouté. Réessayez.");
+      setError(tt(shown.text, shown.vars));
     }
   }
   // Ouvre le catalogue pour une alternative ou une option de ce produit,
@@ -652,7 +779,7 @@ export default function Editor({
   function startLot(item: Line) {
     const id = crypto.randomUUID();
     const next = makeLot(s, item.id, id);
-    change(next, true);
+    undoable(tt("Modification appliquée."), next);
     const lot = next.groups.flatMap((g) => g.items).find((i) => i.id === id);
     if (lot) aimLot(lot);
   }
@@ -712,21 +839,8 @@ export default function Editor({
     window.addEventListener(CATALOGUE_ADD, onAdd);
     return () => window.removeEventListener(CATALOGUE_ADD, onAdd);
   }, []);
-  async function pick(target: Target) {
-    if (!embedded || target.kind === "customers") {
-      setPicker(target);
-      return;
-    }
-    setWorking(true);
-    setError("");
-    try {
-      const items = await nativeProducts();
-      if (items) add(items, target);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Sélection indisponible.");
-    } finally {
-      setWorking(false);
-    }
+  function pick(target: Target) {
+    setPicker(target);
   }
   async function download(version: number) {
     setWorking(true);
@@ -744,7 +858,8 @@ export default function Editor({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "PDF indisponible");
+      const shown = shownError(e, "PDF indisponible");
+      setError(tt(shown.text, shown.vars));
     } finally {
       setWorking(false);
       setPdfWait("");
@@ -799,7 +914,7 @@ export default function Editor({
         e.stopPropagation();
         const next = dropOnQuote(s, source, target);
         if (next !== s)
-          change((current) => dropOnQuote(current, source, target), true);
+          undoable(tt("Modification appliquée."), (current) => dropOnQuote(current, source, target));
         dragRef.current = null;
         setDragging(null);
         setDropAt(null);
@@ -830,16 +945,20 @@ export default function Editor({
       />
     );
   }
-  function prepare() {
-    // Fiche du bureau incomplète : on y va directement, puis retour ici
-    // avec le PDF à préparer (Cyril, 03/12/2026).
-    if (firmMissing.length && !embedded) {
-      navigate(`/app/cabinet?retour=/app/quotes/${q.id}`);
+  // `share` : la version figée s'ouvre ensuite dans « Partager ».
+  function prepare(share = false) {
+    setShareNext(share);
+    // Fiche du bureau incomplète : la fenêtre demande les seuls champs qui
+    // manquent (constat 13, 15/12/2026). Un collègue, qui ne modifie pas la
+    // fiche, va la voir dans « Mon bureau ».
+    if (firmMissing.length) {
+      if (firmFields.length) setModal("firm");
+      else navigate(`/app/cabinet?retour=/app/quotes/${q.id}`);
       return;
     }
     const valid = quoteSchema.safeParse(s);
     if (!valid.success) {
-      setError(valid.error.issues.map((i) => i.message).join(" "));
+      reject(quoteIssues(s, valid.error.issues));
       return;
     }
     setModal("pdf");
@@ -857,6 +976,116 @@ export default function Editor({
     if (!firmMissing.length) prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Constat 5 : les gestes rares d'un produit, dans son menu ⋯.
+  function groupActions(g: QuoteState["groups"][number]) {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() =>
+            onCatalogueTarget ? aim(g, "alternative") : pick({ kind: "products", group: g.id })
+          }
+        >
+          {tt(LIBELLES.alternative)}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onCatalogueTarget
+              ? aim(g, "option")
+              : pick({ kind: "products", extra: true, parent: g.id })
+          }
+        >
+          {tt(LIBELLES.option)}
+        </button>
+        {!g.items[0].parts && (
+          <button type="button" onClick={() => startLot(g.items[0])}>
+            {tt(LIBELLES.lot)}
+          </button>
+        )}
+        <button type="button" onClick={() => setMoving(g.id)}>
+          {tt(LIBELLES.deplacer)}
+        </button>
+      </>
+    );
+  }
+  const movingGroup = moving ? s.groups.find((g) => g.id === moving) : undefined;
+  const moveDialog = movingGroup && (
+    <Modal
+      title={tt("Déplacer {name}", { name: movingGroup.items[0].name })}
+      onClose={() => setMoving(null)}
+      className="move-dialog"
+    >
+      <div className="move-dialog-body">
+        <label>
+          {tt("Pièce")}
+          <select
+            value={movingGroup.sectionId}
+            onChange={(e) => {
+              const target = sections.find((x) => x.id === e.target.value);
+              if (!target) return;
+              unfold(target.id);
+              change({
+                ...s,
+                groups: s.groups.map((x) =>
+                  x.id === movingGroup.id
+                    ? { ...x, sectionId: target.id, section: target.title }
+                    : x,
+                ),
+              });
+            }}
+          >
+            {sections.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.title || tt("Produits")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="button-row">
+          <button
+            type="button"
+            disabled={s.groups[0].id === movingGroup.id}
+            onClick={() => move(movingGroup.id, -1)}
+          >
+            {tt("Monter")}
+          </button>
+          <button
+            type="button"
+            disabled={s.groups.at(-1)!.id === movingGroup.id}
+            onClick={() => move(movingGroup.id, 1)}
+          >
+            {tt("Descendre")}
+          </button>
+        </div>
+        {movingGroup.items.length > 1 && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={!movingGroup.syncQty}
+              onChange={(e) =>
+                change({
+                  ...s,
+                  groups: s.groups.map((x) =>
+                    x.id === movingGroup.id
+                      ? {
+                          ...x,
+                          syncQty: !e.target.checked,
+                          items: e.target.checked
+                            ? x.items
+                            : x.items.map((i) => ({ ...i, qty: x.items[0].qty })),
+                        }
+                      : x,
+                  ),
+                })
+              }
+            />
+            {tt("Utiliser des quantités différentes")}
+          </label>
+        )}
+      </div>
+    </Modal>
+  );
   // Les blocs du devis, assemblés différemment selon l'écran : colonne
   // de droite dans l'admin Shopify, espace de travail dans l'outil pro.
   const productsSection = (
@@ -888,10 +1117,7 @@ export default function Editor({
           <p>
             {tt("Une pièce par espace, puis ses produits.")}
           </p>
-          <button
-            className="primary"
-            onClick={() => aimRoom() || pick({ kind: "products" })}
-          >
+          <button onClick={() => aimRoom() || pick({ kind: "products" })}>
             {tt("Choisir des produits")}
           </button>
         </div>
@@ -913,6 +1139,30 @@ export default function Editor({
           })}
         >
           <div className="lot-heading">
+            {section.groups.length > 0 && (
+              <button
+                type="button"
+                className="text-button room-fold"
+                data-room-toggle=""
+                aria-expanded={!folded.has(section.id)}
+                aria-controls={`lot-lignes-${section.id}`}
+                aria-label={
+                  folded.has(section.id)
+                    ? tt("Ouvrir la pièce {title}", { title: section.title })
+                    : tt("Replier la pièce {title}", { title: section.title })
+                }
+                onClick={() =>
+                  setFolded((f) => {
+                    const next = new Set(f);
+                    if (next.has(section.id)) next.delete(section.id);
+                    else next.add(section.id);
+                    return next;
+                  })
+                }
+              >
+                <span aria-hidden="true">{folded.has(section.id) ? "▸" : "▾"}</span>
+              </button>
+            )}
             <TitreChamp
               aria-label={tt("Nom de la pièce {title}", { title: section.title })}
               value={section.groups[0]?.section ?? section.title}
@@ -953,7 +1203,7 @@ export default function Editor({
                   disabled={sectionIndex === 0}
                   aria-label={tt("Monter la pièce {title}", { title: section.title })}
                   title={tt("Monter la pièce")}
-                  onClick={() => change(moveRoom(s, section.id, -1), true)}
+                  onClick={() => undoable(tt("Modification appliquée."), moveRoom(s, section.id, -1))}
                 >
                   ↑
                 </button>
@@ -963,7 +1213,7 @@ export default function Editor({
                   disabled={sectionIndex === sections.length - 1}
                   aria-label={tt("Descendre la pièce {title}", { title: section.title })}
                   title={tt("Descendre la pièce")}
-                  onClick={() => change(moveRoom(s, section.id, 1), true)}
+                  onClick={() => undoable(tt("Modification appliquée."), moveRoom(s, section.id, 1))}
                 >
                   ↓
                 </button>
@@ -974,13 +1224,10 @@ export default function Editor({
                 type="button"
                 className="text-button lot-remove"
                 onClick={() =>
-                  change(
-                    {
-                      ...s,
-                      rooms: s.rooms?.filter((r) => r.id !== section.id),
-                    },
-                    true,
-                  )
+                  undoable(tt("Modification appliquée."), {
+                    ...s,
+                    rooms: s.rooms?.filter((r) => r.id !== section.id),
+                  })
                 }
               >
                 {tt("Retirer la pièce")}
@@ -998,15 +1245,19 @@ export default function Editor({
               </span>
             )}
           </div>
-          {section.groups.length > 0 && (
-            <div className="line-head" aria-hidden="true">
-              <span>{tt("Produit")}</span>
-              <span>{tt("Qté")}</span>
-              <span>{admin ? tt("Prix HTVA") : tt("Prix public HTVA")}</span>
-              <span>{admin ? tt("Remise %") : tt("Remise client %")}</span>
-              <span>{tt("Total HTVA")}</span>
-            </div>
-          )}
+          {section.groups.length > 0 &&
+            (!folded.has(section.id) ||
+              section.groups.some((g) =>
+                [...g.items, ...optionsOf(s, g.id)].some((l) => lineErrors[l.id]),
+              )) && (
+          <div id={`lot-lignes-${section.id}`}>
+          <div className="line-head" aria-hidden="true">
+            <span>{tt("Produit")}</span>
+            <span>{tt("Qté")}</span>
+            <span>{admin ? tt(LIBELLES.prix) : tt("Prix public HTVA")}</span>
+            <span>{tt(LIBELLES.remise)}</span>
+            <span>{tt(LIBELLES.total)}</span>
+          </div>
           {section.groups.map((g) => (
             <div
               className={`alternative-group${dropAt === `g:${g.id}` ? " drop-over" : ""}${
@@ -1032,8 +1283,9 @@ export default function Editor({
                   )}
                   {i.parts ? (
                     <LotRow
-                      priceLocked={!admin}
                       line={i}
+                      actions={n ? undefined : groupActions(g)}
+                      error={lineErrors[i.id]}
                       base={n ? g.items[0] : undefined}
                       selected={g.items.length > 1 && g.selected === i.id}
                       onSelect={
@@ -1048,9 +1300,11 @@ export default function Editor({
                           : undefined
                       }
                       onChange={(p) => patch(i.id, p)}
-                      onRemove={() => remove(i.id)}
+                      onRemove={() => remove(i.id, i.name)}
                       onPartQty={(id, qty) => change(setQuantity(s, id, qty))}
-                      onRemovePart={(id) => remove(id)}
+                      onRemovePart={(id) =>
+                        remove(id, i.parts?.find((p) => p.id === id)?.name ?? i.name)
+                      }
                       onAddPart={() => aimLot(i)}
                       onPartInfo={(p) => setInfoLine(p)}
                       adding={
@@ -1062,6 +1316,8 @@ export default function Editor({
                     <ProductRow
                       priceLocked={!admin}
                       line={i}
+                      actions={n ? undefined : groupActions(g)}
+                      error={lineErrors[i.id]}
                       base={n ? g.items[0] : undefined}
                       selected={g.items.length > 1 && g.selected === i.id}
                       onSelect={
@@ -1076,7 +1332,7 @@ export default function Editor({
                           : undefined
                       }
                       onChange={(p) => patch(i.id, p)}
-                      onRemove={() => remove(i.id)}
+                      onRemove={() => remove(i.id, i.name)}
                       onInfo={() => setInfoLine(i)}
                       lead={leadTimes.labels[i.variantId || i.sku] ?? null}
                     />
@@ -1088,20 +1344,21 @@ export default function Editor({
                   <ProductRow
                     priceLocked={!admin}
                     line={e}
+                    error={lineErrors[e.id]}
                     selected={e.selected}
                     option={{
                       of: g.items[0].name,
                       onToggle: (selected) => patch(e.id, { selected }),
                     }}
                     onChange={(p) => patch(e.id, p)}
-                    onRemove={() => remove(e.id)}
+                    onRemove={() => remove(e.id, e.name)}
                     onInfo={() => setInfoLine(e)}
                     lead={leadTimes.labels[e.variantId || e.sku] ?? null}
                   />
                 </div>
               ))}
-              <div className="group-footer">
-                {catalogueTarget?.group === g.id ? (
+              {catalogueTarget?.group === g.id && (
+                <div className="group-footer">
                   <p className="alternative-hint" role="status">
                     {catalogueTarget.mode === "option"
                       ? tt("Choisissez l’option dans le catalogue")
@@ -1130,134 +1387,12 @@ export default function Editor({
                       {tt("Annuler")}
                     </button>
                   </p>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="add-action"
-                      aria-label={tt("Proposer une alternative")}
-                      onClick={() =>
-                        onCatalogueTarget
-                          ? aim(g, "alternative")
-                          : pick({ kind: "products", group: g.id })
-                      }
-                    >
-                      <span>
-                        {tx("{el}alternative", { el: <span className="wide-only">{tt("Proposer une")}{" "} </span> })}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="add-action"
-                      aria-label={tt("Ajouter une option")}
-                      onClick={() =>
-                        onCatalogueTarget
-                          ? aim(g, "option")
-                          : pick({
-                              kind: "products",
-                              extra: true,
-                              parent: g.id,
-                            })
-                      }
-                    >
-                      <span>
-                        {tx("{el}option", { el: <span className="wide-only">{tt("Ajouter une")}{" "} </span> })}
-                      </span>
-                    </button>
-                    {!g.items[0].parts && (
-                      <button
-                        type="button"
-                        className="add-action"
-                        aria-label={tt("Faire un lot")}
-                        title={tt("Vendre en lot")}
-                        onClick={() => startLot(g.items[0])}
-                      >
-                        <span>
-                          {tx("{el}lot", { el: <span className="wide-only">{tt("Faire un")}{" "} </span> })}
-                        </span>
-                      </button>
-                    )}
-                  </>
-                )}
-                <details>
-                  <summary>{tt("Organiser")}</summary>
-                  <div className="group-settings">
-                    {g.items.length > 1 && (
-                      <label className="check">
-                        <input
-                          type="checkbox"
-                          checked={!g.syncQty}
-                          onChange={(e) =>
-                            change({
-                              ...s,
-                              groups: s.groups.map((x) =>
-                                x.id === g.id
-                                  ? {
-                                      ...x,
-                                      syncQty: !e.target.checked,
-                                      items: e.target.checked
-                                        ? x.items
-                                        : x.items.map((i) => ({
-                                            ...i,
-                                            qty: x.items[0].qty,
-                                          })),
-                                    }
-                                  : x,
-                              ),
-                            })
-                          }
-                        />
-                        {tt("Utiliser des quantités différentes")}
-                      </label>
-                    )}
-                    <label>
-                      {tt("Déplacer vers la pièce")}
-                      <select
-                        value={section.id}
-                        onChange={(e) => {
-                          const target = sections.find(
-                            (x) => x.id === e.target.value,
-                          )!;
-                          change({
-                            ...s,
-                            groups: s.groups.map((x) =>
-                              x.id === g.id
-                                ? {
-                                    ...x,
-                                    sectionId: target.id,
-                                    section: target.title,
-                                  }
-                                : x,
-                            ),
-                          });
-                        }}
-                      >
-                        {sections.map((x) => (
-                          <option key={x.id} value={x.id}>
-                            {x.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="button-row">
-                      <button
-                        disabled={s.groups[0].id === g.id}
-                        onClick={() => move(g.id, -1)}
-                      >
-                        {tt("Monter")}
-                      </button>
-                      <button
-                        disabled={s.groups.at(-1)!.id === g.id}
-                        onClick={() => move(g.id, 1)}
-                      >
-                        {tt("Descendre")}
-                      </button>
-                    </div>
-                  </div>
-                </details>
-              </div>
+                </div>
+              )}
             </div>
           ))}
+          </div>
+          )}
           <div className="lot-footer">
             <button
               className="add-action"
@@ -1277,13 +1412,14 @@ export default function Editor({
       >
         {tt("Ajouter une ligne personnalisée")}
       </button>
+      {moveDialog}
     </s-section>
   );
   const optionsSection = (
     <s-section heading={tt("Prestations")}>
       <div className="section-toolbar">
         <p className="muted">
-          {tt("Pose, menuiserie, peinture… Seules les lignes cochées comptent dans le total.")}
+          {tt("Pose, menuiserie, peinture…")}
         </p>
         {/* Prestations saisies librement, à vos prix : plus de
                     catalogue ici (Cyril, 03/12/2026). */}
@@ -1319,7 +1455,7 @@ export default function Editor({
             <button
               className="icon-button"
               aria-label={tt("Retirer {name}", { name: e.name })}
-              onClick={() => remove(e.id)}
+              onClick={() => remove(e.id, e.name)}
             >
               ×
             </button>
@@ -1412,8 +1548,7 @@ export default function Editor({
             )}
             <strong>{tx("{v1} HTVA", { v1: money(lineTotal(e)) })}</strong>
           </div>
-          <details>
-            <summary>{tt("Description")}</summary>
+          <Disclosure title={tt("Description")}>
             {e.variantId ? (
               <p className="preline">
                 {e.detail || tt("Aucune description dans Shopify.")}
@@ -1428,7 +1563,7 @@ export default function Editor({
                 />
               </label>
             )}
-          </details>
+          </Disclosure>
         </div>
       ))}
     </s-section>
@@ -1442,103 +1577,17 @@ export default function Editor({
         hint={
           admin
             ? undefined
-            : tt("Mikado Deco vous facture 40 % à la commande et 60 % avant livraison. Ci-dessous, vos conditions pour le client, 40 % d’acompte par défaut.")
+            : tt("Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.")
         }
       />
-      <details className="notes-details">
-        <summary>{tt("Note visible sur le devis")}</summary>
+      <Disclosure className="notes-details" title={tt("Note visible sur le devis")}>
         <textarea
           aria-label={tt("Note visible sur le devis")}
           value={s.note}
           maxLength={4000}
           onChange={(e) => field("note", e.target.value)}
         />
-      </details>
-    </s-section>
-  );
-  const historySection = showHistory && (
-    <s-section heading={tt("Historique")} id="historique">
-      <div className="timeline">
-        {q.revisions
-          .filter((r) => r.publishedNumber)
-          .map((r) => (
-            <div className="timeline-row" key={r.version}>
-              <div>
-                <strong>{tx("Révision {publishedNumber}", { publishedNumber: r.publishedNumber })}</strong>
-                <small>
-                  {r.issuedAt
-                    ? new Date(r.issuedAt).toLocaleDateString(screenIntl())
-                    : ""}
-                  {r.sentAt ? tt(" · Envoi déclaré") : ""}
-                </small>
-              </div>
-              {r.pdfGeneratedAt ? (
-                <button disabled={busy} onClick={() => download(r.version)}>
-                  {tx("PDF R{publishedNumber}", { publishedNumber: r.publishedNumber })}
-                </button>
-              ) : (
-                <button disabled={busy} onClick={() => download(r.version)}>
-                  {tt("Préparer le fichier")}
-                </button>
-              )}
-              {!r.sentAt && r.pdfGeneratedAt && (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => send("sent", { version: String(r.version) })}
-                >
-                  {tt("Marquer comme envoyé")}
-                </button>
-              )}
-              {!locked && (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() =>
-                    send("restore", {
-                      sourceVersion: String(r.version),
-                    })
-                  }
-                >
-                  {tt("Reprendre cette version")}
-                </button>
-              )}
-            </div>
-          ))}
-        {!q.revisions.some((r) => r.publishedNumber) && (
-          <p className="muted">{tt("Les versions PDF apparaîtront ici.")}</p>
-        )}
-        {/* Constat 04 : tout le projet en un fichier (PDF, accords, facturation). */}
-        {q.revisions.some((r) => r.publishedNumber) && (
-          <form method="post" action={`/app/quotes/${q.id}/export`}>
-            <button className="text-button" type="submit">
-              {tt("Exporter le projet (ZIP)")}
-            </button>
-          </form>
-        )}
-        {/* Constat 50 : les choix retenus en tableau, pour le poseur ou le bureau. */}
-        {!presenting && (
-          <p className="sheet-links">
-            {tx("Bordereau des choix retenus (CSV) : {lien} · {lien1}", { lien: <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
-              {tt("chantier, sans prix")}
-            </a>, lien1: <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
-              {tt("interne, avec coût")}
-            </a> })}
-          </p>
-        )}
-        <details>
-          <summary>{tt("Sauvegardes de travail")}</summary>
-          {q.revisions.slice(0, 20).map((r) => (
-            <button
-              key={r.version}
-              disabled={busy || dirty || locked}
-              onClick={() =>
-                send("restore", { sourceVersion: String(r.version) })
-              }
-            >
-              {tx("Reprendre la sauvegarde du {v1}", { v1: new Date(r.createdAt).toLocaleString(screenIntl()) })}
-            </button>
-          ))}
-        </details>
-      </div>
+      </Disclosure>
     </s-section>
   );
   const clientSection = (
@@ -1560,11 +1609,13 @@ export default function Editor({
   const summarySection = (
     <s-section heading={tt("Récapitulatif")}>
       <QuoteSummary state={s} />
-      <p className="muted summary-footnote">
-        {ready && !dirty
-          ? tt("Version conservée dans l’historique.")
-          : tt("Vérifiez l’aperçu avant d’envoyer.")}
-      </p>
+      {delivery && (
+        <p className="lot-delivery">
+          {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
+            (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
+        </p>
+      )}
+      <Financier state={s} />
     </s-section>
   );
   const shopifySection = admin && (
@@ -1620,6 +1671,49 @@ export default function Editor({
       </fieldset>
     </>
   );
+  const active = q.status !== "deleted" && q.status !== "archived";
+  const clientName =
+    [s.firstName, s.lastName].map((x) => x.trim()).filter(Boolean).join(" ") ||
+    s.client.trim() ||
+    tt("Votre client");
+  // Page du projet (mood board, carnet) : on prévient si la saisie n'est pas enregistrée.
+  const go = (to: string) => {
+    if (dirty) {
+      setLeaveTo(to);
+      setModal("leave");
+    } else navigate(to);
+  };
+  // « Partager » : la version figée part ; un brouillon modifié se fige d'abord.
+  const openShare = () => {
+    if (ready && !dirty) {
+      setModal("share");
+      return;
+    }
+    prepare(true);
+  };
+  // Dossier complet : préparé côté serveur, le bouton dit qu'il travaille.
+  async function exportZip() {
+    setZipBusy(true);
+    setError("");
+    try {
+      const r = await fetch(`/app/quotes/${q.id}/export`, { method: "POST" });
+      if (!r.ok) throw Error();
+      const name =
+        /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") ?? "")?.[1] ??
+        `${q.number}-export.zip`;
+      const url = URL.createObjectURL(await r.blob()),
+        a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      // Panne réseau comprise : jamais le texte anglais du navigateur.
+      setError(tt("Le dossier n’a pas pu être préparé. Réessayez."));
+    } finally {
+      setZipBusy(false);
+    }
+  }
   // Conditions essentielles : ouvre « Client et conditions » sur le premier champ qui manque.
   const completeEssentials = () => {
     // Les conditions s'ouvrent sur le premier champ qui manque (06/12/2026).
@@ -1639,41 +1733,25 @@ export default function Editor({
   };
   return (
     <FranchiseContext.Provider value={s.vatFranchise}>
-    <main className={embedded ? "workspace" : "workspace quote-editor"}>
-      {embedded ? (
-        <Link
-          to="/app"
-          className="back-link"
-          onClick={(e) => {
-            if (dirty) {
-              e.preventDefault();
-              setLeaveTo("/app");
-              setModal("leave");
-            }
-          }}
-        >
-          {tt("← Devis")}
-        </Link>
-      ) : (
-        <Breadcrumb
-          items={[
-            {
-              label: tt("Devis"),
-              to: "/app/devis",
-              onClick: (e) => {
-                if (dirty) {
-                  e.preventDefault();
-                  setLeaveTo("/app/devis");
-                  setModal("leave");
-                }
-              },
+    <main className="workspace quote-editor">
+      <Breadcrumb
+        items={[
+          {
+            label: tt("Devis"),
+            to: "/app/devis",
+            onClick: (e) => {
+              if (dirty) {
+                e.preventDefault();
+                setLeaveTo("/app/devis");
+                setModal("leave");
+              }
             },
-            // Le nom du projet s'affiche en entier juste dessous, en titre :
-            // le fil d'Ariane garde le numéro, qu'il ne coupe plus (10/12/2026).
-            { label: q.number ?? s.project },
-          ]}
-        />
-      )}
+          },
+          // Le nom du projet s'affiche en entier juste dessous, en titre :
+          // le fil d'Ariane garde le numéro, qu'il ne coupe plus (10/12/2026).
+          { label: q.number ?? s.project },
+        ]}
+      />
       <header className="quote-header">
         <div>
           <div className="eyebrow">{q.number}</div>
@@ -1694,239 +1772,128 @@ export default function Editor({
               </span>
             </s-badge>
             <SyncLine at={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
-            {lastReady && lastReady.version !== q.version && (
-              <button
-                className="text-button"
-                disabled={busy}
-                onClick={() => download(lastReady.version)}
-              >
-                {tx("Dernier PDF · R{publishedNumber}", { publishedNumber: lastReady.publishedNumber })}
-              </button>
-            )}
+            <ShareStatus share={share} />
           </div>
         </div>
+        {/* Constat 4 (15/12/2026) : l'en-tête garde le titre, l'état et
+            « Partager » ; le reste passe dans le menu « Projet ». */}
         <div className="header-actions">
-          {!embedded && q.status !== "deleted" && (
-            <Link
-              to={`/app/quotes/${q.id}/moodboard`}
-              className="button header-project-link"
-              onClick={(e) => {
-                if (dirty) {
-                  e.preventDefault();
-                  setLeaveTo(`/app/quotes/${q.id}/moodboard`);
-                  setModal("leave");
-                }
-              }}
-            >
-              {tt("Mood board")}
-            </Link>
-          )}
-          {/* Carnet du projet : notes, photos et documents (Cyril, 10/12/2026). */}
-          {!embedded && q.status !== "deleted" && (
-            <Link
-              to={`/app/quotes/${q.id}/carnet`}
-              className="button header-project-link"
-              onClick={(e) => {
-                if (dirty) {
-                  e.preventDefault();
-                  setLeaveTo(`/app/quotes/${q.id}/carnet`);
-                  setModal("leave");
-                }
-              }}
-            >
-              {tt("Carnet")}
-            </Link>
-          )}
-          {/* Présentations PDF : inspiration, devis commercial, fiche
-              fournisseur, depuis la version enregistrée (Cyril, 10/12/2026). */}
-          {!embedded && !legacy && q.status !== "deleted" && (
+          {q.status === "draft" && !legacy && (
             <button
-              className="header-project-link"
+              className="primary quote-share-button"
               disabled={busy}
-              onClick={() => setModal("documents")}
+              aria-busy={preparing || undefined}
+              onClick={openShare}
             >
-              {tt("Présentations")}
+              {tt("Partager")}
             </button>
           )}
-          {q.status === "draft" && ready && !current?.sentAt && (
-            <button
-              className="header-project-link"
-              disabled={busy || dirty}
-              onClick={() => send("sent")}
-            >
-              {tt("Marquer comme envoyé")}
-            </button>
-          )}
-          <details className="action-menu">
-            <summary>{tt("Autres actions")}</summary>
-            {/* Un choix fait, le menu se referme. */}
-            <div
-              onClick={(e) => {
-                if ((e.target as HTMLElement).closest("button"))
-                  (e.currentTarget.parentElement as HTMLDetailsElement).open =
-                    false;
-              }}
-            >
-              {/* Téléphone : Mood board, Carnet, Présentations et « Marquer
-                  comme envoyé » passent dans ce menu, pour que les produits
-                  du devis se voient au premier écran (audit du 11/12/2026). */}
-              {!embedded && q.status !== "deleted" && (
-                <div className="menu-phone-only">
-                  {(["moodboard", "carnet"] as const).map((k) => (
-                    <button
-                      key={k}
-                      onClick={() => {
-                        const to = `/app/quotes/${q.id}/${k}`;
-                        if (dirty) {
-                          setLeaveTo(to);
-                          setModal("leave");
-                        } else navigate(to);
-                      }}
-                    >
-                      {k === "moodboard" ? tt("Mood board") : tt("Carnet")}
-                    </button>
-                  ))}
-                  {!legacy && (
-                    <button disabled={busy} onClick={() => setModal("documents")}>
-                      {tt("Présentations")}
-                    </button>
-                  )}
-                  {q.status === "draft" && ready && !current?.sentAt && (
-                    <button disabled={busy || dirty} onClick={() => send("sent")}>
-                      {tt("Marquer comme envoyé")}
-                    </button>
-                  )}
-                </div>
-              )}
-              {/* Visite au showroom avec les produits du devis (11/12/2026). */}
-              {SHOWROOM_ENABLED && canQuote && !embedded && q.status !== "deleted" && (
-                <Link to={`/app/showroom?devis=${q.id}`} className="action-link">
-                  {tt("Visite au showroom")}
-                </Link>
-              )}
-              {/* Le compte Mikado Deco ne crée pas de devis : le bouton menait
-                  à une erreur 403 (07/12/2026). */}
-              {canQuote && (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => send("duplicate")}
-                >
-                  {legacy ? tt("Créer une copie B2B") : tt("Dupliquer le devis")}
+          <RowMenu
+            label={tt("Projet")}
+            className="quote-project-menu"
+            summary={zipBusy ? tt("Préparation…") : tt("Projet")}
+          >
+            {active && (
+              <>
+                <button onClick={() => go(`/app/quotes/${q.id}/moodboard`)}>
+                  {tt("Mood board")}
                 </button>
-              )}
-              {!locked && (
-                <button
-                  onClick={() => {
-                    checker.refresh();
-                    setModal("check");
-                  }}
-                >
-                  {tt("Vérifier le devis")}
+                <button onClick={() => go(`/app/quotes/${q.id}/carnet`)}>
+                  {tt("Carnet")}
                 </button>
-              )}
-              {ready && !locked && (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => send("refresh-pdf")}
-                >
-                  {tt("Préparer une nouvelle version PDF")}
-                </button>
-              )}
-              {admin && !demo && !locked && (
-                <button disabled={busy || dirty} onClick={() => send("photos")}>
-                  {tt("Compléter les photos Shopify")}
-                </button>
-              )}
+              </>
+            )}
+            {!legacy && active && (
+              <button disabled={busy} onClick={() => setModal("documents")}>
+                {tt("Documents")}
+              </button>
+            )}
+            {q.revisions.some((r) => r.publishedNumber) && (
+              <button onClick={() => setModal("versions")}>{tt("Versions")}</button>
+            )}
+            {/* Constat 31 (15/12/2026) : les exports à un clic. */}
+            <span className="quote-project-menu-group">{tt("Exporter")}</span>
+            {lastReady && (
+              <button disabled={busy} onClick={() => download(lastReady.version)}>
+                {tt("PDF de la R{n}", { n: lastReady.publishedNumber ?? 1 })}
+              </button>
+            )}
+            {!presenting && (
+              <>
+                <a href={`/app/quotes/${q.id}/bordereau?version=chantier`} download>
+                  {tt("Bordereau chantier (CSV)")}
+                </a>
+                <a href={`/app/quotes/${q.id}/bordereau?version=interne`} download>
+                  {tt("Bordereau interne (CSV)")}
+                </a>
+              </>
+            )}
+            {q.revisions.some((r) => r.publishedNumber) && !presenting && (
+              <button disabled={zipBusy} aria-busy={zipBusy || undefined} onClick={exportZip}>
+                {zipBusy ? tt("Préparation…") : tt("Dossier complet (ZIP)")}
+              </button>
+            )}
+            <span className="quote-project-menu-group" aria-hidden="true" />
+            {!locked && (
               <button
                 onClick={() => {
-                  setShowHistory(!showHistory);
-                  if (!showHistory)
-                    requestAnimationFrame(() =>
-                      document
-                        .getElementById("historique")
-                        ?.scrollIntoView({
-                          behavior: "smooth",
-                          block: "start",
-                        }),
-                    );
+                  checker.refresh();
+                  setModal("check");
                 }}
               >
-                {showHistory ? tt("Masquer l’historique") : tt("Afficher l’historique")}
+                {tt("Vérifier le devis")}
               </button>
-              {q.status === "deleted" ? (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => send("restore-trash")}
-                >
-                  {tt("Restaurer depuis la corbeille")}
-                </button>
-              ) : q.status === "archived" ? (
-                <button onClick={() => send("unarchive")}>
-                  {tt("Restaurer le devis")}
-                </button>
-              ) : (
-                <button
-                  disabled={busy || dirty}
-                  onClick={() => setModal("archive")}
-                >
-                  {tt("Archiver")}
-                </button>
-              )}
-              {q.status !== "deleted" &&
-                q.status !== "converted" &&
-                !["creating", "uncertain", "complete"].includes(
-                  q.conversion?.status || "",
-                ) && (
-                  <button
-                    className="danger"
-                    disabled={busy || dirty}
-                    onClick={() => setModal("trash")}
-                  >
-                    {tt("Mettre à la corbeille")}
-                  </button>
-                )}
-            </div>
-          </details>
-          <button
-            disabled={busy}
-            aria-busy={working || undefined}
-            onClick={ready && !dirty ? () => download(q.version) : prepare}
-            // PDF prêt : « Créer le lien » devient la seule action bleue de
-            // l'écran (audit du 11/12/2026).
-            className={
-              ready && !dirty && q.status === "draft" ? "pdf-action" : "primary pdf-action"
-            }
-          >
-            {working
-              ? pdfWait
-                ? tt("Mise en page…")
-                : tt("Préparation…")
-              : ready && !dirty
-                ? tt("Télécharger le PDF")
-                : tt("Préparer le PDF")}
-          </button>
+            )}
+            {ready && !locked && (
+              <button disabled={busy || dirty} onClick={() => setModal("refresh")}>
+                {tt("Figer une nouvelle version")}
+              </button>
+            )}
+            {/* Le compte Mikado Deco ne crée pas de devis : le bouton menait
+                à une erreur 403 (07/12/2026). */}
+            {canQuote && (
+              <button disabled={busy || dirty} onClick={() => send("duplicate")}>
+                {legacy ? tt("Créer une copie B2B") : tt("Dupliquer le devis")}
+              </button>
+            )}
+            {/* Visite au showroom avec les produits du devis (11/12/2026). */}
+            {SHOWROOM_ENABLED && canQuote && active && (
+              <Link to={`/app/showroom?devis=${q.id}`} className="action-link">
+                {tt("Visite au showroom")}
+              </Link>
+            )}
+            {admin && !demo && !locked && (
+              <button disabled={busy || dirty} onClick={() => send("photos")}>
+                {tt("Compléter les photos Shopify")}
+              </button>
+            )}
+            {active ? (
+              <button disabled={busy || dirty} onClick={() => setModal("archive")}>
+                {tt("Archiver")}
+              </button>
+            ) : (
+              <button disabled={busy} onClick={() => send("unarchive")}>
+                {tt("Restaurer le devis")}
+              </button>
+            )}
+          </RowMenu>
         </div>
       </header>
       {/* Le résultat d'une action s'affiche sous les boutons qui l'ont lancée,
           plus sous trois cartes (audit du 11/12/2026). */}
       {(error || result?.error) && (
         <p role="alert" className="error">
-          {error || result?.error}
+          {error || (result?.error && tt(result.error, result.vars))}
         </p>
       )}
-      {result?.ok && !dirty && (
+      {result?.ok && !result.undo && !result.firm && !dirty && (
         <p role="status" className="success">
-          {result.ok}
+          {tt(result.ok, result.vars)}
         </p>
       )}
       {pdfWait && (
         <p role="status" className="notice">
-          {pdfWait}
-        </p>
-      )}
-      {q.status === "draft" && ready && !dirty && current?.sentAt && (
-        <p className="muted">
-          {tt("Envoi déclaré le {v1}.", { v1: new Date(current.sentAt).toLocaleDateString(screenIntl()) })}
+          {tt(pdfWait)}
         </p>
       )}
       {!locked && (
@@ -1974,8 +1941,9 @@ export default function Editor({
       {q.status === "draft" && feedbacks.length > 0 && (
         <FeedbackPanel
           feedbacks={feedbacks}
-          version={q.version}
-          disabled={busy || dirty}
+          state={s}
+          disabled={busy || locked}
+          onApply={applyFeedback}
         />
       )}
       {/* Le lien client n'apparaît qu'une fois le PDF prêt : avant, rien
@@ -1988,48 +1956,13 @@ export default function Editor({
             {tt("Le client a encore le lien de la R{n}", { n: share.publishedNumber ?? 1 })}
           </strong>
           <p>
-            {tt("Il peut encore l’accepter sans vos modifications. Préparez le PDF pour remplacer ce lien, ou retirez-le.")}
+            {tt("Il peut encore l’accepter sans vos modifications. Partagez la nouvelle version pour remplacer ce lien, ou retirez-le.")}
           </p>
-          <button type="button" disabled={busy || dirty} onClick={() => send("unshare")}>
+          <button type="button" disabled={busy || dirty} onClick={() => setModal("unshare")}>
             {tt("Retirer le lien")}
           </button>
         </div>
       )}
-      {q.status === "draft" && ready && !dirty && (
-        <SharePanel
-          version={q.version}
-          publishedNumber={current?.publishedNumber ?? null}
-          share={share}
-          disabled={busy}
-          clientEmail={s.email}
-          missing={missingEssentials(s)}
-          onComplete={completeEssentials}
-        />
-      )}
-      {/* L'architecte peut aussi commander lui-même, sans signature du
-          client (Cyril, 03/12/2026). */}
-      {q.status === "draft" &&
-        ready &&
-        !dirty &&
-        directOrder &&
-        !presenting && (
-          <DirectOrderPanel
-            version={q.version}
-            preview={directOrder}
-            supplier={supplier}
-            signerName={signerName}
-            disabled={busy}
-            deliveryTo={!s.shipping.address1.trim() ? "" : [
-              s.shipping.address1,
-              s.shipping.address2,
-              `${s.shipping.zip} ${s.shipping.city}`.trim(),
-            ]
-              .map((x) => x.trim())
-              .filter(Boolean)
-              .join(", ")}
-            leadText={clientLeadText(delivery, screenLangNow())}
-          />
-        )}
       {demo && (
         <div className="demo-ribbon">
           {tt("Démonstration · catalogue fictif")}
@@ -2062,20 +1995,13 @@ export default function Editor({
           {tt("Pas de copie de secours sur cet appareil (stockage plein ou navigation privée). L’enregistrement en ligne continue.")}
         </p>
       )}
-      {draft.undo && (
-        <div role="status" className="undo-notice" {...undoPause}>
-          {tt("Modification appliquée.")}
-          <button className="text-button" onClick={draft.undo}>
-            {tt("Annuler")}
-          </button>
-        </div>
-      )}
-      {(q.status === "deleted" || q.status === "archived") && (
+      {!active && (
         <div className="notice">
-          {q.status === "deleted"
-            ? tt("Dans la corbeille, en lecture seule. Restaurez-le depuis « Autres actions ».")
-            : tt("Archivé, en lecture seule. Restaurez-le depuis « Autres actions ».")}
-          {q.status === "archived" && q.lostReason && (
+          {tt("Archivé, en lecture seule.")}{" "}
+          <button type="button" className="text-button" disabled={busy} onClick={() => send("unarchive")}>
+            {tt("Restaurer le devis")}
+          </button>
+          {q.lostReason && (
             <p className="loss-notice">
               {tt("Devis perdu : {reason}", { reason: tt(lossLabel(q.lostReason)) })}
               {q.lostNote ? ` (« ${q.lostNote} »)` : ""}
@@ -2097,23 +2023,14 @@ export default function Editor({
                 setPolicy(applyMikadoPolicy(s));
                 setModal("policy");
               } catch (e) {
-                setError(String(e));
+                const shown = shownError(e, "Le réglage fiscal n’a pas pu être mis à jour.");
+                setError(tt(shown.text, shown.vars));
               }
             }}
           >
             {tt("Vérifier les prix à 21 %")}
           </button>
         </div>
-      )}
-      {embedded && !locked && (
-        <SaveBar open={dirty}>
-          <button
-            variant="primary"
-            disabled={busy}
-            onClick={() => send("save")}
-          ></button>
-          <button disabled={busy} onClick={draft.discard}></button>
-        </SaveBar>
       )}
       {auto && dirty && autoFailed.current === s && (
         <div className="save-strip">
@@ -2122,146 +2039,100 @@ export default function Editor({
             <button disabled={busy} onClick={draft.discard}>
               {tt("Abandonner")}
             </button>
-            <button
-              className="primary"
-              disabled={busy}
-              onClick={() => send("save")}
-            >
+            {/* Constat 25 : un seul bouton plein, celui du PDF dans l'en-tête. */}
+            <button disabled={busy} onClick={() => send("save")}>
               {tt("Enregistrer")}
             </button>
           </div>
         </div>
       )}
-      {/* Le total vit avec les pièces, à sa place, et non plus dans une barre
-          flottante qui couvrait les lignes (Cyril, 03/12/2026). */}
-      {!embedded && sections.length > 0 && (
-        <nav className="lot-summary" aria-label={tt("Sommaire des pièces")}>
-          {sections.length > 1 && <strong>{tt("Vos pièces")}</strong>}
-          <div>
-            {/* Une seule pièce : sa carte répétait le total, seul le total reste. */}
-            {sections.length > 1 && sections.map((section, index) => (
-              <a key={section.id} href={`#lot-${section.id}`}>
-                <span>
-                  {index + 1}. {section.title}
-                </span>
-                <small>
-                  {tx("{v1} HTVA", { v1: money(
-                    section.groups.reduce(
-                      (sum, group) =>
-                        sum +
-                        lineTotal(
-                          group.items.find(
-                            (item) => item.id === group.selected,
-                          )!,
-                        ),
-                      0,
-                    ),
-                  ) })}
-                </small>
+      <div className="editor-grid">
+        <div className="editor-main">
+          {/* Constat 17 : un seul sommaire des pièces, collant, au lieu des
+              cartes « Vos pièces » et de l'index du téléphone. Le total y
+              reste en prix public HTVA, comme les lignes. */}
+          {sections.length > 0 && (
+            <nav className="devis-sommaire" aria-label={tt("Sommaire des pièces")}>
+              {sections.length > 1 &&
+                sections.map((section) => (
+                  <a
+                    key={section.id}
+                    href={`#lot-${section.id}`}
+                    onClick={() => unfold(section.id)}
+                  >
+                    {section.title || tt("Produits")}
+                  </a>
+                ))}
+              <a className="devis-sommaire-total" href="#recapitulatif">
+                {tx("Total {v1} HTVA", { v1: <strong>{money(fiscal.net)}</strong> })}
               </a>
-            ))}
-            <a className="lot-total" href="#recapitulatif">
-              <span>{tt("Total du devis")}</span>
-              <strong>{tx("{v1} HTVA", { v1: money(fiscal.net) })}</strong>
-              <small>{s.vatFranchise ? tt("TVA non applicable") : tt("{v1} TVAC", { v1: money(fiscal.gross) })}</small>
-              <ProPrice
-                always
-                cents={publicMerchandise(s)}
-                compute={(d) => proBilling(s, d).merchandisePro}
-                className="lot-total-pro"
-                label={tt("Prix pro")}
-              />
-            </a>
-          </div>
-          {delivery && (
-            <p className="lot-delivery">
-              {tx("Livraison prévue : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
-                (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
-            </p>
-          )}
-        </nav>
-      )}
-      {embedded ? (
-        <div className="editor-grid">
-          <div className="editor-main">
-            <fieldset disabled={busy || locked} className="unframed">
-              {productsSection}
-              {optionsSection}
-              {paymentSection}
-            </fieldset>
-            {historySection}
-          </div>
-          <aside className="editor-sidebar">
-            {clientSection}
-            {summarySection}
-            {shopifySection}
-            {/* Facturation Odoo : écartée de l'outil pour l'instant (Cyril). */}
-          </aside>
-        </div>
-      ) : (
-        <div className="editor-grid">
-          <div className="editor-main">
-            {/* Constat 19 : sur téléphone, un index pour aller au client, à
-                une pièce ou au total sans tout faire défiler. */}
-            <nav className="room-index" aria-label={tt("Aller à")}>
-              <button
-                type="button"
-                disabled={locked || busy}
-                onClick={() => {
-                  setClientDraft(draftFrom(s));
-                  setModal("client");
-                }}
-              >
-                {s.client ? tt("Client") : tt("Ajouter le client")}
-              </button>
-              {sections.map((section) => (
-                <a key={section.id} href={`#lot-${section.id}`}>
-                  {section.title}
-                </a>
-              ))}
-              <a href="#recapitulatif">{tt("Total")}</a>
             </nav>
-            <details
-              className="coords-band"
-              open={coordsOpen}
-              onToggle={(e) => setCoordsOpen(e.currentTarget.open)}
-            >
-              <summary>
-                <span className="coords-title">{tt("Client et conditions")}</span>
-                <span className="coords-line">
-                  {/* Replié : le client et son adresse, rien d'autre (Cyril, 05/12/2026). */}
-                  {[
-                    s.client || "Client à compléter",
-                    [
-                      s.shipping.address1,
-                      [s.shipping.zip, s.shipping.city]
-                        .filter(Boolean)
-                        .join(" "),
-                    ]
+          )}
+          <fieldset disabled={busy || locked} className="unframed">
+            {productsSection}
+            {optionsSection}
+          </fieldset>
+          {/* Constat 4 (15/12/2026) : client, conditions et commande directe
+              se replient sous les pièces ; le devis commence par ses produits. */}
+          <details
+            className="coords-band"
+            open={coordsOpen}
+            onToggle={(e) => setCoordsOpen(e.currentTarget.open)}
+          >
+            <summary>
+              <span className="coords-title">{tt("Client et conditions")}</span>
+              <span className="coords-line">
+                {/* Replié : le client et son adresse, rien d'autre (Cyril, 05/12/2026). */}
+                {[
+                  s.client || "Client à compléter",
+                  [
+                    s.shipping.address1,
+                    [s.shipping.zip, s.shipping.city]
                       .filter(Boolean)
-                      .join(", "),
+                      .join(" "),
                   ]
                     .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                <span className="coords-action" aria-hidden="true">
-                  {coordsOpen ? tt("Fermer") : tt("Modifier")}
-                </span>
-              </summary>
-              <div className="coords-body">{coordinates}</div>
-            </details>
-            <fieldset disabled={busy || locked} className="unframed">
-              {productsSection}
-              {optionsSection}
-            </fieldset>
-            {historySection}
-            <div className="recap" id="recapitulatif">
-              {summarySection}
-              {shopifySection}
-            </div>
+                    .join(", "),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              <span className="coords-action" aria-hidden="true">
+                {coordsOpen ? tt(LIBELLES.fermer) : tt("Modifier")}
+              </span>
+            </summary>
+            <div className="coords-body">{coordinates}</div>
+          </details>
+          {/* L'architecte peut aussi commander lui-même, sans signature du
+              client (Cyril, 03/12/2026). */}
+          {q.status === "draft" &&
+            ready &&
+            !dirty &&
+            directOrder &&
+            !presenting && (
+              <DirectOrderPanel
+                version={q.version}
+                preview={directOrder}
+                supplier={supplier}
+                signerName={signerName}
+                disabled={busy}
+                deliveryTo={!s.shipping.address1.trim() ? "" : [
+                  s.shipping.address1,
+                  s.shipping.address2,
+                  `${s.shipping.zip} ${s.shipping.city}`.trim(),
+                ]
+                  .map((x) => x.trim())
+                  .filter(Boolean)
+                  .join(", ")}
+                leadText={clientLeadText(delivery, screenLangNow())}
+              />
+            )}
+          <div className="recap" id="recapitulatif">
+            {summarySection}
+            {shopifySection}
           </div>
         </div>
-      )}
+      </div>
       {picker && (
         <ProductPicker
           kind={picker.kind}
@@ -2409,6 +2280,9 @@ export default function Editor({
                     type="text"
                     name="customerVat"
                     autoComplete="off"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    spellCheck={false}
                     maxLength={100}
                     value={clientDraft.customerVat}
                     onChange={(event) =>
@@ -2603,7 +2477,7 @@ export default function Editor({
                 id = crypto.randomUUID();
               setNewLot(false);
               const next = addRoom(s, title, id);
-              change(next, true);
+              undoable(tt("Modification appliquée."), next);
               // Le catalogue ajoute désormais dans cette pièce (Cyril, 06/12/2026) :
               // sans cela, « + » visait la dernière pièce affichée.
               aimRoom(
@@ -2645,12 +2519,13 @@ export default function Editor({
           quoteId={q.id}
           version={q.version}
           versionLabel={
-            current?.publishedNumber
-              ? `Révision ${current.publishedNumber}`
-              : "Version de travail"
+            current?.publishedNumber && !dirty
+              ? `R${current.publishedNumber}`
+              : tt("le brouillon")
           }
           published={Boolean(current?.publishedNumber)}
           dirty={dirty}
+          canFreeze={!locked && (!ready || dirty)}
           onPrepare={() => {
             setModal(null);
             prepare();
@@ -2659,13 +2534,17 @@ export default function Editor({
         />
       )}
       {modal === "pdf" && (
-        <Modal title={tt("Préparer le PDF")} wide onClose={() => setModal(null)}>
+        <Modal
+          title={tt("Figer la R{n}", { n: nextNumber })}
+          wide
+          onClose={() => setModal(null)}
+        >
           <p>
-            {tt("Vérifiez le client, les produits et les conditions. Valider fige une nouvelle version.")}
+            {tt("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: nextNumber })}
           </p>
           {(error || result?.error) && (
             <p role="alert" className="error">
-              {error || result?.error}
+              {error || (result?.error && tt(result.error, result.vars))}
             </p>
           )}
           {!s.client.trim() && (
@@ -2699,26 +2578,22 @@ export default function Editor({
             <QuoteDocument
               state={{ ...s, leadText: clientLeadText(delivery, s.language) }}
               number={q.number || String(q.id)}
-              version={(current?.publishedNumber || 0) + 1}
+              version={nextNumber}
               demo={demo}
               seller={previewSeller?.seller}
               logoSrc={previewSeller?.logoSrc ?? undefined}
             />
           </div>
           <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>{tt("Revenir au devis")}</button>
+            <button onClick={() => setModal(null)}>{tt(LIBELLES.fermer)}</button>
             {s.client.trim() ? (
               <button
                 className="primary"
                 disabled={busy || locked || !fiscal.complete}
                 aria-busy={busy || undefined}
-                onClick={() => send("prepare")}
+                onClick={() => send("prepare", shareNext ? { then: "share" } : {})}
               >
-                {busy
-                  ? prepareStep
-                  : ready && !dirty
-                    ? tt("Vérifier cette version")
-                    : tt("Créer la version PDF")}
+                {busy ? prepareStep : tt("Figer la R{n}", { n: nextNumber })}
               </button>
             ) : (
               <button
@@ -2752,7 +2627,7 @@ export default function Editor({
             <button
               className="primary"
               onClick={() => {
-                change(policy, true);
+                undoable(tt("Modification appliquée."), policy);
                 setModal(null);
               }}
             >
@@ -2783,26 +2658,6 @@ export default function Editor({
           </footer>
         </Modal>
       )}
-      {modal === "trash" && (
-        <Modal
-          title={tt("Mettre ce devis à la corbeille ?")}
-          onClose={() => setModal(null)}
-        >
-          <p>
-            {tt("Restaurable depuis la corbeille, avec ses PDF et son historique.")}
-          </p>
-          <footer className="modal-actions">
-            <button onClick={() => setModal(null)}>{tt("Annuler")}</button>
-            <button
-              className="danger"
-              disabled={busy}
-              onClick={() => send("trash")}
-            >
-              {tt("Mettre à la corbeille")}
-            </button>
-          </footer>
-        </Modal>
-      )}
       {modal === "check" && (
         <QuoteCheckDialog
           state={s}
@@ -2811,10 +2666,10 @@ export default function Editor({
           frozen={ready}
           onClose={() => setModal(null)}
           onApply={(next, summary) => {
-            change(next, true);
+            undoable(tt("Modification appliquée."), next);
             setModal(null);
             setCheckNote(
-              `${summary} ${ready ? "Préparez le PDF de la nouvelle version pour l’envoyer." : ""}`.trim(),
+              `${summary} ${ready ? tt("Partagez la nouvelle version pour l’envoyer.") : ""}`.trim(),
             );
           }}
           onReplace={
@@ -2831,6 +2686,8 @@ export default function Editor({
       {modal === "archive" && (
         <ArchiveDialog
           askReason={canDeclareLoss(q.status)}
+          liveLink={Boolean(share && !share.expired && !share.replaced)}
+          clientName={clientName}
           busy={busy}
           onClose={() => setModal(null)}
           onArchive={(extra) => send("archive", extra)}
@@ -2858,6 +2715,133 @@ export default function Editor({
             </button>
           </footer>
         </Modal>
+      )}
+      {modal === "share" && ready && (
+        <ShareDialog
+          quoteId={q.id}
+          version={q.version}
+          publishedNumber={current?.publishedNumber ?? null}
+          amount={
+            s.vatFranchise
+              ? tt("{v1} HTVA", { v1: money(fiscal.net) })
+              : tt("{v1} TVAC", { v1: money(fiscal.gross) })
+          }
+          share={share}
+          sentAt={current?.sentAt ? String(current.sentAt) : null}
+          clientName={clientName}
+          clientEmail={s.email.trim()}
+          missing={missingEssentials(s)}
+          onComplete={() => {
+            setModal(null);
+            completeEssentials();
+          }}
+          onEditClient={() => {
+            setClientDraft(draftFrom(s));
+            setModal("client");
+          }}
+          onDownload={() => download(q.version)}
+          onMarkSent={() => send("sent")}
+          onClose={() => setModal(null)}
+        />
+      )}
+      {modal === "unshare" && (
+        <UnshareConfirm clientName={clientName} onClose={() => setModal(null)} />
+      )}
+      {modal === "refresh" && (
+        <ConfirmDialog
+          title={tt("Figer la R{n} ?", { n: nextNumber })}
+          confirmLabel={tt("Figer la R{n}", { n: nextNumber })}
+          busy={busy}
+          onClose={() => setModal(null)}
+          onConfirm={() => {
+            send("refresh-pdf");
+            setModal(null);
+          }}
+        >
+          <p>
+            {share && !share.expired && !share.replaced
+              ? tt("Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.", { n: share.publishedNumber ?? 1, client: clientName })
+              : tt("Les prix du catalogue sont relus et une nouvelle version est figée.")}
+          </p>
+        </ConfirmDialog>
+      )}
+      {modal === "versions" && (
+        <Modal title={tt("Versions")} onClose={() => setModal(null)}>
+          <ul className="quote-versions">
+            {q.revisions
+              .filter((r) => r.publishedNumber)
+              .map((r) => (
+                <li key={r.version}>
+                  <span>
+                    <strong>R{r.publishedNumber}</strong>
+                    <small>
+                      {[
+                        r.issuedAt && tt("figée le {v1}", { v1: new Date(r.issuedAt).toLocaleDateString(screenIntl()) }),
+                        r.sentAt && tt("envoyée le {v1}", { v1: new Date(r.sentAt).toLocaleDateString(screenIntl()) }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  </span>
+                  <button disabled={busy} onClick={() => download(r.version)}>
+                    {tt("PDF")}
+                  </button>
+                  {!locked && (
+                    <button
+                      disabled={busy || dirty}
+                      onClick={() => {
+                        setModal(null);
+                        send("restore", {
+                          sourceVersion: String(r.version),
+                          label: tt("R{n} reprise dans le brouillon.", { n: r.publishedNumber ?? 1 }),
+                        });
+                      }}
+                    >
+                      {tt("Reprendre")}
+                    </button>
+                  )}
+                </li>
+              ))}
+          </ul>
+          {!locked && (
+            <details className="quote-versions-drafts">
+              <summary>{tt("Brouillons précédents")}</summary>
+              {q.revisions.slice(0, 20).map((r) => (
+                <button
+                  key={r.version}
+                  disabled={busy || dirty}
+                  onClick={() => {
+                    const when = new Date(r.createdAt).toLocaleString(screenIntl());
+                    setModal(null);
+                    send("restore", {
+                      sourceVersion: String(r.version),
+                      label: tt("Brouillon du {v1} repris.", { v1: when }),
+                    });
+                  }}
+                >
+                  {tx("Reprendre le brouillon du {v1}", { v1: new Date(r.createdAt).toLocaleString(screenIntl()) })}
+                </button>
+              ))}
+            </details>
+          )}
+        </Modal>
+      )}
+      {modal === "firm" && (
+        <FirmFields
+          quoteId={q.id}
+          fields={firmFields}
+          address={firmAddress}
+          onClose={() => setModal(null)}
+          onDone={() => {
+            const valid = quoteSchema.safeParse(s);
+            if (!valid.success) {
+              setModal(null);
+              reject(quoteIssues(s, valid.error.issues));
+              return;
+            }
+            setModal("pdf");
+          }}
+        />
       )}
     </main>
     </FranchiseContext.Provider>

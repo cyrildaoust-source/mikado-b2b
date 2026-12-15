@@ -21,6 +21,7 @@ import {
 import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Carnets libres (Cyril, 10/12/2026). Qui voit un carnet : son auteur (et,
@@ -50,9 +51,9 @@ export function visibleWhere(who: Who): Prisma.NotebookWhereInput {
   return { OR: [{ ownerId: { in: who.owners } }, { quote: { ownerId: { in: who.owners } } }] };
 }
 
-/** Devis auxquels on peut rattacher un carnet : ceux qu'on voit, hors corbeille. */
+/** Devis auxquels on peut rattacher un carnet : ceux qu'on voit, archivés compris. */
 function quoteWhere(who: Who, shop: string): Prisma.QuoteWhereInput {
-  const base: Prisma.QuoteWhereInput = { shop, status: { not: "deleted" } };
+  const base: Prisma.QuoteWhereInput = { shop };
   if (who.owners === null || who.admin) return base;
   return { ...base, ownerId: { in: who.owners } };
 }
@@ -66,15 +67,53 @@ export async function assertNotebook(who: Who, id: string) {
 
 const quoteSelect = { id: true, number: true, title: true, customer: true, status: true } as const;
 
+/**
+ * Filtre de la liste des carnets : rattachés à un devis ou non, et recherche
+ * dans le titre et le projet (« Voir plus », 14/12/2026 : la recherche se fait
+ * dans la base, plus dans la page).
+ */
+export function notebookWhere(
+  who: Who,
+  opts: { quoteId?: number; unattached?: boolean; linked?: boolean; search?: string } = {},
+): Prisma.NotebookWhereInput {
+  const and: Prisma.NotebookWhereInput[] = [visibleWhere(who)];
+  if (opts.quoteId) and.push({ quoteId: opts.quoteId });
+  if (opts.unattached) and.push({ quoteId: null });
+  if (opts.linked) and.push({ quoteId: { not: null } });
+  const q = opts.search?.trim().slice(0, 100);
+  if (q) {
+    const has = { contains: q, mode: "insensitive" as const };
+    and.push({
+      OR: [
+        { title: has },
+        { quote: { title: has } },
+        { quote: { number: has } },
+        { quote: { customer: has } },
+      ],
+    });
+  }
+  return { AND: and };
+}
+
+/** Comptes des onglets de la liste des carnets, pour la recherche en cours. */
+export async function countNotebooks(who: Who, search = "") {
+  const [all, free] = await Promise.all([
+    db.notebook.count({ where: notebookWhere(who, { search }) }),
+    db.notebook.count({ where: notebookWhere(who, { search, unattached: true }) }),
+  ]);
+  return { all, free, linked: all - free };
+}
+
 /** Carnets visibles, le plus récent en tête, avec la première page pour l'aperçu. */
-export async function listNotebooks(who: Who, opts: { quoteId?: number; unattached?: boolean } = {}) {
-  const where: Prisma.NotebookWhereInput = { ...visibleWhere(who) };
-  if (opts.quoteId) where.quoteId = opts.quoteId;
-  if (opts.unattached) where.quoteId = null;
+export async function listNotebooks(
+  who: Who,
+  opts: { quoteId?: number; unattached?: boolean; linked?: boolean; search?: string; take?: number } = {},
+) {
+  const where = notebookWhere(who, opts);
   const rows = await db.notebook.findMany({
     where,
-    orderBy: { updatedAt: "desc" },
-    take: 300,
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: opts.take ?? 300,
     select: {
       id: true,
       title: true,
@@ -187,27 +226,46 @@ export async function attachableQuotes(who: Who, shop: string) {
 
 /* ——— Pages ——— */
 
+/** Range une page à l'indice voulu : les pages qui suivent descendent d'un cran. */
+async function insertPage(
+  tx: Prisma.TransactionClient,
+  id: string,
+  index: number | null,
+  data: { id?: string; content: string },
+) {
+  const pages = await tx.notebookPage.findMany({
+    where: { notebookId: id },
+    orderBy: { position: "asc" },
+    select: { id: true, position: true },
+  });
+  if (pages.length >= MAX_PAGES) throw new KeyedError("{n} pages au plus par carnet.", { n: MAX_PAGES });
+  const at = index === null || index < 0 || index > pages.length ? pages.length : index;
+  for (const p of pages.slice(at).reverse())
+    await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
+  const page = await tx.notebookPage.create({
+    data: { ...data, notebookId: id, position: at },
+    select: { id: true, version: true },
+  });
+  await tx.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
+  return { ...page, index: at };
+}
+
 export async function addPage(who: Who, id: string, after: string | null, paper: Paper) {
   await assertNotebook(who, id);
   return db.$transaction(async (tx) => {
-    const pages = await tx.notebookPage.findMany({
-      where: { notebookId: id },
-      orderBy: { position: "asc" },
-      select: { id: true, position: true },
-    });
-    if (pages.length >= MAX_PAGES) throw Error(`${MAX_PAGES} pages au plus par carnet.`);
-    const at = after ? pages.findIndex((p) => p.id === after) + 1 : pages.length;
-    const index = at <= 0 ? pages.length : at;
-    // Les pages qui suivent descendent d'un cran.
-    for (const p of pages.slice(index).reverse())
-      await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
+    let index: number | null = null;
+    if (after) {
+      const pages = await tx.notebookPage.findMany({
+        where: { notebookId: id },
+        orderBy: { position: "asc" },
+        select: { id: true },
+      });
+      const at = pages.findIndex((p) => p.id === after) + 1;
+      index = at > 0 ? at : null;
+    }
     const content = emptyPage(paper);
-    const page = await tx.notebookPage.create({
-      data: { notebookId: id, position: index, content: JSON.stringify(content) },
-      select: { id: true, version: true },
-    });
-    await tx.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
-    return { ...page, index, content };
+    const page = await insertPage(tx, id, index, { content: JSON.stringify(content) });
+    return { ...page, content };
   });
 }
 
@@ -219,7 +277,34 @@ export async function deletePage(who: Who, id: string, pageId: string) {
   await touch(id);
 }
 
-export class Conflict extends Error {}
+/**
+ * « Annuler » après la suppression d'une page : elle revient à sa place, avec
+ * son identifiant, pour que l'historique d'annulation de la page reste valable.
+ */
+export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: unknown) {
+  await assertNotebook(who, id);
+  if (!/^[a-z0-9]{20,40}$/.test(pageId)) throw Error("Page inconnue.");
+  const json = await checkedPage(id, raw);
+  if (await db.notebookPage.findUnique({ where: { id: pageId }, select: { id: true } }))
+    throw Error("Cette page existe déjà.");
+  const safeIndex = Number.isInteger(index) ? index : null;
+  return db.$transaction((tx) => insertPage(tx, id, safeIndex, { id: pageId, content: json }));
+}
+
+/** Contenu d'une page relu, borné, et dont chaque photo existe dans ce carnet. */
+async function checkedPage(id: string, raw: unknown) {
+  const content = parsePage(raw);
+  const json = JSON.stringify(content);
+  if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
+  const photos = [...new Set(photoIds(content))];
+  if (photos.length) {
+    const known = await db.notebookFile.count({ where: { notebookId: id, id: { in: photos } } });
+    if (known !== photos.length) throw Error("Une photo de la page n'existe plus. Rechargez le carnet.");
+  }
+  return json;
+}
+
+export class Conflict extends KeyedError {}
 
 /**
  * Enregistre une page. `version` est celle que le navigateur a lue : si un
@@ -227,14 +312,7 @@ export class Conflict extends Error {}
  */
 export async function savePage(who: Who, id: string, pageId: string, version: number, raw: unknown) {
   await assertNotebook(who, id);
-  const content = parsePage(raw);
-  const json = JSON.stringify(content);
-  if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
-  const photos = photoIds(content);
-  if (photos.length) {
-    const known = await db.notebookFile.count({ where: { notebookId: id, id: { in: [...new Set(photos)] } } });
-    if (known !== new Set(photos).size) throw Error("Une photo de la page n'existe plus. Rechargez le carnet.");
-  }
+  const json = await checkedPage(id, raw);
   const done = await db.notebookPage.updateMany({
     where: { id: pageId, notebookId: id, version },
     data: { content: json, version: { increment: 1 } },
@@ -257,13 +335,13 @@ export async function addFile(who: Who, id: string, file: File) {
   const mime = acceptedType(file.name);
   if (!mime)
     throw Error("Format non accepté. Photos, PDF, Word, Excel, PowerPoint, DWG, DXF, SketchUp, texte ou zip.");
-  if (file.size > FILE_MAX_BYTES) throw Error(`« ${safeName(file.name)} » dépasse 4 Mo.`);
-  if (file.size === 0) throw Error(`« ${safeName(file.name)} » est vide.`);
+  if (file.size > FILE_MAX_BYTES) throw new KeyedError("« {name} » dépasse 4 Mo.", { name: safeName(file.name) });
+  if (file.size === 0) throw new KeyedError("« {name} » est vide.", { name: safeName(file.name) });
   if ((await db.notebookFile.count({ where: { notebookId: id } })) >= MAX_FILES)
-    throw Error(`Ce carnet est plein (${MAX_FILES} photos et documents).`);
+    throw new KeyedError("Ce carnet est plein ({n} photos et documents).", { n: MAX_FILES });
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!contentMatches(bytes, mime))
-    throw Error(`« ${safeName(file.name)} » est illisible ou n'est pas du format annoncé.`);
+    throw new KeyedError("« {name} » est illisible ou n'est pas du format annoncé.", { name: safeName(file.name) });
   const kind = fileKind(mime);
   const size = kind === "photo" ? imageSize(bytes, mime) : null;
   if (kind === "photo" && !size) throw Error("Photo illisible.");
@@ -310,7 +388,7 @@ export async function photoToMoodBoard(who: Who, id: string, fileId: string, sho
   const f = await db.notebookFile.findFirst({ where: { id: fileId, notebookId: id } });
   if (!f || f.kind !== "photo") throw Error("Photo introuvable.");
   if ((await db.moodImage.count({ where: { quoteId: n.quoteId } })) >= MAX_UPLOADS)
-    throw Error(`Le mood board a déjà ${MAX_UPLOADS} photos ajoutées.`);
+    throw new KeyedError("Le mood board a déjà {n} photos ajoutées.", { n: MAX_UPLOADS });
   await db.moodImage.create({
     data: { quoteId: n.quoteId, mime: f.mime, data: f.data, width: f.width ?? 1, height: f.height ?? 1, name: f.name },
   });

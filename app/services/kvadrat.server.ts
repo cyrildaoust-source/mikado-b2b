@@ -1,4 +1,5 @@
 import { memo } from "./memo.server";
+import { brandData } from "./brand-data.server";
 import { kvadratPages, parseKvadratPage } from "../domain/kvadrat-colours";
 
 /**
@@ -7,7 +8,7 @@ import { kvadratPages, parseKvadratPage } from "../domain/kvadrat-colours";
  */
 export async function kvadratSwatches(collection: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  for (const page of kvadratPages(collection)) {
+  for (const page of kvadratPages((await brandData()).kvadratPages, collection)) {
     const found = await pageSwatches(page).catch(() => new Map<string, string>());
     for (const [code, url] of found) if (!out.has(code)) out.set(code, url);
   }

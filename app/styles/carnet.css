@@ -8,6 +8,11 @@
 .cn-list-page {
   max-width: calc(1180px + 2 * var(--gutter, 24px));
 }
+/* Nom du projet dans le fil d'Ariane : un mot long passe à la ligne (constat 9). */
+.cn-list-page .breadcrumb a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .cn-head {
   display: flex;
   flex-wrap: wrap;
@@ -21,13 +26,6 @@
   font-size: var(--t-title, 28px);
   font-weight: 500;
   letter-spacing: -0.01em;
-}
-.cn-lede {
-  max-width: 60ch;
-  margin: 6px 0 0;
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.5;
 }
 .cn-head-actions {
   display: flex;
@@ -80,9 +78,11 @@
   font-size: 13px;
   text-decoration: none;
 }
-.cn-tabs a:hover {
-  border-color: var(--line-hover);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .cn-tabs a:hover {
+    border-color: var(--line-hover);
+    color: var(--ink);
+  }
 }
 .cn-tabs a[aria-current="page"] {
   border-color: var(--ink);
@@ -120,11 +120,23 @@
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
   transition:
     box-shadow 0.15s,
-    transform 0.15s;
+    transform 0.15s var(--mvt-courbe);
 }
-.cn-card:hover .cn-card-cover {
-  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.1);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .cn-card:hover .cn-card-cover {
+    box-shadow: 0 6px 18px rgba(16, 24, 40, 0.1);
+  }
+}
+/* La carte ne se soulève qu'à la souris : au doigt, le survol est fantôme. */
+@media (hover: hover) and (pointer: fine) {
+  .cn-card:hover .cn-card-cover {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cn-card-cover {
+    transition-property: box-shadow;
+  }
 }
 .cn-card:focus-visible {
   outline: 2px solid var(--mikado);
@@ -135,12 +147,22 @@
   gap: 2px;
   min-width: 0;
 }
+/* Nom sur deux lignes au plus, en entier dans l'infobulle et dans le carnet ;
+   le projet passe à la ligne (constat 9). */
+.cn-card-project {
+  overflow-wrap: anywhere;
+}
 .cn-card-title {
+  display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.cn-card-title {
   font-size: 14px;
   font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .cn-card-title {
   justify-self: start;
@@ -170,11 +192,8 @@
   font-size: 12px;
 }
 .cn-card-project {
-  overflow: hidden;
   color: var(--mikado);
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .cn-card-project.none {
   color: var(--ink-3);
@@ -182,21 +201,6 @@
 .cn-card-meta {
   color: var(--ink-3);
   font-size: 12px;
-}
-.cn-empty {
-  max-width: 520px;
-  margin: 48px auto;
-  text-align: center;
-}
-.cn-empty h2 {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 500;
-}
-.cn-empty p {
-  margin: 0 0 20px;
-  color: var(--ink-2);
-  line-height: 1.5;
 }
 .cn-none {
   color: var(--ink-3);
@@ -348,9 +352,11 @@ body:has(.cn-editor) {
   color: var(--ink-2);
   text-decoration: none;
 }
-.cn-back:hover {
-  background: var(--ground);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .cn-back:hover {
+    background: var(--ground);
+    color: var(--ink);
+  }
 }
 .cn-svg {
   flex: none;
@@ -380,16 +386,23 @@ body:has(.cn-editor) {
   font-size: 15px;
   font-weight: 500;
 }
-.pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:hover {
-  border-color: var(--line);
+@media (hover: hover) and (pointer: fine) {
+  .pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:hover {
+    border-color: var(--line);
+  }
 }
 .pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:focus {
   border-color: var(--mikado);
   background: var(--surface);
 }
+/* Projet rattaché : le numéro d'abord, le nom coupé à droite (constat 30). */
 .cn-editor .cn-project {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
   justify-self: start;
   max-width: 100%;
+  min-width: 0;
   min-height: 0;
   height: 20px;
   padding: 0 4px;
@@ -400,45 +413,41 @@ body:has(.cn-editor) {
   color: var(--mikado);
   font-size: 12px;
   font-weight: 400;
-  text-overflow: ellipsis;
+  text-align: left;
   white-space: nowrap;
+}
+.cn-project-number {
+  flex: none;
+  font-weight: 500;
+}
+.cn-project-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .cn-editor .cn-project.none {
   color: var(--ink-3);
 }
-.cn-editor .cn-project:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-project:hover {
+    text-decoration: underline;
+  }
 }
 .cn-spacer {
   flex: 1 1 0;
 }
 .cn-status {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: 6px;
   color: var(--ink-3);
+  white-space: nowrap;
   font-size: 12px;
 }
-.cn-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #3a9a5b;
-}
-.cn-status.saving .cn-status-dot {
-  background: var(--ink-3);
-}
-.cn-status.offline .cn-status-dot {
-  background: #c98a12;
+.cn-status.offline {
+  color: var(--ink-2);
 }
 .cn-status.error,
 .cn-status.conflict {
   color: var(--danger);
-}
-.cn-status.error .cn-status-dot,
-.cn-status.conflict .cn-status-dot {
-  background: var(--danger);
 }
 .cn-history {
   display: inline-flex;
@@ -460,8 +469,10 @@ body:has(.cn-editor) {
   box-shadow: none;
   color: var(--ink);
 }
-.cn-editor .cn-icon:hover:not(:disabled) {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-icon:hover:not(:disabled) {
+    background: var(--ground);
+  }
 }
 .cn-editor .cn-icon:disabled {
   opacity: 0.35;
@@ -479,8 +490,10 @@ body:has(.cn-editor) {
   color: var(--ink);
   text-decoration: none;
 }
-.cn-more > div a:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .cn-more > div a:hover {
+    background: var(--ground);
+  }
 }
 
 /* Barre d'outils */
@@ -518,8 +531,10 @@ body:has(.cn-editor) {
   box-shadow: none;
   color: var(--ink-2);
 }
-.cn-editor .cn-tool:hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-tool:hover {
+    color: var(--ink);
+  }
 }
 .cn-editor .cn-tool[aria-pressed="true"] {
   background: var(--surface);
@@ -651,9 +666,7 @@ body:has(.cn-editor) {
 .cn-sheet-wrap {
   position: relative;
   border-radius: 4px;
-  box-shadow:
-    0 0 0 1px rgba(16, 24, 40, 0.06),
-    0 4px 16px rgba(16, 24, 40, 0.08);
+  box-shadow: var(--shadow-sheet);
 }
 .cn-sheet-wrap .cn-sheet {
   border-radius: 4px;
@@ -699,9 +712,11 @@ body:has(.cn-editor) {
   box-shadow: none;
   color: var(--ink-2);
 }
-.cn-editor .cn-add-page:hover {
-  border-color: var(--mikado);
-  color: var(--mikado);
+@media (hover: hover) and (pointer: fine) {
+  .cn-editor .cn-add-page:hover {
+    border-color: var(--mikado);
+    color: var(--mikado);
+  }
 }
 
 /* Sélection */
@@ -765,9 +780,11 @@ body:has(.cn-editor) {
   font-weight: 400;
   text-decoration: none;
 }
-.cn-sel-bar button:hover,
-.cn-sel-bar a:hover {
-  background: rgba(255, 255, 255, 0.14);
+@media (hover: hover) and (pointer: fine) {
+  .cn-sel-bar button:hover,
+  .cn-sel-bar a:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 .cn-sel-bar .danger {
   color: #ffb4ab;
@@ -837,8 +854,10 @@ body:has(.cn-editor) {
   box-shadow: none;
   text-align: left;
 }
-.cn-dialog .cn-quotes button:hover {
-  background: var(--ground);
+@media (hover: hover) and (pointer: fine) {
+  .cn-dialog .cn-quotes button:hover {
+    background: var(--ground);
+  }
 }
 .cn-dialog .cn-quotes button[aria-pressed="true"] {
   background: var(--mikado-soft);
@@ -889,10 +908,8 @@ body:has(.cn-editor) {
 }
 
 /* Tablette et téléphone */
-@media (max-width: 1000px) {
-  .cn-status-label {
-    display: none;
-  }
+.cn-editor button.cn-phone-only.cn-phone-only {
+  display: none;
 }
 @media (max-width: 760px) {
   .cn-top {
@@ -942,8 +959,88 @@ body:has(.cn-editor) {
   }
 }
 @media (max-width: 400px) {
-  .cn-zoom {
+  .cn-editor:not(.cn-reading) .cn-zoom {
     display: none;
+  }
+}
+
+/* Téléphone : lecture page par page à taille réelle, édition au choix (constat 30). */
+.cn-read-nav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.cn-read-count {
+  min-width: 44px;
+  color: var(--ink-2);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.cn-editor.cn-reading .cn-page {
+  width: calc(860px * var(--zoom, 1));
+  margin: 0 auto;
+}
+.cn-read-sheet {
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: var(--shadow-sheet);
+}
+.cn-editor.cn-reading .cn-scroller {
+  padding: 12px;
+}
+@media (max-width: 599px) {
+  .cn-editor button.cn-phone-only.cn-phone-only {
+    display: inline-flex;
+  }
+  .cn-editor .cn-more > div button.cn-phone-only.cn-phone-only {
+    display: flex;
+  }
+  .cn-editor button.cn-finger.cn-finger {
+    display: none;
+  }
+  .cn-top .cn-status {
+    font-size: var(--t-tiny);
+  }
+  .cn-toolbar-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cn-toolbar-row > * {
+    flex: none;
+  }
+  .cn-toolbar-row > .cn-spacer {
+    flex: 1 1 0;
+  }
+  .cn-editor button.cn-tool,
+  .cn-editor summary.cn-tool {
+    min-width: 34px;
+    padding: 0 6px;
+  }
+  .cn-tools {
+    gap: 0;
+  }
+}
+.cn-editor .cn-more > div button.cn-narrow-only {
+  display: none;
+}
+@media (max-width: 399px) {
+  .cn-editor .cn-history button.cn-redo {
+    display: none;
+  }
+  .cn-editor .cn-more > div button.cn-narrow-only.cn-narrow-only {
+    display: flex;
+  }
+}
+@media (max-width: 359px) {
+  .cn-editor button.cn-tool,
+  .cn-editor summary.cn-tool {
+    min-width: 32px;
+    padding: 0 5px;
+  }
+  .cn-top .cn-back {
+    padding: 0 4px;
   }
 }
 .pro-app input.cn-search {
@@ -957,6 +1054,12 @@ body:has(.cn-editor) {
 }
 .cn-attach-menu > div button {
   gap: 12px;
+  height: auto;
+  min-height: 36px;
+  max-width: min(420px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: normal;
 }
 .cn-menu-when {
   margin-left: auto;

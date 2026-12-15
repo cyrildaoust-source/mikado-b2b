@@ -11,8 +11,7 @@
    Échantillons, Devis), texte centré sans cadre (Carnets), phrase grise
    (Accueil). Désormais, une page vide montre une carte de liste, texte à
    gauche, titre, phrase, puis l'action. */
-main .empty-state:not(.ref-empty):not(.drop-over),
-main .cn-empty {
+main .empty-state:not(.ref-empty):not(.drop-over) {
   display: grid;
   justify-items: start;
   gap: 6px;
@@ -24,15 +23,13 @@ main .cn-empty {
   background: var(--surface, #fff);
   text-align: left;
 }
-main .empty-state:not(.ref-empty):not(.drop-over) :is(h2, h3),
-main .cn-empty h2 {
+main .empty-state:not(.ref-empty):not(.drop-over) :is(h2, h3) {
   margin: 0;
   color: var(--ink);
   font-size: 15px;
   font-weight: 500;
 }
-main .empty-state:not(.ref-empty):not(.drop-over) p,
-main .cn-empty p {
+main .empty-state:not(.ref-empty):not(.drop-over) p {
   max-width: 64ch;
   margin: 0;
   color: var(--ink-2);
@@ -43,8 +40,7 @@ main .empty-state:not(.ref-empty):not(.drop-over) p strong {
   color: var(--ink);
   font-weight: 500;
 }
-main .empty-state:not(.ref-empty):not(.drop-over) > :is(.button, form, a.button),
-main .cn-empty > form {
+main .empty-state:not(.ref-empty):not(.drop-over) > :is(.button, form, a.button) {
   margin-top: 8px;
 }
 /* Dans le volet catalogue du devis, l'état vide reste léger. */
@@ -103,25 +99,19 @@ main .catalogue-pane .empty-state {
    DIMENSIONS, DÉLAI HABITUEL, VOTRE ACCÈS…) passent en casse normale, comme
    tous les autres libellés de l'outil. Le logo MIKADO PRO et les noms de
    marque des vignettes gardent leurs capitales. */
-.dash-tier-label,
 .spec-dims h3,
 .spec-docs h3,
 .spec-cards .spec-group h3,
-.quote-panel-room h3,
 .product-row label,
 .product-row .field-label,
 .product-row > .line-amount > span:first-child,
-.brand-label,
 .account-block > h2 {
   text-transform: none;
   letter-spacing: 0;
 }
-.dash-tier-label,
 .spec-dims h3,
 .spec-docs h3,
-.spec-cards .spec-group h3,
-.quote-panel-room h3,
-.brand-label {
+.spec-cards .spec-group h3 {
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
@@ -178,16 +168,9 @@ main .catalogue-pane .empty-state {
 /* ------------------------------------------------------------------ */
 /* Identité et Logo sur deux colonnes, puis Alerte de marge et Équipe sur
    toute la largeur : la grille changeait en cours de page et la carte Logo
-   laissait un trou. Une colonne de 760 px, Logo en tête. */
-.cabinet-page .cabinet-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  max-width: 760px;
-}
-.cabinet-page .cabinet-grid > .cabinet-logo {
-  order: -1;
-}
-.cabinet-page > * {
+   laissait un trou. Une colonne de 760 px, Logo en tête. Une fenêtre posée
+   dans la page garde sa propre largeur. */
+.cabinet-page > :not(dialog) {
   max-width: 760px;
 }
 
@@ -239,15 +222,6 @@ main .catalogue-pane .empty-state {
 /* ------------------------------------------------------------------ */
 /* 8. Devis sur téléphone : bande des pièces                           */
 /* ------------------------------------------------------------------ */
-/* Le nom de la dernière pièce était tranché au bord droit : un fondu dit
-   que la bande défile. */
-.room-index {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-}
-.room-index > :last-child {
-  margin-right: 24px;
-}
 
 /* ------------------------------------------------------------------ */
 /* 9. Hauteurs de commande                                             */
@@ -298,8 +272,10 @@ input[type="file"]::file-selector-button {
   font-weight: 500;
   cursor: pointer;
 }
-input[type="file"]::file-selector-button:hover {
-  border-color: var(--line-hover);
+@media (hover: hover) and (pointer: fine) {
+  input[type="file"]::file-selector-button:hover {
+    border-color: var(--line-hover);
+  }
 }
 
 /* ------------------------------------------------------------------ */

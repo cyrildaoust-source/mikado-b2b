@@ -1,5 +1,8 @@
-import { screenIntl } from "../../i18n/core";
+import { screenIntl, type Vars } from "../../i18n/core";
+import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { RowMenu } from "../ui/RowMenu";
 import { money } from "../../domain/format";
 import { usePresentation } from "../ProPrice";
 import type {
@@ -29,7 +32,8 @@ const when = (iso: string) =>
 
 /**
  * Réponse du client sur la proposition en ligne. L'architecte contresigne
- * (nom, date et heure) dans les 48 h, ou rouvre le devis pour le réviser.
+ * (nom, date et heure) dans les 48 h, ou rouvre le devis pour le réviser,
+ * chaque fois depuis une fenêtre de confirmation.
  */
 export function DecisionPanel({
   decision: d,
@@ -48,13 +52,23 @@ export function DecisionPanel({
   canSign: boolean;
 }) {
   const { t, tx } = useT();
-  const f = useFetcher<{ ok?: string; error?: string }>();
+  const f = useFetcher<{ ok?: string; error?: string; vars?: Vars }>();
   const busy = f.state !== "idle";
   // Constat 13 : devant le client, aucun montant au prix pro.
   const presenting = usePresentation();
   // Le bouton déclenché dit ce qui se passe ; prénom, nom et case restent
   // remplis si la requête échoue, pour réessayer tel quel.
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";
+  // Constat 1 (15/12/2026) : contresigner et rouvrir passent par une fenêtre
+  // qui dit ce qui part et à qui.
+  const [ask, setAsk] = useState<"sign" | "reopen" | null>(null);
+  // La fenêtre ne se ferme qu'une fois le geste accepté : refusé, il garde
+  // prénom, nom et case cochée (relecture du 15/12/2026).
+  useEffect(() => {
+    if (f.state === "idle" && f.data?.ok) setAsk(null);
+  }, [f.state, f.data]);
+  const failure = !busy && f.data?.error ? t(f.data.error, f.data.vars) : "";
+  const signForm = useRef<HTMLFormElement>(null);
   return (
     <section
       className={`decision-panel${d.late ? " is-late" : ""}`}
@@ -119,7 +133,7 @@ export function DecisionPanel({
         signPreview?.kind === "architect" &&
         !presenting && (
           <div className="decision-cost">
-            <strong>{t("Achat chez Mikado Deco au prix pro")}</strong>
+            <strong>{t("Achat chez Mikado Pro au prix pro")}</strong>
             <span className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</span>
             <p>
               {t("{v1} HTVA", { v1: money(signPreview.net) })}
@@ -141,69 +155,27 @@ export function DecisionPanel({
           <p className={d.late ? "notice" : "muted"}>
             {d.late
               ? t("Objectif de 48 h dépassé depuis le {v1}. Rien n’est facturé avant la contresignature.", { v1: when(d.deadline) })
-              : t("Objectif : contresigner avant le {v1}. Pour réviser, rouvrez le devis.", { v1: when(d.deadline) })}
+              : t("Objectif : contresigner avant le {v1}.", { v1: when(d.deadline) })}
           </p>
           {canSign ? (
-            <f.Form method="post" className="decision-sign">
-              <input
-                type="hidden"
-                name="seal"
-                value={signPreview?.seal ?? ""}
-              />
-              <div className="name-pair">
-                <label>
-                  {t("Prénom")}
-                  <input
-                    name="firstName"
-                    autoComplete="given-name"
-                    defaultValue={splitName(signerName).first}
-                    required
-                    maxLength={60}
-                  />
-                </label>
-                <label>
-                  {t("Nom")}
-                  <input
-                    name="lastName"
-                    autoComplete="family-name"
-                    defaultValue={splitName(signerName).last}
-                    required
-                    maxLength={60}
-                  />
-                </label>
-              </div>
-              <label className="decision-confirm">
-                <input type="checkbox" name="confirm" required />
-                <span>
-                  {t("Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Deco pour facturation.")}
-                </span>
-              </label>
-              <div className="decision-actions">
-                <button
-                  className="primary"
-                  name="intent"
-                  value="sign"
-                  disabled={busy}
-                  aria-busy={pending === "sign" || undefined}
-                >
-                  {pending === "sign"
-                    ? t("Contresignature en cours…")
-                    : t("Contresigner")}
+            <div className="decision-actions">
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                aria-busy={pending === "sign" || undefined}
+                onClick={() => setAsk("sign")}
+              >
+                {pending === "sign" ? t("Contresignature en cours…") : t("Contresigner")}
+              </button>
+              {/* Constat 1 (15/12/2026) : « Rouvrir » annule l'accord du
+                  client ; il quitte la rangée de « Contresigner ». */}
+              <RowMenu label={t("Autres actions sur l’accord")}>
+                <button type="button" disabled={busy} onClick={() => setAsk("reopen")}>
+                  {t("Rouvrir pour réviser")}
                 </button>
-                <button
-                  className="text-button"
-                  name="intent"
-                  value="reopen"
-                  formNoValidate
-                  disabled={busy}
-                  aria-busy={pending === "reopen" || undefined}
-                >
-                  {pending === "reopen"
-                    ? t("Réouverture du devis…")
-                    : t("Rouvrir pour réviser")}
-                </button>
-              </div>
-            </f.Form>
+              </RowMenu>
+            </div>
           ) : (
             <p className="muted">
               {t("Contresignature de l’architecte attendue.")}
@@ -212,7 +184,7 @@ export function DecisionPanel({
         </>
       )}
       {d.status === "signed" && d.direct && (
-        <p className="success">{t("Transmis à Mikado Deco pour facturation.")}</p>
+        <p className="success">{t("Transmis à Mikado Pro pour facturation.")}</p>
       )}
       {d.status === "signed" && !d.direct && (
         <p className="success">
@@ -256,10 +228,91 @@ export function DecisionPanel({
           )}
         </div>
       )}
-      {!busy && f.data?.error && (
+      {failure && !ask && (
         <p role="alert" className="error">
-          {f.data.error}
+          {failure}
         </p>
+      )}
+      {ask === "sign" && (
+        <ConfirmDialog
+          title={t("Contresigner la commande ?")}
+          confirmLabel={t("Contresigner")}
+          busy={busy}
+          onClose={() => setAsk(null)}
+          onConfirm={() => signForm.current?.requestSubmit()}
+        >
+          <p>
+            {signPreview?.kind === "architect" && !presenting
+              ? t("La commande part chez Mikado Pro, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.", { v1: money(signPreview.gross), client: d.clientName })
+              : t("La commande part chez Mikado Pro pour facturation. {client} reçoit un e-mail de confirmation.", { client: d.clientName })}
+          </p>
+          <form
+            ref={signForm}
+            className="decision-sign"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              data.set("intent", "sign");
+              f.submit(data, { method: "post" });
+            }}
+          >
+            <input type="hidden" name="seal" value={signPreview?.seal ?? ""} />
+            <div className="name-pair">
+              <label>
+                {t("Prénom")}
+                <input
+                  name="firstName"
+                  autoComplete="given-name"
+                  defaultValue={splitName(signerName).first}
+                  required
+                  maxLength={60}
+                />
+              </label>
+              <label>
+                {t("Nom")}
+                <input
+                  name="lastName"
+                  autoComplete="family-name"
+                  defaultValue={splitName(signerName).last}
+                  required
+                  maxLength={60}
+                />
+              </label>
+            </div>
+            <label className="decision-confirm">
+              <input type="checkbox" name="confirm" required />
+              <span>
+                {t("Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Pro pour facturation.")}
+              </span>
+            </label>
+          </form>
+          {failure && (
+            <p role="alert" className="error">
+              {failure}
+            </p>
+          )}
+        </ConfirmDialog>
+      )}
+      {ask === "reopen" && (
+        <ConfirmDialog
+          title={t("Rouvrir le devis ?")}
+          confirmLabel={t("Rouvrir le devis")}
+          danger
+          busy={busy}
+          onClose={() => setAsk(null)}
+          onConfirm={() => {
+            f.submit({ intent: "reopen" }, { method: "post" });
+          }}
+        >
+          <p>
+            {t("{client} reçoit un e-mail, son accord est annulé et son lien se ferme. Vous lui enverrez la nouvelle version.", { client: d.clientName })}
+          </p>
+          {failure && (
+            <p role="alert" className="error">
+              {failure}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </section>
   );

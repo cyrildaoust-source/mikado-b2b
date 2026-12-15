@@ -39,12 +39,14 @@ export function BoardView({
   style?: CSSProperties;
   children?: ReactNode;
   font?: string;
-  /** Vignette dans un bouton qui porte déjà son nom : cachée aux lecteurs d'écran. */
+  /** Vignette dans un bouton déjà nommé (« Page 2 ») : ses textes sont
+   * cachés aux lecteurs d'écran, le nom du bouton reste son texte visible. */
   decorative?: boolean;
 }) {
   return (
     <div
       className={className}
+      data-apercu=""
       aria-hidden={decorative || undefined}
       style={{
         position: "relative",

@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
+import { useSwipePager } from "../gestures";
 
 type Photo = { url: string; alt?: string | null };
 
@@ -26,9 +28,17 @@ export function PhotoViewer({
 }) {
   const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
-  const start = useRef<number | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const count = images.length;
   const go = (d: number) => onIndex((index + d + count) % count);
+  // La photo suit le doigt ; la suivante arrive du côté où on la tire.
+  const swipe = useSwipePager({
+    index,
+    count,
+    wrap: true,
+    target: () => stage.current?.querySelector<HTMLElement>(":scope > img") ?? null,
+    onStep: go,
+  });
 
   useEffect(() => {
     const d = ref.current;
@@ -75,23 +85,16 @@ export function PhotoViewer({
         )}
         {actions && <div className="photo-viewer-actions">{actions}</div>}
         <button type="button" onClick={onClose}>
-          {t("Fermer")}
+          {t(LIBELLES.fermer)}
         </button>
       </header>
       <div
+        ref={stage}
         className="photo-viewer-stage"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
-        onPointerDown={(e) => {
-          start.current = e.clientX;
-        }}
-        onPointerUp={(e) => {
-          if (start.current === null || count < 2) return;
-          const dx = e.clientX - start.current;
-          start.current = null;
-          if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-        }}
+        {...swipe}
       >
         <img
           key={photo.url}
