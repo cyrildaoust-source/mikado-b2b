@@ -244,6 +244,12 @@ export function CatalogueBrowser({
         const rect = anchor.card.getBoundingClientRect();
         root.scrollTop += rect.top - root.getBoundingClientRect().top - rect.height * anchor.offset;
         anchor.scrollTop = root.scrollTop;
+        // En paysage, WebKit ramène le champ actif dans le volet après
+        // la rotation. Le quitter seulement si la carte l’a mis hors écran.
+        const field = champ.current;
+        if (root === panel && field && field === document.activeElement &&
+            field.getBoundingClientRect().bottom <= panel.getBoundingClientRect().top)
+          field.blur();
       } else root.scrollTop = 0;
       root.addEventListener("scroll", remember, { passive: true });
       observe();

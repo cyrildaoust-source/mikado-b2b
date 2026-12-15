@@ -2261,8 +2261,12 @@ if (ouvert) {
       const pane = page.locator(".catalogue-pane");
       const list = pane.locator(".pane-scroll");
       await pane.locator(".catalogue-sheet").first().waitFor();
+      // Sur téléphone, la rotation peut ramener le champ actif dans la
+      // fenêtre au détriment de la carte en cours de lecture.
+      if (w === 390) await pane.locator("input[name=q]").click();
       await list.evaluate((s, y) => s.scrollTo(0, y), w === 390 ? 2450 : 2300);
       await page.waitForTimeout(300);
+      const initial = await list.evaluate((s) => s.scrollTop);
       const visible = () => list.evaluate((s) => {
         const top = Math.max(s.parentElement.getBoundingClientRect().top, s.getBoundingClientRect().top);
         return Array.from(s.querySelectorAll(".catalogue-item")).flatMap((card, index) => {
@@ -2279,6 +2283,8 @@ if (ouvert) {
         if (!shown.includes(first) || (w === 390 && shown[0] !== first))
           throw new Error(`produit ${first + 1} perdu pendant la rotation, première carte ${shown[0] + 1}`);
       }
+      if (Math.abs(await list.evaluate((s) => s.scrollTop) - initial) > 2)
+        throw new Error("position de lecture perdue au retour en portrait");
     });
   }
 
