@@ -165,6 +165,8 @@ model User {
   sampleRequests     SampleRequest[]
   showroomVisits     ShowroomVisit[]
   practice           PracticeProfile?
+  sampleBasket       SampleBasketItem[]
+  mikadoRequests     MikadoRequest[]
 
   @@index([officeId])
 }
@@ -983,4 +985,52 @@ model BrandRequest {
 
   @@index([shop, createdAt])
   @@index([userId])
+}
+
+/// Panier d'échantillons (audit architecte, constat 11, 15/12/2026) : les
+/// finitions mises de côté depuis la fiche, gardées en base pour passer d'un
+/// appareil à l'autre. Envoyé, il devient une SampleRequest et se vide.
+model SampleBasketItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variantId String
+  productId String
+  vendor    String
+  title     String
+  finish    String   @default("")
+  sku       String   @default("")
+  image     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, variantId])
+}
+
+/// Demande écrite à Mikado Deco depuis l'outil (audit architecte, constat 18,
+/// 15/12/2026) : délai ferme, prix, fichiers 3D, marque manquante ou autre.
+/// Mikado Deco répond dans l'outil ; l'architecte relit tout dans Demandes.
+/// Statuts : open (envoyée), progress (en cours), answered (répondue).
+/// app/domain/requests.ts.
+model MikadoRequest {
+  id         Int       @id @default(autoincrement())
+  shop       String
+  userId     Int
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String
+  productId  String    @default("")
+  product    String    @default("")
+  /// Devis concerné, sans relation : la demande reste si le devis part.
+  quoteId    Int?
+  quoteTitle String    @default("")
+  /// Formats 3D cochés ou nom de la marque demandée.
+  detail     String    @default("")
+  message    String    @default("")
+  status     String    @default("open")
+  answer     String    @default("")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  answeredAt DateTime?
+
+  @@index([userId, createdAt])
+  @@index([shop, status])
 }
