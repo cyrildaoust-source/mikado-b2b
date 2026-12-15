@@ -9,7 +9,6 @@ import {
   type LoaderFunctionArgs,
 } from "react-router";
 import { changePassword } from "../services/auth.server";
-import { isStandalone } from "../services/mode.server";
 import { PasswordField } from "../components/PasswordField";
 import db from "../db.server";
 import { context } from "../services/context.server";
@@ -34,7 +33,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   const url = new URL(request.url);
   // Anciennes adresses : l'onglet Parrainage et le journal filtré.
   if (url.searchParams.get("onglet") === "parrainage")
@@ -64,7 +63,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 /** Changement de mot de passe (Cyril, 09/12/2026). */
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
-  if (c.embedded || !c.user || !isStandalone()) throw redirect("/app");
+  if (!c.user) throw redirect("/app");
   if (c.demo)
     return { error: "Démonstration : le mot de passe ne se change pas ici." };
   const form = await request.formData();
