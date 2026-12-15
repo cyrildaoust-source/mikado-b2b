@@ -48,5 +48,7 @@
 @import "./suivi-apres-vente.css";
 /* Lot F : en-tête du devis et envoi (15/12/2026). */
 @import "./devis-entete.css";
+/* Principes d'interface d'Apple : appui, fenêtres, matières (14/12/2026). */
+@import "./apple-design.css";
 /* Mouvements courts et discrets, coupés par « réduire les animations » (13/12/2026). */
 @import "./mouvement.css";
