@@ -1,4 +1,5 @@
 import db from "../db.server";
+import type { ArchitectClass } from "../domain/dashboard";
 import { audit } from "./audit-log.server";
 import { createInvite, normalizeEmail, refusedAdmin } from "./auth.server";
 
@@ -9,20 +10,20 @@ import { createInvite, normalizeEmail, refusedAdmin } from "./auth.server";
  */
 export type AccessResult = { ok: string; token?: string } | { error: string };
 
-type ClassData = { name: string; discount: number; threshold: number };
+type ClassData = Omit<ArchitectClass, "id">;
 type Actor = string | null;
 type AccessUser = NonNullable<Awaited<ReturnType<typeof findAccess>>>;
 
 export async function createClass(actor: Actor, data: ClassData): Promise<AccessResult> {
   const made = await db.architectClass.create({ data });
-  await audit({ kind: "class.create", actor, ref: made.id, detail: { discount: data.discount, threshold: data.threshold } });
+  await audit({ kind: "class.create", actor, ref: made.id, detail: { discount: data.discountPercent, threshold: data.thresholdCentsExclVat } });
   return { ok: `Statut ${data.name} créé.` };
 }
 
 export async function updateClass(actor: Actor, id: number, data: ClassData): Promise<AccessResult> {
   const done = await db.architectClass.updateMany({ where: { id }, data });
   if (!done.count) return { error: "Statut introuvable." };
-  await audit({ kind: "class.update", actor, ref: id, detail: { discount: data.discount, threshold: data.threshold } });
+  await audit({ kind: "class.update", actor, ref: id, detail: { discount: data.discountPercent, threshold: data.thresholdCentsExclVat } });
   return { ok: `Statut ${data.name} enregistré.` };
 }
 

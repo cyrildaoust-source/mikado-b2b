@@ -14,23 +14,20 @@ export type JobName = keyof typeof JOBS;
 
 export const JOB_LATE_MS = 26 * 3600_000;
 
-/** Durée d'une tâche réussie, et le nombre qu'elle rend quand c'en est un. */
-type JobDetail = { ms: number; count?: number };
 const countSchema = z.number();
 
 export async function runJob<T>(name: JobName, fn: () => Promise<T>) {
   const started = Date.now();
   try {
     const result = await fn();
-    const detail: JobDetail = { ms: Date.now() - started };
     const count = countSchema.safeParse(result);
-    if (count.success) detail.count = count.data;
+    const detail = { ms: Date.now() - started, count: count.success ? count.data : null };
     await audit({ kind: "job.ok", ref: name, detail });
     return { ok: true as const, result };
   } catch (e) {
     const error = e instanceof Error ? e.name : "Erreur";
     console.error(`[tâche] ${name} en échec`, e);
-    await audit({ kind: "job.failed", ref: name, detail: { error } });
+    await audit({ kind: "job.failed", ref: name });
     await sendMail({
       to: [mikadoAlertEmail()],
       subject: `Mikado Pro : tâche en échec (${JOBS[name]})`,

@@ -31,7 +31,7 @@ import { isOneOf } from "../domain/one-of";
 import { RequestDialog } from "../components/requests/RequestDialog";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
-import { langOfMatches, screenIntl, translate } from "../i18n/core";
+import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { publicError } from "../services/errors.server";
 
@@ -85,9 +85,6 @@ export async function action({ request }: ActionFunctionArgs) {
     throw e;
   }
 }
-
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), { timeZone: "Europe/Brussels" });
 
 export default function Demandes() {
   const { t } = useT();
@@ -159,7 +156,7 @@ export default function Demandes() {
 }
 
 function RequestItem({ r, admin }: { r: FeedRow; admin: boolean }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   return (
     <li className={`requests-item is-${r.state}`} id={`demande-${r.key}`}>
       <div className="requests-item-head">
@@ -170,7 +167,7 @@ function RequestItem({ r, admin }: { r: FeedRow; admin: boolean }) {
         <span className="requests-status">{t(r.statusLabel)}</span>
       </div>
       <p className="muted requests-meta">
-        {[day(r.createdAt), r.who, r.quoteTitle].filter(Boolean).join(" · ")}
+        {[screenDay(lang, r.createdAt), r.who, r.quoteTitle].filter(Boolean).join(" · ")}
         {r.href && (
           <>
             {" · "}

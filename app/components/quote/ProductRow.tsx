@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { screenLangNow, translateLead } from "../../i18n/core";
+import { translateLead } from "../../i18n/core";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
@@ -46,7 +46,7 @@ export function ProductRow({
   onChange: (patch: Partial<Line>) => void;
   onRemove: () => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
@@ -117,7 +117,7 @@ export function ProductRow({
           <span className="muted">
             {i.sku || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
           </span>
-          {lead && <span className="line-lead">{translateLead(screenLangNow(), lead)}</span>}
+          {lead && <span className="line-lead">{translateLead(lang, lead)}</span>}
           {base && (
             <span className="alternative-caption">
               {i.qty !== base.qty

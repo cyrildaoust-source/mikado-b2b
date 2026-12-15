@@ -87,7 +87,7 @@ test("acceptation : montants refaits côté serveur, première décision seuleme
   const me = { id: u.id, role: "architect", name: "Archi Test" };
   await signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal: await sealOf(q.id, me) });
   const st = await architectStatus(shop, u.id);
-  const discount = st?.current?.discount ?? 0;
+  const discount = st?.current?.discountPercent ?? 0;
   const row = (await invoiceQueue(shop)).find((r) => r.quoteId === q.id)!;
   assert.equal(row.status, "signed");
   const pro = Math.round((100000 * (100 - discount)) / 100);
@@ -195,7 +195,7 @@ test("commande directe : l'architecte commande sans son client, au prix pro", as
   await assert.rejects(() => orderDirect(shop, q.id, 1, me, order), /déjà reçu une réponse/);
 
   const st = await architectStatus(shop, u.id);
-  const pro = Math.round((100000 * (100 - (st?.current?.discount ?? 0))) / 100);
+  const pro = Math.round((100000 * (100 - (st?.current?.discountPercent ?? 0))) / 100);
   const row = (await invoiceQueue(shop)).find((r) => r.quoteId === q.id)!;
   assert.equal(row.status, "signed");
   assert.equal(row.direct, true);
@@ -330,7 +330,7 @@ test("commande directe : remise modifiée entre aperçu et clic, nouvel accord e
   const me = { id: u.id, role: "architect", name: "Archi Test" };
   const order = { firstName: "Archi", lastName: "Test", terms: "on", firm: "on" };
   const before = (await directOrderPreview(shop, q.id, 1, u.id))!;
-  const cls = await db.architectClass.create({ data: { name: `Test ${Date.now()}`, discount: 25, threshold: 999999999 } });
+  const cls = await db.architectClass.create({ data: { name: `Test ${Date.now()}`, discountPercent: 25, thresholdCentsExclVat: 999999999 } });
   await db.user.update({ where: { id: u.id }, data: { classId: cls.id } });
   await assert.rejects(() => orderDirect(shop, q.id, 1, me, { ...order, seal: before.seal }), /a changé/);
   await assert.rejects(() => orderDirect(shop, q.id, 1, me, order), /a changé/, "sans empreinte : refus");
@@ -444,7 +444,7 @@ test("PDF signé : sélection acceptée en tête, annexe datée, sans IP dans la
 test("contresignature : vente finale et coût pro affichés, montant changé refusé", async () => {
   const { u, q, token } = await setup();
   const me = { id: u.id, role: "architect", name: "Archi Test" };
-  const cls = await db.architectClass.create({ data: { name: `Lin ${Date.now()}`, discount: 10, threshold: 999999999 } });
+  const cls = await db.architectClass.create({ data: { name: `Lin ${Date.now()}`, discountPercent: 10, thresholdCentsExclVat: 999999999 } });
   await db.user.update({ where: { id: u.id }, data: { classId: cls.id } });
   try {
     await acceptProposal(token, form({ groups: { g: "b" }, options: { opt: true } }));
@@ -461,7 +461,7 @@ test("contresignature : vente finale et coût pro affichés, montant changé ref
     assert.equal(p.net, 94500);
     assert.equal(await signPreview(shop, q.id, { id: 999999, role: "admin", name: "X" }), null);
 
-    await db.architectClass.update({ where: { id: cls.id }, data: { discount: 25 } });
+    await db.architectClass.update({ where: { id: cls.id }, data: { discountPercent: 25 } });
     await assert.rejects(
       () => signDecision(shop, q.id, me, { name: "Archi Test", confirm: "on", seal: p.seal }),
       /a changé depuis l'affichage/,

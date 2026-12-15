@@ -1,4 +1,4 @@
-import { screenLangNow, translateLead } from "../../i18n/core";
+import { translateLead } from "../../i18n/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
 import { money, type Line } from "../../domain/quote";
@@ -41,7 +41,7 @@ export function ProductInfo({
   price?: ReactNode;
   action?: ReactNode;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [info, setInfo] = useState<Info | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "none" | "error">(
     line.variantId || line.sku ? "loading" : "none",
@@ -97,7 +97,7 @@ export function ProductInfo({
             {lead && (
               <div>
                 <dt>{t("Délai")}</dt>
-                <dd>{translateLead(screenLangNow(), lead)}</dd>
+                <dd>{translateLead(lang, lead)}</dd>
               </div>
             )}
           </dl>

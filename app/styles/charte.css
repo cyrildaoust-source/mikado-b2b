@@ -304,21 +304,17 @@ label textarea {
   font-size: var(--texte-11);
 }
 
-.cabinet-form input[readonly],
-.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) {
+.cabinet-form input[readonly] {
   border-color: transparent;
   background: transparent;
   padding-inline: 0;
   color: var(--ink);
   cursor: default;
 }
-/* Le contour de focus reste (constat 28) : seul le cadre du champ disparaît. */
-.cabinet-form input[readonly]:focus,
-.pro-app main .cabinet-form input[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus {
-  box-shadow: none;
-  border-color: transparent;
-  outline: var(--trait-2) solid var(--mikado);
-  outline-offset: var(--espace-2);
+@media (hover: hover) and (pointer: fine) {
+  .cabinet-form input[readonly]:hover {
+    border-color: transparent;
+  }
 }
 
 input[type="checkbox"],

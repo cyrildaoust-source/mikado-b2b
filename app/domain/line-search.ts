@@ -1,12 +1,36 @@
-import type { QuoteState } from "./quote";
+import { readState, type QuoteState } from "./quote";
 
 export type LineHit = { piece: string; name: string; sku: string; versions: string[] };
 
+export const LINE_SEARCH_MIN = 2;
+
 const norm = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+const SEARCHED_LINE_FIELDS = ["sku", "name", "vendor"] as const;
+
+export function lineSearchText(state: QuoteState | string | null | undefined): string {
+  const s = typeof state === "string" ? readState(state) : state;
+  if (!s) return "";
+  const found = new Set<string>();
+  const add = (l: { sku?: string; name: string; vendor?: string }) => {
+    for (const f of SEARCHED_LINE_FIELDS) if (l[f]) found.add(l[f]!);
+  };
+  for (const g of s.groups)
+    for (const i of g.items) {
+      add(i);
+      for (const p of i.parts ?? []) add(p);
+    }
+  for (const e of s.extras) add(e);
+  return [...found].join("\n");
+}
+
+export function storedState(s: QuoteState) {
+  return { state: JSON.stringify(s), lineSearch: lineSearchText(s) };
+}
 
 export function lineHits(s: QuoteState, search: string, version: string): LineHit[] {
   const t = norm(search.trim());
-  if (t.length < 2) return [];
+  if (t.length < LINE_SEARCH_MIN) return [];
   const match = (l: { sku?: string; name: string; vendor?: string }) =>
     [l.sku ?? "", l.name, l.vendor ?? ""].some((v) => norm(v).includes(t));
   const hits: LineHit[] = [];

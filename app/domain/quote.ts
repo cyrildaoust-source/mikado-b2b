@@ -2,6 +2,7 @@ import { z } from "zod";
 import { expandLine } from "./lot";
 import { LANGS, translate, type Lang } from "../i18n/core";
 export { expandLine, isLot } from "./lot";
+import { renameKeys } from "./legacy-keys";
 import { dashed, money } from "./format";
 import { conversionNeedsCheck, lastReleased } from "./quote-status";
 export { dashed, money };
@@ -62,7 +63,7 @@ export function accessMissing(s: {
   if (!a || a.lift === "unknown") out.push("l'ascenseur");
   return out;
 }
-const stashedFixedAmount = z.object({
+const fixedAmount = z.object({
   price: z.number().int().min(0).max(LINE_PRICE_MAX),
   qty: z.number().int().min(1).max(10000),
   discount: z.number().min(0).max(100),
@@ -95,9 +96,9 @@ const baseLine = z.object({
   sourceIncludesTax: z.boolean().default(false),
   deliveryFee: z.boolean().optional(),
   chargePercent: z.number().min(0).max(100).nullable().default(null),
-  fixed: stashedFixedAmount.optional(),
+  stashedFixedAmount: fixedAmount.optional(),
   sourceVatRate: z.number().min(0).max(100).nullable().default(null),
-  exactGross: z.boolean().optional(),
+  fromShopGrossPrice: z.boolean().optional(),
   family: z.string().max(150).optional(),
   vendor: z.string().max(250).optional(),
 });
@@ -105,7 +106,7 @@ export const partSchema = baseLine;
 export const lineSchema = baseLine.extend({
   parts: z.array(baseLine).min(1).max(20).optional(),
 });
-export const quoteSchema = z
+const quoteWithCurrentKeys = z
   .object({
     schemaVersion: z.union([z.literal(1), z.literal(2)]).default(1),
     language: z.enum(LANGS).default("fr"),
@@ -285,6 +286,10 @@ export const quoteSchema = z
       ),
     };
   });
+export const quoteSchema = z.preprocess(
+  renameKeys({ exactGross: "fromShopGrossPrice", fixed: "stashedFixedAmount" }),
+  quoteWithCurrentKeys,
+);
 
 export type QuoteState = z.infer<typeof quoteSchema>;
 
@@ -352,12 +357,12 @@ type PricedLine = Pick<
   | "sourcePrice"
   | "sourceIncludesTax"
   | "sourceVatRate"
-  | "exactGross"
+  | "fromShopGrossPrice"
 > & { parts?: PricedLine[] };
 export function grossUnit(l: PricedLine): number | null {
   if (
     l.parts?.length ||
-    !l.exactGross ||
+    !l.fromShopGrossPrice ||
     !l.taxable ||
     l.vatRate === null ||
     !l.sourceIncludesTax ||
@@ -409,7 +414,7 @@ export function syncLot<L extends Line>(l: L): L {
     sourcePrice: null,
     sourceIncludesTax: false,
     sourceVatRate: null,
-    exactGross: undefined,
+    fromShopGrossPrice: undefined,
     image: l.image || l.parts.find((p) => p.image)?.image || "",
     family: l.family || l.parts[0].family,
   };
@@ -482,7 +487,7 @@ export function franchiseView(s: QuoteState): QuoteState {
       sourcePrice: null,
       sourceIncludesTax: false,
       sourceVatRate: null,
-      exactGross: undefined,
+      fromShopGrossPrice: undefined,
     };
   };
   return {
@@ -701,11 +706,11 @@ export function fromGross(l: Line, rate: number): Line {
     priceConfirmed: true,
   };
 }
-export function withExactGross(s: QuoteState): QuoteState {
+export function withShopGrossPrices(s: QuoteState): QuoteState {
   if (s.schemaVersion !== 2) return s;
   const mark = <L extends Line>(l: L): L =>
-    l.sourceIncludesTax && l.sourcePrice !== null && !l.exactGross
-      ? { ...l, exactGross: true }
+    l.sourceIncludesTax && l.sourcePrice !== null && !l.fromShopGrossPrice
+      ? { ...l, fromShopGrossPrice: true }
       : l;
   return {
     ...s,
@@ -927,11 +932,11 @@ export function setChargeMode(
         return {
           ...e,
           chargePercent: 5,
-          fixed: { price: e.price, qty: e.qty, discount: e.discount },
+          stashedFixedAmount: { price: e.price, qty: e.qty, discount: e.discount },
         };
       }
       if (e.chargePercent === null) return e;
-      const { fixed: stashed, ...rest } = e;
+      const { stashedFixedAmount: stashed, ...rest } = e;
       return {
         ...rest,
         chargePercent: null,

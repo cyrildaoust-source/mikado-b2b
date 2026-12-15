@@ -158,7 +158,7 @@ test("compte boutique : devis facturé au client, sans classe ; grille des mati�
   setMailTransport(async () => ({ sent: true as const, id: "x" }));
   const { listClasses, architectStatus } = await import("../../app/services/classes.server");
   assert.deepEqual(
-    (await listClasses()).map((k) => `${k.name} ${k.discount}`),
+    (await listClasses()).map((k) => `${k.name} ${k.discountPercent}`),
     ["Lin 10", "Chêne 12", "Travertin 14", "Laiton 17", "Marbre 20"],
   );
   const { u, q, token } = await setup(true);
@@ -225,7 +225,7 @@ test("réception partielle, délai révisé, livraison revérifiée", async () =
     assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).deliveredAt, null);
     assert.equal(await setDelivered(shop, q.id, true, new Date(), { reason: "Livraison en deux fois, accord du client", actor: "user:1" }), true);
     const forced = await db.auditLog.findFirstOrThrow({ where: { kind: "delivery.forced", ref: String(q.id) } });
-    assert.match(forced.detail, /Livraison en deux fois/);
+    assert.match(forced.detail, /"missing":2/);
     await setDelivered(shop, q.id, false);
     assert.ok(await db.auditLog.findFirst({ where: { kind: "delivery.unset", ref: String(q.id) } }));
   } finally {

@@ -95,6 +95,13 @@ export async function enregistrer(
         update: { valeur, par },
       }),
     ),
+    db.auditLog.create({
+      data: {
+        kind: "design.regles",
+        actor: par,
+        detail: JSON.stringify({ avant: JSON.stringify(avant), apres: JSON.stringify(apres) }),
+      },
+    }),
   ]);
   cache = null;
   return { refus: [], avant, apres };

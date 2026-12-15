@@ -241,7 +241,7 @@ export default function Echantillons() {
 type Row = ReturnType<typeof useLoaderData<typeof loader>>["requests"][number];
 
 function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const status = r.status;
   const steps: [string, string | null][] = [
     ["Demandée", r.createdAt],
@@ -267,14 +267,14 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           {steps.map(([label, at]) => (
             <li key={label} className={at ? "done" : undefined}>
               <span>{label}</span>
-              {at && <small>{screenDay(at)}</small>}
+              {at && <small>{screenDay(lang, at)}</small>}
             </li>
           ))}
         </ol>
       )}
       <p className="samples-meta muted">
         {DELIVERY_LABELS[r.delivery]}
-        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: screenDay(r.neededBy) }) : ""}
+        {r.neededBy ? t(" · à recevoir avant le {v1}", { v1: screenDay(lang, r.neededBy) }) : ""}
       </p>
       <ul className="samples-items">
         {r.items.map((i) => (

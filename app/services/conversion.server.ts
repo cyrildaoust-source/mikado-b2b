@@ -3,6 +3,7 @@ import db, { lockQuote } from "../db.server";
 import { PriceUnverified, sourceFingerprint, verifyCataloguePrices } from "./price-source.server";
 import { documentSeller } from "./seller.server";
 import { quoteLeadTimes } from "./dashboard.server";
+import { storedState } from "../domain/line-search";
 import { clientLeadText } from "../domain/lead-time";
 import { getQuote } from "./quotes.server";
 import { quoteSchema, reference, fiscalTotals, type QuoteState } from "../domain/quote";
@@ -91,10 +92,10 @@ export async function publishQuote(
     JSON.stringify(state),
   ).catch(() => null);
   const leadText = clientLeadText(leads?.delivery ?? null, state.language);
-  const fixedState =
+  const fixed =
     state.vatFranchise === franchise && state.leadText === leadText
       ? null
-      : JSON.stringify({ ...state, vatFranchise: franchise, leadText });
+      : storedState({ ...state, vatFranchise: franchise, leadText });
   const owner = q.ownerId
     ? await db.user.findUnique({ where: { id: q.ownerId }, select: { role: true, house: true } })
     : null;
@@ -121,9 +122,9 @@ export async function publishQuote(
       where: { quoteId_version: { quoteId: id, version } },
     });
     if (r.publishedNumber) return;
-    if (fixedState) {
-      await tx.quote.update({ where: { id }, data: { state: fixedState } });
-      await tx.revision.update({ where: { id: r.id }, data: { state: fixedState } });
+    if (fixed) {
+      await tx.quote.update({ where: { id }, data: fixed });
+      await tx.revision.update({ where: { id: r.id }, data: fixed });
     }
     const max = await tx.revision.aggregate({
       where: { quoteId: id },

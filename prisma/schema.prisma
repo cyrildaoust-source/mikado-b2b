@@ -16,6 +16,7 @@ model Quote {
   title           String
   customer        String
   state           String
+  lineSearch      String           @default("")
   version         Int              @default(1)
   status          String           @default("draft")
   createdAt       DateTime         @default(now())
@@ -53,6 +54,7 @@ model Revision {
   quote              Quote           @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   version            Int
   state              String
+  lineSearch         String          @default("")
   createdAt          DateTime        @default(now())
   pdf                Bytes?
   /// Prix du catalogue relus par le serveur au moment de figer (constat 66).
@@ -255,6 +257,7 @@ model ReferralCreditUse {
   /// Une seule utilisation active par facture : index unique partiel (WHERE
   /// "cancelledAt" IS NULL) posé en SQL par la migration 20261203150000.
   decisionId  Int?
+  decision    QuoteDecision? @relation(fields: [decisionId], references: [id], onDelete: Restrict)
   amount      Int
   note        String    @default("")
   createdAt   DateTime  @default(now())
@@ -381,12 +384,12 @@ model FirmProfile {
 }
 
 model ArchitectClass {
-  id        Int      @id @default(autoincrement())
-  name      String
-  discount  Float
-  threshold Int      @default(0)
-  createdAt DateTime @default(now())
-  users     User[]
+  id                    Int      @id @default(autoincrement())
+  name                  String
+  discountPercent       Float    @map("discount")
+  thresholdCentsExclVat Int      @default(0) @map("threshold")
+  createdAt             DateTime @default(now())
+  users                 User[]
 }
 
 model Invite {
@@ -643,6 +646,7 @@ model QuoteDecision {
   /// Conditions de vente du bureau figées à la signature du client (PDF).
   termsPdf            Bytes?
   reminders           DecisionReminder[]
+  creditUses          ReferralCreditUse[]
 
   @@index([quoteId])
   @@index([status])
@@ -699,6 +703,12 @@ model AuthThrottle {
   failures    Int       @default(0)
   windowStart DateTime  @default(now())
   lockedUntil DateTime?
+}
+
+model RateCounter {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
 }
 
 /// Commande d'un projet chez une marque, suivie par Mikado Deco (Cyril,

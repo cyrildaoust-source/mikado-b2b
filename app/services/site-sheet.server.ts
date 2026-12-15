@@ -29,7 +29,7 @@ export async function siteSheet(shop: string, quoteId: number, mode: SheetMode) 
     : "Non accepté : sélection actuelle du devis";
   const discount =
     mode === "interne" && q.ownerId
-      ? ((await architectStatus(shop, q.ownerId))?.current?.discount ?? null)
+      ? ((await architectStatus(shop, q.ownerId))?.current?.discountPercent ?? null)
       : null;
   const numero = q.number || reference(q.id, q.createdAt);
   const csv = sheetCsv(sheetRows(state, mode, discount), mode, {

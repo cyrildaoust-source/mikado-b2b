@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { renameKeys } from "./legacy-keys";
 import { TEXTURE_SOURCE } from "./materials";
 import { LIBRARY_SOURCE } from "./library";
 import { jeton } from "../design/jetons";
@@ -107,7 +108,7 @@ export const boardSchema = z.object({
   room: z.string().min(1).max(100).optional(),
   background: hex.default(jeton("--couleur-ffffff")),
   // Ordre = superposition : le dernier est au premier plan.
-  items: z.array(itemSchema).max(80),
+  itemsBackToFront: z.array(itemSchema).max(80),
 });
 export type Board = z.infer<typeof boardSchema>;
 
@@ -118,9 +119,10 @@ export function restack(items: BoardItem[], id: string, to: "front" | "back"): B
   return to === "front" ? [...rest, item] : [item, ...rest];
 }
 
-export const moodSchema = z.object({
-  boards: z.array(boardSchema).max(400),
-});
+export const moodSchema = z.preprocess(
+  renameKeys({ items: "itemsBackToFront" }),
+  z.object({ boards: z.array(boardSchema).max(400) }),
+);
 export type MoodState = z.infer<typeof moodSchema>;
 
 export const pageKey = (room: string) => `${room}${PAGE_MARK}${newId()}`;
@@ -162,7 +164,7 @@ export function blankPage(room: string, title: string, background = jeton("--cou
     key: pageKey(room),
     room,
     background,
-    items: title
+    itemsBackToFront: title
       ? [
           {
             id: newId(),
@@ -187,7 +189,7 @@ export function duplicatePage(b: Board): Board {
     ...b,
     key: pageKey(room),
     room,
-    items: b.items.map((i) => ({ ...i, id: newId() })),
+    itemsBackToFront: b.itemsBackToFront.map((i) => ({ ...i, id: newId() })),
   };
 }
 
@@ -450,7 +452,7 @@ export function autoLayout(
       });
     });
   }
-  return { key, background, items };
+  return { key, background, itemsBackToFront: items };
 }
 
 /**

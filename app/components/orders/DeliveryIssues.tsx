@@ -77,7 +77,7 @@ export function DeliveryIssuesPanel({
 }
 
 function IssueItem({ quoteId, issue: i, team }: { quoteId: number; issue: IssueView; team: boolean }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   return (
     <li className={`issues-item is-${i.status}`}>
       <div className="issues-item-head">
@@ -87,14 +87,14 @@ function IssueItem({ quoteId, issue: i, team }: { quoteId: number; issue: IssueV
         </strong>
         <span className={`orders-state${i.status === "resolved" ? " is-done" : ""}`}>
           {i.status === "resolved" && i.resolvedAt
-            ? t("Réglé le {day}", { day: orderDay(i.resolvedAt) })
+            ? t("Réglé le {day}", { day: orderDay(lang, i.resolvedAt) })
             : t(i.statusLabel)}
         </span>
       </div>
       <p className="issues-meta muted">
         {i.author
-          ? t("Signalé le {day} par {author}", { day: orderDay(i.createdAt), author: i.author })
-          : t("Signalé le {day}", { day: orderDay(i.createdAt) })}
+          ? t("Signalé le {day} par {author}", { day: orderDay(lang, i.createdAt), author: i.author })
+          : t("Signalé le {day}", { day: orderDay(lang, i.createdAt) })}
       </p>
       <p className="issues-text">{i.description}</p>
       {i.hasPhoto && (

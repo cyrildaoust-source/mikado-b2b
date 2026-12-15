@@ -45,9 +45,16 @@ export function fromHeader(name?: string, env = process.env.MAIL_FROM) {
   return `"${clean}" <${address}>`;
 }
 
+export type MailFailure =
+  | "no-recipient"
+  | "disabled"
+  | "no-id"
+  | "network"
+  | `http-${number}`;
+
 export type MailResult =
   | { sent: true; id: string | null }
-  | { sent: false; reason: string };
+  | { sent: false; reason: MailFailure };
 
 type Transport = (mail: Mail & { to: string[] }) => Promise<MailResult>;
 let transport: Transport | null = null;

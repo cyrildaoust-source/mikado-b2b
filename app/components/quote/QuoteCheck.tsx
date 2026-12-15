@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { money, signedMoney, totals, type QuoteState } from "../../domain/quote";
@@ -133,7 +133,7 @@ export function QuoteCheckDialog({
   onReplace?: (item: CheckItem) => void;
   onClose: () => void;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const { check, snapshot, demoSkus, loading, error } = checker;
   const [choices, setChoices] = useState<Record<string, CheckChoice>>({});
   const choose = (id: string, c: CheckChoice) =>
@@ -225,7 +225,7 @@ export function QuoteCheckDialog({
                             { value: "update", label: "Nouveau prix" },
                             {
                               value: "absorb",
-                              label: `Garder le prix client (remise ${percent(i.absorbDiscount!)})`,
+                              label: `Garder le prix client (remise ${percent(lang, i.absorbDiscount!)})`,
                             },
                           ]}
                         />
@@ -322,8 +322,8 @@ export function QuoteCheckDialog({
 }
 
 
-const percent = (d: number) =>
-  `${new Intl.NumberFormat(screenIntl(), { maximumFractionDigits: 2 }).format(d)} %`;
+const percent = (lang: Lang, d: number) =>
+  `${new Intl.NumberFormat(INTL[lang], { maximumFractionDigits: 2 }).format(d)} %`;
 
 function Tile({ tone, count, label }: { tone: "ok" | "price" | "gone"; count: number; label: string }) {
   return (

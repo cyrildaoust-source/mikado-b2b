@@ -58,15 +58,15 @@ export function BrandLines({
 }
 
 export function BrandSchedule({ brand }: { brand: BrandOrderView }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   if (!brand.expectedAt && !brand.revisedAt) return null;
   return (
     <p className="orders-schedule muted">
-      {brand.expectedAt && t("Arrivée annoncée le {day}", { day: orderDay(brand.expectedAt) })}
+      {brand.expectedAt && t("Arrivée annoncée le {day}", { day: orderDay(lang, brand.expectedAt) })}
       {brand.revisedAt && (
         <>
           {brand.expectedAt ? " · " : ""}
-          <strong>{t("révisée au {day}", { day: orderDay(brand.revisedAt) })}</strong>
+          <strong>{t("révisée au {day}", { day: orderDay(lang, brand.revisedAt) })}</strong>
           {brand.delayCause && ` (${brand.delayCause})`}
         </>
       )}
@@ -82,7 +82,7 @@ export function ProjectOrdersPanel({
   project: ProjectOrders;
   editable: boolean;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const p = projectProgress(project.brands, project.deliveredAt);
   return (
     <section className="orders-panel" aria-labelledby="orders-panel-title">
@@ -109,8 +109,8 @@ export function ProjectOrdersPanel({
               ) : (
                 <span className={`orders-state${step === "arrived" ? " is-done" : ""}`}>
                   {t(BRAND_STEP_LABEL[step])}
-                  {step === "ordered" && b.orderedAt && ` ${t("le {day}", { day: orderDay(b.orderedAt) })}`}
-                  {step === "arrived" && b.arrivedAt && ` ${t("le {day}", { day: orderDay(b.arrivedAt) })}`}
+                  {step === "ordered" && b.orderedAt && ` ${t("le {day}", { day: orderDay(lang, b.orderedAt) })}`}
+                  {step === "arrived" && b.arrivedAt && ` ${t("le {day}", { day: orderDay(lang, b.arrivedAt) })}`}
                 </span>
               )}
             </li>
@@ -128,7 +128,7 @@ export function ProjectOrdersPanel({
         ) : (
           <span className={`orders-state${project.deliveredAt ? " is-done" : ""}`}>
             {project.deliveredAt
-              ? t("Livré le {day}", { day: orderDay(project.deliveredAt) })
+              ? t("Livré le {day}", { day: orderDay(lang, project.deliveredAt) })
               : t("Mikado Pro vous contacte pour fixer la date.")}
           </span>
         )}

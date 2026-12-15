@@ -31,7 +31,7 @@ import { pageTitle } from "../domain/brand";
 import { linkState } from "../domain/journal";
 import { LinkLine } from "../components/activity/Journal";
 import { lineHits, mergeHits } from "../domain/line-search";
-import { langOfMatches, translate, screenIntl } from "../i18n/core";
+import { INTL, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { VoirPlus } from "../components/VoirPlus";
 import { pagesOf } from "../lib/voir-plus";
@@ -149,7 +149,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
-  const { t, tx, parts } = useT();
+  const { t, tx, parts, lang } = useT();
   const { quotes, total, pages, more, search, filter, archived, archi, architects, demo, showOwner, canQuote } =
       useLoaderData<typeof loader>(),
     result = useActionData<typeof action>();
@@ -306,7 +306,7 @@ export default function Quotes() {
                     )}
                     {q.final && <small>{t("Vente finale acceptée")}</small>}
                   </td>
-                  <td>{new Date(q.updatedAt).toLocaleDateString(screenIntl())}</td>
+                  <td>{new Date(q.updatedAt).toLocaleDateString(INTL[lang])}</td>
                 </tr>
               ))}
             </tbody>

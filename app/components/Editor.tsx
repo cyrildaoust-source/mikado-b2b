@@ -8,10 +8,9 @@ import { FirmFields } from "./quote/FirmFields";
 import {
   asLang,
   formatList,
+  INTL,
   LANG_NAMES,
   LANGS,
-  screenIntl,
-  screenLangNow,
 } from "../i18n/core";
 import { FranchiseContext } from "./quote/Margin";
 import { clientLeadText, quoteDelivery } from "../domain/lead-time";
@@ -257,7 +256,7 @@ export default function Editor({
    */
   handled: WeakSet<object>;
 }) {
-  const { t: tt, tx, parts } = useT();
+  const { t: tt, tx, parts, lang } = useT();
   const draft = useDraft(
       q.state,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
@@ -1569,7 +1568,7 @@ export default function Editor({
       <QuoteSummary state={s} />
       {delivery && (
         <p className="lot-delivery">
-          {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
+          {tx("Livraison estimée : {gras}{v1}{v2}", { gras: <strong>{deliveryText(lang, delivery)}</strong>, v1: delivery.kind === "dates" && delivery.anyEstimated && tt(" (estimation)"), v2: delivery.kind === "dates" && delivery.missing > 0 &&
             (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
         </p>
       )}
@@ -2063,7 +2062,7 @@ export default function Editor({
               ]
                 .flatMap((x) => x.trim() || [])
                 .join(", ")}
-              leadText={clientLeadText(delivery, screenLangNow())}
+              leadText={clientLeadText(delivery, lang)}
             />
           )}
           <div className="recap" id="recapitulatif">
@@ -2704,8 +2703,8 @@ export default function Editor({
                     <strong>R{r.publishedNumber}</strong>
                     <small>
                       {[
-                        r.issuedAt && tt("figée le {v1}", { v1: new Date(r.issuedAt).toLocaleDateString(screenIntl()) }),
-                        r.sentAt && tt("envoyée le {v1}", { v1: new Date(r.sentAt).toLocaleDateString(screenIntl()) }),
+                        r.issuedAt && tt("figée le {v1}", { v1: new Date(r.issuedAt).toLocaleDateString(INTL[lang]) }),
+                        r.sentAt && tt("envoyée le {v1}", { v1: new Date(r.sentAt).toLocaleDateString(INTL[lang]) }),
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -2739,7 +2738,7 @@ export default function Editor({
                   key={r.version}
                   disabled={busy || dirty}
                   onClick={() => {
-                    const when = new Date(r.createdAt).toLocaleString(screenIntl());
+                    const when = new Date(r.createdAt).toLocaleString(INTL[lang]);
                     setModal(null);
                     send("restore", {
                       sourceVersion: String(r.version),
@@ -2747,7 +2746,7 @@ export default function Editor({
                     });
                   }}
                 >
-                  {tx("Reprendre le brouillon du {v1}", { v1: new Date(r.createdAt).toLocaleString(screenIntl()) })}
+                  {tx("Reprendre le brouillon du {v1}", { v1: new Date(r.createdAt).toLocaleString(INTL[lang]) })}
                 </button>
               ))}
             </details>

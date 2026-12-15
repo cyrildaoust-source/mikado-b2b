@@ -539,7 +539,7 @@ function SampleButton({ item }: { item: SampleItemInput }) {
 
 /** Constat 11 : le délai et d'où il vient ; sinon « À confirmer », avec une demande. */
 function LeadLine({ lead, onAsk }: { lead: LeadInfo; onAsk?: () => void }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const ask = onAsk && (
     <button type="button" className="text-button" onClick={onAsk}>
       {t("Demander un délai ferme")}
@@ -549,7 +549,7 @@ function LeadLine({ lead, onAsk }: { lead: LeadInfo; onAsk?: () => void }) {
     return <p className="product-lead">{lead.text}</p>;
   if (lead.kind === "brand")
     return (
-      <p className="product-lead" title={lead.setOn ? t("Estimation de la marque, notée le {v1}", { v1: screenDay(lead.setOn) }) : undefined}>
+      <p className="product-lead" title={lead.setOn ? t("Estimation de la marque, notée le {v1}", { v1: screenDay(lang, lead.setOn) }) : undefined}>
         {tx("Délai : {text} (estimation) {lien}", { text: lead.text, lien: ask ?? "" })}
       </p>
     );

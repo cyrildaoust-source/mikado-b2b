@@ -56,15 +56,40 @@ export const ACCESS_LABEL: Record<ModelAccess, string> = {
   dealer_login: "Réservé aux revendeurs",
 };
 
+export type BrandOverrideColumn = string | null;
+
+export type BrandOverride =
+  | { kind: "default" }
+  | { kind: "removed" }
+  | { kind: "set"; value: string };
+
+export function brandOverride(column: BrandOverrideColumn | undefined): BrandOverride {
+  if (column == null) return { kind: "default" };
+  const value = column.trim();
+  return value ? { kind: "set", value } : { kind: "removed" };
+}
+
+export function overrideColumn(o: BrandOverride): BrandOverrideColumn {
+  return o.kind === "default" ? null : o.kind === "removed" ? "" : o.value;
+}
+
+export function overrideValue(
+  column: BrandOverrideColumn | undefined,
+  importerDefault: string | undefined,
+): string {
+  const o = brandOverride(column);
+  return o.kind === "default" ? (importerDefault ?? "") : o.kind === "set" ? o.value : "";
+}
+
 export type BrandRow = {
   vendor: string;
   visible: boolean;
   catalogues?: string | null;
-  mediabox?: string | null;
-  leadTime?: string | null;
-  library3d?: string | null;
-  library3dAccess?: string | null;
-  library3dFormats?: string | null;
+  mediabox?: BrandOverrideColumn;
+  leadTime?: BrandOverrideColumn;
+  library3d?: BrandOverrideColumn;
+  library3dAccess?: BrandOverrideColumn;
+  library3dFormats?: BrandOverrideColumn;
   note?: string | null;
 };
 
@@ -100,11 +125,13 @@ const ACCESS: readonly ModelAccess[] = ["public", "free_account", "dealer_login"
 
 export function brandLibrary(row: BrandRow | undefined, vendor: string): BrandLibrary | null {
   const fallback = BRAND_LIBRARIES.get(vendor) || null;
-  if (!row || row.library3d == null) return fallback;
-  const url = httpsUrl(row.library3d);
+  const own = brandOverride(row?.library3d);
+  if (own.kind === "default") return fallback;
+  if (own.kind === "removed") return null;
+  const url = httpsUrl(own.value);
   if (!url) return null;
-  const access = isOneOf(ACCESS, row.library3dAccess) ? row.library3dAccess : "public";
-  const formats = (row.library3dFormats ?? fallback?.formats.join(", ") ?? "")
+  const access = isOneOf(ACCESS, row?.library3dAccess) ? row.library3dAccess : "public";
+  const formats = overrideValue(row?.library3dFormats, fallback?.formats.join(", "))
     .split(/[,;]/)
     .map((f) => f.trim().toUpperCase())
     .filter((f) => /^[A-Z0-9 .+/-]{1,24}$/.test(f))
@@ -123,17 +150,14 @@ export function brandLibraries(rows: BrandRow[]): ReadonlyMap<string, BrandLibra
   return out;
 }
 
-const pick = (own: string | null | undefined, fallback: string | undefined) =>
-  own == null ? fallback || "" : own;
-
 /** Fiche d'une marque telle que la page la montre. */
 export function brandPage(vendor: string, row?: BrandRow, usualLead = ""): BrandPage {
   return {
     vendor,
     visible: row?.visible ?? true,
     catalogues: parseCatalogues(row?.catalogues),
-    mediabox: httpsUrl(pick(row?.mediabox, DEFAULT_MEDIABOXES.get(vendor))),
-    leadTime: clean(pick(row?.leadTime, usualLead), 60),
+    mediabox: httpsUrl(overrideValue(row?.mediabox, DEFAULT_MEDIABOXES.get(vendor))),
+    leadTime: clean(overrideValue(row?.leadTime, usualLead), 60),
     library: brandLibrary(row, vendor),
     productFiles: PRODUCT_FILE_BRANDS.has(vendor),
     note: clean(row?.note, 280),
@@ -175,9 +199,13 @@ export function readBrandForm(
   if ("error" in library3dLink) return library3dLink;
   const library3d = library3dLink.url;
   const access = get("library3dAccess");
-  // Valeur identique au défaut : null, pour suivre les relevés futurs de l'importateur.
   const lib = BRAND_LIBRARIES.get(vendor);
-  const same = (v: string, d: string | undefined) => (v === (d || "") ? null : v);
+  const chosen = (v: string, importerDefault: string | undefined): BrandOverride =>
+    v === (importerDefault || "")
+      ? { kind: "default" }
+      : v
+        ? { kind: "set", value: v }
+        : { kind: "removed" };
   const formats = clean(get("library3dFormats"), 120);
   const libSame =
     library3d === (lib?.url || "") &&
@@ -185,8 +213,8 @@ export function readBrandForm(
   return {
     data: {
       catalogues: catalogues.length ? JSON.stringify(catalogues) : null,
-      mediabox: same(mediabox, httpsUrl(DEFAULT_MEDIABOXES.get(vendor) || "")),
-      leadTime: same(clean(get("leadTime"), 60), usualLead),
+      mediabox: overrideColumn(chosen(mediabox, httpsUrl(DEFAULT_MEDIABOXES.get(vendor) || ""))),
+      leadTime: overrideColumn(chosen(clean(get("leadTime"), 60), usualLead)),
       library3d: libSame ? null : library3d,
       library3dAccess: libSame || !library3d ? null : isOneOf(ACCESS, access) ? access : "public",
       library3dFormats: libSame || !library3d ? null : formats,

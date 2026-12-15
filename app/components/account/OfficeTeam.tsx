@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Form, useSubmit } from "react-router";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -8,8 +8,8 @@ import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(screenIntl(), {
+const day = (lang: Lang, iso: string) =>
+  new Date(iso).toLocaleDateString(INTL[lang], {
     day: "numeric",
     month: "long",
     timeZone: "Europe/Brussels",
@@ -43,7 +43,7 @@ export function OfficeTeamCard({
   editable: boolean;
   busy: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const check = useVerification();
   const submit = useSubmit();
   const [pending, setPending] = useState<Pending | null>(null);
@@ -113,9 +113,9 @@ export function OfficeTeamCard({
                     ? t("accès retiré")
                     : m.ready
                       ? m.lastLoginAt
-                        ? t("dernière visite le {v1}", { v1: day(m.lastLoginAt) })
+                        ? t("dernière visite le {v1}", { v1: day(lang, m.lastLoginAt) })
                         : t("accès ouvert")
-                      : t("invité le {v1}", { v1: day(m.createdAt) })}
+                      : t("invité le {v1}", { v1: day(lang, m.createdAt) })}
               </small>
             </span>
             {!m.owner && m.active && !m.canCommit && (

@@ -16,7 +16,7 @@ import {
 const swatch = (id: string): BoardItem => ({ id, kind: "color", x: 0, y: 0, w: 0.1, h: 0.1, color: "#000000", label: "" });
 
 const page = (key: string, room?: string): Board => {
-  const board: Board = { key, background: "#ffffff", items: [] };
+  const board: Board = { key, background: "#ffffff", itemsBackToFront: [] };
   if (room) board.room = room;
   return board;
 };
@@ -41,10 +41,10 @@ test("nouvelle page et copie : rattachées à la pièce, identifiants neufs", ()
   const b = blankPage("salon", "Salon");
   assert.equal(b.room, "salon");
   assert.ok(b.key.startsWith("salon#p"));
-  assert.equal(b.items[0].kind === "text" && b.items[0].text, "Salon");
+  assert.equal(b.itemsBackToFront[0].kind === "text" && b.itemsBackToFront[0].text, "Salon");
   const c = duplicatePage({ ...b, key: "salon", room: undefined });
   assert.equal(c.room, "salon");
-  assert.notEqual(c.items[0].id, b.items[0].id);
+  assert.notEqual(c.itemsBackToFront[0].id, b.itemsBackToFront[0].id);
   assert.equal(moodSchema.parse({ boards: [b] }).boards[0].room, "salon");
 });
 

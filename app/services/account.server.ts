@@ -18,20 +18,10 @@ export async function loadFeed(
 ) {
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
   const after = { gte: since };
-  const uses = await db.referralCreditUse.findMany({
-    where: {
-      decisionId: { not: null },
-      referrerId: ownerId === null ? undefined : Array.isArray(ownerId) ? { in: ownerId } : ownerId,
-      OR: [{ createdAt: after }, { cancelledAt: after }],
-    },
-    select: {
-      decisionId: true,
-      amount: true,
-      createdAt: true,
-      cancelledAt: true,
-    },
-  });
-  const creditIds = uses.map((u) => u.decisionId!);
+  const credits = {
+    referrerId: ownerId === null ? undefined : Array.isArray(ownerId) ? { in: ownerId } : ownerId,
+    OR: [{ createdAt: after }, { cancelledAt: after }],
+  };
   const quotes = await db.quote.findMany({
     where: {
       shop,
@@ -59,9 +49,7 @@ export async function loadFeed(
             some: { OR: [{ orderedAt: after }, { arrivedAt: after }] },
           },
         },
-        ...(creditIds.length
-          ? [{ decisions: { some: { id: { in: creditIds } } } }]
-          : []),
+        { decisions: { some: { creditUses: { some: credits } } } },
       ],
     },
     select: {
@@ -85,6 +73,10 @@ export async function loadFeed(
           paidAt: true,
           creditedAt: true,
           creditedMerchandise: true,
+          creditUses: {
+            where: credits,
+            select: { amount: true, createdAt: true, cancelledAt: true },
+          },
         },
       },
       brandOrders: {
@@ -92,22 +84,9 @@ export async function loadFeed(
       },
     },
   });
-  const byDecision = new Map<number, typeof uses>();
-  for (const u of uses)
-    byDecision.set(u.decisionId!, [
-      ...(byDecision.get(u.decisionId!) ?? []),
-      u,
-    ]);
-  const withCredit = quotes.map((q) => ({
-    ...q,
-    decisions: q.decisions.map((d) => ({
-      ...d,
-      creditUses: byDecision.get(d.id) ?? [],
-    })),
-  }));
   return {
     ...feedPage(
-      feedEvents(withCredit, since).filter(
+      feedEvents(quotes, since).filter(
         (e) => !actor || FEED_ACTOR[e.kind] === actor,
       ),
       page,

@@ -207,7 +207,7 @@ function withBackground(b: Board, background: string): Board {
   return {
     ...b,
     background,
-    items: b.items.map((i) =>
+    itemsBackToFront: b.itemsBackToFront.map((i) =>
       i.kind === "text" && SWAP.get(i.color) ? { ...i, color: SWAP.get(i.color) ?? i.color } : i,
     ),
   };
@@ -287,10 +287,10 @@ export function MoodBoardEditor({
   const board: Board = boards.find((b) => b.key === page) || {
     key: page,
     background: jeton("--couleur-ffffff"),
-    items: [],
+    itemsBackToFront: [],
   };
   const pages = roomPages(boards, key);
-  const item = board.items.find((i) => i.id === selected) || null;
+  const item = board.itemsBackToFront.find((i) => i.id === selected) || null;
   const toolsKind = item?.kind || "board";
 
   useEffect(() => {
@@ -420,12 +420,12 @@ export function MoodBoardEditor({
   const replaceItem = (next: BoardItem) =>
     updateBoard((b) => ({
       ...b,
-      items: b.items.map((i) => (i.id === next.id ? next : i)),
+      itemsBackToFront: b.itemsBackToFront.map((i) => (i.id === next.id ? next : i)),
     }));
   const updateItem = (itemId: string, patch: Partial<BoardItem>) =>
     updateBoard((b) => ({
       ...b,
-      items: b.items.map((i) =>
+      itemsBackToFront: b.itemsBackToFront.map((i) =>
         // SAFETY: le patch d'un élément ne change jamais son kind, donc le type de l'élément.
         i.id === itemId ? ({ ...i, ...patch } as BoardItem) : i,
       ),
@@ -545,13 +545,13 @@ export function MoodBoardEditor({
 
   const place = (w: number, h: number, at?: { x: number; y: number }) => {
     if (at) return { x: at.x - w / 2, y: at.y - h / 2 };
-    return freeSpot(board.items, w, h);
+    return freeSpot(board.itemsBackToFront, w, h);
   };
   const addItem = (made: BoardItem, free = false) => {
     const it = keepInside(made);
     updateBoard((b) => {
-      const at = free ? freeSpot(b.items, it.w, it.h) : null;
-      return { ...b, items: [...b.items, at ? { ...it, ...at } : it] };
+      const at = free ? freeSpot(b.itemsBackToFront, it.w, it.h) : null;
+      return { ...b, itemsBackToFront: [...b.itemsBackToFront, at ? { ...it, ...at } : it] };
     });
     setSelected(it.id);
     const r = boardRef.current?.getBoundingClientRect();
@@ -574,7 +574,7 @@ export function MoodBoardEditor({
     const ratio = await measure(next.src);
     updateBoard((b) => ({
       ...b,
-      items: b.items.map((i) =>
+      itemsBackToFront: b.itemsBackToFront.map((i) =>
         i.id === itemId && (i.kind === "photo" || i.kind === "material")
           ? replacePhoto(i, { ...next, ratio })
           : i,
@@ -705,7 +705,7 @@ export function MoodBoardEditor({
     if (!selected) return;
     updateBoard((b) => ({
       ...b,
-      items: b.items.filter((i) => i.id !== selected),
+      itemsBackToFront: b.itemsBackToFront.filter((i) => i.id !== selected),
     }));
     setSelected(null);
     setEditing(null);
@@ -713,7 +713,7 @@ export function MoodBoardEditor({
   addFinishRef.current = (f) => addFinish(f);
   const reorder = (to: "front" | "back") => {
     if (!item) return;
-    updateBoard((b) => ({ ...b, items: restack(b.items, item.id, to) }));
+    updateBoard((b) => ({ ...b, itemsBackToFront: restack(b.itemsBackToFront, item.id, to) }));
   };
   const duplicate = () => {
     if (!item) return;
@@ -722,7 +722,7 @@ export function MoodBoardEditor({
   const recompose = async () => {
     setConfirmRecompose(false);
     if (!section) return;
-    const made = await layoutFor(section, board.background, board.items);
+    const made = await layoutFor(section, board.background, board.itemsBackToFront);
     updateBoard((b) => {
       const next: Board = { ...made, key: b.key };
       if (b.room) next.room = b.room;
@@ -731,7 +731,7 @@ export function MoodBoardEditor({
     setSelected(null);
     toast(tt("Planche « {title} » recomposée depuis le devis.", { title: section.title }), () => undoLatest.current());
   };
-  const cropItem = board.items.find((i) => i.id === cropping);
+  const cropItem = board.itemsBackToFront.find((i) => i.id === cropping);
 
   const insertPage = (made: Board) => {
     const cur = latest.current;
@@ -850,7 +850,7 @@ export function MoodBoardEditor({
         setBoards((cur) =>
           cur.map((b) =>
             b.key === page
-              ? { ...b, items: b.items.map((i) => (i.id === last.id ? last : i)) }
+              ? { ...b, itemsBackToFront: b.itemsBackToFront.map((i) => (i.id === last.id ? last : i)) }
               : b,
           ),
         ),
@@ -1035,7 +1035,7 @@ export function MoodBoardEditor({
     setUploads((cur) => cur.filter((x) => x.id !== u.id));
     const next = boards.map((b) => ({
       ...b,
-      items: b.items.filter(
+      itemsBackToFront: b.itemsBackToFront.filter(
         (i) =>
           !((i.kind === "photo" || i.kind === "material") && i.src === src),
       ),
@@ -1170,7 +1170,7 @@ export function MoodBoardEditor({
       : status === "error"
         ? tt("Non enregistré")
         : tt("Enregistré");
-  const nonEmpty = boards.some((b) => b.items.length);
+  const nonEmpty = boards.some((b) => b.itemsBackToFront.length);
   const preparing =
     !!section && !overview && !boards.some((b) => b.key === page);
   const exporting = busy && busy !== "upload";
@@ -1201,7 +1201,7 @@ export function MoodBoardEditor({
     boards,
     sections.map((s) => s.key),
   )
-    .filter((b) => b.items.length)
+    .filter((b) => b.itemsBackToFront.length)
     .map((b, _i, all) => {
       const same = all.filter((x) => roomOf(x) === roomOf(b));
       return {
@@ -1242,7 +1242,7 @@ export function MoodBoardEditor({
         <>
           <span className="mood-menu-label">{tt("Page ouverte")}</span>
           <button
-            disabled={!!busy || !board.items.length}
+            disabled={!!busy || !board.itemsBackToFront.length}
             onClick={() => download("pdf", page)}
           >
             {tx("PDF{el}", { el: <small>
@@ -1250,7 +1250,7 @@ export function MoodBoardEditor({
             </small> })}
           </button>
           <button
-            disabled={!!busy || !board.items.length}
+            disabled={!!busy || !board.itemsBackToFront.length}
             onClick={() => download("png", page)}
           >
             {tx("Image HD{el}", { el: <small>{tt("PNG 3840 × 2160, pour Photoshop")}</small> })}
@@ -1860,7 +1860,7 @@ export function MoodBoardEditor({
                     {tt("Mise en page de la planche…")}
                   </div>
                 ) : (
-                  !board.items.length && (
+                  !board.itemsBackToFront.length && (
                     <div className="mood-board-state">
                       <span>
                         {tt("Planche vide.")}

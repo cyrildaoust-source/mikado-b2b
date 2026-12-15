@@ -1,4 +1,4 @@
-import { screenIntl } from "../../i18n/core";
+import { INTL, type Lang } from "../../i18n/core";
 import type { DeliveryEstimate } from "../../domain/lead-time";
 import { DeliveryEstimateNote } from "./DeliveryEstimate";
 import {
@@ -17,8 +17,8 @@ import {
 import { isOneOf } from "../../domain/one-of";
 import { useT } from "../../i18n/react";
 import { Disclosure } from "../Disclosure";
-const longDay = (iso: string) => {
-  const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(screenIntl(), {
+const longDay = (lang: Lang, iso: string) => {
+  const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(INTL[lang], {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -38,7 +38,7 @@ export function PaymentTerms({
   onChange: (s: QuoteState) => void;
   hint?: string;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, lang } = useT();
   const fee = s.extras.find((e) => e.deliveryFee && e.selected);
   const deliveryChoice = fee ? String(fee.chargePercent) : "none";
   const value =
@@ -197,7 +197,7 @@ export function PaymentTerms({
       </label>
       <div className="validity-fixed">
         <span className="field-label">{t("Valable jusqu’au")}</span>
-        <span className="validity-date">{longDay(s.validity)}</span>
+        <span className="validity-date">{longDay(lang, s.validity)}</span>
         <small className="muted">
           {t("1 mois par version")}
         </small>

@@ -22,6 +22,7 @@ import {
   BRAND_LIBRARY_DEFAULTS,
   DEFAULT_MEDIABOXES,
   brandPage,
+  overrideValue,
   readBrandForm,
   type BrandPage,
   type BrandRow,
@@ -76,11 +77,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
           : null,
         edit: admin
           ? {
-              leadTime: row?.leadTime ?? usualLeadTimes[vendor] ?? "",
-              mediabox: row?.mediabox ?? DEFAULT_MEDIABOXES.get(vendor) ?? "",
-              library3d: row?.library3d ?? BRAND_LIBRARY_DEFAULTS(vendor).url,
-              library3dAccess: row?.library3dAccess ?? BRAND_LIBRARY_DEFAULTS(vendor).access,
-              library3dFormats: row?.library3dFormats ?? BRAND_LIBRARY_DEFAULTS(vendor).formats,
+              leadTime: overrideValue(row?.leadTime, usualLeadTimes[vendor]),
+              mediabox: overrideValue(row?.mediabox, DEFAULT_MEDIABOXES.get(vendor)),
+              library3d: overrideValue(row?.library3d, BRAND_LIBRARY_DEFAULTS(vendor).url),
+              library3dAccess: overrideValue(row?.library3dAccess, BRAND_LIBRARY_DEFAULTS(vendor).access),
+              library3dFormats: overrideValue(row?.library3dFormats, BRAND_LIBRARY_DEFAULTS(vendor).formats),
               note: row?.note ?? "",
             }
           : null,

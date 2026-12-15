@@ -20,6 +20,7 @@ import {
   type LeadTime,
 } from "./dashboard";
 import { selectedLines, type QuoteState } from "./quote";
+import { brandOverride, type BrandOverrideColumn } from "./brand-page";
 
 /** Libellé d'une estimation par le délai habituel de la marque. */
 export const ESTIMATE_PREFIX = "Estimation : ";
@@ -56,13 +57,14 @@ export function leadTimeLabel(
 }
 
 export function usualLeadTimes(
-  settings: { vendor: string; leadTime: string | null }[],
+  settings: { vendor: string; leadTime: BrandOverrideColumn }[],
   defaults: Readonly<Record<string, string>>,
 ) {
   const out = { ...defaults };
   for (const s of settings) {
-    const t = s.leadTime?.trim();
-    if (t) out[s.vendor] = t;
+    const o = brandOverride(s.leadTime);
+    if (o.kind === "set") out[s.vendor] = o.value;
+    else if (o.kind === "removed") delete out[s.vendor];
   }
   return out;
 }

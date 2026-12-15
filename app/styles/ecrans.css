@@ -1635,13 +1635,12 @@ dialog.product-summary-dialog {
   }
 }
 
-/* ---- Contraste (Cyril, 07/12/2026 : « pas assez de contraste ») ----
-   Même direction artistique, valeurs plus franches : textes secondaires plus
-   foncés, filets et cadres visibles, fond du menu plus soutenu, bleu plus net. */
-/* Champs : un cadre visible autour du fond gris. */
-.pro-app main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
-.pro-app main select,
-.pro-app main textarea,
+.pro-app main {
+  --field-border: var(--bouton-champ-filet);
+}
+.pro-app main input:where([type="range"], [type="file"]) {
+  --field-border: transparent;
+}
 .pro-app .quote-pane input[type="search"],
 .pro-app .quote-pane select {
   border: var(--trait-1) solid var(--bouton-champ-filet);

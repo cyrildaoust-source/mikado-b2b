@@ -123,10 +123,10 @@ test("pCon : bouton pour une marque qui a un catalogue, à côté de sa biblioth
 });
 
 test("pCon : chaque adresse est une page de marque de pCon.catalog", () => {
-  for (const [vendor, url] of PCON_CATALOGS) {
+  for (const [vendor, url] of Object.entries(PCON_CATALOGS)) {
     assert.match(url, /^https:\/\/catalogs\.pcon-solutions\.com\/welcome\/o-[0-9a-f]{32}$/, vendor);
   }
-  assert.ok(PCON_CATALOGS.get("HAY") && PCON_CATALOGS.get("Fermob"));
+  assert.ok(PCON_CATALOGS.HAY && PCON_CATALOGS.Fermob);
 });
 
 test("pCon : le lien passe par l'outil pour compter l'ouverture", () => {

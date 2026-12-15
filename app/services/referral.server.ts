@@ -1223,7 +1223,7 @@ export async function startingRate(userId: number, lang: Lang = "fr") {
   const c = status?.current;
   return [
     c
-      ? t("Statut de départ : {name}, {rate} de remise.", { name: c.name, rate: percent(c.discount) })
+      ? t("Statut de départ : {name}, {rate} de remise.", { name: c.name, rate: percent(c.discountPercent) })
       : t("Prix publics affichés jusqu’à la confirmation de votre statut."),
     t("Pour voir vos prix pro, choisissez « Votre prix pro HTVA » dans le sélecteur de prix."),
   ];

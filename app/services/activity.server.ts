@@ -116,15 +116,23 @@ export async function purgeActivity(now = new Date()) {
   return events.count + visits.count;
 }
 
-export const SECURITY_RETENTION = { throttleDays: 7, requestIpDays: 30, linkDays: 30 };
+export const SECURITY_RETENTION = {
+  throttleDays: 7,
+  counterDays: 7,
+  requestIpDays: 30,
+  linkDays: 30,
+};
 export async function purgeSecurityTraces(now = new Date()) {
   const days = (n: number) => new Date(now.getTime() - n * 86400_000);
-  const [throttles, ips, accepts, resets, invites] = await db.$transaction([
+  const [throttles, counters, ips, accepts, resets, invites] = await db.$transaction([
     db.authThrottle.deleteMany({
       where: {
         windowStart: { lt: days(SECURITY_RETENTION.throttleDays) },
         OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }],
       },
+    }),
+    db.rateCounter.deleteMany({
+      where: { windowStart: { lt: days(SECURITY_RETENTION.counterDays) } },
     }),
     db.referralRequest.updateMany({
       where: { createdAt: { lt: days(SECURITY_RETENTION.requestIpDays) }, ip: { not: "" } },
@@ -140,7 +148,14 @@ export async function purgeSecurityTraces(now = new Date()) {
       where: { usedAt: null, expiresAt: { lt: days(SECURITY_RETENTION.linkDays) } },
     }),
   ]);
-  return throttles.count + ips.count + accepts.count + resets.count + invites.count;
+  return (
+    throttles.count +
+    counters.count +
+    ips.count +
+    accepts.count +
+    resets.count +
+    invites.count
+  );
 }
 
 const min = (a: Date | null, b: Date | null | undefined) =>

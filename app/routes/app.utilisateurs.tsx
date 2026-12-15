@@ -136,8 +136,8 @@ function inviteUrl(request: Request, token: string) {
 
 const classInput = z.object({
   name: z.string().trim().min(1).max(60),
-  discount: z.coerce.number().min(0).max(100),
-  threshold: z.coerce.number().min(0).max(100000000),
+  discountPercent: z.coerce.number().min(0).max(100),
+  thresholdEuros: z.coerce.number().min(0).max(100000000),
 });
 function readClass(form: FormData) {
   const raw = (k: string) =>
@@ -146,8 +146,8 @@ function readClass(form: FormData) {
       .replace(",", ".");
   return classInput.safeParse({
     name: form.get("name"),
-    discount: raw("discount"),
-    threshold: raw("threshold") || "0",
+    discountPercent: raw("discount"),
+    thresholdEuros: raw("threshold") || "0",
   });
 }
 
@@ -164,8 +164,8 @@ export async function action({ request }: ActionFunctionArgs) {
       return { error: "Vérifiez le nom, la remise (0 à 100 %) et le palier." };
     const data = {
       name: parsed.data.name,
-      discount: parsed.data.discount,
-      threshold: Math.round(parsed.data.threshold * 100),
+      discountPercent: parsed.data.discountPercent,
+      thresholdCentsExclVat: Math.round(parsed.data.thresholdEuros * 100),
     };
     if (intent === "class-create") return createClass(c.actor, data);
     const id = Number(form.get("id"));
@@ -593,8 +593,8 @@ function CopyButton({ text }: { text: string }) {
 type ClassRow = {
   id: number;
   name: string;
-  discount: number;
-  threshold: number;
+  discountPercent: number;
+  thresholdCentsExclVat: number;
 };
 
 const shortDate = (iso: string) =>
@@ -661,7 +661,7 @@ function Classes({
                   <input
                     form={`class-${k.id}`}
                     name="discount"
-                    defaultValue={String(k.discount).replace(".", ",")}
+                    defaultValue={String(k.discountPercent).replace(".", ",")}
                     inputMode="decimal"
                     required
                     aria-label="Remise en pour cent"
@@ -671,7 +671,7 @@ function Classes({
                   <input
                     form={`class-${k.id}`}
                     name="threshold"
-                    defaultValue={euros(k.threshold)}
+                    defaultValue={euros(k.thresholdCentsExclVat)}
                     inputMode="numeric"
                     aria-label="Palier en euros HTVA"
                   />
@@ -790,7 +790,7 @@ function Classes({
                   <td data-label="Remise actuelle">
                     {u.current ? (
                       <s-badge tone="success">
-                        {u.current.name} · {percent(u.current.discount)}
+                        {u.current.name} · {percent(u.current.discountPercent)}
                       </s-badge>
                     ) : (
                       <span className="muted">Aucune</span>

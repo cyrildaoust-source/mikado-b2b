@@ -34,4 +34,7 @@ test("délai : fiche, marque réglée, défaut de l'outil, inconnu", () => {
   assert.deepEqual(leadInfo({ vendor: "Carl Hansen & Søn" }, null, defaults), {
     kind: "unknown",
   });
+  assert.deepEqual(leadInfo({ vendor: "HAY" }, { leadTime: "", updatedAt: on }, defaults), {
+    kind: "unknown",
+  });
 });

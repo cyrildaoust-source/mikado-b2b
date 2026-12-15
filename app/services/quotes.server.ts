@@ -3,8 +3,9 @@ import { Prisma } from "@prisma/client";
 import { canDeclareLoss, type LossReason } from "../domain/loss";
 import db, { lockQuote } from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
-import { quoteSchema, emptyQuote, readState, withExactGross, validityFrom, type QuoteState } from "../domain/quote";
+import { quoteSchema, emptyQuote, readState, withShopGrossPrices, validityFrom, type QuoteState } from "../domain/quote";
 import { followUpCutoff } from "../domain/dashboard";
+import { LINE_SEARCH_MIN, storedState } from "../domain/line-search";
 import { ownerVatFranchise } from "./seller.server";
 import { MAX_PAGES } from "../lib/voir-plus";
 import { conversionLocks, conversionPending, LIVE_DECISION_STATUS } from "../domain/quote-status";
@@ -14,17 +15,6 @@ export const QUOTES_PAGE = 25;
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
-const SEARCHED_LINE_FIELDS = ["sku", "name", "vendor"] as const;
-const asJsonStringBody = (s: string) => JSON.stringify(s).slice(1, -1);
-const asPosixRegexLiteral = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
-
-export function lineSearchPattern(search: string) {
-  const term = search.trim();
-  if (term.length < 2) return null;
-  const inJsonValue = asPosixRegexLiteral(asJsonStringBody(term));
-  const field = SEARCHED_LINE_FIELDS.join("|");
-  return `"(${field})":"([^"\\\\]|\\\\.)*${inJsonValue}`;
-}
 export async function listQuotes(
   shop: string,
   search = "",
@@ -55,10 +45,10 @@ export async function listQuotes(
       : Array.isArray(owner)
         ? Prisma.sql`q."ownerId" IN (${Prisma.join(owner.length ? owner : [-1])})`
         : Prisma.sql`q."ownerId"=${owner}`;
-  const linePattern = lineSearchPattern(search);
-  const lineSql = linePattern
-    ? Prisma.sql` OR q.state ~* ${linePattern} OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r.state ~* ${linePattern})`
-    : Prisma.empty;
+  const lineSql =
+    search.trim().length >= LINE_SEARCH_MIN
+      ? Prisma.sql` OR q."lineSearch" ILIKE ${term} ESCAPE '\\' OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r."lineSearch" ILIKE ${term} ESCAPE '\\')`
+      : Prisma.empty;
   const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql}) AND ${states.get(filter) || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
   const count = await db.$queryRaw<{ n: bigint }[]>(
     Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
@@ -209,9 +199,9 @@ export async function createQuote(
         number: `${series.prefix}-${year}-${String(value).padStart(4, "0")}`,
         title: s.project,
         customer: s.client,
-        state: JSON.stringify(s),
+        ...storedState(s),
         ownerId: ownerId || null,
-        revisions: { create: { version: 1, state: JSON.stringify(s) } },
+        revisions: { create: { version: 1, ...storedState(s) } },
       },
     });
   });
@@ -226,7 +216,7 @@ export async function saveQuote(
 ) {
   const owner = await db.quote.findFirst({ where: { id, shop }, select: { ownerId: true } });
   const s = quoteSchema.parse({
-    ...withExactGross(quoteSchema.parse(raw)),
+    ...withShopGrossPrices(quoteSchema.parse(raw)),
     validity: validityFrom(),
     vatFranchise: await ownerVatFranchise(owner?.ownerId),
   });
@@ -244,14 +234,14 @@ export async function saveQuote(
     await tx.quote.update({
       where: { id },
       data: {
-        state: JSON.stringify(s),
+        ...storedState(s),
         title: s.project,
         customer: s.client,
         version: { increment: 1 },
       },
     });
     await tx.revision.create({
-      data: { quoteId: id, version: version + 1, state: JSON.stringify(s) },
+      data: { quoteId: id, version: version + 1, ...storedState(s) },
     });
     await tx.conversion.deleteMany({
       where: { quoteId: id, status: { in: ["preview", "rejected"] } },
