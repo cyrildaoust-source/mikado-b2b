@@ -1027,6 +1027,7 @@ export async function invoiceQueue(shop: string, search = "") {
     orderBy: [{ acceptedAt: "asc" }, { id: "asc" }],
     ...(term ? { take: 50 } : {}),
     include: {
+      revision: { select: { version: true } },
       quote: {
         select: {
           id: true,
@@ -1072,6 +1073,8 @@ export async function invoiceQueue(shop: string, search = "") {
   return rows.map((d) => ({
     id: d.id,
     quoteId: d.quote.id,
+    /** Version acceptée, pour télécharger le devis signé. */
+    version: d.revision.version,
     number: d.quote.number || `#${d.quote.id}`,
     project: d.quote.title,
     firm:
@@ -1118,6 +1121,17 @@ export async function invoiceQueue(shop: string, search = "") {
     })(),
   }));
 }
+/** Numéros de facture déjà posés, pour proposer la suite (défaut 49). */
+export async function usedInvoiceNumbers(shop: string) {
+  const rows = await db.quoteDecision.findMany({
+    where: { quote: { shop }, invoiceNumber: { not: null } },
+    select: { invoiceNumber: true, invoicedAt: true },
+    orderBy: { invoicedAt: "desc" },
+    take: 500,
+  });
+  return rows.map((r) => ({ number: r.invoiceNumber!, at: r.invoicedAt?.toISOString() ?? null }));
+}
+
 export type BillingSnapshot = {
   kind: "architect" | "direct";
   className?: string | null;

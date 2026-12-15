@@ -69,6 +69,8 @@
   }
   :where(
       [data-slot="button"],
+      [data-slot="checkbox"],
+      [data-slot="tabs-trigger"],
       [data-slot="input"],
       [data-slot="textarea"],
       [data-slot="select-trigger"],

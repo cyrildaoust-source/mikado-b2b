@@ -18,6 +18,9 @@ export async function action({ request }: ActionFunctionArgs) {
   requireAdmin(c);
   if (isExternal(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const form = await readForm(request);
+  // « Marquer commandé » ou « arrivé » sur plusieurs commandes à la fois
+  // (relecture du 14/12/2026, défaut 14) : `items` = [{ quote, vendor }].
+  if (form.has("items")) return many(c.shop, form);
   const id = Number(form.get("quote")),
     step = String(form.get("step") || ""),
     done = form.get("done") === "1";
@@ -57,6 +60,38 @@ export async function action({ request }: ActionFunctionArgs) {
     step,
     done,
     String(form.get("reference") || ""),
+    dayOf(form.get("on")),
   );
   return ok ? { ok: "Commande mise à jour." } : { error: "Projet introuvable." };
+}
+
+/** Date choisie dans la fenêtre (AAAA-MM-JJ, jamais dans le futur), sinon maintenant. */
+function dayOf(raw: FormDataEntryValue | null) {
+  const now = new Date();
+  const v = String(raw || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return now;
+  const d = new Date(`${v}T12:00:00Z`);
+  return Number.isNaN(d.getTime()) || d > now ? now : d;
+}
+
+async function many(shop: string, form: FormData) {
+  const step = String(form.get("step") || "");
+  if (!isBrandAction(step)) return { error: "Étape inconnue." };
+  let items: { quote: number; vendor: string }[] = [];
+  try {
+    items = (JSON.parse(String(form.get("items"))) as unknown[]).flatMap((x) => {
+      const o = x as { quote?: unknown; vendor?: unknown };
+      const quote = Number(o?.quote);
+      return Number.isSafeInteger(quote) && typeof o?.vendor === "string" ? [{ quote, vendor: o.vendor }] : [];
+    });
+  } catch {
+    items = [];
+  }
+  if (!items.length || items.length > 200) return { error: "Aucune commande choisie." };
+  const done = form.get("done") === "1";
+  const at = dayOf(form.get("on"));
+  let n = 0;
+  for (const i of items)
+    if (await setBrandStep(shop, i.quote, i.vendor, step, done, String(form.get("reference") || ""), at)) n++;
+  return n ? { ok: `${n} commande${n > 1 ? "s" : ""} mise${n > 1 ? "s" : ""} à jour.` } : { error: "Projet introuvable." };
 }

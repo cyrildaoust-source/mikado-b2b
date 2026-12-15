@@ -1,4 +1,4 @@
-import { services, selectedLines, type Line, type QuoteState } from "./quote";
+import { lineTotal, services, selectedLines, type Line, type QuoteState } from "./quote";
 import type { BrandPurchase } from "./supplier-orders";
 
 /**
@@ -14,7 +14,8 @@ export type BrandStep = "todo" | "ordered" | "arrived";
 export type ProjectStep = "todo" | "partial" | "ordered" | "arrived" | "delivered";
 
 /** Ligne commandée ; `key` la retrouve d'un chargement à l'autre, `received` compte l'arrivé (constat 36). */
-export type OrderLine = { key: string; name: string; sku: string; qty: number; received: number };
+/** `net` : total HTVA de la ligne au prix du devis (centimes), jamais un prix d'achat. */
+export type OrderLine = { key: string; name: string; sku: string; qty: number; net: number; received: number };
 
 export type BrandOrderView = {
   vendor: string;
@@ -73,6 +74,11 @@ export function withReceived(lines: Omit<OrderLine, "received">[], raw: string):
   });
 }
 
+/** Montant HTVA de la commande à une marque, au prix du devis (relecture, défaut 15). */
+export const brandNet = (b: { lines: { net: number }[] }) => b.lines.reduce((n, l) => n + l.net, 0);
+/** Nombre d'articles commandés à une marque. */
+export const brandItems = (b: { lines: { qty: number }[] }) => b.lines.reduce((n, l) => n + l.qty, 0);
+
 /** Reçu et attendu pour une marque : « 4 sur 6 ». */
 export function receivedOf(b: { lines: OrderLine[] }) {
   const total = b.lines.reduce((s, l) => s + l.qty, 0);
@@ -97,7 +103,7 @@ export function linesByBrand(
     const list = out.get(v) ?? [];
     const base = l.sku || l.name;
     const twins = list.filter((x) => x.key.split("#")[0] === base).length;
-    list.push({ key: `${base}#${twins}`, name: l.name, sku: l.sku, qty: l.qty });
+    list.push({ key: `${base}#${twins}`, name: l.name, sku: l.sku, qty: l.qty, net: lineTotal(l) });
     out.set(v, list);
   }
   return out;

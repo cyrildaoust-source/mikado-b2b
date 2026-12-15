@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import { useUndoAfter } from "../ui/undo";
 import {
@@ -11,6 +12,8 @@ import {
 import type { ProjectOrders } from "../../services/orders.server";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
+import { Modal } from "../quote/Modal";
+import { money } from "../../domain/format";
 
 // Commandes par marque : Mikado Deco coche, l'architecte et le client lisent
 // (Cyril, 02/12/2026). Chaque clic part vers /app/suivi et s'affiche aussitôt.
@@ -84,7 +87,12 @@ export function BrandLines({
         <li key={l.key}>
           <span className="orders-line-name">
             <span className="orders-qty">{l.qty} ×</span> {l.name}
-            {l.sku && <small> · {l.sku}</small>}
+            {l.sku && (
+              <>
+                {" "}
+                <small className="whitespace-nowrap">· {l.sku}</small>
+              </>
+            )}
             {!receiving && l.received > 0 && l.received < l.qty && (
               <small className="orders-partial">
                 {" "}
@@ -174,12 +182,14 @@ function ScheduleForm({
 export function BrandControls({
   quoteId,
   brand,
+  compact = false,
 }: {
   quoteId: number;
   brand: BrandOrderView;
+  compact?: boolean;
 }) {
   if (brand.link === "offline")
-    return <ManualControls quoteId={quoteId} brand={brand} />;
+    return <ManualControls quoteId={quoteId} brand={brand} compact={compact} />;
   const p = brand.purchase;
   return (
     <div className="orders-controls">
@@ -199,11 +209,15 @@ export function BrandControls({
 function ManualControls({
   quoteId,
   brand: saved,
+  compact = false,
 }: {
   quoteId: number;
   brand: BrandOrderView;
+  /** Liste Commandes : le délai et l'annulation passent dans le détail replié. */
+  compact?: boolean;
 }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  const [asking, setAsking] = useState(false);
   const b = optimistic(saved, f.formData);
   // Audit, constat 2 : « Commandé » et « Arrivé » s'annulent du toast ou de Cmd+Z.
   useUndoAfter(f, (sent) => {
@@ -230,19 +244,19 @@ function ManualControls({
   return (
     <div className="orders-controls">
       {step === "todo" && (
-        <f.Form method="post" action="/app/suivi" className="orders-order-form">
-          {hidden}
-          <input type="hidden" name="step" value="ordered" />
-          <input type="hidden" name="done" value="1" />
-          <Input
-            name="reference"
-            aria-label="N° de commande chez la marque (facultatif)"
-            placeholder="Réf. marque (facultatif)"
-            title="N° de commande chez la marque, ex. PO-1234"
-            maxLength={120}
-          />
-          <Button>Marquer commandé</Button>
-        </f.Form>
+        <>
+          {/* Défaut 14 : un bouton secondaire, la référence se demande dans la fenêtre. */}
+          <Button type="button" variant="outline" size="sm" className="self-end justify-self-end" onClick={() => setAsking(true)}>
+            Marquer commandé
+          </Button>
+          {asking && (
+            <MarkOrderedDialog
+              orders={[{ quoteId, brand: b }]}
+              fetcher={f}
+              onClose={() => setAsking(false)}
+            />
+          )}
+        </>
       )}
       {step === "ordered" && (
         <>
@@ -250,13 +264,15 @@ function ManualControls({
             {hidden}
             <input type="hidden" name="step" value="arrived" />
             <input type="hidden" name="done" value="1" />
-            <span className="orders-state">
-              Commandé le {orderDay(b.orderedAt!)}
-              {b.reference && <small>réf. {b.reference}</small>}
-            </span>
-            <Button>Marquer arrivé</Button>
+            {!compact && (
+              <span className="orders-state">
+                Commandé le {orderDay(b.orderedAt!)}
+                {b.reference && <small>réf. {b.reference}</small>}
+              </span>
+            )}
+            <Button variant="outline" size="sm">Marquer arrivé</Button>
           </f.Form>
-          <ScheduleForm quoteId={quoteId} brand={b} onCancel={undo} />
+          {!compact && <ScheduleForm quoteId={quoteId} brand={b} onCancel={undo} />}
         </>
       )}
       {step === "arrived" && (
@@ -320,12 +336,12 @@ export function DeliveredControl({
             <Input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois, accord du client" />
           </label>
           <div className="orders-row is-end">
-            <Button>Livré au client malgré tout</Button>
+            <Button variant="outline" size="sm">Livré au client malgré tout</Button>
           </div>
         </>
       ) : (
         <div className="orders-row is-end">
-          <Button>Livré au client</Button>
+          <Button variant="outline" size="sm">Livré au client</Button>
         </div>
       )}
       {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
@@ -390,5 +406,128 @@ export function ProjectOrdersPanel({
         )}
       </div>
     </section>
+  );
+}
+
+type Fetcher = ReturnType<typeof useFetcher<{ ok?: string; error?: string }>>;
+
+/**
+ * « Marquer commandé » (relecture du 14/12/2026, défaut 14) : rappel des
+ * articles, référence chez la marque (facultative) et date de la commande.
+ * Une ou plusieurs commandes : une même référence couvre souvent un bon
+ * groupé chez la marque.
+ */
+export function MarkOrderedDialog({
+  orders,
+  fetcher: f,
+  onClose,
+  step = "ordered",
+  label,
+}: {
+  orders: { quoteId: number; brand: BrandOrderView; project?: string }[];
+  fetcher: Fetcher;
+  onClose: () => void;
+  step?: "ordered" | "arrived";
+  label?: string;
+}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (sent && f.state === "idle" && f.data?.ok) onClose();
+  }, [sent, f.state, f.data]);
+  const one = orders.length === 1 ? orders[0] : null;
+  const action = step === "ordered" ? "Marquer commandé" : "Marquer arrivé";
+  const title = label ?? `${action} : ${one ? one.brand.vendor : `${orders.length} commandes`}`;
+  const total = orders.reduce((n, o) => n + o.brand.lines.reduce((m, l) => m + l.net, 0), 0);
+  return (
+    <Modal title={title} onClose={onClose}>
+      <ul className="m-0 grid max-h-64 list-none gap-3 overflow-y-auto rounded-md border border-border p-3 text-sm">
+        {orders.map((o) => (
+          <li key={`${o.quoteId}-${o.brand.vendor}`} className="grid gap-1">
+            {!one && (
+              <span className="flex justify-between gap-3 font-medium">
+                <span className="truncate">
+                  {o.brand.vendor}
+                  {o.project && <span className="font-normal text-muted-foreground"> · {o.project}</span>}
+                </span>
+                <span className="tabular-nums">{money(o.brand.lines.reduce((m, l) => m + l.net, 0))}</span>
+              </span>
+            )}
+            <ul className="m-0 grid list-none gap-1 p-0 text-muted-foreground">
+              {o.brand.lines.map((l) => (
+                <li key={l.key} className="min-w-0">
+                  <span className="text-foreground tabular-nums">{l.qty} ×</span> {l.name}
+                  {l.sku && (
+                    <>
+                      {" "}
+                      <span className="whitespace-nowrap text-xs">· {l.sku}</span>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted-foreground">
+        <span className="tabular-nums">{money(total)}</span> HTVA au prix du devis
+      </p>
+      <f.Form method="post" action="/app/suivi" className="lt-form" onSubmit={() => setSent(true)}>
+        {one ? (
+          <>
+            <input type="hidden" name="quote" value={one.quoteId} />
+            <input type="hidden" name="vendor" value={one.brand.vendor} />
+          </>
+        ) : (
+          <input
+            type="hidden"
+            name="items"
+            value={JSON.stringify(orders.map((o) => ({ quote: o.quoteId, vendor: o.brand.vendor })))}
+          />
+        )}
+        <input type="hidden" name="step" value={step} />
+        <input type="hidden" name="done" value="1" />
+        {step === "ordered" && (
+          <label>
+            Réf. chez la marque (facultatif)
+            <Input name="reference" maxLength={120} placeholder="PO-1234" autoComplete="off" />
+          </label>
+        )}
+        <label>
+          {step === "ordered" ? "Commandé le" : "Arrivé le"}
+          <Input type="date" name="on" defaultValue={today} max={today} required />
+        </label>
+        {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
+        <div className="modal-actions">
+          <Button variant="outline" type="button" onClick={onClose}>
+            Annuler
+          </Button>
+          <Button disabled={f.state !== "idle"}>{f.state !== "idle" ? "Enregistrement…" : action}</Button>
+        </div>
+      </f.Form>
+    </Modal>
+  );
+}
+
+/**
+ * Détail replié d'une commande marque (liste Commandes) : articles et
+ * réception, dates annoncées, délai, annulation de la commande.
+ */
+export function BrandDetail({ quoteId, brand }: { quoteId: number; brand: BrandOrderView }) {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  const step = brandStep(brand);
+  const cancel = () =>
+    f.submit(
+      { quote: String(quoteId), vendor: brand.vendor, step: "ordered", done: "0" },
+      { method: "post", action: "/app/suivi" },
+    );
+  return (
+    <div className="grid gap-3">
+      <BrandLines brand={brand} quoteId={quoteId} editable />
+      {!(step === "ordered" && brand.link === "offline") && <BrandSchedule brand={brand} />}
+      {step === "ordered" && brand.link === "offline" && (
+        <ScheduleForm quoteId={quoteId} brand={brand} onCancel={cancel} />
+      )}
+    </div>
   );
 }
