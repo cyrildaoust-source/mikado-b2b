@@ -3,7 +3,7 @@
 //
 //   node scripts/mesure-cls.mjs [--base http://localhost:3001] [--largeurs 320,375,414,820,1100,1180,1440]
 //                               [--sortie /tmp/cls] [--pages /app,/app/quotes/:devis]
-//                               [--langue nl-BE]
+//                               [--langue nl-BE] [--pagination http://localhost:3002]
 //
 // Le serveur tourne en démo architecte (voir scripts/controle-visuel-complet.sh).
 // --pages prend les chemins tels qu'ils sont écrits dans PAGES, gabarits compris
@@ -1199,14 +1199,14 @@ for (const w of [375, 1440]) {
   await ctx.close();
 }
 // 9. Changements de devis et de hauteur d'écran.
-async function parcours(w, height, raw, what, run) {
+async function parcours(w, height, raw, what, run, origin = base) {
   const page = await browser.newPage({
     locale, viewport: { width: w, height }, isMobile: w < 1024, hasTouch: w < 1024,
   });
   const row = { w, kind: "commande", what, cls: 0, top: [] };
   try {
     await page.addInitScript(INIT);
-    await page.goto(base + fill(raw), { waitUntil: "networkidle" });
+    await page.goto(origin + fill(raw), { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     page.setDefaultTimeout(8000);
     await run(page, row);
@@ -1369,6 +1369,52 @@ await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture a
     throw new Error("focus perdu au retour de la fiche");
   row.scroll = (await scrollY(page)) - y;
 });
+// La même démo avec des pages de huit cartes force le défilement infini.
+if (args.pagination) {
+  for (const w of [390, 1440]) {
+    await parcours(w, 720, "/app/catalogue", "catalogue · trois retours entre deux listes paginées", async (page, row) => {
+      const cards = page.locator(".catalogue-card");
+      const photo = page.locator(".product-photo-open");
+      async function openCard(index) {
+        await cards.first().waitFor();
+        for (let count = await cards.count(); count < 30; count = await cards.count()) {
+          await cards.last().scrollIntoViewIfNeeded();
+          await page.waitForFunction((n) => document.querySelectorAll(".catalogue-card").length > n, count);
+        }
+        const paged = await page.evaluate(() => performance.getEntriesByType("resource")
+          .some((r) => new URL(r.name).searchParams.has("apres")));
+        if (!paged) throw new Error("pagination non reproduite");
+        const card = cards.nth(index);
+        await card.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+        await card.focus();
+        await settle(page, 300);
+        const href = await card.getAttribute("href");
+        const y = await scrollY(page);
+        const before = await card.boundingBox();
+        await page.keyboard.press("Enter");
+        await photo.waitFor();
+        return async () => {
+          await page.goBack();
+          await cards.first().waitFor();
+          await settle(page, 300);
+          const after = await card.boundingBox();
+          if (!before || !after || y < 100 || Math.abs(after.y - before.y) > 2)
+            throw new Error("carte déplacée au retour des pages suivantes");
+          if (await card.getAttribute("href") !== href || !(await card.evaluate((a) => a === document.activeElement)))
+            throw new Error("produit ou focus perdu au retour des pages suivantes");
+          row.scroll = Math.max(row.scroll ?? 0, Math.abs(await scrollY(page) - y));
+        };
+      }
+      const backToFirst = await openCard(21);
+      await page.locator('.breadcrumb a[href^="/app/catalogue"]').first().click();
+      const backToSecond = await openCard(23);
+      await backToSecond();
+      await page.goBack();
+      await photo.waitFor();
+      await backToFirst();
+    }, args.pagination);
+  }
+}
 await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut", async (page) => {
   const search = page.locator('.list-toolbar input[name="q"]');
   const status = page.locator('.list-toolbar select[name="status"]');

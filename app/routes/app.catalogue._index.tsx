@@ -183,9 +183,9 @@ export function shouldRevalidate({
 
 type ExtraPage = Pick<Awaited<ReturnType<typeof loader>>, "items" | "next"> & { scope: string };
 // ScrollRestoration a besoin de toute la hauteur de la grille dès le premier
-// rendu du retour. Garder une seule grille en mémoire, sans écrire les prix
-// dans l'historique ou le stockage du navigateur.
-let lastGrid: { key: string; page: ExtraPage } | undefined;
+// rendu du retour. Chaque entrée de l'historique peut avoir une profondeur
+// différente. Garder les cinq dernières grilles dans cet onglet seulement.
+const recentGrids = new Map<string, ExtraPage>();
 
 export default function Catalogue() {
   const { t: tt, tx } = useT();
@@ -401,15 +401,13 @@ export default function Catalogue() {
     () => JSON.stringify([userId, shelf, next, items.map((i) => i.id)]),
     [userId, shelf, next, items],
   );
-  const [pages, setPages] = useState<ExtraPage | null>(() =>
-    navigationType === "POP" && userId != null && lastGrid?.key === location.key
-      ? lastGrid.page
-      : null,
-  );
+  const [pages, setPages] = useState<ExtraPage | null>(null);
+  const saved = navigationType === "POP" && userId != null ? recentGrids.get(location.key) : null;
+  const extra = pages?.scope === scope ? pages : saved?.scope === scope ? saved : null;
   const requested = useRef<string>();
   useEffect(() => {
     requested.current = undefined;
-    setPages((p) => p?.scope === scope ? p : null);
+    setPages(extra);
   }, [scope]);
   useEffect(() => {
     const d = more.data;
@@ -425,9 +423,11 @@ export default function Catalogue() {
       };
     });
   }, [more.data, more.state]);
-  const extra = pages?.scope === scope ? pages : null;
   useEffect(() => {
-    if (extra && userId != null) lastGrid = { key: location.key, page: extra };
+    if (!extra || userId == null) return;
+    recentGrids.delete(location.key);
+    recentGrids.set(location.key, extra);
+    if (recentGrids.size > 5) recentGrids.delete(recentGrids.keys().next().value!);
   }, [location.key, extra, userId]);
   const cursor = extra ? extra.next : next;
   const loadMore = () => {
