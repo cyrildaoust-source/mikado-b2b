@@ -52,11 +52,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   return (
     <Comp
       ref={ref}
-      data-slot="button"
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
+      // Après les props : sous un déclencheur Radix (asChild), le bouton garde
+      // data-slot="button" et la remise à zéro de shadcn.css, au lieu de
+      // prendre le dessin des boutons de l'outil (relecture 2, défauts 14 et 39).
+      data-slot="button"
     />
   )
 })

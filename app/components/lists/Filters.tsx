@@ -9,7 +9,7 @@
  * cherchable s'applique au choix ; les filtres posés deviennent des pastilles
  * « Architecte : X × », avec « Tout effacer » (Mobbin W2 PayPal, Stripe).
  */
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Form, Link, useLocation, useNavigate } from "react-router";
 import { CheckIcon, ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { useT } from "../../i18n/react";
@@ -49,6 +49,45 @@ function useHref() {
   };
 }
 
+/**
+ * Rangée d'onglets qui défile de côté (relecture 2, défaut 19 ; M6 Hims) :
+ * le bord coupé s'estompe en dégradé, et l'onglet actif est ramené dans la vue.
+ */
+function useFadeScroll(current: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () =>
+      setEdges({
+        start: el.scrollLeft > 1,
+        end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
+      });
+    const active = el.querySelector<HTMLElement>('[data-state="active"]');
+    if (active) {
+      const box = el.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      if (tab.left < box.left || tab.right > box.right)
+        el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+    }
+    read();
+    el.addEventListener("scroll", read, { passive: true });
+    const size = new ResizeObserver(read);
+    size.observe(el);
+    return () => {
+      el.removeEventListener("scroll", read);
+      size.disconnect();
+    };
+  }, [current]);
+  const fade = "2.5rem";
+  const mask =
+    edges.start || edges.end
+      ? `linear-gradient(to right, ${edges.start ? `transparent, black ${fade}` : "black"}, ${edges.end ? `black calc(100% - ${fade}), transparent` : "black"})`
+      : undefined;
+  return { ref, style: mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined };
+}
+
 /** Compteur d'une vue : même dessin dans les onglets et dans le menu. */
 function Count({ n, className }: { n?: number; className?: string }) {
   if (n === undefined) return null;
@@ -64,6 +103,7 @@ export function ViewTabs({
   param,
   fallback,
   label,
+  dimCounts = false,
   children,
 }: {
   tabs: ViewTab[];
@@ -74,6 +114,8 @@ export function ViewTabs({
   /** Vue de l'adresse sans paramètre. */
   fallback: string;
   label: string;
+  /** Compteurs atténués : ils ne tiennent pas compte de la recherche en cours. */
+  dimCounts?: boolean;
   /** Contenu de la vue active. */
   children: ReactNode;
 }) {
@@ -82,17 +124,19 @@ export function ViewTabs({
   const to = (key: string) => href({ [param]: key === fallback ? null : key });
   const rare = more.find((v) => v.key === current);
   const shown = rare ? [...tabs, rare] : tabs;
+  const scroller = useFadeScroll(current);
+  const countClass = dimCounts ? "opacity-50" : undefined;
   return (
     <Tabs value={current} activationMode="manual" className="min-w-0 gap-4">
       <div className="flex min-w-0 items-center gap-2">
         {/* Sur petit écran, la rangée défile de côté plutôt que de passer à la ligne. */}
-        <div className="min-w-0 overflow-x-auto">
+        <div ref={scroller.ref} style={scroller.style} className="min-w-0 overflow-x-auto [scrollbar-width:none]">
           <TabsList aria-label={label}>
             {shown.map((v) => (
               <TabsTrigger key={v.key} value={v.key} asChild className="flex-none px-3">
                 <Link to={to(v.key)} replace preventScrollReset>
                   {v.label}
-                  <Count n={v.count} />
+                  <Count n={v.count} className={countClass} />
                 </Link>
               </TabsTrigger>
             ))}
@@ -130,7 +174,9 @@ export function ViewTabs({
       </div>
       {shown.map((v) =>
         v.key === current ? (
-          <TabsContent key={v.key} value={v.key} className="flex min-w-0 flex-col gap-3">
+          // Pas d'arrêt de tabulation sur le panneau : son contenu (recherche,
+          // filtres, liens) se tabule déjà (relecture 2, défaut 23).
+          <TabsContent key={v.key} value={v.key} tabIndex={-1} className="flex min-w-0 flex-col gap-3 outline-none">
             {children}
           </TabsContent>
         ) : (
@@ -175,7 +221,8 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
     if (c.options) {
       const picked = current.get(c.params[0]);
       return (
-        <PopoverContent align="start" className="w-64 p-0">
+        // Noms entiers, sur deux lignes au besoin (relecture 2, défaut 10).
+        <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">
           <Command>
             <CommandInput
               className="min-h-0 border-0 bg-transparent px-0 shadow-none"
@@ -192,7 +239,7 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
                       go(href({ [c.params[0]]: o.value }));
                     }}
                   >
-                    <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                    <span className="min-w-0 flex-1 break-words">{o.label}</span>
                     <CheckIcon aria-hidden="true" className={picked === o.value ? "text-foreground" : "invisible"} />
                   </CommandItem>
                 ))}

@@ -1,6 +1,7 @@
 import { CopyIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "~/components/ui/button";
+import { cn } from "~/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 
 /** « FAC/2026/BXL-UCCLE/…AVOIR-PARTIEL » : début et fin gardés, milieu coupé. */
@@ -12,10 +13,11 @@ export function middleEllipsis(text: string, max = 20) {
 
 /**
  * N° de facture sur une ligne (relecture du 14/12/2026, défaut 47) : ellipse
- * au milieu, numéro complet en infobulle et bouton copier.
+ * au milieu, numéro complet en infobulle et bouton copier. `full` (tiroir,
+ * fenêtres) : le numéro entier, à la ligne s'il le faut (relecture 2, défaut 10).
  */
-export function InvoiceNumber({ number, className }: { number: string; className?: string }) {
-  const short = middleEllipsis(number);
+export function InvoiceNumber({ number, className, full = false }: { number: string; className?: string; full?: boolean }) {
+  const short = full ? number : middleEllipsis(number);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(number);
@@ -25,9 +27,9 @@ export function InvoiceNumber({ number, className }: { number: string; className
     }
   };
   return (
-    <span className={`inline-flex max-w-full items-center gap-1 whitespace-nowrap ${className ?? ""}`}>
+    <span className={cn("inline-flex max-w-full items-center gap-1", full ? "text-left" : "whitespace-nowrap", className)}>
       {short === number ? (
-        <span className="tabular-nums">{number}</span>
+        <span className={cn("tabular-nums", full && "min-w-0 break-all")}>{number}</span>
       ) : (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -44,8 +46,8 @@ export function InvoiceNumber({ number, className }: { number: string; className
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
-            className="text-muted-foreground"
+            size="icon-sm"
+            className="-my-1.5 flex-none text-muted-foreground"
             aria-label={`Copier ${number}`}
             onClick={copy}
           >

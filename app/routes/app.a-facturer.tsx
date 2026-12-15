@@ -49,6 +49,9 @@ import { pageTitle } from "../domain/brand";
 import { nextInvoiceNumbers } from "../domain/invoice-number";
 import { publicMessage } from "../services/errors.server";
 import { Modal } from "../components/quote/Modal";
+import { ConfirmAction, useConfirm } from "../components/ui/ConfirmAction";
+import { primaryAction } from "../domain/fiche-devis";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { useUndoAfter } from "../components/ui/undo";
 import { SortHeader, SortSheet, onlySortChanged, sortRows, useSort, type Sort } from "../components/lists/Sort";
 import { InvoiceNumber } from "../components/orders/InvoiceNumber";
@@ -264,6 +267,45 @@ function dateOf(r: Row) {
 const invoiceNumberOf = (r: Row) => r.odoo?.number ?? r.invoiceNumber ?? null;
 const overdue = (r: Row, today: string) => r.status === "invoiced" && !r.paidAt && !!r.dueDate && r.dueDate.slice(0, 10) < today;
 
+/**
+ * Relance d'une contresignature en retard (relecture 2, défaut 16) : la même
+ * règle et le même e-mail que l'en-tête de la fiche devis (primaryAction de
+ * domain/fiche-devis.ts) ; la messagerie de l'équipe s'ouvre, rien ne part seul.
+ */
+const canRemind = (r: Row) =>
+  primaryAction({
+    status: "accepted",
+    pdfReady: true,
+    admin: true,
+    ownerEmail: r.ownerEmail,
+    decision: { status: r.status, direct: r.direct, late: r.late, paidAt: r.paidAt },
+  }) === "remind";
+const remindHref = (r: Row) =>
+  `mailto:${r.ownerEmail}?subject=${encodeURIComponent(`Contresignature du devis ${r.number}`)}`;
+const remindCopy = (r: Row) => ({
+  title: `Relancer ${r.firm} ?`,
+  description: `Votre messagerie s'ouvre sur un e-mail à ${r.ownerEmail}, objet « Contresignature du devis ${r.number} ».`,
+  confirmLabel: "Écrire l'e-mail",
+});
+function remind(r: Row) {
+  window.location.href = remindHref(r);
+  toast.success(`E-mail de relance ouvert pour ${r.number}`);
+}
+
+/** « Relancer » : bouton de la ligne ou du tiroir, avec confirmation. */
+function RemindButton({ r, primary = false }: { r: Row; primary?: boolean }) {
+  return (
+    <ConfirmAction
+      {...remindCopy(r)}
+      variant={primary ? "default" : "outline"}
+      size={primary ? "default" : "sm"}
+      onConfirm={() => remind(r)}
+    >
+      {primary ? "Relancer l'architecte" : "Relancer"}
+    </ConfirmAction>
+  );
+}
+
 /** Fenêtre d'une action : le message de réussite part en toast. */
 function useDone(onDone: Done, onClose: () => void) {
   const f = useFetcher<{ ok?: string; error?: string }>();
@@ -302,17 +344,14 @@ function CreditReservation({ row }: { row: Row }) {
           </Button>
         </>
       ) : (
-        <Button
-          variant="link"
-          size="sm"
-          className="px-0"
-          name="intent"
-          value="reserve"
-          disabled={f.state !== "idle"}
-          title="Les autres factures du bureau se recalculent sans ce crédit."
-        >
-          Réserver le crédit de {money(row.referralCredit)}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="link" size="sm" className="px-0" name="intent" value="reserve" disabled={f.state !== "idle"}>
+              Réserver le crédit de {money(row.referralCredit)}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Les autres factures du bureau se recalculent sans ce crédit</TooltipContent>
+        </Tooltip>
       )}
       {f.data?.error && <span className="error">{f.data.error}</span>}
     </f.Form>
@@ -322,11 +361,11 @@ function CreditReservation({ row }: { row: Row }) {
 /** Rappel de la commande en grille libellé / valeur (modales et tiroir). */
 function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
   return (
-    <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 text-sm">
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-y-1.5 text-sm">
       {items.map(([k, v, strong], i) => (
         <Fragment key={i}>
-          <dt className={cn("m-0 text-muted-foreground", strong && "border-t border-border pt-1.5 font-medium text-foreground")}>{k}</dt>
-          <dd className={cn("m-0 pl-4 text-right tabular-nums", strong && "border-t border-border pt-1.5 font-medium")}>{v}</dd>
+          <dt className={cn("m-0 text-muted-foreground", strong && "font-medium text-foreground", strong && i > 0 && "border-t border-border pt-1.5")}>{k}</dt>
+          <dd className={cn("m-0 pl-4 text-right tabular-nums break-words", strong && "font-medium", strong && i > 0 && "border-t border-border pt-1.5")}>{v}</dd>
         </Fragment>
       ))}
     </dl>
@@ -336,8 +375,9 @@ function Facts({ items }: { items: [ReactNode, ReactNode, boolean?][] }) {
 /** Client · HTVA · TVAC · acompte : ce que la modale Facturer rappelle (défaut 49). */
 function recap(row: Row): [ReactNode, ReactNode, boolean?][] {
   const items: [ReactNode, ReactNode, boolean?][] = [
-    ["Client", <span className="block max-w-56 truncate text-right font-sans" title={row.client}>{row.client}</span>],
-    ["Facturé à", <span className="block max-w-56 truncate text-right" title={row.firm}>{row.billing?.kind === "direct" ? row.client : row.firm}</span>],
+    // Texte entier, sur deux lignes s'il le faut (relecture 2, défaut 10).
+    ["Client", row.client],
+    ["Facturé à", row.billing?.kind === "direct" ? row.client : row.firm],
   ];
   const net = amountOf(row);
   if (row.referralCredit > 0) items.push(["Crédit parrainage", `−${money(row.referralCredit)}`]);
@@ -354,7 +394,7 @@ function InvoiceDialog({ row, number, today, onDone, onClose }: { row: Row; numb
   const in30 = new Date(Date.parse(today) + 30 * 86400_000).toISOString().slice(0, 10);
   return (
     <Modal title={`Facturer ${row.number}`} onClose={onClose}>
-      <p className="-mt-2 truncate text-sm text-muted-foreground" title={row.project}>{row.project}</p>
+      <p className="-mt-2 text-sm text-muted-foreground">{row.project}</p>
       <Facts items={recap(row)} />
       {row.referralCredit > 0 && (
         <p className="text-sm text-muted-foreground">Le crédit parrainage est déduit et verrouillé</p>
@@ -420,7 +460,7 @@ function InvoiceManyDialog({
               <input type="hidden" name="ids" value={r.id} />
               <input type="hidden" name={`credit-${r.id}`} value={r.referralCredit} />
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium" title={`${r.number} · ${r.project}`}>
+                <span className="line-clamp-2 text-sm font-medium" title={`${r.number} · ${r.project}`}>
                   <span className="whitespace-nowrap">{r.number}</span> · {r.project}
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
@@ -468,7 +508,7 @@ function PaidDialog({ row, today, onDone, onClose }: { row: Row; today: string; 
     <Modal title={`Paiement de ${row.number}`} onClose={onClose}>
       <Facts
         items={[
-          ["Facture", number ? <InvoiceNumber number={number} /> : "sans n° comptable"],
+          ["Facture", number ? <InvoiceNumber number={number} full className="justify-end" /> : "sans n° comptable"],
           ["Montant HTVA", money(row.balance?.due ?? amountOf(row)), true],
         ]}
       />
@@ -597,7 +637,10 @@ function breakdown(row: Row) {
       lines.push(["Total TVAC", money(gross)]);
     }
   } else {
-    lines.push(["Accepté par le client", `${money(row.clientGross)} TVAC`]);
+    // Même base que l'en-tête du tiroir : HTVA d'abord, TVAC ensuite (défaut 16).
+    lines.push(["Total HTVA", money(row.clientNet), true]);
+    lines.push(["TVA", money(row.clientGross - row.clientNet)]);
+    lines.push(["Total TVAC", money(row.clientGross)]);
   }
   const x = row.balance;
   if (x && (x.creditNotes || x.referral)) {
@@ -638,24 +681,34 @@ function Status({ r, today }: { r: Row; today: string }) {
         {r.direct && <small>commande directe</small>}
       </span>
     );
-  const number = invoiceNumberOf(r);
   return (
     <span className="lt-status">
       <StatusBadge status={r.paidAt ? "paid" : "invoiced"}>{r.paidAt ? "Payé" : "Facturé"}</StatusBadge>
-      <small className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1">
-        {number ? <InvoiceNumber number={number} /> : "sans n° comptable"}
-        {r.paidAt ? (
-          <span className="whitespace-nowrap">le {shortDay(r.paidAt)}</span>
-        ) : r.dueDate ? (
-          <span className={cn("whitespace-nowrap", overdue(r, today) && "font-medium text-(--warn)")}>échéance {shortDay(r.dueDate)}</span>
-        ) : null}
-      </small>
       {r.accountingIssue && <small className="danger-text">Comptabilité : {r.accountingIssue}</small>}
     </span>
   );
 }
 
-type Kind = "invoice" | "paid" | "credit" | "cancel" | "odoo" | "detail";
+/**
+ * Colonne « Facture » (relecture 2, défaut 13) : n° et échéance sur une ligne,
+ * « FAC/2026/0441 · éch. 1 janv. », ou la date du paiement.
+ */
+function InvoiceCell({ r, today, full = false }: { r: Row; today: string; full?: boolean }) {
+  if (r.status !== "invoiced") return null;
+  const number = invoiceNumberOf(r);
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground tabular-nums">
+      {number ? <InvoiceNumber number={number} full={full} /> : <span>sans n° comptable</span>}
+      {r.paidAt ? (
+        <span className="whitespace-nowrap">payé le {shortDay(r.paidAt)}</span>
+      ) : r.dueDate ? (
+        <span className={cn("whitespace-nowrap", overdue(r, today) && "font-medium text-(--warn)")}>éch. {shortDay(r.dueDate)}</span>
+      ) : null}
+    </span>
+  );
+}
+
+type Kind = "invoice" | "paid" | "credit" | "cancel" | "odoo" | "detail" | "remind";
 type Open = { kind: Kind; row: Row } | { kind: "many"; rows: Row[] } | null;
 
 /** Action principale de la ligne, en secondaire (défaut 45). */
@@ -668,16 +721,11 @@ function MainAction({ r, open, odoo, size = "sm" }: { r: Row; open: (o: Open) =>
     );
   if (r.status === "invoiced" && !r.paidAt && !odoo)
     return (
-      <Button
-        type="button"
-        variant="outline"
-        size={size}
-        onClick={() => open({ kind: "paid", row: r })}
-        title="La commission de parrainage n'est acquise qu'au paiement. Un avoir la réduit."
-      >
+      <Button type="button" variant="outline" size={size} onClick={() => open({ kind: "paid", row: r })}>
         Noter payé
       </Button>
     );
+  if (canRemind(r)) return <RemindButton r={r} />;
   return null;
 }
 
@@ -698,6 +746,9 @@ function RowMenu({ r, open, odoo }: { r: Row; open: (o: Open) => void; odoo: boo
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
+        {canRemind(r) && (
+          <DropdownMenuItem onSelect={() => open({ kind: "remind", row: r })}>Relancer l'architecte</DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={() => open({ kind: "detail", row: r })}>Voir le détail</DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to={`/app/quotes/${r.quoteId}`}>Voir le devis</Link>
@@ -811,7 +862,7 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
           <>
             <SheetHeader className="gap-1 border-b pr-12">
               <SheetTitle className="whitespace-nowrap">{r.number}</SheetTitle>
-              <SheetDescription className="line-clamp-2">{r.project}</SheetDescription>
+              <SheetDescription>{r.project}</SheetDescription>
               <div className="mt-3 flex items-end justify-between gap-3">
                 <p className="text-2xl font-semibold tabular-nums">
                   {money(amountOf(r))} <span className="text-sm font-normal text-muted-foreground">HTVA</span>
@@ -832,9 +883,10 @@ function DetailSheet({ r, open, odoo, today, onClose }: { r: Row | null; open: (
                 <h3 id="detail-parties" className="text-sm font-medium">Parties</h3>
                 <Facts
                   items={[
-                    ["Client", <span className="block max-w-60 truncate" title={r.client}>{r.client}</span>],
-                    ...(r.direct ? [] : [["Architecte", <span className="block max-w-60 truncate" title={r.firm}>{r.firm}</span>] as [ReactNode, ReactNode]]),
-                    ...(number ? [["N° de facture", <InvoiceNumber number={number} />] as [ReactNode, ReactNode]] : []),
+                    // Le tiroir montre le texte entier (relecture 2, défaut 10).
+                    ["Client", r.client],
+                    ...(r.direct ? [] : [["Architecte", r.firm] as [ReactNode, ReactNode]]),
+                    ...(number ? [["N° de facture", <InvoiceNumber number={number} full className="justify-end" />] as [ReactNode, ReactNode]] : []),
                   ]}
                 />
               </section>
@@ -861,6 +913,7 @@ function MainActionDefault({ r, open, odoo }: { r: Row; open: (o: Open) => void;
     return <Button type="button" onClick={() => open({ kind: odoo ? "odoo" : "invoice", row: r })}>{odoo ? "Créer dans Odoo" : "Facturer"}</Button>;
   if (r.status === "invoiced" && !r.paidAt && !odoo)
     return <Button type="button" onClick={() => open({ kind: "paid", row: r })}>Noter payé</Button>;
+  if (canRemind(r)) return <RemindButton r={r} primary />;
   return null;
 }
 
@@ -889,7 +942,7 @@ function GroupRows({
   const some = selectable && sorted.some((r) => selected.has(r.id));
   const head = (
     <TableRow className="hover:bg-transparent">
-      <th colSpan={6} scope="colgroup" className="bg-muted/40 px-2 pt-5 pb-2 text-left align-bottom font-normal max-sm:px-0 max-sm:bg-transparent">
+      <th colSpan={7} scope="colgroup" className="bg-muted/40 px-2 pt-5 pb-2 text-left align-bottom font-normal max-sm:px-0 max-sm:bg-transparent">
         <span className="flex items-center gap-3">
           {selectable && sorted.length > 0 && (
             <Checkbox
@@ -925,60 +978,66 @@ function GroupRows({
           id={`decision-${r.id}`}
           data-state={checked ? "selected" : undefined}
           className={cn(
-            "data-[state=selected]:bg-accent/50 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3",
+            "data-[state=selected]:bg-accent/50 max-sm:relative max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3",
             r.late && "shadow-[inset_3px_0_0_var(--warn)] max-sm:pl-3",
           )}
         >
-          <TableCell className="w-8 align-top max-sm:hidden">
-            {selectable && (
+          {/* Gouttière des cases seulement dans le groupe sélectionnable (défaut 13). */}
+          {selectable && (
+            <TableCell className="w-8 align-top max-sm:hidden">
               <Checkbox
                 checked={checked}
                 onCheckedChange={(v) => toggle([r.id], v === true)}
                 aria-label={`Sélectionner ${r.number}`}
               />
-            )}
-          </TableCell>
-          <TableCell className="max-w-0 align-top whitespace-normal max-sm:col-start-1 max-sm:row-start-1 max-sm:max-w-none max-sm:p-0">
+            </TableCell>
+          )}
+          <TableCell
+            colSpan={selectable ? undefined : 2}
+            className="max-w-0 align-top whitespace-normal max-sm:col-span-2 max-sm:row-start-1 max-sm:max-w-none max-sm:p-0"
+          >
+            {/* Titre sur deux lignes au plus (M8) ; sur mobile, toute la carte ouvre le détail. */}
             <Button
               type="button"
               variant="link"
-              className="block h-auto max-w-full truncate p-0 text-left font-medium text-foreground"
+              className="block h-auto max-w-full p-0 text-left font-medium whitespace-normal text-foreground max-sm:static max-sm:after:absolute max-sm:after:inset-0 max-sm:after:content-['']"
               title={`${r.number} · ${r.project}`}
               aria-haspopup="dialog"
               onClick={() => open({ kind: "detail", row: r })}
             >
-              <span className="whitespace-nowrap">{r.number}</span> · {r.project}
+              <span className="line-clamp-2">
+                <span className="whitespace-nowrap">{r.number}</span> · {r.project}
+              </span>
             </Button>
             <span className="block truncate text-xs text-muted-foreground" title={r.firm}>
               {r.firm}
             </span>
           </TableCell>
-          <TableCell className="w-20 align-top text-muted-foreground tabular-nums max-sm:hidden">{shortDay(dateOf(r))}</TableCell>
-          <TableCell className="w-36 align-top text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:w-auto max-sm:p-0">
+          <TableCell className="align-top text-muted-foreground tabular-nums max-sm:hidden">{shortDay(dateOf(r))}</TableCell>
+          <TableCell className="w-32 align-top text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0">
             <span className="block font-medium tabular-nums">{money(amountOf(r))}</span>
             {b?.kind === "architect" && b.discount ? (
-              <span className="block text-xs text-muted-foreground tabular-nums">
+              <span className="block text-xs text-muted-foreground tabular-nums max-sm:hidden">
                 remise {b.className ? `${b.className} ` : ""}−{b.discount} %
               </span>
             ) : null}
-            <Button
-              type="button"
-              variant="link"
-              className="h-auto p-0 text-xs sm:hidden"
-              aria-haspopup="dialog"
-              onClick={() => open({ kind: "detail", row: r })}
-            >
-              Détail
-            </Button>
           </TableCell>
-          <TableCell className="w-60 max-w-60 align-top whitespace-normal max-sm:col-start-2 max-sm:row-start-1 max-sm:w-auto max-sm:max-w-44 max-sm:p-0 max-sm:text-right max-sm:[&_small]:hidden">
+          <TableCell className="w-44 align-top whitespace-normal max-sm:col-start-1 max-sm:row-start-2 max-sm:w-auto max-sm:self-center max-sm:p-0 max-sm:[&_small]:hidden">
             <Status r={r} today={today} />
+            {/* Sans la colonne Facture (moins de 1280 px), la ligne de facture passe sous le badge. */}
+            <span className="mt-1 block xl:hidden max-sm:hidden">
+              <InvoiceCell r={r} today={today} />
+            </span>
           </TableCell>
-          <TableCell className="w-44 align-top max-sm:col-start-1 max-sm:row-start-2 max-sm:w-auto max-sm:self-end max-sm:p-0">
-            <div className="flex items-center justify-end gap-1 max-sm:justify-start">
+          <TableCell className="align-top max-xl:hidden">
+            <InvoiceCell r={r} today={today} />
+          </TableCell>
+          <TableCell className="align-top max-sm:relative max-sm:z-[1] max-sm:col-span-2 max-sm:row-start-3 max-sm:w-auto max-sm:p-0 max-sm:pt-1">
+            {/* Actions alignées sur la première ligne du titre (défaut 13). */}
+            <div className="-my-1.5 flex items-center justify-end gap-1 max-sm:my-0 max-sm:justify-start">
               {selectable && (
                 <Checkbox
-                  className="mr-2 sm:hidden"
+                  className="relative mr-2 after:absolute after:-inset-3.5 after:content-[''] sm:hidden"
                   checked={checked}
                   onCheckedChange={(v) => toggle([r.id], v === true)}
                   aria-label={`Sélectionner ${r.number}`}
@@ -993,7 +1052,7 @@ function GroupRows({
     })
   ) : (
     <TableRow className="hover:bg-transparent">
-      <TableCell colSpan={6} className="text-muted-foreground max-sm:px-0">Rien pour l’instant</TableCell>
+      <TableCell colSpan={7} className="text-muted-foreground max-sm:px-0">Rien pour l’instant</TableCell>
     </TableRow>
   );
   if (!g.fold)
@@ -1035,8 +1094,14 @@ export default function ToInvoice() {
     setSelected(new Set());
     setDetail(null);
   };
+  const [ask, confirmDialog] = useConfirm();
   const open = (o: Open) => {
     if (o?.kind === "detail") return setDetail(o.row);
+    if (o?.kind === "remind") {
+      const row = o.row;
+      void ask(remindCopy(row)).then((ok) => ok && remind(row));
+      return;
+    }
     setDetail(null);
     setDialog(o);
   };
@@ -1138,21 +1203,24 @@ export default function ToInvoice() {
         <SortSheet sort={sort} />
       </div>
       <Collapsible asChild>
-        <table data-slot="table" className="mt-4 w-full caption-bottom text-sm">
+        <table data-slot="table" className="mt-4 w-full caption-bottom text-sm sm:table-fixed">
           <TableHeader className="max-sm:sr-only [&_th]:sticky [&_th]:top-0 max-[1180px]:[&_th]:top-16 [&_th]:z-10 [&_th]:bg-background [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
             <TableRow className="hover:bg-transparent">
               <TableHead className="w-8">
                 <span className="sr-only">Sélection</span>
               </TableHead>
               <TableHead className="text-muted-foreground">Projet</TableHead>
-              <SortHeader column="date" sort={sort} className="w-20">
+              <SortHeader column="date" sort={sort} className="w-24">
                 Date
               </SortHeader>
-              <SortHeader column="montant" sort={sort} className="lt-num w-36">
+              <SortHeader column="montant" sort={sort} className="lt-num w-32">
                 Montant HTVA
               </SortHeader>
-              <TableHead className="w-60 text-muted-foreground">Statut</TableHead>
-              <TableHead className="w-44">
+              <TableHead className="w-44 text-muted-foreground">Statut</TableHead>
+              <TableHead className="w-64 text-muted-foreground max-xl:w-0 max-xl:px-0">
+                <span className="max-xl:hidden">Facture</span>
+              </TableHead>
+              <TableHead className={odooAvailable ? "w-44" : "w-36"}>
                 <span className="sr-only">Actions</span>
               </TableHead>
             </TableRow>
@@ -1192,6 +1260,7 @@ export default function ToInvoice() {
           </Button>
         </div>
       )}
+      {confirmDialog}
       <DetailSheet r={detail} open={open} odoo={odooAvailable} today={today} onClose={() => setDetail(null)} />
       {dialog?.kind === "invoice" && (
         <InvoiceDialog row={dialog.row} number={numbers[0] ?? ""} today={today} onDone={done} onClose={close} />

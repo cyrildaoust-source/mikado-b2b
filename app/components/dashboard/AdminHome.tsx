@@ -1,5 +1,7 @@
 import { Count } from "~/components/ui/count";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import { NavTabs } from "~/components/ui/nav-tabs";
+import { DEFAULT_KPI_PERIOD } from "../../domain/trend";
 import { ExternalLinkIcon } from "lucide-react";
 import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
@@ -55,11 +57,6 @@ const compact = (cents: number) =>
 function Delta({ kpi, isMoney, better }: { kpi: Kpi; isMoney: boolean; better: Better }) {
   const diff = kpi.value - kpi.previous;
   if (kpi.value === 0 && kpi.previous === 0) return null;
-  const at = new Date(kpi.compare.at);
-  const since =
-    kpi.compare.kind === "month"
-      ? at.toLocaleDateString(screenIntl(), { month: "short", timeZone: "Europe/Brussels" })
-      : at.toLocaleDateString(screenIntl(), { day: "numeric", month: "short", timeZone: "Europe/Brussels" });
   const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
   const text =
     diff === 0
@@ -71,15 +68,9 @@ function Delta({ kpi, isMoney, better }: { kpi: Kpi; isMoney: boolean; better: B
           : `${sign}${Math.abs(diff)}`;
   const good = diff !== 0 && better !== "none" && (diff > 0) === (better === "up");
   const bad = diff !== 0 && better !== "none" && !good;
+  // Même période de comparaison pour les quatre chiffres (relecture 2, défaut 7).
   return (
-    <span
-      className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5"
-      title={
-        kpi.compare.kind === "month"
-          ? `Comparé à la même période de ${since}`
-          : `Comparé au ${since}`
-      }
-    >
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
       <span
         className={cn(
           "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums",
@@ -88,7 +79,7 @@ function Delta({ kpi, isMoney, better }: { kpi: Kpi; isMoney: boolean; better: B
       >
         {text}
       </span>
-      <span className="text-xs whitespace-nowrap text-muted-foreground">vs {since}</span>
+      <span className="text-xs whitespace-nowrap text-muted-foreground">vs {kpi.days} j préc.</span>
     </span>
   );
 }
@@ -110,38 +101,49 @@ function KpiCard({
 }) {
   const zero = kpi.value === 0;
   const warn = alert && !zero;
+  // Pas de courbe plate : seulement si la période a bougé.
+  const curve = !zero && kpi.trend.some((v) => v !== kpi.trend[0]);
   return (
     <Link
       to={to}
       className={cn(
         "admin-kpi flex min-w-0 flex-col gap-1.5 rounded-xl border border-border bg-card p-3 text-foreground no-underline transition-colors hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none min-[480px]:p-4",
         warn && "admin-kpi-alert border-(--warn) bg-(--warn-bg) hover:bg-(--warn-bg)",
-        zero && "border-dashed bg-transparent",
       )}
     >
-      <span className="truncate text-xs text-muted-foreground min-[480px]:text-sm" title={label}>
-        {label}
-      </span>
-      <strong
-        className={cn(
-          "text-lg leading-tight font-semibold tabular-nums min-[480px]:text-2xl",
-          warn && "text-(--warn)",
-          zero && "font-normal text-muted-foreground",
-        )}
-      >
+      <span className="line-clamp-2 text-sm text-muted-foreground max-[479px]:text-xs">{label}</span>
+      <strong className={cn("text-lg leading-tight font-semibold tabular-nums min-[480px]:text-2xl", warn && "text-(--warn)")}>
         {isMoney ? money(kpi.value) : kpi.value}
       </strong>
       <Delta kpi={kpi} isMoney={isMoney} better={better} />
-      {!zero && (
+      {curve && (
         <span className="mt-auto grid gap-0.5 pt-1 max-[479px]:hidden">
-          <Sparkline values={kpi.trend} label="12 dernières semaines" />
+          <Sparkline values={kpi.trend} label={`${kpi.days} derniers jours`} />
           <span className="flex justify-between text-xs text-muted-foreground">
-            <span>12 sem.</span>
+            <span>−{kpi.days} j</span>
             <span>auj.</span>
           </span>
         </span>
       )}
     </Link>
+  );
+}
+
+/** Sélecteur de période des chiffres (Mixpanel W1) : 7, 30 ou 90 jours, dans l'adresse. */
+function PeriodTabs({ days }: { days: number }) {
+  const { search } = useLocation();
+  const to = (n: number) => {
+    const p = new URLSearchParams(search);
+    if (n === DEFAULT_KPI_PERIOD) p.delete("periode");
+    else p.set("periode", String(n));
+    const q = p.toString();
+    return q ? `?${q}` : ".";
+  };
+  return (
+    <NavTabs
+      label="Période des chiffres"
+      items={([7, 30, 90] as const).map((n) => ({ to: to(n), label: `${n} j`, active: n === days }))}
+    />
   );
 }
 
@@ -203,6 +205,9 @@ export function AdminHome({
       <header className="admin-home-head">
         <h1>Accueil</h1>
         <p className="dash-date">{today}</p>
+        <div className="ml-auto self-center max-[479px]:mt-3 max-[479px]:ml-0">
+          <PeriodTabs days={kpis.invoiced.days} />
+        </div>
       </header>
       {error && (
         <p role="alert" className="error">
@@ -211,7 +216,7 @@ export function AdminHome({
       )}
       <nav className="mb-8 grid grid-cols-2 gap-2 min-[480px]:gap-3 lg:grid-cols-4" aria-label="Chiffres">
         <KpiCard
-          label="Facturé ce mois (HTVA)"
+          label="Facturé (HTVA)"
           kpi={kpis.invoiced}
           to="/app/a-facturer"
           isMoney
@@ -242,13 +247,17 @@ export function AdminHome({
           <div className="divide-y divide-border border-y border-border">
             {groups.map((g) => (
               <section key={g.key} className="py-2" aria-label={g.name}>
+                {/* Nom entier ; sur mobile, l'architecte passe sur sa propre ligne (défaut 11). */}
                 <h3
-                  className="flex min-w-0 items-baseline gap-1.5 px-2 py-1 text-sm font-medium"
+                  className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 px-2 py-1 text-sm font-medium"
                   title={[g.name, g.meta].filter(Boolean).join(" · ")}
                 >
-                  <span className="min-w-0 shrink truncate">{g.name}</span>
+                  <span className="min-w-0 break-words">{g.name}</span>
                   {g.meta && (
-                    <span className="min-w-0 flex-1 truncate font-normal text-muted-foreground">· {g.meta}</span>
+                    <>
+                      <span aria-hidden="true" className="font-normal text-muted-foreground max-[479px]:hidden">·</span>
+                      <span className="min-w-0 truncate font-normal text-muted-foreground max-[479px]:basis-full">{g.meta}</span>
+                    </>
                   )}
                 </h3>
                 <ul className="m-0 grid grid-cols-1 list-none p-0">
@@ -263,7 +272,8 @@ export function AdminHome({
                         >
                           {VERB[x.kind]}
                         </span>
-                        <span className="min-w-0 flex-1 truncate" title={tidy(x.title)}>
+                        {/* Titre sur deux lignes au plus (M8, relecture 2, défaut 11). */}
+                        <span className="line-clamp-2 min-w-0 flex-1" title={tidy(x.title)}>
                           {tidy(x.title)}
                         </span>
                         {x.detail && (
@@ -273,7 +283,7 @@ export function AdminHome({
                       </>
                     );
                     const cls =
-                      "flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
+                      "flex min-h-11 min-w-0 items-center gap-3 rounded-md px-2 py-1.5 text-sm text-foreground no-underline hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
                     return (
                       <li key={x.key} className="min-w-0">
                         {x.external ? (

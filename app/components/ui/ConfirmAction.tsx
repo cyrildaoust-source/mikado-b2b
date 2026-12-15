@@ -28,6 +28,9 @@ import {
 import { useSettled } from "./undo";
 import type { UndoAction } from "../../lib/undo";
 import { useT } from "../../i18n/react";
+import { buttonVariants } from "./button";
+import { cn } from "~/lib/utils";
+import type { VariantProps } from "class-variance-authority";
 
 type Content = ReactNode | ((form: FormData) => ReactNode);
 
@@ -50,6 +53,9 @@ export type ConfirmActionProps = {
   /** Formulaire visé par id, si le bouton est hors de la balise form. */
   form?: string;
   className?: string;
+  /** Dessin du bouton shadcn (`Button`) ; sans variante, le bouton garde `className` seul. */
+  variant?: VariantProps<typeof buttonVariants>["variant"];
+  size?: VariantProps<typeof buttonVariants>["size"];
   disabled?: boolean;
   /** Sans formulaire : appelé à la place de l'envoi. */
   onConfirm?: () => void;
@@ -75,6 +81,8 @@ export function ConfirmAction({
   value,
   form,
   className,
+  variant,
+  size,
   disabled,
   onConfirm,
   undo,
@@ -116,7 +124,9 @@ export function ConfirmAction({
         name={name}
         value={value}
         form={form}
-        className={className}
+        data-slot={variant ? "button" : undefined}
+        data-variant={variant ?? undefined}
+        className={variant ? cn(buttonVariants({ variant, size }), className) : className}
         disabled={disabled}
         aria-label={rest["aria-label"]}
         formNoValidate={formNoValidate}

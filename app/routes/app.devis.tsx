@@ -79,7 +79,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
   const [result, counts] = await Promise.all([
     listQuotes(c.shop, search, filter, page, scope, opts),
-    countQuoteViews(c.shop, search, scope, opts),
+    // Compteurs des vues sans la recherche : ils ne tombent pas à 0 pendant
+    // la saisie (relecture 2, défaut 30) ; la liste dit combien de devis répondent.
+    countQuoteViews(c.shop, "", scope, opts),
   ]);
   // Lectures indépendantes une fois la page de devis connue : ensemble.
   const ids = result.quotes.map((q) => q.id);
@@ -379,6 +381,7 @@ export default function Quotes() {
         param="status"
         fallback="all"
         label={t("Vues des devis")}
+        dimCounts={!!search}
       >
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex w-full min-w-0 items-center gap-2 min-[701px]:w-auto">
@@ -427,9 +430,10 @@ export default function Quotes() {
                 {quotes.map((q) => (
                   <TableRow key={q.id}>
                     <TableCell className="py-2 pl-0">
+                      {/* Titre sur deux lignes au plus (M8, relecture 2, défaut 11). */}
                       <Link
                         to={`/app/quotes/${q.id}`}
-                        className="block truncate font-medium text-foreground no-underline hover:underline"
+                        className="line-clamp-2 font-medium whitespace-normal text-foreground no-underline hover:underline"
                         title={tidy(q.title)}
                       >
                         {tidy(q.title)}
@@ -438,7 +442,7 @@ export default function Quotes() {
                       {hitsOf(q)}
                     </TableCell>
                     <TableCell className="py-2">
-                      <span className="block truncate" title={q.customer || undefined}>
+                      <span className="line-clamp-2 whitespace-normal" title={q.customer || undefined}>
                         {q.customer || t("Client à choisir")}
                       </span>
                       {showOwner && q.owner && (
@@ -466,10 +470,10 @@ export default function Quotes() {
             <ul className="m-0 grid grid-cols-1 list-none divide-y divide-border border-y border-border p-0 min-[701px]:hidden" aria-busy={busy}>
               {quotes.map((q) => (
                 <li key={q.id} className="relative grid min-h-11 min-w-0 grid-cols-1 gap-0.5 px-1 py-2.5 hover:bg-muted/50">
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
                     <Link
                       to={`/app/quotes/${q.id}`}
-                      className="min-w-0 flex-1 truncate font-medium text-foreground no-underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                      className="line-clamp-2 min-w-0 flex-1 font-medium text-foreground no-underline after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                       title={tidy(q.title)}
                     >
                       {tidy(q.title)}
@@ -479,11 +483,11 @@ export default function Quotes() {
                   <span className="truncate text-sm text-muted-foreground">
                     {[q.customer || t("Client à choisir"), showOwner ? q.owner : null].filter(Boolean).join(" · ")}
                   </span>
-                  <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="truncate text-muted-foreground tabular-nums">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm">
+                    <span className="whitespace-nowrap text-muted-foreground tabular-nums">
                       {q.number} · {dateOf(q)}
                     </span>
-                    <span className="flex-none font-medium tabular-nums">{amountOf(q)}</span>
+                    <span className="ml-auto flex-none font-medium tabular-nums">{amountOf(q)}</span>
                   </div>
                   {hitsOf(q)}
                 </li>
@@ -568,7 +572,7 @@ function EmptyList({
     const rest = next.toString();
     return (
       <div className="empty-state">
-        <h2>{tx("Aucun devis pour “{search}”", { search })}</h2>
+        <h2>{tx("Aucun devis pour « {search} »", { search })}</h2>
         <p>{t("Essayez un client ou une référence.")}</p>
         <Button variant="outline" asChild>
           <Link to={rest ? `${base}?${rest}` : base} replace preventScrollReset>
