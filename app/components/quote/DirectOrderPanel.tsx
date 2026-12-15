@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { supplierLine, type Supplier } from "./DecisionPanel";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
@@ -12,9 +13,9 @@ import { useT } from "../../i18n/react";
 
 /**
  * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
- * révision prête, sans faire signer son client. Fermé, le bloc tient sur une
- * ligne à côté du lien client ; ouvert, il montre ce que Mikado Deco
- * facturera au prix pro, puis prénom, nom et les deux cases du client.
+ * version prête, sans faire signer son client. Section repliée sous les pièces
+ * (constat 4, 15/12/2026) ; « Commander » ouvre une fenêtre qui montre ce que
+ * Mikado Deco facturera au prix pro, puis prénom, nom et les deux cases.
  */
 export function DirectOrderPanel({
   version,
@@ -41,34 +42,53 @@ export function DirectOrderPanel({
     f.data?.error && f.data.field ? { error: f.data.error, field: f.data.field } : null,
   );
   const [open, setOpen] = useState(false);
+  const form = useRef<HTMLFormElement | null>(null);
   const busy = f.state !== "idle";
   const name = splitName(signerName);
   // Constat 28 : montant réellement payable, TVA comprise, au prorata du total.
   const depositGross = p.net ? Math.round((p.deposit.amount * p.gross) / p.net) : 0;
+  // Commande passée : la fenêtre se ferme, la page montre la commande.
+  useEffect(() => {
+    if (f.state === "idle" && f.data?.ok) setOpen(false);
+  }, [f.state, f.data]);
   return (
-    <section
-      className={`direct-order${open ? " is-open" : ""}`}
-      aria-label={t("Commander directement")}
-    >
-      <div className="direct-order-head">
+    <>
+    <details className="direct-order">
+      <summary>
         <strong>{t("Commande directe")}</strong>
         <span className="muted">
-          {tx("Commande sans signature client · {v1} HTVA au prix pro{v2}", { v1: money(p.net), v2: p.deliveryPercent > 0 ? t(", livraison comprise") : "" })}
+          {tx("{v1} HTVA au prix pro{v2}", { v1: money(p.net), v2: p.deliveryPercent > 0 ? t(", livraison comprise") : "" })}
         </span>
+      </summary>
+      <div className="direct-order-actions">
+        <p className="muted">{t("Vous commandez vous-même, sans signature du client.")}</p>
+        <button type="button" disabled={disabled} onClick={() => setOpen(true)}>
+          {t("Commander")}
+        </button>
       </div>
-      {!open && (
-        <div className="direct-order-actions">
-          <button type="button" disabled={disabled} onClick={() => setOpen(true)}>
-            {t("Commander")}
-          </button>
-        </div>
-      )}
+    </details>
       {open && (
-        <f.Form method="post" className="direct-order-form" {...check.props}>
+        <ConfirmDialog
+          title={t("Commander la R{n} ?", { n: p.publishedNumber })}
+          confirmLabel={t("Commander")}
+          busy={busy}
+          onClose={() => setOpen(false)}
+          onConfirm={() => form.current?.requestSubmit()}
+        >
+        <f.Form
+          method="post"
+          className="direct-order-form"
+          {...check.props}
+          ref={(el) => {
+            form.current = el;
+            (check.props.ref as { current: HTMLFormElement | null }).current = el;
+          }}
+        >
+          <input type="hidden" name="intent" value="order-direct" />
           <input type="hidden" name="version" value={version} />
           <input type="hidden" name="seal" value={p.seal} />
-          <p className="muted direct-order-lead">
-            {tx("Mikado Pro reçoit la R{publishedNumber} et vous la facture au prix pro. Le lien client est retiré.", { publishedNumber: p.publishedNumber })}
+          <p className="direct-order-lead">
+            {tx("La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.", { v1: money(p.gross) })}
           </p>
           <p className="muted">{t("Fournisseur : {v1}", { v1: supplierLine(supplier) })}</p>
           <p className="muted">
@@ -186,26 +206,14 @@ export function DirectOrderPanel({
             </span>
           </label>
           {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
-          <div className="decision-actions">
-            <button className="primary" name="intent" value="order-direct" disabled={busy}>
-              {busy ? t("Envoi…") : t("Confirmer la commande")}
-            </button>
-            <button
-              type="button"
-              className="text-button"
-              disabled={busy}
-              onClick={() => setOpen(false)}
-            >
-              {t("Annuler")}
-            </button>
-          </div>
           {f.data?.error && !f.data.field && (
             <p role="alert" className="error">
               {f.data.error}
             </p>
           )}
         </f.Form>
+        </ConfirmDialog>
       )}
-    </section>
+    </>
   );
 }
