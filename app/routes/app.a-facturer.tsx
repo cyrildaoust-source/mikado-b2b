@@ -23,6 +23,7 @@ import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
 import { decisionOrders, orderFromDecision } from "../services/conversion.server";
+import { publishStatusAfter } from "../services/program-status.server";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useT } from "../i18n/react";
 
@@ -110,6 +111,7 @@ export async function action({ request }: ActionFunctionArgs) {
         Math.round(euros * 100),
         c.user?.id ?? null,
       );
+      publishStatusAfter(c.shop, c.admin, { decisionId: id });
       return {
         ok: left
           ? `Avoir noté. Crédit parrainage restant sur la facture : ${money(left)}.`
@@ -124,6 +126,7 @@ export async function action({ request }: ActionFunctionArgs) {
       Number(form.get("credit") || 0),
       String(form.get("invoiceNumber") || ""),
     );
+    publishStatusAfter(c.shop, c.admin, { decisionId: id });
     return {
       ok: credit
         ? `Noté comme facturé, crédit parrainage de ${money(credit)} déduit.`

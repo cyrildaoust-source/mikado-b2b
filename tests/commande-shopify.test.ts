@@ -55,3 +55,21 @@ test("S1 : la note dit ce que Mikado Deco facture à l'architecte", () => {
 test("S1 : sans boutique connectée (démo), aucune commande n'est créée", async () => {
   await assert.rejects(orderFromDecision("demo.local", 1, null), /Boutique non connectée/);
 });
+
+// Audit S2 : statut du programme et remise publiés sur l'entreprise Shopify.
+test("S2 : mutation du statut sur l'entreprise, espace mikado_pro", async () => {
+  const { statusMutation, emailQuery } = await import("../app/services/program-status.server");
+  const m = statusMutation("gid://shopify/Company/42", { name: "Chêne", discount: 12.5 });
+  assert.match(m.query, /metafieldsSet\(metafields: \$metafields\)/);
+  assert.deepEqual(m.variables.metafields, [
+    { ownerId: "gid://shopify/Company/42", namespace: "mikado_pro", key: "statut", type: "single_line_text_field", value: "Chêne" },
+    { ownerId: "gid://shopify/Company/42", namespace: "mikado_pro", key: "remise", type: "number_decimal", value: "12.5" },
+  ]);
+  assert.equal(emailQuery('a"b@x.be'), 'email:"a\\"b@x.be"');
+});
+
+test("S2 : rien n'est appelé sans boutique connectée", async () => {
+  const { publishOfficeStatus, publishAllStatuses } = await import("../app/services/program-status.server");
+  assert.equal(await publishOfficeStatus("demo.local", 1, null), "demo");
+  assert.deepEqual(await publishAllStatuses("demo.local", null), { written: 0, failed: 0 });
+});
