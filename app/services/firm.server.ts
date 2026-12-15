@@ -204,6 +204,50 @@ export function firmMissingFields(f: Required) {
     .map(([k]) => (k === "address" ? "street" : k));
 }
 
+/** Champs qu'on complète depuis la fenêtre du PDF (constat 13, 15/12/2026). */
+export const FIRM_QUICK_FIELDS = ["name", "legalForm", "vat", "street", "box", "postalCode", "city", "country", "iban"] as const;
+
+/**
+ * Fiche actuelle, complétée des seuls champs envoyés par la fenêtre du PDF.
+ * Le reste de « Mon bureau » ne bouge pas.
+ */
+export function withFirmFields(
+  firm: Omit<FirmInput, "address"> & { address?: string },
+  form: { get(name: string): unknown },
+) {
+  const out: Record<string, unknown> = { ...firm };
+  for (const k of FIRM_QUICK_FIELDS) {
+    const v = form.get(k);
+    if (typeof v === "string") out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * Champs que la fenêtre du PDF demande : ceux qui manquent, et l'adresse ou
+ * l'IBAN que la validation de « Mon bureau » refuserait à l'enregistrement.
+ */
+export function firmQuickFields(f: Firm) {
+  const fields = new Set(firmMissingFields(f));
+  if (fields.size) {
+    const issue = storedFirmIssue(f)?.field;
+    if (issue === "iban") fields.add("iban");
+    if (issue === "street" || issue === "postalCode" || issue === "city") fields.add("street");
+  }
+  return [...fields];
+}
+
+/**
+ * Enregistre les champs manquants depuis un devis, avec la validation de
+ * « Mon bureau » ; seule la personne qui a créé le bureau modifie sa fiche.
+ */
+export async function completeFirm(userId: number, form: { get(name: string): unknown }) {
+  if ((await officeOwnerId(userId)) !== userId)
+    throw Error("Seule la personne qui a créé le bureau modifie sa fiche.");
+  await saveFirm(userId, withFirmFields(await getFirm(userId), form), { lockIdentity: true });
+  return firmMissing(await getFirm(userId));
+}
+
 /** Refus d'enregistrement qui nomme le champ à corriger. */
 export class FirmIssueError extends Error {
   constructor(

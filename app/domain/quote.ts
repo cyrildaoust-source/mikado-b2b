@@ -993,8 +993,8 @@ export function commercialStatus(q: {
     pdfGeneratedAt?: unknown;
   }[];
 }) {
-  if (q.status === "deleted") return "Supprimé · corbeille";
-  if (q.status === "archived") return "Archivé";
+  // Constat 23 (15/12/2026) : plus de corbeille, un devis supprimé avant se lit archivé.
+  if (q.status === "deleted" || q.status === "archived") return "Archivé";
   if (q.conversion && ["creating", "uncertain"].includes(q.conversion.status))
     return "À vérifier";
   if (q.status === "converted") return "Commande créée";

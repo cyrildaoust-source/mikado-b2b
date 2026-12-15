@@ -159,6 +159,28 @@ test("archives et corbeille : le lien client se ferme et ne se rouvre pas", asyn
   }
 });
 
+// Constat 23 (15/12/2026) : « Annuler » juste après l'archivage rouvre le lien.
+test("archiver puis annuler : le devis revient, son lien client aussi", async () => {
+  const { archiveQuote, unarchiveQuote } = await import("../../app/services/quotes.server");
+  const { q, token } = await sharedQuote();
+  const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
+  await archiveQuote(shop, q.id, v);
+  assert.equal((await resolveShare(token, false)).status, "closed");
+  await unarchiveQuote(shop, q.id, v, { undo: true });
+  assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
+  assert.equal((await resolveShare(token, false)).status, "open", "annuler rouvre le lien fermé par l'archivage");
+});
+
+// Un devis de l'ancienne corbeille se restaure comme un devis archivé.
+test("ancienne corbeille : restaurée par « Restaurer »", async () => {
+  const { trashQuote, unarchiveQuote } = await import("../../app/services/quotes.server");
+  const { q } = await sharedQuote();
+  const v = (await db.quote.findUniqueOrThrow({ where: { id: q.id } })).version;
+  await trashQuote(shop, q.id, v);
+  await unarchiveQuote(shop, q.id, v);
+  assert.equal((await db.quote.findUniqueOrThrow({ where: { id: q.id } })).status, "draft");
+});
+
 // Audit, constat 21 : l'écran ne casse pas un lien vivant sans confirmation,
 // et sait si le lien a été copié depuis sa création.
 test("remplacer un lien vivant se confirme ; la copie est notée une fois", async () => {
@@ -168,6 +190,9 @@ test("remplacer un lien vivant se confirme ; la copie est notée une fois", asyn
   await markShareCopied(shop, q.id);
   const first = (await activeShare(q.id))?.copiedAt;
   assert.ok(first);
+  // Constat 2 (15/12/2026) : copier le lien marque la version envoyée.
+  const sent = await db.revision.findUnique({ where: { quoteId_version: { quoteId: q.id, version: 1 } }, select: { sentAt: true } });
+  assert.ok(sent?.sentAt, "copier le lien vaut envoi");
   await new Promise((r) => setTimeout(r, 5));
   await markShareCopied(shop, q.id);
   assert.equal((await activeShare(q.id))?.copiedAt, first, "première copie gardée");

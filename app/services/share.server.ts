@@ -115,14 +115,29 @@ export async function revokeShares(shop: string, quoteId: number) {
   });
 }
 
-/** Note le premier « Copier le lien » du lien actif (constat 21). */
+/**
+ * Note le premier « Copier le lien » du lien actif (constat 21). Copier vaut
+ * envoi (constat 2, 15/12/2026) : la version du lien passe « envoyée », pour
+ * qu'un lien collé dans une messagerie compte dans « En attente du client ».
+ */
 export async function markShareCopied(shop: string, quoteId: number) {
   const q = await db.quote.findFirst({ where: { id: quoteId, shop }, select: { id: true } });
   if (!q) throw Error("Devis introuvable.");
+  const now = new Date();
   await db.quoteShare.updateMany({
     where: { quoteId, revokedAt: null, copiedAt: null },
-    data: { copiedAt: new Date() },
+    data: { copiedAt: now },
   });
+  const live = await db.quoteShare.findFirst({
+    where: { quoteId, revokedAt: null },
+    orderBy: { createdAt: "desc" },
+    select: { revisionId: true },
+  });
+  if (live)
+    await db.revision.updateMany({
+      where: { id: live.revisionId, sentAt: null },
+      data: { sentAt: now },
+    });
 }
 
 /** Lien actif d'un devis, pour l'écran de l'architecte (sans le jeton). */

@@ -1401,10 +1401,10 @@ export function MoodBoardEditor({
                 setEditing(null);
                 setPresenting(true);
               }}
-              title={tt("Présenter au client, en plein écran")}
+              title={tt("Diaporama plein écran, pour votre client")}
             >
               <PlayIcon />
-              <span className="mbe-label">{tt("Présenter")}</span>
+              <span className="mbe-label">{tt("Diaporama")}</span>
             </button>
           </>
         )}

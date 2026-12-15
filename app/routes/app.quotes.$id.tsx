@@ -5,7 +5,9 @@ import { isTransientDbError, TRANSIENT_MESSAGE } from "../lib/transient";
 import { PriceUnverified, verifyCataloguePrices } from "../services/price-source.server";
 import db from "../db.server";
 import { quoteLeadTimes } from "../services/dashboard.server";
-import { firmMissing, getFirm } from "../services/firm.server";
+import { completeFirm, FirmIssueError, firmMissing, firmQuickFields, getFirm } from "../services/firm.server";
+import { officeTeam } from "../services/office.server";
+import { audit } from "../services/audit-log.server";
 import { ownerVatFranchise } from "../services/seller.server";
 import { sendShareToClient } from "../services/share-mail.server";
 import { lockPrices } from "../domain/pro";
@@ -34,9 +36,8 @@ import {
   createQuote,
   archiveQuote,
   markSent,
+  unmarkSent,
   unarchiveQuote,
-  trashQuote,
-  restoreTrashedQuote,
   restoreRevision,
 } from "../services/quotes.server";
 import {
@@ -117,6 +118,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     orders,
     canSign,
     firm,
+    team,
     seller,
     leadTimes,
     directOrder,
@@ -132,8 +134,10 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     // Suivi des commandes par marque : Mikado Deco coche, l'architecte lit.
     loadOrders(c.shop, c.admin, { quoteId: full.id }).catch(() => null),
     canSignQuote(full.ownerId, c),
-    // Fiche « Mon bureau » incomplète : « Préparer le PDF » y mène d'abord.
+    // Fiche « Mon bureau » incomplète : la fenêtre du PDF demande ce qui manque.
     c.user?.role === "architect" && full.ownerId ? getFirm(full.ownerId) : null,
+    // Seule la personne qui a créé le bureau complète sa fiche depuis le devis.
+    c.user?.role === "architect" ? officeTeam(c.user.id) : null,
     // Aperçu du PDF : le même en-tête que le PDF (le bureau de
     // l'architecte), et non « Mikado Deco » (Cyril, 04/12/2026).
     previewSeller(full.ownerId),
@@ -182,6 +186,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     signerName: c.user?.name ?? "",
     canSign,
     firmMissing: firm ? firmMissing(firm) : [],
+    // Constat 13 (15/12/2026) : la fenêtre du PDF demande ces champs-là seulement.
+    // Une adresse ou un IBAN refusés par « Mon bureau » se corrigent ici aussi.
+    firmFields: firm && team?.isOwner ? firmQuickFields(firm) : [],
+    firmAddress: firm && team?.isOwner
+      ? { street: firm.street, box: firm.box, postalCode: firm.postalCode, city: firm.city, country: firm.country }
+      : null,
     previewSeller: seller,
     leadTimes,
     directOrder,
@@ -246,21 +256,25 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
   )
     requireAdmin(c);
   try {
-    if (intent === "trash") {
-      await trashQuote(c.shop, id, version);
-      // Outil pro : la liste des devis est /app/devis (/app est l'accueil).
-      // Retour à la liste des devis actifs, pas à la corbeille (Cyril, 12/12/2026).
-      return redirect(
-        `/app/devis?supprime=${id}`,
-      );
-    }
-    if (intent === "restore-trash") {
-      await restoreTrashedQuote(c.shop, id, version);
-      return { ok: "Devis restauré depuis la corbeille." };
-    }
     if (intent === "unarchive") {
-      await unarchiveQuote(c.shop, id, version);
+      await unarchiveQuote(c.shop, id, version, { undo: form.get("undo") === "1" });
       return { ok: "Devis restauré." };
+    }
+    // Constat 13 (15/12/2026) : les champs de « Mon bureau » qui manquent au
+    // PDF, remplis sans quitter le devis, avec la validation de la page.
+    if (intent === "firm") {
+      if (!c.user || c.user.role !== "architect") return { error: "Complétez la fiche depuis « Mon bureau »." };
+      try {
+        const missing = await completeFirm(c.user.id, form);
+        return missing.length
+          ? { error: `Il manque encore ${missing.join(", ")}.`, firm: true }
+          : { ok: "Mon bureau est complété.", firm: true };
+      } catch (e) {
+        if (e instanceof FirmIssueError) return { error: e.message, field: e.field, firm: true };
+        const issue = (e as { issues?: { message?: string }[] }).issues?.[0]?.message;
+        if (issue) return { error: issue, firm: true };
+        throw e;
+      }
     }
     if (intent === "prepare" || intent === "refresh-pdf") {
       const raw = intent === "refresh-pdf"
@@ -295,13 +309,15 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         return {
           ok:
             e instanceof PdfPending && e.status.state !== "failed"
-              ? "Votre PDF est en préparation. La version est figée et conservée dans l’historique ; il se télécharge dans un instant."
-              : "Votre PDF n’a pas pu être produit pour l’instant. La version est figée et conservée dans l’historique : réessayez avec « Télécharger le PDF ».",
+              ? "Version figée. Son PDF est en préparation et se télécharge dans un instant."
+              : "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».",
           pdfPending: v,
+          frozen: true,
         };
       }
       return {
-        ok: "Votre PDF est prêt. La version est conservée dans l’historique.",
+        ok: "Version figée. Son PDF est prêt.",
+        frozen: true,
       };
     }
     if (intent === "photos") {
@@ -403,12 +419,20 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       await reopenDecision(c.shop, id, signer(c));
       return { ok: "Devis rouvert. Le lien est retiré ; préparez une nouvelle version." };
     }
-    if (intent === "share-email") {
-      const { to } = await sendShareToClient(c.shop, id, version, {
-        url: form.get("url"),
-        message: form.get("message"),
-      });
-      return { ok: `Proposition envoyée à ${to}, au nom de votre bureau.`, sentTo: to };
+    // Constat 2 (15/12/2026) : « Partager › E-mail » crée le lien et
+    // l'envoie d'un geste ; un lien actif est remplacé (son jeton n'est pas gardé).
+    if (intent === "share-send") {
+      const { token } = await createShare(c.shop, id, version, c.user?.id ?? null, true);
+      const shareUrl = `${new URL(request.url).origin}/d/${token}`;
+      try {
+        const { to } = await sendShareToClient(c.shop, id, version, {
+          url: shareUrl,
+          message: form.get("message"),
+        });
+        return { ok: `Proposition envoyée à ${to}.`, sentTo: to };
+      } catch (e) {
+        return { error: publicMessage(e, "devis"), shareUrl };
+      }
     }
     if (intent === "share-copied") {
       await markShareCopied(c.shop, id);
@@ -424,20 +448,38 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     }
     if (intent === "sent") {
       await markSent(c.shop, id, version);
-      return { ok: "Envoi déclaré." };
+      return { ok: "Version marquée comme envoyée.", undo: { intent: "unsent", version } };
+    }
+    if (intent === "unsent") {
+      await unmarkSent(c.shop, id, version);
+      return { ok: "Version de nouveau à envoyer." };
     }
     if (intent === "restore") {
-      await restoreRevision(
+      const saved = await restoreRevision(
         c.shop,
         id,
         version,
         Number(form.get("sourceVersion")),
       );
-      return { ok: "Ancienne sauvegarde reprise dans un nouveau brouillon." };
+      // Toast « Annuler » (constat 1) : reprendre le brouillon d'avant.
+      return {
+        ok: String(form.get("label") || "Brouillon repris."),
+        undo: { intent: "restore", version: saved, sourceVersion: version },
+      };
     }
     if (intent === "archive") {
-      await archiveQuote(c.shop, id, version, readLoss(form));
-      return redirect("/app/devis");
+      // Constat 23 (15/12/2026) : un motif facultatif ; seul « perdu » compte
+      // dans les devis perdus.
+      const motive = String(form.get("motive") || "done");
+      const loss = readLoss(form);
+      await archiveQuote(
+        c.shop,
+        id,
+        version,
+        motive !== "lost" ? { reason: null, note: "" } : loss.reason ? loss : { reason: "other", note: "" },
+      );
+      await audit({ kind: "quote.archive", shop: c.shop, actor: c.actor, ref: id, detail: { motive } });
+      return redirect(`/app/devis?archive=${id}`);
     }
     if (intent === "preview") {
       await previewConversion(c.shop, id, version, c.admin);

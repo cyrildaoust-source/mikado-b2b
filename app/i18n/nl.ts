@@ -4713,4 +4713,187 @@ export const nl: Record<string, string> = {
     "Teruggebracht",
   "Annulée":
     "Geannuleerd",
+  // Lot F : en-tête du devis et envoi
+  "Le dossier n’a pas pu être préparé. Réessayez.":
+    "Het dossier kon niet worden voorbereid. Probeer het opnieuw.",
+  "Partager":
+    "Delen",
+  "Versions":
+    "Versies",
+  "PDF de la R{n}":
+    "Pdf van R{n}",
+  "Bordereau chantier (CSV)":
+    "Werfoverzicht (CSV)",
+  "Bordereau interne (CSV)":
+    "Intern overzicht (CSV)",
+  "Dossier complet (ZIP)":
+    "Volledig dossier (ZIP)",
+  "Figer une nouvelle version":
+    "Nieuwe versie vastleggen",
+  "Il peut encore l’accepter sans vos modifications. Partagez la nouvelle version pour remplacer ce lien, ou retirez-le.":
+    "Hij kan ze nog aanvaarden zonder uw wijzigingen. Deel de nieuwe versie om deze link te vervangen, of trek hem in.",
+  "Archivé, en lecture seule.":
+    "Gearchiveerd, alleen-lezen.",
+  "le brouillon":
+    "het concept",
+  "Figer la R{n}":
+    "R{n} vastleggen",
+  "Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.":
+    "Controleer de klant, de producten en de voorwaarden. R{n} verandert niet meer; het concept blijft bewerkbaar.",
+  "Partagez la nouvelle version pour l’envoyer.":
+    "Deel de nieuwe versie om ze te versturen.",
+  "Figer la R{n} ?":
+    "R{n} vastleggen?",
+  "Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.":
+    "De catalogusprijzen worden opnieuw gelezen. De link van R{n} wordt ingetrokken: {client} kan ze niet meer aanvaarden; stuur de nieuwe versie.",
+  "Les prix du catalogue sont relus et une nouvelle version est figée.":
+    "De catalogusprijzen worden opnieuw gelezen en er wordt een nieuwe versie vastgelegd.",
+  "figée le {v1}":
+    "vastgelegd op {v1}",
+  "envoyée le {v1}":
+    "verstuurd op {v1}",
+  "PDF":
+    "Pdf",
+  "R{n} reprise dans le brouillon.":
+    "R{n} teruggezet in het concept.",
+  "Reprendre":
+    "Terugzetten",
+  "Brouillons précédents":
+    "Vorige concepten",
+  "Brouillon du {v1} repris.":
+    "Concept van {v1} teruggezet.",
+  "Reprendre le brouillon du {v1}":
+    "Concept van {v1} terugzetten",
+  "Diaporama plein écran, pour votre client":
+    "Diavoorstelling op volledig scherm, voor uw klant",
+  "Diaporama":
+    "Diavoorstelling",
+  "Projet terminé ou rangé":
+    "Project afgerond of opgeborgen",
+  "Projet perdu":
+    "Project verloren",
+  "Créé par erreur":
+    "Per vergissing aangemaakt",
+  "Le lien client se ferme : {client} ne pourra plus ouvrir la proposition. Le devis reste dans « Archivés ».":
+    "De klantlink wordt ingetrokken: {client} kan het voorstel niet meer openen. De offerte blijft in ‘Gearchiveerd’.",
+  "Le devis reste dans « Archivés », en lecture seule.":
+    "De offerte blijft in ‘Gearchiveerd’, alleen-lezen.",
+  "Motif (facultatif)":
+    "Reden (optioneel)",
+  "Pourquoi ? (facultatif)":
+    "Waarom? (optioneel)",
+  "Objectif : contresigner avant le {v1}.":
+    "Doel: medeondertekenen vóór {v1}.",
+  "Autres actions sur l’accord":
+    "Andere acties voor het akkoord",
+  "Contresigner la commande ?":
+    "De bestelling medeondertekenen?",
+  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. {client} reçoit un e-mail de confirmation.":
+    "De bestelling gaat naar Mikado Deco, dat {v1} incl. btw aan uw bureau factureert. {client} krijgt een bevestigingsmail.",
+  "La commande part chez Mikado Deco pour facturation. {client} reçoit un e-mail de confirmation.":
+    "De bestelling gaat naar Mikado Deco voor facturatie. {client} krijgt een bevestigingsmail.",
+  "Rouvrir le devis ?":
+    "De offerte heropenen?",
+  "Rouvrir le devis":
+    "De offerte heropenen",
+  "{client} reçoit un e-mail, son accord est annulé et son lien se ferme. Vous lui enverrez la nouvelle version.":
+    "{client} krijgt een e-mail, het akkoord wordt geannuleerd en de link ingetrokken. U stuurt de nieuwe versie.",
+  "{v1} HTVA au prix pro{v2}":
+    "{v1} excl. btw tegen pro-prijs{v2}",
+  "Vous commandez vous-même, sans signature du client.":
+    "U bestelt zelf, zonder handtekening van de klant.",
+  "Commander la R{n} ?":
+    "R{n} bestellen?",
+  "La commande part chez Mikado Deco, qui facture {v1} TVAC à votre bureau. Le lien client se ferme.":
+    "De bestelling gaat naar Mikado Deco, dat {v1} incl. btw aan uw bureau factureert. De klantlink wordt ingetrokken.",
+  "Le PDF imprime ces mentions. Elles restent dans Mon bureau.":
+    "De pdf drukt deze vermeldingen af. Ze blijven in Mijn bureau.",
+  "IBAN du compte qui reçoit les acomptes":
+    "IBAN van de rekening die de voorschotten ontvangt",
+  "Ouvrir Mon bureau":
+    "Mijn bureau openen",
+  "Enregistrer et continuer":
+    "Opslaan en doorgaan",
+  "D’après {v1}.":
+    "Op basis van {v1}.",
+  "Part d’une version figée : figez le brouillon d’abord.":
+    "Vertrekt van een vastgelegde versie: leg het concept eerst vast.",
+  "Montants et conditions de la version figée.":
+    "Bedragen en voorwaarden van de vastgelegde versie.",
+  "Le devis commercial part d’une version figée.":
+    "De commerciële offerte vertrekt van een vastgelegde versie.",
+  "Non enregistré : le PDF reprend le dernier brouillon enregistré.":
+    "Niet opgeslagen: de pdf neemt het laatst opgeslagen concept over.",
+  "Figer la version":
+    "Versie vastleggen",
+  "Retiré du catalogue. Retirez-le du devis pour figer la version.":
+    "Uit de catalogus gehaald. Verwijder het uit de offerte om de versie vast te leggen.",
+  "Lien R{n} fermé":
+    "Link R{n} ingetrokken",
+  "Lien R{n}":
+    "Link R{n}",
+  "envoyé le {v1}":
+    "verstuurd op {v1}",
+  "pas encore envoyé":
+    "nog niet verstuurd",
+  "ouvert {views} fois":
+    "{views} keer geopend",
+  "Aperçu indisponible.":
+    "Voorbeeld niet beschikbaar.",
+  "Proposition envoyée à {to}.":
+    "Voorstel verstuurd naar {to}.",
+  "Partager la R{n}":
+    "R{n} delen",
+  "{client} · R{n} · {amount}":
+    "{client} · R{n} · {amount}",
+  "Façon de partager":
+    "Manier van delen",
+  "Lien":
+    "Link",
+  "PDF remis à la main":
+    "Pdf zelf overhandigd",
+  "À : {gras}":
+    "Aan: {gras}",
+  "Le client n’a pas d’e-mail.":
+    "De klant heeft geen e-mailadres.",
+  "Ajouter son e-mail":
+    "E-mailadres toevoegen",
+  "Un nouveau lien part ; celui de la R{n} se ferme.":
+    "Er vertrekt een nieuwe link; die van R{n} wordt ingetrokken.",
+  "Votre mot (facultatif)":
+    "Uw boodschap (optioneel)",
+  "Aperçu de l’e-mail":
+    "Voorbeeld van de e-mail",
+  "Objet : {gras}":
+    "Onderwerp: {gras}",
+  "Copié. La R{n} est marquée envoyée.":
+    "Gekopieerd. R{n} is als verstuurd gemarkeerd.",
+  "Ce lien ne s’affiche qu’une fois.":
+    "Deze link wordt maar één keer getoond.",
+  "Lien de la R{n} actif jusqu’au {v1} · {v2}":
+    "Link van R{n} actief tot {v1} · {v2}",
+  "Un lien privé, sans compte : {client} ouvre la R{n} et peut l’accepter en ligne.":
+    "Een privélink, zonder account: {client} opent R{n} en kan ze online aanvaarden.",
+  "R{n} marquée envoyée le {v1}.":
+    "R{n} als verstuurd gemarkeerd op {v1}.",
+  "Vous avez remis le PDF autrement ? Marquez la R{n} envoyée pour suivre la réponse.":
+    "Pdf op een andere manier overhandigd? Markeer R{n} als verstuurd om het antwoord op te volgen.",
+  "Remplacer le lien ?":
+    "De link vervangen?",
+  "{client} a ouvert ce lien {views} fois. Il se ferme : envoyez-lui le nouveau.":
+    "{client} heeft deze link {views} keer geopend. Hij wordt ingetrokken: stuur de nieuwe.",
+  "Le lien actuel se ferme : envoyez le nouveau à {client}.":
+    "De huidige link wordt ingetrokken: stuur de nieuwe naar {client}.",
+  "Lien retiré.":
+    "Link ingetrokken.",
+  "Retirer le lien ?":
+    "De link intrekken?",
+  "{client} ne pourra plus ouvrir la proposition ni l’accepter.":
+    "{client} kan het voorstel niet meer openen of aanvaarden.",
+  "Devis « {v1} » archivé.":
+    "Offerte ‘{v1}’ gearchiveerd.",
+  "Devis restauré.":
+    "Offerte teruggezet.",
+  "Archivés":
+    "Gearchiveerd",
 };

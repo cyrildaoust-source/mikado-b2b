@@ -1,5 +1,5 @@
 import db from "../db.server";
-import { quoteSchema } from "../domain/quote";
+import { quoteSchema, type QuoteState } from "../domain/quote";
 import type { Seller } from "../domain/seller";
 import { audit } from "./audit-log.server";
 import { appUrl, sendMail } from "./mail.server";
@@ -54,45 +54,14 @@ export async function sendShareToClient(
   const seller: Seller | null = share.revision.documentMeta
     ? JSON.parse(share.revision.documentMeta)
     : null;
-  const from = seller?.name || "Mikado Deco";
-  const message = String(raw.message ?? "").trim().slice(0, 2000);
-  // E-mail dans la langue du client (13/12/2026).
-  const lang = state.language ?? "fr";
-  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
-  const greeting = state.firstName.trim()
-    ? t("Bonjour {name},", { name: state.firstName.trim() })
-    : t("Bonjour,");
+  const mail = shareMail({ state, seller, number: share.quote.number, url, message: raw.message });
   const res = await sendMail({
     to: [to],
-    ...(seller?.kind === "firm" ? { fromName: from } : {}),
-    ...(seller?.email ? { replyTo: seller.email } : {}),
-    subject: `${t("Votre proposition")} · ${state.project}`,
+    ...mail.headers,
+    subject: mail.subject,
     tag: `share-send-${share.id}`,
-    ...renderMail({
-      sender: senderOf(seller),
-      lang,
-      preheader: t("Votre proposition, à consulter et signer en ligne, sans compte."),
-      meta: [share.quote.number],
-      title: state.project,
-      // Test complet du 14/12/2026 : quand l'architecte écrit son mot, il
-      // remplace le texte d'accueil (pas de second « Bonjour » ni de seconde
-      // signature) ; reste une ligne discrète sous le bouton.
-      ...(message
-        ? {}
-        : {
-            lead: `${greeting} ${t("voici votre proposition, à consulter et signer en ligne, sans compte.")}`,
-          }),
-      blocks: [
-        ...(message ? [{ kind: "text" as const, text: message }] : []),
-        { kind: "button" as const, label: t("Voir la proposition"), href: url },
-        {
-          kind: "note" as const,
-          text: message
-            ? t("Signez ou posez une question depuis la page.")
-            : t("Une question ? Répondez à cet e-mail."),
-        },
-      ],
-    }),
+    html: mail.html,
+    text: mail.text,
   });
   await audit({
     kind: "share.mail",
@@ -107,6 +76,95 @@ export async function sendShareToClient(
   });
   await markSent(shop, quoteId, version).catch(() => {});
   return { to };
+}
+
+/**
+ * E-mail de la proposition, le même pour l'aperçu de « Partager » et l'envoi
+ * réel (constat 2 de l'audit du 15/12/2026) : objet, corps et expéditeur.
+ */
+export function shareMail({
+  state,
+  seller,
+  number,
+  url,
+  message: rawMessage,
+}: {
+  state: QuoteState;
+  seller: Seller | null;
+  number: string | null;
+  url: string;
+  message: unknown;
+}) {
+  const from = seller?.name || "Mikado Deco";
+  const message = String(rawMessage ?? "").trim().slice(0, 2000);
+  // E-mail dans la langue du client (13/12/2026).
+  const lang = state.language ?? "fr";
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
+  const greeting = state.firstName.trim()
+    ? t("Bonjour {name},", { name: state.firstName.trim() })
+    : t("Bonjour,");
+  const body = renderMail({
+    sender: senderOf(seller),
+    lang,
+    preheader: t("Votre proposition, à consulter et signer en ligne, sans compte."),
+    meta: [number ?? ""].filter(Boolean),
+    title: state.project,
+    // Test complet du 14/12/2026 : quand l'architecte écrit son mot, il
+    // remplace le texte d'accueil (pas de second « Bonjour » ni de seconde
+    // signature) ; reste une ligne discrète sous le bouton.
+    ...(message
+      ? {}
+      : {
+          lead: `${greeting} ${t("voici votre proposition, à consulter et signer en ligne, sans compte.")}`,
+        }),
+    blocks: [
+      ...(message ? [{ kind: "text" as const, text: message }] : []),
+      { kind: "button" as const, label: t("Voir la proposition"), href: url },
+      {
+        kind: "note" as const,
+        text: message
+          ? t("Signez ou posez une question depuis la page.")
+          : t("Une question ? Répondez à cet e-mail."),
+      },
+    ],
+  });
+  return {
+    from,
+    subject: `${t("Votre proposition")} · ${state.project}`,
+    headers: {
+      ...(seller?.kind === "firm" ? { fromName: from } : {}),
+      ...(seller?.email ? { replyTo: seller.email } : {}),
+    },
+    ...body,
+  };
+}
+
+/**
+ * Aperçu de l'e-mail avant l'envoi, sur la version figée à partager. Le lien
+ * réel n'existe qu'à l'envoi : l'aperçu montre une adresse d'exemple.
+ */
+export async function shareMailPreview(
+  shop: string,
+  quoteId: number,
+  version: number,
+  message: unknown,
+  origin: string,
+) {
+  const r = await db.revision.findFirst({
+    where: { quoteId, version, quote: { shop } },
+    select: { state: true, documentMeta: true, publishedNumber: true, quote: { select: { number: true } } },
+  });
+  if (!r?.publishedNumber) throw Error("Figez une version avant de la partager.");
+  const state = quoteSchema.parse(JSON.parse(r.state));
+  const seller: Seller | null = r.documentMeta ? JSON.parse(r.documentMeta) : null;
+  const mail = shareMail({ state, seller, number: r.quote.number, url: `${origin}/d/…`, message });
+  return {
+    to: state.email.trim(),
+    from: mail.from,
+    replyTo: seller?.email ?? "",
+    subject: mail.subject,
+    html: mail.html,
+  };
 }
 
 /**
