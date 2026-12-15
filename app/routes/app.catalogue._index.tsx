@@ -13,6 +13,7 @@ import {
   useNavigationType,
   useRouteLoaderData,
   type LoaderFunctionArgs,
+  type ClientLoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 import { catalogReadOnly, context, ownerScope } from "../services/context.server";
@@ -141,23 +142,41 @@ export async function loader({ request }: LoaderFunctionArgs) {
       error: null,
     };
   } catch {
-    const families: FamilyCount[] = [];
-    const corrected: string | null = null;
-    const quotes: QuoteChoice[] = [];
-    return {
-      items: [],
-      next: null,
-      facets: noFacets(),
-      ...noBrowseExtras(),
-      families,
-      corrected,
-      filters,
-      openQuote: null,
-      quotes,
-      elsewhere: 0,
-      demo: c.demo,
-      error: "Catalogue indisponible pour le moment. Réessayez dans un instant.",
-    };
+    return unavailable(filters, c.demo);
+  }
+}
+
+function unavailable(filters: ReturnType<typeof parseCatalogQuery>, demo: boolean) {
+  const families: FamilyCount[] = [];
+  const corrected: string | null = null;
+  const quotes: QuoteChoice[] = [];
+  return {
+    items: [],
+    next: null,
+    facets: noFacets(),
+    ...noBrowseExtras(),
+    families,
+    corrected,
+    filters,
+    openQuote: null,
+    quotes,
+    elsewhere: 0,
+    demo,
+    error: "Catalogue indisponible pour le moment. Réessayez dans un instant.",
+  };
+}
+
+// Une panne de la page suivante ne doit pas remplacer l’éditeur de devis
+// par la page d’erreur. Le premier chargement garde son traitement habituel.
+export async function clientLoader({ request, serverLoader }: ClientLoaderFunctionArgs) {
+  const filters = parseCatalogQuery(new URL(request.url).searchParams);
+  if (!filters.after) return serverLoader<typeof loader>();
+  try {
+    const result = await serverLoader<typeof loader>();
+    return result?.filters ? result : unavailable(filters, false);
+  } catch (error) {
+    if (request.signal.aborted || (error instanceof Response && error.status < 500)) throw error;
+    return unavailable(filters, false);
   }
 }
 
@@ -251,7 +270,7 @@ export default function Catalogue() {
   })();
   // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
   // ouverts sur deux devis ne se mélangent plus.
-  const keepQuote = catalogueLinks(target);
+  const keepQuote = catalogueLinks(nextTarget);
   const navigate = useNavigate();
   // Pendant le chargement d’un rayon, appliquer uniquement le filtre qui
   // vient de changer. Les autres champs appartiennent encore à l’ancien.
@@ -281,7 +300,8 @@ export default function Catalogue() {
   const chooseQuote = (id: number | null) =>
     navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf });
   // Le devis suit sur la fiche ouverte depuis une carte.
-  const devis = openQuote ? `${QUOTE_PARAM}=${openQuote.id}` : target === NO_QUOTE ? `${QUOTE_PARAM}=${NO_QUOTE}` : "";
+  const linkedQuote = nextTarget !== target ? nextTarget : openQuote?.id ?? (target === NO_QUOTE ? NO_QUOTE : null);
+  const devis = linkedQuote ? `${QUOTE_PARAM}=${linkedQuote}` : "";
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
@@ -445,6 +465,7 @@ export default function Catalogue() {
     // Une panne ne termine pas la liste. Garder les cartes et le curseur
     // jusqu’à une nouvelle tentative explicite sur le même rayon.
     if (d.error) return setPageError(d.error);
+    setPageError(null);
     beforeAppend();
     setPages((p) => {
       const previous = p?.scope === scope ? p.items : [];
@@ -467,7 +488,6 @@ export default function Catalogue() {
   const loadMore = (retry = false) => {
     // L'observateur peut se déclencher de nouveau avant le rendu du fetcher.
     if (!cursor || more.state !== "idle" || (!retry && requested.current === cursor)) return;
-    setPageError(null);
     requested.current = cursor;
     more.load(`/app/catalogue${query(cursor)}`);
   };
@@ -655,6 +675,7 @@ export default function Catalogue() {
             {shown.map((p, rank) => (
               <li
                 key={p.id}
+                data-reprise={pageError && rank === shown.length - 1 ? "" : undefined}
                 className={`catalogue-item${dragCard?.id === p.id ? " is-dragging" : ""}`}
                 onDragStart={(e) => {
                   if (!openQuote || p.group) return;

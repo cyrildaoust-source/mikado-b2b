@@ -1699,13 +1699,44 @@ if (args.pagination) {
     await settle(page, 200);
     row.moved = Math.abs((await position()) - y);
   }, args.pagination);
+  if (ouvert) for (const toShelf of [true, false]) {
+    const target = toShelf ? "rayon" : "produit";
+    await parcours(1366, 840, "/app/catalogue?devis=:ouvert", `catalogue · ouvrir un ${target} pendant le changement de devis`, async (page) => {
+      let release;
+      const gate = new Promise((ok) => { release = ok; });
+      const leave = (url) => url.pathname.endsWith("/catalogue.data") &&
+        !url.searchParams.has("univers") && url.searchParams.get("devis") === "aucun";
+      await page.route(leave, async (route) => {
+        await gate;
+        await route.continue().catch(() => null);
+      });
+      try {
+        await page.locator(".dock-pick-quote summary").click();
+        await Promise.all([page.waitForRequest((r) => leave(new URL(r.url()))), page.locator(".dock-pick-leave").click()]);
+        await page.waitForTimeout(150);
+        if (toShelf) await page.locator('.catalogue-shelves a[href*="univers=mobilier"]').click();
+        else await page.locator(".catalogue-card:not(.is-group)").first().click();
+      } finally {
+        release();
+      }
+      await page.waitForURL((url) => toShelf ? url.searchParams.get("univers") === "mobilier" : /catalogue\/\d+$/.test(url.pathname));
+      // L’adresse change avant le remplacement du catalogue par la fiche.
+      if (toShelf) await page.locator('.catalogue-filters input[name="univers"][value="mobilier"]').waitFor({ state: "attached" });
+      else await page.locator(".product-layout").waitFor();
+      if (new URL(page.url()).searchParams.get("devis") !== "aucun" || await page.locator(".dock-open").count())
+        throw new Error("le lien a réactivé le devis quitté");
+    }, args.pagination);
+  }
   for (const inQuote of [false, true]) {
     if (inQuote && !ouvert) continue;
     const title = (inQuote ? "devis" : "catalogue") + " · réessayer après une panne de pagination";
-    await parcours(1340, 860, "/app", title, async (page) => {
+    await parcours(1450, 860, "/app", title, async (page) => {
       let attempts = 0;
       await page.route((url) => url.searchParams.get("apres") === "8", async (route) => {
-        if (++attempts > 1) return route.continue();
+        attempts++;
+        if (attempts === 2) return route.abort("failed");
+        if (attempts === 3) return route.fulfill({ status: 503, body: "Service Unavailable" });
+        if (attempts > 3) return route.continue();
         // Simuler la réponse du chargeur en cas de panne. React Router
         // sérialise les clés et les valeurs par indice dans un tableau.
         const response = await route.fetch();
@@ -1720,17 +1751,20 @@ if (args.pagination) {
       await page.goto(args.pagination + (inQuote ? fill("/app/quotes/:ouvert") : "/app/catalogue"), { waitUntil: "domcontentloaded" });
       const pane = page.locator(inQuote ? ".catalogue-pane" : "main.catalogue");
       const cards = pane.locator(".catalogue-item");
-      await cards.nth(7).waitFor();
+      await cards.nth(7).waitFor({ state: "attached" });
       const first = await cards.first().innerText();
       const more = pane.locator(".catalogue-more");
       await more.scrollIntoViewIfNeeded();
-      await more.locator("[role=alert]").waitFor({ state: "attached" });
-      await settle(page, 250);
-      if (attempts !== 1 || await cards.count() !== 8)
-        throw new Error("page perdue ou requête relancée sans action");
-      await more.locator("button").click();
+      for (let i = 1; i <= 3; i++) {
+        await more.locator("[role=alert]").waitFor({ state: "attached" });
+        await more.locator("button:enabled").waitFor();
+        await settle(page, 300);
+        if (attempts !== i || await pane.locator(".catalogue-item:visible").count() !== 8)
+          throw new Error("cartes masquées ou requête relancée sans action");
+        await more.locator("button").click();
+      }
       await cards.nth(15).waitFor({ state: "attached" });
-      if (attempts !== 2 || await cards.first().innerText() !== first || await more.locator("[role=alert]").count())
+      if (attempts !== 4 || await cards.first().innerText() !== first || await more.locator("[role=alert]").count())
         throw new Error("la reprise ne conserve pas les premières cartes");
     }, args.pagination);
   }
