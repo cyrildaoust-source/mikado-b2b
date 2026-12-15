@@ -32,15 +32,15 @@ export function deliveryDetail(d: DeliveryEstimate, forClient = false) {
   if (d.kind === "onRequest")
     return forClient
       ? "Un produit a un délai fixé sur demande par son fabricant : la date sera confirmée à la commande."
-      : tr("{vendor} donne son délai sur demande : demandez-le avant de commander.", { vendor: d.vendor }) + missing;
+      : tr("{vendor} : délai sur demande.", { vendor: d.vendor }) + missing;
   if (forClient)
     return "Estimation pour une commande passée aujourd'hui, sans engagement : la date est confirmée à la commande.";
   const source = d.estimated
-    ? tr("délai habituel de la marque, estimation")
+    ? tr("estimation de la marque")
     : tr("délai publié par la marque");
   return (
     tr(
-      "Commande passée aujourd'hui, produit le plus long : {vendor}, {text} ({source}), plus l'acompte et la livraison chez le client ; jours fériés et fermeture de fin d'année comptés. Votre client voit un délai en semaines, pas cette date.",
+      "Commande aujourd’hui, produit le plus lent : {vendor}, {text} ({source}), plus acompte et livraison. Le client voit un délai en semaines.",
       { vendor: d.vendor, text: translateLead(screenLangNow(), d.text), source },
     ) + missing
   );
@@ -57,7 +57,11 @@ export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate 
         ) })}
       </span>
       <strong>{deliveryText(delivery)}</strong>
-      <small className="muted">{deliveryDetail(delivery)}</small>
+      {/* Constat 15 : le calcul (55 mots) se replie sous la date. */}
+      <details className="delivery-estimate-detail">
+        <summary>{t("Comment c’est calculé ?")}</summary>
+        <small className="muted">{deliveryDetail(delivery)}</small>
+      </details>
     </div>
   );
 }

@@ -49,7 +49,7 @@ export function presentationBlocks(pathname: string) {
   const path = pathname.replace(/\/+$/, "");
   return (
     path === "/app" ||
-    /^\/app\/(a-facturer|activite|cabinet|carnets|commandes|compte|devis|parrainage|utilisateurs|prix-pro)(\/|_|$)/.test(
+    /^\/app\/(a-facturer|activite|cabinet|carnets|commandes|compte|demandes|devis|parrainage|utilisateurs|prix-pro)(\/|_|$)/.test(
       path,
     ) ||
     /^\/app\/quotes\/\d+\/(export|bordereau|carnet)$/.test(path)

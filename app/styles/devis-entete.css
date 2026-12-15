@@ -1,0 +1,181 @@
+/*
+ * Lot F (audit du 15/12/2026) : en-tête du devis (titre, état, « Partager »,
+ * menu « Projet »), fenêtre « Partager », versions, commande directe repliée.
+ */
+
+/* En-tête : « Partager » et « Projet », côte à côte même sur téléphone */
+.quote-header .header-actions > .quote-share-button {
+  grid-column: auto;
+}
+.quote-project-menu > summary {
+  width: auto;
+  padding: 0 14px;
+}
+.quote-project-menu > summary::after {
+  content: "";
+}
+.quote-project-menu .row-menu-list {
+  min-width: 240px;
+}
+.quote-project-menu-group {
+  display: block;
+  margin: 6px 12px 2px;
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.quote-project-menu-group:empty {
+  margin: 4px 0;
+  border-top: 1px solid var(--line);
+}
+.share-status {
+  color: var(--ink-2);
+}
+
+/* Fenêtre « Partager » */
+.share-dialog-recap {
+  margin: 0 0 12px;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.share-dialog-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.share-dialog-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.share-dialog-tab.is-on {
+  border-color: var(--mikado);
+  color: var(--mikado);
+}
+.share-dialog-tab:has(input:focus-visible) {
+  outline: 2px solid var(--mikado);
+  outline-offset: 2px;
+}
+.share-dialog-tab input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.share-dialog-body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.share-dialog-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.share-dialog-body label {
+  display: grid;
+  gap: 6px;
+}
+.share-dialog-preview {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--ground);
+}
+.share-dialog-frame {
+  width: 100%;
+  height: 360px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+.share-dialog-url input {
+  width: 100%;
+}
+
+/* Versions R1, R2… et brouillons précédents */
+.quote-versions {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.quote-versions > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.quote-versions > li > span {
+  display: grid;
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.quote-versions small {
+  color: var(--ink-2);
+}
+.quote-versions-drafts > button {
+  display: block;
+  margin-top: 6px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+/* Mon bureau, depuis la fenêtre du PDF */
+.quote-firm-form {
+  display: grid;
+  gap: 12px;
+}
+.quote-firm-form > label {
+  display: grid;
+  gap: 6px;
+}
+
+/* Commande directe : section repliée sous les pièces */
+details.direct-order {
+  display: block;
+  margin: 0 0 16px;
+  padding: 0;
+}
+details.direct-order > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+details.direct-order .direct-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 0 16px 14px;
+}
+details.direct-order .direct-order-actions p {
+  margin: 0;
+}
+.quote-project-menu .row-menu-list > a {
+  font: inherit;
+}
+/* Sans piste bornée, le formulaire prend la largeur de son plus long champ
+   et sort de la fenêtre sur un petit écran. */
+.confirm-dialog-body:has(> .direct-order-form),
+.confirm-dialog .direct-order-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 560px) {
+  .confirm-dialog .direct-order-sum > div {
+    flex-wrap: wrap;
+  }
+  .confirm-dialog .direct-order-sum dd {
+    white-space: normal;
+  }
+}

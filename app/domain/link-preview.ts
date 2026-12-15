@@ -8,7 +8,7 @@ import { APP_NAME } from "./brand";
 
 /** Phrase d'accroche de l'inscription, reprise dans l'aperçu du lien. */
 export const SIGNUP_LEAD =
-  "Choisissez, chiffrez au prix pro, envoyez vos devis. Nous gérons la commande et la livraison.";
+  "Vos devis au prix pro. Nous livrons.";
 
 /** Image d'aperçu, 1200 × 630, servie depuis public/. */
 export const PREVIEW_IMAGE = "/apercu-lien.png";
