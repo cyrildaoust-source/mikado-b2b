@@ -1103,6 +1103,12 @@ select {
     margin-left: 0;
   }
 }
+/* Fiche produit, à toutes les largeurs : la liste s'ouvre dans le flux. Posée
+   par-dessus, elle cachait les finitions dessous dès 1024 px (WCAG 2.5.8). */
+.product-price-row .price-view-menu > .price-view-list {
+  position: static;
+  margin-top: 4px;
+}
 @media (min-width: 701px) {
   .selection-page > .list-header {
     flex-wrap: nowrap;
