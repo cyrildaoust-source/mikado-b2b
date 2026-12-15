@@ -4261,4 +4261,47 @@ export const en: Record<string, string> = {
     "{client} opened the old link for ‘{project}’.",
   "Envoyez-le depuis « Proposition en ligne ».":
     "Send it from ‘Online proposal’.",
+  // Lot B : page client et adresse
+  "Commencez à taper l’adresse":
+    "Start typing the address",
+  "Recherche indisponible, saisissez l’adresse à la main.":
+    "Search unavailable, please type the address yourself.",
+  "Exemplaire signé (PDF)":
+    "Signed copy (PDF)",
+  "Comment c'est calculé ?":
+    "How is this worked out?",
+  "Est-ce garanti ?":
+    "Is this guaranteed?",
+  "Accepter":
+    "Accept",
+  "Envoyer une remarque":
+    "Send a note",
+  "Envoyée le {date}.":
+    "Sent on {date}.",
+  "Sans engagement : vos choix partent avec.":
+    "No commitment: your choices are sent with it.",
+  "Votre remarque":
+    "Your note",
+  "Envoyer la remarque":
+    "Send the note",
+  "Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.":
+    "Not yet a firm offer: {missing} still need to be confirmed. If it suits you, say so with {link}. Your architect will send you the version to accept.",
+  "Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.":
+    "Not yet a firm offer: {missing} still needs to be confirmed. If it suits you, say so with {link}. Your architect will send you the version to accept.",
+  "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à votre architecte de l’ajouter, ou dites que la proposition vous convient avec {link}.":
+    "To accept online, your email address is needed. Ask your architect to add it, or say the proposal suits you with {link}.",
+  "Étape 1 sur 2 : votre signature, puis celle de votre architecte.":
+    "Step 1 of 2: your signature, then your architect's.",
+  "Envoyé à {to}, valable jusqu’à {time}.":
+    "Sent to {to}, valid until {time}.",
+  "Un code de confirmation part à {to}.":
+    "A confirmation code goes to {to}.",
+  "Où livrer ? Votre architecte vous appelle pour fixer le jour.":
+    "Where should we deliver? Your architect will call you to set the day.",
+  "Autres articles : 14 jours après la livraison pour vous rétracter, par écrit à votre architecte ; retour à vos frais.":
+    "Other items: 14 days after delivery to withdraw, in writing to your architect; return at your expense.",
+  "Signé par vous et par votre architecte. La commande est confirmée.":
+    "Signed by you and by your architect. The order is confirmed.",
+  "Signé par vous. Votre architecte contresigne ensuite ; vous recevrez un e-mail.":
+    "Signed by you. Your architect countersigns next; you will receive an email.",
 };

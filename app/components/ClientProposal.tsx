@@ -1,5 +1,5 @@
 import { clientLeadText, type DeliveryEstimate } from "../domain/lead-time";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Form, useLocation, useNavigation } from "react-router";
 import {
   fiscalTotals,
@@ -130,6 +130,31 @@ function Detail({ text }: { text: string }) {
         )}
       </p>
     </details>
+  );
+}
+
+/** Précision repliée sous une valeur, lisible au doigt (constat 15). */
+function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <details className="cp-more-info">
+      <summary>{label}</summary>
+      <p>{children}</p>
+    </details>
+  );
+}
+
+/** Première phrase, puis les suivantes ; `rest` vide si une seule phrase. */
+export function splitFirstSentence(text: string) {
+  const [first, ...rest] = text.trim().split(/(?<=[.!?])\s+/);
+  return { first: first ?? "", rest: rest.join(" ") };
+}
+function FirstSentence({ text, more }: { text: string; more: string }) {
+  const { first, rest } = splitFirstSentence(text);
+  return (
+    <>
+      {first}
+      {rest && <More label={more}>{rest}</More>}
+    </>
   );
 }
 
@@ -366,22 +391,9 @@ export function ClientProposal({
   // Recherche d'adresse servie derrière ce lien (/d/<jeton>/adresses).
   const location = useLocation();
   const addressEndpoint = `${location.pathname.replace(/\/$/, "")}/adresses`;
-  // Accord tout juste confirmé (page de confirmation) : la coche se dessine.
-  // Une visite plus tard la montre déjà tracée.
-  const [freshAccord, setFreshAccord] = useState(false);
-  useEffect(() => {
-    try {
-      const key = `mikado-accord:${window.location.pathname}`;
-      if (!sessionStorage.getItem(key)) return;
-      sessionStorage.removeItem(key);
-      setFreshAccord(true);
-    } catch {}
-  }, []);
   const wasLocked = useRef(locked);
   useEffect(() => {
     if (locked && !wasLocked.current) {
-      // Signé à l'instant sur cette page (code à 6 chiffres) : la signature se dessine.
-      setFreshAccord(true);
       window.scrollTo({ top: 0 });
       banner.current?.focus({ preventScroll: true });
     }
@@ -422,16 +434,10 @@ export function ClientProposal({
       <div className="cp-main">
         {decision && (
           <div className="cp-accepted" role="status" tabIndex={-1} ref={banner}>
-            {/* Carte de signature, signée (Cyril, 14/12/2026) : le nom se
-                dessine sur l'aperçu à la première visite après la signature. */}
             <SignCard
               title={s.project}
-              subtitle={`${from} · ${number} · ${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}`}
-              from={from}
-              signer={decision.name}
-              clientSigned
+              subtitle={`${number} · ${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}`}
               sellerSigned={Boolean(decision.confirmedAt)}
-              fresh={freshAccord}
             >
               {/* Après la signature, l'essentiel seulement (Cyril, 14/12/2026) :
                   la prochaine étape, le reçu, et le détail sur demande. */}
@@ -450,10 +456,10 @@ export function ClientProposal({
               )}
               <p className="sign-links">
                 <a className="button sign-receipt" href={pdfHref} download>
-                  {t("Télécharger votre exemplaire signé (PDF)")}
+                  {t("Exemplaire signé (PDF)")}
                 </a>
                 <button type="button" className="text-button" onClick={() => setShowSigned((v) => !v)}>
-                  {showSigned ? t("Masquer le détail") : t("Voir le détail de la proposition")}
+                  {showSigned ? t("Masquer le détail") : t("Voir le détail")}
                 </button>
               </p>
             </SignCard>
@@ -467,11 +473,6 @@ export function ClientProposal({
             {who && <>{t("Proposition pour {who}", { who })} · </>}
             {number} · {t("révision {n}", { n: publishedNumber })}
             {issuedAt && <> · {longDate(issuedAt)}</>}
-          </p>
-          <p className="cp-validity">
-            {t("Prix garantis jusqu'au {date} à 23 h 59 (heure de Bruxelles).", {
-              date: longDate(expiresAt),
-            })}
           </p>
         </header>
 
@@ -633,21 +634,21 @@ export function ClientProposal({
             {/* Audit architecte du 12/12/2026 : le délai figé avec la révision,
                 en semaines, le même que sur le PDF ; jamais une date calculée
                 le jour où le client ouvre la page. */}
-            {s.leadText ? (
+            {(s.leadText || estimate) && (
               <>
                 <dt>{t("Délai estimé")}</dt>
-                <dd>{s.leadText}</dd>
+                <dd>
+                  <FirstSentence
+                    text={s.leadText || clientLeadText(estimate, s.language)}
+                    more={t("Comment c'est calculé ?")}
+                  />
+                </dd>
               </>
-            ) : estimate ? (
-              <>
-                <dt>{t("Délai estimé")}</dt>
-                <dd>{clientLeadText(estimate, s.language)}</dd>
-              </>
-            ) : null}
+            )}
             <dt>{t("Livraison souhaitée")}</dt>
             <dd>
               {s.delivery}
-              <small className="cp-delivery-note">{t(DELIVERY_WISH_NOTE)}</small>
+              <More label={t("Est-ce garanti ?")}>{t(DELIVERY_WISH_NOTE)}</More>
             </dd>
             {accessLines(s.access, s.language).length > 0 && (
               <>
@@ -668,8 +669,11 @@ export function ClientProposal({
         </section>
 
       </div>
-      <aside className="cp-total" aria-live="polite">
-        <details ref={summary}>
+      {/* Carte d'accord (constat 8) : le total, la validité dite une seule
+          fois, « Accepter » et la remarque. À droite du devis sur grand écran,
+          en bas sur téléphone. */}
+      <aside className="cp-total">
+        <details ref={summary} aria-live="polite">
           <summary>
             <span>
               {s.vatFranchise ? t("Total") : t("Total TVAC")}
@@ -698,28 +702,11 @@ export function ClientProposal({
                 <span>{money(st.amount)}</span>
               </div>
             ))}
-            {!locked && (
-              <p className="cp-until">
-                {t("Prix garantis jusqu'au {date}", { date: longDate(expiresAt) })}
-              </p>
-            )}
-            {!locked && (
-              <a
-                className="cp-to-feedback"
-                href="#remarques"
-                onClick={() => {
-                  setFeedbackOpen(true);
-                  if (
-                    summary.current &&
-                    !window.matchMedia("(min-width: 1024px)").matches
-                  )
-                    summary.current.open = false;
-                }}
-              >
-                {t("Envoyer une remarque sans accepter")}
-              </a>
-            )}
-            {!locked && !principleOnly && (
+          </div>
+        </details>
+        {!locked && (
+          <div className="cp-deal">
+            {!principleOnly && (
               <a
                 className="cp-to-accept"
                 href="#accepter"
@@ -743,11 +730,28 @@ export function ClientProposal({
                   setTimeout(() => first?.focus({ preventScroll: true }), reduce ? 0 : 450);
                 }}
               >
-                {confirmTo ? t("Signer la proposition") : t("Accepter la proposition")}
+                {t("Accepter")}
               </a>
             )}
+            <a
+              className="cp-to-feedback"
+              href="#remarques"
+              onClick={() => {
+                setFeedbackOpen(true);
+                if (
+                  summary.current &&
+                  !window.matchMedia("(min-width: 1024px)").matches
+                )
+                  summary.current.open = false;
+              }}
+            >
+              {t("Envoyer une remarque")}
+            </a>
+            <p className="cp-until">
+              {t("Prix garantis jusqu'au {date}", { date: longDate(expiresAt) })}
+            </p>
           </div>
-        </details>
+        )}
       </aside>
       </div>
 
@@ -759,21 +763,13 @@ export function ClientProposal({
           onToggle={(e) => setFeedbackOpen(e.currentTarget.open)}
         >
           <summary>
-            <h2>{t("Pas encore prêt à valider ?")}</h2>
-            <span className="cp-feedback-hint">
+            <h2>{t("Envoyer une remarque")}</h2>
+            <span className="cp-feedback-hint" role="status">
               {feedback
-                ? t("Envoyé le {date}.", { date: stamp(feedback.at) })
-                : t("Vos choix ou une question, sans engagement.")}
+                ? t("Envoyée le {date}.", { date: stamp(feedback.at) })
+                : t("Sans engagement : vos choix partent avec.")}
             </span>
           </summary>
-          <p className="cp-note">
-            {t("Vos choix partent vers {from}, qui vous renvoie une proposition ajustée.", { from })}
-          </p>
-          {feedback && (
-            <p className="cp-sent" role="status">
-              {t("Message envoyé le {date}.", { date: stamp(feedback.at) })}
-            </p>
-          )}
           <Form method="post" className="cp-form" key={feedback?.at ?? "new"}>
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
             <div className="cp-names">
@@ -804,7 +800,7 @@ export function ClientProposal({
             </div>
             <label>
               <span className="field-label">
-                {t("Un mot pour {from}", { from })}{" "}
+                {t("Votre remarque")}{" "}
                 <span className="field-optional">{t("facultatif")}</span>
               </span>
               <textarea name="message" rows={4} maxLength={2000} />
@@ -820,9 +816,7 @@ export function ClientProposal({
               disabled={busy}
               aria-busy={sending === "feedback" || undefined}
             >
-              {sending === "feedback"
-                ? t("Envoi des remarques…")
-                : t("Envoyer sans accepter")}
+              {sending === "feedback" ? t("Envoi…") : t("Envoyer la remarque")}
             </button>
           </Form>
         </details>
@@ -835,16 +829,15 @@ export function ClientProposal({
             {(() => {
               const vars = {
                 missing: list(missing.map((m) => t(m))),
-                from,
                 link: (
                   <a href="#remarques" onClick={() => setFeedbackOpen(true)}>
-                    « {t("Envoyer une remarque sans accepter")} »
+                    « {t("Envoyer une remarque")} »
                   </a>
                 ),
               };
               return missing.length > 1
-                ? tx("Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.", vars)
-                : tx("Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. {from} vous enverra la version à accepter.", vars);
+                ? tx("Pas encore une offre ferme : {missing} restent à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.", vars)
+                : tx("Pas encore une offre ferme : {missing} reste à confirmer. Si elle vous convient, dites-le avec {link}. Votre architecte vous enverra la version à accepter.", vars);
             })()}
           </p>
         </section>
@@ -855,12 +848,11 @@ export function ClientProposal({
           <h2>{t("Accepter la proposition")}</h2>
           <p className="cp-note">
             {tx(
-              "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à {from} de l’ajouter, ou dites que la proposition vous convient avec {link}.",
+              "Pour accepter en ligne, il faut votre adresse e-mail. Demandez à votre architecte de l’ajouter, ou dites que la proposition vous convient avec {link}.",
               {
-                from,
                 link: (
                   <a href="#remarques" onClick={() => setFeedbackOpen(true)}>
-                    « {t("Envoyer une remarque sans accepter")} »
+                    « {t("Envoyer une remarque")} »
                   </a>
                 ),
               },
@@ -872,20 +864,15 @@ export function ClientProposal({
       {!locked && !principleOnly && confirmTo && (
         <section className="cp-section cp-accept" id="accepter">
           <h2>{t("Signer la proposition")}</h2>
-          <SignCard
-            title={s.project}
-            subtitle={`${from} · ${number} · ${money(f.gross)}${s.vatFranchise ? "" : ` ${t("TVAC")}`}`}
-            from={from}
-            clientSigned={false}
-            sellerSigned={false}
-          >
+          <p className="cp-step">{t("Étape 1 sur 2 : votre signature, puis celle de votre architecte.")}</p>
+          <div className="cp-sign">
             {pending && !editing ? (
               <Form method="post" className="sign-code" {...codeCheck.props}>
                 <Champ
                   label={t("Code reçu par e-mail")}
                   requis
                   erreur={codeCheck.erreurs.code}
-                  aide={t("Envoyé à {to}, valable jusqu’à {time}. Voyez aussi les indésirables.", {
+                  aide={t("Envoyé à {to}, valable jusqu’à {time}.", {
                     to: pending.sentTo,
                     time: new Date(pending.expiresAt).toLocaleTimeString(s.language === "fr" ? "fr-BE" : s.language === "nl" ? "nl-BE" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }),
                   })}
@@ -930,10 +917,10 @@ export function ClientProposal({
               </Form>
             ) : (
               <p className="sign-hint">
-                {t("Complétez, puis signez : un code de confirmation part à {to}.", { to: confirmTo })}
+                {t("Un code de confirmation part à {to}.", { to: confirmTo })}
               </p>
             )}
-          </SignCard>
+          </div>
           {(!pending || editing) && (
           <Form method="post" className="cp-form" {...acceptCheck.props}>
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
@@ -964,13 +951,16 @@ export function ClientProposal({
             {needsAddress && (
               <OrderAddressFields
                 errors={acceptCheck.erreurs}
-                intro={t("Où livrer ? {from} vous appelle pour fixer le jour.", { from })}
+                intro={t("Où livrer ? Votre architecte vous appelle pour fixer le jour.")}
                 endpoint={addressEndpoint}
                 defaults={s.shipping}
               />
             )}
             <label>
-              {t("Remarque pour {from} (facultatif)", { from })}
+              <span className="field-label">
+                {t("Votre remarque")}{" "}
+                <span className="field-optional">{t("facultatif")}</span>
+              </span>
               <textarea name="remark" rows={3} maxLength={2000} />
             </label>
             <label className="cp-agree">
@@ -1029,7 +1019,7 @@ export function ClientProposal({
             </label>
             {consumer && (
               <p className="muted">
-                {t("Pour les autres articles, vous disposez de 14 jours après la livraison pour vous rétracter, en prévenant {from} par écrit. Les frais de retour sont à votre charge.", { from })}
+                {t("Autres articles : 14 jours après la livraison pour vous rétracter, par écrit à votre architecte ; retour à vos frais.")}
               </p>
             )}
             {/* Le bouton et son message sur une même ligne (14/12/2026) : ce
