@@ -46,6 +46,8 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { ConfirmAction } from "../components/ui/ConfirmAction";
 import { Button } from "~/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { UsersIcon } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 
@@ -369,11 +371,11 @@ function AdminView({ data }: { data: AdminData }) {
       {data.requests.length > 0 && (
       <section className="list-card" aria-labelledby="ref-req-title">
         <div className="ref-section-head">
-          <h2
-            id="ref-req-title"
-            title={t("Un numéro encore inconnu ouvre l'accès tout seul, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.")}
-          >
+          <h2 id="ref-req-title" className="flex items-center gap-1">
             {t("Demandes en attente")}
+            <InfoTip label={t("À propos des demandes en attente")}>
+              {t("Un numéro encore inconnu ouvre l'accès tout seul, et vous recevez un e-mail. Ici, seulement les numéros qui ont déjà un bureau.")}
+            </InfoTip>
           </h2>
         </div>
         {data.requests.length ? (
@@ -462,7 +464,7 @@ function AdminView({ data }: { data: AdminData }) {
           <div className="grid gap-1">
             <h2 id="ref-make-title" className="flex items-center gap-1.5">
               {t("Relevés")}
-              <InfoTip>
+              <InfoTip label={t("À propos des relevés")}>
                 {t("Un relevé reprend les commissions des factures payées jusqu'à la date choisie et les ajoute au crédit du parrain. Il est figé ; un avoir noté après coup revient en négatif sur le relevé suivant.")}
               </InfoTip>
             </h2>
@@ -479,12 +481,8 @@ function AdminView({ data }: { data: AdminData }) {
       <section className="list-card" aria-labelledby="ref-groups-title">
         <div className="ref-section-head flex flex-wrap items-center justify-between gap-2">
           <h2 id="ref-groups-title">{t("Parrains et filleuls")}</h2>
-          <Button
-            variant="outline"
-            type="button"
-            title={t("Pour un bureau arrivé par une architecte sans passer par son lien. La période de {REFERRAL_MONTHS} mois part de l'ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
-            onClick={() => setDialog("link")}
-          >
+          {/* L'explication est dans la fenêtre qu'il ouvre (défaut 36). */}
+          <Button variant="outline" type="button" onClick={() => setDialog("link")}>
             {t("Relier un filleul")}
           </Button>
         </div>
@@ -520,11 +518,17 @@ function AdminView({ data }: { data: AdminData }) {
             ))}
           </div>
         ) : (
-          <div className="empty-state ref-empty">
-            <p className="muted">
-              {t("Aucun parrainage.")}
-            </p>
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <UsersIcon />
+              </EmptyMedia>
+              <EmptyTitle>{t("Aucun parrainage")}</EmptyTitle>
+              <EmptyDescription>
+                {t("Chaque architecte parraine depuis sa page Parrainage")}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         )}
       </section>
 
@@ -565,7 +569,7 @@ function AdminView({ data }: { data: AdminData }) {
       {dialog === "link" && (
         <Modal title={t("Relier un filleul")} onClose={() => setDialog(null)}>
           <p className="text-sm text-muted-foreground">
-            {t("Pour un bureau arrivé sans passer par le lien de son parrain")}
+            {t("Pour un bureau arrivé sans passer par le lien de son parrain. Les {REFERRAL_MONTHS} mois partent de l'ouverture du compte", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
           <LinkForm architects={data.architects} busy={busy} result={result} onCancel={() => setDialog(null)} />
         </Modal>

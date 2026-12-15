@@ -33,7 +33,7 @@ import { MIKADO_CONTACT } from "../domain/seller";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../domain/referral";
 import { billingMode } from "../services/billing-v2.server";
 import { classOverview } from "../services/class-overview.server";
-import { ClassesDialog, ClassesTable } from "../components/account/ClassesDialog";
+import { classesSummary } from "../components/account/ClassesDialog";
 
 /**
  * Réglages de l'admin (audit du 14/12/2026, constat 17 ; relecture, constats
@@ -102,9 +102,8 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Settings() {
-  const { purge, billing, classes, architects, counts } = useLoaderData<typeof loader>();
+  const { purge, billing, classes, counts } = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const [editingClasses, setEditingClasses] = useState(false);
   useEffect(() => {
     if (result && "ok" in result) toast.success(result.ok);
   }, [result]);
@@ -148,15 +147,17 @@ export default function Settings() {
             ]}
           />
         </SettingsSection>
+        {/* Paliers : le tableau vit sur Architectes seul ; ici, une ligne et
+            le lien (relecture du 15/12/2026, défaut 24). */}
         <SettingsSection
           title="Paliers"
           action={
-            <Button variant="outline" size="sm" type="button" onClick={() => setEditingClasses(true)}>
-              Modifier les paliers
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/app/utilisateurs#paliers">Voir les paliers</Link>
             </Button>
           }
         >
-          <ClassesTable classes={classes} architects={architects} />
+          <Facts rows={[["Remises pro", classesSummary(classes)]]} />
         </SettingsSection>
         <SettingsSection
           title="Parrainage"
@@ -215,9 +216,6 @@ export default function Settings() {
           </section>
         )}
       </div>
-      {editingClasses && (
-        <ClassesDialog classes={classes} architects={architects} onClose={() => setEditingClasses(false)} />
-      )}
     </main>
   );
 }

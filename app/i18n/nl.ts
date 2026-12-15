@@ -4389,4 +4389,32 @@ export const nl: Record<string, string> = {
     "Cijfers",
   "vs mois préc.":
     "vs vorige maand",
+  "Rechercher une marque":
+    "Een merk zoeken",
+  "Catégorie":
+    "Categorie",
+  "Rechercher une catégorie":
+    "Een categorie zoeken",
+  "Designer":
+    "Ontwerper",
+  "Rechercher un designer":
+    "Een ontwerper zoeken",
+  "Retirez un filtre ou changez de mot":
+    "Verwijder een filter of probeer een ander woord",
+  "Aucune demande":
+    "Geen aanvragen",
+  "Les demandes des architectes arrivent ici":
+    "Aanvragen van architecten komen hier binnen",
+  "Depuis votre sélection ou parmi les échantillons du magasin":
+    "Vanuit uw selectie of uit de stalen in de winkel",
+  "À propos des demandes en attente":
+    "Over openstaande aanvragen",
+  "À propos des relevés":
+    "Over afrekeningen",
+  "Aucun parrainage":
+    "Geen peterschappen",
+  "Chaque architecte parraine depuis sa page Parrainage":
+    "Elke architect wordt peter via de eigen pagina Peterschap",
+  "Pour un bureau arrivé sans passer par le lien de son parrain. Les {REFERRAL_MONTHS} mois partent de l'ouverture du compte":
+    "Voor een bureau dat niet via de link van de peter kwam. De {REFERRAL_MONTHS} maanden lopen vanaf de opening van het account",
 };

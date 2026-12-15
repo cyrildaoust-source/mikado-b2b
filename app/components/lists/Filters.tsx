@@ -196,8 +196,18 @@ export type Chip = {
   value: string | null;
   /** Paramètres de l'adresse que ce filtre pose. */
   params: string[];
-  /** Liste cherchable : le choix s'applique tout de suite (premier paramètre). */
-  options?: { value: string; label: string }[];
+  /** Liste cherchable : le choix s'applique tout de suite (premier paramètre).
+   * `group` : intertitre de la liste ; `hint` : nombre à droite ; `keywords` :
+   * mots trouvés par la recherche en plus du libellé. */
+  options?: { value: string; label: string; group?: string; hint?: string | number; keywords?: string }[];
+  /** Choix multiples (Catalogue : plusieurs marques) : chaque choix coche ou
+   * décoche, la liste reste ouverte. */
+  multiple?: boolean;
+  /** Pastille sans liste (« En stock ») : un clic pose ou retire `1`. */
+  toggle?: boolean;
+  /** Paramètres remis à zéro quand ce filtre change (les catégories d'une
+   * marque, par exemple). */
+  clears?: string[];
   /** Texte du champ de recherche de la liste. */
   searchLabel?: string;
   /** Champs du filtre, envoyés en GET avec le reste de l'adresse. */
@@ -216,10 +226,27 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
   const [open, setOpen] = useState<string | null>(null);
   const applied = chips.filter((c) => c.value);
   const go = (to: string) => navigate(to, { replace: true, preventScrollReset: true });
+  /** Adresse avec la valeur cochée ou décochée d'un filtre à choix multiples. */
+  const multiHref = (c: Chip, value: string | null) => {
+    const p = new URLSearchParams(search);
+    const name = c.params[0];
+    const now = p.getAll(name);
+    const next = value === null ? [] : now.includes(value) ? now.filter((v) => v !== value) : [...now, value];
+    p.delete(name);
+    next.forEach((v) => p.append(name, v));
+    for (const k of [...(c.clears ?? []), "page", "apres"]) p.delete(k);
+    const q = p.toString();
+    return q ? `${pathname}?${q}` : pathname;
+  };
+  const clear = (c: Chip) =>
+    c.multiple || c.toggle
+      ? multiHref(c, null)
+      : href(Object.fromEntries(c.params.map((k) => [k, null])));
 
   const panel = (c: Chip) => {
     if (c.options) {
-      const picked = current.get(c.params[0]);
+      const picked = c.multiple ? current.getAll(c.params[0]) : [current.get(c.params[0])];
+      const groups = [...new Set(c.options.map((o) => o.group ?? ""))];
       return (
         <PopoverContent align="start" className="w-80 max-w-[calc(100vw-2rem)] p-0">
           <Command>
@@ -228,21 +255,27 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
               placeholder={c.searchLabel ?? t("Rechercher")} aria-label={c.searchLabel ?? c.label} />
             <CommandList>
               <CommandEmpty>{t("Aucun résultat")}</CommandEmpty>
-              <CommandGroup>
-                {c.options.map((o) => (
-                  <CommandItem
-                    key={o.value}
-                    value={`${o.label} ${o.value}`}
-                    onSelect={() => {
-                      setOpen(null);
-                      go(href({ [c.params[0]]: o.value }));
-                    }}
-                  >
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{o.label}</span>
-                    <CheckIcon aria-hidden="true" className={picked === o.value ? "text-foreground" : "invisible"} />
-                  </CommandItem>
-                ))}
-              </CommandGroup>
+              {groups.map((g) => (
+                <CommandGroup key={g} heading={g || undefined}>
+                  {c.options!.filter((o) => (o.group ?? "") === g).map((o) => (
+                    <CommandItem
+                      key={o.value}
+                      value={`${o.label} ${o.value} ${o.keywords ?? ""}`}
+                      onSelect={() => {
+                        if (c.multiple) return go(multiHref(c, o.value));
+                        setOpen(null);
+                        go(href({ [c.params[0]]: o.value }));
+                      }}
+                    >
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{o.label}</span>
+                      {o.hint !== undefined && (
+                        <span className="text-xs text-muted-foreground tabular-nums">{o.hint}</span>
+                      )}
+                      <CheckIcon aria-hidden="true" className={picked.includes(o.value) ? "text-foreground" : "invisible"} />
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              ))}
             </CommandList>
           </Command>
         </PopoverContent>
@@ -288,29 +321,44 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
                 "inline-flex max-w-full min-w-0 items-center border border-primary/40 bg-accent text-sm text-accent-foreground",
               )}
             >
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-full min-w-0 max-w-80 rounded-l-full rounded-r-none bg-transparent pr-1 pl-3 font-normal hover:bg-transparent"
-                  title={`${c.label} : ${c.value}`}
-                >
-                  <span className="truncate">
-                    <span className="text-muted-foreground">{c.label} :</span> {c.value}
-                  </span>
-                </Button>
-              </PopoverTrigger>
+              {c.toggle ? (
+                <span className="pl-3 pr-1">{c.label}</span>
+              ) : (
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-full min-w-0 max-w-80 rounded-l-full rounded-r-none bg-transparent pr-1 pl-3 font-normal hover:bg-transparent"
+                    title={`${c.label} : ${c.value}`}
+                  >
+                    <span className="truncate">
+                      <span className="text-muted-foreground">{c.label} :</span> {c.value}
+                    </span>
+                  </Button>
+                </PopoverTrigger>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
                 className="size-8 flex-none rounded-full"
                 aria-label={t("Retirer le filtre {label}", { label: c.label })}
                 title={t("Retirer le filtre {label}", { label: c.label })}
-                onClick={() => go(href(Object.fromEntries(c.params.map((k) => [k, null]))))}
+                onClick={() => go(clear(c))}
               >
                 <XIcon aria-hidden="true" />
               </Button>
             </span>
+          ) : c.toggle ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className={cn(chipRound, "border-dashed font-normal text-muted-foreground")}
+              aria-pressed={false}
+              onClick={() => go(multiHref(c, "1"))}
+            >
+              <PlusIcon aria-hidden="true" />
+              {c.label}
+            </Button>
           ) : (
             <PopoverTrigger asChild>
               <Button
@@ -323,7 +371,7 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
               </Button>
             </PopoverTrigger>
           )}
-          {panel(c)}
+          {!c.toggle && panel(c)}
         </Popover>
       ))}
       {applied.length > 0 && (
@@ -331,7 +379,13 @@ export function FilterChips({ chips, children }: { chips: Chip[]; children?: Rea
           variant="ghost"
           size="sm"
           className="h-8 text-muted-foreground"
-          onClick={() => go(href(Object.fromEntries(applied.flatMap((c) => c.params.map((k) => [k, null])))))}
+          onClick={() => {
+            const p = new URLSearchParams(search);
+            for (const c of applied) for (const k of [...c.params, ...(c.clears ?? [])]) p.delete(k);
+            for (const k of ["page", "apres"]) p.delete(k);
+            const q = p.toString();
+            go(q ? `${pathname}?${q}` : pathname);
+          }}
         >
           {t("Tout effacer")}
         </Button>

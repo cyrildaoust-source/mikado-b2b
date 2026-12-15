@@ -89,7 +89,7 @@ export default function Activity() {
           <section className="list-card dash-section" aria-labelledby="act-funnel">
             <div className="dash-section-head">
               <h2 id="act-funnel">Parcours des architectes</h2>
-              <p className="muted">Architectes ayant franchi chaque étape, sur {totals.accounts}</p>
+              <p className="muted">Sur {totals.accounts} architectes</p>
             </div>
             <Funnel steps={steps.filter((s) => KEY_STEPS.includes(s.key))} total={totals.accounts} />
             <Collapsible>

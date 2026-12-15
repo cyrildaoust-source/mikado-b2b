@@ -200,12 +200,6 @@
 .brand-admin .brand-form {
   margin: 0;
 }
-.brand-edit-open {
-  margin-left: auto;
-  min-height: var(--compact, 30px);
-  padding: 0 14px;
-  font-size: 13px;
-}
 
 /* Fenêtre « Modifier » : logo en tête, puis la fiche sur deux colonnes. */
 .brand-logo-edit {
@@ -246,59 +240,42 @@
   align-items: start;
 }
 .brand-edit-form > fieldset,
-.brand-edit-form > label:has(textarea),
-.brand-edit-form > .brand-edit-help,
-.brand-edit-form > .brand-edit-actions {
+.brand-edit-form > .brand-edit-wide {
   grid-column: 1 / -1;
 }
-.brand-edit-form label,
 .brand-edit-form fieldset {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  color: var(--ink-2);
-  font-size: var(--t-small);
 }
 .brand-edit-form legend {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   padding: 0;
 }
-.brand-edit-form input,
-.brand-edit-form select,
-.brand-edit-form textarea {
-  width: 100%;
+/* Libellé au-dessus du champ, 6 px d'écart ; 16 px entre deux champs. */
+.brand-edit-field {
+  display: grid;
+  gap: 6px;
   min-width: 0;
-  min-height: var(--control, 36px);
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--radius-field, 10px);
-  background: var(--field, #f4f4f3);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13px;
+}
+.brand-edit-field > [data-slot="native-select-wrapper"] {
+  width: 100%;
 }
 .brand-edit-pair {
   display: grid;
-}
-.brand-edit-pair + .brand-edit-pair {
-  margin-top: 8px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 8px 12px;
 }
 .brand-add {
   justify-self: start;
-  margin-top: 8px;
 }
-.brand-edit-help {
-  margin: 0;
-  font-size: var(--t-small);
+.brand-edit-form > .modal-actions {
+  margin-top: 4px;
 }
-.brand-edit-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.brand-edit-actions .error {
+.brand-edit-form .error {
   color: var(--error);
 }
 
@@ -336,9 +313,19 @@
   .brand-body {
     padding-top: 2px;
   }
+  /* « Visible » et « Modifier » restent sur une ligne (défaut 4). */
+  .brand-admin {
+    flex-wrap: nowrap;
+  }
 }
-.brand-edit-form fieldset > input + .brand-edit-pair {
-  margin-top: 8px;
+@media (max-width: 360px) {
+  .brand-card {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .brand-cover > span {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
 }
 
 /* « Une marque vous manque ? » et marques demandées (14/12/2026). */
@@ -380,13 +367,6 @@
   font-size: 1rem;
   font-weight: 500;
 }
-.brand-demand details {
-  margin-top: 16px;
-}
-.brand-demand summary {
-  cursor: pointer;
-  color: var(--ink-2);
-}
 .brand-demand-table td small {
   display: block;
   color: var(--ink-2);
@@ -394,5 +374,17 @@
 @media (max-width: 720px) {
   .brand-request-form {
     grid-template-columns: 1fr;
+  }
+  /* Téléphone : chaque marque en carte, chiffres alignés à gauche sous leur
+     libellé, sans dépasser du cadre. */
+  .brand-demand {
+    padding: 16px;
+  }
+  .brand-demand-table tr {
+    padding: 12px 0;
+  }
+  .brand-demand-table td.dash-num {
+    min-width: 0;
+    text-align: left;
   }
 }

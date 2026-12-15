@@ -4389,4 +4389,32 @@ export const en: Record<string, string> = {
     "Figures",
   "vs mois préc.":
     "vs prev. month",
+  "Rechercher une marque":
+    "Search for a brand",
+  "Catégorie":
+    "Category",
+  "Rechercher une catégorie":
+    "Search for a category",
+  "Designer":
+    "Designer",
+  "Rechercher un designer":
+    "Search for a designer",
+  "Retirez un filtre ou changez de mot":
+    "Remove a filter or try another word",
+  "Aucune demande":
+    "No requests",
+  "Les demandes des architectes arrivent ici":
+    "Architects' requests arrive here",
+  "Depuis votre sélection ou parmi les échantillons du magasin":
+    "From your selection or from the store's samples",
+  "À propos des demandes en attente":
+    "About pending requests",
+  "À propos des relevés":
+    "About statements",
+  "Aucun parrainage":
+    "No referrals",
+  "Chaque architecte parraine depuis sa page Parrainage":
+    "Each architect refers from their Referral page",
+  "Pour un bureau arrivé sans passer par le lien de son parrain. Les {REFERRAL_MONTHS} mois partent de l'ouverture du compte":
+    "For a firm that arrived without its referrer's link. The {REFERRAL_MONTHS} months run from the account opening",
 };

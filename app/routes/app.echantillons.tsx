@@ -45,7 +45,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, PackageIcon } from "lucide-react";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
 
 // Échantillons suivis (feuille de route du 11/12/2026, chantier 6) : une
 // demande enregistrée, de la sélection au retour. L'architecte voit les
@@ -212,10 +213,22 @@ export default function Echantillons() {
         </p>
       )}
       {!requests.length ? (
-        <section className="list-card empty-state samples-empty">
-          <p>
-            <strong>{t("Aucune demande pour l'instant.")}</strong>
-          </p>
+        // État vide commun (relecture du 15/12/2026, défaut 29) ; l'action
+        // reste celle de l'en-tête, pas en double.
+        <section className="list-card">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <PackageIcon />
+              </EmptyMedia>
+              <EmptyTitle>{t("Aucune demande")}</EmptyTitle>
+              <EmptyDescription>
+                {admin
+                  ? t("Les demandes des architectes arrivent ici")
+                  : t("Depuis votre sélection ou parmi les échantillons du magasin")}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         </section>
       ) : (
         <>

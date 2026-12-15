@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { TableHead } from "~/components/ui/table";
 import {
   Link,
@@ -32,6 +32,12 @@ import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { NativeSelect } from "~/components/ui/native-select";
+import { SearchField } from "~/components/ui/search-field";
+import { Label } from "~/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
+import { ChevronDownIcon } from "lucide-react";
+import { toast } from "sonner";
 
 export const meta = () => [{ title: pageTitle("Marques") }];
 
@@ -167,15 +173,13 @@ export default function Brands() {
         </div>
       </header>
       {/* Recherche sous le titre, comme Devis et À facturer (constat 57). */}
-      <div className="mb-4 max-w-sm">
-        <Input
-          type="search"
-          aria-label="Rechercher une marque"
-          placeholder="Rechercher une marque"
-          value={q}
-          onChange={(e) => setQ(e.currentTarget.value)}
-        />
-      </div>
+      <SearchField
+        wrapperClassName="mb-4"
+        aria-label="Rechercher une marque"
+        placeholder="Rechercher une marque"
+        value={q}
+        onChange={(e) => setQ(e.currentTarget.value)}
+      />
       {shown.length === 0 ? (
         <p className="muted">
           Aucune marque ne correspond à « {q} ».
@@ -191,7 +195,7 @@ export default function Brands() {
           )}
         </p>
       ) : (
-        <ul className="brands-grid auto-rows-fr">
+        <ul className="brands-grid min-[701px]:auto-rows-fr">
           {shown.map((b) => (
             <BrandCard key={b.vendor} brand={b} admin={admin} />
           ))}
@@ -318,23 +322,30 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
   );
   return (
     <section className="list-card brand-demand" aria-labelledby="brand-demand-title">
-      <h2 id="brand-demand-title" title="Demandées dans « Une marque vous manque ? », citées dans « Ma pratique », devisées ou commandées. Comptes Mikado Studio exclus.">
-        Marques demandées par les architectes
-      </h2>
+      <h2 id="brand-demand-title">Marques demandées par les architectes</h2>
       {missing.length > 0 && (
         <>
           <h3>Absentes du catalogue</h3>
           {table(missing)}
         </>
       )}
-      <details>
-        <summary>
-          {present.length > 1
-            ? `${present.length} marques du catalogue demandées, citées ou devisées`
-            : `${present.length} marque du catalogue demandée, citée ou devisée`}
-        </summary>
-        {present.length ? table(present) : <p className="dash-empty">Rien encore.</p>}
-      </details>
+      {present.length > 0 && (
+        // Liste repliée derrière un bouton qui dit ce qu'il ouvre (défaut 33).
+        <Collapsible defaultOpen={missing.length === 0}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" size="sm" className="group -ml-3 text-muted-foreground">
+              {present.length > 1
+                ? `${present.length} marques du catalogue`
+                : `${present.length} marque du catalogue`}
+              <ChevronDownIcon
+                aria-hidden="true"
+                className="transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+              />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>{table(present)}</CollapsibleContent>
+        </Collapsible>
+      )}
     </section>
   );
 }
@@ -486,25 +497,38 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
   const editResult = edit.data;
   const logoResult = logo.data;
   const logoBusy = logo.state !== "idle";
+  const id = (n: string) => `brand-${n}-${b.vendor.replace(/\W+/g, "-")}`;
+  // Fiche enregistrée : la fenêtre se ferme et un toast le dit.
+  useEffect(() => {
+    if (edit.state === "idle" && editResult && "ok" in editResult && editResult.ok) {
+      setOpen(false);
+      toast.success(editResult.ok);
+    }
+  }, [edit.state, editResult]);
   return (
     <div className="brand-admin">
       <toggle.Form method="post" className="brand-form">
         <input type="hidden" name="vendor" value={b.vendor} />
-        <label className="switch">
-          <input
-            type="checkbox"
-            role="switch"
-            name="visible"
-            checked={on}
-            aria-label={`${b.vendor} visible pour les architectes`}
-            onChange={(ev) => toggle.submit(ev.currentTarget.form)}
-          />
-          <span>{on ? "Visible" : "Masquée"}</span>
-        </label>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <label className="switch">
+              <input
+                type="checkbox"
+                role="switch"
+                name="visible"
+                checked={on}
+                aria-label={`${b.vendor} visible pour les architectes`}
+                onChange={(ev) => toggle.submit(ev.currentTarget.form)}
+              />
+              <span>{on ? "Visible" : "Masquée"}</span>
+            </label>
+          </TooltipTrigger>
+          <TooltipContent>Pour les architectes. Shopify ne change pas</TooltipContent>
+        </Tooltip>
       </toggle.Form>
-      <button type="button" className="brand-edit-open" onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" type="button" className="ml-auto" onClick={() => setOpen(true)}>
         Modifier
-      </button>
+      </Button>
       {open && (
       <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
         <section className="brand-logo-edit" aria-label="Logo">
@@ -545,29 +569,35 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
               {logoResult && "error" in logoResult
                 ? logoResult.error
-                : "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte montre le nom de la marque."}
+                : "SVG, PNG, JPEG ou WebP, 1 Mo au plus"}
             </p>
           </div>
         </section>
+        {/* Formulaire : chaque champ a son libellé visible, 6 px au-dessus du
+            champ ; les exemples restent en gris dans le champ (défaut 25). */}
         <edit.Form method="post" className="brand-edit-form">
           <input type="hidden" name="vendor" value={b.vendor} />
           <input type="hidden" name="intent" value="edit" />
-          <label>
-            Délai habituel
-            <Input name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
-          </label>
-          <label>
-            Mediabox (photos, fiches techniques)
-            <Input name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
-          </label>
+          <div className="brand-edit-field">
+            <Label htmlFor={id("lead")}>Délai habituel</Label>
+            <Input id={id("lead")} name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
+          </div>
+          <div className="brand-edit-field">
+            <Label htmlFor={id("media")}>Mediabox</Label>
+            <Input id={id("media")} name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
+          </div>
           <fieldset>
-            <legend>Catalogues</legend>
+            <legend className="text-sm font-medium">Catalogues</legend>
+            <div className="brand-edit-pair" aria-hidden="true">
+              <span className="text-sm text-muted-foreground">Nom</span>
+              <span className="text-sm text-muted-foreground">Lien (PDF ou page)</span>
+            </div>
             {Array.from({ length: rows }, (_, i) => (
               <div className="brand-edit-pair" key={i}>
                 <Input
                   name="catalogueLabel"
                   defaultValue={b.catalogues[i]?.label || ""}
-                  placeholder="Nom, ex. Collection 2026"
+                  placeholder="ex. Collection 2026"
                   aria-label={`Nom du catalogue ${i + 1}`}
                   maxLength={80}
                 />
@@ -575,60 +605,69 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
                   name="catalogueUrl"
                   type="url"
                   defaultValue={b.catalogues[i]?.url || ""}
-                  placeholder="https://… (PDF ou page)"
+                  placeholder="https://…"
                   aria-label={`Lien du catalogue ${i + 1}`}
                 />
               </div>
             ))}
             {rows < 12 && (
-              <button type="button" className="brand-add" onClick={() => setRows(rows + 1)}>
+              <Button variant="link" size="sm" type="button" className="brand-add px-0" onClick={() => setRows(rows + 1)}>
                 Ajouter un catalogue
-              </button>
+              </Button>
             )}
           </fieldset>
           <fieldset>
-            <legend>Bibliothèque 3D de la marque</legend>
-            <Input
-              name="library3d"
-              type="url"
-              defaultValue={e.library3d}
-              placeholder="https://…"
-              aria-label="Lien de la bibliothèque 3D"
-            />
+            <legend className="text-sm font-medium">Bibliothèque 3D</legend>
+            <div className="brand-edit-field">
+              <Label htmlFor={id("lib")}>Lien</Label>
+              <Input id={id("lib")} name="library3d" type="url" defaultValue={e.library3d} placeholder="https://…" />
+            </div>
             <div className="brand-edit-pair">
-              <NativeSelect name="library3dAccess" defaultValue={e.library3dAccess} aria-label="Accès">
-                {Object.entries(ACCESS_LABEL).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </NativeSelect>
-              <Input
-                name="library3dFormats"
-                defaultValue={e.library3dFormats}
-                placeholder="Formats : DWG, SKP, RFA"
-                aria-label="Formats"
-                maxLength={120}
-              />
+              <div className="brand-edit-field">
+                <Label htmlFor={id("access")}>Accès</Label>
+                <NativeSelect id={id("access")} name="library3dAccess" defaultValue={e.library3dAccess}>
+                  {Object.entries(ACCESS_LABEL).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+              <div className="brand-edit-field">
+                <Label htmlFor={id("formats")}>Formats</Label>
+                <Input
+                  id={id("formats")}
+                  name="library3dFormats"
+                  defaultValue={e.library3dFormats}
+                  placeholder="ex. DWG, SKP, RFA"
+                  maxLength={120}
+                />
+              </div>
             </div>
           </fieldset>
-          <label>
-            Mot de Mikado (facultatif)
+          <div className="brand-edit-field brand-edit-wide">
+            <Label htmlFor={id("note")}>Mot de Mikado (facultatif)</Label>
             <Textarea
+              id={id("note")}
               name="note"
               defaultValue={e.note}
               rows={2}
               maxLength={280}
-              placeholder="ex. Échantillons de tissus disponibles au showroom."
+              placeholder="ex. Échantillons de tissus au showroom"
             />
-          </label>
-          <div className="brand-edit-actions">
+          </div>
+          <div className="modal-actions brand-edit-wide">
+            {editResult && "error" in editResult && (
+              <span role="alert" className="error">
+                {editResult.error}
+              </span>
+            )}
+            <Button variant="outline" type="button" onClick={() => setOpen(false)}>
+              Annuler
+            </Button>
             <Button type="submit" disabled={edit.state !== "idle"}>
               {edit.state !== "idle" ? "Enregistrement…" : "Enregistrer"}
             </Button>
-            <span role="status" className={editResult && "error" in editResult ? "error" : "muted"}>
-              {editResult ? ("error" in editResult ? editResult.error : "Enregistré") : ""}
-            </span>
           </div>
         </edit.Form>
       </Modal>

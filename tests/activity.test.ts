@@ -100,6 +100,26 @@ test("entonnoir : combien franchissent chaque étape", () => {
   );
 });
 
+// Relecture du 15/12/2026, défaut 21 : « Devis créé 1/5 », « Lien envoyé
+// 0/5 », « Accepté 1/5 » rendait l'entonnoir illisible. Chaque étape compte
+// au plus autant d'architectes que la précédente.
+test("entonnoir monotone : jamais plus d'architectes à l'étape suivante", () => {
+  const journeys: Journey[] = [
+    { ...empty, quote: d("2026-11-05"), accepted: d("2026-11-10"), paid: d("2026-11-20") },
+    { ...empty, invited: d("2026-11-01"), opened: d("2026-11-02") },
+    { ...empty, invited: d("2026-11-01"), link: d("2026-11-03") },
+    { ...empty },
+  ];
+  const counts = funnel(journeys).map((s) => s.count);
+  for (let i = 1; i < counts.length; i++) assert.ok(counts[i] <= counts[i - 1], `étape ${i}`);
+  const at = (k: string) => funnel(journeys).find((s) => s.key === k)?.count;
+  assert.equal(at("invited"), 3);
+  assert.equal(at("quote"), 2);
+  assert.equal(at("link"), 2);
+  assert.equal(at("accepted"), 1);
+  assert.equal(at("delivered"), 0);
+});
+
 test("signaux : accès jamais ouvert, silence, erreurs, devis vides", () => {
   const now = d("2026-12-02T12:00:00Z");
   const never = signals({
@@ -136,7 +156,8 @@ test("pages les plus vues et suite d'une visite", () => {
 });
 
 // Relecture du 14/12/2026, constat 17 : un compte ouvert avant le suivi n'a
-// pas de date d'ouverture ; ses devis et acceptations comptent quand même.
+// pas de date d'ouverture ; ses devis et acceptations comptent quand même,
+// et les étapes d'avant comptent comme franchies (défaut 21 du 15/12/2026).
 test("entonnoir et prochaine étape : une étape franchie après un trou compte", () => {
   const j: Journey = {
     ...empty,
@@ -146,7 +167,9 @@ test("entonnoir et prochaine étape : une étape franchie après un trou compte"
   };
   const f = funnel([j]);
   assert.equal(f.find((s) => s.key === "quote")?.count, 1);
-  assert.equal(f.find((s) => s.key === "opened")?.count, 0);
+  assert.equal(f.find((s) => s.key === "opened")?.count, 1);
+  assert.equal(f.find((s) => s.key === "link")?.count, 1);
+  assert.equal(f.find((s) => s.key === "signed")?.count, 0);
   const h = halt(j, d("2026-11-12T12:00:00Z"));
   assert.equal(h.last?.key, "accepted");
   assert.equal(h.next?.key, "signed");

@@ -23,6 +23,9 @@ import {
 import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
 import { Button } from "~/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "~/components/ui/empty";
+import { SwatchBookIcon } from "lucide-react";
+import { SearchField } from "~/components/ui/search-field";
 import { Modal } from "../components/quote/Modal";
 import { Input } from "~/components/ui/input";
 
@@ -278,14 +281,18 @@ export default function Materials() {
         <div>
           <h1>Matières</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" type="button" onClick={() => setPanel("kvadrat")}>
-            Importer depuis Kvadrat
-          </Button>
-          <Button type="button" onClick={() => setPanel("photos")}>
-            Ajouter des photos
-          </Button>
-        </div>
+        {/* Bibliothèque vide : les deux actions vivent dans l'état vide seul
+            (relecture du 15/12/2026, défaut 28). */}
+        {library.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" type="button" onClick={() => setPanel("kvadrat")}>
+              Importer depuis Kvadrat
+            </Button>
+            <Button type="button" onClick={() => setPanel("photos")}>
+              Ajouter des photos
+            </Button>
+          </div>
+        )}
       </header>
 
       {message && (
@@ -308,8 +315,8 @@ export default function Materials() {
             Bibliothèque{count > 0 && <Count>{count}</Count>}
           </h2>
           {library.length > 0 && (
-            <Input
-              type="search"
+            <SearchField
+              wrapperClassName="sm:w-80"
               aria-label="Rechercher une matière"
               placeholder="Rechercher : Hallingdal 130"
               value={query}
@@ -322,21 +329,23 @@ export default function Materials() {
           )}
         </div>
         {library.length === 0 ? (
-          <div className="empty-state grid justify-items-center gap-3 py-8 text-center">
-            <p>
-              <strong>Aucune matière</strong>
-              <br />
-              <span className="muted">Importez une fiche Kvadrat ou vos propres photos</span>
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SwatchBookIcon />
+              </EmptyMedia>
+              <EmptyTitle>Aucune matière</EmptyTitle>
+              <EmptyDescription>Pour les mood boards des architectes</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent className="flex-row flex-wrap justify-center">
               <Button variant="outline" type="button" onClick={() => setPanel("kvadrat")}>
                 Importer depuis Kvadrat
               </Button>
               <Button type="button" onClick={() => setPanel("photos")}>
                 Ajouter des photos
               </Button>
-            </div>
-          </div>
+            </EmptyContent>
+          </Empty>
         ) : (
           groups.length === 0 && !all ? (
             // La bibliothèque entière arrive : pas encore de « aucune matière ».
@@ -490,8 +499,9 @@ export default function Materials() {
           if (!busy) choose([...e.dataTransfer.files]);
         }}
       >
-        <p className="text-sm text-muted-foreground" title="Vérifiez la liste avant l'envoi. Une photo déjà présente (même éditeur, collection et coloris) est remplacée.">
-          Déposez photos, dossier ou zip ici. Nom de fichier : « Collection - Coloris.jpg »
+        <p className="text-sm text-muted-foreground">
+          Photos, dossier ou zip. Nom de fichier : « Collection - Coloris.jpg ». Même
+          collection et coloris : la photo est remplacée
         </p>
         <div className="library-import-row">
           <label className="library-field">
