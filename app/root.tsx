@@ -40,8 +40,8 @@ export const meta = () => [
 
 // Un seul fichier, ensemble.css, réunit les feuilles dans l'ordre.
 const STYLES = [ensembleCss];
-// La feuille critique est déjà dans le HTML. À l'hydratation on la garde
-// sans envoyer une deuxième copie dans le JavaScript de chaque route.
+// Les pages publiques ont la feuille critique dans le HTML. À l'hydratation
+// on la garde sans envoyer une deuxième copie dans le JavaScript.
 const criticalStyle = import.meta.env.SSR || import.meta.env.DEV
   ? critiqueCss
   : document.getElementById("critique")?.textContent ?? "";
@@ -110,8 +110,11 @@ export default function App() {
         <meta name="theme-color" content={jeton("--couleur-ffffff")} />
         <meta name="color-scheme" content="light" />
         <Meta />
-        <style id="critique" dangerouslySetInnerHTML={{ __html: criticalStyle }} />
-        {outil && <link rel="stylesheet" href={ensembleCss} />}
+        {outil ? (
+          <link rel="stylesheet" href={ensembleCss} />
+        ) : (
+          <style id="critique" dangerouslySetInnerHTML={{ __html: criticalStyle }} />
+        )}
         {sheets.filter((href) => href !== ensembleCss).map((href) => (
           <link key={href} rel="preload" as="style" href={href} />
         ))}

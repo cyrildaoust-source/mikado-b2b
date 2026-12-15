@@ -16,6 +16,8 @@
 //                elle est donc au moins égale au CLS) ; un bloc déplacé de plus de
 //                8 px, ou un champ de recherche ou une liste de filtres de moins de
 //                80 px de large (écrasé), est aussi un défaut
+//                Sur la fiche, retarder aussi les polices jusqu'au premier affichage
+//                et vérifier la place du prix même sous le bord de l'écran.
 //   navigation   sauts pendant un passage d'une page à l'autre par le menu, par
 //                les rayons du catalogue, ou vers une fiche ou un devis, clic
 //                compris (le navigateur ne les compte pas dans le CLS parce qu'ils
@@ -848,6 +850,51 @@ async function measureWidth(w) {
 // Contextes isolés, deux largeurs à la fois pour tenir le délai de la CI.
 for (let i = 0; i < WIDTHS.length; i += 2)
   await Promise.all(WIDTHS.slice(i, i + 2).map(measureWidth));
+
+// À froid, un titre plus long ou un prix sur deux lignes déplace les options.
+// Retenir les polices jusqu'à ce que le prix soit affiché en police de secours.
+async function measureLateFonts(w) {
+  const page = await browser.newPage({
+    locale, viewport: { width: w, height: 800 }, isMobile: w === 390, hasTouch: w === 390,
+  });
+  let release;
+  const delay = new Promise((resolve) => { release = resolve; });
+  let pending = 0;
+  const row = { w, kind: "chargement", what: "fiche · polices retardées", cls: 0, top: [] };
+  try {
+    await page.addInitScript(INIT);
+    await page.route(/\.woff2(?:\?|$)/, async (route) => {
+      pending++;
+      await delay;
+      await route.continue().catch(() => null);
+    });
+    await page.goto(base + fill("/app/catalogue/:fiche"), { waitUntil: "domcontentloaded" });
+    const price = page.locator(".product-price-row");
+    await price.waitFor({ timeout: 8000 });
+    await page.waitForTimeout(300);
+    if (!pending) throw new Error("aucune police retardée");
+    const before = await price.boundingBox();
+    release();
+    await page.evaluate(() => document.fonts.ready);
+    await settle(page, 200);
+    const after = await price.boundingBox();
+    if (!before || !after) throw new Error("prix introuvable");
+    const shifts = await take(page);
+    row.cls = sum(shifts);
+    row.top = top(shifts);
+    row.moved = Math.max(moved(shifts), Math.abs(after.y - before.y), Math.abs(after.height - before.height));
+  } catch (error) {
+    row.unusable = error.message.split("\n")[0];
+  } finally {
+    release();
+    await page.close();
+  }
+  note(row);
+}
+
+if (fiche && pages.includes("/app/catalogue/:fiche")) {
+  for (const w of [390, 1024]) await measureLateFonts(w);
+}
 
 // 4. Sans script (ou avant qu'il soit chargé) : une liste ouverte se voit.
 {

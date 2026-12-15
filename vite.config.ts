@@ -1,8 +1,22 @@
 import { reactRouter } from "@react-router/dev/vite";
+import type { Plugin as PostcssPlugin } from "postcss";
 import { defineConfig, type Plugin, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { fileURLToPath } from "node:url";
 import { survolPointeur } from "./scripts/survol-pointeur";
+
+// Quand Inter arrive après le premier affichage, le prix peut passer sur
+// deux lignes. Dans l'outil, garder alors la police de secours pour cette vue.
+const policeStable: PostcssPlugin = {
+  postcssPlugin: "mikado-police-stable",
+  Once(root, { result }) {
+    if (!/[/\\]ensemble\.css(?:\?|$)/.test(result.opts.from ?? "")) return;
+    root.walkDecls("font-display", (decl) => {
+      if (/[/\\]@fontsource[/\\]inter[/\\]/.test(decl.source?.input.file ?? ""))
+        decl.value = "optional";
+    });
+  },
+};
 
 const browserDictionaries = fileURLToPath(new URL("./app/i18n/dictionaries.browser.ts", import.meta.url));
 function dictionariesForBrowser(): Plugin {
@@ -69,7 +83,7 @@ export default defineConfig({
   ],
   css: {
     // Survols réservés à la souris : au doigt, ils restaient collés.
-    postcss: { plugins: [survolPointeur()] },
+    postcss: { plugins: [policeStable, survolPointeur()] },
   },
   build: {
     assetsInlineLimit: 0,
