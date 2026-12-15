@@ -885,6 +885,7 @@ for (let i = 0; i < WIDTHS.length; i += 2)
     if (!document.cookie.includes("mikado-menu=")) localStorage.setItem("mikado-menu", "icones");
   });
   await page.goto(base + "/app/catalogue", { waitUntil: "networkidle" });
+  await page.waitForFunction(() => document.cookie.includes("mikado-menu="), null, { timeout: 5000 }).catch(() => null);
   const first = await take(page);
   note({
     w: 1440, kind: "menu-reduit", what: "migration du réglage des icônes au premier affichage",
@@ -1283,8 +1284,59 @@ for (const w of [375, 1440]) {
     const after = await result.boundingBox();
     if (!after || Math.abs(after.y - before.y) > 2) throw new Error("carte déplacée au retour de fiche");
     row.scroll = (await scrollY(page)) - y;
+    const toggle = page.locator(".pro-nav-toggle");
+    if (await toggle.isVisible()) {
+      // Un clic Playwright recentre parfois le document sur la barre fixe.
+      const box = await toggle.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    }
+    await page.locator('.pro-nav a[href*="rayon=pieces"]:visible').first().click();
+    await page.waitForURL((u) => u.searchParams.get("rayon") === "pieces");
+    await page.locator('.catalogue-filters input[name="rayon"][value="pieces"]').waitFor({ state: "attached" });
+    await page.goBack();
+    await page.waitForURL((u) => u.searchParams.has("marque"));
+    await page.waitForTimeout(400);
+    const returned = await result.boundingBox();
+    if (!returned || Math.abs(returned.y - before.y) > 2 || Math.abs((await scrollY(page)) - y) > 2)
+      throw new Error("carte déplacée au retour du rayon des pièces");
+    if (w === 1440) {
+      await page.locator('.pro-nav-links a[href="/app/catalogue"]').first().click();
+      await page.waitForURL(base + "/app/catalogue");
+      await page.waitForFunction(() => document.querySelectorAll(".catalogue-item").length > 1);
+      if (await brands.locator('input[value="Flos" i]').isChecked())
+        throw new Error("marque restée cochée après retour au catalogue complet");
+    }
   });
 }
+await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture au clavier après une fiche", async (page, row) => {
+  const card = page.locator(".catalogue-card:not(.is-group)").nth(12);
+  await card.focus();
+  await page.waitForTimeout(300);
+  const y = await scrollY(page);
+  await page.keyboard.press("Enter");
+  await page.locator(".product-photo-open").waitFor();
+  await page.goBack();
+  await card.waitFor();
+  await page.waitForTimeout(350);
+  if (!(await card.evaluate((a) => a === document.activeElement)) || y < 100)
+    throw new Error("focus perdu au retour de la fiche");
+  row.scroll = (await scrollY(page)) - y;
+});
+await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut", async (page) => {
+  const search = page.locator('.list-toolbar input[name="q"]');
+  const status = page.locator('.list-toolbar select[name="status"]');
+  await search.fill("xxyz");
+  await search.press("Enter");
+  await page.locator(".list-card .empty-state a").first().click();
+  await page.waitForURL(base + "/app/devis");
+  if (await search.inputValue()) throw new Error("recherche toujours présente après effacement");
+  await status.selectOption("archived");
+  await page.waitForURL((u) => u.searchParams.get("status") === "archived");
+  if (new URL(page.url()).searchParams.get("q")) throw new Error("ancienne recherche envoyée");
+  await page.locator('.pro-nav-links a[href="/app/devis"]').first().click();
+  await page.waitForURL(base + "/app/devis");
+  if ((await status.inputValue()) !== "all") throw new Error("ancien statut toujours affiché");
+});
 for (const term of ["xxyz", "EV8H"]) {
   await parcours(1440, 900, "/app/catalogue", `catalogue · recherche « ${term} » avec défilement rapide`, async (page, row) => {
     await page.route(/\.data(\?|$)/, async (route) => {

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { useLocation, useNavigation, useSubmit } from "react-router";
+import { useLocation, useNavigation, useNavigationType, useSubmit } from "react-router";
+
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // Hauteur des listes quittées, limitée aux dernières entrées de cet onglet.
-const saved = new Map<string, { width: number; height: string }>();
+const saved = new Map<string, { width: number; height: string; link?: string }>();
 
 /** preventScrollReset ne peut pas conserver la position si les résultats
  * deviennent plus courts que la partie de la page déjà parcourue. */
@@ -13,22 +15,43 @@ export function useStableFilters(shelf = "") {
   const height = useRef(0);
   const submit = useSubmit();
   const destination = useNavigation().location;
-  const { key } = useLocation();
+  const { key, search } = useLocation();
+  const currentKey = useRef(key);
+  const keyboardLink = useRef<string>();
+  const navigationType = useNavigationType();
 
   // Le retour de fiche doit retrouver la hauteur avant que ScrollRestoration
   // ne rétablisse le défilement, y compris pour un seul résultat.
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     const main = page.current;
+    // Les filtres remplacent l'adresse pendant la frappe. Un lien ou un
+    // retour dans l'historique, lui, doit restaurer les cases de cette URL.
+    if (currentKey.current !== key && navigationType !== "REPLACE") {
+      const form = main?.querySelector<HTMLFormElement>("form.catalogue-filters, form.list-toolbar");
+      form?.reset();
+      const params = new URLSearchParams(search);
+      for (const select of form?.querySelectorAll("select") ?? []) {
+        const value = params.get(select.name);
+        select.value = [...select.options].find((o) => o.value === value)?.value ?? select.options[0].value;
+      }
+    }
+    currentKey.current = key;
+    keyboardLink.current = undefined;
     const previous = saved.get(key);
     saved.delete(key);
-    if (main && previous?.width === window.innerWidth)
+    if (main && previous?.width === window.innerWidth) {
       main.style.minHeight = previous.height;
+      if (previous.link)
+        [...main.querySelectorAll<HTMLAnchorElement>("a[href]")].find((a) => a.getAttribute("href") === previous.link)
+          ?.focus({ preventScroll: true });
+    }
     return () => {
-      if (!main?.style.minHeight) return;
-      saved.set(key, { width: window.innerWidth, height: main.style.minHeight });
+      const link = keyboardLink.current;
+      if (!main || (!main.style.minHeight && !link)) return;
+      saved.set(key, { width: window.innerWidth, height: main.style.minHeight, link });
       if (saved.size > 32) saved.delete(saved.keys().next().value!);
     };
-  }, [key]);
+  }, [key, navigationType, search]);
 
   // Un clic vers la fiche ou un autre rayon pendant la frappe doit
   // l'emporter sur la recherche encore en attente.
@@ -48,14 +71,20 @@ export function useStableFilters(shelf = "") {
     main.style.minHeight = `${keep}px`;
   }
 
-  useEffect(() => {
+  // Le nettoyage du rayon quitté doit précéder la restauration du nouveau
+  // rayon, même quand React réutilise le même élément main.
+  useClientLayoutEffect(() => {
     const main = page.current;
     // React peut différer le rendu de la prochaine route. Annuler la
     // recherche dès le clic, avant le démarrage de cette transition.
     const followLink = (event: MouseEvent) => {
       if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const link = event.target instanceof Element && event.target.closest("a[href]");
-      if (link && !link.matches('[target="_blank"], [download]')) clearTimeout(timer.current);
+      if (!link || link.matches('[target="_blank"], [download]')) return;
+      clearTimeout(timer.current);
+      keyboardLink.current = event.detail === 0 && main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
+        ? link.getAttribute("href") ?? undefined
+        : undefined;
     };
     let width = window.innerWidth;
     height.current = window.innerHeight;
