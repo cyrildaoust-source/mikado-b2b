@@ -153,89 +153,41 @@ export function ProductRow({
         />
       </label>
       {priceLocked && isCataloguePrice(i) ? (
-        <>
-          <div className="line-fixed-price">
-            <span className="field-label">{t(LIBELLES.prix)}</span>
-            <span>{money(i.price)}</span>
-          </div>
-          <label>
-            <span className="field-label">{t(LIBELLES.remise)}</span>
-            <NumberField
-              aria-label={t("Remise {name}", { name: i.name })}
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              value={i.discount}
-              onChange={(e) => onChange({ discount: Number(e.target.value) })}
-            />
-          </label>
-        </>
-      ) : priceLocked ? (
-        <>
-          <label>
-            <span className="field-label">{t(LIBELLES.prix)}</span>
-            <NumberField
-              aria-label={t("Prix {name}", { name: i.name })}
-              type="number"
-              min={0}
-              max={1000000}
-              step=".01"
-              value={i.price / 100}
-              onChange={(e) =>
-                onChange({
-                  price: Math.round(Number(e.target.value) * 100),
-                  priceConfirmed: true,
-                })
-              }
-            />
-          </label>
-          <label>
-            <span className="field-label">{t(LIBELLES.remise)}</span>
-            <NumberField
-              aria-label={t("Remise {name}", { name: i.name })}
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              value={i.discount}
-              onChange={(e) => onChange({ discount: Number(e.target.value) })}
-            />
-          </label>
-        </>
+        <div className="line-fixed-price">
+          <span className="field-label">{t(LIBELLES.prix)}</span>
+          <span>{money(i.price)}</span>
+        </div>
       ) : (
-        <>
-          <label>
-            <span className="field-label">{t(LIBELLES.prix)}</span>
-            <NumberField
-              aria-label={t("Prix {name}", { name: i.name })}
-              type="number"
-              min={0}
-              max={1000000}
-              step=".01"
-              value={i.price / 100}
-              onChange={(e) =>
-                onChange({
-                  price: Math.round(Number(e.target.value) * 100),
-                  priceConfirmed: true,
-                })
-              }
-            />
-          </label>
-          <label>
-            <span className="field-label">{t(LIBELLES.remise)}</span>
-            <NumberField
-              aria-label={t("Remise {name}", { name: i.name })}
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              value={i.discount}
-              onChange={(e) => onChange({ discount: Number(e.target.value) })}
-            />
-          </label>
-        </>
+        <label>
+          <span className="field-label">{t(LIBELLES.prix)}</span>
+          <NumberField
+            aria-label={t("Prix {name}", { name: i.name })}
+            type="number"
+            min={0}
+            max={1000000}
+            step=".01"
+            value={i.price / 100}
+            onChange={(e) =>
+              onChange({
+                price: Math.round(Number(e.target.value) * 100),
+                priceConfirmed: true,
+              })
+            }
+          />
+        </label>
       )}
+      <label>
+        <span className="field-label">{t(LIBELLES.remise)}</span>
+        <NumberField
+          aria-label={t("Remise {name}", { name: i.name })}
+          type="number"
+          min={0}
+          max={100}
+          step={1}
+          value={i.discount}
+          onChange={(e) => onChange({ discount: Number(e.target.value) })}
+        />
+      </label>
       <div className="line-amount">
         <span>{t(LIBELLES.total)}</span>
         <strong>{money(lineTotal(i))}</strong>

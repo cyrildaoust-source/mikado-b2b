@@ -36,7 +36,7 @@ function perks(discount: Discount) {
 }
 
 /**
- * Constat 42 : ce que le lien de parrainage implique, sous le bouton (audit du
+ * Constat 21 : ce que le lien de parrainage implique, sous le bouton (audit du
  * 15/12/2026 : avant le formulaire, il le poussait hors de l'écran).
  */
 function ReferralNotice({ host }: { host: string }) {

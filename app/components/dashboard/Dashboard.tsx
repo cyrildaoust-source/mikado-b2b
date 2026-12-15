@@ -2,7 +2,7 @@ import { screenIntl } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { liste } from "../../lib/liste";
 import { useState } from "react";
-import { Form, Link, useNavigation } from "react-router";
+import { Link } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
 import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
@@ -25,7 +25,6 @@ import type {
 import { SupplierOrdersSection } from "./SupplierOrders";
 import { OpenIssuesSection, type OpenIssue } from "./OpenIssues";
 import { useT } from "../../i18n/react";
-import { LIBELLES } from "../../i18n/libelles";
 
 // Accueil de l'outil pro : « Bonjour », le statut, les quatre compteurs qui
 // mènent à Mes devis, la liste « À faire », puis les commandes en cours.
@@ -51,7 +50,7 @@ function TodoText({ todo }: { todo: Todo }) {
   const { q, days = 0 } = todo;
   switch (todo.kind) {
     case "check":
-      return <>{t("Commande à vérifier par Mikado Pro")}</>;
+      return <>{t("Commande à vérifier par Mikado Deco")}</>;
     case "countersign":
       return <>{t("Accepté par le client : à contresigner")}</>;
     case "feedback":
@@ -145,7 +144,7 @@ function Progress({
         : undefined;
   return (
     <>
-      <s-badge tone={tone}>{PROJECT_STEP_LABEL[p.step]}</s-badge>
+      <s-badge tone={tone}>{t(PROJECT_STEP_LABEL[p.step])}</s-badge>
       {p.total > 0 && p.step !== "delivered" && (
         <small>
           {(p.total > 1 ? tx("{ordered}/{total} commandées · {arrived}/{total2} arrivées", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }) : tx("{ordered}/{total} commandée · {arrived}/{total2} arrivée", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }))}
@@ -357,12 +356,6 @@ export function DashboardView({
 }) {
   const { t: tt, tx } = useT();
   const { quotes, counts } = data;
-  // Un seul devis par clic : le bouton attend la réponse du serveur.
-  const nav = useNavigation();
-  const creating =
-    nav.state !== "idle" &&
-    nav.formMethod === "POST" &&
-    !!nav.formAction?.startsWith("/app/devis");
   // Commandes en cours : ce que Mes devis ne montre pas (arrivée, suivi des
   // marques). Un accord à contresigner est dans « À faire ».
   const ordered = quotes
@@ -455,13 +448,8 @@ export function DashboardView({
           <div className="list-card">
             <div className="empty-state">
               <p>{tt("Aucun devis pour l’instant.")}</p>
-              {canQuote && (
-                <Form method="post" action="/app/devis">
-                  <button className="primary" disabled={creating}>
-                    {tt(LIBELLES.nouveauDevis)}
-                  </button>
-                </Form>
-              )}
+              {/* « Nouveau devis » est dans la barre du haut (relecture du 15/12/2026). */}
+              {canQuote && <Link to="/app/catalogue">{tt("Ouvrir le catalogue")}</Link>}
             </div>
           </div>
           <OpenIssuesSection issues={issues} />
@@ -607,7 +595,7 @@ export function DashboardView({
                               : tt("Du {v1} au {v2}", { v1: day(q.arrival.from), v2: day(q.arrival.to) })}
                             {q.arrival.to < todayIso ? (
                               <small className="dash-late">
-                                {tt("date passée : à confirmer avec Mikado Pro")}
+                                {tt("date passée : à confirmer avec Mikado Deco")}
                               </small>
                             ) : (
                               q.leadMissing > 0 && (
@@ -644,7 +632,7 @@ export function DashboardView({
                 </tbody>
               </table>
               <p className="dash-note">
-                {tt("Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.")}
+                {tt("Délai du produit le plus lent, en jours ouvrés. Mikado Deco confirme la date.")}
               </p>
             </section>
           )}

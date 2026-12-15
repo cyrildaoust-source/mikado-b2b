@@ -15,29 +15,19 @@ const when = (iso: string) =>
     timeZone: "Europe/Brussels",
   });
 
-/**
- * Choix et remarques du client envoyés depuis le lien sans accepter
- * (Cyril, 02/12/2026). Constat 32 : « Reprendre ses choix » montre d'abord ce
- * qui change dans le brouillon actuel, puis applique ; le retour est alors
- * marqué « repris » et le bouton s'en va.
- */
-export function FeedbackPanel({
-  feedbacks,
-  state,
+function FeedbackItem({
+  fb,
+  apply,
   disabled,
-  onApply,
+  onPreview,
 }: {
-  feedbacks: QuoteFeedbackView[];
-  /** Brouillon actuel : la comparaison se fait avec lui. */
-  state: QuoteState;
+  fb: QuoteFeedbackView;
+  apply: boolean;
   disabled: boolean;
-  onApply: (fb: QuoteFeedbackView) => void;
+  onPreview: (fb: QuoteFeedbackView) => void;
 }) {
   const { t, tx } = useT();
-  const [preview, setPreview] = useState<QuoteFeedbackView | null>(null);
-  const [last, ...older] = feedbacks;
-  const changes = preview ? feedbackChanges(state, preview.choices) : [];
-  const Item = ({ fb, apply }: { fb: QuoteFeedbackView; apply: boolean }) => (
+  return (
     <article className="feedback-item">
       <div className="decision-head">
         <strong>
@@ -64,26 +54,50 @@ export function FeedbackPanel({
       ) : (
         apply &&
         fb.changes.length > 0 && (
-          <button type="button" disabled={disabled} onClick={() => setPreview(fb)}>
+          <button type="button" disabled={disabled} onClick={() => onPreview(fb)}>
             {t("Reprendre ses choix dans le devis")}
           </button>
         )
       )}
     </article>
   );
+}
+
+/**
+ * Choix et remarques du client envoyés depuis le lien sans accepter
+ * (Cyril, 02/12/2026). Constat 32 : « Reprendre ses choix » montre d'abord ce
+ * qui change dans le brouillon actuel, puis applique ; le retour est alors
+ * marqué « repris » et le bouton s'en va.
+ */
+export function FeedbackPanel({
+  feedbacks,
+  state,
+  disabled,
+  onApply,
+}: {
+  feedbacks: QuoteFeedbackView[];
+  /** Brouillon actuel : la comparaison se fait avec lui. */
+  state: QuoteState;
+  disabled: boolean;
+  onApply: (fb: QuoteFeedbackView) => void;
+}) {
+  const { t, tx } = useT();
+  const [preview, setPreview] = useState<QuoteFeedbackView | null>(null);
+  const [last, ...older] = feedbacks;
+  const changes = preview ? feedbackChanges(state, preview.choices) : [];
   return (
     <section
       className={`decision-panel feedback-panel${last.current && !last.applied ? " is-new" : ""}`}
       aria-label={t("Retours du client")}
     >
-      <Item fb={last} apply />
+      <FeedbackItem fb={last} apply disabled={disabled} onPreview={setPreview} />
       {older.length > 0 && (
         <details className="feedback-older">
           <summary>
             {(older.length > 1 ? tx("{length} retours précédents", { length: older.length }) : tx("{length} retour précédent", { length: older.length }))}
           </summary>
           {older.map((fb) => (
-            <Item key={fb.id} fb={fb} apply={false} />
+            <FeedbackItem key={fb.id} fb={fb} apply={false} disabled={disabled} onPreview={setPreview} />
           ))}
         </details>
       )}

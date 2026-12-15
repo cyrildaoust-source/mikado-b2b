@@ -46,6 +46,8 @@
   --error-bg: var(--danger-soft);
   --ok: #2f6b4a;
   --ok-bg: #e9f2ec;
+  /* Survol d'un bouton sur fond sombre (message passager). */
+  --on-dark-hover: rgba(255, 255, 255, 0.12);
 
   --pill: 999px;
   --radius-field: 10px;

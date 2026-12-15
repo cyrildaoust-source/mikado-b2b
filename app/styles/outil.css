@@ -1147,7 +1147,7 @@ button.catalogue-add:hover:not(:disabled) {
   font-weight: 400;
 }
 .app-toast button:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--on-dark-hover);
 }
 /* Catalogue : au-dessus de la barre du bas. */
 body:has(.catalogue-dock) .app-toast {
