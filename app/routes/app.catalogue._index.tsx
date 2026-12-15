@@ -215,9 +215,12 @@ export default function Catalogue() {
   const location = useLocation();
   const navigation = useNavigation();
   const target = new URLSearchParams(location.search).get(QUOTE_PARAM);
-  const nextTarget = navigation.location?.pathname === location.pathname
-    ? new URLSearchParams(navigation.location.search).get(QUOTE_PARAM)
-    : target;
+  const nextParams = navigation.location?.pathname === location.pathname
+    ? new URLSearchParams(navigation.location.search)
+    : null;
+  const nextTarget = nextParams ? nextParams.get(QUOTE_PARAM) : target;
+  const nextFilters = nextParams && parseCatalogQuery(nextParams);
+  const changingShelf = nextFilters && (nextFilters.rayon !== filters.rayon || nextFilters.univers !== filters.univers);
   const { page, apply, beforeAppend, beginSelection } = useStableFilters(
     `${filters.rayon}/${filters.univers ?? ""}`,
   );
@@ -248,13 +251,25 @@ export default function Catalogue() {
   // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
   // ouverts sur deux devis ne se mélangent plus.
   const keepQuote = catalogueLinks(target);
+  const navigate = useNavigate();
+  // Pendant le chargement d’un rayon, appliquer uniquement le filtre qui
+  // vient de changer. Les autres champs appartiennent encore à l’ancien.
+  const filter = (form: HTMLFormElement, name: string, delay = 0) => {
+    if (!changingShelf || !nextParams) return apply(form, delay);
+    const params = new URLSearchParams(nextParams);
+    params.delete(name);
+    for (const value of new FormData(form).getAll(name))
+      if (typeof value === "string" && value) params.append(name, value);
+    params.delete("apres");
+    void navigate({ search: params.toString() });
+  };
   const withFilters = (id?: number | null) => {
     // En changeant de tarif, conserver l'adresse exacte si le catalogue
     // est à jour. Sinon reprendre la saisie, comme au changement de devis.
     const pending = beginSelection();
-    if (id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
-    const form = champ.current?.form;
-    const p = new URLSearchParams(form ? "" : location.search);
+    if (!changingShelf && id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
+    const form = changingShelf ? null : champ.current?.form;
+    const p = new URLSearchParams(form ? "" : nextParams ?? location.search);
     if (form) for (const [name, value] of new FormData(form))
       if (typeof value === "string" && value) p.append(name, value);
     p.delete("apres");
@@ -262,9 +277,8 @@ export default function Catalogue() {
     else if (nextTarget) p.set(QUOTE_PARAM, nextTarget);
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
-  const navigate = useNavigate();
   const chooseQuote = (id: number | null) =>
-    navigate(withFilters(id), { replace: true, preventScrollReset: true });
+    navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf });
   // Le devis suit sur la fiche ouverte depuis une carte.
   const devis = openQuote ? `${QUOTE_PARAM}=${openQuote.id}` : target === NO_QUOTE ? `${QUOTE_PARAM}=${NO_QUOTE}` : "";
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
@@ -498,12 +512,11 @@ export default function Catalogue() {
       </nav>
       {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <Form
-        key={home}
         method="get"
         className="catalogue-filters"
         onSubmit={(e) => {
           e.preventDefault();
-          apply(e.currentTarget);
+          filter(e.currentTarget, "q");
         }}
       >
         {target && <input type="hidden" name={QUOTE_PARAM} value={target} />}
@@ -516,7 +529,7 @@ export default function Catalogue() {
           placeholder={aideLongue}
           ref={champ}
           defaultValue={filters.q}
-          onChange={(e) => apply(e.currentTarget.form!, 250)}
+          onChange={(e) => filter(e.currentTarget.form!, "q", 250)}
         />
         <Picker
           name="marque"
@@ -533,7 +546,7 @@ export default function Catalogue() {
             form
               .querySelectorAll<HTMLInputElement>('input[name="modele"]')
               .forEach((c) => (c.disabled = true));
-            apply(form);
+            filter(form, "marque");
           }}
         />
         <Picker
@@ -547,7 +560,7 @@ export default function Catalogue() {
             keywords: facets.keywords?.[f.type],
           }))}
           selected={filters.types}
-          onChange={(form) => apply(form)}
+          onChange={(form) => filter(form, "famille")}
           disabled={!filters.types.length && familyList.length < (filters.vendors.length ? 1 : 2)}
           hint={tt("Pas de catégorie à choisir")}
         />
@@ -558,7 +571,7 @@ export default function Catalogue() {
           plural="designers"
           options={designers.map((d) => ({ value: d.name, count: d.count }))}
           selected={filters.designers}
-          onChange={(form) => apply(form)}
+          onChange={(form) => filter(form, "designer")}
           disabled={designers.length < 2 && filters.designers.length === 0}
           hint={
             filters.vendors.length
@@ -574,7 +587,7 @@ export default function Catalogue() {
               name="stock"
               value="1"
               defaultChecked={stocked}
-              onChange={(e) => apply(e.currentTarget.form!)}
+              onChange={(e) => filter(e.currentTarget.form!, "stock")}
             />
             {tt("En stock")}
           </label>

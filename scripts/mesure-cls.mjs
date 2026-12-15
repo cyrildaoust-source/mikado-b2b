@@ -2206,6 +2206,38 @@ await parcours(390, 690, "/app/catalogue", "catalogue · première carte après 
     throw new Error(`première carte masquée au retour au catalogue (y=${box?.y})`);
 });
 
+await parcours(390, 780, "/app/catalogue?devis=aucun", "catalogue · rechercher pendant un changement de rayon", async (page) => {
+  const shelf = page.locator('.catalogue-shelves a[href*="univers=luminaires"]');
+  const search = page.locator('.catalogue-filters input[name="q"]');
+  const lights = (url) => url.searchParams.get("univers") === "luminaires";
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  await page.route(lights, async (route) => {
+    await gate;
+    await route.continue().catch(() => null);
+  });
+  try {
+    await Promise.all([page.waitForRequest((r) => lights(new URL(r.url()))), shelf.click()]);
+    await page.waitForTimeout(150);
+    await search.fill("Wave");
+    await page.waitForTimeout(500);
+  } finally {
+    release();
+  }
+  await page.waitForURL((url) => url.searchParams.get("q") === "Wave");
+  await settle(page, 250);
+  const url = new URL(page.url());
+  if (!lights(url) || url.searchParams.get("devis") !== "aucun" || await search.inputValue() !== "Wave" ||
+      await shelf.getAttribute("aria-current") !== "page" || !await page.locator(".catalogue .empty-state").isVisible())
+    throw new Error("la saisie a quitté le rayon demandé");
+  if (!await search.evaluate((field) => field === document.activeElement))
+    throw new Error("la saisie ne peut pas continuer dans le nouveau rayon");
+  await page.goBack();
+  await page.locator('.catalogue-filters input[name="univers"]').waitFor({ state: "detached" });
+  if (await search.inputValue() || !await page.locator(".catalogue-card").first().isVisible())
+    throw new Error("recherche encore affichée au retour au catalogue");
+});
+
 // Changer de rayon ou effacer une recherche ne doit pas réactiver le
 // devis par défaut quand l'architecte a choisi de parcourir sans devis.
 await parcours(1440, 900, "/app/catalogue?devis=aucun", "catalogue · rayon et filtres sans devis", async (page) => {
