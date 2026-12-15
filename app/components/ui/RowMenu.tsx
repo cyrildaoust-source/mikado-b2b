@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
  * Menu « ⋯ » : les gestes rares d'une ligne ou d'un écran, rangés derrière un
- * seul bouton. Se ferme au clic dehors, à Échap et après un choix.
+ * seul bouton. Se ferme au clic dehors, à Échap et après un choix. Fermé, il
+ * ne garde ni ses boutons ni d'écouteur sur la page (150 lignes = 150 menus).
  */
 export function RowMenu({
   label,
@@ -16,11 +17,11 @@ export function RowMenu({
   summary?: ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const details = ref.current;
-    if (!details) return;
+    if (!open || !details) return;
     const close = (e: Event) => {
-      if (!details.open) return;
       if (e instanceof KeyboardEvent) {
         if (e.key !== "Escape") return;
         details.open = false;
@@ -29,28 +30,32 @@ export function RowMenu({
       }
       if (!details.contains(e.target as Node)) details.open = false;
     };
-    const chosen = (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (target.closest("button, a") && !target.closest("summary"))
-        details.open = false;
-    };
     document.addEventListener("pointerdown", close);
     document.addEventListener("keydown", close);
-    details.addEventListener("click", chosen);
     return () => {
       document.removeEventListener("pointerdown", close);
       document.removeEventListener("keydown", close);
-      details.removeEventListener("click", chosen);
     };
-  }, []);
+  }, [open]);
   return (
-    <details ref={ref} className={["action-menu row-menu", className].filter(Boolean).join(" ")}>
+    <details
+      ref={ref}
+      className={["action-menu row-menu", className].filter(Boolean).join(" ")}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      onClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest("button, a") && !target.closest("summary"))
+          e.currentTarget.open = false;
+      }}
+    >
       <summary aria-label={label} title={label}>
         {typeof summary === "string" ? <span aria-hidden="true">{summary}</span> : summary}
       </summary>
-      <div className="row-menu-list" role="group" aria-label={label}>
-        {children}
-      </div>
+      {open && (
+        <div className="row-menu-list" role="group" aria-label={label}>
+          {children}
+        </div>
+      )}
     </details>
   );
 }
