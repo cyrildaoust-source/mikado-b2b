@@ -242,7 +242,7 @@ export function QuoteCheckDialog({
               <section className="quote-check-group" aria-label={t("Plus au catalogue")}>
                 <h3>{t("Plus au catalogue")}</h3>
                 <p className="muted">
-                  {t("Retiré du catalogue. Retirez-le du devis pour préparer le PDF.")}
+                  {t("Retiré du catalogue. Retirez-le du devis pour figer la version.")}
                 </p>
                 <ul>
                   {gone.map((i) => (
