@@ -10,6 +10,7 @@ import { Picker } from "../catalog/Picker";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 
 /** Une carte du catalogue, telle que l'éditeur la reçoit pour l'ajouter. */
 export type CatalogueCard = {
@@ -238,13 +239,13 @@ export function CatalogueBrowser({
       <header className="pane-head">
         <h2>{tt("Catalogue")}</h2>
         <small>{tt("Glissez ou utilisez +")}</small>
-        <PriceViewMenu className="pane-price-view" />
+        <PriceViewMenu className="pane-price-view" inQuote />
         <button
           type="button"
           className="text-button pane-close"
           onClick={onClose}
         >
-          {tt("Fermer")}
+          {tt(LIBELLES.fermer)}
         </button>
       </header>
       {(alternative?.mode === "room" || (!alternative && onTarget && savedRooms.length > 1)) && (
@@ -283,7 +284,6 @@ export function CatalogueBrowser({
                 {tx("Ajouter dans {gras}", { gras: <strong>{alternative?.name}</strong> })}
               </>
             )}
-            <small>{tt("+ ou glisser")}</small>
           </p>
           {alternative && (
             <button type="button" className="text-button" onClick={onCancelAlternative}>
@@ -442,7 +442,7 @@ export function CatalogueBrowser({
       <div className="pane-scroll">
         {data?.error && (
           <p role="alert" className="error">
-            {data.error}
+            {tt(data.error)}
           </p>
         )}
         {items.length > 0 && (

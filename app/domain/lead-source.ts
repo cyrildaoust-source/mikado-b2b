@@ -33,13 +33,3 @@ export function leadInfo(
     };
   return { kind: "unknown" };
 }
-
-/** Demande d'un délai ferme à Mikado Deco, pour la finition et la quantité choisies. */
-export function leadRequest(title: string, sku: string, qty: number) {
-  const ref = sku ? ` (réf. ${sku})` : "";
-  return `mailto:shop@mikadodeco.be?subject=${encodeURIComponent(
-    `Délai · ${title}`,
-  )}&body=${encodeURIComponent(
-    `Bonjour,\n\nPouvez-vous me confirmer le délai pour ${qty} × ${title}${ref}, livré sur chantier ?\n\nMerci.`,
-  )}`;
-}

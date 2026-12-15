@@ -21,6 +21,12 @@ export function decodeJson(raw: string): Json | null {
   }
 }
 
+/** Valeur déjà en mémoire relue comme JSON, ou null si elle n'en est pas une. */
+export function jsonOf(v: JsonInput | FormDataEntryValue): Json | null {
+  const parsed = jsonSchema.safeParse(v);
+  return parsed.success ? parsed.data : null;
+}
+
 export function textOf(v: Json | undefined): string | null {
   const parsed = textSchema.safeParse(v);
   return parsed.success ? parsed.data : null;

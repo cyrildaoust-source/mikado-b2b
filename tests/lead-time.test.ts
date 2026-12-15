@@ -206,7 +206,7 @@ test("délai pour le client : en semaines, jamais une date", () => {
   );
   assert.equal(
     clientLeadText(d),
-    "Environ 3 à 4 semaines après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.",
+    "Environ 3 à 4 semaines après l'acompte, livraison comprise. Estimation des fabricants, confirmée à la commande.",
   );
   assert.match(clientLeadText(null), /^À confirmer/);
   assert.match(

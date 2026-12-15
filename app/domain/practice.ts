@@ -7,6 +7,7 @@
 import type { FormValue } from "./form-value";
 import type { JsonInput } from "./json-tree";
 import { keysOf } from "./one-of";
+import { KeyedError } from "../lib/keyed-error";
 
 export type Choice = readonly [code: string, label: string];
 
@@ -166,12 +167,12 @@ const text = (v: FormValue | JsonInput, max: number) =>
     .trim()
     .slice(0, max);
 
-export class PracticeError extends Error {
+export class PracticeError extends KeyedError {
   constructor(
-    message: string,
+    key: string,
     readonly field: string,
   ) {
-    super(message);
+    super(key);
   }
 }
 
@@ -228,12 +229,17 @@ export function isInstagram(raw: string) {
 
 /**
  * Lit le questionnaire envoyé (FormData) : les cases inconnues sont ignorées,
- * rien n'est obligatoire sauf la profession.
+ * rien n'est obligatoire sauf la profession. Dans Ma pratique, chaque réponse
+ * s'enregistre seule : la profession peut y manquer encore
+ * (`professionRequired: false`).
  */
-export function readPractice(form: {
-  get(k: string): FormValue;
-  getAll(k: string): FormValue[];
-}): Practice {
+export function readPractice(
+  form: {
+    get(k: string): FormValue;
+    getAll(k: string): FormValue[];
+  },
+  { professionRequired = true }: { professionRequired?: boolean } = {},
+): Practice {
   const one = (k: PracticeKey) => {
     const v = text(form.get(k), 40);
     return codes(PRACTICE_QUESTIONS[k].choices).has(v) ? v : "";
@@ -246,7 +252,7 @@ export function readPractice(form: {
   };
   const source = one("source");
   return {
-    ...readProfession(form.get("profession"), form.get("professionOther")),
+    ...readProfession(form.get("profession"), form.get("professionOther"), professionRequired),
     teamSize: one("teamSize"),
     projectTypes: many("projectTypes"),
     projectsPerYear: one("projectsPerYear"),

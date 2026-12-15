@@ -73,19 +73,14 @@ export default function Carnets() {
     });
   }, [notebooks, filter, query]);
   const tabs: [Filter, string][] = [
-    ["all", "Tous"],
-    ["free", "Sans projet"],
-    ["linked", "Rattachés à un projet"],
+    ["all", t("Tous")],
+    ["free", t("Sans projet")],
+    ["linked", t("Rattachés à un projet")],
   ];
   return (
     <main className="workspace cn-list-page">
       <header className="cn-head">
-        <div>
-          <h1>{t("Carnets")}</h1>
-          <p className="cn-lede">
-            {t("Notes, croquis et photos.")}
-          </p>
-        </div>
+        <h1>{t("Carnets")}</h1>
         <Form method="post" className="cn-head-actions">
           <button className="button primary" name="intent" value="create" disabled={creating}>
             {creating ? t("Ouverture…") : t("Nouveau carnet")}
@@ -127,17 +122,7 @@ export default function Carnets() {
           )}
         </>
       ) : (
-        <div className="cn-empty">
-          <h2>{t("Aucun carnet pour l'instant")}</h2>
-          <p>
-            {t("Des pages pour noter, croquer et annoter vos photos.")}
-          </p>
-          <Form method="post">
-            <button className="button primary" name="intent" value="create" disabled={creating}>
-              {t("Nouveau carnet")}
-            </button>
-          </Form>
-        </div>
+        <p className="cn-none">{t("Aucun carnet.")}</p>
       )}
     </main>
   );

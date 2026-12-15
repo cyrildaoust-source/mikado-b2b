@@ -6,13 +6,8 @@ import {
 import { context, isExternal, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
 import { brandStep, type BrandOrderView } from "../domain/orders";
-import {
-  BrandControls,
-  BrandLines,
-  BrandSchedule,
-  DeliveredControl,
-  orderDay,
-} from "../components/orders/OrderControls";
+import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
+import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
 import { pageTitle } from "../domain/brand";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];

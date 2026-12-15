@@ -27,12 +27,13 @@ export async function listQuotes(
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const states: ReadonlyMap<string, Prisma.Sql> = new Map(Object.entries({
-    archived: Prisma.sql`q.status = 'archived'`,
+    // Constat 23 (15/12/2026) : la corbeille disparaît, ses devis sont archivés.
+    archived: Prisma.sql`q.status IN ('archived', 'deleted')`,
     // Lien client créé, jamais ouvert (Cyril, 05/12/2026).
     unopened: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."revokedAt" IS NULL) AND NOT EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
     // Lien ouvert par le client, pas encore accepté.
     viewed: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "QuoteShare" s WHERE s."quoteId"=q.id AND s."firstViewedAt" IS NOT NULL)`,
-    deleted: Prisma.sql`q.status = 'deleted'`,
+    deleted: Prisma.sql`q.status IN ('archived', 'deleted')`,
     ordered: Prisma.sql`q.status = 'converted'`,
     // « Acceptés ou commandés » (constat 34) : même périmètre que la carte « Acceptés ».
     accepted: Prisma.sql`q.status IN ('accepted', 'converted')`,
@@ -305,7 +306,7 @@ export async function archiveQuote(
         lostAt: lost ? new Date() : null,
       },
     });
-    // Constat 25 : archiver retire le lien client ; restaurer ne le rouvre pas.
+    // Archiver retire le lien client ; restaurer ne le rouvre pas.
     await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
   });
 }
@@ -324,7 +325,31 @@ export async function markSent(shop: string, id: number, version: number) {
     data: { sentAt: new Date() },
   });
   if (!result.count)
-    throw Error("Cette révision est déjà transmise ou n’est pas figée.");
+    throw Error("Cette version est déjà transmise ou n’est pas figée.");
+}
+/**
+ * Délai pendant lequel « Annuler » défait « Marquer comme envoyé » : le
+ * message dure 10 s, plus longtemps sous la souris.
+ */
+export const UNSEND_WINDOW_MS = 5 * 60_000;
+
+/**
+ * « Annuler » après « Marquer comme envoyé » : la version redevient à envoyer.
+ * Seulement un envoi déclaré à la main, dans le délai : un lien copié ou un
+ * e-mail parti reste un envoi (relecture du 15/12/2026). Rend false sinon.
+ */
+export async function unmarkSent(shop: string, id: number, version: number, now = new Date()) {
+  await getQuote(shop, id);
+  const result = await db.revision.updateMany({
+    where: {
+      quoteId: id,
+      version,
+      sentAt: { gte: new Date(now.getTime() - UNSEND_WINDOW_MS) },
+      shares: { none: { OR: [{ copiedAt: { not: null } }, { mailedAt: { not: null } }] } },
+    },
+    data: { sentAt: null },
+  });
+  return result.count > 0;
 }
 export async function restoreRevision(
   shop: string,
@@ -341,7 +366,7 @@ export async function restoreRevision(
 }
 
 /**
- * État métier d'un devis sorti des archives ou de la corbeille (audit,
+ * État métier d'un devis sorti des archives (audit,
  * constat 71) : le rangement ne remet jamais un devis accepté, contresigné,
  * facturé ou payé en brouillon. Une décision active le garde « accepted » ;
  * une commande Shopify complète le garde « converted ».
@@ -359,51 +384,38 @@ export async function unarchiveQuote(
   shop: string,
   id: number,
   version: number,
+  /**
+   * « Annuler » juste après l'archivage (constat 23, 15/12/2026) : le lien
+   * client fermé par cet archivage se rouvre. Une restauration plus tardive,
+   * depuis le devis, ne le rouvre pas.
+   */
+  { undo = false }: { undo?: boolean } = {},
 ) {
-  await getQuote(shop, id);
+  const q = await getQuote(shop, id);
   await db.$transaction(async (tx) => {
     const result = await tx.quote.updateMany({
-      where: { id, shop, version, status: "archived" },
+      // Un devis mis à la corbeille avant le 15/12/2026 se restaure de même.
+      where: { id, shop, version, status: { in: ["archived", "deleted"] } },
       // Restauré, le devis n'est plus perdu.
       data: { status: await businessStatus(tx, id), lostReason: null, lostNote: "", lostAt: null },
     });
     if (!result.count) throw Error("Ce devis a changé. Rechargez-le.");
+    const archivedAt = new Date(q.updatedAt).getTime();
+    if (undo && Date.now() - archivedAt < UNDO_WINDOW_MS)
+      await tx.quoteShare.updateMany({
+        where: {
+          quoteId: id,
+          replacedAt: null,
+          revokedAt: { gte: new Date(archivedAt - 5000) },
+          expiresAt: { gt: new Date() },
+        },
+        data: { revokedAt: null },
+      });
   });
 }
 
-// La suppression est réversible et ne détruit aucun PDF ni historique.
-export async function trashQuote(shop: string, id: number, version: number) {
-  return db.$transaction(async (tx) => {
-    const q = await tx.quote.findFirst({
-      where: { id, shop, version, status: { in: ["draft", "archived"] } },
-      include: { conversion: true },
-    });
-    if (!q) throw Error("Ce devis a changé. Rechargez la page.");
-    if (
-      q.conversion &&
-      ["creating", "uncertain", "complete"].includes(q.conversion.status)
-    )
-      throw Error(
-        "Ce devis est lié à une commande. Utilisez les archives pour conserver son suivi.",
-      );
-    await tx.quote.update({ where: { id }, data: { status: "deleted" } });
-    // Constat 25 : la corbeille retire le lien client ; restaurer ne le rouvre pas.
-    await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-  });
-}
-export async function restoreTrashedQuote(
-  shop: string,
-  id: number,
-  version: number,
-) {
-  await db.$transaction(async (tx) => {
-    const result = await tx.quote.updateMany({
-      where: { id, shop, version, status: "deleted" },
-      data: { status: await businessStatus(tx, id) },
-    });
-    if (!result.count) throw Error("Ce devis a changé. Rechargez la page.");
-  });
-}
+/** Délai pendant lequel « Annuler » rouvre le lien fermé par l'archivage. */
+const UNDO_WINDOW_MS = 5 * 60 * 1000;
 
 /**
  * Constat 70 : devis dont l'état enregistré est illisible. La réparation

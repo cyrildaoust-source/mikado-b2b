@@ -132,7 +132,7 @@ test("fiche fournisseur : lots dépliés, options du catalogue, sans prestation 
   ]);
   assert.deepEqual(supplierGroups(s, "brand").map((g) => [g.title, g.units]), [["Artek", 5], ["Vitra", 1]]);
   assert.deepEqual(supplierGroups(s, "room").map((g) => g.title), ["Séjour", "Chambre"]);
-  const html = renderToStaticMarkup(createElement(SupplierDocument, { state: s, options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Révision 1" }));
+  const html = renderToStaticMarkup(createElement(SupplierDocument, { state: s, options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Version R1" }));
   assert.doesNotMatch(html, /€/, "aucun prix");
   assert.doesNotMatch(html, /Pose/);
   assert.match(html, /Élément du lot « Lot chevets »/);
@@ -141,7 +141,7 @@ test("fiche fournisseur : lots dépliés, options du catalogue, sans prestation 
 test("présentation inspiration : produits retenus, budget selon le réglage", () => {
   const s = quote();
   const render = (q: string) =>
-    renderToStaticMarkup(createElement(InspirationDocument, { state: s, options: readOptions("inspiration", new URLSearchParams(q)), boards: [{ room: "s1", src: "data:image/jpeg;base64,AA==" }], number: "D1", versionLabel: "Révision 1" }));
+    renderToStaticMarkup(createElement(InspirationDocument, { state: s, options: readOptions("inspiration", new URLSearchParams(q)), boards: [{ room: "s1", src: "data:image/jpeg;base64,AA==" }], number: "D1", versionLabel: "Version R1" }));
   const html = render("");
   assert.doesNotMatch(html, /Lin/, "pas d'alternative non retenue");
   assert.match(html, /Budget de la pièce/);
@@ -176,7 +176,7 @@ test("présentations : inspiration et couverture dans la langue du client, fiche
   assert.match(sheet, /Item and configuration/);
   assert.doesNotMatch(sheet, /Fiche de commande|Référence/);
   const fr = renderToStaticMarkup(
-    createElement(SupplierDocument, { state: quote(), options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Révision 1" }),
+    createElement(SupplierDocument, { state: quote(), options: DOCUMENT_MODELS.fournisseur.defaults, number: "D1", versionLabel: "Version R1" }),
   );
   assert.match(fr, /Fiche de commande fournisseur/);
   assert.match(fr, /articles · \d+ pièces à commander/);

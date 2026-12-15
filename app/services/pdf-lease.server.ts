@@ -1,5 +1,6 @@
 import db from "../db.server";
 import { publicMessage } from "./errors.server";
+import { KeyedError } from "../lib/keyed-error";
 
 // Constat 80 : rendu d'un PDF réservé par révision, en base, pour que deux
 // instances ne lancent pas le même rendu ; état lisible par le navigateur.
@@ -16,12 +17,16 @@ export type PdfStatus = {
   attempts: number;
 };
 
+const PDF_FAILED = "Le PDF n'a pas pu être produit. Réessayez.";
+
 /** PDF pas encore prêt : le navigateur redemande (202, Retry-After). */
-export class PdfPending extends Error {
+export class PdfPending extends KeyedError {
   constructor(public status: PdfStatus) {
+    // releaseRender garde déjà une phrase complète (clé traduite) : on la
+    // renvoie seule, sans l'insérer dans une seconde phrase.
     super(
       status.state === "failed"
-        ? `Le PDF n'a pas pu être produit : ${status.error}. Réessayez.`
+        ? status.error || PDF_FAILED
         : "Le PDF de cette version est en préparation.",
     );
   }
@@ -48,7 +53,7 @@ export async function releaseRender(revisionId: number, cause: unknown) {
   const error =
     cause === null
       ? null
-      : publicMessage(cause, "pdf", "Le PDF n'a pas pu être produit. Réessayez.").slice(0, 300);
+      : publicMessage(cause, "pdf", PDF_FAILED).slice(0, 300);
   await db.revision
     .updateMany({
       where: { id: revisionId, pdf: null },

@@ -5,7 +5,7 @@
  * puis note le retour. Fonctions pures, sans base ni réseau.
  */
 import { lineText, rawText, type FormValue } from "./form-value";
-import { decodeJson, listOf, objectOf, type Json } from "./json-tree";
+import { decodeJson, jsonOf, listOf, objectOf, type Json, type JsonInput } from "./json-tree";
 
 import { isOneOf } from "./one-of";
 
@@ -95,9 +95,10 @@ const safeImage = (v: Json | undefined) => {
  * Finitions envoyées par la page Sélection (JSON), relues champ par champ.
  * Les doublons de variante sont retirés ; au plus SAMPLE_ITEMS_MAX.
  */
-export function parseSampleItems(raw: FormValue): SampleItemInput[] {
+/** Finitions reçues en texte JSON (formulaire) ou déjà décodées (panier). */
+export function parseSampleItems(raw: FormValue | JsonInput): SampleItemInput[] {
   const json = rawText(raw);
-  const list = json === null ? null : listOf(decodeJson(json));
+  const list = listOf(json === null ? (raw == null ? null : jsonOf(raw)) : decodeJson(json));
   if (!list) return [];
   const seen = new Set<string>();
   const out: SampleItemInput[] = [];

@@ -204,7 +204,7 @@ export function clientLeadText(d: DeliveryEstimate | null, lang: Lang = "fr"): s
         : t("{n} semaine", { n: b })
       : t("{a} à {b} semaines", { a, b });
   return t(
-    "Environ {span} après l'acompte, livraison comprise. Estimation selon les délais habituels des fabricants, confirmée à la commande.",
+    "Environ {span} après l'acompte, livraison comprise. Estimation des fabricants, confirmée à la commande.",
     { span },
   );
 }

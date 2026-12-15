@@ -1,58 +1,34 @@
-import { useFetcher } from "react-router";
-import { ACCESS_NOTE, MODEL_REQUEST_FORMATS, pconLink, type Models3d, type Models3dRequestError } from "../../domain/models3d";
+import { ACCESS_NOTE, pconLink, type Models3d } from "../../domain/models3d";
 import { useT } from "../../i18n/react";
 
-/** Demande des fichiers 3D à Mikado Deco : formats cochés et mot facultatif. */
-function Models3dRequest({ vendor, title, intro }: { vendor: string; title: string; intro: boolean }) {
+/** Fichiers 3D sur demande : le formulaire commun des demandes (constat 18). */
+function Models3dRequest({ vendor, title, intro, onRequest }: { vendor: string; title: string; intro: boolean; onRequest?: () => void }) {
   const { t, tx } = useT();
-  const fetcher = useFetcher<{ models3d?: { ok: boolean; error?: Models3dRequestError } }>();
-  const result = fetcher.data?.models3d;
-  if (result?.ok)
-    return (
-      <p role="status">
-        {t("Demande envoyée. Fichiers par e-mail.")}
-      </p>
-    );
+  if (!onRequest) return null;
   return (
-    <fetcher.Form method="post" className="models-request">
-      <input type="hidden" name="intent" value="models3d" />
-      {intro && (
-        <p>
-          {tx("Fichiers 3D de {title} chez {vendor} : sur demande.", { vendor, title })}
-        </p>
-      )}
-      <fieldset>
-        <legend>{t("Formats souhaités")}</legend>
-        {MODEL_REQUEST_FORMATS.map((f) => (
-          <label key={f.id}>
-            <input type="checkbox" name="format" value={f.id} defaultChecked={f.id === "dwg2d" || f.id === "dwg3d"} />{" "}
-            {f.label}
-          </label>
-        ))}
-      </fieldset>
-      <label>
-        {t("Précision (facultatif)")}
-        <textarea name="note" rows={2} maxLength={1000} />
-      </label>
-      {result?.error && (
-        <p role="alert">
-          {result.error === "formats"
-            ? t("Cochez au moins un format.")
-            : result.error === "limit"
-              ? t("Vingt demandes aujourd’hui. Urgent ? shop@mikadodeco.be")
-              : t("Échec de l’envoi. Réessayez.")}
-        </p>
-      )}
-      <button type="submit" className="button" disabled={fetcher.state !== "idle"}>
+    <p className="models-request">
+      {intro && <span>{tx("Fichiers 3D de {title} chez {vendor} : sur demande.", { vendor, title })} </span>}
+      <button type="button" className="button" onClick={onRequest}>
         {t("Demander les fichiers 3D")}
       </button>
-    </fetcher.Form>
+    </p>
   );
 }
 
 /** « Modèles 3D » de la fiche : fichiers du produit, page de la marque ou bibliothèque,
  * et le catalogue pCon de la marque quand elle en a un. */
-export function Models3dBlock({ models, title, productId }: { models: Models3d; title: string; productId: string }) {
+export function Models3dBlock({
+  models,
+  title,
+  productId,
+  onRequest,
+}: {
+  models: Models3d;
+  title: string;
+  productId: string;
+  /** Ouvre la demande à Mikado Deco ; absent pour le compte Mikado Deco. */
+  onRequest?: () => void;
+}) {
   const { t, tx } = useT();
   const link = { target: "_blank", rel: "noreferrer noopener" } as const;
   return (
@@ -78,7 +54,7 @@ export function Models3dBlock({ models, title, productId }: { models: Models3d; 
         </p>
       )}
       {models.onRequest && !models.library && (
-        <Models3dRequest vendor={models.onRequest.vendor} title={title} intro />
+        <Models3dRequest vendor={models.onRequest.vendor} title={title} intro onRequest={onRequest} />
       )}
       {models.library && (
         <div>
@@ -87,7 +63,7 @@ export function Models3dBlock({ models, title, productId }: { models: Models3d; 
               <p>
                 {tx("{vendor} réserve ses fichiers 3D aux revendeurs. Demandez-nous {title}.", { vendor: models.library.vendor, title })}
               </p>
-              <Models3dRequest vendor={models.library.vendor} title={title} intro={false} />
+              <Models3dRequest vendor={models.library.vendor} title={title} intro={false} onRequest={onRequest} />
             </>
           ) : (
             <p>
@@ -103,12 +79,14 @@ export function Models3dBlock({ models, title, productId }: { models: Models3d; 
       )}
       {models.pcon && (
         <p className="models-pcon">
-          <a className="button" href={pconLink(models.pcon.vendor, productId)} {...link}>
+          <a
+            className="button"
+            href={pconLink(models.pcon.vendor, productId)}
+            {...link}
+            title={t("pCon.catalog, compte gratuit")}
+          >
             {t("Ouvrir dans pCon")}
           </a>
-          <span className="muted">
-            {tx("Dans pCon.catalog, compte gratuit : cherchez « {title} » chez {vendor}.", { vendor: models.pcon.vendor, title })}
-          </span>
         </p>
       )}
     </section>

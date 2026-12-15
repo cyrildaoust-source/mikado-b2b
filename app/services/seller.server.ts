@@ -33,7 +33,7 @@ export async function documentSeller(ownerId: number | null): Promise<Seller> {
   const missing = firmMissing(firm);
   if (missing.length)
     throw Error(
-      `Complétez « Mon bureau » avant de préparer le PDF : ${missing.join(", ")}.`,
+      `Complétez « Mon bureau » avant de figer la version : ${missing.join(", ")}.`,
     );
   const logo = firm.hasLogo ? await getLogo(ownerId) : null;
   return {

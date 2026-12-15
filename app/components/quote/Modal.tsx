@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { useT } from "../../i18n/react";
+import { LIBELLES } from "../../i18n/libelles";
 export function Modal({
   title,
   children,
@@ -53,8 +54,8 @@ export function Modal({
     >
       <header className="modal-head">
         <h2>{title}</h2>
-        <button type="button" onClick={onClose} aria-label={t("Fermer")}>
-          {t("Fermer")}
+        <button type="button" onClick={onClose} aria-label={t(LIBELLES.fermer)}>
+          {t(LIBELLES.fermer)}
         </button>
       </header>
       {children}

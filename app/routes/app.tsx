@@ -1,4 +1,5 @@
 import { rawText } from "../domain/form-value";
+import { z } from "zod";
 import type { LoaderFunctionArgs } from "react-router";
 import { SALES_TERMS_URL } from "../domain/legal";
 import { skipRevalidateWhenOffline } from "../lib/offline";
@@ -33,9 +34,7 @@ import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
-import { LangSwitch } from "../components/LangSwitch";
-import { z } from "zod";
-/** Page d'éditeur : son `handle` porte `editor: true`. */
+import { LIBELLES } from "../i18n/libelles";
 const editorHandle = z.object({ editor: z.boolean().catch(false) }).catch({ editor: false });
 
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
@@ -128,7 +127,8 @@ function PresentationBar() {
 }
 
 /** Bas de page (Cyril, 03/12/2026) : une ligne discrète, l'outil reste une
- * application. Le détail est dans « Mon compte ». */
+ * application. La langue se choisit dans « Mon compte » seulement (audit du
+ * 15/12/2026). */
 function ProFooter({ vat }: { vat: string }) {
   const { t } = useT();
   return (
@@ -142,7 +142,6 @@ function ProFooter({ vat }: { vat: string }) {
       <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
         {t("Conditions de vente")}
       </a>
-      <LangSwitch />
     </footer>
   );
 }
@@ -431,7 +430,7 @@ function ProNav({
   // Mobilier, Luminaires et Objets sont des onglets du catalogue, pas du menu
   // (Cyril, 11/12/2026) : le lien Catalogue reste actif sur ces pages.
   const inShelf = inPieces;
-  const toggle = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLElement>(null);
   useEffect(() => {
     navReady = true;
   }, []);
@@ -630,6 +629,7 @@ function ProNav({
             {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
           </NavSub>
         )}
+        {user && <NavLink to="/app/demandes" title={t("Demandes")} className={() => (within("/app/demandes") ? "active" : undefined)}><svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v7H6l-3 2.5v-2.5H2z" /></svg><span className="nav-label">{t("Demandes")}</span></NavLink>}
         {admin && (
           <>
             <span className="nav-section">{t("Gestion")}</span>
@@ -723,7 +723,7 @@ function ProNav({
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label={t("Nouveau devis")} disabled={creating}>
+            <button aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
@@ -737,16 +737,21 @@ function ProNav({
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
-        <button
-          ref={toggle}
-          type="button"
-          className="pro-nav-toggle"
-          aria-expanded={open}
-          aria-controls="pro-nav-links"
-          onClick={() => setOpen(!open)}
+        {/* Constat 19 : « Menu » s'ouvre avant le JavaScript (details natif ;
+            les règles .menu-open valent aussi pour details[open]). */}
+        <details
+          className="pro-nav-menu"
+          open={open}
+          onToggle={(e) => setOpen(e.currentTarget.open)}
         >
-          {open ? t("Fermer") : t("Menu")}
-        </button>
+          <summary
+            ref={toggle}
+            className="pro-nav-toggle button"
+            aria-controls="pro-nav-links"
+          >
+            {open ? t(LIBELLES.fermer) : t("Menu")}
+          </summary>
+        </details>
       </div>
       {open && (
         <div

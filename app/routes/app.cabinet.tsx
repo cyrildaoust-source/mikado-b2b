@@ -3,15 +3,17 @@ import {
   Link,
   redirect,
   useActionData,
+  useFetcher,
   useLoaderData,
   useNavigation,
+  useSearchParams,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { liste } from "../lib/liste";
 import { useEffect, useRef, useState } from "react";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
+import { publicError, publicMessage } from "../services/errors.server";
 import {
   firmMissing,
   firmMissingFields,
@@ -21,19 +23,18 @@ import {
   saveFirm,
   saveLogo,
   saveTermsPdf,
-  getMarginAlert,
-  saveMarginAlert,
   storedFirmIssue,
   FirmIssueError,
 } from "../services/firm.server";
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
+import { useToast } from "../components/ui/Toast";
+import { RequestDialog } from "../components/requests/RequestDialog";
 import { OfficeTeamCard } from "../components/account/OfficeTeam";
 import {
   inviteColleague,
   officeTeam,
-  OfficeRefused,
   reinviteColleague,
   setColleagueCommit,
   transferQuotes,
@@ -45,6 +46,9 @@ import { FirmAddress } from "../components/account/FirmAddress";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { errorFields } from "../domain/fields";
+import type { Vars } from "../i18n/core";
+import { settledOutcome, type Pending } from "../lib/fetcher-outcome";
+import { tabKeyTarget } from "../lib/tabs";
 
 /** Mention « facultatif » à côté d'un libellé. */
 
@@ -76,12 +80,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const t = await target(request, c);
   const firm = await getFirm(t.id);
   const team = await officeTeam(t.id);
-  // En-tête de Mon compte, le même que sur Activité et Parrainage.
   const account = await db.user.findUnique({
     where: { id: t.id },
-    select: { createdAt: true, house: true },
+    select: { house: true },
   });
-  const since = t.own ? account?.createdAt.toISOString() ?? null : null;
   // Compte Mikado Studio : toute l'équipe de la boutique voit déjà tous ses
   // devis (houseTeam), inviter un collègue ne sert à rien (Cyril, 07/12/2026).
   const house = Boolean(account?.house);
@@ -97,18 +99,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
         select: { title: true },
       })
     : null;
-  // Constat 14 : seuil privé de l'architecte ; Mikado Deco ne le lit pas.
-  const marginAlert = t.own ? await getMarginAlert(t.id) : null;
   return {
     firm,
-    marginAlert,
     missing: firmMissing(firm),
     missingFields: firmMissingFields(firm),
     // Problème déjà présent dans la fiche (adresse sans numéro, IBAN faux) :
     // dit dès l'ouverture, pas seulement au refus (audit du 11/12/2026).
     issue: t.own && !readOnly ? storedFirmIssue(firm) : null,
     who: t,
-    since: c.demo ? null : since,
     locked,
     team,
     house,
@@ -132,8 +130,8 @@ export async function action({ request }: ActionFunctionArgs) {
         email: form.get("email") ?? "",
       });
       return r.mailed
-        ? { ok: `${r.name} a reçu son invitation par e-mail.` }
-        : { error: `Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation ».` };
+        ? { ok: "{name} a reçu son invitation par e-mail.", vars: { name: r.name } as Vars }
+        : { error: "Invitation créée, mais l'e-mail n'est pas parti. Réessayez avec « Renvoyer l’invitation »." };
     }
     if (intent === "reinvite") {
       const r = await reinviteColleague(t.id, Number(form.get("colleague")));
@@ -147,7 +145,7 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     if (intent === "transfer") {
       const n = await transferQuotes(t.id, Number(form.get("colleague")), Number(form.get("to")));
-      return { ok: `${n} devis transféré${n > 1 ? "s" : ""}.` };
+      return { ok: n > 1 ? "{n} devis transférés." : "{n} devis transféré.", vars: { n } as Vars };
     }
     if (intent === "remove") {
       await removeColleague(t.id, Number(form.get("colleague")));
@@ -155,11 +153,6 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     if (t.own && (await officeTeam(t.id)).isOwner === false)
       return { error: "Seule la personne qui a créé le bureau modifie sa fiche." };
-    if (intent === "margin-alert") {
-      if (!t.own) return { error: "Ce réglage appartient au bureau." };
-      const v = await saveMarginAlert(t.id, form.get("marginAlert"));
-      return { ok: v === null ? "Alerte de marge retirée." : `Alerte sous ${v} % de marge enregistrée.` };
-    }
     if (intent === "logo") {
       const file = form.get("logo");
       if (!(file instanceof File) || !file.size)
@@ -176,7 +169,7 @@ export async function action({ request }: ActionFunctionArgs) {
       if (!(file instanceof File) || !file.size)
         return { error: "Choisissez un fichier." };
       await saveTermsPdf(t.id, file);
-      return { ok: "Conditions de vente enregistrées. Elles seront jointes aux prochaines propositions signées." };
+      return { ok: "Conditions de vente enregistrées." };
     }
     if (intent === "terms-pdf-remove") {
       await saveTermsPdf(t.id, null);
@@ -201,7 +194,9 @@ export async function action({ request }: ActionFunctionArgs) {
         phone: form.get("phone") ?? "",
         email: form.get("email") ?? "",
         website: form.get("website") ?? "",
-        salesTermsUrl: form.get("salesTermsUrl") ?? "",
+        // CGV : le PDF seul (audit du 15/12/2026). Un ancien lien reste
+        // modifiable tant qu'il existe, sinon on garde la valeur enregistrée.
+        salesTermsUrl: form.get("salesTermsUrl") ?? (await getFirm(t.id)).salesTermsUrl,
       },
       t.own
         ? { lockIdentity: true }
@@ -213,16 +208,12 @@ export async function action({ request }: ActionFunctionArgs) {
       return redirect(`${back}?pdf=1`);
     return { ok: "Fiche enregistrée." };
   } catch (e) {
-    if (e instanceof FirmIssueError) return { error: e.message, field: e.field };
+    if (e instanceof FirmIssueError) return { ...publicError(e, "cabinet"), field: e.field };
     const message =
-      e instanceof OfficeRefused
-        ? e.message
-        : e instanceof Error && "issues" in e
-          ? errorFields(Array.isArray(e.issues) ? e.issues[0] : undefined).message ||
-            "Vérifiez les champs, l'e-mail notamment."
-          : e instanceof Error
-            ? e.message
-            : "Vérifiez les champs, l'e-mail notamment.";
+      e instanceof Error && "issues" in e
+        ? ((e as { issues?: { message?: string }[] }).issues?.[0]?.message ??
+          "Vérifiez les champs, l'e-mail notamment.")
+        : publicMessage(e, "cabinet", "Vérifiez les champs, l'e-mail notamment.");
     return { error: message };
   }
 }
@@ -235,16 +226,109 @@ const ISSUE_LABEL: ReadonlyMap<string, string> = new Map(Object.entries({
   bic: "le BIC",
 }));
 
+// Onglets de Mon bureau (audit du 15/12/2026) : un seul formulaire pour
+// Identité et Paiement, les sections cachées restent envoyées.
+const SECTIONS = [
+  ["identite", "Identité"],
+  ["paiement", "Paiement"],
+  ["documents", "Documents"],
+  ["equipe", "Équipe"],
+] as const;
+type Section = (typeof SECTIONS)[number][0];
+const sectionOf = (field: string): Section =>
+  field === "iban" || field === "bic" ? "paiement" : "identite";
+
+/**
+ * Retirer un fichier du bureau (logo, CGV) part tout de suite ; « Annuler »
+ * renvoie le fichier lu juste avant le retrait. Le message attend la réponse
+ * du serveur : un refus s'affiche à sa place.
+ */
+function useRemoveWithUndo() {
+  const fetcher = useFetcher<{ ok?: string; error?: string; vars?: Vars }>();
+  const toast = useToast();
+  const { t } = useT();
+  const pending = useRef<Pending | null>(null);
+  useEffect(() => {
+    const out = settledOutcome(fetcher.state, fetcher.data, pending.current);
+    if (!out) return;
+    pending.current = null;
+    if ("error" in out) toast(t(out.error, out.vars));
+    else if (out.done) toast(out.done, out.undo);
+  }, [fetcher.state, fetcher.data]);
+  return {
+    busy: fetcher.state !== "idle",
+    remove: async (o: {
+      src: string;
+      intent: string;
+      field: string;
+      fileName: string;
+      done: string;
+    }) => {
+      const blob = await fetch(o.src).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+      pending.current = {
+        done: o.done,
+        undo: blob
+          ? () => {
+              const fd = new FormData();
+              fd.append("intent", o.intent);
+              fd.append(o.field, new File([blob], o.fileName, { type: blob.type }));
+              // Le fichier revient sans message ; un refus s'affiche.
+              pending.current = { done: "" };
+              fetcher.submit(fd, { method: "post", encType: "multipart/form-data" });
+            }
+          : undefined,
+      };
+      fetcher.submit({ intent: `${o.intent}-remove` }, { method: "post" });
+    },
+  };
+}
+
+/** Choix d'un fichier envoyé dès qu'il est choisi (Cyril, 04/12/2026). */
+function FilePick({
+  intent,
+  field,
+  accept,
+  label,
+  busy,
+}: {
+  intent: string;
+  field: string;
+  accept: string;
+  label: string;
+  busy: boolean;
+}) {
+  return (
+    <Form method="post" encType="multipart/form-data">
+      <input type="hidden" name="intent" value={intent} />
+      <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
+        {label}
+        <input
+          className="visually-hidden"
+          type="file"
+          name={field}
+          accept={accept}
+          required
+          disabled={busy}
+          onChange={(e) => {
+            if (e.currentTarget.files?.length) e.currentTarget.form?.requestSubmit();
+          }}
+        />
+      </label>
+    </Form>
+  );
+}
+
 export default function Cabinet() {
-  const { t, tx } = useT();
-  const { firm, marginAlert, missing, missingFields, who, since, locked, team, house, readOnly, back, issue: stored } =
+  const { t, tx, list } = useT();
+  const { firm, missing, missingFields, who, locked, team, house, readOnly, back, issue: stored } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
+  const toast = useToast();
   // Le refus qui nomme un champ s'affiche sous ce champ ; sinon, celui déjà
   // présent dans la fiche enregistrée.
   const issue =
     result && "field" in result && result.field
-      ? { field: result.field, message: result.error }
+      ? { field: result.field, message: result.error, vars: "vars" in result ? result.vars : undefined }
       : result && "ok" in result
         ? null
         : stored;
@@ -256,24 +340,50 @@ export default function Cabinet() {
   // Venu d'un devis : le curseur va droit au premier champ qui manque.
   // SAFETY: missingFields est la liste des champs manquants du loader.
   const focus = back && !readOnly ? ((missingFields as string[])[0] ?? (addressIssue ? "street" : undefined)) : undefined;
-  // SAFETY: locked est la liste des champs verrouillés du loader.
+  const [params] = useSearchParams();
+  const [section, setSection] = useState<Section>(() => {
+    const asked = params.get("section");
+    if (SECTIONS.some(([k]) => k === asked)) return asked as Section;
+    return focus ? sectionOf(focus) : "identite";
+  });
+  const [dirty, setDirty] = useState(false);
+  const [asking, setAsking] = useState(false);
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
   const busy = useNavigation().state !== "idle";
-  // Le message est en haut de page : on y revient après chaque envoi.
+  const removal = useRemoveWithUndo();
   const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => setDirty(false), [firm.version]);
+  // Onglet ouvert par l'adresse ou par une erreur : visible dans la rangée qui défile.
+  useEffect(() => {
+    const tab = document.getElementById(`cabinet-tab-${section}`);
+    const row = tab?.parentElement;
+    if (tab && row) row.scrollLeft = tab.offsetLeft - row.offsetLeft - 16;
+  }, [section]);
   useEffect(() => {
     if (!result) return;
-    // Refus sur un champ : on va au champ, le message est dessous.
-    const field = "field" in result && result.field
-      ? document.querySelector<HTMLInputElement>(`.cabinet-form [name="${result.field}"]`)
-      : null;
-    if (field) {
-      field.scrollIntoView({ block: "center" });
-      field.focus({ preventScroll: true });
-    } else feedback.current?.scrollIntoView({ block: "center" });
-  }, [result]);
-  const logoSrc = `/app/cabinet/logo?v=${firm.version}${who.own ? "" : `&compte=${who.id}`}`;
-  const termsSrc = `/app/cabinet/conditions?v=${firm.version}${who.own ? "" : `&compte=${who.id}`}`;
+    if ("ok" in result) {
+      if (result.ok) toast(t(result.ok, "vars" in result ? result.vars : undefined));
+      return;
+    }
+    // Refus sur un champ : on ouvre son onglet et on y va, le message est dessous.
+    const name = "field" in result ? result.field : undefined;
+    if (name) setSection(sectionOf(name));
+    requestAnimationFrame(() => {
+      const field = name
+        ? document.querySelector<HTMLInputElement>(`.cabinet-form [name="${name}"]`)
+        : null;
+      if (field) {
+        field.scrollIntoView({ block: "center" });
+        field.focus({ preventScroll: true });
+      } else feedback.current?.scrollIntoView({ block: "center" });
+    });
+  }, [result, toast, t]);
+  const suffix = who.own ? "" : `&compte=${who.id}`;
+  const logoSrc = `/app/cabinet/logo?v=${firm.version}${suffix}`;
+  const termsSrc = `/app/cabinet/conditions?v=${firm.version}${suffix}`;
+  const owner = team.members.find((m) => m.owner)?.name ?? "";
+  const pending = Boolean(back && missing.length > 0);
+  const missingText = list(missing.map((m) => t(m)));
   return (
     <main className="workspace cabinet-page">
       {!who.own && (
@@ -281,405 +391,398 @@ export default function Cabinet() {
           {t("← Retour aux accès")}
         </Link>
       )}
-      {who.own && <AccountHero name={who.name} admin={false} since={since} />}
-      {who.own && <AccountTabs current="cabinet" />}
       {who.own ? (
-        <p className="account-referral-lead cabinet-lead">
-          {t("Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.")}
-        </p>
+        <>
+          <AccountHero title="Mon bureau" />
+          <AccountTabs current="cabinet" />
+        </>
       ) : (
         <header className="list-header">
           <div>
             <h1>{t("Bureau de {name}", { name: who.name })}</h1>
-            <p>
-              {t("Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.")}
-            </p>
           </div>
         </header>
       )}
-      {back && missing.length > 0 ? (
+      {pending ? (
         <div className="firm-needed" role="status">
           <p>
-            <strong>{tx("Le PDF de « {title} » attend votre fiche.", { title: back.title })}</strong>{" "}
+            <strong>{tx("Le PDF de « {title} » attend votre fiche.", { title: back!.title })}</strong>{" "}
             {readOnly
-              ? t("Il manque {v1}. Demandez à {name} de compléter.", { v1: liste(missing), name: team.members.find((m) => m.owner)?.name ?? "" })
-              : t("Il manque {v1}.{v2} Enregistrez pour revenir au devis.", { v1: liste(missing), v2: issue ? ` À corriger aussi : ${ISSUE_LABEL.get(issue.field)}, voir sous le champ.` : "" })}
+              ? t("Il manque {v1}. Demandez à {name} de compléter.", { v1: missingText, name: owner })
+              : t("Il manque {v1}.{v2} Enregistrez pour revenir au devis.", {
+                  v1: missingText,
+                  v2: issue
+                    ? ` ${t("À corriger aussi : {v1}, voir sous le champ.", { v1: t(ISSUE_LABEL.get(issue.field) ?? issue.field) })}`
+                    : "",
+                })}
           </p>
-          <Link to={back.to}>{t("Revenir au devis")}</Link>
+          <Link to={back!.to}>{t("Revenir au devis")}</Link>
         </div>
       ) : (
         missing.length > 0 && (
           <p className="notice" role="status">
-            {tx("À compléter pour partager une proposition : {v1}.", { v1: liste(missing) })}
+            {tx("À compléter pour partager une proposition : {v1}.", { v1: missingText })}
           </p>
         )
       )}
       <div ref={feedback}>
-        {result && "error" in result && !("field" in result && result.field) && (
+        {result && "error" in result && result.error && !("field" in result && result.field) && (
           <p role="alert" className="error">
-            {result.error}
-          </p>
-        )}
-        {result && "ok" in result && (
-          <p role="status" className="success">
-            {result.ok}
+            {t(result.error, "vars" in result ? result.vars : undefined)}
           </p>
         )}
       </div>
       {readOnly && (
         <p className="muted office-readonly">
-          {tx("Modifiable par {name}.", { name: team.members.find((m) => m.owner)?.name ?? "" })}
+          {tx("Modifiable par {name}.", { name: owner })}
         </p>
       )}
-      <div className="cabinet-grid">
-        <Form
-          method="post"
-          className="list-card cabinet-form"
-          key={firm.version}
-        >
-          {back && <input type="hidden" name="retour" value={back.to} />}
-          <fieldset className="unframed" disabled={readOnly}>
-          <h2>{t("Identité")}</h2>
-          <label>
-            {t("Forme juridique")}
-            <select
-              name="legalForm"
-              value={legalForm}
-              onChange={(e) => setLegalForm(e.target.value)}
-              autoFocus={focus === "legalForm"}
-            >
-              <option value="" disabled>
-                {t("Choisir…")}
-              </option>
-              {LEGAL_FORMS.map(([code, label]) => (
-                <option key={code} value={code}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {individual ? (
-            <label>
-              <Optional>{t("Nom commercial")}</Optional>
-              <input
-                name="name"
-                defaultValue={firm.name}
-                autoFocus={focus === "name"}
-                maxLength={150}
-                readOnly={isLocked("name")}
-                aria-describedby={
-                  isLocked("name") ? "identity-locked" : "own-name-hint"
-                }
-              />
-              {!isLocked("name") && (
-                <span className="muted field-hint" id="own-name-hint">
-                  {tx("Sans nom commercial, vos propositions sont à votre nom{v1}.", { v1: firm.person ? ` : ${firm.person}` : "" })}
-                </span>
-              )}
-            </label>
-          ) : (
-            <label>
-              {t("Nom du bureau")}
-              <input
-                name="name"
-                defaultValue={firm.name}
-                autoFocus={focus === "name"}
-                maxLength={150}
-                readOnly={isLocked("name")}
-                aria-describedby={
-                  isLocked("name") ? "identity-locked" : undefined
-                }
-              />
-            </label>
-          )}
-          <label>
-            {t("Numéro d'entreprise")}
-            <input
-              name="vat"
-              defaultValue={firm.vat}
-              autoFocus={focus === "vat"}
-              maxLength={20}
-              placeholder={t("BE0123456789")}
-              readOnly={isLocked("vat")}
-              aria-describedby={isLocked("vat") ? "identity-locked" : undefined}
-            />
-          </label>
-          {!who.own && (
-            <label className="check">
-              <input
-                type="checkbox"
-                name="vatActive"
-                defaultChecked={firm.vatActive}
-              />
-              {t("TVA active. Décochez en franchise : le PDF dira « N° d’entreprise ».")}
-            </label>
-          )}
-          {locked.length > 0 ? (
-            <p className="cabinet-locked" id="identity-locked">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="3" y="7" width="10" height="7" rx="1.5" />
-                <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
-              </svg>
-              <span>
-                {tx("Fixé à l’inscription. Une correction ? {lien}", { lien: <a href="mailto:shop@mikadodeco.be">{t("shop@mikadodeco.be")}</a> })}
-              </span>
-            </p>
-          ) : (
-            who.own && (
-              <p className="muted cabinet-locked-hint">
-                {tx("{v1} et numéro d'entreprise : définitifs une fois enregistrés.", { v1: individual ? t("Le nom commercial") : t("Le nom du bureau") })}
-              </p>
-            )
-          )}
-          <label>
-            <Optional>{t("N° à l'Ordre des architectes")}</Optional>
-            <input
-              name="orderNumber"
-              defaultValue={firm.orderNumber}
-              maxLength={30}
-            />
-          </label>
-          <h2 className="cabinet-sub">{t("Adresse du siège")}</h2>
-          <FirmAddress
-            initial={{
-              street: firm.street,
-              box: firm.box,
-              postalCode: firm.postalCode,
-              city: firm.city,
-              country: firm.country,
-            }}
-            autoFocus={focus === "street"}
-          />
-          {addressIssue && (
-            <p role="alert" className="error firm-field-issue">
-              {addressIssue.message}
-            </p>
-          )}
-          {firm.address && !firm.street && (
-            <p className="muted">
-              {tx("Ancienne adresse : « {v1} ». Reportez-la ci-dessus.", { v1: firm.address.replace(/\n/g, ", ") })}
-            </p>
-          )}
-          <h2 className="cabinet-sub">{t("Coordonnées")}</h2>
-          <div className="cabinet-row">
-            <label>
-              {t("Téléphone")}
-              <input
-                name="phone"
-                type="tel"
-                defaultValue={firm.phone}
-                maxLength={40}
-              />
-            </label>
-            <label>
-              {t("E-mail")}
-              <input
-                name="email"
-                type="email"
-                defaultValue={firm.email}
-                maxLength={250}
-              />
-            </label>
-          </div>
-          <label>
-            <Optional>{t("Site web")}</Optional>
-            <input name="website" defaultValue={firm.website} maxLength={250} />
-          </label>
-          <label>
-            <Optional>{t("Lien vers vos conditions de vente")}</Optional>
-            <input
-              name="salesTermsUrl"
-              type="url"
-              defaultValue={firm.salesTermsUrl}
-              maxLength={300}
-              placeholder={t("https://")}
-            />
-            <span className="muted">
-              {t("Acceptées par votre client avec son accord. Sans lien, ce sont celles de la proposition.")}
-            </span>
-          </label>
-          <h2 className="cabinet-sub">{t("Compte bancaire")}</h2>
-          <p className="muted">
-            {t("Requis pour l’acompte. Le client reçoit IBAN, communication et QR code à la contresignature.")}
-          </p>
-          <div className="cabinet-row">
-            <label>
-              {t("IBAN")}
-              <input
-                name="iban"
-                defaultValue={firm.iban ? formatIban(firm.iban) : ""}
-                maxLength={42}
-                placeholder={t("BE00 0000 0000 0000")}
-                autoCapitalize="characters"
-                spellCheck={false}
-              />
-            </label>
-            <label>
-              <Optional>{t("BIC")}</Optional>
-              <input
-                name="bic"
-                defaultValue={firm.bic}
-                maxLength={11}
-                autoCapitalize="characters"
-                spellCheck={false}
-              />
-            </label>
-          </div>
-          {bankIssue && (
-            <p role="alert" className="error firm-field-issue">
-              {bankIssue.message}
-            </p>
-          )}
-          <p className="muted">
-            {t("Imprimé en bas de vos propositions.")}
-          </p>
+      <div className="cabinet-tabs" role="tablist" aria-label={t("Mon bureau")}>
+        {SECTIONS.map(([key, label], i) => (
           <button
-            className="primary"
-            name="intent"
-            value="save"
-            disabled={busy}
+            key={key}
+            type="button"
+            role="tab"
+            id={`cabinet-tab-${key}`}
+            aria-selected={section === key}
+            aria-controls={`cabinet-${key}`}
+            tabIndex={section === key ? 0 : -1}
+            onClick={() => setSection(key)}
+            onKeyDown={(e) => {
+              const to = tabKeyTarget(e.key, i, SECTIONS.length);
+              if (to === null) return;
+              e.preventDefault();
+              const next = SECTIONS[to][0];
+              setSection(next);
+              document.getElementById(`cabinet-tab-${next}`)?.focus();
+            }}
           >
-            {t("Enregistrer")}
+            {t(label)}
           </button>
-          </fieldset>
-        </Form>
+        ))}
+      </div>
+      <Form
+        method="post"
+        className="cabinet-form"
+        key={firm.version}
+        onChange={() => setDirty(true)}
+      >
+        {back && <input type="hidden" name="retour" value={back.to} />}
+        <fieldset className="unframed" disabled={readOnly}>
+          <div
+            className="list-card cabinet-panel"
+            id="cabinet-identite"
+            role="tabpanel"
+            aria-labelledby="cabinet-tab-identite"
+            hidden={section !== "identite"}
+          >
+            <p className="muted cabinet-panel-lead">
+              {t("Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.")}
+            </p>
+            <label>
+              {t("Forme juridique")}
+              <select
+                name="legalForm"
+                value={legalForm}
+                onChange={(e) => setLegalForm(e.target.value)}
+                autoFocus={focus === "legalForm"}
+              >
+                <option value="" disabled>
+                  {t("Choisir…")}
+                </option>
+                {LEGAL_FORMS.map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {individual ? (
+              <label>
+                <Optional>{t("Nom commercial")}</Optional>
+                <input
+                  name="name"
+                  defaultValue={firm.name}
+                  autoFocus={focus === "name"}
+                  maxLength={150}
+                  readOnly={isLocked("name")}
+                  aria-describedby={isLocked("name") ? "identity-locked" : "own-name-hint"}
+                />
+                {!isLocked("name") && (
+                  <span className="muted field-hint" id="own-name-hint">
+                    {tx("Sans nom commercial, vos propositions sont à votre nom{v1}.", { v1: firm.person ? ` : ${firm.person}` : "" })}
+                  </span>
+                )}
+              </label>
+            ) : (
+              <label>
+                {t("Nom du bureau")}
+                <input
+                  name="name"
+                  defaultValue={firm.name}
+                  autoFocus={focus === "name"}
+                  maxLength={150}
+                  readOnly={isLocked("name")}
+                  aria-describedby={isLocked("name") ? "identity-locked" : undefined}
+                />
+              </label>
+            )}
+            <label>
+              {t("Numéro d'entreprise")}
+              <input
+                name="vat"
+                defaultValue={firm.vat}
+                autoFocus={focus === "vat"}
+                maxLength={20}
+                placeholder={t("BE0123456789")}
+                readOnly={isLocked("vat")}
+                aria-describedby={isLocked("vat") ? "identity-locked" : undefined}
+              />
+            </label>
+            {!who.own && (
+              <label className="check">
+                <input type="checkbox" name="vatActive" defaultChecked={firm.vatActive} />
+                {t("TVA active. Décochez en franchise : le PDF dira « N° d’entreprise ».")}
+              </label>
+            )}
+            {locked.length > 0 ? (
+              <p className="cabinet-locked" id="identity-locked">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="3" y="7" width="10" height="7" rx="1.5" />
+                  <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+                </svg>
+                <span>
+                  {tx("Fixé à l’inscription. {lien}", {
+                    lien: (
+                      <button type="button" className="text-button" onClick={() => setAsking(true)}>
+                        {t("Demander une correction")}
+                      </button>
+                    ),
+                  })}
+                </span>
+              </p>
+            ) : (
+              who.own && (
+                <p className="muted cabinet-locked-hint">
+                  {tx("{v1} et numéro d'entreprise : définitifs une fois enregistrés.", { v1: individual ? t("Le nom commercial") : t("Le nom du bureau") })}
+                </p>
+              )
+            )}
+            <label>
+              <Optional>{t("N° à l'Ordre des architectes")}</Optional>
+              <input name="orderNumber" defaultValue={firm.orderNumber} maxLength={30} />
+            </label>
+            <h2 className="cabinet-sub">{t("Adresse du siège")}</h2>
+            <FirmAddress
+              initial={{
+                street: firm.street,
+                box: firm.box,
+                postalCode: firm.postalCode,
+                city: firm.city,
+                country: firm.country,
+              }}
+              autoFocus={focus === "street"}
+            />
+            {addressIssue && (
+              <p role="alert" className="error firm-field-issue">
+                {t(addressIssue.message, addressIssue.vars)}
+              </p>
+            )}
+            {firm.address && !firm.street && (
+              <p className="muted">
+                {tx("Ancienne adresse : « {v1} ». Reportez-la ci-dessus.", { v1: firm.address.replace(/\n/g, ", ") })}
+              </p>
+            )}
+            <h2 className="cabinet-sub">{t("Coordonnées")}</h2>
+            <div className="cabinet-row">
+              <label>
+                {t("Téléphone")}
+                <input name="phone" type="tel" defaultValue={firm.phone} maxLength={40} />
+              </label>
+              <label>
+                {t("E-mail")}
+                <input name="email" type="email" defaultValue={firm.email} maxLength={250} />
+              </label>
+            </div>
+            <label>
+              <Optional>{t("Site web")}</Optional>
+              <input name="website" defaultValue={firm.website} maxLength={250} />
+            </label>
+            {/* Ancien lien vers les CGV : visible tant qu'il existe, pour le retirer. */}
+            {firm.salesTermsUrl && (
+              <label>
+                <Optional>{t("Lien vers vos conditions de vente")}</Optional>
+                <input
+                  name="salesTermsUrl"
+                  type="url"
+                  defaultValue={firm.salesTermsUrl}
+                  maxLength={300}
+                />
+              </label>
+            )}
+          </div>
+          <div
+            className="list-card cabinet-panel"
+            id="cabinet-paiement"
+            role="tabpanel"
+            aria-labelledby="cabinet-tab-paiement"
+            hidden={section !== "paiement"}
+          >
+            <h2>{t("Compte bancaire")}</h2>
+            <p className="muted">{t("Requis pour l’acompte de vos clients.")}</p>
+            <div className="cabinet-row">
+              <label>
+                {t("IBAN")}
+                <input
+                  name="iban"
+                  defaultValue={firm.iban ? formatIban(firm.iban) : ""}
+                  autoFocus={focus === "iban"}
+                  maxLength={42}
+                  placeholder={t("BE00 0000 0000 0000")}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+              </label>
+              <label>
+                <Optional>{t("BIC")}</Optional>
+                <input
+                  name="bic"
+                  defaultValue={firm.bic}
+                  maxLength={11}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                />
+              </label>
+            </div>
+            {bankIssue && (
+              <p role="alert" className="error firm-field-issue">
+                {t(bankIssue.message, bankIssue.vars)}
+              </p>
+            )}
+          </div>
+          {!readOnly && (dirty || pending) && (
+            <div className="cabinet-savebar" role="region" aria-label={t("Enregistrer")}>
+              <span>{dirty ? t("Modifications non enregistrées") : t("Fiche à compléter")}</span>
+              <button className="primary" name="intent" value="save" disabled={busy}>
+                {t("Enregistrer")}
+              </button>
+            </div>
+          )}
+        </fieldset>
+      </Form>
+      <div
+        className="cabinet-docs"
+        id="cabinet-documents"
+        role="tabpanel"
+        aria-labelledby="cabinet-tab-documents"
+        hidden={section !== "documents"}
+      >
         <div className="list-card cabinet-logo">
           <h2>{t("Logo")}</h2>
           <div className="cabinet-logo-preview">
             {firm.hasLogo ? (
-              <img src={logoSrc} alt={t("Logo de {v1}", { v1: firm.name || "ce bureau" })} />
+              <img src={logoSrc} alt={firm.name ? t("Logo de {v1}", { v1: firm.name }) : t("Logo du bureau")} />
             ) : (
               <span className="muted">{t("Aucun logo")}</span>
             )}
           </div>
           {!readOnly && (
             <div className="cabinet-logo-actions">
-              {/* Un seul bouton : le choix du fichier l'envoie tout de suite
-                  (Cyril, 04/12/2026 : plus de « Choose File » natif). */}
-              <Form method="post" encType="multipart/form-data">
-                <input type="hidden" name="intent" value="logo" />
-                <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
-                  {firm.hasLogo ? t("Remplacer le logo") : t("Choisir un logo")}
-                  <input
-                    className="visually-hidden"
-                    type="file"
-                    name="logo"
-                    accept="image/png,image/jpeg,image/webp"
-                    required
-                    disabled={busy}
-                    onChange={(e) => {
-                      if (e.currentTarget.files?.length)
-                        e.currentTarget.form?.requestSubmit();
-                    }}
-                  />
-                </label>
-              </Form>
+              <FilePick
+                intent="logo"
+                field="logo"
+                accept="image/png,image/jpeg,image/webp"
+                label={firm.hasLogo ? t("Remplacer le logo") : t("Choisir un logo")}
+                busy={busy || removal.busy}
+              />
               {firm.hasLogo && (
-                <Form method="post">
-                  <button
-                    className="text-button"
-                    name="intent"
-                    value="logo-remove"
-                    disabled={busy}
-                  >
-                    {t("Retirer le logo")}
-                  </button>
-                </Form>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={busy || removal.busy}
+                  onClick={() =>
+                    removal.remove({
+                      src: logoSrc,
+                      intent: "logo",
+                      field: "logo",
+                      fileName: "logo",
+                      done: t("Logo retiré."),
+                    })
+                  }
+                >
+                  {t("Retirer le logo")}
+                </button>
               )}
             </div>
           )}
           {!readOnly && (
-            <p className="muted cabinet-logo-hint">
-              {t("PNG, JPEG ou WebP, 1 Mo au plus.")}
-            </p>
+            <p className="muted cabinet-logo-hint">{t("PNG, JPEG ou WebP, 1 Mo au plus.")}</p>
           )}
         </div>
-      </div>
-      <div className="list-card cabinet-margin cabinet-terms">
-        <h2>{t("Conditions générales de vente")}</h2>
-        <p className="muted">
-          {t("Joint à chaque proposition signée.")}
-        </p>
-        <p>
-          {firm.salesTermsPdfName ? (
-            <a href={termsSrc} target="_blank" rel="noreferrer">
-              {firm.salesTermsPdfName}
-            </a>
-          ) : (
-            <span className="muted">{t("Aucun PDF.")}</span>
-          )}
-        </p>
-        {!readOnly && (
-          <div className="cabinet-logo-actions">
-            <Form method="post" encType="multipart/form-data">
-              <input type="hidden" name="intent" value="terms-pdf" />
-              <label className={`button cabinet-logo-pick${busy ? " is-busy" : ""}`}>
-                {firm.salesTermsPdfName ? t("Remplacer le PDF") : t("Choisir un PDF")}
-                <input
-                  className="visually-hidden"
-                  type="file"
-                  name="terms"
-                  accept="application/pdf"
-                  required
-                  disabled={busy}
-                  onChange={(e) => {
-                    if (e.currentTarget.files?.length)
-                      e.currentTarget.form?.requestSubmit();
-                  }}
-                />
-              </label>
-            </Form>
-            {firm.salesTermsPdfName && (
-              <Form method="post">
+        <div className="list-card cabinet-logo cabinet-terms">
+          <h2>{t("Conditions générales de vente")}</h2>
+          <p className="muted">{t("Joint à chaque proposition signée.")}</p>
+          <p>
+            {firm.salesTermsPdfName ? (
+              <a href={termsSrc} target="_blank" rel="noreferrer">
+                {firm.salesTermsPdfName}
+              </a>
+            ) : (
+              <span className="muted">{t("Aucun PDF.")}</span>
+            )}
+          </p>
+          {!readOnly && (
+            <div className="cabinet-logo-actions">
+              <FilePick
+                intent="terms-pdf"
+                field="terms"
+                accept="application/pdf"
+                label={firm.salesTermsPdfName ? t("Remplacer le PDF") : t("Choisir un PDF")}
+                busy={busy || removal.busy}
+              />
+              {firm.salesTermsPdfName && (
                 <button
+                  type="button"
                   className="text-button"
-                  name="intent"
-                  value="terms-pdf-remove"
-                  disabled={busy}
+                  disabled={busy || removal.busy}
+                  onClick={() =>
+                    removal.remove({
+                      src: termsSrc,
+                      intent: "terms-pdf",
+                      field: "terms",
+                      fileName: firm.salesTermsPdfName || "conditions-de-vente.pdf",
+                      done: t("Conditions de vente retirées."),
+                    })
+                  }
                 >
                   {t("Retirer le PDF")}
                 </button>
-              </Form>
-            )}
-          </div>
-        )}
-        {!readOnly && (
-          <p className="muted cabinet-logo-hint">{t("PDF, 3 Mo au plus.")}</p>
-        )}
-      </div>
-      {who.own && (
-        <div className="list-card cabinet-margin">
-          <h2>{t("Alerte de marge")}</h2>
-          <p className="muted">
-            {t("Privé : jamais dans le PDF, chez le client ni en présentation. Marge entre votre prix client et votre prix pro, livraison comprise.")}
-          </p>
-          {readOnly ? (
-            <p>{marginAlert === null ? t("Aucun seuil.") : t("Alerte sous {marginAlert} %.", { marginAlert })}</p>
-          ) : (
-            <Form method="post" className="cabinet-margin-form">
-              <label>
-                <Optional>{t("Alerter sous cette marge (%)")}</Optional>
-                <input
-                  name="marginAlert"
-                  inputMode="numeric"
-                  defaultValue={marginAlert ?? ""}
-                  placeholder={t("Ex. 15")}
-                  size={4}
-                />
-              </label>
-              <button name="intent" value="margin-alert" disabled={busy}>
-                {t("Enregistrer")}
-              </button>
-            </Form>
+              )}
+            </div>
           )}
+          {!readOnly && <p className="muted cabinet-logo-hint">{t("PDF, 3 Mo au plus.")}</p>}
         </div>
+      </div>
+      <div
+        id="cabinet-equipe"
+        role="tabpanel"
+        aria-labelledby="cabinet-tab-equipe"
+        hidden={section !== "equipe"}
+      >
+        <OfficeTeamCard
+          team={team}
+          house={house}
+          firm={firm.name}
+          editable={who.own && team.isOwner}
+          busy={busy}
+        />
+      </div>
+      {asking && (
+        <RequestDialog
+          message={`${t("Correction du nom ou du numéro d'entreprise du bureau :")} `}
+          onClose={() => setAsking(false)}
+        />
       )}
-      <OfficeTeamCard
-        team={team}
-        house={house}
-        editable={who.own && team.isOwner}
-        busy={busy}
-      />
     </main>
   );
 }

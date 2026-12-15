@@ -3,12 +3,13 @@ import {
   Link,
   redirect,
   useActionData,
+  useFetcher,
   useLoaderData,
   useNavigation,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import db from "../db.server";
 import { context, type Context } from "../services/context.server";
 import {
@@ -28,6 +29,7 @@ import {
 import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
+import { useToast } from "../components/ui/Toast";
 import { Optional } from "../components/Optional";
 import {
   ChoiceChips,
@@ -35,6 +37,7 @@ import {
 } from "../components/practice/ProfessionChoice";
 import { langOfMatches, translate, screenIntl } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { publicError } from "../services/errors.server";
 
 // Ma pratique (Cyril, 13/12/2026) : le questionnaire proposé après le premier
 // accès (?bienvenue=1), puis modifiable ici. Mikado Deco le lit depuis
@@ -63,16 +66,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const who = await target(request, c);
   const { practice, completedAt } = await getPractice(who.id);
-  const account = await db.user.findUnique({
-    where: { id: who.id },
-    select: { createdAt: true },
-  });
   return {
     who,
     practice,
     summary: who.own ? [] : practiceSummary(practice),
     completedAt: completedAt?.toISOString() ?? null,
-    since: who.own && !c.demo ? (account?.createdAt.toISOString() ?? null) : null,
     welcome: who.own && new URL(request.url).searchParams.has("bienvenue"),
   };
 }
@@ -88,13 +86,13 @@ export async function action({ request }: ActionFunctionArgs) {
     return redirect("/app");
   }
   try {
-    await savePractice(who.id, readPractice(form));
+    await savePractice(who.id, readPractice(form, { professionRequired: welcome }));
   } catch (e) {
-    if (e instanceof PracticeError) return { error: e.message, field: e.field };
+    if (e instanceof PracticeError) return { ...publicError(e, "pratique"), field: e.field };
     throw e;
   }
   if (welcome) return redirect("/app?pratique=merci");
-  return { ok: "Merci, c'est enregistré." };
+  return { ok: "Réponse enregistrée." };
 }
 
 /** Une question à choix : pastilles, une seule ou plusieurs. */
@@ -145,12 +143,51 @@ function SourceQuestion({ practice }: { practice: Practice }) {
   );
 }
 
+/**
+ * Ma pratique dans Mon compte (audit du 15/12/2026) : des préférences, pas
+ * des données légales ; chaque réponse s'enregistre seule. Une case part tout
+ * de suite, un texte en quittant le champ.
+ */
+function useAutoSave() {
+  const fetcher = useFetcher<typeof action>();
+  const toast = useToast();
+  const { t } = useT();
+  const typed = useRef(false);
+  const data = fetcher.data;
+  useEffect(() => {
+    if (data && "ok" in data && data.ok) toast(t(data.ok));
+  }, [data, toast, t]);
+  const save = (form: HTMLFormElement | null) => {
+    if (form) fetcher.submit(form, { method: "post" });
+  };
+  return {
+    Form: fetcher.Form,
+    error: data && "error" in data ? data.error : "",
+    onChange: (e: FormEvent<HTMLFormElement>) => {
+      const el = e.target as HTMLInputElement;
+      if (el.type !== "checkbox" && el.type !== "radio") {
+        typed.current = true;
+        return;
+      }
+      // « Autre » attend la précision, enregistrée en quittant son champ.
+      if (el.name === "profession" && el.value === "autre") return;
+      save(el.form);
+    },
+    onBlur: (e: FormEvent<HTMLFormElement>) => {
+      if (!typed.current) return;
+      typed.current = false;
+      save((e.target as HTMLInputElement).form);
+    },
+  };
+}
+
 export default function Pratique() {
   const { t, tx } = useT();
-  const { who, practice, summary, completedAt, since, welcome } =
+  const { who, practice, summary, completedAt, welcome } =
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const busy = useNavigation().state !== "idle";
+  const auto = useAutoSave();
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (result) feedback.current?.scrollIntoView({ block: "center" });
@@ -190,22 +227,22 @@ export default function Pratique() {
     );
 
   const progress = practiceProgress(practice);
+  const FormTag = welcome ? Form : auto.Form;
   return (
     <main className={`workspace pq-page${welcome ? " pq-welcome" : ""}`}>
       {welcome ? (
         <header className="pq-welcome-head">
-          <p className="pq-kicker">{t("Bienvenue sur Mikado Pro")}</p>
           <h1>{t("Parlez-nous de votre pratique")}</h1>
           <p>
-            {t("Deux minutes, surtout des cases à cocher. Seule l’équipe Mikado Pro lit vos réponses.")}
+            {t("Deux minutes, surtout des cases à cocher. Visible par Mikado Pro seulement.")}
           </p>
         </header>
       ) : (
         <>
-          <AccountHero name={who.name} admin={false} since={since} />
+          <AccountHero title="Ma pratique" />
           <AccountTabs current="pratique" />
           <p className="pq-lead">
-            {tx("Seule l’équipe Mikado Pro lit ces réponses.{v1}", { v1: progress.answered < progress.total &&
+            {tx("Visible par Mikado Pro seulement.{v1}", { v1: progress.answered < progress.total &&
               t(" {answered} réponses sur {total}.", { answered: progress.answered, total: progress.total }) })}
           </p>
         </>
@@ -213,16 +250,20 @@ export default function Pratique() {
       <div ref={feedback}>
         {result && "error" in result && (
           <p role="alert" className="error">
-            {result.error}
+            {t(result.error ?? "")}
           </p>
         )}
-        {result && "ok" in result && (
-          <p role="status" className="success">
-            {result.ok}
+        {auto.error && (
+          <p role="alert" className="error">
+            {t(auto.error)}
           </p>
         )}
       </div>
-      <Form method="post" className="list-card pq-form">
+      <FormTag
+        method="post"
+        className="list-card pq-form"
+        {...(welcome ? {} : { onChange: auto.onChange, onBlur: auto.onBlur })}
+      >
         {welcome && <input type="hidden" name="welcome" value="1" />}
         <ProfessionChoice
           initial={practice.profession}
@@ -266,11 +307,11 @@ export default function Pratique() {
             placeholder={t("Un projet en cours, une marque que vous cherchez…")}
           />
         </label>
-        <div className="pq-actions">
-          <button className="primary" name="intent" value="save" disabled={busy}>
-            {welcome ? t("Enregistrer et commencer") : t("Enregistrer")}
-          </button>
-          {welcome && (
+        {welcome && (
+          <div className="pq-actions">
+            <button className="primary" name="intent" value="save" disabled={busy}>
+              {t("Enregistrer et commencer")}
+            </button>
             <button
               className="text-button"
               name="intent"
@@ -280,9 +321,9 @@ export default function Pratique() {
             >
               {t("Plus tard")}
             </button>
-          )}
-        </div>
-      </Form>
+          </div>
+        )}
+      </FormTag>
     </main>
   );
 }

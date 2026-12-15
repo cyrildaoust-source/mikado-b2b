@@ -53,14 +53,23 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     "mood board",
     key && chosen.length === 1 ? chosen[0].title : state.project,
   );
-  const bytes =
+  const render = () =>
     format === "pdf"
-      ? await moodPdf(id, chosen.map((b) => b.board))
+      ? moodPdf(id, chosen.map((b) => b.board))
       : format === "png"
-        ? await moodPng(id, chosen[0].board)
+        ? moodPng(id, chosen[0].board)
         : format === "docx"
-          ? await moodDocx(id, chosen, state.project)
-          : await moodPptx(id, chosen, state.project);
+          ? moodDocx(id, chosen, state.project)
+          : moodPptx(id, chosen, state.project);
+  let bytes: Awaited<ReturnType<typeof render>>;
+  try {
+    bytes = await render();
+  } catch (e) {
+    // Le texte d'une panne du rendu (Chromium, PowerPoint) est anglais :
+    // l'écran reçoit une clé fixe, jamais la page d'erreur du serveur.
+    console.error("[moodboard.export]", e instanceof Error ? e.name : typeof e);
+    return Response.json({ error: "Export impossible." }, { status: 500 });
+  }
   return new Response(new Uint8Array(bytes), {
     headers: {
       "Content-Type": TYPES[format],

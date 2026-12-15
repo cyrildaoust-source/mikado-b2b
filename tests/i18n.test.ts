@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codeKeys } from "../app/i18n/keys";
+import { codeKeys, unusedKeys } from "../app/i18n/keys";
 import { nl } from "../app/i18n/nl";
 import { en } from "../app/i18n/en";
 import {
@@ -28,6 +28,17 @@ test("traduction : chaque texte du code a sa version néerlandaise et anglaise",
     [],
     "Lancer `npx tsx scripts/i18n-manquants.ts` pour la liste.",
   );
+});
+
+test("traduction : chaque clé des dictionnaires sert encore dans le code", () => {
+  for (const [name, dict] of [["nl", nl], ["en", en]] as const)
+    assert.deepEqual(unusedKeys(dict), [], `${name} : clés que plus rien n'utilise, à retirer.`);
+});
+
+test("traduction : une clé posée dans une constante compte comme utilisée", () => {
+  assert.deepEqual(unusedKeys({ "Proposer une alternative": "x", "Clé jamais écrite nulle part": "y" }), [
+    "Clé jamais écrite nulle part",
+  ]);
 });
 
 test("traduction : les variables entre accolades sont les mêmes dans les trois langues", () => {

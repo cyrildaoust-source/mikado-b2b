@@ -7,6 +7,7 @@
  */
 
 import { isOneOf } from "./one-of";
+import { rawText } from "./form-value";
 import type { FormValue } from "./form-value";
 
 export const LOSS_REASONS = [
@@ -47,6 +48,20 @@ export function readLoss(form: { get(name: string): FormValue }): LossChoice {
         .slice(0, LOSS_NOTE_MAX)
     : "";
   return { reason, note };
+}
+
+/**
+ * Motif de l'archivage (constat 23, 15/12/2026) : seul « perdu » compte dans
+ * les devis perdus, avec sa raison ou « autre » ; tout autre motif range le
+ * devis sans raison.
+ */
+export function archiveLoss(form: { get(name: string): FormValue }): {
+  reason: LossReason | null;
+  note: string;
+} {
+  if ((rawText(form.get("motive")) || "done") !== "lost") return { reason: null, note: "" };
+  const loss = readLoss(form);
+  return loss.reason ? loss : { reason: "other", note: "" };
 }
 
 /** Un devis accepté, contresigné ou commandé ne se déclare pas perdu. */

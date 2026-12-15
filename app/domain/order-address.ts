@@ -4,6 +4,7 @@ import { PHONE_MESSAGE, ZIP_MESSAGE, phoneValid } from "./form-messages";
 import { z } from "zod";
 import { decodeJson, type Json } from "./json-tree";
 import type { FormFields, FormValue } from "./form-value";
+import { KeyedError } from "../lib/keyed-error";
 
 /**
  * Adresse de livraison demandée à la commande (Cyril, 13/12/2026) : un devis
@@ -31,12 +32,12 @@ export const ORDER_ADDRESS_FIELDS = {
 } as const;
 
 /** Refus d'un champ de l'adresse, avec le nom du champ à corriger. */
-export class OrderAddressError extends Error {
+export class OrderAddressError extends KeyedError {
   constructor(
-    message: string,
+    key: string,
     readonly field: string,
   ) {
-    super(message);
+    super(key);
   }
 }
 

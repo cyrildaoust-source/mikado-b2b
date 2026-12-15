@@ -11,6 +11,7 @@
 import { DICTIONARIES } from "./dictionaries";
 import { isOneOf } from "../domain/one-of";
 import { z } from "zod";
+import { elide } from "./elision";
 export { hasDictionary, loadDictionary } from "./dictionaries";
 
 export const LANGS = ["fr", "nl", "en"] as const;
@@ -67,7 +68,7 @@ function fill(lang: Lang, text: string, vars?: Vars) {
 
 /** Texte français `src` dans la langue `lang`, variables remplies. */
 export function translate(lang: Lang, src: string, vars?: Vars): string {
-  const text = lang === "fr" ? src : (DICTIONARIES[lang][src] ?? src);
+  const text = lang === "fr" ? elide(src, vars) : (DICTIONARIES[lang][src] ?? src);
   return fill(lang, text, vars);
 }
 
