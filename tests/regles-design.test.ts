@@ -160,9 +160,8 @@ test("une mesure se choisit dans une échelle fermée, qui contient la valeur du
 
 // Styles de bouton posés à la main hors de la charte (icônes, menus, puces de
 // filtre…). Le compte ne peut que baisser : un nouveau bouton prend une
-// variante de /mark (relecture du 14/12/2026). Recompté à la fusion avec main
-// (15/12/2026) : les écrans arrivés entre-temps comptent dans le plafond.
-const PLAFOND_BOUTONS_A_PART = 249;
+// variante de /mark. Ces deux plafonds incluent la feuille critique générée.
+const PLAFOND_BOUTONS_A_PART = 172;
 test("aucun nouveau style de bouton hors des règles de /mark", () => {
   const dossier = new URL("../app/styles/", import.meta.url);
   const feuilles = Object.fromEntries(
@@ -179,8 +178,7 @@ test("aucun nouveau style de bouton hors des règles de /mark", () => {
 
 // Tailles de texte, hauteurs, marges, arrondis et ombres posés sans rôle de /mark : le compte
 // ne peut que baisser, chaque écran repris passe aux tailles standard.
-// Recompté à la fusion avec main (15/12/2026).
-const PLAFOND_MESURES_A_PART = { texte: 517, hauteur: 203, marge: 441, arrondi: 213, ombre: 59 };
+const PLAFOND_MESURES_A_PART = { texte: 244, hauteur: 112, marge: 359, arrondi: 62, ombre: 55 };
 test("aucune nouvelle taille, hauteur, marge, aucun nouvel arrondi ni nouvelle ombre hors des règles de /mark", () => {
   const dossier = new URL("../app/styles/", import.meta.url);
   const feuilles = Object.fromEntries(

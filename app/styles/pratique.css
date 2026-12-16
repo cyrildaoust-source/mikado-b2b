@@ -10,7 +10,7 @@
   margin: 0 0 var(--espace-8);
   padding: 0;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-600);
 }
 .pq-hint {

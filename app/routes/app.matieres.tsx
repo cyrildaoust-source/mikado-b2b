@@ -260,10 +260,7 @@ export default function Materials() {
       <header className="list-header">
         <div>
           <h1>Matières</h1>
-          <p>
-            Les tissus et matières que vous avez en magasin. Les architectes les retrouvent dans
-            l'onglet Matières de leur mood board, avec la collection et le coloris en légende.
-          </p>
+          <p>Les architectes retrouvent ces matières dans leur mood board avec la collection et le coloris.</p>
         </div>
       </header>
 

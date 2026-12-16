@@ -18,7 +18,7 @@
 body {
   background: var(--paper);
   color: var(--ink);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   -webkit-font-smoothing: antialiased;
 }
 h1 {
@@ -37,65 +37,13 @@ b {
   font-weight: var(--graisse-500);
 }
 label {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   font-weight: var(--graisse-400);
   color: var(--ink-2);
 }
 .muted,
 small {
   color: var(--ink-2);
-}
-
-button,
-.button {
-  min-height: var(--control);
-  padding: 0 var(--espace-16);
-  border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  box-shadow: none;
-  color: var(--ink);
-  font-size: var(--control-font);
-  font-weight: var(--graisse-500);
-}
-@media (hover: hover) and (pointer: fine) {
-  button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active), .button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-    border-color: var(--line-hover);
-    background: var(--surface);
-  }
-}
-button.primary,
-.button.primary {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--couleur-ffffff);
-  box-shadow: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  button.primary:hover:not(:disabled),
-  .button.primary:hover {
-    border-color: var(--ink-hover);
-    background: var(--ink-hover);
-  }
-}
-button.text-button,
-.text-button {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--ink-2);
-  text-decoration: underline;
-  text-decoration-color: var(--line-hover);
-  text-underline-offset: var(--espace-3);
-}
-@media (hover: hover) and (pointer: fine) {
-  button.text-button:hover:not(:disabled) {
-    background: none;
-    color: var(--ink);
-    text-decoration-color: currentColor;
-  }
 }
 
 /* Champs : fond gris clair, sans bordure (Mercury). Les jetons sont lus
@@ -121,7 +69,7 @@ s-badge,
   border-radius: var(--pill);
   background: var(--ground);
   color: var(--ink-2);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   font-weight: var(--graisse-500);
 }
 .demo-ribbon {
@@ -132,7 +80,7 @@ s-badge,
   border-radius: var(--pill);
   background: var(--ground);
   color: var(--ink-3);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   font-weight: var(--graisse-400);
 }
 
@@ -144,35 +92,9 @@ s-badge,
   backdrop-filter: saturate(var(--nombre-1-6)) blur(var(--espace-16));
   gap: var(--espace-12);
 }
-.pro-nav .pro-brand,
-.pro-nav .pro-brand.active {
-  min-height: var(--taille-40);
-  margin-right: var(--espace-4);
-  padding: 0;
-  background: none;
-  font-size: var(--texte-14);
-  font-weight: var(--graisse-500);
-  letter-spacing: var(--approche-moins-0-01em);
-}
-.pro-nav .pro-brand-suffix {
-  color: var(--ink-3);
-}
 .pro-nav-toggle {
   min-height: var(--taille-40);
   border-color: var(--line);
-}
-.pro-nav .pro-new-quote button {
-  min-height: var(--taille-32);
-  padding: 0 var(--espace-14);
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--couleur-ffffff);
-  font-size: var(--control-font);
-}
-@media (hover: hover) and (pointer: fine) {
-  .pro-nav .pro-new-quote button:hover:not(:disabled) {
-    background: var(--ink-hover);
-  }
 }
 .pro-nav-end {
   gap: var(--espace-8);
@@ -185,12 +107,12 @@ s-badge,
 }
 .price-switch button {
   min-height: var(--taille-28);
-  padding: 0 var(--espace-12);
+  padding: 0 var(--compact-pad);
   border: 0;
   border-radius: var(--pill);
   background: none;
   color: var(--ink-2);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   box-shadow: none;
 }
 .price-switch button[aria-pressed="true"],
@@ -204,9 +126,7 @@ s-badge,
   padding-top: var(--espace-24);
 }
 .list-header h1,
-.catalogue-head h1,
-.dash-head h1,
-.dash-name {
+.catalogue-head h1 {
   font-size: var(--t-title);
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-moins-0-015em);
@@ -214,71 +134,13 @@ s-badge,
 
 s-section,
 .list-card,
-.dash-stats,
 .quote-lot {
   border-color: var(--line);
-  border-radius: var(--rayon-12);
+  border-radius: var(--radius-card);
   box-shadow: none;
 }
 
-.dash-head {
-  margin-bottom: var(--espace-32);
-}
-.dash-tier-bar {
-  height: var(--taille-4);
-  border-radius: var(--pill);
-  background: var(--couleur-e6e6e3);
-}
-.dash-stats {
-  gap: var(--espace-12);
-  border: 0;
-  background: none;
-  overflow: visible;
-}
-.dash-stat,
-.dash-stat + .dash-stat {
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-12);
-  background: var(--surface);
-}
-@media (hover: hover) and (pointer: fine) {
-  .dash-stat:hover {
-    border-color: var(--line-strong);
-    background: var(--surface);
-  }
-}
-.dash-stat span {
-  font-size: var(--texte-12);
-  font-weight: var(--graisse-400);
-  color: var(--ink-2);
-}
-.dash-stat strong {
-  font-size: var(--texte-28);
-  font-weight: var(--graisse-500);
-  letter-spacing: var(--approche-moins-0-03em);
-}
-.dash-stat small {
-  font-size: var(--texte-12);
-}
-.dash-section > h2,
-.dash-section-head {
-  border-bottom: 0;
-  padding-bottom: var(--espace-8);
-}
-.dash-section h2 {
-  font-size: var(--t-section);
-  font-weight: var(--graisse-500);
-}
-.dash-section-head a {
-  font-weight: var(--graisse-400);
-}
-.dash-table td:first-child a {
-  font-weight: var(--graisse-500);
-}
-.dash-note {
-  color: var(--ink-3);
-  font-size: var(--texte-13);
-}
+
 
 .quote-table {
   border-top: 0;
@@ -287,7 +149,7 @@ s-section,
   padding-block: var(--espace-10);
   border-bottom: var(--trait-1) solid var(--line);
   color: var(--ink-3);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   font-weight: var(--graisse-400);
 }
 .quote-table td {
@@ -313,7 +175,7 @@ s-section,
 .catalogue-head small,
 .catalogue-head span {
   color: var(--ink-3);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .catalogue-filters {
   gap: var(--espace-8);
@@ -323,7 +185,7 @@ s-section,
 }
 .catalogue-photo,
 .product-photo {
-  border-radius: var(--rayon-6);
+  border-radius: var(--radius-small);
   background: var(--ground);
 }
 .catalogue-photo {
@@ -338,18 +200,18 @@ s-section,
 }
 .catalogue-meta small {
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .catalogue-meta strong {
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
 }
 .catalogue-finish {
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .catalogue-price {
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-400);
 }
 .catalogue-add {
@@ -387,7 +249,7 @@ s-section,
   font-weight: var(--graisse-400);
 }
 .product-thumbs button {
-  border-radius: var(--rayon-6);
+  border-radius: var(--radius-small);
 }
 .product-values button {
   min-height: var(--taille-34);
@@ -447,7 +309,7 @@ s-section[heading]::before {
 }
 .lot-heading > span {
   color: var(--ink-2);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
   font-variant-numeric: tabular-nums;
 }
@@ -461,7 +323,7 @@ s-section[heading]::before {
 .quote-lot .alternative-group {
   margin-top: var(--espace-8);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-10);
+  border-radius: var(--radius-card);
   background: var(--surface);
   transition: border-color var(--duree-0-12s);
 }
@@ -486,7 +348,7 @@ button.add-action {
   padding: 0 var(--espace-10) 0 var(--espace-8);
   background: none;
   color: var(--ink-2);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 @media (hover: hover) and (pointer: fine) {
   button.add-action:hover:not(:disabled) {
@@ -498,7 +360,7 @@ button.add-action {
 s-section > button.add-action {
   width: 100%;
   justify-content: center;
-  min-height: var(--taille-36);
+  min-height: var(--control);
   border: var(--trait-1) solid var(--line-strong);
   background: var(--surface);
 }
@@ -527,7 +389,7 @@ s-section > button.add-action {
 details.action-menu > div,
 details.brand-picker > div {
   border: 0;
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-float);
 }
 dialog {
@@ -547,7 +409,7 @@ dialog::backdrop {
 .quote-lot .product-row details > summary,
 .quote-lot .group-footer details > summary {
   color: var(--ink-2);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .quote-lot .group-footer {
   padding-top: 0;
@@ -620,7 +482,7 @@ dialog::backdrop {
     width: auto;
     min-height: var(--taille-32);
     padding-inline: 0;
-    font-size: var(--texte-12);
+    font-size: var(--t-small);
   }
   .quote-lot .group-footer > details:not([open]) > summary {
     min-height: var(--taille-32);
@@ -709,7 +571,7 @@ dialog::backdrop {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   color: var(--ink-2);
 }
 .orders-lines small {
@@ -735,7 +597,7 @@ dialog::backdrop {
   align-items: center;
   gap: var(--espace-8);
   margin: 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   white-space: nowrap;
 }
 .orders-received input[type="number"] {
@@ -759,7 +621,7 @@ dialog::backdrop {
 }
 .orders-schedule {
   margin: 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 
 .orders-controls {
@@ -772,7 +634,7 @@ dialog::backdrop {
   display: grid;
   gap: var(--espace-6);
   min-width: 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   color: var(--ink-2);
 }
 .orders-controls input:not([type="hidden"]) {
@@ -822,13 +684,13 @@ dialog::backdrop {
 }
 .orders-missing {
   margin: 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   color: var(--warn, var(--couleur-9a5b00));
 }
 .orders-state {
   display: inline-grid;
   gap: var(--espace-2);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   color: var(--ink-2);
 }
 .orders-state small {
@@ -881,7 +743,7 @@ dialog::backdrop {
   margin: 0 0 var(--espace-16);
   padding: var(--espace-14) var(--espace-16);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
 }
 .orders-panel-head {
@@ -892,7 +754,7 @@ dialog::backdrop {
 }
 .orders-panel-head h2 {
   margin: 0;
-  font-size: var(--texte-16);
+  font-size: var(--t-section);
 }
 .orders-brands {
   margin: 0;
@@ -967,7 +829,7 @@ dialog::backdrop {
   display: block;
   margin-top: var(--espace-12);
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   text-align: center;
 }
 .danger-card {
@@ -994,7 +856,7 @@ dialog::backdrop {
 .danger-form label {
   display: grid;
   gap: var(--espace-4);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   color: var(--ink-2);
 }
 .danger-form button.danger {
@@ -1009,7 +871,7 @@ dialog::backdrop {
   gap: var(--espace-6);
 }
 .date-field-label {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   color: var(--ink-2);
 }
 .date-field-trigger {
@@ -1021,7 +883,7 @@ dialog::backdrop {
   min-height: var(--control);
   padding: 0 var(--espace-12);
   border: 0;
-  border-radius: var(--rayon-8);
+  border-radius: var(--radius-field);
   background: var(--field);
   color: var(--ink);
   font-size: var(--t-body);
@@ -1051,7 +913,7 @@ dialog::backdrop {
   z-index: var(--plan-30);
   width: min(var(--taille-296), calc(var(--taille-100vw) - var(--taille-32)));
   padding: var(--espace-12);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
@@ -1086,7 +948,7 @@ dialog::backdrop {
 .date-weekday {
   padding: var(--espace-4) 0;
   color: var(--ink-3);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   text-align: center;
 }
 .date-grid .date-day {
@@ -1096,7 +958,7 @@ dialog::backdrop {
   border: 0;
   border-radius: var(--pill);
   background: none;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-400);
   font-variant-numeric: tabular-nums;
 }
@@ -1138,23 +1000,7 @@ dialog::backdrop {
 .date-pop-quick button {
   min-height: var(--taille-28);
   padding: 0 var(--espace-10);
-  font-size: var(--texte-12);
-}
-
-/* Bleu Mikado du site (Cyril, 03/12/2026 : même bleu pour la continuité ;
-   valeur du thème, mikado-importer docs/PRESTIGE_SETUP.md). */
-
-/* ------------------------------------------------------------------ */
-/* Accueil architecte : classes en échantillons de matière             */
-/* (Cyril, 03/12/2026 : une vraie identité, sans aplat beige)          */
-/* ------------------------------------------------------------------ */
-.dash-tier-bar {
-  height: var(--taille-3);
-  border-radius: var(--pill);
-  background: var(--line);
-}
-.dash-tier-bar span {
-  background: var(--mikado);
+  font-size: var(--t-small);
 }
 
 .mat {
@@ -1165,7 +1011,7 @@ dialog::backdrop {
   width: var(--taille-92);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--rayon-10);
+  border-radius: var(--radius-card);
   box-shadow:
     var(--ombre-33);
   color: var(--couleur-ffffff);
@@ -1175,7 +1021,7 @@ dialog::backdrop {
 .mat-small {
   width: var(--taille-22);
   border-radius: var(--rayon-5);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
 }
 .mat-lin {
   background:
@@ -1231,7 +1077,7 @@ dialog::backdrop {
 .ref-teaser {
   padding: var(--espace-16) var(--espace-20);
   border: 0;
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   background: var(--mikado);
   color: var(--couleur-ffffff);
 }
@@ -1259,7 +1105,7 @@ dialog::backdrop {
 }
 .ref-hero {
   border: 0;
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   background: var(--mikado);
   color: var(--couleur-ffffff);
 }
@@ -1337,8 +1183,9 @@ dialog::backdrop {
 .pro-app:has(.quote-workspace) .pro-nav .pro-brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--espace-12);
-  min-height: var(--taille-40);
+  min-height: var(--touch);
+  padding: 0;
+  background: none;
   color: var(--ink);
   text-decoration: none;
 }
@@ -1348,37 +1195,14 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: var(--espace-8);
-  min-height: var(--taille-36);
-  padding: 0 var(--espace-12) 0 var(--espace-2);
+  min-height: var(--control);
+  padding: 0 var(--compact-pad) 0 var(--espace-2);
   border: var(--trait-1) solid transparent;
   border-radius: var(--pill);
   background: none;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
-}
-@media (hover: hover) and (pointer: fine) {
-  .pro-nav .account-link:hover {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--espace-8);
-    min-height: var(--taille-36);
-    padding: 0 var(--espace-12) 0 var(--espace-2);
-    border: var(--trait-1) solid transparent;
-    border-radius: var(--pill);
-    background: none;
-    color: var(--ink);
-    font-size: var(--texte-13);
-    font-weight: var(--graisse-500);
-  }
-}
-.pro-nav .account-link.active {
-  border-color: var(--line-strong);
-}
-@media (hover: hover) and (pointer: fine) {
-  .pro-nav .account-link:hover {
-    border-color: var(--line-strong);
-  }
 }
 .account-initials {
   display: inline-grid;
@@ -1388,7 +1212,7 @@ dialog::backdrop {
   border-radius: 50%;
   background: var(--mikado);
   color: var(--couleur-ffffff);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   font-weight: var(--graisse-600);
   letter-spacing: var(--approche-0-04em);
 }
@@ -1439,7 +1263,7 @@ dialog::backdrop {
 .account-hero p {
   margin: var(--espace-4) 0 0;
   color: var(--ink-3);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .account-profile {
   display: grid;
@@ -1453,7 +1277,7 @@ dialog::backdrop {
 .account-password-form label {
   display: grid;
   gap: var(--espace-6);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
 }
 .account-password-form p {
@@ -1495,7 +1319,7 @@ dialog::backdrop {
 }
 .feed-row time {
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   font-variant-numeric: tabular-nums;
 }
 .feed-actor {
@@ -1518,11 +1342,11 @@ dialog::backdrop {
   justify-content: space-between;
   gap: var(--espace-4) var(--espace-16);
   margin: 0;
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 .feed-row p a {
   color: var(--ink-2);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   text-decoration: none;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1535,7 +1359,7 @@ dialog::backdrop {
 .feed-row p a small {
   margin-left: var(--espace-8);
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .account-empty {
   color: var(--ink-2);
@@ -1551,12 +1375,12 @@ dialog::backdrop {
 .account-block p {
   margin: 0 0 var(--espace-12);
   color: var(--ink-2);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   line-height: var(--interligne-1-6);
 }
 .account-block a {
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   text-decoration: underline;
   text-decoration-color: var(--line-hover);
   text-underline-offset: var(--espace-3);
@@ -1577,7 +1401,7 @@ dialog::backdrop {
 }
 .account-class-now span:last-child {
   color: var(--mikado);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
 }
 .account-logout {
@@ -1585,7 +1409,7 @@ dialog::backdrop {
   border-top: var(--trait-1) solid var(--line);
 }
 .account-logout button {
-  min-height: var(--taille-36);
+  min-height: var(--control);
 }
 @media (max-width: 700px) {
   .feed-row {
@@ -1619,12 +1443,12 @@ dialog::backdrop {
 }
 .invoice-paid {
   color: var(--mikado);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
 }
 .invoice-credit > summary {
   color: var(--ink-2);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   text-decoration: underline;
   text-decoration-color: var(--line-hover);
   text-underline-offset: var(--espace-3);
@@ -1634,7 +1458,7 @@ dialog::backdrop {
 }
 .ref-excluded {
   color: var(--ink-2);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .ref-st-list {
   margin: 0;
@@ -1648,7 +1472,7 @@ dialog::backdrop {
   align-items: center;
   padding: var(--espace-12) 0;
   border-top: var(--trait-1) solid var(--line);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .ref-st-number {
   font-variant-numeric: tabular-nums;
@@ -1794,7 +1618,7 @@ dialog::backdrop {
   padding: var(--espace-8) var(--espace-16);
   border-radius: var(--radius-pill);
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -1817,7 +1641,7 @@ dialog::backdrop {
   align-items: flex-start;
   margin: var(--espace-moins-4) 0 0;
   color: var(--ink-2);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   line-height: var(--interligne-1-5);
 }
 .cabinet-locked svg {
@@ -1831,7 +1655,7 @@ dialog::backdrop {
 }
 .cabinet-locked-hint {
   margin: var(--espace-moins-4) 0 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .cabinet-form h2.cabinet-sub {
   margin-top: var(--espace-12);
@@ -1846,7 +1670,7 @@ dialog::backdrop {
   line-height: var(--interligne-1-4);
 }
 .ref-request-note {
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   color: var(--couleur-8a5a00);
 }
 .ref-req-lead {
@@ -1900,7 +1724,7 @@ button.primary.signup-submit {
 .auth-signup {
   margin: var(--espace-4) 0 0;
   text-align: center;
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 .auth-signup a {
   color: var(--mikado);
@@ -1915,7 +1739,7 @@ button.primary.signup-submit {
   margin: var(--espace-moins-8) 0 var(--espace-16);
   padding: var(--espace-10) var(--espace-12) var(--espace-10) var(--espace-16);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--rayon-12);
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 .direct-order.is-open {
@@ -1936,7 +1760,7 @@ button.primary.signup-submit {
   gap: var(--espace-6);
   margin: 0;
   padding: var(--espace-12) var(--espace-14);
-  border-radius: var(--rayon-8);
+  border-radius: var(--radius-field);
   background: var(--ground);
   font-variant-numeric: tabular-nums;
 }
@@ -2103,7 +1927,7 @@ button.primary.signup-submit {
   gap: var(--espace-8) var(--espace-16);
   margin: 0 0 var(--espace-16);
   padding: var(--espace-14) var(--espace-18);
-  border-radius: var(--rayon-14);
+  border-radius: var(--radius-card);
   background: var(--mikado);
   color: var(--couleur-ffffff);
 }
@@ -2142,13 +1966,13 @@ button.primary.signup-submit {
 
 .action-menu > summary {
   min-height: var(--control);
-  padding: 0 var(--espace-16);
+  padding: 0 var(--control-pad);
   border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
   box-shadow: none;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-500);
 }
 .action-menu[open] > summary {
@@ -2178,7 +2002,7 @@ button.primary.signup-submit {
   padding: var(--espace-4);
   list-style: none;
   background: var(--surface);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   box-shadow: var(--shadow-float);
 }
 .address-suggestions li {
@@ -2213,7 +2037,7 @@ button.primary.signup-submit {
 }
 .address-suggestions .address-credit {
   padding: var(--espace-4) var(--espace-10) var(--espace-2);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   color: var(--ink-3);
   text-align: right;
   cursor: default;
@@ -2230,7 +2054,7 @@ button.primary.signup-submit {
     flex: 1 1 0;
     min-width: 0;
     padding: var(--espace-8) var(--espace-6);
-    font-size: var(--texte-13);
+    font-size: var(--t-meta);
     text-align: center;
   }
 }

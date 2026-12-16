@@ -1,3 +1,4 @@
+import { CopyLink } from "../components/ui/CopyLink";
 import { professionLabel } from "../domain/practice";
 import { useState } from "react";
 import {
@@ -30,7 +31,6 @@ import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import {
   ConfirmButton,
-  CopyButton,
   CreditLedger,
   FilleulRow,
   ReferralSections,
@@ -316,15 +316,7 @@ function AdminView({ data }: { data: AdminData }) {
               <p>
                 {t("Envoyez-lui ce lien, valable une fois pendant 7 jours :")}
               </p>
-              <div className="invite-link">
-                <input
-                  readOnly
-                  aria-label={t("Lien d'invitation")}
-                  value={result.link}
-                  onFocus={(e) => e.target.select()}
-                />
-                <CopyButton text={result.link} />
-              </div>
+              <CopyLink link={result.link} />
             </>
           )}
         </div>

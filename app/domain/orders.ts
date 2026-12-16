@@ -83,6 +83,29 @@ export function projectProgress(
   return { total, ordered, arrived, step };
 }
 
+export const ORDER_VIEWS = [
+  { key: "a-commander", label: "À commander" },
+  { key: "en-route", label: "En route" },
+  { key: "a-livrer", label: "À livrer" },
+  { key: "livres", label: "Livrés" },
+] as const;
+export type OrderView = (typeof ORDER_VIEWS)[number]["key"];
+
+/** Les deux premières files comptent des commandes par marque, les deux autres des projets. */
+export function orderCounts(
+  projects: { deliveredAt: string | null; progress: ReturnType<typeof projectProgress> }[],
+  deliveredTotal: number,
+): Record<OrderView, number> {
+  const counts = { "a-commander": 0, "en-route": 0, "a-livrer": 0, livres: deliveredTotal };
+  for (const { deliveredAt, progress } of projects) {
+    if (deliveredAt) continue;
+    counts["a-commander"] += progress.total - progress.ordered;
+    counts["en-route"] += progress.ordered - progress.arrived;
+    if (progress.step === "arrived") counts["a-livrer"]++;
+  }
+  return counts;
+}
+
 export const PROJECT_STEP_LABEL: Record<ProjectStep, string> = {
   todo: "À commander",
   partial: "Commande en cours",

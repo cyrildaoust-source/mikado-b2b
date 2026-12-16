@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { requireAdmin } from "../../app/services/context.server";
 import db from "../../app/db.server";
 import {
   architectEmailOf,
@@ -45,10 +46,33 @@ test("l'administration ouvre un compte architecte ordinaire et y revient", async
   await switchToArchitect(req(adminCookie), admin.id);
   assert.equal(await db.user.count({ where: { email: "chef+architecte@vue.test" } }), 1);
 
-  const back = await currentUser(req(cookieOf(await switchToAdmin(req(archCookie)))));
+  const ctx = { demo: false, admin: null, actor: null, shop: "vue.test" };
+  assert.throws(() => requireAdmin({ ...ctx, user: seen }), { status: 403 });
+  assert.throws(() => requireAdmin({ ...ctx, user: null }), { status: 403 });
+  const response = await switchToAdmin(req(archCookie));
+  assert.equal(response.headers.get("location"), "/app/admin");
+  const back = await currentUser(req(cookieOf(response)));
+  requireAdmin({ ...ctx, user: back });
   assert.equal(back?.role, "admin");
   assert.equal(back?.id, admin.id);
   assert.equal(back?.fromAdmin, undefined);
+
+  const colleague = await db.user.create({
+    data: { email: "studio@vue.test", name: "Collègue", role: "architect", house: true },
+  });
+  const studioCookie = cookieOf(await switchToArchitect(req(adminCookie), admin.id, true));
+  const studio = await currentUser(req(studioCookie));
+  assert.equal(studio?.email, "chef+studio@vue.test");
+  assert.equal(studio?.role, "architect");
+  assert.ok(studio?.team);
+  assert.ok(studio.team.includes(colleague.id));
+  assert.ok(!studio.team.includes(row.id));
+  assert.throws(() => requireAdmin({ ...ctx, user: studio }), { status: 403 });
+  const returned = await switchToAdmin(req(studioCookie));
+  assert.equal((await currentUser(req(cookieOf(returned))))?.id, admin.id);
+  await db.user.update({ where: { id: studio.id }, data: { house: false } });
+  assert.equal(await currentUser(req(studioCookie)), null);
+  await assert.rejects(() => switchToArchitect(req(adminCookie), admin.id, true), { status: 409 });
 
   await db.user.update({ where: { id: admin.id }, data: { sessionVersion: { increment: 1 } } });
   assert.equal(await currentUser(req(archCookie)), null);
@@ -60,5 +84,6 @@ test("un architecte ne passe pas en administration", async () => {
   });
   const cookie = cookieOf((await login(req(), "archi@vue.test", "mot-de-passe-long", "/app"))!);
   await assert.rejects(() => switchToArchitect(req(cookie), a.id));
+  await assert.rejects(() => switchToArchitect(req(cookie), a.id, true), { status: 403 });
   await assert.rejects(() => switchToAdmin(req(cookie)));
 });

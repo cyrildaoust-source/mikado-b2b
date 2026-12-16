@@ -145,7 +145,7 @@ export async function historique(): Promise<Version[]> {
 }
 
 // Feuilles de l'outil, lues à la construction : « où c'est utilisé ».
-const FEUILLES = import.meta.glob<string>("../styles/*.css", {
+const FEUILLES = import.meta.glob<string>(["../styles/*.css", "!../styles/critique.css"], {
   query: "?raw",
   import: "default",
   eager: true,

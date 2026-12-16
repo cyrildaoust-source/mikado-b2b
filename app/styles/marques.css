@@ -88,7 +88,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: var(--texte-16);
+  font-size: var(--t-section);
   font-weight: var(--graisse-500);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -118,7 +118,7 @@
   border-radius: var(--pill, var(--rayon-999));
   background: var(--ground);
   color: var(--ink-2);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
 }
 .brand-lead {
   margin: 0;
@@ -139,7 +139,7 @@
   border-radius: var(--pill, var(--rayon-999));
   background: var(--mikado-soft);
   color: var(--mikado, var(--couleur-1a3f8e));
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
   text-decoration: none;
 }
@@ -199,7 +199,7 @@
   margin-left: auto;
   min-height: var(--compact, var(--taille-30));
   padding: 0 var(--espace-14);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 
 .brand-logo-edit {
@@ -271,7 +271,7 @@
   background: var(--field, var(--couleur-f4f4f3));
   color: var(--ink);
   font: inherit;
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
 }
 .brand-edit-pair {
   display: grid;
@@ -287,7 +287,7 @@
 }
 .brand-edit-help {
   margin: 0;
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
 }
 .brand-edit-actions {
   display: flex;

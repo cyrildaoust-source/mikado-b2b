@@ -29,9 +29,12 @@ export type Todo = {
   rank: number;
 };
 
+const EXPIRING_DAYS = 7;
+const TODO_LIMIT = 8;
+
 const validityDate = (q: DashboardQuote) => `${q.validity}T12:00:00Z`;
 
-export function todos(quotes: DashboardQuote[]): Todo[] {
+export function todos(quotes: DashboardQuote[]) {
   const out: Todo[] = [];
   const add = (t: Todo) => out.push(t);
   for (const q of quotes) {
@@ -44,7 +47,7 @@ export function todos(quotes: DashboardQuote[]): Todo[] {
       add({ q, kind: "feedback", verb: "Compléter", date: q.feedbackAt, rank: 1 });
     if (q.stage === "sent" && q.validity && q.validityLeft !== null && q.validityLeft < 0)
       add({ q, kind: "expired", verb: "Relancer", date: validityDate(q), rank: 1 });
-    else if (q.stage === "sent" && q.validity && q.validityLeft !== null && q.validityLeft <= 7)
+    else if (q.stage === "sent" && q.validity && q.validityLeft !== null && q.validityLeft <= EXPIRING_DAYS)
       add({ q, kind: "expiring", verb: "Relancer", date: validityDate(q), days: q.validityLeft, rank: 2 });
     else if (q.stage === "sent" && q.sentAt && (q.sentDays ?? 0) >= FOLLOW_UP_DAYS)
       add({ q, kind: "follow-up", verb: "Relancer", date: q.sentAt, days: q.sentDays ?? 0, rank: 3 });
@@ -54,5 +57,10 @@ export function todos(quotes: DashboardQuote[]): Todo[] {
       add({ q, kind: "complete", verb: "Compléter", date: q.updatedAt, rank: 5 });
   }
   // À rang égal, le plus ancien d'abord : c'est lui qui attend depuis le plus longtemps.
-  return out.sort((a, b) => a.rank - b.rank || a.date.localeCompare(b.date));
+  out.sort((a, b) => a.rank - b.rank || a.date.localeCompare(b.date));
+  return {
+    items: out.slice(0, TODO_LIMIT),
+    more: out.length > TODO_LIMIT,
+    toSign: out.filter((task) => task.kind === "countersign").length,
+  };
 }

@@ -8,6 +8,7 @@ import {
   funnel,
   halt,
   pageLabel,
+  projectTimes,
   reached,
   signals,
   topPages,
@@ -131,4 +132,28 @@ test("pages les plus vues et suite d'une visite", () => {
   const paths = ["/app", "/app/catalogue", "/app/catalogue", "/app/catalogue/1", "/app/catalogue/2", "/app/quotes/3"];
   assert.deepEqual(topPages(paths)[0], { label: "Catalogue", count: 2 });
   assert.deepEqual(trail(paths), ["Accueil", "Catalogue", "Fiche produit", "Devis"]);
+});
+
+test("le temps par devis se limite à la période et aux pages de chaque visite", () => {
+  const at = (m: number) => new Date(m * 60_000);
+  const event = (m: number, path: string, kind = "page") => ({ at: at(m), path, kind });
+  const visits = [
+    {
+      startedAt: at(0),
+      lastSeenAt: at(40),
+      events: [
+        event(0, "/app/quotes/4"),
+        event(10, "/app/quotes/4/moodboard"),
+        event(12, "/app/catalogue"),
+        event(15, "/app/quotes/5/carnet"),
+        event(19, "/app/quotes/6", "error"),
+        event(22, "/app/quotes/7/partage"),
+        event(23, "/app/quotes/0"),
+        event(24, "/app/quotes/99999999999999999"),
+        event(25, "/app/quotes/4"),
+      ],
+    },
+    { startedAt: at(90), lastSeenAt: at(120), events: [event(90, "/app/quotes/5")] },
+  ];
+  assert.deepEqual(projectTimes(visits, at(5), at(100)), new Map([[4, 22 * 60_000], [5, 14 * 60_000]]));
 });

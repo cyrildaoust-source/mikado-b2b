@@ -12,6 +12,7 @@ import {
   funnel,
   halt,
   journeySteps,
+  projectTimes,
   reached,
   signals,
   topPages,
@@ -177,6 +178,8 @@ type Architect = {
   firm: { name: string } | null;
 };
 
+type LatestProject = { id: number; title: string; updatedAt: Date };
+
 async function journeys(shop: string, users: Architect[]) {
   const ids = users.map((u) => u.id);
   const [invites, accountEvents, catalogue, quotes] = await Promise.all([
@@ -201,6 +204,8 @@ async function journeys(shop: string, users: Architect[]) {
     db.quote.findMany({
       where: { shop, ownerId: { in: ids } },
       select: {
+        id: true,
+        title: true,
         ownerId: true,
         createdAt: true,
         updatedAt: true,
@@ -225,7 +230,12 @@ async function journeys(shop: string, users: Architect[]) {
       },
     }),
   ]);
-  const out = new Map<number, { journey: Journey; emptyQuotes: number; quotes: number }>();
+  const out = new Map<number, {
+    journey: Journey;
+    emptyQuotes: number;
+    quotes: number;
+    latestProject: LatestProject | null;
+  }>();
   for (const u of users) {
     let opened: Date | null = null;
     for (const i of invites) if (i.userId === u.id) opened = min(opened, i.usedAt);
@@ -247,11 +257,15 @@ async function journeys(shop: string, users: Architect[]) {
       delivered: null,
       paid: null,
     };
+    let latestProject: LatestProject | null = null;
     let emptyQuotes = 0,
       count = 0;
     for (const q of quotes) {
       if (q.ownerId !== u.id) continue;
       if (q.status === "deleted") continue;
+      if (q.status !== "archived" && (!latestProject || q.updatedAt > latestProject.updatedAt)) {
+        latestProject = { id: q.id, title: q.title, updatedAt: q.updatedAt };
+      }
       count++;
       j.quote = min(j.quote, q.createdAt);
       let pdf: Date | null = null;
@@ -276,7 +290,7 @@ async function journeys(shop: string, users: Architect[]) {
         j.delivered = min(j.delivered, q.deliveredAt);
       }
     }
-    out.set(u.id, { journey: j, emptyQuotes, quotes: count });
+    out.set(u.id, { journey: j, emptyQuotes, quotes: count, latestProject });
   }
   return out;
 }
@@ -290,6 +304,7 @@ async function architects(where: { id?: number } = {}) {
       name: true,
       email: true,
       active: true,
+      house: true,
       createdAt: true,
       lastLoginAt: true,
       firm: { select: { name: true } },
@@ -305,7 +320,7 @@ export async function activityOverview(shop: string, now = new Date()) {
   const [paths, visits, lastVisits, incidents] = await Promise.all([
     journeys(shop, users),
     db.proVisit.findMany({
-      where: { userId: { in: ids }, lastSeenAt: { gte: since } },
+      where: { userId: { in: ids }, lastSeenAt: { gte: since }, startedAt: { lte: now } },
       select: { userId: true, startedAt: true, lastSeenAt: true },
     }),
     db.proVisit.groupBy({
@@ -325,7 +340,7 @@ export async function activityOverview(shop: string, now = new Date()) {
   ]);
   const rows = users.map((u) => {
     const mine = visits.filter((v) => v.userId === u.id);
-    const time = mine.reduce((n, v) => n + visitMs(v), 0);
+    const time = mine.reduce((n, v) => n + visitMs(v, since, now), 0);
     const lastSeen =
       lastVisits.find((v) => v.userId === u.id)?._max.lastSeenAt ??
       u.lastLoginAt;
@@ -343,6 +358,7 @@ export async function activityOverview(shop: string, now = new Date()) {
       visits: mine.length,
       time,
       quotes: p.quotes,
+      latestProject: p.latestProject,
       reached: reached(p.journey),
       steps: journeySteps(p.journey),
       halt: halt(p.journey, now),
@@ -403,12 +419,53 @@ async function lostQuotes(shop: string, ids: number[], since: Date) {
   };
 }
 
-/**
- * Fiche d'une architecte : parcours daté, visites, pages, incidents.
- * Visites et incidents affichés : les `take` plus récents (« Voir plus »,
- * 14/12/2026) ; les chiffres des 30 jours se lisent à part, sur toute la
- * période, et ne dépendent pas de la tranche affichée.
- */
+function recentVisits(ids: number[], since: Date, now: Date) {
+  return db.proVisit.findMany({
+    where: { userId: { in: ids }, lastSeenAt: { gte: since }, startedAt: { lte: now } },
+    select: {
+      userId: true,
+      startedAt: true,
+      lastSeenAt: true,
+      events: {
+        where: { kind: { in: ["page", "error"] } },
+        orderBy: [{ at: "asc" }, { id: "asc" }],
+        select: { kind: true, path: true, at: true },
+      },
+    },
+  });
+}
+
+/** Sur les projets du Studio, chaque membre garde sa propre durée. */
+export async function recentProjects(shop: string, now = new Date()) {
+  const quotes = await db.quote.findMany({
+    where: { shop, owner: { role: "architect", active: true }, status: { notIn: ["archived", "deleted"] } },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    take: 5,
+    select: { id: true, title: true, updatedAt: true, owner: { select: { id: true, name: true, house: true } } },
+  });
+  const team = quotes.some((q) => q.owner?.house)
+    ? await db.user.findMany({
+        where: { role: "architect", house: true, active: true },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      })
+    : [];
+  const ids = [...new Set([...team.map((u) => u.id), ...quotes.flatMap((q) => q.owner ? [q.owner.id] : [])])];
+  if (!ids.length) return [];
+  const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
+  const visits = await recentVisits(ids, since, now);
+  const times = new Map(ids.map((id) => [id, projectTimes(visits.filter((v) => v.userId === id), since, now)]));
+  return quotes.flatMap(({ owner, ...q }) => {
+    if (!owner) return [];
+    const members = owner.house ? team : [owner];
+    const active = members
+      .map((architect) => ({ ...q, architect, time: times.get(architect.id)?.get(q.id) ?? null }))
+      .filter((row) => row.time !== null);
+    return active.length ? active : [{ ...q, architect: owner, time: null }];
+  });
+}
+
+/** Les compteurs sur 30 jours restent indépendants de la pagination du journal. */
 export async function activityDetail(
   shop: string,
   userId: number,
@@ -418,7 +475,7 @@ export async function activityDetail(
   const [user] = await architects({ id: userId });
   if (!user) return null;
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
-  const [paths, visits, recent, last, pages, incidents, counts, logins] = await Promise.all([
+  const [paths, visits, recent, last, incidents, counts, logins] = await Promise.all([
     journeys(shop, [user]),
     db.proVisit.findMany({
       where: { userId },
@@ -428,15 +485,8 @@ export async function activityDetail(
         events: { where: { kind: "page" }, orderBy: { at: "asc" }, select: { path: true } },
       },
     }),
-    db.proVisit.findMany({
-      where: { userId, lastSeenAt: { gte: since } },
-      select: { startedAt: true, lastSeenAt: true },
-    }),
+    recentVisits([userId], since, now),
     db.proVisit.aggregate({ where: { userId }, _max: { lastSeenAt: true } }),
-    db.proEvent.findMany({
-      where: { userId, kind: "page", at: { gte: since } },
-      select: { path: true },
-    }),
     db.proEvent.findMany({
       where: { userId, kind: { in: ["error", "login_failed"] } },
       orderBy: [{ at: "desc" }, { id: "desc" }],
@@ -451,7 +501,7 @@ export async function activityDetail(
     db.proEvent.count({ where: { userId, kind: "login", at: { gte: since } } }),
   ]);
   const p = paths.get(userId)!;
-  const time = recent.reduce((n, v) => n + visitMs(v), 0);
+  const time = recent.reduce((n, v) => n + visitMs(v, since, now), 0);
   const lastSeen = last._max.lastSeenAt ?? user.lastLoginAt;
   const count = (kind: string) => counts.find((c) => c.kind === kind)?._count._all ?? 0;
   const errors = count("error");
@@ -462,6 +512,7 @@ export async function activityDetail(
       name: user.name,
       email: user.email,
       firm: user.firm?.name || user.office?.firm?.name || "",
+      house: user.house,
       active: user.active,
     },
     lastSeen,
@@ -481,7 +532,10 @@ export async function activityDetail(
       emptyQuotes: p.emptyQuotes,
       now,
     }),
-    topPages: topPages(pages.map((e) => e.path)),
+    projectTimes: projectTimes(recent, since, now),
+    topPages: topPages(recent.flatMap((v) =>
+      v.events.filter((e) => e.kind === "page" && e.at >= since && e.at <= now).map((e) => e.path),
+    )),
     visits: visits.map((v) => ({
       id: v.id,
       startedAt: v.startedAt,

@@ -1,47 +1,3 @@
-:root {
-  --mikado: var(--couleur-1a3f8e);
-  --mikado-hover: var(--couleur-15336f);
-  --mikado-soft: var(--couleur-eef2f9);
-  --mikado-ring: var(--couleur-1a3f8e-a18);
-  --primary: var(--mikado);
-  /* L'ancien accent laiton (focus, sélection, glisser-déposer, pastilles
-     d'information) devient le bleu Mikado : un seul accent dans l'outil. */
-  --brass: var(--mikado);
-  --brass-bg: var(--mikado-soft);
-  --danger: var(--couleur-b42318);
-  --danger-soft: var(--couleur-fdf0ee);
-  /* Couleurs d'état accordées à la palette (13/12/2026) : un seul rouge,
-     celui des suppressions, et un vert sourd qui va avec les gris chauds et
-     le bleu Mikado. Avant : un rouge framboise pour les erreurs à côté du
-     rouge brique des suppressions, et un vert vif. */
-  --error: var(--danger);
-  --error-bg: var(--danger-soft);
-  --ok: var(--couleur-2f6b4a);
-  --ok-bg: var(--couleur-e9f2ec);
-  /* Survol d'un bouton sur fond sombre (message passager). */
-  --on-dark-hover: var(--couleur-ffffff-a12);
-
-  --pill: var(--rayon-999);
-  --radius-field: var(--rayon-10);
-  --radius-card: var(--rayon-14);
-  --radius: var(--radius-field);
-  --field-radius: var(--radius-field);
-
-  --control: var(--taille-36);
-  --compact: var(--taille-30);
-  --control-pad: var(--espace-16);
-  --compact-pad: var(--espace-12);
-  --control-font: var(--texte-13);
-
-  /* Tailles de texte hors de l'échelle --t-* (15/12/2026) : mention fine,
-     texte d'appoint, grand titre des pages d'entrée. */
-  --t-tiny: var(--texte-11);
-  --t-meta: var(--texte-13);
-  --t-display: var(--texte-36);
-  --t-display-phone: var(--texte-26);
-  /* Feuille posée sur la table (carnet). */
-  --shadow-sheet: var(--ombre-3);
-}
 @media (pointer: coarse) {
   :root {
     --control: var(--touch, var(--taille-44));
@@ -53,6 +9,19 @@
 
 button,
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-8);
+  margin: 0;
+  line-height: var(--interligne-1);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duree-0-12s),
+    border-color var(--duree-0-12s),
+    color var(--duree-0-12s);
   min-height: var(--control);
   padding: 0 var(--control-pad);
   border: var(--trait-1) solid var(--bouton-secondaire-filet);
@@ -73,7 +42,7 @@ button,
   }
 }
 /* Couleurs des boutons : règles de /mark (app/design/composants.json). */
-button:active:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .primary, .danger, .destructive, .tertiary, .text-button, .link-button),
+button:active:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .primary, .danger, .tertiary, .text-button, .link-button),
 .button:active:not(.primary, .danger, .tertiary) {
   border-color: var(--bouton-secondaire-appuye-filet);
   background: var(--bouton-secondaire-appuye-fond);
@@ -83,7 +52,6 @@ button:active:not(:disabled, [aria-pressed="true"], [aria-selected="true"], .pri
 button.primary,
 .button.primary,
 a.button.primary,
-.pro-nav .pro-new-quote button,
 button.primary.signup-submit {
   border-color: var(--bouton-principal-filet);
   background: var(--bouton-principal-fond);
@@ -94,8 +62,6 @@ button.primary.signup-submit {
   button.primary:hover:not(:disabled),
   .button.primary:hover,
   a.button.primary:hover,
-  .pro-nav .pro-new-quote button:hover:not(:disabled),
-  button.primary.pdf-action:hover:not(:disabled, :active),
   button.primary.signup-submit:hover:not(:disabled, :active) {
     border-color: var(--bouton-principal-survol-filet);
     background: var(--bouton-principal-survol-fond);
@@ -105,8 +71,6 @@ button.primary.signup-submit {
 button.primary:active:not(:disabled),
 .button.primary:active,
 a.button.primary:active,
-.pro-nav .pro-new-quote button:active:not(:disabled),
-button.primary.pdf-action:active:not(:disabled),
 button.primary.signup-submit:active:not(:disabled) {
   border-color: var(--bouton-principal-appuye-filet);
   background: var(--bouton-principal-appuye-fond);
@@ -114,22 +78,19 @@ button.primary.signup-submit:active:not(:disabled) {
 }
 
 button.danger,
-.button.danger,
-button.destructive {
+.button.danger {
   border-color: var(--bouton-danger-filet);
   background: var(--bouton-danger-fond);
   color: var(--bouton-danger-texte);
 }
 @media (hover: hover) and (pointer: fine) {
-  button.danger:hover:not(:disabled),
-  button.destructive:hover:not(:disabled) {
+  button.danger:hover:not(:disabled) {
     border-color: var(--bouton-danger-survol-filet);
     background: var(--bouton-danger-survol-fond);
     color: var(--bouton-danger-survol-texte);
   }
 }
-button.danger:active:not(:disabled),
-button.destructive:active:not(:disabled) {
+button.danger:active:not(:disabled) {
   border-color: var(--bouton-danger-appuye-filet);
   background: var(--bouton-danger-appuye-fond);
   color: var(--bouton-danger-appuye-texte);
@@ -163,15 +124,6 @@ button:disabled,
   cursor: not-allowed;
 }
 
-/* Barre du haut : même hauteur que les autres commandes. */
-.pro-nav .pro-new-quote button {
-  min-height: var(--control);
-  padding: 0 var(--control-pad);
-}
-.pro-app:has(.quote-workspace) .pro-new-quote button {
-  min-height: var(--control);
-}
-
 .coords-band > summary .coords-action,
 .coords-action,
 .lot-head button:not(.text-button),
@@ -186,12 +138,11 @@ button.small,
   min-height: var(--compact);
   padding: 0 var(--compact-pad);
   border-radius: var(--pill);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 
 button.text-button,
 .text-button {
-  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -301,7 +252,7 @@ label textarea {
 .field-optional {
   margin-left: var(--espace-4);
   color: var(--ink-3);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
 }
 
 .cabinet-form input[readonly] {
@@ -343,7 +294,7 @@ label > input[type="file"] {
   border: 0;
   background: none;
   color: var(--ink-2);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
 }
 input[type="file"]::file-selector-button {
   min-height: var(--control);
@@ -368,14 +319,10 @@ input[type="file"]::file-selector-button {
 .coords-band {
   border-radius: var(--radius-card);
 }
-.list-card:is(.dash-section, :has(> table), :has(> .list-toolbar)) {
+.list-card:is(:has(> table), :has(> .list-toolbar)) {
   border-radius: 0;
   overflow: visible;
 }
-.dash-section > :is(.dash-empty, .dash-note) {
-  padding-inline: 0;
-}
-
 .visually-hidden {
   position: absolute !important;
   width: var(--taille-1) !important;
@@ -417,7 +364,6 @@ input[type="file"]::file-selector-button {
 /* Pastilles de statut : leurs couleurs viennent de /mark. */
 s-badge,
 .badge,
-.dash-badge,
 s-badge[tone="info"] {
   border-color: var(--bouton-pastille-neutre-filet);
   /* Le filet de /mark, sans changer la taille de la pastille. */
@@ -702,7 +648,7 @@ label.button.is-busy:has(> input[type="file"]) {
 }
 .cabinet-logo-hint {
   margin: var(--espace-8) 0 0;
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 
 /* Le fond d'attente et la grande photo gardent le même cadre, même
@@ -743,7 +689,7 @@ button.product-photo-open img {
   border-radius: var(--pill);
   background: var(--couleur-ffffff-a92);
   color: var(--ink);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   font-weight: var(--graisse-500);
   pointer-events: none;
 }
@@ -784,7 +730,7 @@ dialog.photo-viewer::backdrop {
 }
 .photo-viewer-count {
   color: var(--ink-3);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-variant-numeric: tabular-nums;
 }
 .photo-viewer-stage {
@@ -818,7 +764,7 @@ dialog.photo-viewer::backdrop {
   grid-area: 2 / 1;
   top: 50%;
   width: var(--taille-44);
-  min-height: var(--taille-44);
+  min-height: var(--touch);
   height: var(--taille-44);
   padding: 0;
   margin-top: var(--espace-moins-22);
@@ -940,7 +886,6 @@ dialog.photo-viewer::backdrop {
 }
 
 .row-actions button.danger,
-.user-table .row-actions button.danger[value="toggle"],
 .office-actions button.danger {
   border-color: var(--bouton-danger-filet);
   background: var(--bouton-danger-fond);
@@ -976,7 +921,7 @@ dialog.photo-viewer::backdrop {
   border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--pill);
   background: var(--surface);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   line-height: var(--interligne-1);
   white-space: nowrap;
   cursor: pointer;
@@ -992,7 +937,7 @@ dialog.photo-viewer::backdrop {
 .dock-pick > summary small {
   flex: none;
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .dock-pick > summary strong {
   min-width: 0;
@@ -1038,7 +983,7 @@ dialog.photo-viewer::backdrop {
   min-width: 0;
   padding-left: var(--espace-8);
   border-left: 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .catalogue-dock .dock-status:empty {
   padding: 0;
@@ -1057,7 +1002,7 @@ dialog.photo-viewer::backdrop {
   white-space: nowrap;
 }
 .catalogue-dock .dock-total small {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .catalogue-dock .dock-open {
   flex: none;
@@ -1190,7 +1135,7 @@ dialog.photo-viewer::backdrop {
   }
   .quote-lot .product-row .product-details summary,
   .quote-lot .group-footer button.add-action {
-    min-height: var(--taille-36);
+    min-height: var(--control);
   }
   .quote-lot .group-footer button.add-action {
     padding-left: 0;
@@ -1211,7 +1156,7 @@ dialog.photo-viewer::backdrop {
   padding: var(--espace-2) var(--espace-6);
   margin-left: var(--espace-moins-6);
   border: var(--trait-1) solid transparent;
-  border-radius: var(--rayon-6);
+  border-radius: var(--radius-small);
   background: transparent;
   font: inherit;
   font-weight: var(--graisse-600);
@@ -1240,7 +1185,7 @@ dialog.photo-viewer::backdrop {
   border-radius: var(--rayon-999);
   background: var(--mikado-soft);
   color: var(--mikado);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   font-weight: var(--graisse-600);
   white-space: nowrap;
 }
@@ -1258,7 +1203,7 @@ dialog.photo-viewer::backdrop {
   column-gap: var(--espace-12);
   align-items: center;
   padding: var(--espace-4) 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .lot-part-name {
   display: flex;
@@ -1269,7 +1214,7 @@ dialog.photo-viewer::backdrop {
   overflow-wrap: anywhere;
 }
 .lot-part-name > .muted {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .lot-part > label {
   margin: 0;
@@ -1297,7 +1242,7 @@ dialog.photo-viewer::backdrop {
 }
 .quote-lot .lot-parts > button.lot-add {
   align-self: flex-start;
-  min-height: var(--taille-36);
+  min-height: var(--control);
   padding-left: 0;
   color: var(--ink-3);
 }
@@ -1338,7 +1283,7 @@ dialog.photo-viewer::backdrop {
 .quote-lot .lot-tags > button.lot-rename {
   min-height: var(--taille-24);
   padding: 0;
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   color: var(--ink-3);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1372,7 +1317,7 @@ p.payment-between {
   border-radius: var(--radius-field);
   background: var(--mikado-soft);
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   line-height: var(--interligne-1-45);
 }
 
@@ -1384,7 +1329,7 @@ p.payment-between {
 }
 .validity-fixed > .field-label {
   color: var(--couleur-6f6f6c);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   line-height: var(--interligne-1-43);
 }
 .validity-fixed > .validity-date {
@@ -1394,7 +1339,7 @@ p.payment-between {
   font-weight: var(--graisse-500);
 }
 .validity-fixed > small {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   line-height: var(--interligne-1-4);
 }
 
@@ -1494,7 +1439,7 @@ p.payment-between {
   display: grid;
   grid-template-columns: var(--taille-140) minmax(0, 1fr);
   gap: var(--espace-12);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
 }
 .product-summary dt {
   color: var(--ink-3);
@@ -1515,12 +1460,12 @@ p.payment-between {
 }
 .product-summary-specs h3 {
   margin: 0 0 var(--espace-4);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-600);
 }
 .product-summary-description p {
   margin: var(--espace-8) 0 0;
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   max-height: var(--taille-220);
   overflow: auto;
 }
@@ -1542,7 +1487,7 @@ p.payment-between {
   gap: var(--espace-4);
   padding: var(--espace-12) var(--espace-14);
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--rayon-10);
+  border-radius: var(--radius-card);
   background: var(--mikado-soft);
 }
 .delivery-estimate > strong {

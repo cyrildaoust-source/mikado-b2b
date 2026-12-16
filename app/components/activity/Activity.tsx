@@ -86,7 +86,7 @@ const TONE = {
 } as const satisfies Record<Signal["tone"], string>;
 
 export function SignalBadges({ signals }: { signals: Signal[] }) {
-  if (!signals.length) return <span className="muted">—</span>;
+  if (!signals.length) return null;
   return (
     <span className="activity-signals">
       {signals.map((s) => (

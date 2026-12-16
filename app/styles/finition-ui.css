@@ -33,7 +33,7 @@ main .empty-state:not(.ref-empty):not(.drop-over) p {
   max-width: var(--taille-64ch);
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   line-height: var(--interligne-1-5);
 }
 main .empty-state:not(.ref-empty):not(.drop-over) p strong {
@@ -72,7 +72,7 @@ main .catalogue-pane .empty-state {
 .product-row .field-label,
 .product-row > .line-amount > span:first-child {
   color: var(--ink-2);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   font-weight: var(--graisse-500);
 }
 .account-block > h2 {
@@ -206,7 +206,7 @@ input[type="file"]::file-selector-button {
   gap: var(--espace-8);
   margin: 0;
   color: var(--ink);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-600);
 }
 

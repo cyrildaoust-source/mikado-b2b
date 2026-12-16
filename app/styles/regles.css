@@ -91,7 +91,7 @@
   --bouton-navigation-survol-texte: var(--ink);
   --bouton-navigation-survol-filet: transparent;
   --bouton-navigation-actif-fond: var(--nav-actif);
-  --bouton-navigation-actif-texte: var(--ink);
+  --bouton-navigation-actif-texte: var(--mikado);
   --bouton-navigation-actif-filet: transparent;
   --bouton-focus: var(--mikado);
   --bouton-desactive-opacite: var(--opacite-0-45);

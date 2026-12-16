@@ -2,52 +2,6 @@
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 
-:root {
-  /* Couleurs */
-  --paper: var(--couleur-fafaf8);
-  --surface: var(--couleur-ffffff);
-  --ground: var(--couleur-f1f0ec);
-  --line: var(--couleur-e6e4df);
-  --line-strong: var(--couleur-d6d3cc);
-  --line-hover: var(--couleur-c4c0b8);
-  --ink: var(--couleur-16181a);
-  --ink-hover: var(--couleur-2b2e31);
-  --ink-2: var(--couleur-5f5d58);
-  --ink-3: var(--couleur-6b6b66);
-  --brass: var(--couleur-8a6a3d);
-  --brass-bg: var(--couleur-f6f1e9);
-  --ok: var(--couleur-2f6b4a);
-  --ok-bg: var(--couleur-e9f2ec);
-  --warn: var(--couleur-8a5312);
-  --warn-bg: var(--couleur-fbf3e4);
-  --error: var(--couleur-a33a2b);
-  --error-bg: var(--couleur-fbf1ef);
-  /* Typographie : cinq tailles, deux graisses (400, 500) */
-  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --t-title: var(--texte-28);
-  --t-section: var(--texte-16);
-  --t-name: var(--texte-14);
-  --t-body: var(--texte-13);
-  --t-small: var(--texte-12);
-  /* Formes */
-  --radius: var(--rayon-6);
-  --radius-small: var(--rayon-4);
-  --radius-pill: var(--rayon-999);
-  --control: var(--taille-40);
-  --compact: var(--taille-32);
-  --touch: var(--taille-44);
-  --gutter: var(--espace-24);
-  --shadow-control: var(--ombre-44);
-  --shadow-float: var(--ombre-43);
-  --focus: 0 0 0 var(--espace-2) var(--surface), 0 0 0 var(--espace-4) var(--brass);
-}
-@media (pointer: coarse) {
-  :root {
-    --control: var(--touch);
-    --compact: var(--touch);
-  }
-}
-
 *,
 *::before,
 *::after {
@@ -332,76 +286,6 @@ label.inline input:not([type="checkbox"]):not([type="radio"]) {
   grid-column: 1 / -1;
 }
 
-button,
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--espace-8);
-  min-height: var(--control);
-  margin: 0;
-  padding: 0 var(--espace-14);
-  border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow-control);
-  color: var(--ink);
-  font-size: var(--t-body);
-  font-weight: var(--graisse-500);
-  line-height: var(--interligne-1);
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color var(--duree-0-12s),
-    border-color var(--duree-0-12s),
-    box-shadow var(--duree-0-12s),
-    color var(--duree-0-12s);
-}
-@media (hover: hover) and (pointer: fine){
-button:hover:not(:disabled, :active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active), .button:hover:not(:active, [aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .active, .is-active) {
-  background: var(--paper);
-  border-color: var(--line-hover);
-}
-}
-button:active:not(:disabled) {
-  background: var(--ground);
-  box-shadow: none;
-}
-button:disabled {
-  opacity: var(--opacite-0-45);
-  cursor: not-allowed;
-  box-shadow: none;
-}
-button.primary,
-.button.primary {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--couleur-ffffff);
-  box-shadow: var(--ombre-20);
-}
-@media (hover: hover) and (pointer: fine) {
-  button.primary:hover:not(:disabled),
-  .button.primary:hover {
-    background: var(--ink-hover);
-    border-color: var(--ink-hover);
-  }
-}
-button.primary:active:not(:disabled) {
-  background: var(--couleur-000000);
-}
-button.text-button {
-  min-height: var(--compact);
-  padding: 0 var(--espace-8);
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  button.text-button:hover:not(:disabled) {
-    background: var(--ground);
-  }
-}
 button.add-action {
   min-height: var(--compact);
   padding: 0 var(--espace-10) 0 var(--espace-8);
@@ -469,7 +353,7 @@ details > summary::-webkit-details-marker {
   min-height: var(--control);
   padding: 0 var(--espace-14);
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--surface);
   box-shadow: var(--shadow-control);
   color: var(--ink);
@@ -512,7 +396,7 @@ details > summary::-webkit-details-marker {
   display: grid;
   padding: var(--espace-4);
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
@@ -524,8 +408,8 @@ details > summary::-webkit-details-marker {
 .action-menu > div button {
   justify-content: flex-start;
   width: 100%;
-  min-height: var(--taille-36);
-  padding: 0 var(--espace-12);
+  min-height: var(--control);
+  padding: 0 var(--compact-pad);
   border: 0;
   border-radius: var(--radius-small);
   background: transparent;
@@ -595,7 +479,7 @@ details > summary::-webkit-details-marker {
 }
 .brand-picker-list .picker-search {
   width: 100%;
-  min-height: var(--taille-44);
+  min-height: var(--touch);
   margin: 0;
   border: 0;
   border-radius: var(--radius) var(--radius) 0 0;
@@ -705,7 +589,7 @@ details > summary::-webkit-details-marker {
   align-items: center;
   min-height: var(--taille-36);
   padding: 0 var(--espace-12);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   color: var(--ink-2);
   font-weight: var(--graisse-400);
   white-space: nowrap;
@@ -720,25 +604,6 @@ details > summary::-webkit-details-marker {
   color: var(--ink);
   background: var(--ground);
   font-weight: var(--graisse-500);
-}
-.pro-nav .pro-brand,
-.pro-nav .pro-brand.active {
-  padding-left: 0;
-  margin-right: var(--espace-16);
-  background: none;
-  color: var(--ink);
-  font-size: var(--t-name);
-  font-weight: var(--graisse-600);
-}
-@media (hover: hover) and (pointer: fine) {
-  .pro-nav .pro-brand:hover {
-    padding-left: 0;
-    margin-right: var(--espace-16);
-    background: none;
-    color: var(--ink);
-    font-size: var(--t-name);
-    font-weight: var(--graisse-600);
-  }
 }
 .pro-nav-links {
   display: flex;
@@ -802,7 +667,7 @@ details > summary::-webkit-details-marker {
 .panel {
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   overflow: hidden;
 }
 .list-card + .list-card {
@@ -823,7 +688,7 @@ details > summary::-webkit-details-marker {
   gap: var(--espace-8) var(--espace-16);
   margin: 0 0 var(--espace-16);
   padding: var(--espace-10) var(--espace-14);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   font-size: var(--t-body);
   line-height: var(--interligne-1-5);
 }
@@ -874,7 +739,7 @@ s-section {
   padding: var(--espace-24);
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 s-section[heading]::before {
   content: attr(heading);
@@ -1102,7 +967,7 @@ button.catalogue-add {
 .app-toast button.text-button,
 .app-toast button.app-toast-close {
   flex: none;
-  min-height: var(--taille-36);
+  min-height: var(--control);
   border: 0;
   background: transparent;
   box-shadow: none;
@@ -1174,7 +1039,7 @@ body:has(.catalogue-dock) .app-toast {
   width: min(var(--taille-960), calc(var(--taille-100vw) - var(--taille-32)));
   padding: var(--espace-10) var(--espace-10) var(--espace-10) var(--espace-18);
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--rayon-10);
+  border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-float);
   transition:
@@ -1232,7 +1097,7 @@ body:has(.catalogue-dock) .app-toast {
   overflow-y: auto;
 }
 .dock-menu > div button {
-  min-height: var(--taille-44);
+  min-height: var(--touch);
 }
 .dock-menu > div button > span {
   display: grid;
@@ -1447,7 +1312,7 @@ body:has(.catalogue-dock) .app-toast {
   height: var(--touch);
   overflow: hidden;
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--surface);
   box-shadow: var(--shadow-control);
 }
@@ -1507,7 +1372,7 @@ body:has(.catalogue-dock) .app-toast {
 }
 .quote-title :is(input, textarea):not([type="checkbox"]) {
   width: min(var(--taille-640), 100%);
-  min-height: var(--taille-44);
+  min-height: var(--touch);
   margin: 0 0 0 var(--espace-moins-9);
   padding: 0 var(--espace-8);
   border-color: transparent;
@@ -1552,7 +1417,7 @@ body:has(.catalogue-dock) .app-toast {
   margin-bottom: var(--espace-16);
   padding: var(--espace-10) var(--espace-14);
   border: var(--trait-1) solid var(--error);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--error-bg);
   color: var(--error);
 }
@@ -1601,7 +1466,7 @@ s-section > small {
 .quote-lot {
   margin-bottom: var(--espace-16);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   scroll-margin-top: var(--espace-80);
 }
 .quote-lot:target {
@@ -1896,7 +1761,7 @@ s-section details > summary:hover {
   margin: 0 0 var(--espace-12);
   padding: var(--espace-12) var(--espace-16);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .optional-row.not-included {
   background: var(--paper);
@@ -1981,7 +1846,7 @@ s-section details > summary:hover {
 .payment-summary {
   margin: var(--espace-12) 0 0;
   padding: var(--espace-8) var(--espace-12);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--paper);
 }
 .payment-summary small {
@@ -1997,7 +1862,7 @@ dialog {
   overflow-y: auto;
   overscroll-behavior: contain;
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
   box-shadow: var(--shadow-float);
   color: var(--ink);
@@ -2056,7 +1921,7 @@ dialog > p {
   max-height: var(--taille-65dvh);
   overflow: auto;
   padding: var(--espace-18);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--ground);
 }
 .search {
@@ -2082,7 +1947,7 @@ dialog > p {
   padding: var(--espace-4);
   overflow: hidden;
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
@@ -2289,7 +2154,7 @@ dialog > p {
   padding: var(--espace-32);
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .auth-card h1 {
   font-size: var(--texte-24);
@@ -2358,7 +2223,7 @@ dialog > p {
   overflow-y: auto;
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   box-shadow: var(--shadow-float);
   visibility: hidden;
   opacity: 0;
@@ -2390,7 +2255,7 @@ dialog > p {
   gap: var(--espace-6);
   padding: var(--espace-10);
   border: var(--trait-1) dashed var(--line-hover);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   transition: background var(--duree-0-1s);
 }
 .drop-panel section.over,
@@ -2415,7 +2280,7 @@ dialog > p {
   align-items: center;
   padding: var(--espace-6);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
 }
 .drop-group img,
@@ -2450,15 +2315,6 @@ dialog > p {
     gap: var(--espace-8);
     padding: var(--espace-8) var(--gutter);
   }
-  .pro-nav .pro-brand,
-  .pro-nav .pro-brand.active {
-    margin-right: auto;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .pro-nav .pro-brand:hover {
-      margin-right: auto;
-    }
-  }
   .pro-nav-toggle {
     display: inline-flex;
   }
@@ -2470,7 +2326,7 @@ dialog > p {
     margin-left: 0;
   }
   .pro-nav-end button {
-    padding: 0 var(--espace-12);
+    padding: 0 var(--compact-pad);
   }
   .workspace {
     padding-top: var(--espace-20);
@@ -2777,7 +2633,7 @@ html:has(.quote-workspace) {
   top: var(--espace-6);
   right: var(--espace-6);
   width: var(--taille-36);
-  min-height: var(--taille-36);
+  min-height: var(--control);
   font-size: var(--texte-18);
 }
 .catalogue-pane button.catalogue-add.as-alternative {
@@ -2809,7 +2665,7 @@ html:has(.quote-workspace) {
   margin: 0 var(--espace-20) var(--espace-12);
   padding: var(--espace-10) var(--espace-8) var(--espace-10) var(--espace-14);
   border: var(--trait-1) solid var(--brass);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--brass-bg);
 }
 .alternative-banner {
@@ -2893,15 +2749,15 @@ html:has(.quote-workspace) {
 .coords-band {
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .coords-band > summary {
   display: flex;
   align-items: center;
   gap: var(--espace-12);
   min-height: var(--taille-52);
-  padding: 0 var(--espace-16);
-  border-radius: var(--radius);
+  padding: 0 var(--control-pad);
+  border-radius: var(--pill);
 }
 .coords-band > summary::before {
   content: "";
@@ -3173,7 +3029,7 @@ html:has(.quote-workspace) {
 }
 .finish-photo {
   aspect-ratio: 1 / 1;
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--ground);
   overflow: hidden;
 }
@@ -3244,7 +3100,7 @@ label.picker-item {
   margin: 0;
   padding: var(--espace-8);
   border: 0;
-  border-radius: var(--rayon-8);
+  border-radius: var(--pill);
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -3277,7 +3133,7 @@ label.picker-item {
   font-weight: var(--graisse-500);
 }
 .picker-thumb {
-  border-radius: var(--rayon-6);
+  border-radius: var(--radius-small);
   object-fit: contain;
   mix-blend-mode: multiply;
 }
@@ -3358,7 +3214,7 @@ label.picker-item {
   align-items: flex-start;
   justify-content: center;
   gap: var(--espace-2);
-  min-height: var(--taille-44);
+  min-height: var(--touch);
   padding: var(--espace-6) var(--espace-12);
 }
 .mood-export > div button small {
@@ -3402,7 +3258,7 @@ button.mood-photo img {
 .mood-photo-name {
   overflow: hidden;
   color: var(--ink-2);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   font-weight: var(--graisse-400);
   line-height: var(--interligne-1-3);
   text-overflow: ellipsis;
@@ -3445,7 +3301,7 @@ button.mood-remove {
   gap: var(--espace-4);
 }
 .mood-remove-confirm button {
-  min-height: var(--taille-30);
+  min-height: var(--compact);
   padding: 0 var(--espace-8);
 }
 .mood-remove-confirm button.danger {
@@ -3490,14 +3346,14 @@ button.mood-swatch.active {
   height: var(--compact);
   padding: var(--espace-2);
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--surface);
 }
 .mood-board {
   /* Toute la planche tient dans l'écran, sans défiler */
   width: min(100%, calc((var(--taille-100svh) - var(--taille-220)) * 16 / 9));
   min-width: min(100%, var(--taille-320));
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   box-shadow:
     0 0 0 var(--espace-1) var(--line),
     var(--shadow-float);
@@ -3623,7 +3479,7 @@ button.mood-swatch.active {
   margin-left: auto;
   padding: var(--espace-6) var(--espace-12);
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--surface);
   font-size: var(--t-small, var(--texte-0-8125rem));
   font-weight: var(--graisse-500);
@@ -3672,7 +3528,7 @@ button.mood-swatch.active {
   min-height: var(--taille-120);
   padding: var(--espace-12);
   border: var(--trait-1) dashed var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .cabinet-logo-preview img {
   max-width: 100%;
@@ -3735,7 +3591,7 @@ button.mood-swatch.active {
 .cp-product {
   display: grid;
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
   overflow: hidden;
 }
@@ -3922,7 +3778,7 @@ label.cp-line {
 .cp-accepted {
   margin: 0 0 var(--espace-16);
   padding: var(--espace-12) var(--espace-14);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--ok-bg);
   color: var(--ok);
 }
@@ -3935,7 +3791,7 @@ label.cp-line {
   gap: var(--espace-12);
   padding: var(--espace-16);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
 }
 .cp-form label {
@@ -3988,7 +3844,7 @@ label.cp-line {
   margin: 0 0 var(--espace-16);
   padding: var(--espace-14) var(--espace-16);
   border: var(--trait-1) solid var(--ok);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
 }
 .decision-panel.is-late {
@@ -4125,7 +3981,7 @@ label.cp-line {
     position: sticky;
     top: var(--espace-24);
     border: var(--trait-1) solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-field);
     box-shadow: none;
   }
   .cp-total details {
@@ -4165,7 +4021,7 @@ label.cp-line {
   padding: var(--espace-3);
   gap: var(--espace-2);
   border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: var(--pill);
   background: var(--paper, var(--couleur-ffffff));
 }
 .pro-nav-end .price-switch button,
@@ -4304,7 +4160,7 @@ label.cp-line {
     text-align: center;
   }
   .product-sticky .primary {
-    min-height: var(--taille-44);
+    min-height: var(--touch);
   }
 }
 /* Constat 19 : index du devis sur téléphone (client, pièces, total). */

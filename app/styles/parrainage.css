@@ -27,7 +27,7 @@
   padding: var(--espace-24);
   background: var(--brass-bg);
   border: var(--trait-1) solid var(--couleur-ebe1d0);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .ref-hero-text {
   margin: var(--espace-6) 0 var(--espace-16);
@@ -75,7 +75,7 @@
   padding: var(--espace-14) var(--espace-16);
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .ref-stat dt {
   font-size: var(--t-small);
@@ -114,7 +114,7 @@
   padding: var(--espace-16) var(--espace-18);
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .ref-steps li > span:last-child {
   color: var(--ink-2);
@@ -200,7 +200,7 @@
   justify-items: center;
   gap: var(--espace-6);
   padding-top: var(--espace-18);
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   line-height: var(--interligne-1-3);
   text-align: center;
   color: var(--ink-3);
@@ -265,7 +265,7 @@
   gap: var(--espace-24);
   padding: var(--espace-24);
   background: var(--ink);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   color: var(--couleur-ffffff);
 }
 .ref-sim h2 {
@@ -480,7 +480,7 @@
   padding: var(--espace-28);
   background: var(--surface);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   box-shadow: var(--shadow-float);
 }
 .ref-form {
@@ -632,7 +632,7 @@
   padding: var(--espace-12) var(--espace-16);
   background: var(--brass-bg);
   border: var(--trait-1) solid var(--couleur-ebe1d0);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   color: var(--ink);
   text-decoration: none;
 }
