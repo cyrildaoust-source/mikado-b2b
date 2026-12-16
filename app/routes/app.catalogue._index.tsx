@@ -241,7 +241,7 @@ export default function Catalogue() {
   const nextTarget = nextParams ? nextParams.get(QUOTE_PARAM) : target;
   const nextFilters = nextParams && parseCatalogQuery(nextParams);
   const changingShelf = nextFilters && (nextFilters.rayon !== filters.rayon || nextFilters.univers !== filters.univers);
-  const { page, apply, beforeAppend, beginSelection, resetFromLink } = useStableFilters(
+  const { page, apply, beforeAppend, beginSelection, linkFilters } = useStableFilters(
     `${filters.rayon}/${filters.univers ?? ""}`,
   );
   const champ = useRef<HTMLInputElement>(null);
@@ -275,22 +275,21 @@ export default function Catalogue() {
   const afterQuote = useRef<{ href: string; target: string }>();
   // Après « Tout effacer » ou un changement de rayon, les champs
   // appartiennent encore à la vue précédente jusqu’à la réponse.
-  const destinationFilters = () => changingShelf || resetFromLink.current ? nextParams : null;
+  const destinationFilters = () => linkFilters.current ?? (changingShelf ? nextParams : null);
   const filter = (form: HTMLFormElement, name: string, delay = 0) => {
     // Le rayon peut encore attendre que le nouveau devis soit enregistré
     // dans l’historique. Compléter alors le lien sans lancer une autre requête.
     const queued = afterQuote.current;
-    const link = queued && new URL(queued.href, window.location.origin);
-    const shelf = link?.pathname === "/app/catalogue" ? link.searchParams : null;
-    if (!shelf) afterQuote.current = undefined;
-    const destination = shelf ?? destinationFilters();
+    const destination = destinationFilters();
+    if (!linkFilters.current) afterQuote.current = undefined;
     if (!destination) return apply(form, delay);
     const params = new URLSearchParams(destination);
     params.delete(name);
     for (const value of new FormData(form).getAll(name))
       if (typeof value === "string" && value) params.append(name, value);
     params.delete("apres");
-    if (shelf && queued) {
+    if (linkFilters.current) linkFilters.current = params;
+    if (linkFilters.current && queued) {
       queued.href = `/app/catalogue?${params}`;
       return;
     }
@@ -303,12 +302,13 @@ export default function Catalogue() {
     const destination = destinationFilters();
     if (!destination && id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
     const form = destination ? null : champ.current?.form;
-    const p = new URLSearchParams(form ? "" : nextParams ?? location.search);
+    const p = new URLSearchParams(form ? "" : destination ?? nextParams ?? location.search);
     if (form) for (const [name, value] of new FormData(form))
       if (typeof value === "string" && value) p.append(name, value);
     p.delete("apres");
     if (id !== undefined) p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
-    else if (nextTarget) p.set(QUOTE_PARAM, nextTarget);
+    else if (!destination && nextTarget) p.set(QUOTE_PARAM, nextTarget);
+    if (linkFilters.current) linkFilters.current = p;
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
   const choice = useRef(0);

@@ -22,7 +22,7 @@ export function useStableFilters(shelf = "") {
   const currentKey = useRef(key);
   const currentShelf = useRef(shelf);
   const openedLink = useRef<OpenedLink>();
-  const resetFromLink = useRef(false);
+  const linkFilters = useRef<URLSearchParams | null>(null);
   const navigationType = useNavigationType();
 
   // Le retour de fiche doit retrouver la hauteur avant que ScrollRestoration
@@ -36,7 +36,7 @@ export function useStableFilters(shelf = "") {
     currentShelf.current = shelf;
     // Les filtres remplacent l'adresse pendant la frappe. Un lien ou un
     // retour dans l'historique, lui, doit restaurer les cases de cette URL.
-    if (currentKey.current !== key && (navigationType !== "REPLACE" || resetFromLink.current)) {
+    if (currentKey.current !== key && (navigationType !== "REPLACE" || linkFilters.current)) {
       const form = main?.querySelector<HTMLFormElement>("form.catalogue-filters, form.list-toolbar");
       form?.reset();
       const params = new URLSearchParams(search);
@@ -49,7 +49,7 @@ export function useStableFilters(shelf = "") {
     // vide gardent le défilement, mais rendent à la grille sa pleine hauteur.
     if (currentKey.current !== key && navigationType === "PUSH" && main?.style.minHeight)
       reserve(main.querySelector<HTMLElement>(":scope > .catalogue-results"));
-    resetFromLink.current = false;
+    linkFilters.current = null;
     currentKey.current = key;
     const previous = saved.get(key);
     saved.delete(key);
@@ -143,11 +143,12 @@ export function useStableFilters(shelf = "") {
       const link = event.target instanceof Element && event.target.closest("a[href]");
       if (!link || link.matches('[target="_blank"], [download]')) return;
       cancelDelay();
-      // Le lien peut enlever des filtres sans changer de page. Même si
-      // un changement de tarif remplace ensuite cette entrée, le formulaire
-      // devra refléter les filtres demandés par le lien.
-      resetFromLink.current = link instanceof HTMLAnchorElement &&
-        link.origin === window.location.origin && link.pathname === window.location.pathname;
+      // Une saisie peut arriver avant que le routeur publie la nouvelle
+      // adresse. Garder les filtres du lien dès le clic, même s’il les efface.
+      linkFilters.current = link instanceof HTMLAnchorElement &&
+        link.origin === window.location.origin && link.pathname === window.location.pathname
+        ? new URLSearchParams(link.search)
+        : null;
       openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
         ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
         : undefined;
@@ -232,7 +233,7 @@ export function useStableFilters(shelf = "") {
 
   function apply(form: HTMLFormElement | null, delay = 0) {
     cancelDelay();
-    resetFromLink.current = false;
+    linkFilters.current = null;
     // Attendre le tarif ou le devis, puis lire la saisie la plus récente.
     if (changingSelection.current) {
       deferredForm.current = form;
@@ -257,5 +258,5 @@ export function useStableFilters(shelf = "") {
     reserve();
     return true;
   }
-  return { page, apply, beforeAppend, beginSelection, resetFromLink };
+  return { page, apply, beforeAppend, beginSelection, linkFilters };
 }

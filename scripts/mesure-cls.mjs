@@ -1244,6 +1244,22 @@ async function parcours(w, height, raw, what, run, origin = base, language = loc
   }
   note(row);
 }
+await parcours(1280, 850, "/app/catalogue?q=Wave&stock=1&marque=HKliving&devis=aucun", "catalogue · coller une recherche dès le clic sur Tout effacer", async (page) => {
+  // Rejouer les deux gestes sans laisser un rendu se glisser entre eux.
+  await page.locator("a.catalogue-reset:visible").first().evaluate((reset) => {
+    const field = document.querySelector(".catalogue-filters input[name=q]");
+    reset.click();
+    field.focus();
+    field.select();
+    document.execCommand("insertText", false, "Serax");
+  });
+  await page.waitForURL((url) => url.searchParams.get("q") === "Serax");
+  await page.locator(".catalogue-card").nth(1).waitFor();
+  const params = new URL(page.url()).searchParams;
+  if (params.has("stock") || params.has("marque") || params.get("devis") !== "aucun" ||
+      await page.locator(".catalogue-filters input[name=q]").inputValue() !== "Serax")
+    throw new Error("la saisie immédiate a repris les filtres effacés ou le mauvais devis");
+});
 if (ouvert) for (const action of ["rechercher", "changer de devis", "changer de tarif"]) {
   const start = "/app/catalogue?q=Wave&stock=1&marque=HKliving&devis=:ouvert";
   await parcours(1280, 850, start, `catalogue · tout effacer puis ${action}`, async (page) => {

@@ -207,6 +207,10 @@ export function CatalogueBrowser({
     let width = list.clientWidth;
     const remember = () => {
       if (width !== list.clientWidth || compact.matches !== (root === panel)) return;
+      // Un défilement direct jusqu’au bas du volet peut devancer la
+      // notification de l’observateur. loadMore dédoublonne par page.
+      if (el && !pageError && root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1)
+        loadMore();
       // Le défilement de restauration ne change pas le produit lu. Si
       // trois colonnes en remplacent deux, une autre carte peut passer
       // en tête de la rangée et décaler la lecture à chaque aller-retour.
