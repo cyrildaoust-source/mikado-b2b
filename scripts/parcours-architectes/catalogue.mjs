@@ -109,6 +109,10 @@ export default async function catalogue(browser, base) {
   try {
     assert.equal(await grille.locator(".catalogue-card").count(), 5);
     await grille.locator(".filter-disclosure").tap();
+    // Sur écran tactile, :active dure encore après tap(). Comparer les six
+    // commandes une fois le bouton relâché et son animation de retour finie.
+    await grille.locator('.filter-disclosure[aria-expanded="true"]:not(:active)')
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const fields = await grille.locator(
       ".filter-disclosure, .catalogue-sort button, #catalogue-options summary, .catalogue-instock-toggle",
     ).evaluateAll((controls) => controls.map((control) => {
