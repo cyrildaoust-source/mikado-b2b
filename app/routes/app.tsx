@@ -481,6 +481,7 @@ function ProNav({
     <div
       className="pro-nav-links"
       id="pro-nav-links"
+      data-compact={mobile && !admin ? "" : undefined}
       onClick={(e) => {
         // Ctrl, Cmd ou Maj + clic : la page ne change pas, le tiroir reste.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
@@ -493,8 +494,9 @@ function ProNav({
         const { to, label, icon, children = [] } = item;
         const current = active(item);
         const parent = children.some(active);
-        // Garder les liens suivants à la même hauteur dans la barre latérale.
-        const expanded = current || parent || (to === "/app/catalogue" && !mobile);
+        // Dans le tiroir architecte, le catalogue et le compte gardent leur
+        // place jusque pendant la fermeture, même si la destination change.
+        const expanded = current || parent || (mobile ? !admin : to === "/app/catalogue");
         const state = current ? "active" : parent ? "parent-active" : "";
         return (
           <Fragment key={to}>

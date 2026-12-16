@@ -40,7 +40,8 @@ export default async function (browser, base) {
     await bouton(`Monter la pièce ${ordre[1]}`).click();
     await enregistré();
     assert.equal((await pièces())[0], ordre[1]);
-    await bouton("Annuler").click();
+    const avis = page.getByRole("listitem").filter({ hasText: "Modification appliquée." });
+    await avis.getByRole("button", { name: "Annuler", exact: true }).click();
     await enregistré();
     await page.reload({ waitUntil: "networkidle" });
     assert.deepEqual(await pièces(), ordre);

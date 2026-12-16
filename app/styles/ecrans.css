@@ -169,14 +169,6 @@
   grid-area: 2 / 1;
   height: 100%;
 }
-.room-banner .room-switch select {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  height: 100%;
-  min-height: var(--touch);
-  color: transparent;
-}
 .room-banner .room-switch select option {
   color: var(--ink);
   background: var(--surface);
@@ -192,12 +184,14 @@
   font-weight: var(--graisse-600);
 }
 @media (forced-colors: active) {
+  .room-banner .room-switch [data-slot="native-select-icon"],
   .room-banner .room-switch > span[aria-hidden] {
     display: none;
   }
-  .room-banner .room-switch select {
-    appearance: auto;
-    color: ButtonText;
+}
+@media (pointer: coarse) {
+  .room-banner .room-switch {
+    grid-template-rows: var(--taille-32) auto;
   }
 }
 
@@ -754,12 +748,11 @@ select {
   flex: 1 0 auto;
   width: 100%;
 }
-/* Catalogue : le titre à la même hauteur que sur les autres pages (le menu
-   des prix, plus haut que le titre, le faisait descendre de 5 px). Jusqu'à
-   900 px, le menu passe sous le titre. */
+/* Le titre et le menu des prix partent du même bord, quelle que soit
+   la hauteur du bouton. Sous 901 px le menu passe sous le titre. */
 @media (min-width: 901px) {
   .catalogue-head {
-    margin-top: calc((var(--espace-26-4) - var(--control)) / 2);
+    align-items: flex-start;
   }
 }
 @media (max-width: 700px) {
@@ -1644,15 +1637,10 @@ label > .field-hint,
 .catalogue-pane .room-banner:has(.room-switch) {
   position: relative;
 }
-.catalogue-pane .room-banner:has(.room-switch) > .text-button {
+.catalogue-pane .room-banner:has(.room-switch) > [data-slot="button"] {
   position: absolute;
-  top: var(--espace-10);
+  top: 0;
   right: var(--espace-8);
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  font-size: var(--t-small);
-  line-height: var(--interligne-18);
 }
 .catalogue-pane .pair-banner .pair-links > .text-button {
   min-width: 0;

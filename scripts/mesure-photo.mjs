@@ -208,15 +208,25 @@ export async function mesurePhoto(browser, base, w, panne = false) {
     const watch = await photo.locator("img").evaluateHandle((img) => {
       const first = img.getBoundingClientRect();
       let frame, peak = 0;
-      const sample = () => {
+      const measure = () => {
         const rect = img.getBoundingClientRect();
         if (rect.width && rect.height && first.width && first.height)
           for (const edge of ["left", "right", "top", "bottom"])
             peak = Math.max(peak, Math.abs(rect[edge] - first[edge]));
+      };
+      const sample = () => {
+        measure();
         frame = requestAnimationFrame(sample);
       };
+      // Le texte alternatif peut changer le cadre avant que React masque
+      // l'image en erreur, entre deux rafraîchissements.
+      img.addEventListener("error", measure, true);
       sample();
-      return () => { cancelAnimationFrame(frame); return Math.round(peak); };
+      return () => {
+        cancelAnimationFrame(frame);
+        img.removeEventListener("error", measure, true);
+        return Math.round(peak);
+      };
     });
     const avant = await cadre(page, photo, false);
     await photo.hover();

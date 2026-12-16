@@ -79,6 +79,14 @@
       color: var(--ink-2);
       font-weight: var(--graisse-400);
     }
+    & .pro-nav-links[data-compact] .nav-sub {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding-left: var(--espace-16);
+    }
+    & .pro-nav-links[data-compact] .nav-sub a {
+      padding-inline: var(--espace-8);
+      overflow-wrap: anywhere;
+    }
     @media (hover: hover) and (pointer: fine) {
       & .pro-nav-links > a:not(.active):hover,
       & .pro-nav-links .nav-sub a:not(.active):hover {

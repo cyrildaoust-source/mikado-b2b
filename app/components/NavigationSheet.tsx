@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useT } from "../i18n/react";
 import { LIBELLES } from "../i18n/libelles";
@@ -14,6 +14,7 @@ export function NavigationSheet({ open, setOpen, trigger, children }: {
   children: ReactNode;
 }) {
   const { t } = useT();
+  const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useSwipeToClose({
     panel: () => document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-navigation]'),
     scrim: () => document.querySelector<HTMLElement>('[data-slot="sheet-overlay"]'),
@@ -21,13 +22,18 @@ export function NavigationSheet({ open, setOpen, trigger, children }: {
   });
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>{trigger}</SheetTrigger>
+      <SheetTrigger ref={menuButton} asChild>{trigger}</SheetTrigger>
       <SheetContent
         side="left"
         data-navigation=""
         aria-describedby={undefined}
         className="w-80 max-w-[calc(100%-var(--espace-32))] touch-pan-y gap-0 border-0 sm:max-w-80"
         showCloseButton={false}
+        onCloseAutoFocus={(event) => {
+          // Le bouton est dans la barre fixe. Le recentrer remonte la page.
+          event.preventDefault();
+          menuButton.current?.focus({ preventScroll: true });
+        }}
         {...drawer}
       >
         <SheetHeader className="flex-row items-center justify-between py-3 pr-3 pl-6">

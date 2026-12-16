@@ -111,7 +111,21 @@ export function PriceViewMenu({
               <ChevronDown aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" asChild>
+          <DropdownMenuContent
+            align="end"
+            asChild
+            onCloseAutoFocus={(event) => {
+              // Pendant la fermeture, on peut déjà avoir défilé ou repris la saisie.
+              const box = menu.current?.getBoundingClientRect();
+              if (
+                !box ||
+                box.bottom <= stickyBarBottom() ||
+                box.top >= window.innerHeight ||
+                document.activeElement !== document.body
+              )
+                event.preventDefault();
+            }}
+          >
             <div ref={setPanel}>
               <DropdownMenuRadioGroup
                 value={current}

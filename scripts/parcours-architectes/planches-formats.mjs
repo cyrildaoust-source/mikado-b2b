@@ -108,9 +108,12 @@ async function paysage(browser, base, width, height) {
       await active.waitFor({ state: "hidden" });
     }
 
-    await bouton(page, "Actions de la page").tap();
+    const actions = bouton(page, "Actions de la page");
+    await actions.tap();
     await page.getByRole("menuitem", { name: "Dupliquer la page" }).waitFor();
     await page.keyboard.press("Escape");
+    // Radix rend le focus au bouton après la fermeture animée du menu.
+    await actions.and(page.locator(":focus")).waitFor();
     const note = `Noyer ${width}`;
     await bouton(page, "Texte").tap();
     const champ = page.locator(".mbe-board textarea");

@@ -650,6 +650,8 @@ label.button.is-busy:has(> input[type="file"]) {
   cursor: zoom-in;
 }
 button.product-photo-open img {
+  /* En cas d'échec, le texte alternatif garde le cadre de la photo. */
+  display: block;
   width: 100%;
   height: 100%;
 }

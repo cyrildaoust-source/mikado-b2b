@@ -41,9 +41,12 @@ export default async function (browser, base) {
     await restaurer();
     await b.reload({ waitUntil: "networkidle" });
     const second = await confirmation(b);
-    await confirmer(await confirmation(a));
+    const archivage = await confirmation(a);
+    await confirmer(archivage);
     await a.waitForURL(/\/app\/devis/);
-    await a.getByRole("button", { name: "Annuler", exact: true }).click();
+    await archivage.waitFor({ state: "detached" });
+    const avis = a.getByRole("listitem").filter({ hasText: /Devis « .+ » archivé\./ });
+    await avis.getByRole("button", { name: "Annuler", exact: true }).click();
     await a.getByText("Devis restauré.", { exact: true }).waitFor();
     await conflit(second);
     await b.reload({ waitUntil: "networkidle" });

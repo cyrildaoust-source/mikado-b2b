@@ -392,6 +392,7 @@ export function CatalogueBrowser({
               <label className="room-switch">
                 {tt("Ajouter dans")}
                 <NativeSelect
+                  className="h-full min-h-touch text-transparent forced-colors:appearance-auto forced-colors:text-[ButtonText]"
                   value={destination?.id}
                   onChange={(e) => {
                     const r = roomList.find((x) => x.id === e.target.value);
@@ -421,7 +422,7 @@ export function CatalogueBrowser({
             )}
           </p>
           {alternative && (
-            <Button variant="link" type="button" onClick={onCancelAlternative}>
+            <Button variant="link" className="min-h-8 px-2 py-0 pointer-coarse:min-h-touch" type="button" onClick={onCancelAlternative}>
               {tt("Terminé")}
             </Button>
           )}

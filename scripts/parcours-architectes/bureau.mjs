@@ -1,6 +1,30 @@
 import assert from "node:assert/strict";
 import { ouvrir } from "./ouvrir.mjs";
 
+async function formeJuridique(page) {
+  const champ = page.getByRole("combobox", { name: "Forme juridique" });
+  const liste = page.getByRole("listbox");
+  const position = () => page.evaluate(() => window.scrollY);
+  const initiale = await position();
+
+  // La liste ouverte rend le bouton inerte. Échap lui rend le focus.
+  await champ.tap();
+  await liste.waitFor();
+  assert.equal(await position(), initiale);
+  await page.keyboard.press("Escape");
+  await liste.waitFor({ state: "detached" });
+  await champ.and(page.locator(":focus")).waitFor();
+  assert.equal(await position(), initiale);
+
+  for (const [name, valeur] of [[/^Indépendant/, "PP"], [/^SRL/, "SRL"]]) {
+    await champ.tap();
+    await liste.getByRole("option", { name }).tap();
+    await liste.waitFor({ state: "detached" });
+    assert.equal(await champ.evaluate((e) => new FormData(e.form).get("legalForm")), valeur);
+    assert.equal(await position(), initiale);
+  }
+}
+
 async function erreurDepuisPaiement(page) {
   const email = page.getByRole("textbox", { name: /E-mail/ });
   await email.fill("incomplet");
@@ -34,9 +58,10 @@ async function erreurDepuisPaiement(page) {
 }
 
 export default async function (browser, base) {
-  for (const [width, height] of [[568, 320], [820, 1180], [1920, 1080]]) {
+  for (const [width, height] of [[375, 780], [568, 320], [820, 1180], [1920, 1080]]) {
     const page = await ouvrir(browser, base, "/app/cabinet", { width, height });
     try {
+      if (width === 375) await formeJuridique(page);
       await erreurDepuisPaiement(page);
     } finally {
       await page.close();

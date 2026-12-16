@@ -11,10 +11,16 @@ import { survolPointeur } from "./scripts/survol-pointeur";
 const policeStable: PostcssPlugin = {
   postcssPlugin: "mikado-police-stable",
   Once(root, { result }) {
-    if (!/[/\\]ensemble\.css(?:\?|$)/.test(result.opts.from ?? "")) return;
-    root.walkDecls("font-display", (decl) => {
-      if (/[/\\]@fontsource[/\\]inter[/\\]/.test(decl.source?.input.file ?? ""))
+    if (!/[/\\]racine\.css(?:\?|$)/.test(result.opts.from ?? "")) return;
+    // Tailwind regroupe les imports dans racine.css avant PostCSS. Le
+    // chemin source ne distingue donc plus Inter des autres polices.
+    root.walkAtRules("font-face", (face) => {
+      if (!face.nodes?.some((node) =>
+        node.type === "decl" && node.prop === "font-family" && /^["']?Inter["']?$/i.test(node.value)
+      )) return;
+      face.walkDecls("font-display", (decl) => {
         decl.value = "optional";
+      });
     });
   },
 };

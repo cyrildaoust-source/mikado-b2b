@@ -217,6 +217,7 @@ export function AddToQuote({
               −
             </Button>
             <Input
+              className="w-14 px-0 text-center"
               name="qty"
               type="number"
               inputMode="numeric"
@@ -231,7 +232,7 @@ export function AddToQuote({
               +
             </Button>
           </div>
-          <Button disabled={busy || disabled} aria-busy={busy || undefined}>
+          <Button className="min-w-0 flex-1 px-1 py-0 leading-tight" disabled={busy || disabled} aria-busy={busy || undefined}>
             {quoteId === "new" ? t("Créer le devis") : t("Ajouter")}
           </Button>
         </div>

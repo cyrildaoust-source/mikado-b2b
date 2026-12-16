@@ -21,7 +21,8 @@ export default async function (browser, base) {
     assert.ok(await bouton(page, "Couleur").isVisible());
     await bouton(page, "Actions de la page").click();
     await page.getByRole("menuitem", { name: "Supprimer la page", exact: true }).click();
-    await bouton(page.getByRole("listitem").filter({ hasText: "Page supprimée" }), "Annuler").click();
+    const suppression = page.getByRole("listitem").filter({ has: page.getByText("Page supprimée.", { exact: true }) });
+    await bouton(suppression, "Annuler").click();
     await enregistré(page);
     await page.reload({ waitUntil: "networkidle" });
     await bouton(page, "Page 2").click();
