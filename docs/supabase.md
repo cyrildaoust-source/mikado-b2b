@@ -65,3 +65,7 @@ Les secrets du Marketplace restent sur Vercel. Avant tout transfert, vérifier l
 4. Après le succès du transfert, remettre `MIKADO_MIGRATION=off`, conserver `MIKADO_BACKEND=supabase` et vérifier la production. En cas d’abandon avant ouverture, remettre `MIKADO_MIGRATION=off` et `MIKADO_BACKEND=postgres` puis rétablir la dernière version Neon. Ne supprimer aucune des deux bases.
 
 Les comptes déjà activés récupèrent leur accès par « Mot de passe oublié » dans Mikado. Le transfert n’envoie aucun message.
+
+### Certificat du transfert Vercel
+
+Les clients PostgreSQL du transfert vérifient le nom du serveur et sa chaîne de confiance avec `verify-full`. Neon conserve les autorités du système. Pour le serveur de destination, le transfert utilise les autorités de Node et le [certificat public Supabase Root 2021 CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt). Un fichier explicitement configuré via `PGSSLROOTCERT` reste prioritaire pour cette destination. Le certificat public est vérifié par empreinte et expire le 26 avril 2031. En cas de rotation, vérifier le nouveau certificat auprès de Supabase et mettre à jour le fichier et les deux empreintes. Les diagnostics PostgreSQL indiquent une étape et une catégorie d’erreur sans publier les sorties du client.
