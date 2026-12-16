@@ -14,7 +14,10 @@ export async function checkProject(db: PrismaClient) {
     where: { role: "admin", active: true, email: owner, OR: [{ passwordHash: { not: null } }, { supabaseId: { not: null } }] },
     select: { id: true },
   }))) throw Error("Le compte administrateur de Mikado doit être accessible.");
+  await checkPrivateProject(db);
+}
 
+export async function checkPrivateProject(db: PrismaClient) {
   const [rights] = await db.$queryRaw<{ safe: boolean }[]>`
     SELECT (SELECT count(*) = 2 FROM pg_roles WHERE rolname IN ('anon', 'authenticated'))
       AND NOT EXISTS (

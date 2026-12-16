@@ -54,6 +54,12 @@ else
 fi
 # Une autorisation de transfert ne s’applique qu’à une version de main.
 # Ne jamais lancer migrate deploy sur le projet vide avant la restauration.
+if [ "$VERCEL_ENV" = "preview" ] && [ "${MIKADO_PREVIEW_MIGRATION:-off}" != "off" ]; then
+  node --import tsx scripts/supabase-preview.ts --validate
+  run_step prisma generate
+  run_step react-router build
+  exec node --import tsx scripts/supabase-preview.ts
+fi
 if [ "$VERCEL_ENV" = "production" ] && [ "${MIKADO_MIGRATION:-off}" != "off" ]; then
   node --import tsx scripts/supabase-transfer.ts --validate
   run_step prisma generate
@@ -71,9 +77,12 @@ if [ "$VERCEL_ENV" = "production" ] && [ "${MIKADO_MIGRATION:-off}" != "off" ]; 
   exit 0
 fi
 run_step prisma generate
-if [ "$VERCEL_ENV" = "production" ] && [ "$backend" = "supabase" ] &&
-   [ -n "${DATABASE_NEON_PROJECT_ID:-}" ] && [ -n "${SUPABASE_PROJECT_REF:-}" ]; then
-  node --import tsx scripts/supabase-transfer.ts --active
+if [ "${VERCEL:-}" = "1" ] && [ "$backend" = "supabase" ]; then
+  if [ "$VERCEL_ENV" = "production" ] && [ -n "${SUPABASE_PROJECT_REF:-}" ]; then
+    node --import tsx scripts/supabase-transfer.ts --active
+  elif [ "$VERCEL_ENV" = "preview" ] && [ -n "${BETA_SUPABASE_PROJECT_REF:-}" ]; then
+    node --import tsx scripts/supabase-preview.ts --active
+  fi
 fi
 # La connexion du Marketplace seule ne déclenche jamais une écriture dans Supabase.
 # Signaler les réglages à corriger sans couper le site encore servi par Neon.
@@ -84,4 +93,7 @@ fi
 run_step react-router build
 if [ "$VERCEL_ENV" = "production" ] || [ "$VERCEL_ENV" = "preview" ]; then
   run_step prisma migrate deploy
+fi
+if [ "$VERCEL_ENV" = "production" ] && [ "${MIKADO_BETA_CLEANUP:-off}" != "off" ]; then
+  node --import tsx scripts/cleanup-beta.ts
 fi

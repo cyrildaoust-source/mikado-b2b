@@ -29,7 +29,18 @@ export function authChecks(settings: Settings | undefined) {
 // Aucune sortie brute venant de Prisma ou de l’API, même si le fournisseur renvoie une erreur.
 export async function inspectTarget(initial: boolean) {
   if (process.env.VERCEL_ENV !== "production") throw Error("Contrôle réservé à la production.");
-  const env = { ...process.env, MIKADO_BACKEND: "supabase" };
+  return inspect({ ...process.env, MIKADO_BACKEND: "supabase" }, initial, false);
+}
+
+export async function inspectPreview(initial: boolean) {
+  const env = process.env;
+  if (env.VERCEL_ENV !== "preview" || env.APP_DEMO_MODE !== "true" || env.MAIL_SIMULATE !== "true" ||
+      env.PREVIEW_MIKADO_BACKEND !== "supabase" || !env.BETA_SUPABASE_PROJECT_REF)
+    throw Error("Configuration de préversion incomplète.");
+  return inspect(env, initial, true);
+}
+
+async function inspect(env: NodeJS.ProcessEnv, initial: boolean, preview: boolean) {
   const { url, publishableKey, secretKey } = supabaseConfig(env);
   const [settings, admin, storage] = await Promise.all([
     probe(url + "/auth/v1/settings", publishableKey, true),
@@ -58,9 +69,9 @@ export async function inspectTarget(initial: boolean) {
     const ready = {
       pool: true,
       frankfurt: new URL(DATABASE_URL_UNPOOLED).hostname.includes("-eu-central-1."),
-      mail: Boolean(process.env.RESEND_API_KEY) && process.env.MAIL_SIMULATE !== "true",
+      mail: preview ? env.MAIL_SIMULATE === "true" : Boolean(env.RESEND_API_KEY) && env.MAIL_SIMULATE !== "true",
       private: target.private_storage && target.writable,
-      dedicated: !initial || !(target.tables || target.users || target.buckets || target.objects),
+      dedicated: (!preview || !target.users) && (!initial || !(target.tables || target.users || target.buckets || target.objects)),
     };
     console.log("MIKADO_CHECK database", JSON.stringify(ready));
     return Object.values({ ...auth, ...ready }).every(Boolean);
