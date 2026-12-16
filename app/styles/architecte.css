@@ -656,6 +656,17 @@
 }
 
 .pro-app[data-architecte] :is(.mbe, .cn-editor) { top: var(--nav-h); }
+/* Sur un écran très court, les deux éditeurs ont leur propre retour.
+   Rendre au dessin la hauteur du bandeau, comme dans la console de gestion. */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 1180px),
+  (max-width: 359px) and (max-height: 420px) {
+  .pro-app[data-architecte].pro-app-editor:has(> :is(.cn-editor, .mbe)) > .architect-nav {
+    display: none;
+  }
+  .pro-app[data-architecte].pro-app-editor > :is(.cn-editor, .mbe) {
+    top: env(safe-area-inset-top);
+  }
+}
 .pro-app[data-architecte] .catalogue-head > .price-view { margin-left: 0; }
 .pro-app[data-architecte] .catalogue-shelves [aria-current] { background: var(--mikado); }
 @media (max-width: 1320px) {
