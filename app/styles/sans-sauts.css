@@ -92,8 +92,12 @@
     field-sizing: content;
   }
   .lot-heading textarea.titre-champ {
-    flex: 1 1 0;
     min-width: 0;
+  }
+  @container devis (min-width: 521px) {
+    .lot-heading textarea.titre-champ {
+      flex: 1 1 0;
+    }
   }
 }
 
@@ -258,12 +262,21 @@ html.menus-places
   justify-items: start;
   font-variant-numeric: tabular-nums;
 }
-.product-price .price-reserve {
+/* La colonne garde la largeur du tarif le plus long, finitions comprises.
+   Le début du montant et du libellé reste à la même place. */
+.catalogue-price .shown-price {
+  justify-items: start;
+}
+.catalogue-price .shown-price-kind {
+  grid-area: 2 / 1;
+  text-align: left;
+}
+.price-reserve {
   display: contents;
   visibility: hidden;
 }
-.product-price .shown-price > span:first-child,
-.product-price .price-reserve > span {
+:is(.product-price, .catalogue-price) .shown-price > span:first-child,
+.price-reserve > span {
   grid-area: 1 / 1;
 }
 .product-price .shown-price-kind {

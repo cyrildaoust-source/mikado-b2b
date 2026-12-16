@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useFetcher, useSearchParams } from "react-router";
+import { useFetcher, useLocation, useSearchParams } from "react-router";
 import { NEW_ROOM, targetRoomId } from "../../domain/add-target";
 import { tidy } from "../../domain/typography";
 import { readRoom, saveRoom } from "../../lib/room-choice";
@@ -56,6 +56,11 @@ export function AddToQuote({
   const box = useRef<HTMLDetailsElement>(null);
   const first = panels[0]?.id ?? quotes[0]?.id;
   const [quoteId, setQuoteId] = useState(first ? String(first) : "new");
+  const { key } = useLocation();
+  // Reprendre le devis de la nouvelle adresse, y compris au retour arrière.
+  useEffect(() => {
+    setQuoteId(first ? String(first) : "new");
+  }, [key]);
   const panel = panels.find((p) => String(p.id) === quoteId);
   const sections = panel?.sections ?? [];
   const [room, setRoom] = useState("");
@@ -92,6 +97,7 @@ export function AddToQuote({
     if (params.get("devis") !== String(d.quote)) {
       const p = new URLSearchParams(params);
       p.set("devis", String(d.quote));
+      p.set("variante", variantId.split("/").pop() || "");
       setParams(p, { replace: true, preventScrollReset: true });
       setQuoteId(String(d.quote));
     }

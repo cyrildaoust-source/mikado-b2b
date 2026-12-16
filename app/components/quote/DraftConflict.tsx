@@ -37,7 +37,7 @@ export function DraftConflict({
 }) {
   const { t, tx, lang } = useT();
   const [open, setOpen] = useState(false);
-  const diff = draftDiff(entry.state, saved);
+  const diff = draftDiff(entry.state, saved, lang);
   return (
     <div className="notice" role="alert">
       <p>

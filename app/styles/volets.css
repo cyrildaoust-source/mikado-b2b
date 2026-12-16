@@ -7,7 +7,24 @@
     display: none !important;
   }
 }
+.quote-workspace .skip-catalogue {
+  display: none;
+}
 @media (min-width: 1001px) {
+  .quote-workspace .skip-catalogue {
+    display: block;
+    position: absolute;
+    top: var(--espace-8);
+    right: var(--espace-16);
+    z-index: var(--plan-5);
+  }
+  .quote-workspace .skip-catalogue:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  .quote-workspace > [data-group] > [data-panel]:first-child {
+    position: relative;
+  }
   .quote-workspace[data-initial] > [data-group] > [data-panel]:first-child {
     min-width: var(--taille-300) !important;
     max-width: calc(100% - var(--taille-520) - var(--trait-1)) !important;

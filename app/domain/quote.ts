@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { percentOf, rateText, remainingPercent } from "./percentage";
 import { expandLine } from "./lot";
 import { LANGS, translate, type Lang } from "../i18n/core";
 export { expandLine, isLot } from "./lot";
@@ -106,13 +107,13 @@ export const partSchema = baseLine;
 export const lineSchema = baseLine.extend({
   parts: z.array(baseLine).min(1).max(20).optional(),
 });
-const quoteWithCurrentKeys = z
+const quoteWithCurrentKeys = (project: z.ZodString) => z
   .object({
     schemaVersion: z.union([z.literal(1), z.literal(2)]).default(1),
     language: z.enum(LANGS).default("fr"),
     taxPolicy: z.enum(["historical", "BE21"]).default("historical"),
     payment: z.enum(PAYMENT_MODES).default("legacy"),
-    project: z.string().min(1, "Le projet est obligatoire.").max(150),
+    project,
     client: z.string().max(150),
     contact: z.string().max(150),
     email: z.union([z.literal(""), z.string().email()]),
@@ -251,7 +252,7 @@ const quoteWithCurrentKeys = z
         s.extras
           .filter((e) => e.selected)
           .reduce(
-            (n, e) => n + (e.chargePercent === null ? lineTotal(e) : Math.round((base * e.chargePercent) / 100)),
+            (n, e) => n + (e.chargePercent === null ? lineTotal(e) : percentOf(base, e.chargePercent)),
             0,
           );
       if (total > TOTAL_MAX) ctx.addIssue({ code: "custom", message: TOTAL_TOO_BIG });
@@ -280,16 +281,19 @@ const quoteWithCurrentKeys = z
               variantId: null,
               qty: 1,
               discount: 0,
-              price: Math.round((base * e.chargePercent) / 100),
+              price: percentOf(base, e.chargePercent),
               priceConfirmed: true,
             },
       ),
     };
   });
-export const quoteSchema = z.preprocess(
+const schemaForProject = (project: z.ZodString) => z.preprocess(
   renameKeys({ exactGross: "fromShopGrossPrice", fixed: "stashedFixedAmount" }),
-  quoteWithCurrentKeys,
+  quoteWithCurrentKeys(project),
 );
+export const quoteSchema = schemaForProject(z.string().min(1, "Le projet est obligatoire.").max(150));
+// Entre l'effacement et la frappe du nouveau titre, les autres champs restent récupérables.
+export const localDraftSchema = schemaForProject(z.string().max(150));
 
 export type QuoteState = z.infer<typeof quoteSchema>;
 
@@ -375,7 +379,7 @@ export function grossUnit(l: PricedLine): number | null {
 }
 const lineGross = (l: PricedLine) => {
   const g = grossUnit(l);
-  return g === null ? null : Math.round((g * l.qty * (100 - l.discount)) / 100);
+  return g === null ? null : percentOf(g * l.qty, remainingPercent(l.discount));
 };
 /**
  * TVA comprise dans un montant TVAC, arrondie par ligne : la règle de Shopify
@@ -389,7 +393,7 @@ export const lineTotal = (l: PricedLine): number => {
     return expandLine(l).reduce((n, p) => n + lineTotal(p), 0);
   const g = lineGross(l);
   if (g !== null) return g - includedTax(g, l.vatRate!);
-  return Math.round((l.price * l.qty * (100 - l.discount)) / 100);
+  return percentOf(l.price * l.qty, remainingPercent(l.discount));
 };
 export const lineTax = (l: PricedLine): number => {
   if (l.parts?.length) return expandLine(l).reduce((n, p) => n + lineTax(p), 0);
@@ -525,7 +529,7 @@ export function fiscalTotals(state: QuoteState) {
     deposit =
       s.depositPercent === null
         ? null
-        : Math.round((gross * s.depositPercent) / 100);
+        : percentOf(gross, s.depositPercent);
   return {
     complete,
     net,
@@ -960,7 +964,7 @@ export function repriceExtras(s: QuoteState): QuoteState {
             variantId: null,
             qty: 1,
             discount: 0,
-            price: Math.round((base * e.chargePercent) / 100),
+            price: percentOf(base, e.chargePercent),
             priceConfirmed: true,
           },
     ),
@@ -978,11 +982,11 @@ export function clientView(s: QuoteState): QuoteState {
 }
 
 export function paymentText(mode: string, percent: number | null, custom = "", lang: Lang = "fr") {
-  const t = (src: string, v?: Record<string, number>) => translate(lang, src, v);
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
   if (mode === "deposit")
     return t("Acompte de {p} % à la commande, solde de {rest} % avant livraison", {
-      p: percent ?? 0,
-      rest: 100 - (percent ?? 0),
+      p: rateText(percent ?? 0, lang),
+      rest: rateText(remainingPercent(percent ?? 0), lang),
     });
   if (mode === "installments")
     return t("30 % d’acompte à la commande, 50 % avant livraison et 20 % après livraison");
@@ -992,7 +996,7 @@ export function paymentText(mode: string, percent: number | null, custom = "", l
   return custom;
 }
 export function paymentSchedule(s: QuoteState, gross: number, lang: Lang = s.language ?? "fr") {
-  const t = (src: string, v?: Record<string, number>) => translate(lang, src, v);
+  const t = (src: string, v?: Record<string, string>) => translate(lang, src, v);
   if (s.payment === "installments") {
     const deposit = Math.round(gross * 0.3),
       beforeDelivery = Math.round(gross * 0.5);
@@ -1006,9 +1010,9 @@ export function paymentSchedule(s: QuoteState, gross: number, lang: Lang = s.lan
     ];
   }
   if (s.depositPercent !== null) {
-    const deposit = Math.round((gross * s.depositPercent) / 100);
+    const deposit = percentOf(gross, s.depositPercent);
     return [
-      { label: t("Acompte · {p} %", { p: s.depositPercent }), amount: deposit },
+      { label: t("Acompte · {p} %", { p: rateText(s.depositPercent, lang) }), amount: deposit },
       {
         label: t("Solde avant livraison"),
         amount: gross - deposit,

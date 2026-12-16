@@ -528,6 +528,19 @@ dialog.sample-basket-panel {
   border-radius: 0;
   overflow-y: auto;
 }
+/* L'annulation suit les lignes, sans recouvrir le formulaire ni sortir du panneau. */
+:is(.sample-basket-panel, .selection-page) .toast-region {
+  position: sticky;
+  bottom: var(--espace-16);
+  z-index: var(--plan-60);
+  min-width: 0;
+}
+:is(.sample-basket-panel, .selection-page) .app-toast {
+  position: static;
+  margin-inline: auto;
+  max-width: 100%;
+  transform: none;
+}
 .sample-basket {
   display: grid;
   gap: var(--espace-14);
@@ -585,13 +598,29 @@ dialog.sample-basket-panel {
   padding: 0;
   border: 0;
 }
-.sample-basket-form > button.primary {
+.sample-basket-form > [data-slot="button"] {
   justify-self: start;
 }
 .sample-basket-recap {
   margin: var(--espace-8) 0 0;
   padding-left: var(--espace-18);
   overflow-wrap: anywhere;
+}
+.sample-basket-details {
+  display: grid;
+  gap: var(--espace-10);
+  margin: var(--espace-8) 0 0;
+  padding-top: var(--espace-12);
+  border-top: var(--trait-1) solid var(--line);
+  overflow-wrap: anywhere;
+}
+.sample-basket-details dt {
+  color: var(--ink-2);
+  font-size: var(--t-small);
+}
+.sample-basket-details dd {
+  margin: 0;
+  white-space: pre-wrap;
 }
 .sample-basket-foot {
   margin: var(--espace-16) 0 0;

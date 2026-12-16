@@ -1,10 +1,12 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import { useCloseOffscreen } from "../useCloseOffscreen";
+
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function Picker({
   className,
@@ -30,6 +32,7 @@ export function Picker({
   const { t, tx } = useT();
   const ref = useRef<HTMLDetailsElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [find, setFind] = useState("");
   // Une réponse peut retirer une option cochée entre-temps. La garder
   // dans le formulaire pour pouvoir la décocher, même sans résultat.
@@ -45,6 +48,14 @@ export function Picker({
   // Un changement de marque peut arriver pendant que cette liste est
   // ouverte. La recherche doit garder le focus et sa place jusqu'à la fermeture.
   const [searchAtOpen, setSearchAtOpen] = useState<boolean | null>(null);
+  // Le navigateur conserve la position d’une liste fermée. Repartir du
+  // haut si la recherche a changé, y compris si la fermeture l’a effacée.
+  const lastSearch = useRef("");
+  useClientLayoutEffect(() => {
+    if (searchAtOpen === null || lastSearch.current === find) return;
+    lastSearch.current = find;
+    if (list.current) list.current.scrollTop = 0;
+  }, [searchAtOpen, find]);
   const searchable = searchAtOpen ?? options.length > 8;
   const query = searchable ? find.trim() : "";
   const matches = query ? options.map((o) => keywordMatch(o.value, o.keywords, query)) : null;
@@ -84,7 +95,7 @@ export function Picker({
         </span>
       </summary>
       {!disabled && (
-        <div className="brand-picker-list">
+        <div ref={list} className="brand-picker-list">
           {searchable && (
             <div className="picker-find">
               <Input

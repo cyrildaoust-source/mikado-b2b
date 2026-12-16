@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { ConfirmFormDialog } from "../ui/ConfirmDialog";
 import { supplierLine, type Supplier } from "./DecisionPanel";
 import { useFetcher } from "react-router";
-import { money } from "../../domain/format";
 import { splitName } from "../../domain/person";
 import { SALES_TERMS_URL } from "../../domain/legal";
 import type { DirectOrderPreview } from "../../services/decision.server";
@@ -40,7 +39,7 @@ export function DirectOrderPanel({
   signerName: string;
   disabled?: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, money } = useT();
   const f = useFetcher<{ ok?: string; error?: string; field?: string; vars?: Vars }>();
   const check = useVerification(f.data?.field, f.data?.error);
   const [open, setOpen] = useState(false);

@@ -1,4 +1,4 @@
-import type { QuoteState } from "./quote";
+import { quoteSections, type QuoteState } from "./quote";
 
 type Group = QuoteState["groups"][number];
 
@@ -32,7 +32,9 @@ export function dropOnQuote(
     return {
       ...s,
       groups: insertInSection(
-        s.groups.filter((g) => g !== from),
+        // Sans ordre explicite, c'est le premier produit qui place sa pièce.
+        // Regrouper avant le retrait évite de décaler toute la pièce.
+        quoteSections(s).flatMap((room) => room.groups.filter((g) => g !== from)),
         moved,
       ),
     };

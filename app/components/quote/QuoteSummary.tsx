@@ -2,7 +2,6 @@ import {
   fiscalTotals,
   franchiseView,
   costBreakdown,
-  money,
   type QuoteState,
 } from "../../domain/quote";
 import { billingMilestones } from "../../domain/billing";
@@ -11,11 +10,11 @@ import { useProPricing } from "../ProPrice";
 import { ProjectMargin } from "./Margin";
 import { useT } from "../../i18n/react";
 export function QuoteSummary({ state: real }: { state: QuoteState }) {
-  const { t, tx } = useT();
+  const { t, tx, money, lang } = useT();
   const s = franchiseView(real);
   const f = fiscalTotals(s),
     breakdown = costBreakdown(s),
-    schedule = f.complete ? billingMilestones(s) : [];
+    schedule = f.complete ? billingMilestones(s, lang) : [];
   return (
     <div className="quote-summary">
       <div className="total-hero">
@@ -72,7 +71,7 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
  * Privé : ni dans le PDF ni sur la page du client.
  */
 export function Financier({ state }: { state: QuoteState }) {
-  const { t } = useT();
+  const { t, money } = useT();
   const pro = useProPricing();
   if (!pro) return null;
   const sale = publicMerchandise(state);

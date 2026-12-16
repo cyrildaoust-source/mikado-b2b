@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { translateLead } from "../../i18n/core";
-import { NumberField } from "./NumberField";
-import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
+import { DecimalField, NumberField } from "./NumberField";
+import { lineTotal, type Line } from "../../domain/quote";
 import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
 import { isCataloguePrice } from "../../domain/pro";
@@ -52,7 +52,7 @@ export function ProductRow({
   onChange: (patch: Partial<Line>) => void;
   onRemove: () => void;
 }) {
-  const { t, lang } = useT();
+  const { t, lang, money, signedMoney } = useT();
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
@@ -159,16 +159,13 @@ export function ProductRow({
       ) : (
         <label>
           <span className="field-label">{t(LIBELLES.prix)}</span>
-          <NumberField
+          <DecimalField
+            price
             aria-label={t("Prix {name}", { name: i.name })}
-            type="number"
-            min={0}
-            max={1000000}
-            step=".01"
             value={i.price / 100}
-            onChange={(e) =>
+            onValue={(next) =>
               onChange({
-                price: Math.round(Number(e.target.value) * 100),
+                price: Math.round(next * 100),
                 priceConfirmed: true,
               })
             }
@@ -177,14 +174,10 @@ export function ProductRow({
       )}
       <label>
         <span className="field-label">{t(LIBELLES.remise)}</span>
-        <NumberField
+        <DecimalField
           aria-label={t("Remise {name}", { name: i.name })}
-          type="number"
-          min={0}
-          max={100}
-          step={1}
           value={i.discount}
-          onChange={(e) => onChange({ discount: Number(e.target.value) })}
+          onValue={(next) => onChange({ discount: next })}
         />
       </label>
       <div className="line-amount">

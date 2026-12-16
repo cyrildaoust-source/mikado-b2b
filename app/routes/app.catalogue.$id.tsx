@@ -12,6 +12,7 @@ import {
   redirect,
   useActionData,
   useLoaderData,
+  useLocation,
   useRouteError,
   isRouteErrorResponse,
   type ActionFunctionArgs,
@@ -260,9 +261,18 @@ export default function Product() {
     return () => io.disconnect();
   }, [addBox.current]);
   const [shown, setShown] = useState<number | null>(null);
+  // Une navigation depuis la palette ou le panier peut rouvrir la même
+  // adresse après un changement de finition fait sur la fiche.
+  const { key } = useLocation();
+  useEffect(() => {
+    setVariantId(initial);
+    setShown(null);
+    setQty(1);
+  }, [key, initial]);
   const photo = images[shown ?? 0];
-  const preview = photo && (photoDeCarte(photo.url) ?? sized(photo.url, 600));
-  const [viewer, setViewer] = useState<{ url: string; src: string; trigger: HTMLButtonElement }>();
+  const preview = photo && (photoDeCarte(photo.url) ?? sized(photo.url, images.length > 1 ? 160 : 600));
+  const [viewer, setViewer] = useState<HTMLButtonElement>();
+  const [loaded, setLoaded] = useState<{ url: string; src: string }>();
   const [asking, setAsking] = useState<RequestKind | null>(null);
   const canAdd = !readOnly && (panels.length > 0 || quotes.length > 0 || canQuote);
 
@@ -271,8 +281,8 @@ export default function Product() {
       <Breadcrumb
         items={[
           product.sparePart
-            ? { label: "Pièces détachées", to: keepQuote("/app/catalogue?rayon=pieces") }
-            : { label: "Catalogue", to: keepQuote("/app/catalogue") },
+            ? { label: tt("Pièces détachées"), to: keepQuote("/app/catalogue?rayon=pieces") }
+            : { label: tt("Catalogue"), to: keepQuote("/app/catalogue") },
           { label: product.vendor, to: brand },
           ...(category
             ? [{ label: category, to: family }]
@@ -291,7 +301,8 @@ export default function Product() {
                 data-no-steady=""
                 onClick={(e) => {
                   const image = e.currentTarget.querySelector<HTMLImageElement>("img[data-charge]");
-                  setViewer({ url: photo.url, src: image?.currentSrc || preview, trigger: e.currentTarget });
+                  if (image?.currentSrc) setLoaded({ url: photo.url, src: image.currentSrc });
+                  setViewer(e.currentTarget);
                 }}
                 aria-label={tt("Agrandir la photo de {title}", { title: product.title })}
                 style={{ backgroundImage: `url("${preview}")` }}
@@ -299,7 +310,10 @@ export default function Product() {
                 <img
                   key={photo.url}
                   ref={photoChargee}
-                  onLoad={(e) => photoChargee(e.currentTarget)}
+                  onLoad={(e) => {
+                    photoChargee(e.currentTarget);
+                    if (viewer) setLoaded({ url: photo.url, src: e.currentTarget.currentSrc });
+                  }}
                   onError={(e) => photoChargee(e.currentTarget)}
                   src={sized(photo.url, 1200)}
                   srcSet={widths(photo.url, [700, 1200])}
@@ -493,10 +507,10 @@ export default function Product() {
       </div>
       {viewer && images.length > 0 && (
         <PhotoViewer
-          trigger={viewer.trigger}
+          trigger={viewer}
           images={images}
           index={shown ?? 0}
-          preview={viewer.url === photo?.url ? viewer.src : undefined}
+          preview={loaded && loaded.url === photo?.url ? loaded.src : preview}
           onIndex={setShown}
           onClose={() => setViewer(undefined)}
           title={product.title}

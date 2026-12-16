@@ -248,15 +248,15 @@
   font-weight: var(--graisse-400);
   color: inherit;
   display: block;
+  outline: var(--trait-1) dashed var(--mikado);
+  background: var(--couleur-ffffff);
 }
 .cn-text-edit {
   z-index: var(--plan-3);
   min-height: var(--taille-1-35em);
-  overflow: hidden;
+  overflow: auto;
   resize: none;
-  outline: var(--trait-1) dashed var(--mikado);
   outline-offset: var(--espace-0-6cqw);
-  background: var(--couleur-ffffff-a60);
   pointer-events: auto;
   -webkit-user-select: text;
   user-select: text;
@@ -290,8 +290,11 @@ body:has(.cn-editor) {
   grid-template-rows: auto auto minmax(0, 1fr);
   background: var(--ground, var(--couleur-f2f1ee));
 }
-.cn-editor:has(.cn-style-pop) {
+.cn-editor:has(.cn-style-pop, .cn-warning) {
   grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.cn-editor:has(.cn-style-pop):has(.cn-warning) {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
 }
 @media (min-width: 1181px) {
   .pro-app .cn-editor {
@@ -388,12 +391,23 @@ body:has(.cn-editor) {
   white-space: nowrap;
   font-size: var(--texte-12);
 }
-.cn-status.offline {
-  color: var(--ink-2);
-}
-.cn-status.error,
-.cn-status.conflict {
+.cn-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-6) var(--espace-12);
+  min-width: 0;
+  padding: var(--espace-8) var(--espace-12);
+  border-bottom: var(--trait-1) solid var(--line);
+  background: var(--surface);
   color: var(--danger);
+  font-size: var(--texte-13);
+  line-height: var(--interligne-1-4);
+  text-align: center;
+}
+.cn-warning.offline {
+  color: var(--ink-2);
 }
 .cn-history {
   display: inline-flex;

@@ -1,20 +1,17 @@
 // Constat 17 (15/12/2026) : marge privée de l'architecte, dans le volet
 // « Financier » du devis. Rien sans remise pro connue, rien en mode présentation
 // (useProPricing est alors null), jamais au PDF.
-import { money, type QuoteState } from "../../domain/quote";
-import { marginWarning, projectMargin, type Margin } from "../../domain/margin";
+import type { QuoteState } from "../../domain/quote";
+import { marginWarning, projectMargin } from "../../domain/margin";
+import { INTL } from "../../i18n/core";
 import { useProPricing } from "../ProPrice";
 import { createContext } from "react";
 import { useT } from "../../i18n/react";
 
 export const FranchiseContext = createContext(false);
 
-function text(m: Pick<Margin, "margin" | "percent">) {
-  return `Marge ${money(m.margin)}${m.percent === null ? "" : ` (${String(m.percent).replace(".", ",")} %)`}`;
-}
-
 export function ProjectMargin({ state }: { state: QuoteState }) {
-  const { t, tx } = useT();
+  const { t, tx, lang, money } = useT();
   const pro = useProPricing();
   if (!pro || pro.discount === null) return null;
   const m = projectMargin(state, pro.discount);
@@ -24,7 +21,10 @@ export function ProjectMargin({ state }: { state: QuoteState }) {
     <div className={`project-margin${warn ? " is-low" : ""}`} role={warn ? "status" : undefined}>
       <div className="sumrow">
         <span>{t("Votre marge sur le catalogue")}</span>
-        <strong>{text(m).replace(/^Marge /, "")}</strong>
+        <strong>
+          {money(m.margin)}
+          {m.percent !== null && ` (${m.percent.toLocaleString(INTL[lang])} %)`}
+        </strong>
       </div>
       {warn && <p className="margin-warning">{warn}</p>}
       {m.outside > 0 && (

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { translate, type Lang } from "../i18n/core";
+import { percentOf, rateText, remainingPercent } from "./percentage";
 import type { ProDeposit } from "./pro-deposit";
 import {
   fiscalTotals,
@@ -25,26 +27,26 @@ export type BillingMilestone = {
   requiresDeliveryConfirmation: boolean;
 };
 
-const definitions = (state: QuoteState) => {
+const definitions = (state: QuoteState, lang: Lang) => {
   if (state.payment === "installments")
     return [
       {
         kind: "deposit" as const,
-        label: "Acompte à la commande · 30 %",
+        label: translate(lang, "Acompte à la commande · 30 %"),
         invoiceLabel: "Acompte de 30 % à la commande",
         percent: 30,
         requiresDeliveryConfirmation: false,
       },
       {
         kind: "before_delivery" as const,
-        label: "Avant livraison · 50 %",
+        label: translate(lang, "Avant livraison · 50 %"),
         invoiceLabel: "Acompte de 50 % avant livraison",
         percent: 50,
         requiresDeliveryConfirmation: false,
       },
       {
         kind: "after_delivery" as const,
-        label: "Après livraison · 20 %",
+        label: translate(lang, "Après livraison · 20 %"),
         invoiceLabel: "Solde de 20 % après livraison",
         percent: 20,
         requiresDeliveryConfirmation: true,
@@ -52,17 +54,18 @@ const definitions = (state: QuoteState) => {
     ];
   if (state.depositPercent !== null && state.depositPercent > 0) {
     const percent = Math.min(100, state.depositPercent);
+    const balance = remainingPercent(percent);
     return [
       {
         kind: "deposit" as const,
         label:
           percent === 100
-            ? "Paiement intégral à la commande"
-            : `Acompte à la commande · ${percent} %`,
+            ? translate(lang, "Paiement intégral à la commande")
+            : translate(lang, "Acompte à la commande · {p} %", { p: rateText(percent, lang) }),
         invoiceLabel:
           percent === 100
             ? "Paiement intégral à la commande"
-            : `Acompte de ${percent} % à la commande`,
+            : `Acompte de ${rateText(percent)} % à la commande`,
         percent,
         requiresDeliveryConfirmation: false,
       },
@@ -70,9 +73,9 @@ const definitions = (state: QuoteState) => {
         ? [
             {
               kind: "balance" as const,
-              label: `Solde avant livraison · ${100 - percent} %`,
+              label: translate(lang, "Solde avant livraison · {p} %", { p: rateText(balance, lang) }),
               invoiceLabel: "Solde avant livraison",
-              percent: 100 - percent,
+              percent: balance,
               requiresDeliveryConfirmation: false,
             },
           ]
@@ -82,11 +85,11 @@ const definitions = (state: QuoteState) => {
   return [];
 };
 
-export function billingMilestones(state: QuoteState): BillingMilestone[] {
+export function billingMilestones(state: QuoteState, lang: Lang = "fr"): BillingMilestone[] {
   const totals = fiscalTotals(state);
   if (!totals.complete || state.taxPolicy !== "BE21")
     throw Error("Vérifiez les prix et la TVA avant de préparer la facturation.");
-  const defs = definitions(state);
+  const defs = definitions(state, lang);
   if (!defs.length) return [];
   const percents = defs.map((definition) => definition.percent);
   const gross = allocateWithRemainderLast(percents, totals.gross);
@@ -102,13 +105,12 @@ export function billingMilestones(state: QuoteState): BillingMilestone[] {
 }
 
 function allocateWithRemainderLast(weights: number[], total: number) {
-  const weightTotal = weights.reduce((sum, value) => sum + value, 0);
   let used = 0;
   return weights.map((weight, index) => {
     const value =
       index === weights.length - 1
         ? total - used
-        : Math.round((total * weight) / weightTotal);
+        : percentOf(total, weight);
     used += value;
     return value;
   });

@@ -19,8 +19,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     const form = await request.formData();
     const intent = String(form.get("intent"));
     if (intent === "save") {
-      await saveMood(id, JSON.parse(String(form.get("state"))));
-      return Response.json({ ok: true });
+      const result = await saveMood(id, JSON.parse(String(form.get("state"))), String(form.get("revision")));
+      return Response.json(result, { status: result.ok ? 200 : 409 });
     }
     if (intent === "upload") {
       const file = form.get("file");
