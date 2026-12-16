@@ -38,7 +38,12 @@ export function useStableFilters(shelf = "") {
     // retour dans l'historique, lui, doit restaurer les cases de cette URL.
     if (currentKey.current !== key && (navigationType !== "REPLACE" || linkFilters.current)) {
       const form = main?.querySelector<HTMLFormElement>("form.catalogue-filters, form.list-toolbar");
-      form?.reset();
+      // Un reset natif laisse React sur la dernière valeur saisie. Il peut
+      // alors ignorer la même recherche ou la même case après « Tout effacer ».
+      for (const input of form?.querySelectorAll<HTMLInputElement>("input[name]") ?? []) {
+        if (input.type === "checkbox") input.checked = input.defaultChecked;
+        if (input.type === "search") input.value = input.defaultValue;
+      }
       const params = new URLSearchParams(search);
       for (const select of form?.querySelectorAll("select") ?? []) {
         const value = params.get(select.name);

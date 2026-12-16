@@ -100,7 +100,6 @@ export function CatalogueBrowser({
   } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pane = useRef<HTMLElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const familyName = categoryOf(alternative?.family || "");
   const family = familyName === OTHER_CATEGORY ? "" : familyName;
   const taken = new Set(alternative?.taken || []);
@@ -296,7 +295,9 @@ export function CatalogueBrowser({
   };
   const clear = () => {
     clearTimeout(timer.current);
-    form.current?.reset();
+    // Les deux listes sont recréées ci-dessous. Vider aussi la recherche
+    // par son champ pour que React détecte le collage du même texte.
+    if (champ.current) champ.current.value = "";
     setQuery(new URLSearchParams());
     setRedraw((n) => n + 1);
   };
@@ -455,7 +456,6 @@ export function CatalogueBrowser({
         </div>
       )}
       <form
-        ref={form}
         className="catalogue-filters"
         onSubmit={(e) => {
           e.preventDefault();

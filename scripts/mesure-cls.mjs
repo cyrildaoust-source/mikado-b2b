@@ -1244,6 +1244,35 @@ async function parcours(w, height, raw, what, run, origin = base, language = loc
   }
   note(row);
 }
+// Après « Tout effacer », le même geste doit à nouveau filtrer les produits.
+// Le champ rempli ou la case cochée ne suffisent pas à le vérifier.
+for (const [pane, label, count] of [
+  [false, "Wave", 3], [false, "En stock", 6], [false, "Canapés", 5], [true, "Wave", 3],
+]) {
+  if (pane && !ouvert) continue;
+  const path = pane ? "/app/quotes/:ouvert" : "/app/catalogue";
+  const name = pane ? "devis" : "catalogue";
+  await parcours(1360, 768, path, `${name} · reprendre « ${label} » après Tout effacer`, async (page) => {
+    const cards = pane ? ".catalogue-pane .catalogue-item" : ".catalogue-card";
+    const search = page.locator(".catalogue-filters input[name=q]");
+    const reset = page.locator(pane ? ".pane-reset" : "a.catalogue-reset:visible").first();
+    for (let i = 0; i < 2; i++) {
+      await page.locator(cards).nth(count).waitFor({ state: "attached" });
+      if (await search.inputValue() || await page.locator(".catalogue-filters input:checked").count())
+        throw new Error("un filtre reste actif après Tout effacer");
+      if (label === "En stock") await page.locator(".catalogue-instock-toggle").click();
+      else if (label === "Canapés") {
+        await page.locator(".brand-picker:has(input[name=famille]) summary").click();
+        await page.locator('input[name=famille][value="Canapés"]').check();
+        await page.keyboard.press("Escape");
+      } else await search.fill(label);
+      await page.waitForFunction(
+        ([selector, n]) => document.querySelectorAll(selector).length === n, [cards, count],
+      );
+      if (!i) await reset.click();
+    }
+  });
+}
 await parcours(1280, 850, "/app/catalogue?q=Wave&stock=1&marque=HKliving&devis=aucun", "catalogue · coller une recherche dès le clic sur Tout effacer", async (page) => {
   // Rejouer les deux gestes sans laisser un rendu se glisser entre eux.
   await page.locator("a.catalogue-reset:visible").first().evaluate((reset) => {
