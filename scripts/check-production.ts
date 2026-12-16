@@ -1,6 +1,8 @@
 import { pathToFileURL } from "node:url";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { readState } from "../app/domain/quote";
 import { ensurePrivateBucket } from "../app/services/object-storage.server";
+import { pseudonym } from "../app/services/pseudonym.server";
 import { supabaseDatabaseUrls } from "../app/services/supabase-config.server";
 import { checkProject } from "./migrate-identities";
 import { storageFields } from "./migrate-storage";
@@ -14,30 +16,64 @@ export function accessCheck(env: Readonly<NodeJS.ProcessEnv>) {
 }
 
 // Diagnostic ponctuel de récupération sur un seul commit, en lecture seule.
-// Aucun e-mail, identifiant, lien, jeton ou horodatage individuel ne sort de la base.
-async function checkRecovery(db: PrismaClient) {
+// lastLoginAt est aussi renseigné par un lien de récupération. Seul Supabase
+// permet de distinguer cette session d'une authentification ultérieure.
+export async function checkRecovery(db: PrismaClient, numbers: string[]) {
   const admin = (process.env.ADMIN_EMAIL || process.env.BOOTSTRAP_ADMIN_EMAIL)?.trim().toLowerCase();
-  if (!admin) throw invalid();
-  const rows = await db.$queryRaw<{
-    account: string; linked: boolean; requested: boolean; usable: boolean; signed_in: boolean;
-  }[]>`
-    SELECT CASE WHEN u.role = 'admin' THEN 'admin' ELSE 'shop' END AS account,
-      u.active AND a.id IS NOT NULL AND a.email_confirmed_at IS NOT NULL AND
-        (a.banned_until IS NULL OR a.banned_until <= now()) AS linked,
-      r."createdAt" IS NOT NULL AS requested,
-      COALESCE(r."usedAt" IS NULL AND r."expiresAt" > (now() AT TIME ZONE 'UTC'), false) AS usable,
-      COALESCE(u."lastLoginAt" > (a.created_at AT TIME ZONE 'UTC'), false) AS signed_in
-    FROM public."User" u
-    LEFT JOIN auth.users a ON u."supabaseId" = a.id AND lower(a.email) = lower(u.email) AND a.deleted_at IS NULL
-    LEFT JOIN LATERAL (
-      SELECT "createdAt","usedAt","expiresAt" FROM public."PasswordReset"
-      WHERE "userId" = u.id AND "createdAt" > (a.created_at AT TIME ZONE 'UTC')
-      ORDER BY "createdAt" DESC LIMIT 1
-    ) r ON true
-    WHERE (u.role = 'admin' AND u.email = ${admin}) OR
-          (u.role = 'architect' AND u.house AND split_part(lower(u.email), '@', 1) = 'shop')
-    ORDER BY u.id`;
-  console.log("MIKADO_ACCESS", JSON.stringify(rows));
+  const shop = process.env.SHOPIFY_SHOP;
+  if (!admin || !process.env.SESSION_SECRET || (numbers.length && !shop)) throw invalid();
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+    const rows = await tx.$queryRaw<{
+      id: number; email: string; account: string; linked: boolean; requested: boolean;
+      usable: boolean; session_opened: boolean; signed_in: boolean;
+    }[]>`
+      SELECT u.id, u.email, CASE WHEN u.role = 'admin' THEN 'admin' ELSE 'shop' END AS account,
+        u.active AND u.email = lower(trim(u.email)) AND a.id IS NOT NULL AND a.email_confirmed_at IS NOT NULL AND
+          (a.banned_until IS NULL OR a.banned_until <= now()) AS linked,
+        r."createdAt" IS NOT NULL AS requested,
+        COALESCE(r."usedAt" IS NULL AND r."expiresAt" > (now() AT TIME ZONE 'UTC'), false) AS usable,
+        COALESCE(u."lastLoginAt" > (a.created_at AT TIME ZONE 'UTC'), false) AS session_opened,
+        COALESCE(a.last_sign_in_at > GREATEST(a.created_at, (
+          SELECT max("usedAt") AT TIME ZONE 'UTC' FROM public."PasswordReset" WHERE "userId" = u.id
+        )), false) AS signed_in
+      FROM public."User" u
+      LEFT JOIN auth.users a ON u."supabaseId" = a.id AND lower(a.email) = lower(u.email) AND a.deleted_at IS NULL
+      LEFT JOIN LATERAL (
+        SELECT "createdAt","usedAt","expiresAt" FROM public."PasswordReset"
+        WHERE "userId" = u.id AND "createdAt" > (a.created_at AT TIME ZONE 'UTC')
+        ORDER BY "createdAt" DESC LIMIT 1
+      ) r ON true
+      WHERE (u.role = 'admin' AND u.email = ${admin}) OR
+            (u.role = 'architect' AND u.house AND split_part(lower(u.email), '@', 1) = 'shop')
+      ORDER BY u.id`;
+    const accounts = [];
+    for (const row of rows) {
+      const lock = await tx.authThrottle.findUnique({
+        where: { key: pseudonym("email", row.email) }, select: { lockedUntil: true },
+      });
+      // Liste explicite : aucune adresse, date, référence ou clé dans les journaux.
+      accounts.push({
+        account: row.account, linked: row.linked, requested: row.requested, usable: row.usable,
+        session_opened: row.session_opened, signed_in: row.signed_in,
+        locked: !!lock?.lockedUntil && lock.lockedUntil > new Date(),
+      });
+    }
+    const owners = rows.filter((row) => row.account === "shop");
+    const records = numbers.length ? await tx.quote.findMany({
+      where: { shop, number: { in: numbers } },
+      select: { number: true, ownerId: true, status: true, state: true, _count: { select: { revisions: true } } },
+    }) : [];
+    const quotes = numbers.map((number) => {
+      const q = records.find((r) => r.number === number);
+      return {
+        owned: owners.length === 1 && q?.ownerId === owners[0].id,
+        listed: !!q && !["archived", "deleted"].includes(q.status),
+        readable: !!q && !!readState(q.state), revisions: q?._count.revisions ?? 0,
+      };
+    });
+    return { accounts, quotes };
+  }, { isolationLevel: "RepeatableRead", timeout: 15_000 });
 }
 
 async function run() {
@@ -57,7 +93,10 @@ async function run() {
         SELECT EXISTS (SELECT FROM public.${table} WHERE ${column} IS NOT NULL) AS pending`;
       if (row.pending) throw invalid();
     }
-    if (accessCheck(env)) await checkRecovery(db);
+    if (accessCheck(env)) {
+      const result = await checkRecovery(db, process.argv.slice(2));
+      console.log("MIKADO_ACCESS", JSON.stringify(result));
+    }
     console.log("MIKADO_CHECK production Supabase");
   } finally {
     await db.$disconnect();
