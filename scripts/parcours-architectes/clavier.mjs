@@ -53,16 +53,28 @@ async function volet(browser, base, reducedMotion) {
     await ajouter.focus();
     const y = await page.evaluate(() => scrollY);
     await page.keyboard.press("Enter");
-    await page.locator(".catalogue-pane.open .catalogue-card").first().waitFor();
-    assert.equal(await page.locator(".catalogue-pane :focus").count(), 1);
-    for (const touche of ["Shift+Tab", "Shift+Tab", "Tab", "Tab", "Tab", "Tab"]) {
-      await page.keyboard.press(touche);
-      assert.equal(await page.locator(".catalogue-pane :focus").count(), 1);
+    const panneau = page.locator(".catalogue-pane.open");
+    const fiches = panneau.locator(".catalogue-sheet");
+    await panneau.locator(".pane-close:focus").waitFor();
+    await fiches.first().waitFor();
+    const nombre = await fiches.count();
+    await panneau.getByRole("button", { name: "Afficher plus de produits" }).waitFor();
+    await page.keyboard.press("Shift+Tab");
+    await panneau.locator(":focus").waitFor();
+    await page.keyboard.press("Shift+Tab");
+    // Le retour en fin de liste déclenche le chargement de la page suivante.
+    // Vérifier le focus une fois le bouton de pagination remplacé.
+    await fiches.nth(nombre).waitFor();
+    assert.ok(await fiches.nth(nombre - 1).evaluate((el) => document.activeElement === el),
+      "Le focus doit rester sur la dernière fiche de la première page");
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      await panneau.locator(":focus").waitFor();
     }
     await page.keyboard.press("Escape");
     await page.locator(".catalogue-pane.open").waitFor({ state: "hidden" });
     assert.ok(await ajouter.evaluate((el) => document.activeElement === el));
-    assert.equal(await page.evaluate(() => scrollY), y);
+    assert.equal(await page.evaluate(() => scrollY), y, "La fermeture du volet a déplacé le devis");
     await page.keyboard.press("Enter");
     await page.locator(".catalogue-pane.open .pane-close:focus").waitFor();
   } finally { await page.close(); }

@@ -236,6 +236,12 @@ export function CatalogueBrowser({
   const items = [...(data?.items || []), ...(extra?.items ?? [])];
   const loadMore = (manual = false) => {
     if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
+    // Maj+Tab peut faire défiler le volet jusqu'au bouton de pagination.
+    // Avant sa désactivation puis son retrait, garder le focus sur la
+    // dernière fiche lue. Tab rejoindra le premier produit ajouté.
+    if (sentinel.current?.contains(document.activeElement))
+      pane.current?.querySelector<HTMLElement>(".catalogue-item:last-child .catalogue-sheet")
+        ?.focus({ preventScroll: true });
     setPageError(null);
     requested.current = cursor;
     // Afficher l’état de chargement avant qu’une réponse très rapide

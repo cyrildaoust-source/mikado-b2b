@@ -1762,6 +1762,7 @@ for (const w of [375, 820]) {
     const during = await scrollY(page);
     await page.keyboard.press("Escape");
     await page.locator(NAV_SHEET).waitFor({ state: "detached" });
+    await menu.and(page.locator(":focus")).waitFor();
     await page.waitForTimeout(350);
     row.scroll = Math.max(Math.abs(during - before), Math.abs((await scrollY(page)) - before));
   });

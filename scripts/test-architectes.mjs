@@ -25,6 +25,8 @@ async function verifier(name) {
     ...process.env, DATABASE_URL: url.href, DATABASE_URL_UNPOOLED: url.href, TEST_DATABASE_URL: url.href,
     RESEND_API_KEY: "", SMTP_URL: "",
     MIKADO_BACKEND: "postgres", APP_DEMO_MODE: "true", APP_DEMO_CATALOGUE: "reel", APP_MODE: "standalone",
+    // Maj+Tab doit garder le focus dans le volet quand la page suivante arrive.
+    ...(name === "clavier.mjs" && { CATALOG_PAGE_SIZE: "8" }),
     APP_DEMO_AS: "demo-long@local", NODE_ENV: "development", SHOPIFY_APP_URL: base,
     SHOPIFY_API_KEY: "local-preview", SHOPIFY_API_SECRET: "local-preview",
     SESSION_SECRET: randomBytes(32).toString("hex"), PORT: String(port), HOST: "127.0.0.1",

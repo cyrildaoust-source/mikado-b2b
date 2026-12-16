@@ -84,18 +84,25 @@ export default async function photos(browser, base) {
     // Interrompre la transition d’arrivée par une seconde touche.
     await page.touchscreen.tap(275, 158);
     await scene.evaluate((el) => Promise.allSettled(el.getAnimations({ subtree: true }).map((a) => a.finished)));
-    const centree = () => scene.evaluate((el) => {
-      const photo = el.querySelector("img").getBoundingClientRect();
-      const cadre = el.getBoundingClientRect();
-      return Math.abs(photo.x + photo.width / 2 - cadre.x - cadre.width / 2) <= 1;
-    });
-    assert.ok(await centree());
+    const verifierCentrage = async (etape) => {
+      const ecart = await scene.evaluate((el) => {
+        const photo = el.querySelector("img").getBoundingClientRect();
+        const cadre = el.getBoundingClientRect();
+        return photo.x + photo.width / 2 - cadre.x - cadre.width / 2;
+      });
+      assert.ok(Math.abs(ecart) <= 1, `photo décalée de ${ecart}px après ${etape}`);
+    };
+    const redimensionner = async (width, height) => {
+      await page.setViewportSize({ width, height });
+      // Le ResizeObserver recadre la photo après le premier rappel d'animation.
+      await scene.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    };
+    await verifierCentrage("le second toucher");
     await scene.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-    await page.setViewportSize({ width: 568, height: 322 });
-    await scene.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    await redimensionner(568, 322);
     assert.ok(await scene.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight <= 2));
-    await page.setViewportSize({ width: 320, height: 568 });
-    assert.ok(await centree());
+    await redimensionner(320, 568);
+    await verifierCentrage("la rotation en portrait");
     await page.keyboard.press("Escape");
     await scene.waitFor({ state: "hidden" });
     for (const [width, height] of [[320, 568], [375, 780], [390, 664], [390, 844], [568, 320], [844, 390]]) {

@@ -5,7 +5,7 @@ async function rechercheAvecTiroir(browser, base) {
   const page = await ouvrir(browser, base, "/app", { width: 320, height: 568 });
 
   try {
-    const menu = page.locator(".pro-nav-toggle");
+    const menu = page.locator("button.pro-nav-toggle");
     const chercher = page.getByRole("button", { name: "Rechercher" });
     const palette = page.getByRole("dialog", { name: "Rechercher" });
     const champ = palette.getByRole("combobox");
@@ -22,7 +22,7 @@ async function rechercheAvecTiroir(browser, base) {
 
     await menu.tap();
     await chercher.tap();
-    await champ.waitFor();
+    await attendreFocus(champ);
 
     const cibles = await palette.locator("button, [role=option]").evaluateAll((els) =>
       els.map((el) => Math.min(el.offsetWidth, el.offsetHeight)),
@@ -33,7 +33,7 @@ async function rechercheAvecTiroir(browser, base) {
     await palette.waitFor({ state: "hidden" });
     await attendreFocus(chercher);
     await chercher.tap();
-    await champ.waitFor();
+    await attendreFocus(champ);
     await page.keyboard.press("Escape");
     await palette.waitFor({ state: "hidden" });
     await attendreFocus(chercher);
@@ -52,13 +52,17 @@ export default async function (browser, base) {
   try {
     const palette = page.getByRole("dialog", { name: "Rechercher" });
     const champ = palette.getByRole("combobox");
-    const chercher = () => page.keyboard.press("Control+k");
+    const chercher = async () => {
+      await page.keyboard.press("Control+k");
+      // Le champ est visible avant que la boîte capte les touches.
+      await champ.and(page.locator(":focus")).waitFor();
+    };
     await chercher();
-    await champ.waitFor();
     await page.keyboard.press("Control+k");
     await palette.waitFor({ state: "hidden" });
     await chercher();
     await champ.press("Tab");
+    await palette.getByRole("button", { name: "Fermer" }).and(page.locator(":focus")).waitFor();
     await page.keyboard.press("Enter");
     await palette.waitFor({ state: "hidden" });
     assert.equal(page.url(), base + "/app");
