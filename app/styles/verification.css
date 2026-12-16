@@ -27,7 +27,7 @@
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   line-height: var(--interligne-1-45);
 }
 .quote-check-banner p span {
@@ -42,7 +42,7 @@
   border-radius: var(--radius-card, var(--rayon-14));
   background: var(--ok-bg, var(--couleur-e9f2ec));
   color: var(--ok, var(--couleur-2f6b4a));
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 
 .quote-check {
@@ -96,7 +96,7 @@
 .quote-check-tile > span:last-child {
   grid-column: 1 / -1;
   color: var(--ink-2);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .quote-check-tile.is-zero strong {
   color: var(--ink-3);
@@ -115,7 +115,7 @@
 }
 .quote-check-impact > span {
   color: var(--ink-2);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .quote-check-impact strong {
   font-size: var(--texte-24);
@@ -133,7 +133,7 @@
 .quote-check-impact small {
   overflow: hidden;
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -144,7 +144,7 @@
   border-radius: var(--radius-card, var(--rayon-14));
   background: var(--ok-bg, var(--couleur-e9f2ec));
   color: var(--ok, var(--couleur-2f6b4a));
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 
 .quote-check-group h3 {
@@ -154,7 +154,7 @@
 }
 .quote-check-group > p {
   margin: 0 0 var(--espace-8);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   line-height: var(--interligne-1-45);
 }
 .quote-check-group ul,
@@ -182,7 +182,7 @@
   align-self: start;
   width: var(--taille-48);
   height: var(--taille-48);
-  border-radius: var(--rayon-8);
+  border-radius: var(--radius-field);
   background: var(--ground, var(--couleur-f1f0ec));
   object-fit: cover;
 }
@@ -201,12 +201,12 @@
 }
 .quote-check-name strong {
   overflow-wrap: anywhere;
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   font-weight: var(--graisse-500);
   line-height: var(--interligne-1-35);
 }
 .quote-check-name span {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   line-height: var(--interligne-1-4);
 }
 .quote-check-prices {
@@ -222,7 +222,7 @@
 .quote-check-prices small {
   flex-basis: 100%;
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   text-align: right;
 }
 .quote-check-old {
@@ -235,7 +235,7 @@
 .quote-check-delta {
   grid-area: delta;
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   font-variant-numeric: tabular-nums;
   font-weight: var(--graisse-600);
   text-align: right;
@@ -319,7 +319,7 @@
 .quote-check-ok summary {
   cursor: pointer;
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 .quote-check-ok li {
   display: flex;
@@ -327,7 +327,7 @@
   gap: var(--espace-16);
   padding: var(--espace-8) 0;
   border-top: var(--trait-1) solid var(--line);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .quote-check-ok li:first-child {
   margin-top: var(--espace-8);
@@ -385,7 +385,7 @@
   }
   .quote-check-tile > span:last-child {
     grid-column: auto;
-    font-size: var(--texte-14);
+    font-size: var(--t-body);
   }
   .quote-check-tile strong {
     font-size: var(--texte-18);

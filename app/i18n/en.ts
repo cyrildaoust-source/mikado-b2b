@@ -542,6 +542,10 @@ export const en = {
     "Back to administration",
   "Ouvrir le compte architecte":
     "Open the architect account",
+  "Ouvrir Mikado Studio":
+    "Open Mikado Studio",
+  "Vous signez au nom de {studio}.":
+    "You are signing on behalf of {studio}.",
   "Mode local · catalogue fictif":
     "Local mode · sample catalogue",
   "Navigation principale":
@@ -564,6 +568,24 @@ export const en = {
     "Notebooks",
   "Showroom":
     "Showroom",
+  "Administration":
+    "Administration",
+  "Bons par projet":
+    "Purchase orders by project",
+  "Projets récents":
+    "Recent projects",
+  "Toute l’activité":
+    "All activity",
+  "Temps estimé · {n} j":
+    "Est. time · {n} days",
+  "Aucun projet en cours.":
+    "No ongoing projects.",
+  "moins d'une minute":
+    "less than a minute",
+  "À livrer":
+    "To deliver",
+  "Livrés":
+    "Delivered",
   "Commandes":
     "Orders",
   "À facturer":
@@ -574,8 +596,6 @@ export const en = {
     "Materials",
   "Pièces détachées":
     "Spare parts",
-  "Gestion":
-    "Management",
   "Visites":
     "Visits",
   "Activité":
@@ -734,8 +754,8 @@ export const en = {
     "Simulate an order excl. VAT (€)",
   "Ex. 5000":
     "E.g. 5000",
-  "Elle compterait pour {v1}{v2}, soit {v3} sur 12 mois. {v4}":
-    "It would count for {v1}{v2}, {v3} over 12 months. {v4}",
+  "Elle compterait pour {v1}{v2}, soit {v3} sur {months} mois. {v4}":
+    "It would count for {v1}{v2}, {v3} over {months} months. {v4}",
   " (bonus de bienvenue)":
     " (welcome bonus)",
   "Statut {name} atteint, {v2} de remise.":
@@ -746,14 +766,14 @@ export const en = {
     "No tier yet",
   "Avancement vers le statut {name}":
     "Progress towards the {name} tier",
-  "Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.":
-    "{v1} more excl. VAT. You are at {v2} over 12 months.",
+  "Encore {v1} HTVA. Vous êtes à {v2} sur {months} mois.":
+    "{v1} more excl. VAT. You are at {v2} over {months} months.",
   "Vous êtes à la remise la plus haute.":
     "You have the highest discount.",
-  "{v1} HTVA sur les 15 derniers mois.":
-    "{v1} excl. VAT over the last 15 months.",
-  "Bonjour{v1}{v2}":
-    "Hello{v1}{v2}",
+  "{v1} HTVA sur les {months} derniers mois.":
+    "{v1} excl. VAT over the last {months} months.",
+  "Bonjour, {name}":
+    "Hello, {name}",
   "Il manque {v1} pour vos PDF. {lien}":
     "Your PDFs need {v1}. {lien}",
   "Deux minutes sur votre pratique : {lien}":
@@ -772,6 +792,20 @@ export const en = {
     "{accepted} of {v2} received",
   " · arrivée annoncée le {v1}":
     " · arrival expected on {v1}",
+  "Problèmes à la livraison":
+    "Delivery issues",
+  "Répondez depuis le devis pour prévenir l’architecte par e-mail.":
+    "Reply from the quote to notify the architect by email.",
+  "Problème":
+    "Issue",
+  "{n} transferts à créer dans Shopify avant réception.":
+    "Create {n} transfers in Shopify before receiving the items.",
+  "Un transfert à créer dans Shopify avant réception.":
+    "Create one transfer in Shopify before receiving the items.",
+  "Réception dans Shopify › Produits › Transferts.":
+    "Receive items in Shopify › Products › Transfers.",
+  "Les {n} derniers bons sont affichés.":
+    "Showing the latest {n} purchase orders.",
   "Commandes fournisseurs":
     "Supplier orders",
   "Accès aux bons de commande refusé. Acceptez la mise à jour de l’app dans l’admin Shopify, puis rechargez.":
@@ -780,12 +814,6 @@ export const en = {
     "Shopify did not respond. Reload the page.",
   "Aucun bon de commande. Créez-le dans Shopify (Produits › Bons de commande) le jour de la commande.":
     "No purchase orders. Create one in Shopify (Products › Purchase orders) on the order day.",
-  "{v1} : sur le bon, « Créer un transfert », sinon pas de réception.":
-    "{v1}: on the order, “Create transfer”, or it cannot be received.",
-  "{missingTransfer} bons commandés n'ont pas de transfert":
-    "{missingTransfer} ordered purchase orders have no transfer",
-  "Un bon commandé n'a pas de transfert":
-    "One ordered purchase order has no transfer",
   "Marque":
     "Brand",
   "Bons":
@@ -794,10 +822,6 @@ export const en = {
     "To receive",
   "Derniers bons reçus ({length})":
     "Latest orders received ({length})",
-  "Lecture seule. Recevez dans Shopify (Produits › Transferts › Recevoir des articles).{v1}":
-    "Read-only. Receive in Shopify (Products › Transfers › Receive items).{v1}",
-  " Seuls les 100 bons les plus récents sont lus.":
-    " Only the 100 most recent orders are read.",
   "Ajouter dans {gras}":
     "Add to {gras}",
   "Lot {gras}{el}":
@@ -1672,16 +1696,10 @@ export const en = {
     "Your quotes by status",
   "Devis ouverts":
     "Open quotes",
-  "brouillons et modifications":
-    "drafts and changes",
   "En attente du client":
     "Awaiting client",
-  "aucun devis envoyé":
-    "no quotes sent",
   "Acceptés":
     "Accepted",
-  "aucun accord":
-    "no agreements",
   "À relancer":
     "To follow up",
   "À faire":
@@ -1722,8 +1740,8 @@ export const en = {
     "From confirmation",
   "Tous les devis":
     "All quotes",
-  "Calculé sur les 300 derniers devis.":
-    "Based on the latest 300 quotes.",
+  "Calculé sur les {n} derniers devis.":
+    "Based on the latest {n} quotes.",
   "Texte de la planche":
     "Board text",
   "Disposition":
@@ -3703,20 +3721,18 @@ export const en = {
     "Sent {n} days ago, no reply",
   "PDF prêt : à envoyer au client":
     "PDF ready: to send to the client",
-  "Brouillon à compléter":
-    "Draft to complete",
   "{n} produits sans délai":
     "{n} products without lead time",
   "{n} produit sans délai":
     "{n} product without lead time",
   "Remise garantie jusqu'au {v1}.":
     "Discount guaranteed until {v1}.",
-  "Statut acquis 12 mois.":
-    "Tier kept for 12 months.",
+  "Statut acquis {months} mois.":
+    "Tier kept for {months} months.",
   "×2 sur votre premier devis accepté avant le {v1}.":
     "×2 on your first quote accepted before {v1}.",
-  "×2 sur votre premier devis accepté dans les 60 jours.":
-    "×2 on your first quote accepted within 60 days.",
+  "×2 sur votre premier devis accepté dans les {days} jours.":
+    "×2 on your first quote accepted within {days} days.",
   "{name} à {v1}":
     "{name} from {v1}",
   "remise la plus haute":
@@ -3727,8 +3743,6 @@ export const en = {
     "{v1} ready to send",
   "dont {v1} à contresigner":
     "{v1} to countersign",
-  "Rien à faire.":
-    "Nothing to do.",
   "Commandes en cours":
     "Orders in progress",
   "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":

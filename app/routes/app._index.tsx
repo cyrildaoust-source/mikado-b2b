@@ -3,7 +3,6 @@ import {
   useActionData,
   type LoaderFunctionArgs,
 } from "react-router";
-import { openIssues } from "../services/delivery-issues.server";
 import {
   canCreateQuotes,
   context,
@@ -24,13 +23,6 @@ import { firmMissing, getFirm } from "../services/firm.server";
 import { practicePending } from "../services/practice.server";
 import { loadFeed } from "../services/account.server";
 import { isFeedActor } from "../domain/account";
-import {
-  projectPurchase,
-  supplierOrders,
-  type ProjectPurchase,
-  type SupplierBlock,
-} from "../domain/supplier-orders";
-import type { Dashboard } from "../services/dashboard.server";
 import { langOfMatches, translate } from "../i18n/core";
 
 export { action };
@@ -40,6 +32,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 export async function loader(args: LoaderFunctionArgs) {
   const c = await context(args.request);
+  const canQuote = canCreateQuotes(c);
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
   const url = new URL(args.request.url);
   const who = url.searchParams.get("qui");
@@ -47,10 +40,10 @@ export async function loader(args: LoaderFunctionArgs) {
     loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),
     architect
       ? architectStatus(c.shop, architect.id)
-      : c.demo
+      : c.demo && canQuote
         ? demoStatus(c.shop)
         : null,
-    architect && canCreateQuotes(c) && !c.demo ? getFirm(architect.id) : null,
+    architect && !c.demo ? getFirm(architect.id) : null,
     architect
       ? loadFeed(
           c.shop,
@@ -66,7 +59,7 @@ export async function loader(args: LoaderFunctionArgs) {
     tier,
     name: c.demo ? "" : firstName(c.user?.name),
     admin: c.user?.role === "admin",
-    canQuote: canCreateQuotes(c),
+    canQuote,
     demo: c.demo,
     firmMissing: firm ? firmMissing(firm) : [],
     practice:
@@ -79,40 +72,6 @@ export async function loader(args: LoaderFunctionArgs) {
         : null,
     house: Boolean(c.user?.team),
     feed,
-    supplier:
-      c.user?.role === "admin" ? await loadSupplier(c.demo, dashboard) : null,
-    issues: c.user?.role === "admin" ? await openIssues(c.shop).catch(() => []) : [],
-  };
-}
-
-async function loadSupplier(
-  demo: boolean,
-  dashboard: Dashboard,
-): Promise<SupplierBlock> {
-  const { demoPurchaseOrders, readPurchaseOrders, PURCHASE_API_VERSION } =
-    await import("../services/supplier-orders.server");
-  let result;
-  if (demo)
-    result = {
-      state: "ok" as const,
-      orders: demoPurchaseOrders(),
-      truncated: false,
-    };
-  else {
-    const { standaloneAdmin } = await import("../services/admin-client.server");
-    result = await readPurchaseOrders(standaloneAdmin(PURCHASE_API_VERSION));
-  }
-  if (result.state !== "ok") return result;
-  const projects: Record<number, ProjectPurchase> = {};
-  for (const q of dashboard.quotes) {
-    const p = projectPurchase(q.skus, result.orders);
-    if (p) projects[q.id] = p;
-  }
-  return {
-    state: "ok",
-    summary: supplierOrders(result.orders),
-    truncated: result.truncated,
-    projects,
   };
 }
 
@@ -141,8 +100,6 @@ export default function Home() {
       practice={data.practice}
       house={data.house}
       feed={data.feed}
-      supplier={data.supplier}
-      issues={data.issues}
       error={result && "error" in result ? result.error : undefined}
     />
   );

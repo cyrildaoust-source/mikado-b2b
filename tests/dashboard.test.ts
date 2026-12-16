@@ -318,33 +318,3 @@ test("jours fériés belges et fermeture de fin d'année non comptés", () => {
   assert.equal(addWorkingDays(new Date("2026-12-23T00:00:00Z"), 1).toISOString().slice(0, 10), "2027-01-04");
   assert.equal(addWorkingDays(new Date("2027-07-20T00:00:00Z"), 1).toISOString().slice(0, 10), "2027-07-22");
 });
-
-test("à faire : du plus urgent au moins urgent, huit au plus", async () => {
-  const { todos } = await import("../app/domain/dashboard");
-  const base = {
-    feedbackAt: null,
-    validity: null,
-    validityLeft: null,
-    sentDays: null,
-    revision: 2,
-    decision: null,
-  };
-  const list = todos(
-    [
-      { ...base, id: 1, stage: "ready" as const },
-      { ...base, id: 2, stage: "sent" as const, validity: "2026-12-01", validityLeft: -3 },
-      { ...base, id: 3, stage: "check" as const },
-      { ...base, id: 4, stage: "sent" as const, validityLeft: 0 },
-    ],
-    (iso) => iso.slice(0, 10),
-  );
-  assert.deepEqual(
-    list.map((t) => [t.q.id, t.text]),
-    [
-      [3, "Commande à vérifier par Mikado Pro"],
-      [2, "Validité dépassée depuis le 2026-12-01  : préparez une nouvelle version PDF, valable un mois"],
-      [4, "Dernier jour de validité"],
-      [1, "PDF prêt : envoyez la révision R2 au client"],
-    ],
-  );
-});

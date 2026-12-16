@@ -95,7 +95,7 @@ async function build(
   };
   const [open, delivered, deliveredTotal] = await Promise.all([
     query({ ...scope, deliveredAt: null }),
-    query({ ...scope, deliveredAt: { not: null } }, shown),
+    shown ? query({ ...scope, deliveredAt: { not: null } }, shown) : [],
     db.quote.count({ where: { ...scope, deliveredAt: { not: null } } }),
   ]);
   const rows = [...open, ...delivered];

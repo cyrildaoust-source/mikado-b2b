@@ -64,7 +64,7 @@ a.dash-stat:active,
 /* ------------------------------------------------------------------ */
 /* Une fenêtre (dialog modal) demande une décision : le fond recule sous un
    voile sombre et léger. Le voile blanc laissait la page au même plan. */
-dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
+dialog:where(:not(.photo-viewer, .cp-zoom))::backdrop {
   background: var(--couleur-181814-a32);
   backdrop-filter: blur(var(--espace-2));
 }
@@ -82,8 +82,7 @@ dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
 /* ------------------------------------------------------------------ */
 @media (prefers-reduced-transparency: reduce) {
   .pro-nav,
-  .catalogue-dock,
-  .total-bar {
+  .catalogue-dock {
     background: var(--couleur-ffffff);
     backdrop-filter: none;
   }
@@ -94,16 +93,14 @@ dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
 }
 @media (prefers-contrast: more) {
   .pro-nav,
-  .catalogue-dock,
-  .total-bar {
+  .catalogue-dock {
     background: var(--couleur-ffffff);
     backdrop-filter: none;
   }
   .pro-nav {
     border-bottom: var(--trait-1) solid var(--couleur-6b6b66);
   }
-  .catalogue-dock,
-  .total-bar {
+  .catalogue-dock {
     border: var(--trait-1) solid var(--couleur-6b6b66);
   }
   dialog::backdrop {

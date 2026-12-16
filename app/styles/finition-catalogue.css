@@ -1,6 +1,6 @@
 .catalogue .catalogue-filters .catalogue-reset {
   min-height: var(--control);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   font-weight: var(--graisse-500);
 }
 @media (pointer: coarse) {
@@ -139,7 +139,7 @@
 }
 .finish-dialog .finish-loading > span {
   aspect-ratio: 1 / 1;
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--ground);
 }
 .finish-dialog .finish-loading p {
@@ -314,7 +314,7 @@
   padding: var(--espace-8) var(--espace-16);
   border-radius: var(--radius-pill);
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -330,7 +330,7 @@
 }
 @media (pointer: coarse) {
   .catalogue > .catalogue-shelves a {
-    min-height: var(--taille-44);
+    min-height: var(--touch);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -339,7 +339,7 @@
 .catalogue > .catalogue-elsewhere {
   margin: var(--espace-moins-4) 0 var(--espace-16);
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 .catalogue > .catalogue-elsewhere a {
   color: var(--primary);
@@ -360,7 +360,7 @@
   margin: 0;
   line-height: var(--taille-20);
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 .catalogue > .catalogue-filters + .catalogue-stock-note {
   position: relative;
@@ -377,7 +377,7 @@
   .catalogue > .catalogue-shelves a {
     min-width: 0;
     padding: var(--espace-6) var(--espace-8);
-    font-size: var(--texte-13);
+    font-size: var(--t-meta);
     line-height: var(--interligne-1-2);
     white-space: normal;
     display: inline-flex;
@@ -414,7 +414,7 @@
 .catalogue .catalogue-count,
 .catalogue .catalogue-hint {
   margin: 0 0 var(--espace-12);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   color: var(--ink-3);
 }
 .catalogue .catalogue-hint a {
@@ -430,7 +430,7 @@
 .catalogue .catalogue-model p {
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 
 .catalogue .catalogue-photo {
@@ -445,7 +445,7 @@
   border-radius: var(--pill);
   background: var(--surface);
   border: var(--trait-1) solid var(--line-strong);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   font-weight: var(--graisse-500);
   color: var(--ink);
 }
@@ -534,7 +534,7 @@
   margin-top: var(--espace-8);
   padding: var(--espace-12);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
 }
 .product-add-form > label {
@@ -759,7 +759,7 @@ main.samples-page .samples-head > div {
   padding: var(--espace-12) var(--espace-14);
   border: var(--trait-1) solid var(--line);
   border-left: var(--trait-3) solid var(--warn);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
   overflow-wrap: anywhere;
 }
@@ -791,7 +791,7 @@ main.samples-page .samples-head > div {
 .requests-answer {
   margin: 0;
   padding: var(--espace-8) var(--espace-12);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--ground);
   white-space: pre-line;
 }

@@ -11,7 +11,7 @@
 .field-required {
   margin-left: var(--espace-6);
   color: var(--ink-3, var(--couleur-6b6b6b));
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   font-weight: var(--graisse-400);
 }
 legend > .field-required {
@@ -19,7 +19,7 @@ legend > .field-required {
 }
 .champ-aide {
   margin: 0;
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   line-height: var(--interligne-1-45);
   color: var(--ink-3, var(--couleur-6b6b6b));
 }
@@ -68,14 +68,14 @@ fieldset[data-erreur] .pq-chip > span {
 .champ-resume {
   margin: 0;
   padding: var(--espace-10) var(--espace-14);
-  border-radius: var(--rayon-8);
+  border-radius: var(--radius-field);
   background: var(--danger-soft, var(--couleur-fdf0ee));
   color: var(--danger, var(--couleur-b42318));
   font-size: var(--texte-12-5);
 }
 .form-consigne {
   margin: 0;
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .pq-profession > .champ.pq-other {
   margin: var(--espace-12) 0 0;
@@ -92,7 +92,7 @@ fieldset[data-erreur] .pq-chip > span {
 }
 .client-etape p {
   margin: var(--espace-4) 0 0;
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   color: var(--ink-3, var(--couleur-6b6b6b));
 }
 .client-commande {
@@ -127,7 +127,7 @@ dialog form .client-commande > summary h3 {
   transform: rotate(var(--angle-90deg));
 }
 .client-commande > summary .muted {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   flex-basis: 100%;
   padding-left: var(--espace-14);
 }
@@ -138,7 +138,7 @@ dialog form .client-commande > summary h3 {
 }
 .client-commande-corps h4 {
   margin: var(--espace-6) 0 0;
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
   font-weight: var(--graisse-500);
 }
 .address-summary .a-la-commande {
@@ -150,7 +150,7 @@ dialog form .client-commande > summary h3 {
   gap: var(--espace-12);
   margin: var(--espace-4) 0;
   padding: var(--espace-14);
-  border-radius: var(--rayon-10);
+  border-radius: var(--radius-card);
   background: var(--mikado-soft);
   border: 0;
   min-width: 0;
@@ -179,7 +179,7 @@ dialog form .client-commande > summary h3 {
 .order-address select,
 .order-address input {
   width: 100%;
-  min-height: var(--taille-44);
+  min-height: var(--touch);
   box-sizing: border-box;
 }
 @media (max-width: 520px) {

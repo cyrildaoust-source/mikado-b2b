@@ -9,6 +9,7 @@ import {
   totals,
 } from "../domain/quote";
 import {
+  DASHBOARD_QUOTE_LIMIT,
   needsFollowUp,
   arrivalWindow,
   daysBetween,
@@ -31,8 +32,6 @@ import { loadLeadRules } from "./lead-times.server";
 import { demoProducts } from "./catalog.server";
 import { loadOrders, type ProjectOrders } from "./orders.server";
 import { lastReleased, LIVE_DECISION_STATUS } from "../domain/quote-status";
-
-const LIMIT = 300;
 
 export type DashboardQuote = {
   id: number;
@@ -61,7 +60,6 @@ export type DashboardQuote = {
   arrival: { from: string; to: string } | null;
   progress: ProjectOrders["progress"] | null;
   feedbackAt: string | null;
-  skus: string[];
 };
 
 export type Dashboard = {
@@ -229,7 +227,7 @@ export async function loadDashboard(
       ...ownerWhere(owner),
     },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-    take: LIMIT + 1,
+    take: DASHBOARD_QUOTE_LIMIT + 1,
     include: {
       owner: { select: { name: true } },
       conversion: {
@@ -263,8 +261,8 @@ export async function loadDashboard(
       },
     },
   });
-  const truncated = rows.length > LIMIT;
-  const parsed = rows.slice(0, LIMIT).flatMap((q) => {
+  const truncated = rows.length > DASHBOARD_QUOTE_LIMIT;
+  const parsed = rows.slice(0, DASHBOARD_QUOTE_LIMIT).flatMap((q) => {
     const st = stage(q);
     if (!st) return [];
     let state;
@@ -276,11 +274,7 @@ export async function loadDashboard(
     const variants = selectedLines(state)
       .map((l) => l.variantId)
       .filter((v): v is string => !!v);
-    const skus =
-      st === "accepted" || st === "ordered"
-        ? [...new Set(selectedLines(state).map((l) => l.sku.trim()).filter(Boolean))]
-        : [];
-    return [{ q, st, state, variants, skus }];
+    return [{ q, st, state, variants }];
   });
 
   let shopifyError = false;
@@ -318,7 +312,7 @@ export async function loadDashboard(
   let sentTotal = 0,
     orderedTotal = 0,
     followUps = 0;
-  const quotes = parsed.map(({ q, st, state, variants, skus }): DashboardQuote => {
+  const quotes = parsed.map(({ q, st, state, variants }): DashboardQuote => {
     counts[st]++;
     const total = totals(state).total;
     const released = lastReleased(q.revisions);
@@ -381,7 +375,6 @@ export async function loadDashboard(
         q.feedbacks[0] && q.feedbacks[0].revisionId === q.revisions[0]?.id
           ? q.feedbacks[0].createdAt.toISOString()
           : null,
-      skus,
     };
   });
   return {

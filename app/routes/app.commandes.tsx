@@ -3,9 +3,9 @@ import {
   useLoaderData,
   type LoaderFunctionArgs,
 } from "react-router";
-import { context, isExternal, requireAdmin } from "../services/context.server";
+import { context, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
-import { brandStep, type BrandOrderView } from "../domain/orders";
+import { brandStep, orderCounts, ORDER_VIEWS, type OrderView, type BrandOrderView } from "../domain/orders";
 import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
 import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
 import { useT } from "../i18n/react";
@@ -16,21 +16,12 @@ import { BrandLink } from "../components/catalog/BrandLink";
 
 export const meta = () => [{ title: pageTitle("Commandes") }];
 
-const VIEWS = [
-  { key: "a-commander", label: "À commander" },
-  { key: "en-route", label: "En route" },
-  { key: "a-livrer", label: "À livrer" },
-  { key: "livres", label: "Livrés" },
-] as const;
-type View = (typeof VIEWS)[number]["key"];
-
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  if (isExternal(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const url = new URL(request.url);
   const project = Number(url.searchParams.get("projet")) || null;
-  const view: View = VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ?? "a-commander";
+  const view: OrderView = ORDER_VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ?? "a-commander";
   // Projets livrés : 25 par tranche, « Voir plus » pour les suivants
   // (14/12/2026). Les projets en cours sont tous là : c'est le travail du jour.
   const delivered = voirPlus(url, "livres");
@@ -53,17 +44,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 type Row = { p: ProjectOrders; b: BrandOrderView };
 
-function rowsFor(projects: ProjectOrders[], view: View) {
-  const open = projects.filter((p) => !p.deliveredAt);
-  const rows: Row[] = open.flatMap((p) => p.brands.map((b) => ({ p, b })));
-  if (view === "a-commander") return rows.filter((r) => brandStep(r.b) === "todo");
-  if (view === "en-route") return rows.filter((r) => brandStep(r.b) === "ordered");
-  return [];
-}
-
-function byBrand(rows: Row[]) {
+function byBrand(projects: ProjectOrders[], step: "todo" | "ordered") {
   const map = new Map<string, Row[]>();
-  for (const r of rows) map.set(r.b.vendor, [...(map.get(r.b.vendor) ?? []), r]);
+  for (const p of projects) {
+    if (p.deliveredAt) continue;
+    for (const b of p.brands) {
+      if (brandStep(b) !== step) continue;
+      const rows = map.get(b.vendor) ?? [];
+      rows.push({ p, b });
+      map.set(b.vendor, rows);
+    }
+  }
   return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr"));
 }
 
@@ -87,14 +78,10 @@ function ProjectName({ p }: { p: ProjectOrders }) {
 export default function Orders() {
   const { projects, shopifyError, view, project, deliveredTotal, deliveredPage } =
     useLoaderData<typeof loader>();
-  const counts: Record<View, number> = {
-    "a-commander": rowsFor(projects, "a-commander").length,
-    "en-route": rowsFor(projects, "en-route").length,
-    "a-livrer": projects.filter((p) => !p.deliveredAt && p.progress.step === "arrived").length,
-    livres: deliveredTotal,
-  };
+  const counts = orderCounts(projects, deliveredTotal);
   const base = project ? `?projet=${project}&` : "?";
-  const brands = byBrand(rowsFor(projects, view));
+  const step = view === "a-commander" ? "todo" : view === "en-route" ? "ordered" : null;
+  const brands = step ? byBrand(projects, step) : [];
   const toDeliver =
     view === "a-livrer"
       ? projects.filter((p) => !p.deliveredAt && p.progress.step === "arrived")
@@ -106,11 +93,7 @@ export default function Orders() {
       <header className="list-header">
         <div>
           <h1>Commandes</h1>
-          <p>
-            Les projets contresignés, marque par marque : ce qui reste à
-            commander, ce qui est en route et ce qui attend la livraison.
-            L’architecte voit le même suivi dans son devis.
-          </p>
+          <p>Les architectes voient ce suivi par marque dans leur devis.</p>
         </div>
       </header>
       {project && (
@@ -125,7 +108,7 @@ export default function Orders() {
         </p>
       )}
       <nav className="orders-tabs" aria-label="Étape">
-        {VIEWS.map((v) => (
+        {ORDER_VIEWS.map((v) => (
           <Link
             key={v.key}
             to={`${base}vue=${v.key}`}

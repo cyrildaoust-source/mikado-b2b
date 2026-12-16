@@ -10,6 +10,7 @@ import {
 import {
   SignalBadges,
   StepHalt,
+  Steps,
   date,
   hour,
   seen,
@@ -47,26 +48,27 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (!detail) throw new Response("Architecte introuvable", { status: 404 });
   const [journal, quotes] = await Promise.all([
     adminJournal(c.shop, { userId: id, limit: Infinity }),
-    architectQuotes(c.shop, id, pages.projects.take),
+    architectQuotes(c.shop, id, pages.projects.take, detail.user.house ? [...detail.projectTimes.keys()] : []),
   ]);
   const projects = pages.projects.cut(quotes);
+  const { projectTimes, ...profile } = detail;
   return {
-    ...detail,
+    ...profile,
     visits: pages.visits.cut(detail.visits),
     incidents: pages.incidents.cut(detail.incidents),
     journal: pages.journal.cut(journal.entries, journal.entries.length),
     projects: {
       ...projects,
       items: projects.items.map((q) => ({
-      id: q.id,
-      title: q.title,
-      number: q.number,
-      customer: q.customer,
-      status: commercialStatus(q),
-      total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
-      link: linkState(q.shares),
-      updatedAt: q.updatedAt,
-    })),
+        id: q.id,
+        title: q.title,
+        number: q.number,
+        customer: q.customer,
+        status: commercialStatus(q),
+        total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
+        link: linkState(q.shares),
+        time: projectTimes.get(q.id) ?? null,
+      })),
     },
   };
 }
@@ -108,11 +110,9 @@ export default function ArchitectActivity() {
           <small>en {WINDOW_DAYS} jours</small>
         </div>
         <div className="dash-stat">
-          <span>Temps passé</span>
+          <span>Temps estimé</span>
           <strong>{d.time ? duration(d.time) : "0 min"}</strong>
-          <small>
-            {d.visits30 ? `${duration(d.average)} par visite` : "aucune visite"}
-          </small>
+          {d.visits30 > 0 && <small>{duration(d.average)} par visite</small>}
         </div>
         <div className="dash-stat">
           <span>Devis</span>
@@ -121,10 +121,10 @@ export default function ArchitectActivity() {
         </div>
       </div>
 
-      <section className="list-card dash-section" aria-labelledby="act-projects">
+      <section className="dash-section" aria-labelledby="act-projects">
         <div className="dash-section-head">
           <h2 id="act-projects">Ses devis</h2>
-          <p className="muted">Où en est chaque projet, et ce que le client a fait du lien.</p>
+          <p className="muted">Estimation sur {WINDOW_DAYS} jours d’après les visites du devis, du mood board et du carnet.</p>
         </div>
         {d.projects.items.length ? (
           <table className="dash-table activity-projects">
@@ -133,6 +133,7 @@ export default function ArchitectActivity() {
                 <th>Projet</th>
                 <th>Étape</th>
                 <th>Lien client</th>
+                <th>Temps estimé</th>
                 <th>Total HTVA</th>
               </tr>
             </thead>
@@ -147,6 +148,7 @@ export default function ArchitectActivity() {
                   <td data-label="Lien client">
                     <LinkCell link={q.link} />
                   </td>
+                  <td data-label="Temps estimé">{q.time ? duration(q.time) : "—"}</td>
                   <td data-label="Total HTVA" className="dash-num">
                     {money(q.total)}
                   </td>
@@ -160,7 +162,7 @@ export default function ArchitectActivity() {
         <VoirPlus page={d.projects} />
       </section>
 
-      <section className="list-card dash-section" aria-labelledby="act-journal">
+      <section className="dash-section" aria-labelledby="act-journal">
         <div className="dash-section-head">
           <h2 id="act-journal">Fil d'activité</h2>
           <p className="muted">{JOURNAL_DAYS} derniers jours</p>
@@ -170,9 +172,10 @@ export default function ArchitectActivity() {
       </section>
 
       <div className="activity-columns">
-        <section className="list-card dash-section" aria-labelledby="act-path">
+        <section className="dash-section" aria-labelledby="act-path">
           <div className="dash-section-head">
             <h2 id="act-path">Parcours</h2>
+            <Steps steps={d.steps} reached={d.reached} />
             <StepHalt halt={d.halt} />
           </div>
           <ol className="activity-timeline">
@@ -197,7 +200,7 @@ export default function ArchitectActivity() {
           </ol>
         </section>
 
-        <section className="list-card dash-section" aria-labelledby="act-pages">
+        <section className="dash-section" aria-labelledby="act-pages">
           <div className="dash-section-head">
             <h2 id="act-pages">Pages les plus ouvertes</h2>
             <p className="muted">{WINDOW_DAYS} derniers jours</p>
@@ -224,7 +227,7 @@ export default function ArchitectActivity() {
         </section>
       </div>
 
-      <section className="list-card dash-section" aria-labelledby="act-visits">
+      <section className="dash-section" aria-labelledby="act-visits">
         <div className="dash-section-head">
           <h2 id="act-visits">Visites</h2>
           <p className="muted">
@@ -276,7 +279,7 @@ export default function ArchitectActivity() {
       </section>
 
       {d.incidents.items.length > 0 && (
-        <section className="list-card dash-section" aria-labelledby="act-inc">
+        <section className="dash-section" aria-labelledby="act-inc">
           <div className="dash-section-head">
             <h2 id="act-inc">Incidents</h2>
             <p className="muted">Pages d'erreur et connexions refusées.</p>

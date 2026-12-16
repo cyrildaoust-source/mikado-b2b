@@ -1,16 +1,16 @@
 .catalogue-lead {
   display: block;
   margin-top: var(--espace-2);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   line-height: var(--interligne-1-35);
   color: var(--ink-2);
 }
 .product-lead {
   margin: var(--espace-4) 0 0;
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   color: var(--ink-2);
 }
 .product-name .line-lead {
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   color: var(--ink-2);
 }

@@ -172,16 +172,15 @@
   align-items: center;
   gap: var(--espace-6);
   width: 100%;
-  height: var(--taille-32);
-  min-height: var(--taille-32);
+  min-height: var(--control);
   margin: 0 0 var(--espace-10);
-  padding: 0 var(--espace-6) 0 var(--espace-8);
+  padding: 0 var(--compact-pad);
   border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--radius-field);
   background: var(--surface);
   box-shadow: none;
   color: var(--ink-3);
-  font-size: var(--texte-13);
+  font-size: var(--control-font);
   font-weight: var(--graisse-400);
   line-height: var(--interligne-20);
   text-align: left;
@@ -220,15 +219,13 @@
   background: var(--ground);
   color: var(--ink-3);
   font: inherit;
-  font-size: var(--texte-11);
+  font-size: var(--t-tiny);
   line-height: var(--interligne-16);
 }
 /* Menu réduit aux icônes : une loupe, à la taille des autres icônes. */
 .pro-app .pro-nav.is-collapsed .pro-nav-links > .nav-search {
   justify-content: center;
   width: var(--taille-32);
-  height: var(--taille-28);
-  min-height: var(--taille-28);
   padding: 0;
   border-color: transparent;
   background: none;

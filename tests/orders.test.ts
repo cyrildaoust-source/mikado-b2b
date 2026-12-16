@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lineSchema } from "../app/domain/quote";
-import { NO_BRAND, linesByBrand, projectProgress } from "../app/domain/orders";
+import { NO_BRAND, linesByBrand, orderCounts, projectProgress } from "../app/domain/orders";
 
 const line = (id: string, vendor?: string) =>
   lineSchema.parse({ id, name: id, qty: 1, price: 100, discount: 0, vendor });
@@ -20,4 +20,18 @@ test("avancement du projet", () => {
   assert.equal(projectProgress([b(true, false), b(true, true)], null).step, "ordered");
   assert.equal(projectProgress([b(true, true), b(true, true)], null).step, "arrived");
   assert.equal(projectProgress([b(false, false)], new Date()).step, "delivered");
+});
+
+test("les compteurs mélangent les marques en cours et les projets prêts ou livrés", () => {
+  const todo = { orderedAt: null, arrivedAt: null };
+  const ordered = { orderedAt: new Date(), arrivedAt: null };
+  const arrived = { orderedAt: null, arrivedAt: new Date() };
+  const projects = [
+    { deliveredAt: null, progress: projectProgress([todo, todo, ordered, arrived], null) },
+    { deliveredAt: null, progress: projectProgress([arrived, arrived], null) },
+    { deliveredAt: "2026-12-01", progress: projectProgress([todo], "2026-12-01") },
+  ];
+  const counts = { "a-commander": 2, "en-route": 1, "a-livrer": 1, livres: 31 };
+  assert.deepEqual(orderCounts(projects, 31), counts);
+  assert.deepEqual(orderCounts(projects.slice(0, 2), 31), counts);
 });

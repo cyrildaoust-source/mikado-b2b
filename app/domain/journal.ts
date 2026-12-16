@@ -1,3 +1,5 @@
+import { STUDIO_NAME } from "./brand";
+
 export const JOURNAL_DAYS = 30;
 
 export type JournalKind =
@@ -62,6 +64,7 @@ export type QuoteRow = {
     acceptedAt: Date;
     gross: number;
     architectName: string | null;
+    architectUserId?: number | null;
     architectSignedAt: Date | null;
     invoicedAt: Date | null;
     paidAt: Date | null;
@@ -80,10 +83,12 @@ export function buildJournal(
   accounts: AccountRow[],
   since: Date,
   limit = 80,
+  userId: number | null = null,
 ): JournalEntry[] {
   const out: JournalEntry[] = [];
+  const names = new Map(accounts.map((a) => [a.id, a.name]));
   const add = (e: JournalEntry) => {
-    if (e.at >= since) out.push(e);
+    if (e.at >= since && (userId === null || e.userId === userId)) out.push(e);
   };
   for (const a of accounts)
     add({
@@ -149,13 +154,19 @@ export function buildJournal(
           ? `${who} a commandé ${of} directement (${euros(d.gross)} TVAC)`
           : `${name} a accepté ${of} (${euros(d.gross)} TVAC)`,
       });
-      if (d.architectSignedAt && !d.direct)
+      if (d.architectSignedAt && !d.direct) {
+        const signer = d.architectUserId ? names.get(d.architectUserId) : null;
+        const by = d.architectName === STUDIO_NAME && signer
+          ? `${signer} (${STUDIO_NAME})`
+          : d.architectName || who;
         add({
           ...base,
+          userId: d.architectUserId ?? base.userId,
           at: d.architectSignedAt,
           kind: "signed",
-          text: `${d.architectName || who} a contresigné ${of}`,
+          text: `${by} a contresigné ${of}`,
         });
+      }
       if (d.invoicedAt)
         add({ ...base, at: d.invoicedAt, kind: "invoiced", text: `${of} facturé` });
       if (d.paidAt) add({ ...base, at: d.paidAt, kind: "paid", text: `${of} payé` });

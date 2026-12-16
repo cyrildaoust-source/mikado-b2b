@@ -1,10 +1,12 @@
+import { CopyLink } from "../components/ui/CopyLink";
 import { professionLabel } from "../domain/practice";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   Form,
   Link,
   useActionData,
   useLoaderData,
+  useSubmit,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
@@ -18,7 +20,7 @@ import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/p
 import { PURGE_WORD, RESET_WORD } from "../domain/purge";
 import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
 import { officeMap } from "../services/office.server";
-import { loyaltyStatus, percent } from "../domain/dashboard";
+import { loyaltyStatus, percent, WINDOW_MONTHS } from "../domain/dashboard";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { withFullName } from "../domain/person";
@@ -27,7 +29,9 @@ import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { publishStatusAfter } from "../services/program-status.server";
 import { audit } from "../services/audit-log.server";
-import { useConfirmation } from "../components/Confirmation";
+import { RowMenu } from "../components/ui/RowMenu";
+import { Disclosure } from "../components/Disclosure";
+import { useConfirmation, type Question } from "../components/Confirmation";
 import { voirPlus, type Tranche } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 import {
@@ -250,52 +254,48 @@ export default function Users() {
   const users = accounts.items;
   const result = useActionData<typeof action>();
   const invite = useVerification();
-  const { guardClick, dialog } = useConfirmation();
+  const { ask, dialog } = useConfirmation();
+  const submit = useSubmit();
+  // Le menu se ferme avant la confirmation. Garder la cible sans dépendre du bouton.
+  const changeAccess =
+    (id: number, intent: "verify" | "invite" | "kind" | "toggle", question?: Question) => async () => {
+      if (!question || (await ask(question))) {
+        await submit({ id: String(id), intent }, { method: "post" });
+      }
+    };
+
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (result) purgeForm.current?.reset();
-  }, [result]);
+  const resetForm = useRef<HTMLFormElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (result) feedback.current?.scrollIntoView({ block: "center" });
+    if (!result) return;
+    purgeForm.current?.reset();
+    resetForm.current?.reset();
+    feedback.current?.scrollIntoView({ block: "center" });
   }, [result]);
   return (
     <main className="workspace">
       <header className="list-header">
-        <div>
-          <h1>Accès</h1>
-          <p>Les personnes qui peuvent ouvrir l'outil pro.</p>
-        </div>
+        <h1>Accès</h1>
       </header>
       <div ref={feedback}>
-      {result && "error" in result && (
-        <p role="alert" className="error">
-          {result.error}
-        </p>
-      )}
-      {result && "ok" in result && (
-        <div role="status" className="success">
-          <p>{result.ok}</p>
-          {"link" in result && result.link && (
-            <>
-              <p>
-                Envoyez-lui ce lien vous-même (e-mail ou WhatsApp). Il sert une
-                seule fois, pendant 7 jours, pour choisir son mot de passe :
-              </p>
-              <div className="invite-link">
-                <input
-                  readOnly
-                  aria-label="Lien d'invitation"
-                  value={result.link}
-                  onFocus={(e) => e.target.select()}
-                />
-                <CopyButton text={result.link} />
-              </div>
-            </>
-          )}
-        </div>
-      )}
+        {result && "error" in result && (
+          <p role="alert" className="error">
+            {result.error}
+          </p>
+        )}
+        {result && "ok" in result && (
+          <div role="status" className="success">
+            <p>{result.ok}</p>
+            {"link" in result && result.link && (
+              <>
+                <p>Envoyez ce lien à la personne invitée. Il est valable une seule fois pendant 7 jours.</p>
+                <CopyLink link={result.link} />
+              </>
+            )}
+          </div>
+        )}
       </div>
       <div className="list-card">
         {users.length > 0 ? (
@@ -320,9 +320,7 @@ export default function Users() {
                     </span>
                     <small>{u.email}</small>
                     {u.profession && <small>{u.profession}</small>}
-                    {u.officeOf && (
-                      <small className="muted">Bureau de {u.officeOf}</small>
-                    )}
+                    {u.officeOf && <small className="muted">Bureau de {u.officeOf}</small>}
                   </td>
                   <td>
                     {u.role === "admin" ? (
@@ -333,9 +331,7 @@ export default function Users() {
                       <>
                         Architecte
                         <small>
-                          <Link to={`/app/cabinet?compte=${u.id}`}>
-                            Fiche bureau
-                          </Link>
+                          <Link to={`/app/cabinet?compte=${u.id}`}>Fiche bureau</Link>
                         </small>
                         <small>
                           <Link to={`/app/pratique?compte=${u.id}`}>
@@ -347,25 +343,19 @@ export default function Users() {
                   </td>
                   <td>
                     <UserState user={u} />
-                    {u.toVerify && (
-                      <s-badge tone="warning">Bureau à vérifier</s-badge>
-                    )}
-                    {u.welcomeFailed && (
-                      <s-badge tone="critical">E-mail du lien non parti</s-badge>
-                    )}
+                    {u.toVerify && <s-badge tone="warning">Bureau à vérifier</s-badge>}
+                    {u.welcomeFailed && <s-badge tone="critical">E-mail du lien non parti</s-badge>}
                   </td>
-                  <td className="row-actions">
+                  <td>
                     {(u.active || u.id !== me) && (
-                      <Form method="post">
-                        <input type="hidden" name="id" value={u.id} />
+                      <RowMenu label={`Actions pour ${u.name}`}>
                         {u.toVerify && u.active && (
                           <button
-                            name="intent"
-                            value="verify"
-                            onClick={guardClick({
+                            type="button"
+                            onClick={changeAccess(u.id, "verify", {
                               title: `Confirmer que ${u.name} agit pour ce bureau ?`,
                               detail:
-                                "Faites-le après un contact indépendant de la demande (téléphone ou adresse du bureau trouvés ailleurs).",
+                                "Contactez le bureau via un numéro ou une adresse trouvés indépendamment de la demande.",
                               confirm: "Confirmer le bureau",
                             })}
                           >
@@ -373,15 +363,16 @@ export default function Users() {
                           </button>
                         )}
                         {u.active && (
-                          <button name="intent" value="invite">
+                          <button type="button" onClick={changeAccess(u.id, "invite")}>
                             Nouveau lien
                           </button>
                         )}
                         {u.role !== "admin" && u.active && (
                           <button
-                            name="intent"
-                            value="kind"
-                            onClick={guardClick(
+                            type="button"
+                            onClick={changeAccess(
+                              u.id,
+                              "kind",
                               u.house
                                 ? {
                                     title: `Passer ${u.name} en accès architecte ?`,
@@ -392,7 +383,7 @@ export default function Users() {
                                 : {
                                     title: `Passer ${u.name} en compte Mikado Studio ?`,
                                     detail:
-                                      "Plus de remise pro : ses prochains devis seront facturés directement au client, et l'équipe Mikado Studio verra ses devis.",
+                                      "L’équipe Mikado Studio verra ses devis. Ses prochains devis seront facturés au client sans remise pro.",
                                     confirm: "Passer en compte Mikado Studio",
                                   },
                             )}
@@ -402,26 +393,25 @@ export default function Users() {
                         )}
                         {u.id !== me && (
                           <button
-                            name="intent"
-                            value="toggle"
+                            type="button"
                             className={u.active ? "danger" : undefined}
-                            // Retrait immédiat : on demande confirmation.
-                            onClick={
+                            onClick={changeAccess(
+                              u.id,
+                              "toggle",
                               u.active
-                                ? guardClick({
+                                ? {
                                     title: `Retirer l'accès de ${u.name} ?`,
-                                    detail:
-                                      "Ses devis sont conservés et l'accès peut être rouvert.",
+                                    detail: "Ses devis sont conservés et l'accès peut être rouvert.",
                                     confirm: "Retirer l'accès",
                                     danger: true,
-                                  })
-                                : undefined
-                            }
+                                  }
+                                : undefined,
+                            )}
                           >
                             {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
                           </button>
                         )}
-                      </Form>
+                      </RowMenu>
                     )}
                   </td>
                 </tr>
@@ -436,13 +426,8 @@ export default function Users() {
         )}
         <VoirPlus page={accounts} />
       </div>
-      <div className="list-card">
+      <Disclosure title="Ajouter une personne" className="list-card access-create" open={!users.length}>
         <Form method="post" className="user-form" key={users.length} {...invite.props}>
-          <h2>Ajouter une personne</h2>
-          <p className="muted form-consigne">
-            Prénom, nom et adresse e-mail sont obligatoires. La personne
-            complète le reste en ouvrant son invitation.
-          </p>
           <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
             <input
               name="firstName"
@@ -493,26 +478,21 @@ export default function Users() {
             Créer l'accès
           </button>
           <p className="user-form-help">
-            L'architecte voit ses propres devis et démarre au palier ouvert dès
-            l'inscription (chiffre 0 €). Les comptes Mikado Studio sont l'équipe
-            de Mikado Deco : ils voient et contresignent les devis les uns des
-            autres. Utilisez une autre adresse que celle du compte admin. Un lien d'invitation est créé, à envoyer vous-même.
+            Utilisez une adresse différente du compte admin. Envoyez le lien créé à la personne invitée. Un
+            architecte voit ses propres devis et démarre au premier palier. Les membres de Mikado Studio
+            peuvent consulter et contresigner les devis de toute l’équipe.
           </p>
         </Form>
-      </div>
-      <Classes
-        classes={classes}
-        architects={architects}
-      />
+      </Disclosure>
+      <Classes classes={classes} architects={architects} />
       {purge && (
-        <>
+        <Disclosure title="Sauvegarde et suppression des données" className="class-card">
           <section className="list-card danger-card" aria-labelledby="purge-title">
             <h2 id="purge-title">Vider tous les devis</h2>
             <p className="muted">
-              Supprime définitivement tous les devis, de tous les architectes, avec
-              leurs versions, liens client, acceptations et mood boards. Les
-              commandes déjà créées dans Shopify ne sont pas touchées. À faire une
-              seule fois, avant le lancement.
+              Supprime définitivement tous les devis, de tous les architectes, avec leurs versions, liens
+              client, acceptations et mood boards. Les commandes déjà créées dans Shopify ne sont pas
+              touchées. À faire une seule fois, avant le lancement.
             </p>
             <Form method="post" className="danger-form" ref={purgeForm}>
               <label>
@@ -527,17 +507,16 @@ export default function Users() {
           <section className="list-card danger-card" aria-labelledby="reset-title">
             <h2 id="reset-title">Repartir de zéro</h2>
             <p className="muted">
-              Supprime définitivement tous les devis et tous les accès, sauf le
-              compte de l'équipe Mikado Deco : architectes, comptes Mikado Studio,
-              collègues, fiches bureau, invitations et demandes d'accès. Shopify
-              n'est pas touché. Téléchargez d'abord la sauvegarde.
+              Supprime définitivement tous les devis et tous les accès, sauf le compte de l'équipe Mikado Deco
+              : architectes, comptes Mikado Studio, collègues, fiches bureau, invitations et demandes d'accès.
+              Shopify n'est pas touché. Téléchargez d'abord la sauvegarde.
             </p>
             <p>
               <a className="button" href="/app/utilisateurs/sauvegarde" download>
                 Télécharger la sauvegarde
               </a>
             </p>
-            <Form method="post" className="danger-form">
+            <Form method="post" className="danger-form" ref={resetForm}>
               <label>
                 Recopiez {RESET_WORD} pour confirmer
                 <input name="confirm" autoComplete="off" required />
@@ -547,7 +526,7 @@ export default function Users() {
               </button>
             </Form>
           </section>
-        </>
+        </Disclosure>
       )}
       {dialog}
     </main>
@@ -570,27 +549,8 @@ function UserState({
   );
 }
 
-function CopyButton({ text }: { text: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={async (e) => {
-        const field = e.currentTarget.parentElement?.querySelector("input");
-        try {
-          await navigator.clipboard.writeText(text);
-          setDone(true);
-          setTimeout(() => setDone(false), 2500);
-        } catch {
-          setDone(false);
-          field?.select();
-        }
-      }}
-    >
-      {done ? "Lien copié" : "Copier le lien"}
-    </button>
-  );
-}
+const THRESHOLD_LABEL = `Palier, € HTVA sur ${WINDOW_MONTHS} mois`;
+const VOLUME_LABEL = `Chiffre ${WINDOW_MONTHS} mois`;
 
 type ClassRow = {
   id: number;
@@ -625,22 +585,17 @@ function Classes({
   return (
     <>
       {dialog}
-      <section className="list-card class-card" aria-labelledby="classes-title">
-        <div className="class-head">
-          <h2 id="classes-title">Statuts et remises</h2>
-          <p>
-            Chaque architecte voit sa remise et la suivante sur son accueil. Son
-            statut est le plus haut entre celui choisi plus bas et celui que
-            son chiffre ouvre : la marchandise que Mikado Deco lui facture au
-            prix pro HTVA, hors livraison, sur les 12 derniers mois.
-          </p>
-        </div>
+      <Disclosure className="class-card" title="Statuts et remises" aside={classes.length}>
+        <p className="muted">
+          Le palier le plus avantageux s’applique entre votre choix et le chiffre des {WINDOW_MONTHS} derniers mois
+          (marchandise au prix pro HTVA, hors livraison).
+        </p>
         <table className="class-table">
           <thead>
             <tr>
               <th>Statut</th>
               <th>Remise (%)</th>
-              <th>Palier, € HTVA sur 12 mois</th>
+              <th>{THRESHOLD_LABEL}</th>
               <th>
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -669,7 +624,7 @@ function Classes({
                     aria-label="Remise en pour cent"
                   />
                 </td>
-                <td data-label="Palier, € HTVA sur 12 mois">
+                <td data-label={THRESHOLD_LABEL}>
                   <input
                     form={`class-${k.id}`}
                     name="threshold"
@@ -724,7 +679,7 @@ function Classes({
                   aria-label="Remise du nouveau statut, en pour cent"
                 />
               </td>
-              <td data-label="Palier, € HTVA sur 12 mois">
+              <td data-label={THRESHOLD_LABEL}>
                 <input
                   form="class-new"
                   name="threshold"
@@ -747,17 +702,19 @@ function Classes({
             </tr>
           </tbody>
         </table>
-      </section>
+      </Disclosure>
       {classes.length > 0 && architects.items.length > 0 && (
-        <section className="list-card class-card" aria-labelledby="class-users">
-          <div className="class-head">
-            <h2 id="class-users">Statut des architectes</h2>
-          </div>
+        <Disclosure
+          className="class-card"
+          title="Statut des architectes"
+          aside={architects.total}
+          open={architects.pages > 1}
+        >
           <table className="class-table">
             <thead>
               <tr>
                 <th>Architecte</th>
-                <th>Chiffre 12 mois</th>
+                <th>{VOLUME_LABEL}</th>
                 <th>Statut choisi</th>
                 <th>Remise actuelle</th>
               </tr>
@@ -766,7 +723,7 @@ function Classes({
               {architects.items.map((u) => (
                 <tr key={u.id}>
                   <td data-label="Architecte">{u.name}</td>
-                  <td data-label="Chiffre 12 mois">{money(u.volume)} HTVA</td>
+                  <td className="class-volume" data-label={VOLUME_LABEL}>{money(u.volume)} HTVA</td>
                   <td data-label="Statut choisi">
                     <Form method="post" className="class-pick">
                       <input type="hidden" name="id" value={u.id} />
@@ -808,7 +765,7 @@ function Classes({
             </tbody>
           </table>
           <VoirPlus page={architects} />
-        </section>
+        </Disclosure>
       )}
     </>
   );

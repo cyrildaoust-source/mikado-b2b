@@ -17,7 +17,7 @@
   gap: var(--espace-2) var(--espace-6);
   margin: 0;
   color: var(--ink-3);
-  font-size: var(--texte-13);
+  font-size: var(--t-meta);
 }
 .product-relations a {
   color: var(--ink-2);
@@ -108,7 +108,7 @@
 .fiche-texte {
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
   line-height: var(--interligne-1-6);
   white-space: pre-line;
 }
@@ -125,7 +125,7 @@
 }
 .fiche-dims dt {
   color: var(--ink-3);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
 }
 .fiche-dims dd {
   margin: 0;
@@ -145,7 +145,7 @@
   gap: var(--espace-12);
   padding: var(--espace-10) 0;
   border-top: var(--trait-1) solid var(--line);
-  font-size: var(--texte-14);
+  font-size: var(--t-body);
 }
 .fiche-liste > div:first-child {
   border-top: 0;

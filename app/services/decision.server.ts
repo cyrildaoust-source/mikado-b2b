@@ -1,5 +1,6 @@
 import { formatMoney, translate, translator, type Lang } from "../i18n/core";
 import { offerFingerprint } from "../domain/offer-drift";
+import { STUDIO_NAME } from "../domain/brand";
 import { z } from "zod";
 import type { FormFields } from "../domain/form-value";
 import type { Json } from "../domain/json-tree";
@@ -324,8 +325,9 @@ type SealedOffer = Readonly<Partial<Record<(typeof SEAL_KEYS)[number], Json>>>;
  * pro, livraison, TVA, acompte et statut. Le formulaire la renvoie ; si le
  * serveur recalcule autre chose au clic, rien n'est engagé.
  */
-export function offerSeal(x: SealedOffer) {
+export function offerSeal(x: SealedOffer, studioName?: string) {
   const pick = Object.fromEntries(SEAL_KEYS.map((k) => [k, x[k] ?? null]));
+  if (studioName) pick.studioName = studioName;
   return createHash("sha256")
     .update(JSON.stringify(pick))
     .digest("hex")
@@ -544,7 +546,11 @@ async function loadForActor(shop: string, quoteId: number, actor: Actor) {
   // Compte boutique de Mikado Deco : il signe ses devis, facturés au client.
   const house = !!d.quote.owner?.house;
   const allowed = await signAllowed(d.quote.ownerId, d.quote.owner, actor);
-  return { d, allowed, ownedByArchitect, house };
+  // Une offre déjà émise au tarif architecte garde sa signature individuelle.
+  const studioName = ownedByArchitect && house && d.revision.debtor !== "architect"
+    ? STUDIO_NAME
+    : undefined;
+  return { d, allowed, ownedByArchitect, house, studioName };
 }
 
 /**
@@ -624,14 +630,14 @@ async function signingBilling(
 
 export async function signPreview(shop: string, quoteId: number, actor: Actor) {
   try {
-    const { d, allowed, ownedByArchitect, house } = await loadForActor(
+    const { d, allowed, ownedByArchitect, house, studioName } = await loadForActor(
       shop,
       quoteId,
       actor,
     );
     if (!allowed || d.status !== "accepted") return null;
     const b = await signingBilling(shop, d, ownedByArchitect, house);
-    return { ...b, seal: offerSeal(b) };
+    return { ...b, studioName, seal: offerSeal(b, studioName) };
   } catch {
     return null;
   }
@@ -645,6 +651,12 @@ export async function signDecision(
   raw: FormFields,
   admin: Admin | null = null,
 ) {
+  const { d, allowed, ownedByArchitect, house, studioName } = await loadForActor(
+    shop,
+    quoteId,
+    actor,
+  );
+  if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
   const input = z
     .object({
       name: z
@@ -656,13 +668,7 @@ export async function signDecision(
         error: "Cochez la confirmation pour signer.",
       }),
     })
-    .parse(withFullName(raw));
-  const { d, allowed, ownedByArchitect, house } = await loadForActor(
-    shop,
-    quoteId,
-    actor,
-  );
-  if (!allowed) throw Error("Seul l'architecte du devis peut contresigner.");
+    .parse(studioName ? { name: studioName, confirm: raw.confirm } : withFullName(raw));
   await requireVerifiedIdentity(actor?.id);
   await requireCommitRight(actor?.id);
   if (d.status !== "accepted")
@@ -673,7 +679,7 @@ export async function signDecision(
       quoteSchema.parse(JSON.parse(d.revision.state)),
     );
   const computed = await signingBilling(shop, d, ownedByArchitect, house);
-  if (String(raw.seal ?? "") !== offerSeal(computed))
+  if (String(raw.seal ?? "") !== offerSeal(computed, studioName))
     throw computed.kind === "architect"
       ? new KeyedError(
           "Le montant a changé depuis l'affichage : {net} HTVA au prix pro. Rechargez la page, vérifiez le récapitulatif et contresignez à nouveau.",

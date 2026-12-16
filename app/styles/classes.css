@@ -1,20 +1,9 @@
 .class-card {
-  margin-top: var(--espace-20);
+  border-top: var(--trait-1) solid var(--line);
+  padding-block: var(--espace-12);
 }
-.class-head {
-  padding: var(--espace-20) var(--espace-20) var(--espace-12);
-}
-.class-head h2 {
-  margin: 0;
-  font-size: var(--t-section);
-  font-weight: var(--graisse-500);
-}
-.class-head p {
-  max-width: var(--mesure);
-  margin: var(--espace-6) 0 0;
-  font-size: var(--t-body);
-  color: var(--ink-2);
-  line-height: var(--interligne-1-5);
+.access-create {
+  margin-bottom: var(--espace-12);
 }
 .class-table {
   width: 100%;
@@ -28,13 +17,11 @@
   vertical-align: middle;
   border-top: var(--trait-1) solid var(--line);
 }
-.class-table th:first-child,
-.class-table td:first-child {
-  padding-left: var(--espace-20);
+.class-table :is(th, td):first-child {
+  padding-left: 0;
 }
-.class-table th:last-child,
-.class-table td:last-child {
-  padding-right: var(--espace-20);
+.class-table :is(th, td):last-child {
+  padding-right: 0;
 }
 .class-table th {
   font-size: var(--t-small);
@@ -133,6 +120,6 @@
   color: var(--ink-3);
 }
 
-.class-table td[data-label="Chiffre 12 mois"] {
+.class-table .class-volume {
   white-space: nowrap;
 }

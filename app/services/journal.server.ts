@@ -13,7 +13,10 @@ export async function adminJournal(
   const quotes = await db.quote.findMany({
     where: {
       shop,
-      ownerId: userId || undefined,
+      AND: userId ? { OR: [
+        { ownerId: userId },
+        { decisions: { some: { architectUserId: userId, architectSignedAt: after } } },
+      ] } : undefined,
       OR: [
         { updatedAt: after },
         { shares: { some: { OR: [{ createdAt: after }, { lastViewedAt: after }] } } },
@@ -60,6 +63,7 @@ export async function adminJournal(
           acceptedAt: true,
           gross: true,
           architectName: true,
+          architectUserId: true,
           architectSignedAt: true,
           invoicedAt: true,
           paidAt: true,
@@ -68,21 +72,31 @@ export async function adminJournal(
       conversion: { select: { orderName: true, updatedAt: true } },
     },
   });
+  const signers = quotes.flatMap((q) =>
+    q.decisions.flatMap((d) => d.architectUserId ? [d.architectUserId] : []),
+  );
   const accounts = await db.user.findMany({
     where: {
       role: "architect",
-      createdAt: after,
+      OR: [{ createdAt: after }, { id: { in: signers } }],
       id: userId || undefined,
     },
     select: { id: true, name: true, createdAt: true, house: true },
   });
-  return { since, entries: buildJournal(quotes, accounts, since, limit) };
+  return { since, entries: buildJournal(quotes, accounts, since, limit, userId) };
 }
 
 /** Devis d'un architecte pour sa fiche d'activité, avec l'état de leur lien client. */
-export async function architectQuotes(shop: string, userId: number, take = 50) {
+export async function architectQuotes(shop: string, userId: number, take = 50, shared: number[] = []) {
   return db.quote.findMany({
-    where: { shop, ownerId: userId, status: { not: "deleted" } },
+    where: {
+      shop,
+      status: { not: "deleted" },
+      OR: [
+        { ownerId: userId },
+        { id: { in: shared }, owner: { role: "architect", house: true } },
+      ],
+    },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take,
     include: {

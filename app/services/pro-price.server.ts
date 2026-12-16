@@ -16,6 +16,8 @@ export async function proPricing(
   request: Request,
   c: Context,
 ): Promise<ProPricing | null> {
+  // Le Studio facture le client au prix public, même après une vue pro mémorisée.
+  if (c.user?.team) return null;
   const show = showProCookie(request);
   if (c.demo) {
     const cls = (await listClasses())
