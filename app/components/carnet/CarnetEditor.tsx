@@ -4,18 +4,22 @@ import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense, type
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import type { Vars } from "../../i18n/core";
-import { Link, useNavigate } from "react-router";
+import equal from "fast-deep-equal";
+import { Link, useBlocker, useNavigate } from "react-router";
 import { z } from "zod";
+import { fileSchema } from "./upload-schema";
+import { pageSchema } from "../../domain/carnet-schema";
 import {
   displayTitle,
   emptyPage,
-  pageSchema,
   cleanTitle,
+  restoreDraftItem,
+  encodePage,
   type PageContent,
 } from "../../domain/carnet";
 import { FILE_ACCEPT, FILE_MAX_BYTES, PHOTO_MAX_SIDE, acceptedType, formatLabel, formatSize } from "../../domain/notebook";
 import type { NotebookFileView, NotebookView } from "../../services/carnets.server";
-import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
+import { fileUrl as fileUrlOf, projectLabel } from "./links";
 import { ChevronLeft, ChevronRight, Eye, Pencil, Plus } from "lucide-react";
 import { RowMenu } from "../ui/RowMenu";
 import { DropdownMenuItem, DropdownMenuSeparator } from "../ui/dropdown-menu";
@@ -32,40 +36,21 @@ const Whiteboard = lazy(() => {
   return import("./Whiteboard.client");
 });
 
-/** Fichier renvoyé par l'API après un envoi. */
-const fileSchema = z.object({
-  id: z.string(),
-  kind: z.string(),
-  mime: z.string(),
-  name: z.string(),
-  size: z.number(),
-  width: z.number().nullable(),
-  height: z.number().nullable(),
-}) satisfies z.ZodType<NotebookFileView>;
-
 type Page = { id: string; version: number; content: PageContent };
-type Quote = { id: number; number: string | null; title: string; customer: string; updatedAt: string };
+type Quote = { id: number; number: string | null; title: string; customer: string };
 type Status = { kind: "saved" | "saving" | "offline" | "error"; text?: string; vars?: Shown["vars"] };
 
 const STASH = (page: string) => `mikado-carnet-page:${page}`;
 
-const draftSchema = z.object({ base: z.number().int().nonnegative(), content: pageSchema });
-
-function stash(page: Page, content: PageContent) {
-  try {
-    localStorage.setItem(STASH(page.id), JSON.stringify({ base: page.version, content }));
-  } catch {}
-}
-
-function clearDraft(page: Page) {
-  try {
-    const key = STASH(page.id);
-    // Un autre onglet peut avoir préparé sa propre saisie entre-temps.
-    const raw = localStorage.getItem(key);
-    if (!raw) return;
-    if (raw === JSON.stringify({ base: page.version, content: page.content })) localStorage.removeItem(key);
-  } catch {}
-}
+const draftSchema = z.object({
+  base: z.number().int().nonnegative(),
+  copyId: z.string().regex(/^[a-z0-9]{20,40}$/).optional(),
+  content: z.preprocess((value) => {
+    // Les anciens carnets acceptaient aussi les photos de moins de 20 px.
+    if (!value || typeof value !== "object" || !("items" in value) || !Array.isArray(value.items)) return value;
+    return { ...value, items: value.items.map(restoreDraftItem) };
+  }, pageSchema),
+});
 
 /** Refus de l'API des carnets, avec son statut HTTP. */
 class ApiError extends KeyedError {
@@ -154,6 +139,35 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const halted = useRef(false);
 
   const conflicts = useRef(new Set<string>());
+  const copies = useRef(new Map<string, { id: string; sent?: PageContent }>());
+  const storageErrors = useRef(new Set<string>());
+  const drafts = useRef(new Map<string, string>());
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    storageErrors.current.size > 0 && currentLocation.pathname !== nextLocation.pathname,
+  );
+
+  const stash = useCallback((page: Page, content: PageContent, rebase = false) => {
+    try {
+      const key = STASH(page.id);
+      if (rebase && drafts.current.has(page.id) && drafts.current.get(page.id) !== localStorage.getItem(key)) return;
+      const raw = JSON.stringify({ base: page.version, copyId: copies.current.get(page.id)?.id, content });
+      localStorage.setItem(key, raw);
+      drafts.current.set(page.id, raw);
+      storageErrors.current.delete(page.id);
+    } catch {
+      storageErrors.current.add(page.id);
+    }
+  }, []);
+
+  const clearDraft = useCallback((page: Page) => {
+    storageErrors.current.delete(page.id);
+    const raw = drafts.current.get(page.id);
+    drafts.current.delete(page.id);
+    try {
+      // Ne pas effacer l'écriture d'un autre onglet.
+      if (raw && localStorage.getItem(STASH(page.id)) === raw) localStorage.removeItem(STASH(page.id));
+    } catch {}
+  }, []);
   const [copying, setCopying] = useState(false);
 
   const flush = useCallback(async () => {
@@ -173,11 +187,18 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           const content = preview && preview.length <= 180_000 && page.content.scene
             ? { ...page.content, scene: { ...page.content.scene, preview } }
             : page.content;
-          const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content });
+          const payload = content !== page.content && !encodePage(content) ? page.content : content;
+          if (!encodePage(payload)) {
+            halted.current = true;
+            dirty.current.add(pageId);
+            setStatus({ kind: "error", text: "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.", vars: { n: pagesRef.current.indexOf(page) + 1 } });
+            return;
+          }
+          const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content: payload });
           setPages((all) => all.map((p) => (p.id === pageId ? { ...p, version } : p)));
           pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, version } : p));
           const next = pagesRef.current.find((p) => p.id === pageId);
-          if (next && dirty.current.has(pageId)) stash(next, next.content);
+          if (next && dirty.current.has(pageId)) stash(next, next.content, true);
           else clearDraft(page);
         } catch (e) {
           const status = e instanceof ApiError ? e.status : undefined;
@@ -202,7 +223,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     } finally {
       saving.current = false;
     }
-  }, [id]);
+  }, [id, stash, clearDraft]);
 
   const schedule = useCallback(
     (pageId: string) => {
@@ -230,10 +251,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         const raw = localStorage.getItem(STASH(p.id));
         if (!raw) continue;
         const s = draftSchema.parse(JSON.parse(raw));
-        if (JSON.stringify(s.content) === JSON.stringify(p.content)) {
+        const copy = s.copyId && pagesRef.current.find((entry) => entry.id === s.copyId);
+        if (equal(s.content, p.content) || (copy && equal(copy.content, s.content))) {
           localStorage.removeItem(STASH(p.id));
           continue;
         }
+        if (s.copyId && !copy) copies.current.set(p.id, { id: s.copyId });
         if (s.base !== p.version) conflicts.current.add(p.id);
         const draft = { ...p, version: s.base, content: s.content };
         restored.push(draft);
@@ -272,6 +295,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     pagesRef.current = pagesRef.current.map((p) => p.id === page.id ? { ...p, content } : p);
     setPages(pagesRef.current);
     stash(page, content);
+    halted.current = false;
     schedule(page.id);
   };
 
@@ -288,22 +312,27 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     if (!conflict || copying) return;
     setCopying(true);
     try {
-      const { original, copy } = await api(id, { intent: "keep-both", page: conflict.id, content: conflict.content });
+      const request = copies.current.get(conflict.id) ?? { id: crypto.randomUUID().replaceAll("-", ""), sent: conflict.content };
+      request.sent ??= conflict.content;
+      copies.current.set(conflict.id, request);
+      stash(conflict, conflict.content);
+      const { original, copy } = await api(id, { intent: "keep-both", page: conflict.id, copyId: request.id, content: request.sent });
       const current = pagesRef.current.find((p) => p.id === conflict.id) ?? conflict;
       const local = { id: copy.id, version: copy.version, content: current.content };
       const next = pagesRef.current.map((p) => (p.id === conflict.id ? original : p));
-      next.push(local);
+      next.splice(copy.index, 0, local);
       pagesRef.current = next;
       setPages(next);
       conflicts.current.delete(conflict.id);
       thumbnails.current.delete(conflict.id);
-      if (current.content !== conflict.content) {
+      copies.current.delete(conflict.id);
+      if (current.content !== request.sent) {
         stash(local, local.content);
         schedule(local.id);
       }
       clearDraft(current);
-      setReadAt(next.length - 1);
-      setNotice({ text: "Votre version a été ajoutée en fin de carnet." });
+      setReadAt(copy.index);
+      setNotice({ text: "Brouillon copié sur la page {n}.", vars: { n: copy.index + 1 } });
     } catch (e) {
       setNotice(shownError(e, "Page non ajoutée."));
     } finally {
@@ -476,7 +505,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   const page = pages[readAt];
   const documents = files.filter((f) => f.kind === "file");
+  const unsafe = pages.findIndex((p) => storageErrors.current.has(p.id));
   const statusText =
+    unsafe >= 0 && status.kind === "offline" ? tt("Hors ligne") :
     status.kind === "saved" && !titlePending ? tt("Enregistré") : titlePending || status.kind === "saving" ? tt("Enregistrement…") : tt(status.text || "", status.vars);
   const shownTitle = title.trim() || displayTitle("", notebook.createdAt);
   return (
@@ -550,9 +581,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         </TooltipProvider>
       </header>
 
+      {unsafe >= 0 && <p className="cn-notice" role="alert">
+        {tt("Page {n} non enregistrée sur cet appareil. Gardez le carnet ouvert.", { n: unsafe + 1 })}
+      </p>}
       {conflict && (
         <div className="cn-warning" role="alert">
-          <span>{tt("La page {n} a été modifiée ailleurs. Ajoutez votre version en fin de carnet.", { n: pages.indexOf(conflict) + 1 })}</span>
+          <span>{tt("Page {n} en conflit. Vous voyez votre brouillon.", { n: pages.indexOf(conflict) + 1 })}</span>
           <Button variant="secondary" type="button" onClick={keepBoth} disabled={copying}>
             {copying ? tt("Enregistrement…") : tt("Conserver les deux versions")}
           </Button>
@@ -607,6 +641,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
       <input ref={docs} type="file" accept={FILE_ACCEPT} multiple style={{ display: "none" }} onChange={(e) => { addDocs(e.target.files); e.target.value = ""; }} />
 
+      {blocker.state === "blocked" && (
+        <ConfirmDialog title={tt("Quitter sans enregistrer ?")} confirmLabel={tt("Quitter")}
+          onConfirm={blocker.proceed} onClose={blocker.reset}>
+          {tt("Les modifications en cours seront perdues.")}
+        </ConfirmDialog>
+      )}
       {confirmDelete && (
         <ConfirmDialog
           title={tt("Supprimer ce carnet ?")}

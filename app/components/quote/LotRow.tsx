@@ -2,13 +2,11 @@ import { Toggle } from "~/components/ui/toggle";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { DecimalField, NumberField } from "./NumberField";
 import { lineTotal, type Line } from "../../domain/quote";
-import { safeImage } from "../QuoteDocument";
-import { sized } from "../catalog/image";
+import { onShopifyCdn, sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
-import { DropdownMenuItem } from "../ui/dropdown-menu";
+import { DropdownMenuItem, TooltipButton } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
-import { TooltipButton } from "../ui/tooltip";
 import { RadioGroupItem } from "~/components/ui/radio-group";
 import { Textarea } from "~/components/ui/textarea";
 
@@ -55,6 +53,7 @@ export function LotRow({
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [lot.name]);
+  const image = lot.image && onShopifyCdn(lot.image) ? sized(lot.image, 160) : "";
   return (
     <div
       className={`product-row lot-row${base ? " alternative-row" : ""}${
@@ -68,8 +67,8 @@ export function LotRow({
             aria-label={t("Retenir {name}", { name: lot.name })}
           />
         )}
-        {safeImage(lot.image) ? (
-          <img className="product-thumb" src={sized(safeImage(lot.image), 160)} alt="" />
+        {image ? (
+          <img className="product-thumb" src={image} alt="" />
         ) : (
           <span className="product-placeholder" aria-hidden="true">
             ◇

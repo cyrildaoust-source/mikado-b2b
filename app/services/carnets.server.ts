@@ -7,19 +7,18 @@ import {
   MAX_FILES,
   MAX_PAGES,
   PAGE_H,
-  PAGE_MAX_CHARS,
+  encodePage,
   PAGE_W,
   cleanTitle,
   emptyPage,
   newId,
-  parsePage,
   photoIds,
-  readPage,
   round1,
   type Item,
   type PageContent,
   type Paper,
 } from "../domain/carnet";
+import { parsePage, readPage } from "../domain/carnet-schema";
 import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";
@@ -214,30 +213,47 @@ export async function deleteNotebook(who: Who, id: string) {
 }
 
 export async function attachableQuotes(who: Who, shop: string) {
-  const rows = await db.quote.findMany({
+  return db.quote.findMany({
     where: quoteWhere(who, shop),
     orderBy: { updatedAt: "desc" },
     take: 300,
-    select: { id: true, number: true, title: true, customer: true, updatedAt: true },
+    select: { id: true, number: true, title: true, customer: true },
   });
-  return rows.map((q) => ({ ...q, updatedAt: q.updatedAt.toISOString() }));
 }
 
 /* ——— Pages ——— */
 
-/** Range une page à l'indice voulu : les pages qui suivent descendent d'un cran. */
+/** Insère à l'indice voulu, après une autre page ou à la fin du carnet. */
 async function insertPage(
   tx: Prisma.TransactionClient,
   id: string,
-  index: number | null,
+  position: number | { after: string } | null,
   data: { id?: string; content: string },
+  copy = false,
 ) {
   const pages = await tx.notebookPage.findMany({
     where: { notebookId: id },
     orderBy: { position: "asc" },
     select: { id: true, position: true },
   });
+  if (data.id) {
+    const index = pages.findIndex((p) => p.id === data.id);
+    if (index >= 0) {
+      // Si la réponse s'est perdue, retrouver la même copie sans la réécrire.
+      if (copy) {
+        const existing = await tx.notebookPage.findUnique({
+          where: { id: data.id, notebookId: id },
+          select: { version: true, content: true },
+        });
+        if (existing?.content === data.content) return { id: data.id, index, version: existing.version };
+      }
+      throw Error("Cette page existe déjà.");
+    }
+  }
   if (pages.length >= MAX_PAGES) throw new KeyedError("{n} pages au plus par carnet.", { n: MAX_PAGES });
+  const index = position && typeof position === "object"
+    ? pages.findIndex((p) => p.id === position.after) + 1 || null
+    : position;
   const at = index === null || index < 0 || index > pages.length ? pages.length : index;
   for (const p of pages.slice(at).reverse())
     await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
@@ -252,18 +268,8 @@ async function insertPage(
 export async function addPage(who: Who, id: string, after: string | null, paper: Paper) {
   await assertNotebook(who, id);
   return db.$transaction(async (tx) => {
-    let index: number | null = null;
-    if (after) {
-      const pages = await tx.notebookPage.findMany({
-        where: { notebookId: id },
-        orderBy: { position: "asc" },
-        select: { id: true },
-      });
-      const at = pages.findIndex((p) => p.id === after) + 1;
-      index = at > 0 ? at : null;
-    }
     const content = emptyPage(paper);
-    const page = await insertPage(tx, id, index, { content: JSON.stringify(content) });
+    const page = await insertPage(tx, id, after ? { after } : null, { content: JSON.stringify(content) });
     return { ...page, content };
   });
 }
@@ -280,21 +286,20 @@ export async function deletePage(who: Who, id: string, pageId: string) {
  * « Annuler » après la suppression d'une page : elle revient à sa place, avec
  * son identifiant, pour que l'historique d'annulation de la page reste valable.
  */
-export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: FormValue | JsonInput) {
+export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: FormValue | JsonInput, copy = false) {
   await assertNotebook(who, id);
   if (!/^[a-z0-9]{20,40}$/.test(pageId)) throw Error("Page inconnue.");
   const json = await checkedPage(id, raw);
-  if (await db.notebookPage.findUnique({ where: { id: pageId }, select: { id: true } }))
-    throw Error("Cette page existe déjà.");
   const safeIndex = Number.isInteger(index) ? index : null;
-  return db.$transaction((tx) => insertPage(tx, id, safeIndex, { id: pageId, content: json }));
+  return db.$transaction((tx) => insertPage(tx, id, safeIndex, { id: pageId, content: json }, copy));
 }
 
 /** Contenu d'une page relu, borné, et dont chaque photo existe dans ce carnet. */
 async function checkedPage(id: string, raw: FormValue | JsonInput) {
   const content = parsePage(raw);
-  const json = JSON.stringify(content);
-  if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
+  const json = encodePage(content);
+
+  if (!json) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
   const photos = [...new Set(photoIds(content))];
   if (photos.length) {
     const known = await db.notebookFile.count({ where: { notebookId: id, kind: "photo", id: { in: photos } } });
@@ -303,11 +308,17 @@ async function checkedPage(id: string, raw: FormValue | JsonInput) {
   return json;
 }
 
-export class Conflict extends KeyedError {}
+export class Conflict extends KeyedError {
+  constructor(readonly page: { id: string; version: number; content: PageContent }) {
+    super("Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.");
+  }
+}
 
-/** Garde la page de l'autre appareil intacte et ajoute le brouillon en fin de carnet. */
-export async function keepBothPages(who: Who, id: string, pageId: string, raw: FormValue | JsonInput) {
+/** Relit l'original et place la copie juste après. Les anciens clients sans
+ * identifiant de copie attendent leur version en fin de carnet. */
+export async function keepBothPages(who: Who, id: string, pageId: string, raw: FormValue | JsonInput, copyId?: string) {
   await assertNotebook(who, id);
+  if (copyId !== undefined && (copyId === pageId || !/^[a-z0-9]{20,40}$/.test(copyId))) throw Error("Page inconnue.");
   const content = await checkedPage(id, raw);
   return db.$transaction(async (tx) => {
     const original = await tx.notebookPage.findFirst({
@@ -315,7 +326,7 @@ export async function keepBothPages(who: Who, id: string, pageId: string, raw: F
       select: { id: true, version: true, content: true },
     });
     if (!original) throw Error("Cette page a été supprimée. Rechargez le carnet.");
-    const copy = await insertPage(tx, id, null, { content });
+    const copy = await insertPage(tx, id, copyId ? { after: pageId } : null, { id: copyId, content }, true);
     return { original: { ...original, content: readPage(original.content) }, copy };
   });
 }
@@ -332,9 +343,13 @@ export async function savePage(who: Who, id: string, pageId: string, version: nu
     data: { content: json, version: { increment: 1 } },
   });
   if (!done.count) {
-    const exists = await db.notebookPage.findFirst({ where: { id: pageId, notebookId: id }, select: { id: true } });
-    if (!exists) throw Error("Cette page a été supprimée. Rechargez le carnet.");
-    throw new Conflict("Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.");
+    const current = await db.notebookPage.findFirst({
+      where: { id: pageId, notebookId: id },
+      select: { id: true, version: true, content: true },
+    });
+    if (!current) throw Error("Cette page a été supprimée. Rechargez le carnet.");
+    if (current.content === json) return { version: current.version };
+    throw new Conflict({ ...current, content: readPage(current.content) });
   }
   await touch(id);
   return { version: version + 1 };

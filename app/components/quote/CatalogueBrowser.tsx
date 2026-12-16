@@ -3,14 +3,14 @@ import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
-import { CataloguePrice } from "../ProPrice";
+import { CataloguePrice, usePriceView } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
 import { BrandLink } from "../catalog/BrandLink";
 import { CatalogueGrid, CatalogueTitle, CatalogueSkeleton } from "../catalog/CatalogueGrid";
 import { Picker } from "../catalog/Picker";
 import { MoreProducts } from "../catalog/MoreProducts";
-import { ProductInfo } from "./ProductInfo";
+import { ProductInfo } from "./QuoteDialogs";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
 import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domain/catalog-query";
@@ -90,6 +90,7 @@ export function CatalogueBrowser({
   onCancelAlternative?: () => void;
 }) {
   const { t: tt, tx } = useT();
+  const priceView = usePriceView();
   const champ = useRef<HTMLInputElement>(null);
   useAideCourte(champ, [tt("Produit, designer, référence…"), tt("Produit, designer…"), tt("Rechercher…")]);
   const first = useFetcher<Page>();
@@ -160,22 +161,10 @@ export function CatalogueBrowser({
   const pair =
     alternative && alternative.mode !== "room" && !lot ? alternative : null;
   const sentinel = useRef<HTMLDivElement>(null);
-  const aimed = useRef("");
-  useEffect(() => {
-    if (pair?.mode !== "alternative" || !family) return;
-    const key = `${pair.group}:${family}`;
-    if (aimed.current === key) return;
-    aimed.current = key;
-    if (query.getAll("famille").length) return;
-    const p = new URLSearchParams(query);
-    p.set("famille", family);
-    setQuery(p);
-    setRedraw((n) => n + 1);
-  }, [pair?.mode, pair?.group, family]);
-
   const url = (q: URLSearchParams, after?: string) => {
     const p = new URLSearchParams(q);
     p.set("index", "");
+    p.set("panneau", "devis");
     if (after) p.set("apres", after);
     return `/app/catalogue?${p}`;
   };
@@ -194,11 +183,54 @@ export function CatalogueBrowser({
   const requested = useRef<string>();
   const [pageError, setPageError] = useState<string | null>(null);
   const reading = useRef<{ card: Element; offset: number; scrollTop: number }>();
+  // Le volet et ses commandes sont rendus par le serveur. Tant que le
+  // tiroir reste fermé sur petit écran, aucune carte à demander ni à monter.
+  // Une rotation vers le mode côte à côte vaut une première ouverture.
+  const [offline, setOffline] = useState(false);
+  const loaded = useRef<URLSearchParams>();
+  const aimed = useRef("");
+  const aim = pair?.mode === "alternative" && family ? `${pair.group}:${family}` : "";
   useEffect(() => {
-    requested.current = undefined;
-    setPageError(null);
-    first.load(url(query));
-  }, [query]);
+    // Ouvrir directement la famille de l’alternative, sans aller chercher
+    // entre-temps une page de résultats qui serait aussitôt remplacée.
+    if (aim && aimed.current !== aim) {
+      aimed.current = aim;
+      if (!query.has("famille")) {
+        const p = new URLSearchParams(query);
+        p.set("famille", family);
+        setQuery(p);
+        setRedraw((n) => n + 1);
+
+        return;
+      }
+    }
+
+    if (loaded.current === query) return;
+    const wide = matchMedia(`(min-width: ${jeton("--rupture-1001")})`);
+    const load = () => {
+      // Ne pas demander le module de la route si la première ouverture
+      // se fait sans réseau. Le reprendre dès que le volet peut se remplir.
+      if (!navigator.onLine) {
+        setOffline(true);
+        window.addEventListener("online", load, { once: true });
+        return;
+      }
+
+      setOffline(false);
+      loaded.current = query;
+      requested.current = undefined;
+      setPageError(null);
+      first.load(url(query));
+    };
+
+    if (open || wide.matches) load();
+    else wide.addEventListener("change", load, { once: true });
+
+    return () => {
+      wide.removeEventListener("change", load);
+      window.removeEventListener("online", load);
+    };
+  }, [query, open, aim, family]);
   useEffect(() => {
     requested.current = undefined;
     setPageError(null);
@@ -379,8 +411,12 @@ export function CatalogueBrowser({
       aria-label={tt("Catalogue")}
     >
       <header className="pane-head">
-        <h2>{tt("Catalogue")}</h2>
-        <small>{tt("Glissez ou utilisez +")}</small>
+        <div className="pane-heading">
+          <h2>{tt("Catalogue")}</h2>
+          <small aria-live="polite">
+            {priceView === "tvac" ? tt("Tous les prix sont TVAC") : tt("Tous les prix sont HTVA")}
+          </small>
+        </div>
         <PriceViewMenu className="pane-price-view" inQuote />
         <button
           type="button"
@@ -538,9 +574,14 @@ export function CatalogueBrowser({
         </Button>
       </form>
       <div className="pane-scroll">
-        {data?.error && (
+        {offline ? (
+          <p role="status">{tt("Catalogue indisponible pour le moment. Réessayez dans un instant.")}</p>
+        ) : data?.error && (
           <p role="alert" className="error">
-            {tt(data.error)}
+            {tt(data.error)}{" "}
+            <Button variant="link" type="button" disabled={busy} onClick={() => setQuery(new URLSearchParams(query))}>
+              {tt("Réessayer")}
+            </Button>
           </p>
         )}
         {items.length > 0 && (

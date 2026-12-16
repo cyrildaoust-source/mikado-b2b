@@ -1,3 +1,23 @@
+/* Le chargement remplace le chevron sans élargir le bouton. */
+.catalogue :is(.price-view-menu, .dock-pick) > button[aria-busy="true"] {
+  position: relative;
+}
+.catalogue :is(.price-view-menu, .dock-pick) > button[aria-busy="true"]::before {
+  position: absolute;
+  right: var(--espace-12);
+  margin-right: 0;
+}
+.catalogue :is(.price-view-menu, .dock-pick) > button[aria-busy="true"] > svg {
+  visibility: hidden;
+}
+
+/* Le tarif est plus haut que le titre. Laisser 28 px sous la barre. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .catalogue > .catalogue-head {
+    margin-top: var(--espace-moins-4);
+  }
+}
+
 .catalogue .catalogue-filters .catalogue-reset {
   min-height: var(--control);
   border-radius: var(--radius-field);
@@ -24,6 +44,10 @@
   }
 }
 @media (max-width: 374px) {
+  /* Garder le designer et « Tout effacer » sur une ligne à 300 px. */
+  .catalogue form.catalogue-filters > .catalogue-reset {
+    width: var(--taille-96);
+  }
   .catalogue .catalogue-filters .brand-picker {
     flex-basis: 100%;
   }

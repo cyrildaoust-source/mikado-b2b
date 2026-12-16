@@ -16,7 +16,12 @@ export default function ToastDisplay({ notice, reversible, dismiss }: {
   const last = useRef<{ notice: Toast; id: string | number } | null>(null);
   useEffect(() => {
     const keyboard = reversible && !document.querySelector(".mbe, .cn-editor");
-    const close = () => dismiss(notice, false);
+    // Un ancien toast peut terminer sa fermeture après son remplacement
+    // (changement de langue ou remontage de l'effet en mode strict).
+    let active = true;
+    const close = () => {
+      if (active) dismiss(notice, false);
+    };
     const undo = () => dismiss(notice, true);
     const id = toast(notice.message, {
       // StrictMode rejoue l'effet. Seule la même notification garde son identifiant,
@@ -56,7 +61,10 @@ export default function ToastDisplay({ notice, reversible, dismiss }: {
     });
     last.current = { notice, id };
 
-    return () => { toast.dismiss(id); };
+    return () => {
+      active = false;
+      toast.dismiss(id);
+    };
   }, [notice, reversible, dismiss, t]);
 
   return <Toaster position="bottom-center" />;

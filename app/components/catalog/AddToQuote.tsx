@@ -136,7 +136,8 @@ export function AddToQuote({
             options={[
               ...ordered.map((q) => ({
                 value: String(q.id),
-                label: [tidy(q.title), q.customer, q.number].filter(Boolean).join(" · "),
+                label: tidy(q.title),
+                detail: [q.number, q.customer].filter(Boolean).join(" · "),
               })),
               ...(canCreate ? [{ value: "new", label: t(LIBELLES.nouveauDevis) }] : []),
             ]}

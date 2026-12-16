@@ -1,7 +1,7 @@
 import { INTL, type Lang } from "../../i18n/core";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Form, useSubmit } from "react-router";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { ConfirmDialog } from "../ui/LazyDialogs";
 import type { OfficeTeam } from "../../services/office.server";
 import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";

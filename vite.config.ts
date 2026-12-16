@@ -1,4 +1,5 @@
 import { rapportDesign } from "./scripts/design-system/composants";
+import { designClient } from "./scripts/design-system/client";
 import tailwindcss from "@tailwindcss/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import type { Plugin as PostcssPlugin } from "postcss";
@@ -6,21 +7,23 @@ import { defineConfig, type UserConfig } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { survolPointeur } from "./scripts/survol-pointeur";
+import { stylesDessin } from "./scripts/styles-dessin";
 
-// Quand Inter arrive après le premier affichage, le prix peut passer sur
-// deux lignes. Dans l'outil, garder alors la police de secours pour cette vue.
-const policeStable: PostcssPlugin = {
-  postcssPlugin: "mikado-police-stable",
+// Une seule fonte pour tous les corps de texte et toutes les graisses de
+// l'interface. Garder le nom utilisé par le thème et le texte de la planche.
+const interVariable: PostcssPlugin = {
+  postcssPlugin: "mikado-inter-variable",
   Once(root, { result }) {
-    if (!/[/\\]racine\.css(?:\?|$)/.test(result.opts.from ?? "")) return;
-    // Tailwind regroupe les imports dans racine.css avant PostCSS. Le
-    // chemin source ne distingue donc plus Inter des autres polices.
+    // Dans l'outil, une police arrivée tard ne doit pas faire passer le prix
+    // sur une deuxième ligne, y compris au retour d'un éditeur de dessin.
+    const outil = /[/\\]racine(?:-planche|-carnet)?\.css(?:\?|$)/.test(result.opts.from ?? "");
     root.walkAtRules("font-face", (face) => {
-      if (!face.nodes?.some((node) =>
-        node.type === "decl" && node.prop === "font-family" && /^["']?Inter["']?$/i.test(node.value)
-      )) return;
-      face.walkDecls("font-display", (decl) => {
-        decl.value = "optional";
+      face.walkDecls("font-family", (decl) => {
+        if (!/^["']?Inter Variable["']?$/.test(decl.value)) return;
+        decl.value = "Inter";
+        if (outil) face.walkDecls("font-display", (display) => {
+          display.value = "optional";
+        });
       });
     });
   },
@@ -73,6 +76,7 @@ export default defineConfig({
   },
   plugins: [
     rapportDesign(),
+    designClient(),
     tailwindcss(),
     reactRouter(),
     tsconfigPaths(),
@@ -95,7 +99,7 @@ export default defineConfig({
   ],
   css: {
     // Survols réservés à la souris : au doigt, ils restaient collés.
-    postcss: { plugins: [policeStable, survolPointeur()] },
+    postcss: { plugins: [interVariable, stylesDessin, survolPointeur()] },
   },
   build: {
     assetsInlineLimit: 0,

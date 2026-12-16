@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   BOARD_RATIO,
   autoLayout,
-  boardSchema,
   fileName,
   keepInside,
   photoHeight,
@@ -12,6 +11,7 @@ import {
   snapToGrid,
   stepSize,
 } from "../app/domain/moodboard";
+import { boardSchema } from "../app/domain/moodboard-schema";
 
 const photos = (n: number, ratio = 1) =>
   Array.from({ length: n }, (_, i) => ({

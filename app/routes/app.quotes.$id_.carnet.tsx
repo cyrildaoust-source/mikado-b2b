@@ -9,12 +9,11 @@ import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
 import { useT } from "../i18n/react";
 import {
-  DropdownMenu,
+  DeferredMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "~/components/ui/dropdown-menu";
+} from "~/components/ui/DeferredMenu";
 import { Button } from "~/components/ui/button";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
@@ -84,10 +83,7 @@ export default function QuoteCarnets() {
         <h1>{t("Carnets du projet")}</h1>
         <div className="cn-head-actions">
           {free.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="secondary">{t("Rattacher un carnet")}</Button>
-              </DropdownMenuTrigger>
+            <DeferredMenu trigger={<Button type="button" variant="secondary">{t("Rattacher un carnet")}</Button>}>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{t("Carnets sans projet")}</DropdownMenuLabel>
                 {free.map((n) => (
@@ -101,7 +97,7 @@ export default function QuoteCarnets() {
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
-            </DropdownMenu>
+            </DeferredMenu>
           )}
           <Form method="post">
             <Button name="intent" value="create" disabled={busy}>

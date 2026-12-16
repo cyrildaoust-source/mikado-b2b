@@ -36,6 +36,12 @@ export function basketVersion(items: { id: number }[]) {
   return items.map((i) => i.id).join(",");
 }
 
+/** Une relecture peut constater un changement de compte dans un autre onglet. */
+export async function currentBasket(userId: number) {
+  const items = await listBasket(userId);
+  return { userId, items, version: basketVersion(items) };
+}
+
 export async function addToBasket(userId: number, raw: JsonInput): Promise<BasketAddResult> {
   const item = parseBasketItem(raw);
   const current = await listBasket(userId);

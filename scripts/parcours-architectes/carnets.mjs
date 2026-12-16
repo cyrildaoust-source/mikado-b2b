@@ -100,7 +100,7 @@ export default async function (browser, base) {
     const box = await garder.boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= 375 && box.y + box.height <= 700);
     await garder.tap();
-    await mobile.getByText("Votre version a été ajoutée en fin de carnet.").waitFor();
+    await mobile.getByText("Brouillon copié sur la page 2.").waitFor();
     await page.reload({ waitUntil: "networkidle" });
     await lireTexte(page, "190 cm");
     await page.keyboard.press("Escape");

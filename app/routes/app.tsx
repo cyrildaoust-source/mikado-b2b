@@ -302,6 +302,9 @@ function ProNav({
         setMobileMenu(null);
         return;
       }
+      // Hors ligne, laisser le menu natif actif. Une erreur de chargement
+      // du module peut rester en cache après le retour du réseau.
+      if (!navigator.onLine) return;
       void import("../components/NavigationSheet").then(({ NavigationSheet }) => {
         if (!active || !media.matches) return;
         if (toggle.current?.closest("details")?.open) setOpen(true);
@@ -314,9 +317,11 @@ function ProNav({
     };
     update();
     media.addEventListener("change", sync);
+    window.addEventListener("online", update);
     return () => {
       active = false;
       media.removeEventListener("change", sync);
+      window.removeEventListener("online", update);
     };
   }, [navWidth]);
   useEffect(() => setOpen(false), [locationKey, admin]);

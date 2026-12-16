@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { emptyQuote } from "../../app/domain/quote";
-import { emptyPage, readPage } from "../../app/domain/carnet";
+import { emptyPage } from "../../app/domain/carnet";
+import { readPage } from "../../app/domain/carnet-schema";
 import { createQuote } from "../../app/services/quotes.server";
 import {
   addFile,
@@ -108,6 +109,27 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   assert.ok(await getFile(anne, n.id, photo.id));
 });
 
+test("réponses perdues : la reprise ne double ni l'enregistrement ni la copie et respecte une retouche", async () => {
+  const anne = await architect("Anne");
+  const bob = await architect("Bob");
+  const { id } = await createNotebook(anne, { shop });
+  const [original] = (await getNotebook(anne, id)).pages;
+  const grid = emptyPage("grid");
+  const dots = emptyPage("dots");
+  const saved = await savePage(anne, id, original.id, original.version, grid);
+  assert.deepEqual(await savePage(anne, id, original.id, original.version, grid), saved);
+  await assert.rejects(savePage(anne, id, original.id, original.version, dots), /autre appareil/);
+
+  const copy = "copiedpage01234567890123456789";
+  await assert.rejects(restorePage(bob, id, copy, 1, dots, true));
+  const created = await restorePage(anne, id, copy, 1, dots, true);
+  assert.deepEqual(await restorePage(anne, id, copy, 1, dots, true), created);
+  await savePage(anne, id, copy, created.version, emptyPage("lines"));
+  await assert.rejects(restorePage(anne, id, copy, 1, dots, true), /existe déjà/);
+  const notebook = await getNotebook(anne, id);
+  assert.deepEqual(notebook.pages.map((p) => p.content.paper), ["grid", "lines"]);
+});
+
 test("conflit de carnet : conserver les deux versions sans toucher à la page d'origine", async () => {
   const anne = await architect("Anne");
   const bob = await architect("Bob");
@@ -128,6 +150,26 @@ test("conflit de carnet : conserver les deux versions sans toucher à la page d'
     kept.original,
     { id: kept.copy.id, version: 0, content: local },
   ]);
+});
+
+test("copie après conflit : une réponse perdue ne duplique pas la page et la reprise relit l'original", async () => {
+  const anne = await architect("Anne");
+  const { id } = await createNotebook(anne, { shop });
+  const [first] = (await getNotebook(anne, id)).pages;
+  const last = await addPage(anne, id, null, "lines");
+  const copyId = "conflictcopypage0123456789";
+  const draft = emptyPage("dots");
+  const kept = await keepBothPages(anne, id, first.id, draft, copyId);
+  assert.deepEqual(kept.copy, { id: copyId, version: 0, index: 1 });
+  const newer = emptyPage("grid");
+  await savePage(anne, id, first.id, first.version, newer);
+  const retry = await keepBothPages(anne, id, first.id, draft, copyId);
+  assert.deepEqual(retry.copy, kept.copy);
+  assert.deepEqual(retry.original, { id: first.id, version: first.version + 1, content: newer });
+  await assert.rejects(keepBothPages(anne, id, first.id, draft, first.id), /inconnue/);
+  await savePage(anne, id, copyId, 0, emptyPage("blank"));
+  await assert.rejects(keepBothPages(anne, id, first.id, draft, copyId), /existe déjà/);
+  assert.deepEqual((await getNotebook(anne, id)).pages.map((p) => p.id), [first.id, copyId, last.id]);
 });
 
 test("ancien carnet du devis : recopié une fois dans un carnet rattaché", async () => {

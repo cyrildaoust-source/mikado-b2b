@@ -1,8 +1,7 @@
-import { z } from "zod";
-import { renameKeys } from "./legacy-keys";
-import { TEXTURE_SOURCE } from "./materials";
-import { LIBRARY_SOURCE } from "./library";
 import { jeton } from "../design/jetons";
+import type { Board, BoardItem, Crop, MaterialItem, PhotoItem } from "./moodboard-schema";
+
+export type { Board, BoardItem, ColorItem, Crop, MaterialItem, MoodState, PhotoItem, TextItem } from "./moodboard-schema";
 
 export const MAX_UPLOADS = 60;
 export const MAX_BOARD_TEXT = 2000;
@@ -24,94 +23,12 @@ export const TEXT_STYLES = {
 } as const;
 export type TextStyle = keyof typeof TEXT_STYLES;
 
-const fraction = z.number().min(-1).max(2);
-const size = z.number().min(0.02).max(1.5);
-const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
-
 const PAGE_MARK = "#p";
 const ROOM_IN_PAGE_KEY = new RegExp(`^(.*)${PAGE_MARK}[a-z0-9]+$`);
-const pageKeySchema = z.string().min(1).max(100);
-
-export const photoSource = z
-  .string()
-  .max(200000)
-  .refine(
-    (s) =>
-      s.startsWith('https://cdn.shopify.com/') ||
-      /^upload:[a-z0-9]{10,40}$/.test(s) ||
-      /^data:image\/svg\+xml[;,]/.test(s) ||
-      TEXTURE_SOURCE.test(s) ||
-      LIBRARY_SOURCE.test(s),
-    "Photo non reconnue.",
-  );
-
-export const cropSchema = z.object({
-  x: z.number().min(0).max(1),
-  y: z.number().min(0).max(1),
-  w: z.number().min(0.02).max(1),
-  h: z.number().min(0.02).max(1),
-});
-export type Crop = z.infer<typeof cropSchema>;
-
-const base = {
-  id: z.string().min(1).max(60),
-  x: fraction,
-  y: fraction,
-  w: size,
-  h: size,
-};
-export const itemSchema = z.discriminatedUnion("kind", [
-  z.object({
-    ...base,
-    kind: z.literal("photo"),
-    src: photoSource,
-    ratio: z.number().min(0.1).max(10),
-    alt: z.string().max(250).default(""),
-    crop: cropSchema.optional(),
-  }),
-  z.object({
-    ...base,
-    kind: z.literal("text"),
-    text: z.string().max(MAX_BOARD_TEXT),
-    style: z.enum(["title", "body", "small"]).default("body"),
-    color: hex.default(jeton("--couleur-16181a")),
-    align: z.enum(["left", "center", "right"]).default("left"),
-  }),
-  z.object({
-    ...base,
-    kind: z.literal("material"),
-    src: photoSource,
-    ratio: z.number().min(0.1).max(10),
-    name: z.string().max(120).default(""),
-    maker: z.string().max(120).default(""),
-    reference: z.string().max(120).default(""),
-    crop: cropSchema.optional(),
-  }),
-  z.object({
-    ...base,
-    kind: z.literal("color"),
-    color: hex,
-    label: z.string().max(80).default(""),
-  }),
-]);
-export type BoardItem = z.infer<typeof itemSchema>;
-export type PhotoItem = Extract<BoardItem, { kind: "photo" }>;
-export type TextItem = Extract<BoardItem, { kind: "text" }>;
-export type ColorItem = Extract<BoardItem, { kind: "color" }>;
-export type MaterialItem = Extract<BoardItem, { kind: "material" }>;
 
 export function materialCaption(m: { maker: string; reference: string }) {
   return [m.maker, m.reference].filter(Boolean).join(" · ");
 }
-
-export const boardSchema = z.object({
-  key: pageKeySchema,
-  room: z.string().min(1).max(100).optional(),
-  background: hex.default(jeton("--couleur-ffffff")),
-  // Ordre = superposition : le dernier est au premier plan.
-  itemsBackToFront: z.array(itemSchema).max(80),
-});
-export type Board = z.infer<typeof boardSchema>;
 
 export function restack(items: BoardItem[], id: string, to: "front" | "back"): BoardItem[] {
   const item = items.find((i) => i.id === id);
@@ -119,12 +36,6 @@ export function restack(items: BoardItem[], id: string, to: "front" | "back"): B
   const rest = items.filter((i) => i.id !== id);
   return to === "front" ? [...rest, item] : [item, ...rest];
 }
-
-export const moodSchema = z.preprocess(
-  renameKeys({ items: "itemsBackToFront" }),
-  z.object({ boards: z.array(boardSchema).max(400) }),
-);
-export type MoodState = z.infer<typeof moodSchema>;
 
 export const pageKey = (room: string) => `${room}${PAGE_MARK}${newId()}`;
 
@@ -201,10 +112,13 @@ export function mergePages(base: Board[], local: Board[], remote: Board[]) {
   const here = new Set(local.map((b) => b.key));
   // Deux premières ouvertures créent chacune les mêmes éléments avec des
   // identifiants aléatoires. Comparer leur contenu dans l'ordre des calques.
-  const content = (b?: Board) => b && JSON.stringify(
-    boardSchema.parse(b),
-    (key, value) => key === "id" ? undefined : value,
-  );
+  // Les objets issus du serveur et de l’éditeur peuvent avoir un ordre de
+  // propriétés différent. Seul l’ordre des éléments sur la page compte.
+  const content = (b?: Board) => b && JSON.stringify(b, (key, value: unknown) => {
+    if (key === "id") return undefined;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+  });
   const copies = new Map<string, string>();
   let restored = false;
   const boards = remote.filter((b) => {
@@ -241,6 +155,7 @@ export function mergePages(base: Board[], local: Board[], remote: Board[]) {
 export type PaletteItem = {
   src: string;
   alt: string;
+  ratio?: number;
   tag: "produit" | "alternative" | "option" | "ambiance" | "ajout" | "finition";
   maker?: string;
   color?: string;
@@ -254,6 +169,31 @@ export type BoardSection = {
   photos: PaletteItem[];
   finishes: PaletteItem[];
 };
+
+export function layoutPhotos(section: BoardSection) {
+  const picked = section.photos.filter((p) => p.tag === "produit" || p.tag === "option");
+  return picked.length ? picked : section.photos.slice(0, 6);
+}
+
+/** Un format hors des limites de la planche doit être mesuré sur l'image chargée. */
+export function catalogRatio(photo: PaletteItem) {
+  const { ratio } = photo;
+  return ratio !== undefined && ratio >= 0.1 && ratio <= 10 ? ratio : undefined;
+}
+
+/** La première pièce peut être affichée dès le HTML si le catalogue fournit
+ * toutes les dimensions. Sinon l’éditeur mesure les photos avant la mise en page. */
+export function firstRoomBoard(sections: BoardSection[], saved: Board[], project: string) {
+  const room = sections.find((s) => s.key !== WHOLE_PROJECT);
+  if (!room || saved.some((b) => b.key === room.key)) return null;
+  const photos = [];
+  for (const photo of layoutPhotos(room).slice(0, 12)) {
+    const ratio = catalogRatio(photo);
+    if (ratio === undefined) return null;
+    photos.push({ src: photo.src, alt: photo.alt, ratio });
+  }
+  return autoLayout(room.key, room.title, project, photos);
+}
 
 export const FULL_CROP: Crop = { x: 0, y: 0, w: 1, h: 1 };
 

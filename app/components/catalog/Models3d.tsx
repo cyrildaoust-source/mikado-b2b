@@ -1,4 +1,5 @@
-import { ACCESS_NOTE, pconLink, type Models3d } from "../../domain/models3d";
+import type { Models3d } from "../../domain/models3d";
+import { ACCESS_NOTE, pconLink } from "../../domain/model-links";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
 

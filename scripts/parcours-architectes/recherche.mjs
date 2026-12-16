@@ -99,7 +99,11 @@ export default async function (browser, base) {
       assert.equal(url.searchParams.get("devis"), "1");
       const ouvrirDevis = page.getByText("Ajouter au devis", { exact: true }).first();
       await ouvrirDevis.click();
-      assert.equal(await page.getByRole("combobox", { name: "Devis", exact: true }).inputValue(), "1");
+      const choix = page.getByRole("combobox", { name: "Devis", exact: true });
+      await choix.click();
+      assert.equal(await page.getByRole("option", { selected: true }).getAttribute("data-value"), "1");
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#product-add").evaluate((form) => new FormData(form).get("quote")), "1");
       await ouvrirDevis.click();
     };
 

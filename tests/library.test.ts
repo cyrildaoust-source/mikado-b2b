@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LIBRARY_SHOWN, fromLibraryRow, groupLibrary, libraryHead, libraryLabel, matchLibrary, parseSwatchName, toLibraryRow } from "../app/domain/library";
 import { readLibraryRows } from "../app/domain/library-rows";
-import { boardSchema } from "../app/domain/moodboard";
+import { boardSchema } from "../app/domain/moodboard-schema";
 
 test("nom de fichier : collection et coloris", () => {
   const cases: [string, string, string][] = [

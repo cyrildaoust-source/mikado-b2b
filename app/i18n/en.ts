@@ -56,6 +56,8 @@ export const en = {
     "Enlarge photo: {name}",
   "Fermer":
     "Close",
+  "Terminer la sélection":
+    "Finish selection",
   "Prochaine étape : {step}, {amount}.":
     "Next step: {step}, {amount}.",
   "Logo de {from}":
@@ -1920,8 +1922,14 @@ export const en = {
     "Previous room",
   "Pièce suivante":
     "Next room",
-  "Glissez ou utilisez +":
-    "Drag or use +",
+  "Tous les prix sont HTVA":
+    "All prices exclude VAT",
+  "Tous les prix sont TVAC":
+    "All prices include VAT",
+  "Prix public":
+    "Retail price",
+  "Prix pro":
+    "Pro price",
   "Ajouter dans":
     "Add to",
   "Terminé":
@@ -4796,6 +4804,16 @@ export const en = {
     "Incorrect email or password.",
   "Réponse illisible du serveur.":
     "Unreadable response from the server.",
+  "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.":
+    "Page {n} is only on this device. Remove some items to sync it.",
+  "Page {n} en conflit. Vous voyez votre brouillon.":
+    "Page {n} has two versions. You’re viewing your draft.",
+  "Brouillon copié sur la page {n}.":
+    "Draft copied to page {n}.",
+  "Page {n} non enregistrée sur cet appareil. Gardez le carnet ouvert.":
+    "Page {n} couldn’t be saved on this device. Keep the notebook open.",
+  "Hors ligne":
+    "Offline",
   "Hors ligne : gardé sur cet appareil":
     "Offline: kept on this device",
   "Enregistrement impossible.":
@@ -5039,12 +5057,10 @@ export const en = {
     "Rooms on this device ({local}) and in the saved quote ({saved})",
   "{name} se trouve en position {position} dans « {room} » ici et en position {savedPosition} dans « {savedRoom} » dans le devis enregistré.":
     "{name} is in position {position} in “{room}” here and in position {savedPosition} in “{savedRoom}” in the saved quote.",
-  "La page {n} a été modifiée ailleurs. Ajoutez votre version en fin de carnet.":
-    "Page {n} was edited elsewhere. Add your version to the end of the notebook.",
   "Conserver les deux versions":
     "Keep both versions",
-  "Votre version a été ajoutée en fin de carnet.":
-    "Your version was added to the end of the notebook.",
+  "Supprimer la page":
+    "Delete page",
   "Deux versions de la même page ont été conservées sur des pages séparées.":
     "Both versions of this page were kept on separate pages.",
   "Une page modifiée dans un autre onglet a été conservée malgré sa suppression.":

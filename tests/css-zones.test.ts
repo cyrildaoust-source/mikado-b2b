@@ -67,6 +67,10 @@ test("zone de style d'après la route affichée", () => {
   assert.equal(styleZone(["root", "routes/inscription"]), "entree");
   assert.equal(styleZone(["root", "routes/parrainage.$code"]), "entree");
   assert.equal(styleZone(["root", "routes/app", "routes/app._index"]), "outil");
+  assert.equal(styleZone(["root", "routes/app", "routes/app.quotes.$id_.moodboard"]), "dessin");
+  assert.equal(styleZone(["root", "routes/app", "routes/app.carnets.$id"]), "dessin");
+  assert.equal(styleZone(["root", "routes/app", "routes/app.quotes.$id_.carnet"]), "outil");
+  assert.equal(styleZone(["root", "routes/app", "routes/app.quotes.$id"]), "outil");
   assert.equal(styleZone(["root", "routes/app", "routes/app.parrainage"]), "outil");
   assert.equal(styleZone([]), "outil");
 });

@@ -105,7 +105,7 @@ export function Presenter({
           ‹
         </button>
         <span className="mbe-present-title" aria-live="polite">
-          {current.title}
+          <span>{current.title}</span>
           {slides.length > 1 && (
             <span className="mbe-present-count">
               {index + 1} / {slides.length}

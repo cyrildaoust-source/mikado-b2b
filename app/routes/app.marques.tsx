@@ -15,14 +15,12 @@ import { context, requireAdmin } from "../services/context.server";
 import { allVendors, brandCovers, brandRules, vendorListSchema, visibleVendors } from "../services/catalog.server";
 import { cached } from "../services/read-cache.server";
 import { brandDemandView } from "../services/brand-demand.server";
-import { RequestDialog } from "../components/requests/RequestDialog";
+import { RequestDialog, Modal } from "../components/ui/LazyDialogs";
 import { readForm } from "../services/form.server";
 import { saveBrandLogo } from "../services/brand-logo.server";
 import { brandData } from "../services/brand-data.server";
-import { Modal } from "../components/quote/Modal";
 import { pageTitle } from "../domain/brand";
 import {
-  ACCESS_LABEL,
   BRAND_LIBRARY_DEFAULTS,
   DEFAULT_MEDIABOXES,
   brandPage,
@@ -31,7 +29,7 @@ import {
   type BrandPage,
   type BrandRow,
 } from "../domain/brand-page";
-import { ACCESS_NOTE } from "../domain/models3d";
+import { ACCESS_LABEL, ACCESS_NOTE } from "../domain/model-links";
 import { closest, matches } from "../domain/search-fold";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";

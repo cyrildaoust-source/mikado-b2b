@@ -1,4 +1,5 @@
 import { getStroke } from "perfect-freehand";
+import { PEN_SCALE, PEN_THINNING } from "../../domain/carnet-card";
 import type { InkItem } from "../../domain/carnet";
 
 function toPath(outline: number[][]) {
@@ -23,8 +24,8 @@ export function inkPath(item: Pick<InkItem, "tool" | "size" | "pr" | "pts">, las
   const marker = item.tool === "marker";
   return toPath(
     getStroke(triplets(item.pts), {
-      size: marker ? item.size : item.size * 1.6,
-      thinning: marker ? 0 : item.pr ? 0.6 : 0.5,
+      size: marker ? item.size : item.size * PEN_SCALE,
+      thinning: marker ? 0 : item.pr ? PEN_THINNING : 0.5,
       smoothing: 0.55,
       streamline: marker ? 0.6 : 0.45,
       simulatePressure: !marker && !item.pr,

@@ -7,7 +7,7 @@ import { sized } from "../catalog/image";
 import { isCataloguePrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
-import { DropdownMenuItem } from "../ui/dropdown-menu";
+import { DropdownMenuItem } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
 import { Disclosure } from "../Disclosure";
 import { Checkbox } from "~/components/ui/checkbox";

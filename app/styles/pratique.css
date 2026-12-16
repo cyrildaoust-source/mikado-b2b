@@ -271,6 +271,12 @@
   padding: 0;
   max-width: var(--taille-760);
 }
+@media (max-width: 359px) {
+  /* Réserver deux lignes dès le rendu du select natif, avant son remplacement. */
+  .cabinet-legal-form {
+    grid-template-rows: auto minmax(var(--taille-56), auto);
+  }
+}
 .cabinet-page .cabinet-panel {
   display: grid;
   gap: var(--espace-16);

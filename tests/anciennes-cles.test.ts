@@ -8,7 +8,7 @@ import {
   setChargeMode,
   type QuoteState,
 } from "../app/domain/quote";
-import { moodSchema, type BoardItem } from "../app/domain/moodboard";
+import { moodSchema, type BoardItem } from "../app/domain/moodboard-schema";
 
 const asWritten = (state: unknown, before: Record<string, string>) =>
   JSON.parse(

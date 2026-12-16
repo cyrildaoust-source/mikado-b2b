@@ -169,7 +169,7 @@ async function practice(page, urls, mobile) {
   assert.equal(await page.locator("main form").count(), 0);
 }
 
-async function whiteboard(page, origin, mobile) {
+export async function whiteboard(page, origin, mobile) {
   await page.goto(origin + "/app/carnets", { waitUntil: "networkidle" });
   const reports = [];
   page.on("request", (req) => {
@@ -247,6 +247,16 @@ async function resizeCatalogue(page, origin) {
   const grid = panel.locator(".catalogue-grid");
   await grid.locator(".catalogue-item").first().waitFor();
   const columns = () => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  const basis = panel.locator(".pane-heading small");
+  const priceMenu = panel.locator(".price-view-menu button");
+  const pricing = async (label, note) => {
+    await priceMenu.click();
+    await page.getByRole("menuitemradio", { name: label }).click();
+    await basis.filter({ hasText: note }).waitFor();
+    assert.equal(await grid.locator(".shown-price-kind:visible").count(), 0, "Mention TVA répétée sur chaque carte");
+  };
+  await pricing(/Prix public TVAC/, "Tous les prix sont TVAC");
+  await pricing(/Prix public HTVA/, "Tous les prix sont HTVA");
 
   for (const [width, count] of [[535, 2], [790, 3], [1040, 4], [1240, 5], [320, 1], [550, 2]]) {
     const box = await separator.boundingBox();

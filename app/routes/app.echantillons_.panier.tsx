@@ -5,9 +5,8 @@ import { canCreateQuotes, context } from "../services/context.server";
 import { readForm } from "../services/form.server";
 import {
   addToBasket,
-  basketVersion,
+  currentBasket,
   importToBasket,
-  listBasket,
   removeFromBasket,
   sendBasket,
 } from "../services/sample-basket.server";
@@ -24,8 +23,7 @@ async function who(request: Request) {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const items = await listBasket(await who(request));
-  return { items, version: basketVersion(items) };
+  return currentBasket(await who(request));
 }
 
 export async function action({ request }: ActionFunctionArgs) {

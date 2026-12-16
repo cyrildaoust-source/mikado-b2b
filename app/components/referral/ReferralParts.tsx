@@ -4,7 +4,7 @@ import { CopyLink } from "../ui/CopyLink";
 import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Form, useNavigation, useSubmit } from "react-router";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { ConfirmDialog } from "../ui/LazyDialogs";
 import type {
   Credit,
   FilleulSummary,

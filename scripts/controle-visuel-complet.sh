@@ -49,5 +49,8 @@ node scripts/controle-visuel.mjs --base "http://localhost:$ARCHI" --admin "http:
 sauts=0
 node scripts/mesure-cls.mjs --base "http://localhost:$ARCHI" --pagination "http://localhost:$PAGINE" \
   --largeurs 375,1440 --sortie /tmp/mesure-cls 2>&1 | tee -a controle-visuel.txt || sauts=$?
+dessin=0
+node scripts/controle-dessin.mjs "http://localhost:$ARCHI" 2>&1 | tee -a controle-visuel.txt || dessin=$?
 [ "$visuel" -ne 0 ] && exit "$visuel"
-exit "$sauts"
+[ "$sauts" -ne 0 ] && exit "$sauts"
+exit "$dessin"

@@ -40,7 +40,7 @@ import {
 } from "../components/referral/ReferralParts";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { ConfirmDialog } from "../components/ui/LazyDialogs";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 import { NativeSelect } from "~/components/ui/native-select";

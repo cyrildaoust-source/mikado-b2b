@@ -12,15 +12,21 @@ export const handle = { editor: true };
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const who = whoOf(c);
-  const notebook = await getNotebook(who, String(params.id));
+
+  const [notebook, quotes] = await Promise.all([
+    getNotebook(who, String(params.id)),
+    attachableQuotes(who, c.shop),
+  ]);
+
   return {
     notebook,
     title: displayTitle(notebook.title, notebook.createdAt),
-    quotes: await attachableQuotes(who, c.shop),
+    quotes,
   };
 }
 
 export default function CarnetPage() {
   const data = useLoaderData<typeof loader>();
+
   return <CarnetEditor key={data.notebook.id} {...data} />;
 }

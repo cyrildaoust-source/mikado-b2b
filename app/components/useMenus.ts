@@ -104,7 +104,10 @@ export function useMenus(enabled = true) {
       if (!menu.open) {
         if (panel) {
           pending.delete(panel);
-          for (const key of ["height", "max-height", "max-width", "top", "left", "bottom", "right", "transition"])
+          // Agrandir une liste fermée rogne son scrollTop. Garder sa hauteur
+          // jusqu’à ce que placeMenu puisse relever la position à restaurer.
+          if (!menu.matches(".brand-picker")) panel.style.height = panel.style.maxHeight = "";
+          for (const key of ["max-width", "top", "left", "bottom", "right", "transition"])
             panel.style.removeProperty(key);
           panel.classList.remove("menu-placed", "menu-up");
         }

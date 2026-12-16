@@ -9,6 +9,30 @@
  *    photos est collante dès qu'elle est à côté de la fiche (701 px et plus).
  */
 
+/* En Inter 500, les titres du catalogue de démo sont en moyenne 6 % plus
+   larges qu’en Liberation Sans. Ajuster le repli local limite les retours
+   à la ligne du titre et des finitions quand Inter arrive. */
+@font-face {
+  font-family: FicheSecours;
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 400 500;
+  size-adjust: 106%;
+}
+.pro-app[data-architecte] .product-info {
+  font-family: "Inter", FicheSecours, var(--font);
+}
+/* Si la police préchargée arrive tard, garder le retour à la ligne du
+   premier affichage. Un changement de ligne du titre décalerait le prix. */
+@font-face {
+  font-family: FicheTitre;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: optional;
+}
+.pro-app[data-architecte] .product-info h1 {
+  font-family: FicheTitre, FicheSecours, var(--police-9);
+}
+
 /* 1. Marque · catégorie · designer */
 .product-relations {
   display: flex;

@@ -337,6 +337,7 @@ dialog:has(> .picker-search) {
 }
 .lot-heading textarea.titre-champ {
   flex: 1 1 auto;
+  max-width: none;
   line-height: var(--interligne-1-3);
   padding-top: var(--espace-7);
   padding-bottom: var(--espace-7);
@@ -473,9 +474,8 @@ dialog:has(> .picker-search) {
     flex-wrap: wrap;
     row-gap: var(--espace-4);
   }
-  .lot-heading:has(> .room-fold) > :is(input, textarea) {
+  .lot-heading:has(> .room-fold) > textarea.titre-champ {
     flex: 1 1 calc(100% - var(--compact) - var(--taille-16));
-    max-width: none;
   }
 }
 .move-dialog-body {

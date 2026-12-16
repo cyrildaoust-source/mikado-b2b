@@ -1,6 +1,4 @@
-@import "@fontsource/inter/400.css";
-@import "@fontsource/inter/500.css";
-@import "@fontsource/inter/600.css";
+@import "@fontsource-variable/inter/wght.css";
 
 *,
 *::before,
@@ -2340,9 +2338,11 @@ html:has(.quote-workspace) {
   gap: var(--espace-2) var(--espace-12);
   padding: var(--espace-16) var(--espace-20) var(--espace-10);
 }
-.pane-head small {
-  flex-basis: 100%;
-  order: 3;
+.pane-heading {
+  display: grid;
+  gap: var(--espace-2);
+}
+.pane-heading small {
   color: var(--ink-3);
 }
 .pane-head .pane-close {

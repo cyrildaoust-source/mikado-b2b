@@ -567,7 +567,6 @@
 .pane-head > .pane-price-view {
   order: 4;
   flex-basis: 100%;
-  margin-top: var(--espace-8);
 }
 .account-static > .account-link {
   cursor: default;
@@ -877,7 +876,7 @@ button.mood-photo:not(:disabled) {
 /* ------------------------------------------------------------------ */
 /* Rayon de photos : le nom en entier, pour distinguer deux produits qui
    commencent pareil (deux lignes coupaient la finition, 10/12/2026). */
-.mood-photo-name {
+:where(.mbe-library) .mood-photo-name {
   display: block;
   white-space: normal;
   overflow: visible;
@@ -1293,9 +1292,23 @@ label > .field-hint,
   margin-top: 0;
   margin-bottom: 0;
 }
-.pane-head > .pane-price-view {
-  margin-top: 0;
-  padding-top: var(--espace-8);
+.pane-head .price-view-note[aria-hidden="true"] {
+  display: none;
+}
+@container catalogue (min-width: 420px) {
+  .catalogue-pane > .pane-head {
+    align-items: center;
+    row-gap: var(--espace-6);
+  }
+  .pane-head > .pane-price-view {
+    order: 0;
+    flex-basis: auto;
+    margin-left: auto;
+    text-align: right;
+  }
+  .pane-head > .pane-close {
+    margin-left: 0;
+  }
 }
 .ref-landing-intro > ul.signup-perks {
   margin: 0;
