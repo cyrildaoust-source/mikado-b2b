@@ -1326,6 +1326,11 @@ export const nl = {
     "Demonstratie · fictieve gegevens",
   "Sans titre":
     "Zonder titel",
+  "Projet, client ou numéro": "Project, klant of nummer",
+  "Rechercher dans tous les devis": "In alle offertes zoeken",
+  "Vérifiez le numéro de téléphone et son indicatif international.": "Controleer het telefoonnummer en de landcode.",
+  "{n} sur {total}": "{n} van {total}",
+  "Impossible de charger les pièces de ce devis.": "De ruimtes van deze offerte konden niet worden geladen.",
   "Rechercher un devis":
     "Een offerte zoeken",
   "Projet, client, n°, référence, marque":
@@ -2941,6 +2946,12 @@ export const nl = {
     "op {date}",
   "entre le {start} et le {end}":
     "tussen {start} en {end}",
+  "l’unité":
+    "per stuk",
+  "Prix à confirmer":
+    "Prijs te bevestigen",
+  "Pour {n} articles, hors livraison":
+    "Voor {n} artikelen, exclusief levering",
   "HTVA · prix pro":
     "excl. btw · pro-prijs",
   "HTVA · prix pro à confirmer":

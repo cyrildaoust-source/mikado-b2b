@@ -1,4 +1,5 @@
 import { rawText, type FormValue } from "./form-value";
+import { fold } from "./search-fold";
 /**
  * « Ajouter au devis » de la fiche (audit architecte, constat 10, 15/12/2026) :
  * un seul panneau, devis, pièce, comme produit, alternative ou option. Ces
@@ -10,6 +11,24 @@ import { rawText, type FormValue } from "./form-value";
 export const QUOTE_PARAM = "devis";
 /** « Ne plus ajouter à ce devis » : la barre reste sans devis. */
 export const NO_QUOTE = "aucun";
+
+export type QuoteChoice = { id: number; title: string; customer: string; number: string | null };
+
+/** Une cible ouverte par son lien peut être plus ancienne que les devis récents. */
+export function quoteChoices(quotes: QuoteChoice[], current: QuoteChoice | null, query = "") {
+  const ordered = current
+    ? [
+        { id: current.id, title: current.title, customer: current.customer, number: current.number },
+        ...quotes.filter((q) => q.id !== current.id),
+      ]
+    : quotes;
+  const words = fold(query).split(" ").filter(Boolean);
+  if (!words.length) return ordered;
+  return ordered.filter((q) => {
+    const text = fold([q.title, q.customer, q.number].join(" "));
+    return words.every((word) => text.includes(word));
+  });
+}
 
 /** Les liens du catalogue et des fiches gardent aussi le choix « sans devis ». */
 export function catalogueLinks(target: string | null) {

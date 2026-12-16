@@ -1,13 +1,10 @@
 import { useState } from "react";
-import { COUNTRIES } from "../../domain/postal-address";
+import { COUNTRIES, dialCode, postalCodeInput } from "../../domain/postal-address";
 import {
   ORDER_ADDRESS_FIELDS as F,
+  requiredAddressMessages,
   type OrderAddress,
 } from "../../domain/order-address";
-import {
-  PHONE_MESSAGE,
-  ZIP_MESSAGE,
-} from "../../domain/form-messages";
 import { Champ } from "../form/Champ";
 import { fillEmpty } from "../../domain/address";
 import { AddressSearch } from "../AddressSearch";
@@ -26,6 +23,8 @@ export function OrderAddressFields({
 }) {
   const { t } = useT();
   const [country, setCountry] = useState(defaults?.countryCode || "BE");
+  const required = requiredAddressMessages(country);
+  const prefix = dialCode(country);
   const [street, setStreet] = useState(defaults?.address1 ?? "");
   const [zip, setZip] = useState(defaults?.zip ?? "");
   const [city, setCity] = useState(defaults?.city ?? "");
@@ -63,16 +62,14 @@ export function OrderAddressFields({
               const filled = fillEmpty({ zip, city }, a);
               setZip(filled.zip);
               setCity(filled.city);
-              if (a.countryCode && COUNTRIES.some(([c]) => c === a.countryCode))
-                setCountry(a.countryCode);
             }}
             endpoint={endpoint}
             country={country}
             autoComplete="shipping address-line1"
-            placeholder={t("Exemple : Avenue Brugmann 12")}
+            placeholder={country === "BE" ? t("Exemple : Avenue Brugmann 12") : undefined}
             required
             dataAttrs={{
-              "data-requis": t("Rue et numéro, ex. Avenue Brugmann 12."),
+              "data-requis": t(required.address1),
             }}
           />
         </Champ>
@@ -89,12 +86,12 @@ export function OrderAddressFields({
           <input
             name={F.zip}
             autoComplete="shipping postal-code"
-            inputMode="numeric"
+            {...postalCodeInput(country)}
             required
             maxLength={20}
             value={zip}
             onChange={(e) => setZip(e.currentTarget.value)}
-            data-requis={t(ZIP_MESSAGE)}
+            data-requis={t(required.zip)}
           />
         </Champ>
         <Champ label={t("Commune")} requis erreur={errors[F.city]} className="oa-city">
@@ -105,7 +102,7 @@ export function OrderAddressFields({
             maxLength={150}
             value={city}
             onChange={(e) => setCity(e.currentTarget.value)}
-            data-requis={t("Commune, ex. Uccle.")}
+            data-requis={t(required.city)}
           />
         </Champ>
         <Champ
@@ -123,9 +120,9 @@ export function OrderAddressFields({
             maxLength={40}
             defaultValue={defaults?.phone ?? ""}
             data-telephone=""
-            placeholder={t("Exemple : 0470 12 34 56")}
+            placeholder={country === "BE" ? t("Exemple : 0470 12 34 56") : prefix && `${prefix} …`}
             data-requis={t("Indiquez un numéro de téléphone.")}
-            data-format={t(PHONE_MESSAGE)}
+            data-format={t(required.phone)}
           />
         </Champ>
       </div>

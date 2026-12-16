@@ -13,6 +13,7 @@ function fixture() {
         title: `${c} / ${r}`,
         sku: `TEST-${c}-${r.length}`,
         price: r === "Corde noire" ? "786.00" : "699.00",
+        taxable: true,
         selectedOptions: [
           { name: "Couleur", value: c },
           { name: "Cordage", value: r },
@@ -76,6 +77,18 @@ test("fiche à 16 finitions sur grille incomplète : s'ouvre avec toutes ses var
   assert.equal(p.minPrice, 57769, "699 TVAC = 577,69 HTVA");
   assert.equal(p.hiddenVariants, 0);
   assert.ok(p.models3d);
+});
+
+test("fiche : conserve le TVAC exact des finitions de même prix HTVA et leur statut fiscal", async () => {
+  const f = fixture();
+  f.product.variants.nodes[0].price = "54.99";
+  f.product.variants.nodes[1].price = "55.00";
+  f.product.variants.nodes[2].taxable = false;
+  const p = (await getCatalogProduct(adminFor(f), "10254131921225"))!;
+  const [a, b, c] = p.productVariants;
+  assert.equal(a.price, b.price);
+  assert.deepEqual([a.shopGross, b.shopGross], [5499, 5500]);
+  assert.deepEqual([a.taxable, c.taxable], [true, false]);
 });
 
 test("donnée facultative absente ou variante illisible : variantes fiables gardées", async () => {

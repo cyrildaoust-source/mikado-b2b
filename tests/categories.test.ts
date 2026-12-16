@@ -2,11 +2,22 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   categoryCounts,
+  categoryOptions,
   categoryOf,
   CATEGORY_NAMES,
   OTHER_CATEGORY,
   typesOfCategories,
 } from "../app/domain/categories";
+
+test("menu du catalogue et du devis : univers, groupes, synonymes et nombres de la marque", () => {
+  const facets = { types: ["Chaises", "Suspensions"], keywords: { Suspensions: ["lustre"] } };
+  assert.deepEqual(categoryOptions([], facets, "luminaires"), [
+    { value: "Suspensions", group: "Luminaires", count: 0, keywords: ["lustre"] },
+  ]);
+  assert.deepEqual(categoryOptions([{ type: "Chaises", count: 6 }], facets), [
+    { value: "Chaises", group: "Sièges", count: 6, keywords: undefined },
+  ]);
+});
 
 test("les types des collections du site gardent leur catégorie", () => {
   assert.equal(categoryOf("Chaise de bar"), "Chaises");

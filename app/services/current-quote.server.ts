@@ -66,7 +66,7 @@ export async function quotePanel(
         { conversion: { status: { in: ["preview", "rejected"] } } },
       ],
     },
-    select: { id: true, number: true, title: true, state: true },
+    select: { id: true, number: true, title: true, customer: true, state: true },
   });
   if (!q) return null;
   const parsed = readState(q.state);
@@ -76,6 +76,7 @@ export async function quotePanel(
     id: q.id,
     number: q.number,
     title: q.title,
+    customer: q.customer,
     total: totals(s).total,
     sections: quoteSections(s, { empty: true }).map((section) => ({
       id: section.id,
@@ -92,5 +93,18 @@ export async function quotePanel(
       }),
     })),
     options: s.extras.filter((e) => extraKind(s, e) === "service").length,
+  };
+}
+
+/** La fiche n'a besoin ni des images ni des montants des autres produits. */
+export function additionPanel(panel: Awaited<ReturnType<typeof quotePanel>>) {
+  if (!panel) return null;
+  return {
+    id: panel.id,
+    sections: panel.sections.map(({ id, title, groups }) => ({
+      id,
+      title,
+      groups: groups.map((group) => ({ id: group.id, name: group.name })),
+    })),
   };
 }

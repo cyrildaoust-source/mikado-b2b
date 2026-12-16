@@ -527,7 +527,9 @@ dialog:has(> .picker-search) {
 }
 /* Nom de pièce en entier, sur deux lignes au besoin (téléphone), pas de « … ». */
 .devis-sommaire > a {
-  min-width: 0;
+  min-width: var(--taille-24);
+  min-height: var(--taille-24);
+  align-content: center;
   max-width: 100%;
   overflow-wrap: break-word;
   color: var(--ink-2);

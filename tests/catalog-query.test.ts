@@ -1,11 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogSearch, parseCatalogQuery } from "../app/domain/catalog-query";
+import { catalogPageSearch, catalogSearch, parseCatalogQuery } from "../app/domain/catalog-query";
 
 test("adresse du catalogue : lue puis réécrite à l'identique", () => {
   const url = "univers=mobilier&stock=1&q=chaise&marque=Vitra&marque=HAY&famille=Chaises&designer=Eames&modele=DSW&apres=abc";
   const f = parseCatalogQuery(new URLSearchParams(url));
   assert.equal(catalogSearch(f).toString(), url);
+});
+
+test("la suite des résultats utilise la correction et conserve la saisie et les filtres", () => {
+  const url = "univers=mobilier&stock=1&q=tabel&marque=Vitra&marque=HAY&famille=Tables";
+  const filters = parseCatalogQuery(new URLSearchParams(url));
+  const page = catalogPageSearch(filters, "table", "a+b=");
+  assert.equal(page.toString(), url.replace("tabel", "table") + "&apres=a%2Bb%3D");
+  assert.equal(catalogSearch(filters).toString(), url);
+  assert.equal(catalogPageSearch(filters, null, "2").toString(), url + "&apres=2");
 });
 
 test("pièces détachées : ni univers ni case « en stock »", () => {

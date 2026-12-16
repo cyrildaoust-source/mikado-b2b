@@ -62,14 +62,35 @@ export function viewPrice(
   cents: number,
   view: PriceView,
   pro: ProPricing | null | undefined,
+  gross?: number,
 ): ViewedPrice {
-  if (view === "tvac") return { cents: shopGrossFromNet(cents), kind: "TVAC" };
+  if (view === "tvac") return { cents: gross ?? shopGrossFromNet(cents), kind: "TVAC" };
   if (view === "pro" && pro) {
     if (pro.discount === null)
       return { cents, kind: "HTVA · prix pro à confirmer", pending: true };
     return { cents: proPrice(cents, pro.discount), kind: "HTVA · prix pro" };
   }
   return { cents, kind: "HTVA" };
+}
+
+/** Fiche produit, hors livraison. Les arrondis portent sur la ligne entière. */
+export function productSubtotal(
+  variant: { price: number; shopGross: number | null; taxable: boolean },
+  qty: number,
+  view: PriceView,
+  pro: ProPricing | null,
+): ViewedPrice | null {
+  const { price, shopGross, taxable } = variant;
+  if (!taxable || price <= 0 || !Number.isInteger(qty) || qty < 1 || qty > 10000) return null;
+  const net = price * qty;
+  const gross = shopGross === null ? withTax(net) : shopGross * qty;
+  if (!Number.isSafeInteger(net) || !Number.isSafeInteger(gross) || gross <= 0) return null;
+  // proBilling applique la remise au prix HTVA unitaire multiplié par la quantité.
+  if (view === "pro" && pro)
+    return pro.discount === null ? null : viewPrice(net, view, pro);
+  // Comme lineTotal, retirer la TVA incluse du TVAC Shopify d'origine.
+  const line = shopGross === null ? net : gross - Math.round(gross * DISPLAY_VAT / (100 + DISPLAY_VAT));
+  return viewPrice(line, view, pro, gross);
 }
 
 export function proPrice(cents: number, discount: number) {

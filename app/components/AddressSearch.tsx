@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { PlaceAddress } from "../domain/address";
-import { errorFields } from "../domain/fields";
+import type { ControleProps } from "./form/Champ";
 import { useT } from "../i18n/react";
 import { jeton } from "../design/jetons";
 
@@ -21,19 +21,19 @@ export function AddressSearch({
   autoComplete = "address-line1",
   placeholder,
   endpoint = "/app/adresses",
-  country = "",
+  country,
   required,
   dataAttrs,
-}: {
+  ...aria
+}: ControleProps & {
   endpoint?: string;
-  country?: string;
+  country: string;
   required?: boolean;
   dataAttrs?: Record<string, string>;
   value: string;
   onChange: (v: string) => void;
   onPick: (a: PlaceAddress) => void;
   name?: string;
-  id?: string;
   autoFocus?: boolean;
   autoComplete?: string;
   placeholder?: string;
@@ -50,64 +50,78 @@ export function AddressSearch({
   const enabled = useRef(true);
   const session = useRef(newSession());
   const typed = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const abort = useRef<AbortController>(undefined);
+  const detail = useRef<AbortController>();
+  const latestPick = useRef(onPick);
+  latestPick.current = onPick;
   const input = useRef<HTMLInputElement>(null);
 
+  useEffect(() => () => detail.current?.abort(), [country, endpoint]);
+
   useEffect(() => {
-    if (!typed.current || !enabled.current) return;
-    clearTimeout(timer.current);
+    setOpen(false);
+    setItems([]);
+    setActive(-1);
+    setFailed(false);
+    setBusy(false);
     const q = value.trim();
-    if (q.length < 3) {
-      abort.current?.abort();
-      setItems([]);
-      setOpen(false);
-      return;
-    }
-    timer.current = setTimeout(async () => {
-      abort.current?.abort();
-      const ctl = new AbortController();
-      abort.current = ctl;
+
+    if (!typed.current || !enabled.current || q.length < 3) return;
+    const ctl = new AbortController();
+
+    const timer = setTimeout(async () => {
       setBusy(true);
       try {
         const qs = new URLSearchParams({ q, session: session.current, pays: country, langue: lang });
         const res = await fetch(`${endpoint}?${qs}`, { signal: ctl.signal });
         const data = await res.json();
+
+        if (ctl.signal.aborted) return;
         if (data.enabled === false) enabled.current = false;
         const down = !res.ok || Boolean(data.error);
         setItems(down ? [] : (data.suggestions ?? []));
         setFailed(down && data.enabled !== false);
-        setActive(-1);
+
+        if (document.activeElement !== input.current) return;
         setOpen(data.enabled !== false && !down);
         // Téléphone : le champ remonte pour laisser voir les suggestions
         // au-dessus du clavier.
         if (data.enabled !== false && window.matchMedia(`(max-width: ${jeton("--rupture-700")})`).matches)
           input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-      } catch (e) {
-        if (errorFields(e).name !== "AbortError") setFailed(true);
+      } catch {
+        if (!ctl.signal.aborted) setFailed(true);
       } finally {
-        if (abort.current === ctl) setBusy(false);
+        if (!ctl.signal.aborted) setBusy(false);
       }
     }, 250);
-    return () => clearTimeout(timer.current);
-    // Un autre pays relance la recherche sur ce qui est tapé.
-  }, [value, country]);
+
+    return () => {
+      clearTimeout(timer);
+      ctl.abort();
+    };
+  }, [value, country, endpoint, lang]);
 
   const pick = async (s: Suggestion) => {
     setOpen(false);
     setItems([]);
     typed.current = false;
     onChange(s.main);
+    const ctl = new AbortController();
+    detail.current = ctl;
+    const qs = new URLSearchParams({ id: s.id, session: session.current, langue: lang });
+    session.current = newSession();
     try {
-      const qs = new URLSearchParams({ id: s.id, session: session.current, langue: lang });
-      const res = await fetch(`${endpoint}?${qs}`);
+      const res = await fetch(`${endpoint}?${qs}`, { signal: ctl.signal });
       const data = await res.json();
-      if (data.address) onPick(data.address);
+
+      if (ctl.signal.aborted) return;
+      const address = data.address;
+
+      if (res.ok && address?.address1 && (!address.countryCode || address.countryCode === country))
+        latestPick.current(address);
       else setFailed(true);
     } catch {
-      setFailed(true);
+      if (!ctl.signal.aborted) setFailed(true);
     }
-    session.current = newSession();
   };
 
   const showList = open && !failed && (items.length > 0 || (!busy && value.trim().length >= 3));
@@ -124,13 +138,15 @@ export function AddressSearch({
         maxLength={150}
         required={required}
         {...dataAttrs}
+        {...aria}
         role="combobox"
         aria-expanded={showList}
-        aria-controls={listId}
+        aria-controls={showList ? listId : undefined}
         aria-autocomplete="list"
         aria-busy={busy || undefined}
-        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        aria-activedescendant={showList && active >= 0 ? `${listId}-${active}` : undefined}
         onChange={(e) => {
+          detail.current?.abort();
           typed.current = true;
           setFailed(false);
           onChange(e.target.value);
@@ -138,16 +154,23 @@ export function AddressSearch({
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onFocus={() => items.length && setOpen(true)}
         onKeyDown={(e) => {
-          if (!showList || !items.length) return;
+          if (!showList) return;
+
+          if (e.key === "Escape") {
+            e.preventDefault();
+            setOpen(false);
+
+            return;
+          }
+
+          if (!items.length) return;
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
             const step = e.key === "ArrowDown" ? 1 : -1;
-            setActive((i) => (i + step + items.length) % items.length);
+            setActive((i) => i < 0 && step < 0 ? items.length - 1 : (i + step + items.length) % items.length);
           } else if (e.key === "Enter" && active >= 0) {
             e.preventDefault();
             pick(items[active]);
-          } else if (e.key === "Escape") {
-            setOpen(false);
           }
         }}
       />

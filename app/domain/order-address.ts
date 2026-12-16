@@ -24,6 +24,17 @@ export const ORDER_ADDRESS_FIELDS = {
   phone: "shipPhone",
 } as const;
 
+export function requiredAddressMessages(country: string) {
+  return country === "BE"
+    ? { address1: "Rue et numéro, ex. Avenue Brugmann 12.", zip: ZIP_MESSAGE, city: "Commune, ex. Uccle.", phone: PHONE_MESSAGE }
+    : {
+        address1: "Indiquez la rue et le numéro.",
+        zip: "Vérifiez le code postal.",
+        city: "Indiquez la commune.",
+        phone: "Vérifiez le numéro de téléphone et son indicatif international.",
+      };
+}
+
 /** Refus d'un champ de l'adresse, avec le nom du champ à corriger. */
 export class OrderAddressError extends KeyedError {
   constructor(
@@ -55,12 +66,12 @@ export function readOrderAddress(raw: FormFields): OrderAddress {
     countryCode,
     phone: text(raw[f.phone], 40),
   };
-  if (!a.address1)
-    throw new OrderAddressError(
-      "Rue et numéro, ex. Avenue Brugmann 12.",
-      f.address1,
-    );
-  if (!a.zip) throw new OrderAddressError(ZIP_MESSAGE, f.zip);
+
+  const required = requiredAddressMessages(countryCode);
+
+  if (!a.address1) throw new OrderAddressError(required.address1, f.address1);
+
+  if (!a.zip) throw new OrderAddressError(required.zip, f.zip);
   if (!postalCodeValid(countryCode, a.zip))
     throw new OrderAddressError(
       countryCode === "BE"
@@ -68,17 +79,14 @@ export function readOrderAddress(raw: FormFields): OrderAddress {
         : "Vérifiez le code postal.",
       f.zip,
     );
-  if (!a.city)
-    throw new OrderAddressError(
-      "Commune, ex. Uccle.",
-      f.city,
-    );
+
+  if (!a.city) throw new OrderAddressError(required.city, f.city);
   if (!a.phone)
     throw new OrderAddressError(
       "Indiquez un numéro de téléphone.",
       f.phone,
     );
-  if (!phoneValid(a.phone)) throw new OrderAddressError(PHONE_MESSAGE, f.phone);
+  if (!phoneValid(a.phone)) throw new OrderAddressError(required.phone, f.phone);
   return a;
 }
 

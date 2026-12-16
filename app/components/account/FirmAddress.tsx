@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { COUNTRIES, type Address } from "../../domain/postal-address";
+import { fillEmpty } from "../../domain/address";
+import { COUNTRIES, postalCodeInput, type Address } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
@@ -27,22 +28,34 @@ export function FirmAddress({
   return (
     <div className="postal-address">
       <div className="postal-grid">
+        <label className="postal-country">
+          {t("Pays")}
+          <select
+            name="country"
+            value={value.country}
+            onChange={(e) => set({ country: e.target.value })}
+            autoComplete="country"
+          >
+            {COUNTRIES.map(([code, name]) => (
+              <option key={code} value={code}>
+                {t(name)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="postal-street">
           {t("Rue et numéro")}
           <AddressSearch
             name="street"
+            country={value.country}
             value={value.street}
             onChange={(street) => set({ street })}
-            onPick={(a) =>
-              set({
-                street: a.address1,
-                postalCode: a.zip || value.postalCode,
-                city: a.city || value.city,
-                country: a.countryCode || value.country,
-              })
-            }
+            onPick={(a) => {
+              const { zip, city } = fillEmpty({ zip: value.postalCode, city: value.city }, a);
+              set({ street: a.address1, postalCode: zip, city });
+            }}
             autoFocus={autoFocus}
-            placeholder={t("Avenue Brugmann 12")}
+            placeholder={value.country === "BE" ? t("Avenue Brugmann 12") : undefined}
           />
         </label>
         <label className="postal-box">
@@ -65,9 +78,8 @@ export function FirmAddress({
               set({ postalCode: e.target.value });
             }}
             maxLength={12}
-            inputMode={value.country === "BE" ? "numeric" : "text"}
+            {...postalCodeInput(value.country)}
             autoComplete="postal-code"
-            placeholder={value.country === "BE" ? "1180" : undefined}
             aria-invalid={unknown || undefined}
           />
         </label>
@@ -95,21 +107,6 @@ export function FirmAddress({
               placeholder={value.country === "BE" ? t("Uccle") : undefined}
             />
           ) })}
-        </label>
-        <label className="postal-country">
-          {t("Pays")}
-          <select
-            name="country"
-            value={value.country}
-            onChange={(e) => set({ country: e.target.value })}
-            autoComplete="country"
-          >
-            {COUNTRIES.map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
         </label>
       </div>
       {unknown && (

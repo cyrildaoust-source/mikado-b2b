@@ -6,20 +6,32 @@ export type Address = {
   country: string;
 };
 
-export const COUNTRIES: [code: string, name: string][] = [
-  ["BE", "Belgique"],
-  ["FR", "France"],
-  ["LU", "Luxembourg"],
-  ["NL", "Pays-Bas"],
-  ["DE", "Allemagne"],
-  ["CH", "Suisse"],
-  ["GB", "Royaume-Uni"],
-  ["IT", "Italie"],
-  ["ES", "Espagne"],
+export const COUNTRIES: [code: string, name: string, postalExample: string, dialCode: string][] = [
+  ["BE", "Belgique", "1180", "+32"],
+  ["FR", "France", "75001", "+33"],
+  ["LU", "Luxembourg", "1611", "+352"],
+  ["NL", "Pays-Bas", "1017 AB", "+31"],
+  ["DE", "Allemagne", "10115", "+49"],
+  ["CH", "Suisse", "1201", "+41"],
+  ["GB", "Royaume-Uni", "SW1A 1AA", "+44"],
+  ["IT", "Italie", "00186", "+39"],
+  ["ES", "Espagne", "28001", "+34"],
 ];
 
 export const countryName = (code: string) =>
   COUNTRIES.find(([c]) => c === code)?.[1] ?? code;
+
+export const dialCode = (country: string) =>
+  COUNTRIES.find(([code]) => code === country)?.[3];
+
+export function postalCodeInput(country: string) {
+  const placeholder = COUNTRIES.find(([code]) => code === country)?.[2];
+
+  return {
+    placeholder,
+    inputMode: placeholder && /^\d+$/.test(placeholder) ? "numeric" : "text",
+  } as const;
+}
 
 /** Format du code postal par pays ; un pays hors liste n'est pas contrôlé. */
 const POSTAL: ReadonlyMap<string, RegExp> = new Map(Object.entries({

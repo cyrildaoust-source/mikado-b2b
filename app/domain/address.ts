@@ -20,11 +20,9 @@ export function parsePlaceAddress(place: {
   const route = get("route");
   const number = get("street_number");
   const premise = get("premise");
-  // Belgique, France, Pays-Bas… : « Rue de la Station 12 » ; la France écrit
-  // le numéro devant (« 12 Rue de Rivoli »).
   const countryCode = get("country", true).toUpperCase();
   const street = route
-    ? countryCode === "FR"
+    ? ["FR", "LU", "GB"].includes(countryCode)
       ? [number, route].filter(Boolean).join(" ")
       : [route, number].filter(Boolean).join(" ")
     : premise;

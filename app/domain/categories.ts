@@ -1,3 +1,6 @@
+import { foldType, type Universe } from "./catalog-filters";
+export { foldType, keywordMatch, type Universe, UNIVERSE_LABELS, UNIVERSES, universeOf } from "./catalog-filters";
+
 export const CATEGORY_GROUPS: { group: string; categories: { name: string; types: string[] }[] }[] = [
   {
     group: "Sièges",
@@ -84,10 +87,6 @@ export const CATEGORY_GROUPS: { group: string; categories: { name: string; types
 
 export const OTHER_CATEGORY = "Autres";
 
-export type Universe = "mobilier" | "luminaires" | "objets";
-
-export const UNIVERSES: Universe[] = ["mobilier", "luminaires", "objets"];
-
 export const MOBILIER_CATEGORIES = [
   "Chaises",
   "Fauteuils",
@@ -111,29 +110,10 @@ export const LUMINAIRES_CATEGORIES = CATEGORY_GROUPS.find((g) => g.group === "Lu
 
 export const UNIVERSE_CATEGORIES = { mobilier: MOBILIER_CATEGORIES, luminaires: LUMINAIRES_CATEGORIES };
 
-export const UNIVERSE_LABELS: Record<Universe, string> = {
-  mobilier: "Mobilier",
-  luminaires: "Luminaires",
-  objets: "Objets",
-};
-
-export const universeOf = (v: string | null | undefined): Universe | undefined =>
-  UNIVERSES.find((u) => u === v);
-
 export function universeOfCategory(name: string): Universe {
   if (MOBILIER_CATEGORIES.includes(name)) return "mobilier";
   if (LUMINAIRES_CATEGORIES.includes(name)) return "luminaires";
   return "objets";
-}
-
-export function foldType(type: string) {
-  return type
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/œ/gi, "oe")
-    .replace(/[’`]/g, "'")
-    .toLowerCase()
-    .trim();
 }
 
 const REGLES: [RegExp, string][] = [
@@ -279,6 +259,23 @@ export function groupOf(name: string) {
   return CATEGORY_GROUPS.find((g) => g.categories.some((c) => c.name === name))?.group ?? "";
 }
 
+/** Un seul menu pour le catalogue et le volet du devis, préparé par le chargeur. */
+export function categoryOptions(
+  families: { type: string; count: number }[],
+  facets: { types: string[]; keywords: Record<string, string[]> },
+  universe?: Universe,
+) {
+  const list = families.length ? families : facets.types.map((type) => ({ type, count: 0 }));
+  return list
+    .filter(({ type }) => !universe || universeOfCategory(type) === universe)
+    .map(({ type, count }) => ({
+      value: type,
+      count,
+      group: groupOf(type),
+      keywords: facets.keywords[type],
+    }));
+}
+
 /** Mots de la vie courante qui mènent à une catégorie dans la recherche du
  * menu (Cyril, 10/12/2026 : « précis mais aussi facilement trouvable »). Les
  * types de produit de la catégorie s'y ajoutent d'office. */
@@ -335,10 +332,4 @@ export function categoryKeywords(allTypes: string[]): Record<string, string[]> {
     if (name && name !== OTHER_CATEGORY) add(name, t);
   }
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v]]));
-}
-
-export function keywordMatch(name: string, keywords: string[] | undefined, find: string) {
-  const f = foldType(find);
-  if (!f || foldType(name).includes(f)) return "";
-  return (keywords || []).find((k) => foldType(k).includes(f)) ?? null;
 }
