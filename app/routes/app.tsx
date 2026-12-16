@@ -23,7 +23,7 @@ import { canCreateQuotes, context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
-import { APP_NAME } from "../domain/brand";
+import { APP_NAME, STUDIO_NAME } from "../domain/brand";
 import { jeton } from "../design/jetons";
 import { Logo } from "../components/Logo";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
@@ -136,7 +136,7 @@ function AccountMenu({
       <span className="account-initials" aria-hidden="true">
         {initials(user.name)}
       </span>
-      <span className="account-name">{user.name}</span>
+      <span className="account-name">{user.team ? STUDIO_NAME : user.name}</span>
     </>
   );
   const cls = `account-link${active ? " active" : ""}`;
@@ -182,9 +182,13 @@ function AccountActions({ user }: { user: NavUser }) {
   const { t } = useT();
   return (
     <>
+      {user?.role === "admin" && (
+        <Form method="post" action="/app/changer-de-vue">
+          <button name="vue" value="studio">{t("Ouvrir Mikado Studio")}</button>
+        </Form>
+      )}
       {(user?.role === "admin" || user?.fromAdmin) && (
         <Form method="post" action="/app/changer-de-vue">
-          {user.role === "admin" && <button name="vue" value="studio">{t("Ouvrir Mikado Studio")}</button>}
           <button>{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</button>
         </Form>
       )}
@@ -317,7 +321,7 @@ function ProNav({
   useEffect(() => {
     navReady = true;
   }, []);
-  useEffect(() => setOpen(false), [pathname, search]);
+  useEffect(() => setOpen(false), [pathname, search, admin]);
   useEffect(() => {
     if (!open) return;
     openMenus().forEach((menu) => (menu.open = false));
@@ -366,7 +370,7 @@ function ProNav({
     onClose: () => setOpen(false),
   });
   const ahead = useNavPrefetch();
-  const account = demo ? t("Mode local · catalogue fictif") : user?.name;
+  const account = demo ? t("Mode local · catalogue fictif") : user?.team ? STUDIO_NAME : user?.name;
   // Le menu et la recherche ⌘K partagent les mêmes destinations et les mêmes droits.
   const items: NavItem[] = [
     {
