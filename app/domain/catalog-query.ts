@@ -1,5 +1,5 @@
 import { shelfOf } from "./spare-parts";
-import { universeOf } from "./categories";
+import { universeOf } from "./catalog-filters";
 
 /**
  * Adresse du catalogue (/app/catalogue?…) : lue par le chargeur, réécrite par
@@ -54,4 +54,10 @@ export function catalogSearch(f: {
   if (f.model) p.set("modele", f.model);
   if (f.after) p.set("apres", f.after);
   return p;
+}
+
+/** Le curseur appartient à la recherche qui a donné des résultats.
+ * La saisie initiale reste dans l'adresse et dans le champ de recherche. */
+export function catalogPageSearch(filters: CatalogQuery, corrected: string | null, after: string) {
+  return catalogSearch({ ...filters, q: corrected ?? filters.q, after });
 }

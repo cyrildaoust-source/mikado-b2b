@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useFetcher, useSearchParams } from "react-router";
-import { NEW_ROOM, targetRoomId } from "../../domain/add-target";
+import { NEW_ROOM, targetRoomId, type QuoteChoice } from "../../domain/add-target";
 import { tidy } from "../../domain/typography";
 import { readRoom, saveRoom } from "../../lib/room-choice";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
-import { LIBELLES } from "../../i18n/libelles";
+import { QuotePicker } from "./QuotePicker";
+import type { additionPanel } from "../../services/current-quote.server";
 
-export type QuotePanel = {
-  id: number;
-  title: string;
-  sections: { id: string; title: string; groups: { id: string; name: string }[] }[];
-};
-export type QuoteChoice = { id: number; title: string; customer: string | null; number: string | null };
+type QuotePanel = ReturnType<typeof additionPanel>;
 export type AddResult = {
   ok?: string;
   error?: string;
@@ -28,21 +24,21 @@ export type AddResult = {
  * JavaScript, le formulaire part alors en page entière.
  */
 export function AddToQuote({
-  panels,
+  initialPanel,
   quotes,
   variantId,
   qty,
   onQty,
   canCreate,
-  disabled,
+  onBlocked,
 }: {
-  panels: QuotePanel[];
+  initialPanel: QuotePanel;
   quotes: QuoteChoice[];
   variantId: string;
   qty: number;
   onQty: (n: number) => void;
   canCreate: boolean;
-  disabled: boolean;
+  onBlocked: (blocked: boolean) => void;
 }) {
   const { t } = useT();
   const toast = useToast();
@@ -50,32 +46,57 @@ export function AddToQuote({
   const add = useFetcher<AddResult>({ key: "ajout-fiche" });
   const undo = useFetcher<AddResult>();
   const box = useRef<HTMLDetailsElement>(null);
-  const first = panels[0]?.id ?? quotes[0]?.id;
-  const [quoteId, setQuoteId] = useState(first ? String(first) : "new");
-  const panel = panels.find((p) => String(p.id) === quoteId);
-  const sections = panel?.sections ?? [];
-  const [room, setRoom] = useState("");
-  // Pièce proposée : celle de la barre du catalogue pour ce devis.
+  const [quoteId, setQuoteId] = useState<number | null>(quotes[0]?.id ?? null);
+  const current = quotes.find((q) => q.id === quoteId) ?? null;
+  const missing = quoteId !== null && !current;
+  const [loaded, setLoaded] = useState<QuotePanel>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const initial = initialPanel?.id === quoteId ? initialPanel : null;
+  const panel = initial ?? (loaded?.id === quoteId ? loaded : null);
+  const waiting = quoteId !== null && !panel;
   useEffect(() => {
-    setRoom(panel ? targetRoomId(sections, readRoom(panel.id)) : "");
-  }, [quoteId, sections.length]);
+    setFailed(false);
+    setLoaded(null);
+    if (initial || quoteId === null) return;
+    const controller = new AbortController();
+    fetch(`/app/catalog?kind=rooms&devis=${quoteId}`, { signal: controller.signal })
+      .then(async (response) => {
+        const data: QuotePanel = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok || data?.id !== quoteId) setFailed(true);
+        else setLoaded(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, [quoteId, initial, attempt]);
+  const sections = panel?.sections ?? [];
+  const [selectedRoom, setRoom] = useState("");
+  useEffect(() => {
+    setRoom(panel ? targetRoomId(panel.sections, readRoom(panel.id)) : "");
+  }, [panel?.id]);
+  const room = panel && selectedRoom === NEW_ROOM ? NEW_ROOM : targetRoomId(sections, selectedRoom);
   const groups = sections.find((s) => s.id === room)?.groups ?? [];
-  const hasGroups = panels.some((p) => p.sections.some((s) => s.groups.length > 0));
+  const hasGroups = [initialPanel, panel].some((p) => p?.sections.some((s) => s.groups.length > 0));
   const [as, setAs] = useState<"produit" | "alternative" | "option">("produit");
   const kind = groups.length ? as : "produit";
   const busy = add.state !== "idle";
+  const blocked = busy || missing || waiting;
+  useEffect(() => onBlocked(blocked), [blocked, onBlocked]);
   // Pièce de l'ajout en cours, pour le message : elle peut changer ensuite.
-  const sent = useRef("");
+  const sent = useRef({ room: "", title: "" });
   // Ajout réussi : message avec « Annuler », le panneau se referme, et le
   // devis choisi devient le devis cible de l'adresse.
   useEffect(() => {
     const d = add.data;
     if (add.state !== "idle" || !d?.ok || !d.quote) return;
     if (box.current) box.current.open = false;
-    if (room && room !== NEW_ROOM) saveRoom(d.quote, room);
+    if (sent.current.room && sent.current.room !== NEW_ROOM) saveRoom(d.quote, sent.current.room);
     toast(
-      sent.current
-        ? t("Ajouté à {quote}, {room}.", { quote: d.quoteTitle ?? "", room: sent.current })
+      sent.current.title
+        ? t("Ajouté à {quote}, {room}.", { quote: d.quoteTitle ?? "", room: sent.current.title })
         : t("Ajouté à {quote}.", { quote: d.quoteTitle ?? "" }),
       d.line
         ? () =>
@@ -89,7 +110,7 @@ export function AddToQuote({
       const p = new URLSearchParams(params);
       p.set("devis", String(d.quote));
       setParams(p, { replace: true, preventScrollReset: true });
-      setQuoteId(String(d.quote));
+      setQuoteId(d.quote);
     }
   }, [add.state, add.data]);
   useEffect(() => {
@@ -97,10 +118,6 @@ export function AddToQuote({
     if (undo.data.ok) toast(t("Ajout annulé."));
     else if (undo.data.error) toast(t(undo.data.error));
   }, [undo.state, undo.data]);
-  const ordered = [
-    ...panels.map((p) => ({ id: p.id, title: p.title, customer: quotes.find((q) => q.id === p.id)?.customer, number: quotes.find((q) => q.id === p.id)?.number })),
-    ...quotes.filter((q) => !panels.some((p) => p.id === q.id)),
-  ];
   return (
     <details className="product-add" ref={box}>
       <summary className="button primary">{t("Ajouter au devis")}</summary>
@@ -110,8 +127,10 @@ export function AddToQuote({
         className="product-add-form"
         preventScrollReset
         onSubmit={(e) => {
+          if (blocked) return e.preventDefault();
           const f = new FormData(e.currentTarget);
-          sent.current =
+          sent.current.room = room;
+          sent.current.title =
             kind !== "produit"
               ? ""
               : room === NEW_ROOM
@@ -120,24 +139,35 @@ export function AddToQuote({
         }}
       >
         <input type="hidden" name="variant" value={variantId} />
-        <label>
-          {t("Devis")}
-          <select name="quote" value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
-            {ordered.map((q) => (
-              <option key={q.id} value={q.id}>
-                {[tidy(q.title), q.customer, q.number].filter(Boolean).join(" · ")}
-              </option>
-            ))}
-            {canCreate && <option value="new">{t(LIBELLES.nouveauDevis)}</option>}
-          </select>
-        </label>
-        {ordered.length > 0 && (
+        <QuotePicker
+          mode="product"
+          variantId={variantId}
+          quotes={quotes}
+          current={current}
+          canCreate={canCreate}
+          onChoose={(id) => {
+            setRoom("");
+            setAs("produit");
+            setQuoteId(id);
+          }}
+        />
+        {missing && <p role="alert" className="error">{t("Devis introuvable.")}</p>}
+        {!missing && waiting && failed && (
+          <div role="alert" className="error">
+            {t("Impossible de charger les pièces de ce devis.")}{" "}
+            <button type="button" className="text-button" onClick={() => setAttempt((n) => n + 1)}>
+              {t("Réessayer")}
+            </button>
+          </div>
+        )}
+        {quotes.length > 0 && (
           <label>
             {t("Pièce")}
             <select
               name="room"
               disabled={!panel}
-              aria-describedby={panel ? undefined : "emplacement-unique"}
+              aria-describedby={quoteId === null ? "emplacement-unique" : undefined}
+              aria-busy={(waiting && !failed) || undefined}
               value={room}
               onChange={(e) => setRoom(e.target.value)}
             >
@@ -146,12 +176,14 @@ export function AddToQuote({
                   {s.title}
                 </option>
               ))}
-              {!sections.length && <option value="">{t("Dans le devis")}</option>}
+              {!sections.length && (
+                <option value="">{waiting ? failed ? "—" : t("Chargement…") : t("Dans le devis")}</option>
+              )}
               {panel && <option value={NEW_ROOM}>{t("Nouvelle pièce…")}</option>}
             </select>
           </label>
         )}
-        {ordered.length > 0 && !panel && (
+        {quotes.length > 0 && quoteId === null && (
           <span id="emplacement-unique" className="visually-hidden">
             {t("Pas d'autre emplacement dans ce devis")}
           </span>
@@ -217,8 +249,8 @@ export function AddToQuote({
               +
             </button>
           </div>
-          <button className="primary" disabled={busy || disabled} aria-busy={busy || undefined}>
-            {quoteId === "new" ? t("Créer le devis") : t("Ajouter")}
+          <button className="primary" disabled={blocked} aria-busy={busy || undefined}>
+            {quoteId === null ? t("Créer le devis") : t("Ajouter")}
           </button>
         </div>
         {add.data?.error && add.state === "idle" && (

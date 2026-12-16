@@ -1302,6 +1302,11 @@ export const en = {
     "Demo · sample data",
   "Sans titre":
     "Untitled",
+  "Projet, client ou numéro": "Project, client or number",
+  "Rechercher dans tous les devis": "Search all quotes",
+  "Vérifiez le numéro de téléphone et son indicatif international.": "Check the phone number and country code.",
+  "{n} sur {total}": "{n} of {total}",
+  "Impossible de charger les pièces de ce devis.": "Could not load the rooms for this quote.",
   "Rechercher un devis":
     "Search for a quote",
   "Projet, client, n°, référence, marque":

@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { context, isExternal } from "../services/context.server";
+import { catalogReadOnly, context, isExternal, ownerScope } from "../services/context.server";
+import { additionPanel, quotePanel, quoteParam } from "../services/current-quote.server";
 import {
   products,
   customers,
@@ -20,6 +21,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
     u = new URL(request.url),
     q = (u.searchParams.get("q") || "").slice(0, 150),
     after = u.searchParams.get("after") || undefined;
+  if (u.searchParams.get("kind") === "rooms") {
+    const id = quoteParam(request);
+    const panel = typeof id === "number" && !catalogReadOnly(c)
+      ? await quotePanel(c.shop, id, ownerScope(c))
+      : null;
+    return Response.json(additionPanel(panel), {
+      status: panel ? 200 : 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   if (u.searchParams.get("kind") === "customers" && isExternal(c))
     return Response.json(
       {

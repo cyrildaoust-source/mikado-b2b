@@ -38,6 +38,22 @@ test("adresse française : numéro devant", () => {
   assert.equal(a.countryCode, "FR");
 });
 
+test("adresse britannique : numéro devant, ville postale et code alphanumérique", () => {
+  const a = parsePlaceAddress({
+    addressComponents: [
+      c("10", ["street_number"]),
+      c("Downing Street", ["route"]),
+      c("London", ["postal_town"]),
+      c("United Kingdom", ["country"], "GB"),
+      c("SW1A 2AA", ["postal_code"]),
+    ],
+  });
+
+  assert.equal(a.address1, "10 Downing Street");
+  assert.equal(a.city, "London");
+  assert.equal(a.zip, "SW1A 2AA");
+});
+
 test("sans rue, la première partie de l'adresse complète", () => {
   const a = parsePlaceAddress({ formattedAddress: "Atomium, 1020 Bruxelles, Belgique", addressComponents: [] });
   assert.equal(a.address1, "Atomium");

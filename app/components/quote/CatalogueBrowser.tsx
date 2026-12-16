@@ -1,4 +1,4 @@
-import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
+import { categoryOf, type categoryOptions, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
@@ -11,7 +11,7 @@ import { MoreProducts } from "../catalog/MoreProducts";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
-import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domain/catalog-query";
+import { catalogPageSearch, catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domain/catalog-query";
 import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
@@ -51,6 +51,7 @@ export const CATALOGUE_ADD = "mikado:catalogue-add";
 
 type Page = {
   filters: CatalogQuery;
+  corrected: string | null;
   items: (CatalogueCard & {
     vendor: string;
     variantTitle: string;
@@ -63,8 +64,8 @@ type Page = {
     imageAlt: string;
   })[];
   next: string | null;
-  facets: { vendors: string[]; types: string[]; keywords?: Record<string, string[]> };
-  families: { type: string; count: number }[];
+  facets: { vendors: string[] };
+  families: ReturnType<typeof categoryOptions>;
   error: string | null;
 };
 
@@ -122,10 +123,9 @@ export function CatalogueBrowser({
     setRedraw((n) => n + 1);
   }, [pair?.mode, pair?.group, family]);
 
-  const url = (q: URLSearchParams, after?: string) => {
+  const url = (q: URLSearchParams) => {
     const p = new URLSearchParams(q);
     p.set("index", "");
-    if (after) p.set("apres", after);
     return `/app/catalogue?${p}`;
   };
   const data = first.data;
@@ -133,7 +133,7 @@ export function CatalogueBrowser({
   // Tant que la première page reste affichée, garder ses rangées et son
   // bouton de pagination. La prochaine réponse les remplace en un seul rendu.
   const scope = useMemo(
-    () => JSON.stringify([grille, data?.next, data?.items.map((i) => i.id)]),
+    () => JSON.stringify([grille, data?.corrected, data?.next, data?.items.map((i) => i.id)]),
     [data, grille],
   );
   const extra = pages?.scope === scope ? pages : null;
@@ -169,8 +169,8 @@ export function CatalogueBrowser({
   }, [grille]);
   useEffect(() => {
     const d = more.data;
-    if (!d || more.state !== "idle" || !cursor || d.filters.after !== cursor || requested.current !== cursor) return;
-    if (catalogSearch({ ...d.filters, after: undefined }).toString() !== grille) return;
+    if (!data || !d || more.state !== "idle" || !cursor || requested.current !== cursor) return;
+    if (catalogSearch(d.filters).toString() !== catalogPageSearch(data.filters, data.corrected, cursor).toString()) return;
     if (d.error) return setPageError(d.error);
     setPages((p) => {
       const previous = p?.scope === scope ? p.items : [];
@@ -185,12 +185,12 @@ export function CatalogueBrowser({
 
   const items = [...(data?.items || []), ...(extra?.items ?? [])];
   const loadMore = (manual = false) => {
-    if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
+    if (!data || !cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
     setPageError(null);
     requested.current = cursor;
     // Afficher l’état de chargement avant qu’une réponse très rapide
     // puisse le remplacer. Sinon le volet peut garder la page précédente.
-    more.load(url(query, cursor), { flushSync: true });
+    more.load(url(catalogPageSearch(data.filters, data.corrected, cursor)), { flushSync: true });
   };
   useEffect(() => {
     const panel = pane.current;
@@ -279,7 +279,7 @@ export function CatalogueBrowser({
       size.disconnect();
       io?.disconnect();
     };
-  }, [open, grille, query, cursor, more.state, pageError]);
+  }, [open, grille, data?.corrected, query, cursor, more.state, pageError]);
 
   const apply = (form: HTMLFormElement, delay = 0) => {
     clearTimeout(timer.current);
@@ -303,9 +303,7 @@ export function CatalogueBrowser({
   };
   const vendors = query.getAll("marque");
   const types = query.getAll("famille");
-  const families = data?.families.length
-    ? data.families
-    : (data?.facets.types || []).map((type) => ({ type, count: 0 }));
+  const families = data?.families ?? [];
   const filtered = !!(query.get("q") || vendors.length || types.length);
   const busy = first.state !== "idle";
 
@@ -494,12 +492,7 @@ export function CatalogueBrowser({
           name="famille"
           all="Catégories"
           plural="catégories"
-          options={families.map((f) => ({
-            value: f.type,
-            count: f.count,
-            group: groupOf(f.type),
-            keywords: data?.facets.keywords?.[f.type],
-          }))}
+          options={families}
           selected={types}
           onChange={(form) => apply(form)}
           disabled={!types.length && families.length < (vendors.length ? 1 : 2)}
@@ -515,6 +508,11 @@ export function CatalogueBrowser({
         </button>
       </form>
       <div className="pane-scroll">
+        {data?.corrected && (
+          <p className="muted" role="status">
+            {tx("Rien pour « {q} ». Résultats pour {gras}.", { q: data.filters.q, gras: <b>{data.corrected}</b> })}
+          </p>
+        )}
         {data?.error && (
           <p role="alert" className="error">
             {tt(data.error)}

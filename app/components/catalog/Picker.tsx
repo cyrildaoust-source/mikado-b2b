@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { keywordMatch } from "../../domain/categories";
+import { keywordMatch } from "../../domain/catalog-filters";
 import { useT } from "../../i18n/react";
 import { useCloseOffscreen } from "../useCloseOffscreen";
 

@@ -4,9 +4,10 @@
  */
 import { z } from "zod";
 import { parsePlaceAddress, type PlaceAddress } from "../domain/address";
+import { COUNTRIES } from "../domain/postal-address";
 
 const API = "https://places.googleapis.com/v1";
-const REGIONS = ["be", "fr", "lu", "nl", "de"];
+const REGIONS = COUNTRIES.map(([code]) => code.toLowerCase());
 
 const key = () => (process.env.GOOGLE_MAPS_API_KEY || "").trim();
 export const placesEnabled = () => key() !== "";

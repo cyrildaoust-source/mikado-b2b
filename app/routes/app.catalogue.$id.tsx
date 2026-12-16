@@ -31,13 +31,13 @@ import {
   parsePlacement,
   undoAdd,
 } from "../services/catalog-quote.server";
-import { currentQuotePanel, quotePanel, quoteParam } from "../services/current-quote.server";
+import { additionPanel, currentQuotePanel, quotePanel, quoteParam } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
 import { publicMessage } from "../services/errors.server";
 import db from "../db.server";
 import { brandData } from "../services/brand-data.server";
 import { leadInfo, type LeadInfo } from "../domain/lead-source";
-import { catalogueLinks, NO_QUOTE, placementFromForm } from "../domain/add-target";
+import { catalogueLinks, NO_QUOTE, placementFromForm, quoteChoices } from "../domain/add-target";
 import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
 import { photoDeCarte } from "../lib/mouvement";
@@ -94,27 +94,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     brandData(),
   ]);
   const lead = leadInfo(product, brand, usualLeadTimes);
-  // Pièces et produits des devis récents : le panneau d'ajout les propose
-  // sans recharger la page quand on change de devis.
-  const others = await Promise.all(
-    quotes
-      .filter((q) => q.id !== target?.id)
-      .slice(0, 7)
-      .map((q) => quotePanel(c.shop, q.id, ownerScope(c)).catch(() => null)),
-  );
-  const panels = [target, ...others].flatMap((p) =>
-    !p
-      ? []
-      : {
-      id: p.id,
-      title: p.title,
-      sections: p.sections.map((x) => ({
-        id: x.id,
-        title: x.title,
-        groups: x.groups.map((g) => ({ id: g.id, name: g.name })),
-      })),
-    },
-  );
+  // Seul le premier devis est ouvert à ce stade. Les autres pièces sont
+  // chargées au choix d'un devis, y compris au-delà des huit plus récents.
+  const first = target ?? (quotes[0] ? await quotePanel(c.shop, quotes[0].id, ownerScope(c)) : null);
   const wanted = new URL(request.url).searchParams.get("variante") || "";
   const initial =
     product.productVariants.find((v) => v.id.endsWith(`/${wanted}`))?.id ||
@@ -122,9 +104,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   return {
     product,
     category: product.productType ? categoryOfProduct(product) : "",
-    quotes,
+    quotes: quoteChoices(quotes, target),
     catalogueTarget: target ? String(target.id) : quoteParam(request) === NO_QUOTE ? NO_QUOTE : null,
-    panels,
+    panel: additionPanel(first),
     initial,
     lead,
     samples,
@@ -216,7 +198,7 @@ function photoChargee(image: HTMLImageElement | null) {
 
 export default function Product() {
   const { t: tt, tx } = useT();
-  const { product, category, quotes, panels, catalogueTarget, initial, lead, samples, demo, canQuote, canSample, readOnly } =
+  const { product, category, quotes, panel, catalogueTarget, initial, lead, samples, demo, canQuote, canSample, readOnly } =
     useLoaderData<typeof loader>();
   // Envoi sans JavaScript : la page revient avec le résultat.
   const result: AddResult | undefined = useActionData<typeof action>();
@@ -249,6 +231,7 @@ export default function Product() {
   // ajout) reste en bas tant que le panneau d'ajout est hors de vue.
   const addBox = useRef<HTMLDivElement>(null);
   const [addVisible, setAddVisible] = useState(true);
+  const [addBlocked, setAddBlocked] = useState(false);
   useEffect(() => {
     const el = addBox.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -261,7 +244,7 @@ export default function Product() {
   const preview = photo && (photoDeCarte(photo.url) ?? sized(photo.url, 600));
   const [viewer, setViewer] = useState<{ url: string; src: string; trigger: HTMLButtonElement }>();
   const [asking, setAsking] = useState<RequestKind | null>(null);
-  const canAdd = !readOnly && (panels.length > 0 || quotes.length > 0 || canQuote);
+  const canAdd = !readOnly && (quotes.length > 0 || canQuote);
 
   return (
     <main className="workspace">
@@ -405,13 +388,13 @@ export default function Product() {
             <div className="product-actions" ref={addBox}>
               {canAdd && variant && (
                 <AddToQuote
-                  panels={panels}
+                  initialPanel={panel}
                   quotes={quotes}
                   variantId={variant.id}
                   qty={qty}
                   onQty={setQty}
                   canCreate={canQuote}
-                  disabled={!variant}
+                  onBlocked={setAddBlocked}
                 />
               )}
               {variant && canSample && (
@@ -459,7 +442,7 @@ export default function Product() {
                   +
                 </button>
               </div>
-              <button className="primary" form="product-add">
+              <button className="primary" form="product-add" disabled={addBlocked}>
                 {tt("Ajouter")}
               </button>
             </div>
@@ -501,7 +484,7 @@ export default function Product() {
             kinds={[asking]}
             product={{ id: product.numericId, title: variant && variant.title !== "Default Title" ? `${product.title} · ${variant.title}` : product.title }}
             quotes={quotes.map((q) => ({ id: q.id, title: q.title }))}
-            quote={panels[0] ? String(panels[0].id) : ""}
+            quote={panel ? String(panel.id) : ""}
             onClose={() => setAsking(null)}
           />
         </Suspense>

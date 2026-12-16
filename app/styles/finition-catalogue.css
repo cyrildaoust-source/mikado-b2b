@@ -226,6 +226,90 @@
   font-size: var(--t-small);
 }
 
+.action-menu > .quote-choices:has(.quote-find) {
+  width: var(--taille-360);
+  max-height: min(var(--taille-60dvh), var(--taille-420));
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  scroll-padding-top: var(--taille-60);
+}
+.quote-find {
+  position: sticky;
+  top: var(--espace-moins-4);
+  z-index: var(--plan-1);
+  display: flex;
+  gap: var(--espace-8);
+  align-items: center;
+  padding: var(--espace-8);
+  background: var(--surface);
+  border-bottom: var(--trait-1) solid var(--line);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+/* Le champ reste près du bouton, même quand il ne reste qu'un résultat. */
+.dock-pick-quote > .quote-choices:has(.quote-find),
+.product-quote-picker > .quote-choices.menu-up {
+  scroll-padding: 0 0 var(--taille-72);
+}
+.dock-pick-quote .quote-find,
+.quote-choices.menu-up .quote-find {
+  order: 1;
+  top: auto;
+  bottom: var(--espace-moins-4);
+  border-top: var(--trait-1) solid var(--line);
+  border-bottom: 0;
+}
+.quote-find input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.quote-find input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: auto;
+}
+.quote-choices > p {
+  margin: var(--espace-12);
+  overflow-wrap: anywhere;
+}
+.product-quote-picker {
+  min-width: 0;
+}
+.product-quote-picker > summary {
+  display: flex;
+  width: 100%;
+}
+.product-quote-picker > summary strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.product-quote-picker > summary small:last-child {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.product-quote-picker small {
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.product-quote-picker > .quote-choices button {
+  height: auto;
+  padding-block: var(--espace-8);
+  white-space: normal;
+  text-align: left;
+}
+.product-quote-picker button > span {
+  display: grid;
+  gap: var(--espace-2);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.product-quote-picker .active {
+  background: var(--ground);
+  font-weight: var(--graisse-500);
+}
+
 .dock-status:has(.dock-added) {
   flex-wrap: nowrap;
 }

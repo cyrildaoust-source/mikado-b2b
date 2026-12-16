@@ -540,6 +540,9 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
     block-size: auto;
     opacity: var(--opacite-1);
   }
+  .product-add[open]:has(.product-quote-picker[open])::details-content {
+    overflow: visible;
+  }
 }
 
 .chiffres-roulants,

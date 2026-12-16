@@ -1,8 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Champ } from "../form/Champ";
+import { fillEmpty } from "../../domain/address";
 import { ZIP_MESSAGE } from "../../domain/form-messages";
 import { type QuoteState } from "../../domain/quote";
-import { COUNTRIES } from "../../domain/postal-address";
+import { COUNTRIES, postalCodeInput } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
@@ -38,21 +39,31 @@ export function AddressFields({
         />
       </Champ>
       <div className="postal-grid">
+        <label className="postal-country">
+          {t("Pays")}
+          <select
+            autoComplete="country"
+            value={value.countryCode}
+            onChange={(e) => set("countryCode", e.target.value)}
+          >
+            {!COUNTRIES.some(([c]) => c === value.countryCode) && (
+              <option value={value.countryCode}>{value.countryCode}</option>
+            )}
+            {COUNTRIES.map(([c, n]) => (
+              <option key={c} value={c}>
+                {t(n)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="postal-street">
           {t("Rue et numéro")}
           <AddressSearch
+            country={value.countryCode}
             value={value.address1}
             onChange={(v) => set("address1", v)}
-            onPick={(a) =>
-              onChange({
-                ...latest.current,
-                address1: a.address1,
-                zip: a.zip || latest.current.zip,
-                city: a.city || latest.current.city,
-                countryCode: a.countryCode || latest.current.countryCode,
-              })
-            }
-            placeholder={t("Exemple : Avenue Brugmann 12")}
+            onPick={(a) => onChange({ ...value, address1: a.address1, ...fillEmpty(value, a) })}
+            placeholder={value.countryCode === "BE" ? t("Exemple : Avenue Brugmann 12") : undefined}
           />
         </label>
         <label className="postal-box">
@@ -70,7 +81,7 @@ export function AddressFields({
           <input
             autoComplete="postal-code"
             maxLength={20}
-            inputMode={value.countryCode === "BE" ? "numeric" : "text"}
+            {...postalCodeInput(value.countryCode)}
             aria-invalid={unknown || undefined}
             value={value.zip}
             onChange={(e) => {
@@ -99,23 +110,6 @@ export function AddressFields({
               onChange={(e) => set("city", e.target.value)}
             />
           ) })}
-        </label>
-        <label className="postal-country">
-          {t("Pays")}
-          <select
-            autoComplete="country"
-            value={value.countryCode}
-            onChange={(e) => set("countryCode", e.target.value)}
-          >
-            {!COUNTRIES.some(([c]) => c === value.countryCode) && (
-              <option value={value.countryCode}>{value.countryCode}</option>
-            )}
-            {COUNTRIES.map(([c, n]) => (
-              <option key={c} value={c}>
-                {n}
-              </option>
-            ))}
-          </select>
         </label>
       </div>
       {unknown && (
