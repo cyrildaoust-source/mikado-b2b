@@ -54,7 +54,7 @@ test("Sélection rend le panier du compte dès le HTML, vide ou rempli", async (
     const { query, dataRoutes } = createStaticHandler([{
       path: "/app/selection",
       Component: Selection,
-      loader: () => ({ items, version: items.length ? "15" : "" }),
+      loader: () => ({ userId: 7, items, version: items.length ? "15" : "" }),
     }]);
 
     const context = await query(new Request("http://localhost/app/selection?devis=9"));

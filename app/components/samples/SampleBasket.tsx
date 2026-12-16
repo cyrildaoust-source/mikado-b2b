@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 import { BrandLink } from "../catalog/BrandLink";
-import { Link, useFetcher, useLocation, useRouteLoaderData } from "react-router";
+import { Link, useFetcher, useLocation } from "react-router";
 import { catalogueLinks, QUOTE_PARAM } from "../../domain/add-target";
 import { tidy } from "../../domain/typography";
 import type { SampleItemInput } from "../../domain/samples";
@@ -21,36 +21,36 @@ const URL_PANIER = "/app/echantillons/panier";
 
 type Result = { ok?: boolean; error?: string; sent?: string; added?: string };
 
-type Basket = { items: SampleItemInput[]; version: string };
+type Basket = { userId: number; items: SampleItemInput[]; version: string };
 
 const blank = { delivery: "magasin", project: "", before: "", note: "" };
 
 // Le panier est partagé, le texte en cours de saisie reste propre au compte et à l'onglet.
-function useSampleDraft() {
-  const user = useRouteLoaderData<typeof import("../../routes/app").loader>("routes/app")?.user;
-  const key = user ? `mikado-echantillons:${user.id}` : null;
-  const [draft, setDraft] = useState<typeof blank>();
+function useSampleDraft(userId: number | undefined) {
+  const key = userId ? `mikado-echantillons:${userId}` : null;
+  const [savedDraft, setDraft] = useState<{ key: string; value: typeof blank }>();
+  const draft = savedDraft?.key === key ? savedDraft.value : undefined;
   // Le serveur ne connaît pas la saisie de cet onglet. La restaurer après
   // l’hydratation pour garder la même remise cochée au premier rendu.
   useEffect(() => {
+    if (!key) return;
     try {
-      const saved = new URLSearchParams(key ? sessionStorage.getItem(key) ?? "" : "");
-      setDraft({
+      const saved = new URLSearchParams(sessionStorage.getItem(key) ?? "");
+      const value = {
         delivery: saved.get("delivery") === "envoi" ? "envoi" : "magasin",
         project: saved.get("project") ?? "",
         before: saved.get("before") ?? "",
         note: saved.get("note") ?? "",
-      });
+      };
+      setDraft({ key, value });
     } catch {
-      setDraft(blank);
+      setDraft({ key, value: blank });
     }
   }, [key]);
 
   function save(next: typeof blank) {
-    setDraft(next);
-
     if (!key) return;
-
+    setDraft({ key, value: next });
     try {
       if (next === blank) sessionStorage.removeItem(key);
       else sessionStorage.setItem(key, new URLSearchParams(next).toString());
@@ -82,7 +82,8 @@ export function useBasketActions({ current, loading, refresh }: {
   const write = useFetcher<Result>();
   // Une reprise tardive ne doit pas annuler un ajout lancé entre-temps.
   const migration = useFetcher<Result>();
-  const draft = useSampleDraft();
+  const draft = useSampleDraft(current?.userId);
+  const [selectionReady, setSelectionReady] = useState(false);
   const pending = write.state !== "idle" || loading || migration.state !== "idle";
   useEffect(() => {
     if (pending) return;
@@ -98,13 +99,17 @@ export function useBasketActions({ current, loading, refresh }: {
   useEffect(() => {
     let active = true;
 
-    void readSelection().then((old) => {
-      if (!active || !old.length) return;
+    void readSelection().then(async (old) => {
+      if (!active) return;
+      // Un retrait avant la fin de la reprise réintroduirait la finition.
+      if (old.length) {
+        await migration.submit(
+          { intent: "import", items: JSON.stringify(old) },
+          { method: "post", action: URL_PANIER },
+        );
+      }
 
-      migration.submit(
-        { intent: "import", items: JSON.stringify(old) },
-        { method: "post", action: URL_PANIER },
-      );
+      if (active) setSelectionReady(true);
     });
 
     return () => { active = false; };
@@ -115,6 +120,7 @@ export function useBasketActions({ current, loading, refresh }: {
 
   return {
     ...draft,
+    ready: draft.ready && selectionReady,
     current,
     items: current?.items ?? null,
     pending,
@@ -223,7 +229,7 @@ export function SampleBasketList({
               variant="link"
               type="button"
               aria-label={t("Retirer {title}", { title: [i.title, i.finish].filter(Boolean).join(" · ") })}
-              disabled={busy}
+              disabled={busy || !basket.ready}
               onClick={() => {
                 basket.remove(i.variantId);
                 setRemoved(i);
@@ -349,7 +355,7 @@ export function SampleBasketPanel({
 
   return (
     <Modal title={t("Échantillons à demander")} onClose={onClose} className="sample-basket-panel">
-      <SampleBasketList basket={basket} onNavigate={onClose} />
+      <SampleBasketList key={basket.current?.userId} basket={basket} onNavigate={onClose} />
       <p className="sample-basket-foot">
         <Link to="/app/echantillons">{t("Suivre mes demandes")}</Link>
       </p>

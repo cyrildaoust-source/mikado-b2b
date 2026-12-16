@@ -1,6 +1,6 @@
 import { Link, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 import { canCreateQuotes, context } from "../services/context.server";
-import { basketVersion, listBasket } from "../services/sample-basket.server";
+import { currentBasket } from "../services/sample-basket.server";
 import { pageTitle } from "../domain/brand";
 import { SampleBasketList, useBasketActions } from "../components/samples/SampleBasket";
 import { langOfMatches, translate } from "../i18n/core";
@@ -20,9 +20,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
   if (!c.user || c.user.id <= 0)
     throw new Response("Ce compte ne demande pas d'échantillons.", { status: 403 });
-  const items = await listBasket(c.user.id);
-
-  return { items, version: basketVersion(items) };
+  return currentBasket(c.user.id);
 }
 
 export default function Selection() {
@@ -40,7 +38,7 @@ export default function Selection() {
         </Link>
       </header>
       <section className="list-card">
-        <SampleBasketList basket={basket} />
+        <SampleBasketList key={current.userId} basket={basket} />
       </section>
     </main>
   );

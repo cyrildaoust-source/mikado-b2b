@@ -1,6 +1,58 @@
 import assert from "node:assert/strict";
 import { ouvrir } from "./ouvrir.mjs";
 
+const panier = /\/app\/echantillons\/panier(?:\.data)?(?:\?|$)/;
+const ecriture = (r) => r.method() === "POST" && panier.test(r.url());
+
+async function retraitPendantReprise(page, finition) {
+  // La même finition est déjà en base et dans un ancien panier de ce navigateur.
+  await page.getByLabel("Projet (facultatif)").fill("Bibliothèque");
+  await page.evaluate((article) => localStorage.setItem("mikado-selection-v1", JSON.stringify([article])), finition);
+
+  const retirer = page.getByRole("button", { name: /^Retirer .*Moss 0014/ });
+  const lecture = Promise.withResolvers();
+  const reprise = Promise.withResolvers();
+  let relectures = 0;
+
+  await page.route("**/selection-legacy-*.js*", (r) => lecture.promise.then(() => r.continue()), { times: 1 });
+  await page.route(panier, async (r) => {
+    if (r.request().method() === "GET") relectures++;
+    else await reprise.promise;
+    await r.continue();
+  });
+
+  async function verifierLecture() {
+    const reponse = await page.reload({ waitUntil: "domcontentloaded" });
+
+    assert.match(await reponse.text(), /<button[^>]*aria-label="Retirer [^"]*Moss 0014/);
+    // Le brouillon restauré atteste que l'hydratation a eu lieu.
+    await page.waitForFunction(() => document.querySelector('input[name="project"]')?.value === "Bibliothèque");
+    await retirer.waitFor();
+    assert.ok(await retirer.isDisabled(), "Retrait possible pendant la lecture de l'ancien panier");
+
+    lecture.resolve();
+  }
+
+  try {
+    const [envoi] = await Promise.all([page.waitForRequest(ecriture), verifierLecture()]);
+
+    assert.equal(envoi.postDataJSON().intent, "import");
+    assert.ok(await retirer.isDisabled(), "Retrait possible pendant l'import du panier");
+  } finally {
+    lecture.resolve();
+    reprise.resolve();
+  }
+
+  await retirer.click();
+  await page.getByText("Échantillon retiré.", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem("mikado-selection-v1")), null);
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await retirer.count(), 0, "La reprise a rétabli la finition retirée");
+  assert.equal(await page.getByRole("button", { name: /^Retirer / }).count(), 1);
+  assert.equal(await page.getByLabel("Projet (facultatif)").inputValue(), "Bibliothèque");
+  assert.equal(relectures, 0, "Le panier déjà rendu par le serveur a été relu séparément");
+}
+
 export default async function (browser, base) {
   const page = await ouvrir(browser, base, "/app/catalogue/201?devis=1", { width: 375, height: 812 });
   const panneau = page.getByRole("dialog", { name: "Échantillons à demander" });
@@ -9,7 +61,7 @@ export default async function (browser, base) {
   const demander = (zone, n) => bouton(zone, new RegExp(`^Demander ${n} échantillon`));
   let selection;
   try {
-    await bouton(page, /^Échantillon/).tap();
+    const [ajout] = await Promise.all([page.waitForRequest(ecriture), bouton(page, /^Échantillon/).tap()]);
     await demander(panneau, 1).waitFor();
     await envoi.tap();
     await panneau.getByLabel("Projet (facultatif)").fill("Atelier");
@@ -63,6 +115,8 @@ export default async function (browser, base) {
     assert.equal(await panneau.getByLabel("Projet (facultatif)").inputValue(), "Atelier");
     assert.equal(await panneau.getByLabel("À recevoir avant").inputValue(), "2030-07-12");
     assert.equal(await panneau.getByLabel("Message (facultatif)").inputValue(), "Portail bleu");
+
+    await retraitPendantReprise(selection, JSON.parse(ajout.postDataJSON().item));
   } finally {
     await selection?.close();
     await page.close();
