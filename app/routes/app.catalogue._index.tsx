@@ -33,7 +33,7 @@ import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server
 import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
-import { CatalogueGrid, CatalogueSkeleton } from "../components/catalog/CatalogueGrid";
+import { CatalogueGrid, CatalogueTitle, CatalogueSkeleton } from "../components/catalog/CatalogueGrid";
 import { Picker } from "../components/catalog/Picker";
 import { ListActions } from "../components/VoirPlus";
 import { MoreProducts } from "../components/catalog/MoreProducts";
@@ -875,7 +875,7 @@ export default function Catalogue() {
                     )}
                   </div>
                   <div className="catalogue-meta">
-                    <strong title={p.title}>{tidy(p.title)}</strong>
+                    <CatalogueTitle title={p.title} />
                     <span className="catalogue-row">
                       <span
                         className="catalogue-finish"

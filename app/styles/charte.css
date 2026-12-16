@@ -1013,9 +1013,9 @@ dialog.photo-viewer::backdrop {
   color: var(--ink-2);
 }
 .quote-lot.is-target {
-  border-radius: var(--radius-card);
-  outline: var(--trait-2) solid var(--mikado);
-  outline-offset: var(--espace-8);
+  border-radius: var(--radius-small);
+  background: var(--choix-fond);
+  box-shadow: 0 0 0 var(--espace-8) var(--choix-fond);
 }
 
 @container devis (min-width: 761px) {

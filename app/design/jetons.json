@@ -4183,6 +4183,18 @@
       "role": ""
     },
     {
+      "variable": "--choix",
+      "valeur": "var(--couleur-2f6b4a)",
+      "groupe": "États",
+      "role": "Choix actif dans une liste ou un groupe de boutons radio"
+    },
+    {
+      "variable": "--choix-fond",
+      "valeur": "var(--couleur-e9f2ec)",
+      "groupe": "États",
+      "role": "Fond du choix actif"
+    },
+    {
       "variable": "--ok",
       "valeur": "var(--couleur-2f6b4a)",
       "groupe": "États",

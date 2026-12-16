@@ -1,3 +1,5 @@
+import { catalogueTitle } from "../../domain/dimensions";
+import { tidy } from "../../domain/typography";
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
 import { cn } from "../../lib/utils";
 import { useT } from "../../i18n/react";
@@ -25,5 +27,15 @@ export function CatalogueSkeleton({ count = 6 }: { count?: number }) {
         ))}
       </CatalogueGrid>
     </>
+  );
+}
+
+export function CatalogueTitle({ title }: { title: string }) {
+  const { name, size } = catalogueTitle(title);
+  return (
+    <strong title={title}>
+      {tidy(name)}
+      {size && <small> {tidy(size)}</small>}
+    </strong>
   );
 }

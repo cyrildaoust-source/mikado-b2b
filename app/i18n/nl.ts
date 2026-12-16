@@ -860,8 +860,6 @@ export const nl = {
     "Te ontvangen",
   "Derniers bons reçus ({length})":
     "Laatst ontvangen orders ({length})",
-  "Ajouter dans {gras}":
-    "Toevoegen aan {gras}",
   "Lot {gras}{el}":
     "Set {gras}{el}",
   "Même catégorie : {family}":
@@ -1444,16 +1442,14 @@ export const nl = {
     "Verhuislift nodig",
   "Glisser {name}":
     "{name} verslepen",
+  "Déposez un produit ici":
+    "Sleep hier een product naartoe",
   "Prix unitaires HTVA":
     "Eenheidsprijzen excl. btw",
   "Ajouter une pièce":
     "Een ruimte toevoegen",
   "Ajouter des produits":
     "Producten toevoegen",
-  "Composez votre proposition":
-    "Stel uw voorstel samen",
-  "Une pièce par espace, puis ses produits.":
-    "Eén ruimte per zone, daarna de producten.",
   "Nom de la pièce {title}":
     "Naam van de ruimte {title}",
   "Monter la pièce {title}":
@@ -2477,8 +2473,6 @@ export const nl = {
     "Staal in de winkel in Ukkel. {lien}",
   "Référence {sku}":
     "Referentie {sku}",
-  "Total {v1} HTVA":
-    "Totaal {v1} excl. btw",
   "Demander un délai ferme":
     "Een vaste termijn vragen",
   "Délai : à confirmer. {lien}":

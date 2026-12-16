@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
-import { ouvrir } from "./ouvrir.mjs";
+import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 export default async function (browser, base) {
   const page = await ouvrir(browser, base, "/app/quotes/3");
   const bouton = (name) => page.getByRole("button", { name, exact: true });
   const enregistré = () => page.getByText(/^Enregistré le /).waitFor();
   const pièces = async () => {
-    const total = await page.locator(".room-preview").count();
-    for (let i = 0; i < total; i++) {
-      // Chaque ouverture remplace le bouton par le contenu de la pièce.
-      await page.locator(".room-preview").first().press("Enter");
-    }
+    await ouvrirPieces(page);
     return page.getByRole("textbox", { name: /^Nom de la pièce / })
       .evaluateAll((champs) => champs.map((c) => c.value));
   };
@@ -59,11 +55,16 @@ export default async function (browser, base) {
     await page.getByRole("dialog").getByLabel("Nom de la pièce").fill("Bureau");
     await bouton("Créer la pièce").click();
     const cible = page.getByRole("combobox", { name: "Ajouter dans" });
-    await cible.getByRole("option", { name: "Bureau", exact: true }).waitFor({ state: "attached" });
-    assert.equal(await cible.locator("option:checked").innerText(), "Bureau");
+    await cible.getByText("Bureau", { exact: true }).waitFor();
+    await cible.press("Enter");
+    await page.getByRole("option", { name: "Bureau", selected: true }).waitFor();
+    await page.keyboard.press("Escape");
     await bouton("Retirer la pièce").click();
-    await cible.getByRole("option", { name: "Bureau", exact: true }).waitFor({ state: "detached" });
-    assert.equal(await cible.locator("option:checked").innerText(), ordre.at(-1));
+    await cible.getByText(ordre.at(-1), { exact: true }).waitFor();
+    await cible.press("Enter");
+    await page.getByRole("option", { name: ordre.at(-1), selected: true }).waitFor();
+    assert.equal(await page.getByRole("option", { name: "Bureau", exact: true }).count(), 0);
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /^Ajouter .*Holly Heart/ }).click();
     await page.getByLabel(/^Autres actions pour .*Holly Heart/).waitFor();
     await enregistré();

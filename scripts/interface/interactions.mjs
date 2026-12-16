@@ -129,7 +129,13 @@ async function practice(page, urls, mobile) {
   await click(page.locator('[role="radio"][value="autre"]'));
   await page.locator('[name="professionOther"]').fill("Scénographe");
   await next("teamSize");
-  await click(page.locator('[role="radio"][value="2-5"]'));
+  const selected = page.locator('[role="radio"][value="2-5"]');
+  await click(selected);
+  assert(await selected.isChecked());
+  const dot = await selected.locator("svg").evaluate((el) => getComputedStyle(el).fill);
+  const action = await page.locator(".pq-actions button[type=submit]").evaluate((el) => getComputedStyle(el).backgroundColor);
+  assert.notEqual(dot, action, "Une sélection doit se distinguer du bouton d’action");
+  assert.notEqual(dot, "none");
   await next("projectTypes");
   for (const code of ["logements", "renovation"]) {
     const choice = page.locator('[role="checkbox"][value="' + code + '"]');
@@ -233,6 +239,34 @@ async function whiteboard(page, origin, mobile) {
   assert.deepEqual(reports, [], "Police de tableau blanc non locale");
 }
 
+async function resizeCatalogue(page, origin) {
+  await page.setViewportSize({ width: 2100, height: 980 });
+  await page.goto(origin + "/app/quotes/3", { waitUntil: "networkidle" });
+  const separator = page.locator(".quote-workspace [data-separator]");
+  const panel = page.locator(".catalogue-pane");
+  const grid = panel.locator(".catalogue-grid");
+  await grid.locator(".catalogue-item").first().waitFor();
+  const columns = () => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+
+  for (const [width, count] of [[535, 2], [790, 3], [1040, 4], [1240, 5], [320, 1], [550, 2]]) {
+    const box = await separator.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + width - (await panel.boundingBox()).width, y, { steps: 6 });
+    await page.mouse.up();
+    const actual = (await panel.boundingBox()).width;
+    assert(Math.abs(actual - width) < 4, "Largeur du catalogue " + actual + " au lieu de " + width);
+    assert.equal(await columns(), count, "Colonnes à " + width + " px");
+    assert(await grid.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  }
+  const total = page.locator(".devis-sommaire-total");
+  await total.click();
+  await page.waitForURL(/#recapitulatif$/);
+  await page.locator("#recapitulatif .total-hero").waitFor();
+}
+
 export async function interactions(urls) {
   const browser = await chromium.launch();
   const errors = [];
@@ -251,6 +285,7 @@ export async function interactions(urls) {
       await rooms(page, urls.architecte, mobile);
       await practice(page, urls, mobile);
       await whiteboard(page, urls.architecte, mobile);
+      if (!mobile) await resizeCatalogue(page, urls.architecte);
       assert.deepEqual(errors, []);
       console.log("Pagination, pièces, annulation, pratique et Excalidraw · " + (mobile ? "320 px tactile" : "1440 px clavier et souris") + " · OK");
       await page.close();

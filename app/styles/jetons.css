@@ -737,6 +737,8 @@
   /* Commandes et mise en page */
   --nav-h: var(--taille-57);
   /* États */
+  --choix: var(--couleur-2f6b4a);
+  --choix-fond: var(--couleur-e9f2ec);
   --ok: var(--couleur-2f6b4a);
   --ok-bg: var(--couleur-e9f2ec);
   /* Fonds */

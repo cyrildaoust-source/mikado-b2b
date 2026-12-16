@@ -296,9 +296,9 @@
   }
 }
 .quote-check .quote-check-choice label.is-on {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--couleur-ffffff);
+  border-color: var(--choix);
+  background: var(--choix-fond);
+  color: var(--choix);
 }
 .quote-check-choice [role="radio"] {
   position: absolute;

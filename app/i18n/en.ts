@@ -860,8 +860,6 @@ export const en = {
     "To receive",
   "Derniers bons reçus ({length})":
     "Latest orders received ({length})",
-  "Ajouter dans {gras}":
-    "Add to {gras}",
   "Lot {gras}{el}":
     "Bundle {gras}{el}",
   "Même catégorie : {family}":
@@ -1444,16 +1442,14 @@ export const en = {
     "Furniture lift needed",
   "Glisser {name}":
     "Drag {name}",
+  "Déposez un produit ici":
+    "Drop a product here",
   "Prix unitaires HTVA":
     "Unit prices excl. VAT",
   "Ajouter une pièce":
     "Add a room",
   "Ajouter des produits":
     "Add products",
-  "Composez votre proposition":
-    "Build your proposal",
-  "Une pièce par espace, puis ses produits.":
-    "One room per space, then its products.",
   "Nom de la pièce {title}":
     "Room name {title}",
   "Monter la pièce {title}":
@@ -2477,8 +2473,6 @@ export const en = {
     "Sample at the Uccle shop. {lien}",
   "Référence {sku}":
     "Reference {sku}",
-  "Total {v1} HTVA":
-    "Total {v1} excl. VAT",
   "Demander un délai ferme":
     "Request a firm lead time",
   "Délai : à confirmer. {lien}":

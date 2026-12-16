@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ouvrir } from "./ouvrir.mjs";
+import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 export default async function langues(browser, base) {
   const page = await ouvrir(browser, base, "/app/compte");
@@ -52,6 +52,7 @@ export default async function langues(browser, base) {
     // Sur téléphone, le total traduit et les flèches laissent sa ligne au nom.
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(base + "/app/quotes/1", { waitUntil: "networkidle" });
+    await ouvrirPieces(page);
     assert.match(await texte(), /€2,572\.50/);
     const titre = await page.getByRole("textbox", { name: /^Room name / }).first().boundingBox();
     const monter = await page.getByRole("button", { name: /^Move room .* up$/ }).first().boundingBox();
@@ -61,6 +62,7 @@ export default async function langues(browser, base) {
     await page.goto(base + "/app/compte", { waitUntil: "networkidle" });
     await choisir(page, "nl");
     await page.goto(base + "/app/quotes/1", { waitUntil: "networkidle" });
+    await ouvrirPieces(page);
     const prix = page.getByText("€ 1.065,00", { exact: true }).filter({ visible: true }).first();
 
     const lignes = await prix.evaluate((champ) => {

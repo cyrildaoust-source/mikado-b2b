@@ -702,6 +702,8 @@ export const JETONS = {
   "--mvt-ressort": "var(--courbe-3)",
   "--mvt-sortie": "var(--duree-120ms)",
   "--nav-h": "var(--taille-57)",
+  "--choix": "var(--couleur-2f6b4a)",
+  "--choix-fond": "var(--couleur-e9f2ec)",
   "--ok": "var(--couleur-2f6b4a)",
   "--ok-bg": "var(--couleur-e9f2ec)",
   "--paper": "var(--couleur-ffffff)",

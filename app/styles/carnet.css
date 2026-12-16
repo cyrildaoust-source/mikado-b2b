@@ -741,3 +741,18 @@ body:has(.cn-editor) {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* En paysage, les commandes et le titre partagent la première ligne.
+   Les outils du tableau laissent ainsi une zone libre pour écrire. */
+@media (max-height: 420px) and (min-width: 520px) {
+  .cn-editor:not(:has(.cn-warning)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .cn-editor:not(:has(.cn-warning)) .cn-whiteboard {
+    grid-column: 1 / -1;
+  }
+  .cn-editor .cn-top {
+    height: auto;
+  }
+}

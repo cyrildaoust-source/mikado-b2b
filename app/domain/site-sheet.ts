@@ -1,3 +1,5 @@
+import { findDimensions } from "./dimensions";
+export { findDimensions } from "./dimensions";
 import { proPrice, publicUnitPrice, isCataloguePrice } from "./pro";
 import { expandLine, extraKind, lineTotal, quoteSections, type QuoteState } from "./quote";
 
@@ -19,15 +21,6 @@ export type SheetRow = {
 export function splitFinish(name: string) {
   const i = name.indexOf(" - ");
   return i < 0 ? { produit: name, finition: "" } : { produit: name.slice(0, i), finition: name.slice(i + 3) };
-}
-
-export function findDimensions(...texts: string[]) {
-  const re = /(?:[LlPpHhØø]\s*)?\d+(?:[.,]\d+)?\s*(?:[x×]\s*(?:[LlPpHh]\s*)?\d+(?:[.,]\d+)?\s*){1,2}(?:cm|mm|m)\b|[Øø]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/;
-  for (const t of texts) {
-    const m = t.replace(/<[^>]+>/g, " ").match(re);
-    if (m) return m[0].replace(/\s+/g, " ").trim();
-  }
-  return "";
 }
 
 type AnyLine = QuoteState["groups"][number]["items"][number];

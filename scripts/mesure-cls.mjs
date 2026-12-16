@@ -1673,13 +1673,14 @@ for (const w of [375, 1440]) {
   if (fiche) await parcours(w, height, "/app/catalogue/:fiche", "fiche · devis existant → nouveau → existant", async (page, row) => {
     await page.locator(".product-add > summary").click();
     const form = page.locator("#product-add");
-    const quote = form.locator("select[name=quote]");
-    const room = form.locator("select[name=room]");
+    const quote = form.locator("[data-field=quote]");
+    const valeur = () => form.locator("input[name=quote]").inputValue();
+    const room = form.locator("[data-field=room]");
     await page.waitForTimeout(400);
     await form.evaluate((e) => e.scrollIntoView({ block: "center" }));
-    const initial = await quote.inputValue();
+    const initial = await valeur();
     if (initial === "new" || !(await room.isEnabled())) throw new Error("devis avec pièce introuvable");
-    const positions = () => form.locator("select, input[name=qty], button.primary").evaluateAll((fields) =>
+    const positions = () => form.locator("[data-field], input[name=qty], button[type=submit], button:not([type])").evaluateAll((fields) =>
       fields.flatMap((e) => {
         const { x, y, width, height } = e.getBoundingClientRect();
         return [x, y, width, height];
@@ -1688,9 +1689,10 @@ for (const w of [375, 1440]) {
     const before = await positions();
     await take(page);
     for (const id of ["new", initial]) {
-      await quote.selectOption(id);
+      await quote.click();
+      await page.locator('[role="option"][data-value="' + id + '"]').click();
       await page.waitForTimeout(150);
-      if ((await quote.inputValue()) !== id || (await room.isDisabled()) !== (id === "new"))
+      if ((await valeur()) !== id || (await room.isDisabled()) !== (id === "new"))
         throw new Error("choix du devis ou état du champ Pièce incorrect");
       const after = await positions();
       if (before.length !== after.length || before.some((n, i) => Math.abs(n - after[i]) > 2))

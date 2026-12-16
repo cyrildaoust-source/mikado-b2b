@@ -138,11 +138,19 @@
    (« Develius Mellow EV8H méridienne gauche… »). Quatre lignes ne suffisaient
    pas dans le catalogue à côté du devis : le nom s'affiche en entier
    (Cyril, 10/12/2026), la carte grandit. */
-.catalogue-meta strong {
+.catalogue-grid .catalogue-meta strong {
+  font-size: var(--t-meta);
+  line-height: var(--interligne-1-4);
   display: block;
   -webkit-line-clamp: none;
   overflow: visible;
   overflow-wrap: break-word;
+}
+.catalogue-grid .catalogue-meta strong small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: var(--graisse-400);
 }
 .catalogue-row .catalogue-finish {
   overflow: visible;
@@ -156,43 +164,17 @@
   }
 }
 
-.room-banner .room-switch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.room-destination {
+  display: flex;
   align-items: center;
-  gap: var(--espace-4);
-  margin: 0;
-  font-weight: var(--graisse-400);
-}
-/* Laisser le choix au sélecteur natif. Son libellé visible peut passer à la ligne. */
-.room-banner .room-switch > [data-slot="native-select-wrapper"] {
-  grid-area: 2 / 1;
-  height: 100%;
-}
-.room-banner .room-switch select option {
-  color: var(--ink);
-  background: var(--surface);
-}
-.room-banner .room-switch > span[aria-hidden] {
-  grid-area: 2 / 1;
-  position: relative;
-  padding: var(--espace-8) var(--espace-36) var(--espace-8) var(--compact-pad);
-  pointer-events: none;
+  gap: var(--espace-8);
+  margin: 0 var(--espace-20) var(--espace-12);
+  min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--t-body);
-  line-height: var(--interligne-18);
-  font-weight: var(--graisse-600);
 }
-@media (forced-colors: active) {
-  .room-banner .room-switch [data-slot="native-select-icon"],
-  .room-banner .room-switch > span[aria-hidden] {
-    display: none;
-  }
-}
-@media (pointer: coarse) {
-  .room-banner .room-switch {
-    grid-template-rows: var(--taille-32) auto;
-  }
+.room-destination > :first-child {
+  min-width: 0;
+  flex: 1;
 }
 
 .password-field {
@@ -1445,7 +1427,7 @@ label > .field-hint,
 .product-row.selected-row,
 .selected-row {
   box-shadow: none;
-  background: var(--mikado-soft);
+  background: var(--choix-fond);
   border-radius: var(--rayon-9);
 }
 .selected-row:has(+ .product-row) {
@@ -1582,14 +1564,6 @@ label > .field-hint,
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
-}
-.catalogue-pane .room-banner:has(.room-switch) {
-  position: relative;
-}
-.catalogue-pane .room-banner:has(.room-switch) > [data-slot="button"] {
-  position: absolute;
-  top: 0;
-  right: var(--espace-8);
 }
 .catalogue-pane .pair-banner .pair-links > .text-button {
   min-width: 0;

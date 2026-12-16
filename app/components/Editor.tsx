@@ -1,7 +1,7 @@
 import { ProjectPreview } from "./ProjectPreview";
 import { projectImages } from "../domain/project-images";
 import { StatusBadge } from "~/components/StatusBadge";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { shownError } from "../lib/browser-error";
 import { KeyedError } from "../lib/keyed-error";
 import { ShareDialog, ShareStatus, UnshareConfirm } from "./quote/SharePanel";
@@ -881,7 +881,7 @@ export default function Editor({
       group: "",
       mode: "room",
       section: section?.id || "",
-      name: section?.title || "le devis",
+      name: section?.title || "",
       taken: [],
       quiet,
     });
@@ -1180,19 +1180,21 @@ export default function Editor({
   );
   // Les blocs du devis, assemblés différemment selon l'écran : colonne
   // de droite dans l'admin Shopify, espace de travail dans l'outil pro.
+  const starting = !locked && q.status === "draft" && !s.groups.length && !services(s).length;
+  const addProducts = () => {
+    if (!aimRoom(sections.at(-1))) pick({ kind: "products" });
+  };
   const productsSection = (
     <s-section>
       <div className="section-toolbar">
         <span className="muted">{tt("Prix unitaires HTVA")}</span>
         <div>
           <Button variant="secondary" onClick={() => setNewLot(true)}>{tt("Ajouter une pièce")}</Button>
-          <Button variant="secondary"
-            onClick={() =>
-              aimRoom(sections.at(-1)) || pick({ kind: "products" })
-            }
-          >
-            {tt("Ajouter des produits")}
-          </Button>
+          {!starting && (
+            <Button variant="secondary" onClick={addProducts}>
+              {tt("Ajouter des produits")}
+            </Button>
+          )}
         </div>
       </div>
       {!sections.length && (
@@ -1204,20 +1206,13 @@ export default function Editor({
             title: "",
           })}
         >
-          <span className="empty-symbol">◇</span>
-          <h3>{tt("Composez votre proposition")}</h3>
-          <p>
-            {tt("Une pièce par espace, puis ses produits.")}
-          </p>
-          <Button variant="secondary" onClick={() => aimRoom() || pick({ kind: "products" })}>
-            {tt("Choisir des produits")}
-          </Button>
+          <span>{tt("Déposez un produit ici")}</span>
         </div>
       )}
       {sections.map((section, sectionIndex) => (
         <div
           className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
-            catalogueTarget?.mode === "room" &&
+            sections.length > 1 && catalogueTarget?.mode === "room" &&
             (catalogueTarget.section || sections.at(-1)?.id) === section.id
               ? " is-target"
               : ""
@@ -1459,7 +1454,7 @@ export default function Editor({
           ))}
           </div>
           )}
-          <div className="lot-footer">
+          {!starting && <div className="lot-footer">
             <button
               className="add-action"
               onClick={() =>
@@ -1469,7 +1464,7 @@ export default function Editor({
             >
               {tt("Ajouter un produit")}
             </button>
-          </div>
+          </div>}
           </>
           )}
         </div>
@@ -1810,23 +1805,24 @@ export default function Editor({
             <ShareStatus share={share} />
           </div>
         </div>
-        {/* Constat 4 (15/12/2026) : l'en-tête garde le titre, l'état et
-            « Partager » ; le reste passe dans le menu « Projet ». */}
         <div className="header-actions">
           {q.status === "draft" && !legacy && (
-            <button
-              className="primary quote-share-button"
+            <Button
+              type="button"
               disabled={busy}
               aria-busy={preparing || undefined}
-              onClick={openShare}
+              onClick={starting ? addProducts : openShare}
             >
-              {tt("Partager")}
-            </button>
+              {starting ? tt("Ajouter des produits") : tt("Partager")}
+            </Button>
           )}
           <RowMenu
             label={tt("Projet")}
             summary={zipBusy ? tt("Préparation…") : tt("Projet")}
           >
+            {starting && (
+              <DropdownMenuItem disabled={busy} onSelect={openShare}>{tt("Partager")}</DropdownMenuItem>
+            )}
             {active && (
               <>
                 <DropdownMenuItem onSelect={() => navigate(`/app/quotes/${q.id}/moodboard`)}>
@@ -2089,7 +2085,9 @@ export default function Editor({
                   </a>
                 ))}
               <a className="devis-sommaire-total" href="#recapitulatif">
-                {tx("Total {v1} HTVA", { v1: <strong>{money(fiscal.net)}</strong> })}
+                <span>{tt("Total HTVA")}</span>
+                <strong>{money(fiscal.net)}</strong>
+                <ChevronDown size={16} aria-hidden="true" />
               </a>
             </nav>
           )}
@@ -2147,7 +2145,7 @@ export default function Editor({
             />
           )}
           <div className="recap" id="recapitulatif">
-            {summarySection}
+            {(!starting || !!sections.length) && summarySection}
             {shopifySection}
           </div>
         </div>

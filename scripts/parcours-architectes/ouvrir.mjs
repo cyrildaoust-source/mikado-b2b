@@ -11,3 +11,9 @@ export async function ouvrir(browser, base, chemin, { width = 1440, height = 900
   if (!reponse?.ok()) throw Error(`${chemin} · HTTP ${reponse?.status()}`);
   return page;
 }
+
+export async function ouvrirPieces(page) {
+  const boutons = page.locator(".room-preview");
+  const total = await boutons.count();
+  for (let i = 0; i < total; i++) await boutons.first().press("Enter");
+}

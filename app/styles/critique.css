@@ -86,7 +86,7 @@ details > summary::-webkit-details-marker { display: none; }
 .cp-body > .cp-name { flex: 1 1 var(--taille-150); }
 .cp-line + .cp-line, .cp-choices + .cp-line, .cp-detail + .cp-line { border-top: var(--trait-1) solid var(--line); }
 label.cp-line { cursor: pointer; }
-.cp-choice.is-on { background: var(--brass-bg); }
+.cp-choice.is-on { background: var(--choix-fond); }
 .cp-photo { width: var(--taille-56); height: var(--taille-56); border-radius: var(--radius-small); object-fit: cover; background: var(--ground); flex: 0 0 auto; }
 .cp-name { gap: var(--espace-2); min-width: 0px; font-weight: var(--graisse-500); overflow-wrap: anywhere; display: grid; }
 .cp-name small, .cp-price small { color: var(--ink-3); font-size: var(--t-small); font-weight: var(--graisse-400); }
