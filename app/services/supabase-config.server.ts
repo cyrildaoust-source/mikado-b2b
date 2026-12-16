@@ -34,7 +34,7 @@ export function supabaseConfig(env: Environment = process.env) {
   const project = setting(env, "SUPABASE_PROJECT_REF");
 
   if (project && url !== `https://${project}.supabase.co`)
-    throw Error("L’URL et la référence Supabase doivent désigner le même projet.");
+    throw Error("URL du projet Supabase absente ou invalide.");
 
   if (env.VERCEL_ENV === "preview" &&
       (url === env.SUPABASE_URL?.trim().replace(/\/$/, "") ||
@@ -103,12 +103,14 @@ export function supabaseDatabaseUrls(env: Environment) {
         (user && user !== "postgres" && user !== `postgres.${ref}`) ||
         (dbHost && dbHost !== `db.${ref}.supabase.co` && dbHost !== host) ||
         (database && database !== "postgres"))
-      throw Error("Configuration du pooler Supabase absente ou incohérente.");
+      throw Error("La connexion Postgres doit viser le projet Supabase configuré.");
 
     const base = `postgresql://postgres.${ref}:${encodeURIComponent(password)}@${host}`;
     runtime = `${base}:6543/postgres?sslmode=require&pgbouncer=true`;
     direct = `${base}:5432/postgres?sslmode=require`;
   }
+
+  if (!direct) throw Error("URL de migration absente.");
 
   return {
     DATABASE_URL: checkDatabase(runtime, ref, false),
