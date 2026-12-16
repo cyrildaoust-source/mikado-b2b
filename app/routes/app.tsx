@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, Plus, Search } from "lucide-react";
 import type { LoaderFunctionArgs } from "react-router";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -23,6 +23,8 @@ import { priceView, proPricing } from "../services/pro-price.server";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME, STUDIO_NAME } from "../domain/brand";
+import { QuoteDestination, useQuoteDestination } from "../components/catalog/QuoteDestination";
+import { catalogueLinks } from "../domain/add-target";
 import { jeton } from "../design/jetons";
 import { Logo } from "../components/Logo";
 import { SHOWROOM_ENABLED } from "../domain/showroom-enabled";
@@ -71,8 +73,10 @@ export default function App() {
       className={`pro-app${editor ? " pro-app-editor" : ""}${user?.role === "admin" ? " is-admin" : ""}`}
       data-architecte={user && user.role !== "admin" ? "" : undefined}
     >
-      <ProNav demo={demo} user={user} canQuote={canQuote} menuIcons={menuIcons} navWidth={navWidth} />
-      <Outlet />
+      <QuoteDestination key={user?.id}>
+        <ProNav demo={demo} user={user} canQuote={canQuote} menuIcons={menuIcons} navWidth={navWidth} />
+        <Outlet />
+      </QuoteDestination>
     </div>
   );
 }
@@ -139,8 +143,9 @@ function AccountMenu({
       <span className="account-name">{name}</span>
     </>
   );
+  const accountLabel = `${initials(user.name)} · ${name} · ${t("Mon compte")}`;
   const cls = `account-link${active ? " active" : ""}`;
-  if (demo)
+  if (demo && user.role === "admin")
     return (
       <div className="account-menu account-static">
         <Link to="/app/compte" className={cls} title={`${name} · ${t("Mon compte")}`}>
@@ -154,6 +159,7 @@ function AccountMenu({
       type="button"
       variant="ghost"
       title={name}
+      aria-label={accountLabel}
       aria-haspopup="menu"
       aria-expanded={requested}
       onFocus={() => void import("../components/AccountActions")}
@@ -175,10 +181,12 @@ function AccountMenu({
         <Suspense fallback={trigger}>
           <AccountActions
             onOpen={onOpen}
+            demo={demo}
             role={user.role}
             fromAdmin={user.fromAdmin}
             className={cls}
             title={name}
+            label={accountLabel}
           >
             {identity}
           </AccountActions>
@@ -279,7 +287,17 @@ function ProNav({
   const [MobileMenu, setMobileMenu] = useState<typeof import("../components/NavigationSheet").NavigationSheet | null>(null);
   const mobile = !!MobileMenu;
   const [iconsOnly, setCollapsed] = useState(menuIcons);
-  const collapsed = iconsOnly && !mobile;
+  const architect = !!user && !admin;
+  const collapsed = !architect && iconsOnly && !mobile;
+  const settings = architect && /^\/app\/(compte|cabinet|pratique)(?:\/|$)/.test(pathname);
+  const previous = useRef("/app");
+  const selected = useQuoteDestination();
+  const withQuote = catalogueLinks(selected);
+  useEffect(() => {
+    if (!settings) previous.current = pathname + search;
+  }, [pathname, search, settings]);
+  const destination = (to: string) =>
+    architect && /^\/app\/(catalogue|marques|echantillons|selection)(?:[/?]|$)/.test(to) ? withQuote(to) : to;
   const remember = (next: boolean) => {
     const secure = location.protocol === "https:" ? "; secure" : "";
     document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax${secure}`;
@@ -361,7 +379,7 @@ function ProNav({
     },
     {
       to: "/app/devis",
-      label: admin ? t("Devis") : t("Mes devis"),
+      label: admin ? t("Devis") : t("Projets et devis"),
       words: "projets",
       icon: (
         <>
@@ -385,7 +403,7 @@ function ProNav({
     });
   if (canQuote || admin) {
     const catalogue: PalettePage[] = [{ to: "/app/marques", label: t("Marques") }];
-    if (canQuote) catalogue.push({ to: "/app/selection", label: t("Sélection"), words: "favoris" });
+    if (canQuote) catalogue.push({ to: "/app/selection", label: t("Panier d’échantillons"), words: "sélection" });
     catalogue.push({ to: "/app/echantillons", label: t("Échantillons") });
     catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
     items.push({
@@ -403,6 +421,12 @@ function ProNav({
       children: user ? catalogue : [],
     });
   }
+  if (architect && canQuote)
+    items.push({
+      to: "/app/inspirations",
+      label: t("Inspirations"),
+      icon: <path d="M2 2h12v12H2z M2 11l3-3 3 3 3-4 3 3 M5 5h1v1H5z" />,
+    });
   if (user)
     items.push({
       to: "/app/demandes",
@@ -475,13 +499,20 @@ function ProNav({
     return within(to);
   };
   const palette = useCommandPalette({
-    enabled: !!user,
+    enabled: !!user && !settings,
+    quote: selected,
     pages: palettePages,
     canQuote,
     collapsed,
     mobile,
     icon: <Search className="nav-icon" aria-hidden="true" />,
   });
+  if (settings) return (
+    <div className="account-return">
+      <Link to={previous.current}><ArrowLeft size={16} aria-hidden="true" />{t("Retour")}</Link>
+    </div>
+  );
+  const primary = ["/app/devis", "/app/catalogue", "/app/inspirations", "/app/marques", "/app/echantillons", "/app/demandes"];
   const links = (
     <div
       className="pro-nav-links"
@@ -494,9 +525,10 @@ function ProNav({
         if (open && a && a.getAttribute("target") !== "_blank") setOpen(false);
       }}
     >
-      {user && palette.trigger}
+      {user && (!architect || mobile) && palette.trigger}
       {items.map((item) => {
         const { to, label, icon, children = [] } = item;
+        if (architect && item.to === "/app/compte") return null;
         const current = active(item);
         const parent = children.some(active);
         // Dans le tiroir architecte, le catalogue et le compte gardent leur
@@ -506,7 +538,7 @@ function ProNav({
         return (
           <Fragment key={to}>
             <Link
-              to={to}
+              to={destination(to)}
               title={label}
               onClick={collapsed && children.length ? () => collapse(false) : undefined}
               aria-label={label}
@@ -521,7 +553,7 @@ function ProNav({
                 {children.map((page) => (
                   <Link
                     key={page.to}
-                    to={page.to}
+                    to={destination(page.to)}
                     aria-current={active(page) ? "page" : undefined}
                     className={active(page) ? "active" : undefined}
                   >
@@ -533,7 +565,7 @@ function ProNav({
           </Fragment>
         );
       })}
-      {mobile && (
+      {mobile && !architect && (
         <div className="pro-nav-account">
           <span className="muted">{account}</span>
           {!demo && <MobileAccountActions user={user} />}
@@ -541,6 +573,50 @@ function ProNav({
       )}
     </div>
   );
+  if (architect) {
+    const link = (entry: PalettePage) => (
+      <Link key={entry.to} to={destination(entry.to)}
+        aria-current={active(entry) ? "page" : undefined}>{entry.label}</Link>
+    );
+    const secondary = palettePages.filter(({ to }) =>
+      !primary.includes(to) && !["/app", "/app/compte", "/app/cabinet", "/app/pratique"].includes(to));
+    return (
+      <nav className="architect-nav" aria-label={t("Navigation principale")} {...ahead.handlers}>
+        {ahead.links}
+        <Link to="/app" className="architect-logo" aria-label={`${APP_NAME}, ${t("accueil")}`}><Logo /></Link>
+        <div className="architect-pages">
+          {primary.map((path) => palettePages.find((p) => p.to === path)).filter((p) => p !== undefined).map(link)}
+          <details className="action-menu" key={`secondary-${locationKey}`}>
+            <summary className={secondary.some(active) ? "active" : undefined}>
+              {t("Plus")} <ChevronDown size={14} aria-hidden="true" />
+            </summary>
+            <div>{secondary.map(link)}</div>
+          </details>
+        </div>
+        {palette.trigger}
+        {palette.dialog}
+        {canQuote && (
+          <Form method="post" action="/app?index">
+            <Button type="submit" variant="secondary" aria-label={t(LIBELLES.nouveauDevis)} title={t(LIBELLES.nouveauDevis)} disabled={creating}>
+              <Plus size={16} aria-hidden="true" /><span>{t(LIBELLES.nouveauDevis)}</span>
+            </Button>
+          </Form>
+        )}
+        <AccountMenu key={locationKey} user={user} demo={demo} active={false} />
+        {MobileMenu ? (
+          <MobileMenu open={open} setOpen={setOpen}
+            trigger={<Button type="button" variant="secondary" className="pro-nav-toggle">{t("Menu")}</Button>}>
+            {links}
+          </MobileMenu>
+        ) : (
+          <details className="architect-small" key={`small-${locationKey}`}>
+            <summary ref={toggle} className="pro-nav-toggle">{t("Menu")}</summary>
+            {links}
+          </details>
+        )}
+      </nav>
+    );
+  }
   return (
     <nav
       className={`pro-nav${collapsed ? " is-collapsed" : ""}`}
@@ -689,7 +765,7 @@ function ErrorPage({ error }: { error: unknown }) {
   );
   if (!app) return body;
   return (
-    <div className="pro-app">
+    <div className="pro-app" data-architecte={app?.user && app.user.role !== "admin" ? "" : undefined}>
       <ProNav
         demo={app.demo}
         user={app.user}

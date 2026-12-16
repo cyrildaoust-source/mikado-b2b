@@ -6,7 +6,7 @@ type Choice = { value: string; label: string; detail?: string };
 const fullLabel = (choice: Choice) => [choice.label, choice.detail].filter(Boolean).join(" · ");
 
 export function ChoiceSelect({
-  label, options, value, onChange, name, disabled, describedBy, inline = false,
+  label, options, value, onChange, name, disabled, describedBy, inline = false, placeholder, contentClassName,
 }: {
   label: string;
   options: readonly Choice[];
@@ -16,11 +16,13 @@ export function ChoiceSelect({
   disabled?: boolean;
   describedBy?: string;
   inline?: boolean;
+  placeholder?: string;
+  contentClassName?: string;
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   const [local, setLocal] = useState<string>();
-  const current = options.find((option) => option.value === (value ?? local)) ?? options[0];
+  const current = options.find((option) => option.value === (value ?? local)) ?? (placeholder ? undefined : options[0]);
   const choose = (next: string) => {
     if (value === undefined) setLocal(next);
     onChange?.(next);
@@ -31,6 +33,7 @@ export function ChoiceSelect({
     return (
       <NativeSelect name={name} disabled={disabled} aria-label={label} aria-describedby={describedBy}
         value={current?.value ?? ""} onChange={(event) => choose(event.target.value)}>
+        {placeholder && <option value="" disabled>{placeholder}</option>}
         {options.map((item) => <option key={item.value} value={item.value}>{fullLabel(item)}</option>)}
       </NativeSelect>
     );
@@ -42,16 +45,18 @@ export function ChoiceSelect({
         {inline && <span className="shrink-0 text-muted-foreground">{label}</span>}
         <span className={name ? "min-w-0 flex-1 truncate font-medium" : "min-w-0 flex-1 leading-snug font-medium wrap-anywhere"}
           data-coupe-admise={name ? "Intitulé complet dans la liste" : undefined}>
-          <SelectValue>{current && fullLabel(current)}</SelectValue>
+          <SelectValue placeholder={placeholder}>{current && fullLabel(current)}</SelectValue>
         </span>
       </SelectTrigger>
       <SelectContent position="popper" align="start" sideOffset={2} collisionPadding={12}
-        className="w-(--radix-select-trigger-width) max-h-[min(var(--taille-380),var(--radix-select-content-available-height))] rounded-lg border-border shadow-lg [&_[data-radix-select-viewport]]:min-w-0">
+        className={`w-(--radix-select-trigger-width) max-h-[min(var(--taille-380),var(--radix-select-content-available-height))] rounded-lg border-border shadow-lg [&_[data-radix-select-viewport]]:min-w-0 ${contentClassName ?? ""}`}>
         {options.map((item) => (
           <SelectItem key={item.value} value={"option:" + item.value} textValue={item.label} data-value={item.value}
             className="min-h-touch cursor-pointer rounded-md py-2.5 pr-10 pl-3 leading-snug whitespace-normal wrap-anywhere *:data-[slot=select-item-indicator]:right-3">
-            {item.label}
-            {item.detail && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{item.detail}</span>}
+            <span className="block min-w-0">
+              {item.label}
+              {item.detail && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{item.detail}</span>}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

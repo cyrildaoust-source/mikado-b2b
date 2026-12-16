@@ -57,6 +57,8 @@ import {
 } from "../components/quote/CatalogueBrowser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QuoteWorkspace } from "../components/quote/QuoteWorkspace";
+import { readRoom, saveRoom } from "../lib/room-choice";
+import { targetRoomId, UNASSIGNED_ROOM } from "../domain/add-target";
 import { readCatalogueWidth } from "../domain/catalogue-width";
 import { useFetchers } from "react-router";
 import {
@@ -512,6 +514,11 @@ function useKeyRemountedOnOutsideVersion(q: { id: number; version: number; state
 }
 
 export default function Quote() {
+  const { q } = useLoaderData<typeof loader>();
+  return <Project key={q.id} />;
+}
+
+function Project() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -529,18 +536,20 @@ export default function Quote() {
   // Séparation déplaçable : largeur lue une fois, le glissé la garde ensuite.
   const [catalogueWidth] = useState(data.catalogueWidth);
   // Alternative ou option en cours : le catalogue ajoute sous ce produit.
-  const [alternative, setAlternative] = useState<CatalogueTarget | null>(null);
+  const [special, setAlternative] = useState<CatalogueTarget | null>(null);
+  const [chosenRoom, setChosenRoom] = useState("");
+  useEffect(() => setChosenRoom(readRoom(data.q.id)), [data.q.id]);
+  const room = rooms.find((r) => r.id === targetRoomId(rooms, chosenRoom));
+  // Une option ou une alternative ne remplace jamais la pièce choisie.
+  const alternative: CatalogueTarget | null = special ?? (room ? {
+    mode: "room", section: room.id, name: room.title, group: "", taken: [], quiet: true,
+  } : null);
   const syncRooms = useCallback((next: typeof rooms) => {
     setRooms((prev) =>
       prev.length === next.length && prev.every((r, i) => r.id === next[i].id && r.title === next[i].title)
         ? prev : next,
     );
-    setAlternative((current) => {
-      if (current?.mode !== "room" || !current.section) return current;
-      const room = next.find((r) => r.id === current.section);
-      if (!room) return null;
-      return current.name === room.title ? current : { ...current, name: room.title };
-    });
+    setChosenRoom((id) => id && !next.some((r) => r.id === id) ? "" : id);
   }, []);
   const chooseAlternative = (t: CatalogueTarget | null) => {
     if (t?.refine) {
@@ -549,7 +558,11 @@ export default function Quote() {
       );
       return;
     }
-    setAlternative(t);
+    if (t?.mode === "room") {
+      setChosenRoom(t.section ?? "");
+      saveRoom(data.q.id, t.section ?? "");
+      setAlternative(null);
+    } else setAlternative(t);
     if (t?.quiet) return;
     if (t) {
       setCatalogue(true);
@@ -567,8 +580,7 @@ export default function Quote() {
       if (
         e.key !== "Escape" ||
         e.defaultPrevented ||
-        !matchMedia(`(max-width: ${jeton("--rupture-1000")})`).matches ||
-        document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], .catalogue-pane details[open]')
+        document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], .catalogue-pane details[open], [role="listbox"], [role="menu"]')
       )
         return;
       setCatalogue(false);
@@ -593,6 +605,7 @@ export default function Quote() {
       initial={initial}
       result={result}
       handled={handled}
+      roomId={room?.id}
       catalogueTarget={alternative}
       onCatalogueTarget={chooseAlternative}
       onRoomsChange={syncRooms}
@@ -623,7 +636,7 @@ export default function Quote() {
               alternative={alternative}
               onCancelAlternative={() => chooseAlternative(null)}
               onTarget={chooseAlternative}
-              rooms={rooms}
+              rooms={rooms.filter((r) => r.id !== UNASSIGNED_ROOM)}
             />
           </>
         }
@@ -632,7 +645,10 @@ export default function Quote() {
           type="button"
           className="catalogue-toggle"
           aria-expanded={catalogue}
-          onClick={() => setCatalogue(!catalogue)}
+          onClick={() => {
+            if (catalogue) setAlternative(null);
+            setCatalogue(!catalogue);
+          }}
         >
           {catalogue ? tt("Fermer le catalogue") : tt("Catalogue")}
         </button>

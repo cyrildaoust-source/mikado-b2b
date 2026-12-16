@@ -19,7 +19,21 @@ export function DockOptions({ kind, value, onChange, choices, clear }: Options) 
   const { t } = useT();
 
   return (
-    <DropdownMenuContent side="top" align="start" className={kind === "quote" ? "w-80" : "w-64"}>
+    <DropdownMenuContent
+      side="top"
+      align="start"
+      className={kind === "quote" ? "w-80" : "w-64"}
+      onPointerDownOutside={(event) => {
+        if (event.detail.originalEvent.pointerType !== "touch") return;
+        // Radix ferme le menu dès pointerdown. Sans cela, le clic simulé du
+        // même appui peut ouvrir la fiche qui vient de réapparaître dessous.
+        const dismiss = (touch: TouchEvent) => {
+          if (touch.cancelable && touch.touches.length === 1) touch.preventDefault();
+        };
+        document.addEventListener("touchstart", dismiss, { capture: true, passive: false, once: true });
+        window.setTimeout(() => document.removeEventListener("touchstart", dismiss, true), 0);
+      }}
+    >
       <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
         {choices.map(({ id, title, detail }) => (
           <DropdownMenuRadioItem key={id} value={id}>

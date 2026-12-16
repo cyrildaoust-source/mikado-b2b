@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { XIcon } from "lucide-react";
 import { BrandLink } from "../catalog/BrandLink";
-import { Link, useFetcher, useLocation } from "react-router";
-import { catalogueLinks, QUOTE_PARAM } from "../../domain/add-target";
+import { Link, useFetcher } from "react-router";
+import { useCatalogueLinks } from "../catalog/QuoteDestination";
 import { tidy } from "../../domain/typography";
 import type { SampleItemInput } from "../../domain/samples";
 import { clearSelection, readSelection } from "../../lib/selection";
@@ -143,8 +143,7 @@ export function SampleBasketList({
 }) {
   const { t, longDate } = useT();
   const toast = useToast();
-  const { search } = useLocation();
-  const keepQuote = catalogueLinks(new URLSearchParams(search).get(QUOTE_PARAM));
+  const keepQuote = useCatalogueLinks();
   const send = useFetcher<Result>();
   const { draft, save } = basket;
   const [removed, setRemoved] = useState<SampleItemInput | null>(null);

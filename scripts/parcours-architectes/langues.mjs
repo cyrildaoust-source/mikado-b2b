@@ -21,7 +21,9 @@ export default async function langues(browser, base) {
 
   try {
     await choisir(page, "nl");
-    await page.getByRole("link", { name: "Mijn offertes" }).click();
+    assert.equal(await page.locator(".architect-nav").count(), 0);
+    await page.locator(".account-return a").click();
+    await page.getByRole("link", { name: "Projecten en offertes" }).click();
     await page.getByRole("heading", { name: "Mijn offertes" }).waitFor();
     assert.match(await texte(), /€ 2\.572,50/);
 
@@ -37,7 +39,8 @@ export default async function langues(browser, base) {
       await autre.close();
     }
 
-    await page.getByTitle(/· Mijn account$/).click();
+    await page.locator(".architect-nav .account-link").click();
+    await page.getByRole("menuitem", { name: "Mijn account" }).click();
     await page.getByRole("heading", { name: "My account" }).waitFor();
     assert.match(await page.title(), /^My account/);
     await afficherLangue(page);
@@ -45,7 +48,7 @@ export default async function langues(browser, base) {
     await page.getByRole("button", { name: /Your tier/ }).click();
     assert.match(await texte(), /€20,000\.00/);
 
-    await page.getByRole("link", { name: "My quotes" }).click();
+    await page.locator(".account-return a").click();
     await page.getByRole("heading", { name: "My quotes" }).waitFor();
     assert.match(await texte(), /€2,572\.50/);
 

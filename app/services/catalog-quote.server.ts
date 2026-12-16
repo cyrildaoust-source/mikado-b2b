@@ -1,3 +1,4 @@
+import { distributeProducts } from "../domain/room-products";
 import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
 import {
@@ -147,6 +148,7 @@ export async function addToQuote(opts: {
   qty: number;
   quoteId: number | "new";
   placement?: Placement;
+  rooms?: string[];
 }) {
   if (!Number.isInteger(opts.qty) || opts.qty < 1 || opts.qty > 10000)
     throw Error("Quantité invalide.");
@@ -164,8 +166,15 @@ export async function addToQuote(opts: {
     return { id: (await createQuote(opts.shop, state, opts.ownerId)).id, lineId };
   }
   const q = await ownQuote(opts.shop, opts.owner, opts.quoteId);
+  const before = quoteSchema.parse(JSON.parse(q.state));
+  if (opts.rooms) {
+    const { state, lines } = distributeProducts(before.schemaVersion === 1 ? upgradeQuote(before) : before,
+      [{ ...line, qty: opts.qty }], opts.rooms);
+    await saveQuote(opts.shop, q.id, q.version, quoteSchema.parse(state));
+    return { id: q.id, lineId: lines[0].id, lines: lines.map((l) => l.id) };
+  }
   const state = addLineToState(
-    quoteSchema.parse(JSON.parse(q.state)),
+    before,
     line,
     opts.qty,
     opts.placement,
@@ -188,13 +197,15 @@ export async function undoAdd(opts: {
   owner: OwnerScope;
   quoteId: number;
   lineId: string;
+  otherLines?: string[];
 }) {
   const q = await ownQuote(opts.shop, opts.owner, opts.quoteId);
   const state = quoteSchema.parse(JSON.parse(q.state));
-  if (!state.groups.some((g) => g.items.some((i) => i.id === opts.lineId)) &&
-      !state.extras.some((e) => e.id === opts.lineId))
-    return q.id;
-  await saveQuote(opts.shop, q.id, q.version, repriceExtras(removeLine(state, opts.lineId)));
+  const ids = new Set([opts.lineId, ...(opts.otherLines ?? [])]);
+  if (!state.groups.some((g) => g.items.some((i) => ids.has(i.id))) &&
+      !state.extras.some((e) => ids.has(e.id))) return q.id;
+  const next = [...ids].reduce((s, id) => removeLine(s, id), state);
+  await saveQuote(opts.shop, q.id, q.version, repriceExtras(next));
   return q.id;
 }
 

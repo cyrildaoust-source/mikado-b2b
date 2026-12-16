@@ -470,12 +470,15 @@ dialog:has(> .picker-search) {
 }
 /* Téléphone : le nom de la pièce garde la ligne, flèches et total passent dessous */
 @container devis (max-width: 520px) {
-  .lot-heading:has(> .room-fold) {
+  .lot-heading {
     flex-wrap: wrap;
     row-gap: var(--espace-4);
   }
-  .lot-heading:has(> .room-fold) > textarea.titre-champ {
+  .lot-heading > textarea.titre-champ {
     flex: 1 1 calc(100% - var(--compact) - var(--taille-16));
+  }
+  .lot-heading:not(:has(> .room-fold)) > textarea.titre-champ {
+    flex-basis: 100%;
   }
 }
 .move-dialog-body {

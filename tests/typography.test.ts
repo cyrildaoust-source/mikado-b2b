@@ -20,6 +20,7 @@ test("la carte sépare la taille finale sans rogner les références", () => {
     name: "Develius Mellow EV8H méridienne gauche", size: "119 × 150 cm",
   });
   assert.deepEqual(catalogueTitle("Pawn 03 · Ø 35 cm"), { name: "Pawn 03", size: "Ø 35 cm" });
+  assert.deepEqual(catalogueTitle("Standard SP 42 × 49 × 82 cm"), { name: "Standard SP", size: "42 × 49 × 82 cm" });
   for (const name of ["BR 80 x 120", "Table 80 x 120 cm extensible", "HAY 2026", "80 x 120 cm"]) {
     assert.deepEqual(catalogueTitle(name), { name, size: "" });
   }

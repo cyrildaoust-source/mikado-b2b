@@ -159,13 +159,13 @@ export function QuoteDocument({
           </div>
         </div>
       </td>
-      <td>{i.qty}</td>
+      <td data-label={t("QTÉ")}>{i.qty}</td>
       {layout.prices === "rooms" && <td />}
       {linePrices && (
       <>
-      <td>{i.priceConfirmed ? money(i.price) : t("À vérifier")}</td>
-      {showDiscount && <td>{i.discount ? `${i.discount} %` : "—"}</td>}
-      <td>
+      <td data-label={t("PRIX UNITAIRE")}>{i.priceConfirmed ? money(i.price) : t("À vérifier")}</td>
+      {showDiscount && <td data-label={t("REMISE")}>{i.discount ? `${i.discount} %` : "—"}</td>}
+      <td data-label={t("MONTANT")}>
         {selected && i.priceConfirmed ? (
           money(lineTotal(i))
         ) : selected ? (

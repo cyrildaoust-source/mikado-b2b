@@ -1,3 +1,4 @@
+import { useCatalogueLinks } from "../catalog/QuoteDestination";
 import { BrandLink } from "../catalog/BrandLink";
 import { Disclosure } from "../Disclosure";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -68,6 +69,7 @@ export function StockBrowser({
 type FamilyGroup = { family: string; count: number; groups: [string, Row[]][] };
 
 function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
+  const keepQuote = useCatalogueLinks();
   const { t } = useT();
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const asked = useRef(false);
@@ -127,7 +129,7 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
                     <StockThumb src={thumbUrl(r)} large />
                     <span>{label(r)}</span>
                     {n > 0 && (
-                      <Link to={productsHref(r)} className="stock-products">
+                      <Link to={keepQuote(productsHref(r))} className="stock-products">
                         {t("Voir les produits")} <span className="muted">({n})</span>
                       </Link>
                     )}

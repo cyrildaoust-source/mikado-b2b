@@ -1,6 +1,18 @@
 {
   "jetons": [
     {
+      "variable": "--bleu-mikado-pro",
+      "valeur": "#38529f",
+      "groupe": "Couleurs",
+      "role": "Action principale du catalogue architecte"
+    },
+    {
+      "variable": "--papier-mikado-pro",
+      "valeur": "#f8f5ef",
+      "groupe": "Couleurs",
+      "role": "Fond chaud des photos et des informations de service"
+    },
+    {
       "variable": "--couleur-000000",
       "valeur": "#000000",
       "groupe": "Couleurs",
@@ -3239,6 +3251,12 @@
       "valeur": "2px 0 6px rgba(22, 24, 26, 0.05)",
       "groupe": "Ombres",
       "role": ""
+    },
+    {
+      "variable": "--police-titre-pro",
+      "valeur": "\"Cormorant Garamond\", Georgia, serif",
+      "groupe": "Polices",
+      "role": "Grands titres de l’espace architecte"
     },
     {
       "variable": "--police-3",

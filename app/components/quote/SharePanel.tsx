@@ -5,6 +5,7 @@ import { useFetcher } from "react-router";
 import type { ActiveShare } from "../../services/share.server";
 import { useT } from "../../i18n/react";
 import { Modal } from "./Modal";
+import { ClientPreview, type ClientDocument } from "./ClientPreview";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
@@ -26,6 +27,7 @@ type Preview = { to?: string; subject?: string; html?: string; error?: string };
  */
 export function ShareDialog({
   quoteId,
+  clientDocument,
   version,
   publishedNumber,
   amount,
@@ -41,6 +43,7 @@ export function ShareDialog({
   onClose,
 }: {
   quoteId: number;
+  clientDocument?: ClientDocument;
   version: number;
   publishedNumber: number | null;
   /** Montant de la version, déjà mis en forme (« 1 219,68 € TVAC »). */
@@ -71,6 +74,7 @@ export function ShareDialog({
   const [mode, setMode] = useState<Mode>(clientEmail ? "email" : "link");
   const [message, setMessage] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState<"replace" | "unshare" | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -141,7 +145,15 @@ export function ShareDialog({
     <Modal title={t("Partager la R{n}", { n })} wide onClose={onClose}>
       <p className="share-dialog-recap">
         {tx("{client} · R{n} · {amount}", { client: clientName, n, amount })}
+        {clientDocument && (
+          <Button type="button" variant="link" onClick={() => setPreviewOpen(true)}>
+            {t("Aperçu client")}
+          </Button>
+        )}
       </p>
+      {previewOpen && clientDocument && (
+        <ClientPreview document={clientDocument} onClose={() => setPreviewOpen(false)} />
+      )}
       <RadioGroup
         className="share-dialog-tabs flex flex-wrap gap-1.5"
         aria-label={t("Façon de partager")}

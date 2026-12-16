@@ -1,7 +1,7 @@
 import { ProjectPreview } from "./ProjectPreview";
 import { projectImages } from "../domain/project-images";
 import { StatusBadge } from "~/components/StatusBadge";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Eye, Images, LayoutGrid, List, Package } from "lucide-react";
 import { shownError } from "../lib/browser-error";
 import { KeyedError } from "../lib/keyed-error";
 import { ShareStatus } from "./quote/ShareStatus";
@@ -17,7 +17,7 @@ import {
   ShareDialog,
   UnshareConfirm,
 } from "./quote/QuoteDialogs";
-import { ConfirmDialog, Modal } from "./ui/LazyDialogs";
+import { ConfirmDialog, deferredDialog, Modal } from "./ui/LazyDialogs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, TooltipButton } from "./ui/DeferredMenu";
 import { RowMenu } from "./ui/RowMenu";
@@ -86,6 +86,8 @@ import {
   type CatalogueCard,
   type CatalogueTarget,
 } from "./quote/CatalogueBrowser";
+import { NEW_ROOM, UNASSIGNED_ROOM } from "../domain/add-target";
+import { distributeProducts } from "../domain/room-products";
 import { chooseFinish } from "./catalog/FinishChooser";
 import { canDeclareLoss, lossLabel } from "../domain/loss";
 import { liveOlderLink, offerFingerprint } from "../domain/offer-drift";
@@ -95,6 +97,8 @@ import { fetchPdf } from "../lib/pdf-download";
 import { DraftConflict, SyncLine } from "./quote/DraftConflict";
 import { entriesFor, removeEntry } from "../domain/draft-store";
 import { ProductRow } from "./quote/ProductRow";
+import { ProductGallery } from "./quote/ProductGallery";
+import { ChoiceSelect } from "./ChoiceSelect";
 import { LotRow } from "./quote/LotRow";
 import { Financier, QuoteSummary } from "./quote/QuoteSummary";
 import { LIBELLES } from "../i18n/libelles";
@@ -126,10 +130,14 @@ import { Textarea } from "~/components/ui/textarea";
 import { Input } from "~/components/ui/input";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
+const ClientPreview = deferredDialog(() => import("./quote/ClientPreview").then((m) => m.ClientPreview));
 /** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
 const withoutLines = (lines: Line[]) => (current: QuoteState) =>
   lines.reduce((x, l) => removeLine(x, l.id), current);
 type Target = {
+  rooms?: string[];
+  chooseRooms?: boolean;
+  quantity?: number;
   kind: "products" | "customers";
   group?: string;
   section?: string;
@@ -164,6 +172,7 @@ export default function Editor({
   initial,
   demo,
   admin = true,
+  roomId,
   catalogueTarget = null,
   onCatalogueTarget,
   onRoomsChange,
@@ -214,6 +223,7 @@ export default function Editor({
   share?: ActiveShare | null;
   demo: boolean;
   admin?: boolean;
+  roomId?: string;
   catalogueTarget?: CatalogueTarget | null;
   onCatalogueTarget?: (target: CatalogueTarget | null) => void;
   onRoomsChange?: (rooms: { id: string; title: string }[]) => void;
@@ -280,6 +290,7 @@ export default function Editor({
       | "convert"
       | "check"
       | "documents"
+      | "client-preview"
       | "share"
       | "versions"
       | "firm"
@@ -288,7 +299,7 @@ export default function Editor({
       | null
     >(null),
     [policy, setPolicy] = useState<QuoteState | null>(null),
-    [newLot, setNewLot] = useState(false),
+    [newLot, setNewLot] = useState<boolean | { groupId: string }>(false),
     [customer, setCustomer] = useState<Customer | null>(null),
     [zipBusy, setZipBusy] = useState(false),
     [dragging, setDragging] = useState<DragSource | null>(null),
@@ -309,6 +320,7 @@ export default function Editor({
 
     if (all.length < 2 || !quoteEditable(q) || draft.state.schemaVersion === 1) return new Set();
 
+    if (!admin) return new Set();
     return new Set(all.filter((x) => x.groups.length).map((x) => x.id));
   });
   const unfold = (id: string) =>
@@ -349,6 +361,34 @@ export default function Editor({
     legacy = s.schemaVersion === 1,
     locked = legacy || !quoteEditable(q),
     sections = useMemo(() => quoteSections(s, { empty: true }), [s]);
+  const focusedRoom = admin ? sections.at(-1) : sections.find((section) => section.id === roomId);
+  const gallery = !admin && sections.length > 0;
+  // Le devis et le catalogue partagent une sélection facultative de pièce.
+  const allRooms = !focusedRoom;
+  const [pictures, setPictures] = useState(!admin && sections.length > 1);
+  const showPictures = gallery && !locked && pictures;
+  const overview = showPictures && allRooms && sections.length > 1 && s.groups.length > 0;
+  function editProduct(id: string) {
+    setPictures(false);
+    requestAnimationFrame(() => {
+      const row = document.getElementById(`edit-product-${id}`);
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "center" });
+    });
+  }
+  function focusRoom(section: (typeof sections)[number]) {
+    if (!locked) {
+      setPictures(true);
+      aimRoom(section, true);
+    }
+    requestAnimationFrame(() => {
+      const row = document.getElementById(`lot-${section.id}`);
+      const toolbar = row?.closest("fieldset")?.querySelector(".section-toolbar");
+      if (locked) row?.scrollIntoView({ block: "start" });
+      else if (toolbar && toolbar.getBoundingClientRect().bottom > window.innerHeight * 0.72)
+        toolbar.scrollIntoView({ block: "start" });
+    });
+  }
   // La liste « Ajouter dans » doit déjà contenir la nouvelle pièce au premier rendu.
   useClientLayoutEffect(() => {
     onRoomsChange?.(sections.map(({ id, title }) => ({ id, title })));
@@ -512,6 +552,11 @@ export default function Editor({
     const byLine: Record<string, string> = {};
     for (const i of issues) if (i.lineId && !byLine[i.lineId]) byLine[i.lineId] = i.message;
 
+    if (gallery && Object.keys(byLine).length) {
+      setPictures(false);
+      if (focusedRoom) aimRoom(undefined, true);
+    }
+
     for (const section of sections) {
       if (section.groups.some((g) =>
         [...g.items, ...optionsOf(s, g.id)].some((line) => byLine[line.id]),
@@ -624,7 +669,8 @@ export default function Editor({
     setPicker(null);
   }
   function add(items: Line[], target: Target, reversible = false) {
-    if (target.section && !sections.some((x) => x.id === target.section)) {
+    if ((target.section && !sections.some((x) => x.id === target.section)) ||
+        target.rooms?.some((id) => !sections.some((x) => x.id === id))) {
       setError(tt("Cette pièce a été retirée. Choisissez une autre pièce avant d’ajouter le produit."));
       return;
     }
@@ -684,6 +730,14 @@ export default function Editor({
       );
       return;
     }
+    if (target.rooms) {
+      const allocation = lines.map((line) => ({ ...line, qty: target.quantity ?? line.qty }));
+      const result = distributeProducts(s, allocation, target.rooms);
+      if (reversible) undoable(tt("Modification appliquée."), result.state, withoutLines(result.lines));
+      else change(result.state);
+      setPicker(null);
+      return;
+    }
     const next = (previous: QuoteState): QuoteState => {
       if (target.extra)
         return {
@@ -717,7 +771,7 @@ export default function Editor({
         };
       const section =
           sections.find((x) => x.id === target.section) ||
-          (target.sectionTitle ? undefined : sections.at(-1)),
+          (target.sectionTitle ? undefined : focusedRoom),
         sectionId = target.section || section?.id || crypto.randomUUID(),
         newGroups = lines.map((i) => ({
           id: crypto.randomUUID(),
@@ -740,9 +794,12 @@ export default function Editor({
 
     const destination = owner
       ? s.groups.find((group) => group.id === owner)?.sectionId
-      : target.section || (!target.extra && !target.sectionTitle && sections.at(-1)?.id);
+      : target.section || (!target.extra && !target.sectionTitle && focusedRoom?.id);
 
-    if (destination) unfold(destination);
+    if (destination) {
+      unfold(destination);
+      if (!owner && destination !== roomId) aimRoom(sections.find((r) => r.id === destination), true);
+    }
 
     if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
     else change(next);
@@ -752,11 +809,18 @@ export default function Editor({
     if (locked) return;
     setError("");
     let variant = card.id;
-    if ((card.variants || 1) > 1) {
+    if (target.chooseRooms || (card.variants || 1) > 1) {
       const owner = target.lot ? undefined : target.group || target.parent;
       const g = owner ? s.groups.find((x) => x.id === owner) : undefined;
       const chosen = await chooseFinish({
         numericId: card.numericId,
+        destination: target.chooseRooms ? {
+          project: s.project || q.number || tt("Projet"),
+          rooms: sections.filter((section) => section.id !== UNASSIGNED_ROOM),
+          initial: target.section === UNASSIGNED_ROOM ? undefined : target.section,
+          qty: 1,
+          select: (ids, quantity) => { target = { kind: "products", rooms: ids, quantity }; },
+        } : undefined,
         title: card.title,
         variantId: card.id,
         taken: owner
@@ -882,9 +946,7 @@ export default function Editor({
             ? { kind: "products", extra: true, parent: card.group }
             : card.group
               ? { kind: "products", group: card.group }
-              : card.section
-                ? { kind: "products", section: card.section }
-                : { kind: "products" },
+              : { kind: "products", section: card.section, chooseRooms: !admin },
       );
     };
     window.addEventListener(CATALOGUE_ADD, onAdd);
@@ -1066,6 +1128,38 @@ export default function Editor({
   const movingRoom = moving ? sections.find((room) => room.groups.some((g) => g.id === moving)) : undefined;
   const movingIndex = movingRoom?.groups.findIndex((g) => g.id === moving) ?? -1;
   const movingGroup = movingRoom?.groups[movingIndex];
+  function assignRoom(groupId: string, target: { id: string; title: string }, state = s) {
+    if (locked || busy || !state.groups.some((g) => g.id === groupId && g.sectionId === UNASSIGNED_ROOM)) return;
+    const next = dropOnQuote(
+      state,
+      { kind: "group", groupId },
+      { kind: "section", sectionId: target.id, title: target.title },
+    );
+    const last = focusedRoom?.id === UNASSIGNED_ROOM && focusedRoom.groups.length === 1;
+    unfold(target.id);
+    if (last) aimRoom(target, true);
+    undoable(tt("Produit déplacé dans {name}.", { name: target.title }), next, undefined,
+      last ? () => aimRoom(focusedRoom, true) : undefined);
+  }
+  function assignment(groupId: string) {
+    const label = tt("Affecter à une pièce");
+    return (
+      <div className="product-assignment">
+        <ChoiceSelect label={label} placeholder={label} value="" disabled={busy} contentClassName="assignment-menu"
+          options={[
+            ...sections.filter((room) => room.id !== UNASSIGNED_ROOM)
+              .map(({ id, title }) => ({ value: id, label: title || tt("Produits") })),
+            { value: NEW_ROOM, label: tt("Ajouter une pièce") },
+          ]}
+          onChange={(id) => {
+            if (id === NEW_ROOM) return setNewLot({ groupId });
+            const target = sections.find((room) => room.id === id);
+            if (target) assignRoom(groupId, target);
+          }}
+        />
+      </div>
+    );
+  }
   function move(step: -1 | 1) {
     const neighbor = movingRoom?.groups[movingIndex + step];
     if (!movingGroup || !neighbor) return;
@@ -1088,6 +1182,7 @@ export default function Editor({
               const target = sections.find((x) => x.id === e.target.value);
               if (!target) return;
               unfold(target.id);
+              aimRoom(target, true);
               change(dropOnQuote(
                 s,
                 { kind: "group", groupId: movingGroup.id },
@@ -1155,12 +1250,12 @@ export default function Editor({
     </Button>
   );
   const addProducts = () => {
-    if (!aimRoom(sections.at(-1))) pick({ kind: "products" });
+    if (!aimRoom(focusedRoom)) pick({ kind: "products", section: focusedRoom?.id });
   };
   const productsSection = (
     <s-section>
       <div className="section-toolbar">
-        <span className="muted">{tt("Prix unitaires HTVA")}</span>
+        {gallery ? <h2>{tt("Produits")}{overview && <small> (HTVA)</small>}</h2> : <span className="muted">{tt("Prix unitaires HTVA")}</span>}
         <div className={emptyDraft ? "draft-actions" : undefined}>
           <Button variant="secondary" onClick={() => setNewLot(true)}>{tt("Ajouter une pièce")}</Button>
           {emptyDraft && (
@@ -1172,7 +1267,7 @@ export default function Editor({
             </>
           )}
           {!starting && (
-            <Button variant="secondary" onClick={addProducts}>
+            <Button variant={gallery ? "default" : "secondary"} onClick={addProducts}>
               {tt("Ajouter des produits")}
             </Button>
           )}
@@ -1190,14 +1285,19 @@ export default function Editor({
           <span>{tt("Déposez un produit ici")}</span>
         </div>
       )}
+      {overview && (
+        <ProductGallery groups={sections.flatMap((section) => section.groups)} state={s} overview onEdit={editProduct}
+          assignment={(id) => s.groups.some((g) => g.id === id && g.sectionId === UNASSIGNED_ROOM) && assignment(id)} />
+      )}
       {sections.map((section, sectionIndex) => (
         <div
           className={`quote-lot${dropAt === `s:${section.id}` ? " drop-over" : ""}${
             sections.length > 1 && catalogueTarget?.mode === "room" &&
-            (catalogueTarget.section || sections.at(-1)?.id) === section.id
+            catalogueTarget.section === section.id
               ? " is-target"
               : ""
           }`}
+          hidden={overview || (gallery && !locked && !allRooms && focusedRoom.id !== section.id)}
           id={`lot-${section.id}`}
           key={section.id}
           {...dropProps(`s:${section.id}`, {
@@ -1206,7 +1306,7 @@ export default function Editor({
             title: section.title,
           })}
         >
-          {folded.has(section.id) && !locked && section.groups.length > 0 ? (
+          {!gallery && folded.has(section.id) && !locked && section.groups.length > 0 ? (
             <button type="button" className="text-button room-preview" data-room-toggle=""
               title={tt("Ouvrir la pièce {title}", { title: section.title || tt("Produits") })}
               aria-expanded={false} onClick={(event) => toggleRoom(section.id, event.detail > 0)}>
@@ -1220,7 +1320,7 @@ export default function Editor({
           ) : (
           <>
           <div className="lot-heading">
-            {section.groups.length > 0 && !locked && (
+            {!gallery && section.groups.length > 0 && !locked && (
               <button
                 type="button"
                 className="text-button room-fold"
@@ -1233,7 +1333,7 @@ export default function Editor({
                 <span aria-hidden="true">▾</span>
               </button>
             )}
-            <TitreChamp
+            {section.id === UNASSIGNED_ROOM ? <strong>{tt("À répartir")}</strong> : <TitreChamp
               className="text-base leading-snug md:text-base"
               aria-label={tt("Nom de la pièce {title}", { title: section.title })}
               value={section.groups[0]?.section ?? section.title}
@@ -1265,7 +1365,7 @@ export default function Editor({
                       ),
                     })
               }
-            />
+            />}
             {sections.length > 1 && !locked && (
               <span className="room-move">
                 <TooltipButton
@@ -1311,7 +1411,11 @@ export default function Editor({
               </span>
             )}
           </div>
-          {section.groups.length > 0 && (
+          {showPictures && !overview && section.groups.length > 0 && (
+            <ProductGallery groups={section.groups} state={s} onEdit={editProduct}
+              assignment={section.id === UNASSIGNED_ROOM ? assignment : undefined} />
+          )}
+          {!showPictures && section.groups.length > 0 && (
           <div id={`lot-lignes-${section.id}`}>
           <div className="line-head" aria-hidden="true">
             <span>{tt("Produit")}</span>
@@ -1336,7 +1440,7 @@ export default function Editor({
               })}
             >
               {alternatives(g, g.items.map((i, n) => (
-                <div className="drag-row" key={i.id}>
+                <div className="drag-row" key={i.id} id={`edit-product-${i.id}`} tabIndex={-1}>
                   {dragHandle(
                     n
                       ? { kind: "line", lineId: i.id }
@@ -1402,6 +1506,7 @@ export default function Editor({
                   />
                 </div>
               ))}
+              {!locked && section.id === UNASSIGNED_ROOM && assignment(g.id)}
               {catalogueTarget?.group === g.id && (
                 <div className="group-footer">
                   <p className="alternative-hint" role="status">
@@ -1436,7 +1541,7 @@ export default function Editor({
           ))}
           </div>
           )}
-          {!starting && <div className="lot-footer">
+          {!starting && (!gallery || (allRooms && !showPictures)) && <div className="lot-footer">
             <button
               className="add-action"
               onClick={() =>
@@ -1452,7 +1557,7 @@ export default function Editor({
         </div>
       ))}
       {!emptyDraft && (
-        <button className="add-action" onClick={() => setCustom({ kind: "products" })}>
+        <button className="add-action" onClick={() => { setPictures(false); setCustom({ kind: "products", section: focusedRoom?.id }); }}>
           {tt("Ajouter une ligne personnalisée")}
         </button>
       )}
@@ -1642,7 +1747,7 @@ export default function Editor({
             (delivery.missing > 1 ? tt(" · {missing} produits sans délai connu", { missing: delivery.missing }) : tt(" · {missing} produit sans délai connu", { missing: delivery.missing })) })}
         </p>
       )}
-      <Financier state={s} />
+      <Financier state={s} compact={gallery} />
     </s-section>
   );
   const shopifySection = admin && (
@@ -1748,6 +1853,15 @@ export default function Editor({
     }
     prepare(true);
   };
+  const clientDocument = {
+    state: { ...s, leadText: clientLeadText(delivery, s.language) },
+    number: q.number || String(q.id),
+    version: ready && !dirty ? current?.publishedNumber ?? nextNumber : nextNumber,
+    issuedAt: ready && !dirty ? current?.pdfGeneratedAt : undefined,
+    demo,
+    seller: previewSeller?.seller,
+    logoSrc: previewSeller?.logoSrc ?? undefined,
+  };
   // Dossier complet : préparé côté serveur, le bouton dit qu'il travaille.
   async function exportZip() {
     setZipBusy(true);
@@ -1821,6 +1935,13 @@ export default function Editor({
           </div>
         </div>
         <div className="header-actions">
+          {!admin && !legacy && !starting && (
+            <Button className="client-preview-open" type="button" variant="secondary"
+              disabled={busy} onClick={() => setModal("client-preview")}>
+              <Eye size={16} aria-hidden="true" />
+              {tt("Aperçu client")}
+            </Button>
+          )}
           {q.status === "draft" && !legacy && (
             <Button
               type="button"
@@ -2084,12 +2205,62 @@ export default function Editor({
       )}
       <div className="editor-grid">
         <div className="editor-main">
-          {/* Constat 17 : un seul sommaire des pièces, collant, au lieu des
-              cartes « Vos pièces » et de l'index du téléphone. Le total y
-              reste en prix public HTVA, comme les lignes. */}
+          {!admin && active && (
+            <div className="project-room-header">
+              {gallery && <h2>{tt("Pièces du projet")}</h2>}
+              <Link className="project-inspiration" to={`/app/inspirations?projet=${q.id}`}>
+                <Images size={16} aria-hidden="true" />
+                {tt("Inspirations")}
+              </Link>
+            </div>
+          )}
+          {gallery && (
+            <nav className="room-gallery" aria-label={tt("Pièces du projet")}>
+              {sections.map((section) => (
+                <button key={section.id} type="button" className={`room-tile${dropAt === `s:${section.id}` ? " drop-over" : ""}`}
+                  aria-controls={`lot-${section.id}`}
+                  aria-pressed={locked ? undefined : focusedRoom?.id === section.id}
+                  disabled={busy}
+                  onClick={() => focusRoom(section)}
+                  {...dropProps(`s:${section.id}`, {
+                    kind: "section", sectionId: section.id, title: section.title,
+                  })}>
+                  <ProjectPreview images={projectImages(section.groups)} />
+                  <strong>{section.title || tt("Produits")}</strong>
+                  <span>
+                    {section.groups.length === 0 ? tt("Pièce vide") : <>
+                      <span className="room-count" title={tt("Produits")}>
+                        <Package size={14} aria-hidden="true" />
+                        <span className="sr-only">{tt("Produits")} </span>{section.groups.length}
+                      </span>
+                      <b>{tx("{v1} HTVA", { v1: money(section.groups.reduce((n, g) => n + lineTotal(chosen(g)), 0)) })}</b>
+                    </>}
+                  </span>
+                </button>
+              ))}
+            </nav>
+          )}
           {sections.length > 0 && (
             <nav className="devis-sommaire" aria-label={tt("Sommaire des pièces")}>
-              {sections.length > 1 && sections.some((section) => !folded.has(section.id) || locked) &&
+              {gallery && !locked && (
+                <>
+                  <Button className="room-current" type="button" variant="ghost"
+                    aria-pressed={allRooms} onClick={() => aimRoom(undefined, true)}>
+                    {tt("Toutes les pièces")}
+                  </Button>
+                  <div className="project-views" role="group" aria-label={tt("Affichage des produits")}>
+                    <Button type="button" variant="ghost" className="product-view-list" aria-pressed={!showPictures}
+                      aria-label={tt("Liste")} title={tt("Liste")} onClick={() => setPictures(false)}>
+                      <List size={16} aria-hidden="true" /><span>{tt("Liste")}</span>
+                    </Button>
+                    <Button type="button" variant="ghost" className="product-view-gallery" aria-pressed={showPictures}
+                      aria-label={tt("Galerie")} title={tt("Galerie")} onClick={() => setPictures(true)}>
+                      <LayoutGrid size={16} aria-hidden="true" /><span>{tt("Galerie")}</span>
+                    </Button>
+                  </div>
+                </>
+              )}
+              {!gallery && sections.length > 1 && sections.some((section) => !folded.has(section.id) || locked) &&
                 sections.map((section) => (
                   <a
                     key={section.id}
@@ -2279,13 +2450,18 @@ export default function Editor({
             onSubmit={(e) => {
               e.preventDefault();
               const data = new FormData(e.currentTarget),
-                title = String(data.get("title")),
+                title = String(data.get("title")).trim(),
                 id = crypto.randomUUID();
               setNewLot(false);
               const next = addRoom(s, title, id);
+              if (typeof newLot === "object") {
+                assignRoom(newLot.groupId, { id, title }, next);
+                return;
+              }
               undoable(tt("Modification appliquée."), next);
               // Le catalogue ajoute désormais dans cette pièce (Cyril, 06/12/2026) :
               // sans cela, « + » visait la dernière pièce affichée.
+              setPictures(true);
               aimRoom({ id, title }, true);
               requestAnimationFrame(() =>
                 document
@@ -2302,6 +2478,7 @@ export default function Editor({
               <Input
                 name="title"
                 required
+                pattern=".*\S.*"
                 maxLength={150}
                 placeholder={tt("Ex. Terrasse")}
               />
@@ -2334,16 +2511,19 @@ export default function Editor({
           onClose={() => setModal(null)}
         />
       )}
+      {modal === "client-preview" && (
+        <ClientPreview
+          document={clientDocument}
+          onClose={() => setModal(null)}
+          onShare={!locked && !busy ? () => {
+            setModal(null);
+            openShare();
+          } : undefined}
+        />
+      )}
       {modal === "pdf" && (
         <PrepareDialog
-          document={{
-            state: { ...s, leadText: clientLeadText(delivery, s.language) },
-            number: q.number || String(q.id),
-            version: nextNumber,
-            demo,
-            seller: previewSeller?.seller,
-            logoSrc: previewSeller?.logoSrc ?? undefined,
-          }}
+          document={{ ...clientDocument, version: nextNumber, issuedAt: undefined }}
           translatedError={error || (result?.error && tt(result.error, result.vars))}
           busy={busy}
           locked={locked}
@@ -2447,6 +2627,7 @@ export default function Editor({
       {modal === "share" && ready && (
         <ShareDialog
           quoteId={q.id}
+          clientDocument={admin ? undefined : clientDocument}
           version={q.version}
           publishedNumber={current?.publishedNumber ?? null}
           amount={

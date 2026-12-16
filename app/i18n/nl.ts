@@ -1,5 +1,194 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Affecter à une pièce":
+    "Toewijzen aan een kamer",
+  "Produit déplacé dans {name}.":
+    "Product verplaatst naar {name}.",
+  "Voir le produit":
+    "Product bekijken",
+  "Aucun projet actif. Utilisez une liste personnelle.":
+    "Geen actieve projecten. Gebruik een persoonlijke lijst.",
+  "Aucune image trouvée.":
+    "Geen afbeeldingen gevonden.",
+  "Cette image n’est plus disponible.":
+    "Deze afbeelding is niet meer beschikbaar.",
+  "Cette liste est privée. Vous pourrez aussi enregistrer l’image dans un projet.":
+    "Deze lijst is privé. Je kunt de afbeelding ook in een project bewaren.",
+  "Chargement impossible.":
+    "Afbeeldingen laden is niet gelukt.",
+  "Choisir un projet":
+    "Kies een project",
+  "Copier ici":
+    "Hierheen kopiëren",
+  "Créer une liste":
+    "Lijst maken",
+  "Découvrir":
+    "Ontdekken",
+  "Découvrir des inspirations":
+    "Inspiratie zoeken",
+  "Déjà enregistrée":
+    "Al opgeslagen",
+  "Déplacer ici":
+    "Hierheen verplaatsen",
+  "Enregistrer dans":
+    "Opslaan in",
+  "Enregistrer une inspiration":
+    "Inspiratie bewaren",
+  "Enregistrez une image pour la retrouver ici. Le devis reste inchangé.":
+    "Bewaar een afbeelding om ze hier terug te vinden. De offerte blijft ongewijzigd.",
+  "Image enregistrée":
+    "Opgeslagen afbeelding",
+  "Image enregistrée dans « {name} ».":
+    "Afbeelding opgeslagen in ‘{name}’.",
+  "Image retirée.":
+    "Afbeelding verwijderd.",
+  "Impossible de modifier la sélection. Réessayez.":
+    "De selectie kon niet worden bijgewerkt. Probeer het opnieuw.",
+  "Liste personnelle":
+    "Persoonlijke lijst",
+  "L’image sera disponible dans le mood board. Le devis reste inchangé.":
+    "De afbeelding wordt beschikbaar op het moodboard. De offerte blijft ongewijzigd.",
+  "Matière, ambiance, marque…":
+    "Materiaal, sfeer, merk…",
+  "Mes idées":
+    "Mijn ideeën",
+  "Mes listes":
+    "Mijn lijsten",
+  "Nom de la liste":
+    "Lijstnaam",
+  "Ouvrir le mood board":
+    "Moodboard openen",
+  "Ouvrir le projet":
+    "Project openen",
+  "Par projet":
+    "Per project",
+  "Parcourir librement":
+    "Vrij verkennen",
+  "Rechercher une inspiration":
+    "Inspiratie zoeken",
+  "Retirer cette image de la sélection ?":
+    "Deze afbeelding uit de selectie verwijderen?",
+  "Retirer de la sélection":
+    "Uit selectie verwijderen",
+  "Revenir au début":
+    "Terug naar het begin",
+  "Tous les projets":
+    "Alle projecten",
+  "Toutes les listes":
+    "Alle lijsten",
+  "Voir la suite":
+    "Volgende pagina",
+  "Aperçu client":
+    "Klantvoorbeeld",
+  "Inspirations":
+    "Inspiratie",
+  "Affichage des produits":
+    "Productweergave",
+  "Liste":
+    "Lijst",
+  "Galerie":
+    "Galerij",
+  "À répartir":
+    "Nog toe te wijzen",
+  "Plusieurs pièces…":
+    "Meerdere kamers…",
+  "Ajouter à {count} pièces":
+    "Toevoegen aan {count} kamers",
+  "{qty} par pièce · {total} au total":
+    "{qty} per kamer · {total} in totaal",
+  "Inclus au devis. Vous pourrez choisir la pièce plus tard.":
+    "Opgenomen in de offerte. Je kunt later een kamer kiezen.",
+  "Choisir à l’ajout":
+    "Kiezen bij toevoegen",
+  "Cet aperçu n’envoie rien au client.":
+    "Dit voorbeeld stuurt niets naar de klant.",
+  "Préparer le partage":
+    "Delen voorbereiden",
+  "Pièce détachée":
+    "Reserveonderdeel",
+  "Je recherche une pièce détachée pour {ref}":
+    "Ik zoek een reserveonderdeel voor {ref}",
+  "Pièces du projet":
+    "Projectruimtes",
+  "Pièce vide":
+    "Lege ruimte",
+  "Comparez jusqu’à quatre produits.":
+    "Vergelijk tot vier producten.",
+  "Vos 60 favoris sont remplis.":
+    "U hebt het maximum van 60 favorieten bereikt.",
+  "Ce choix restera sur cette page uniquement.":
+    "Deze keuze blijft alleen op deze pagina bewaard.",
+  "Retirer des favoris":
+    "Uit favorieten verwijderen",
+  "Enregistrer dans les favoris":
+    "Opslaan als favoriet",
+  "Favoris · {title}":
+    "Favorieten · {title}",
+  "Comparer · {title}":
+    "Vergelijken · {title}",
+  "Comparer":
+    "Vergelijken",
+  "Favoris":
+    "Favorieten",
+  "Les favoris sont enregistrés sur cet appareil, séparément des devis et des échantillons.":
+    "Favorieten worden op dit apparaat bewaard, los van offertes en stalen.",
+  "Aucun produit sélectionné.":
+    "Geen producten geselecteerd.",
+  "Délai à confirmer":
+    "Levertermijn te bevestigen",
+  "Produit indisponible":
+    "Product niet beschikbaar",
+  "Première réponse visée sous un jour ouvré.":
+    "We proberen binnen één werkdag te antwoorden.",
+  "Suivre ma demande":
+    "Mijn aanvraag volgen",
+  "Vous envoyez une demande à l’équipe Mikado Pro. Sa réponse arrivera par e-mail et dans Demandes.":
+    "U stuurt een aanvraag naar het Mikado Pro-team. U krijgt een antwoord via e-mail en in Aanvragen.",
+  "Vous parcourez toutes les pièces détachées. Seules celles que vous ajoutez figurent au devis.":
+    "U bekijkt alle wisselstukken. Alleen de onderdelen die u toevoegt, komen op uw offerte.",
+  "Demander une pièce introuvable":
+    "Een ontbrekend onderdeel aanvragen",
+  "Filtres":
+    "Filters",
+  "Trier par":
+    "Sorteren op",
+  "Pertinence":
+    "Relevantie",
+  "Prix croissant":
+    "Prijs oplopend",
+  "Produits chargés":
+    "Geladen producten",
+  "Prix décroissant":
+    "Prijs aflopend",
+  "Délai le plus court":
+    "Kortste levertermijn",
+  "Le plus de finitions":
+    "Meeste afwerkingen",
+  "Tri sur les produits chargés. Affichez la suite pour les inclure dans le tri.":
+    "De sortering geldt voor geladen producten. Laad er meer om ze mee te sorteren.",
+  "Ajouté":
+    "Toegevoegd",
+  "Photos et vidéos":
+    "Foto’s en video’s",
+  "Panier d’échantillons":
+    "Stalenmandje",
+  "Sur la fiche produit, choisissez une finition puis « Échantillon ». Le panier est séparé du devis.":
+    "Kies een afwerking op de productpagina en klik op ‘Staal’. Het stalenmandje staat los van de offerte.",
+  "Voir le panier":
+    "Mandje bekijken",
+  "Choisir des finitions":
+    "Afwerkingen kiezen",
+  "Demandes envoyées":
+    "Verzonden aanvragen",
+  "Vous n’avez pas encore envoyé de demande.":
+    "U hebt nog geen aanvragen verzonden.",
+  "Ces finitions restent dans votre panier jusqu’à l’envoi de la demande. Votre devis reste inchangé.":
+    "Deze afwerkingen blijven in uw mandje tot u de aanvraag verstuurt. Uw offerte blijft ongewijzigd.",
+  "Projets et devis":
+    "Projecten en offertes",
+  "Toutes les pièces": "Alle ruimtes",
+  "Choisissez un devis.": "Kies een offerte.",
+  "Aucune pièce détachée disponible": "Geen wisselstukken beschikbaar",
   "Zoom": "Zoom",
   "Nouveau tableau blanc":
     "Nieuw whiteboard",
@@ -1974,8 +2163,6 @@ export const nl = {
     "Als optie toevoegen",
   "Proposer en alternative":
     "Als alternatief voorstellen",
-  "Ajouter à la dernière pièce":
-    "Aan de laatste ruimte toevoegen",
   "Alternative":
     "Alternatief",
   "Photo à venir":
@@ -2565,8 +2752,6 @@ export const nl = {
     "Aanvraag {created} verzonden. U krijgt een e-mail zodra ze klaar zijn.",
   "catalogue":
     "catalogus",
-  "Ma sélection":
-    "Mijn selectie",
   "En cours":
     "Lopend",
   "Terminées":
@@ -2781,7 +2966,7 @@ export const nl = {
     "Afsluiten zonder opslaan?",
   "{title} ajouté{v1}":
     "{title} toegevoegd{v1}",
-  "Vous touchez {REFERRAL_RATE} % des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.":
+  "{REFERRAL_RATE} % des commandes de vos filleuls pendant {REFERRAL_MONTHS} mois.":
     "U krijgt {REFERRAL_RATE} % van de bestellingen van bureaus die u aanbrengt, {REFERRAL_MONTHS} maanden lang.",
   "Demandes d’accès par parrainage et commissions de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).":
     "Toegangsaanvragen via peterschap en commissies van {REFERRAL_RATE} % ({REFERRAL_MONTHS} maanden).",
@@ -3549,8 +3734,6 @@ export const nl = {
     "De architect krijgt het antwoord per e-mail.",
   "Demandes d'échantillons":
     "Staalaanvragen",
-  "Aucune demande. Ajoutez des finitions à votre {lien}.":
-    "Geen aanvragen. Voeg afwerkingen toe aan uw {lien}.",
   "sélection":
     "selectie",
   "Demande {number} retirée. Mikado Pro est prévenu.":

@@ -43,7 +43,9 @@ export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) 
       middleware: [
         offset(4),
         flip({ padding, crossAxis: false }),
-        shift({ padding }),
+        // Si le clavier recouvre le bouton, la recherche et la première
+        // option doivent rester accessibles dans la partie visible.
+        shift({ padding, crossAxis: !!keep }),
         size({ padding, apply({ availableWidth, availableHeight }) {
           if (!current()) return;
           panel.style.maxWidth = Math.max(0, Math.min(availableWidth, width)) + "px";

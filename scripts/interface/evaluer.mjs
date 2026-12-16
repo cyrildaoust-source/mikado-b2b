@@ -70,7 +70,10 @@ async function screen(page, url, role, width, path, scenario, round) {
     await check("rôle", async () => {
       assert.equal(await page.locator(".pro-app").count(), 1);
       assert.equal(await page.locator(".pro-app[data-architecte]").count(), admin ? 0 : 1);
-      assert.equal(await page.locator(".pro-new-quote").count(), admin ? 0 : 1);
+      const account = !admin && path === "/app/compte";
+      assert.equal(await page.locator(".architect-nav").count(), admin || account ? 0 : 1);
+      assert.equal(await page.locator(".account-return a").count(), account ? 1 : 0);
+      assert.equal(await page.locator('.architect-nav form[action="/app?index"] button').count(), admin || account ? 0 : 1);
     });
     await check("contenu", async () => {
       const title = main.locator("h1");

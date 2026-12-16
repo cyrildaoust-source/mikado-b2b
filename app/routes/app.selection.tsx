@@ -1,3 +1,4 @@
+import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { Link, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 import { canCreateQuotes, context } from "../services/context.server";
 import { currentBasket } from "../services/sample-basket.server";
@@ -10,7 +11,7 @@ import { useT } from "../i18n/react";
 // constat 11, 15/12/2026) : la même sur l'iPad et sur l'ordinateur.
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
-  { title: pageTitle(translate(langOfMatches(matches), "Sélection")) },
+  { title: pageTitle(translate(langOfMatches(matches), "Panier d’échantillons")) },
 ];
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -24,6 +25,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function Selection() {
+  const keepQuote = useCatalogueLinks();
   const { t } = useT();
   const current = useLoaderData<typeof loader>();
   const { state, revalidate } = useRevalidator();
@@ -32,11 +34,15 @@ export default function Selection() {
   return (
     <main className="workspace selection-page">
       <header className="list-header">
-        <h1>{t("Ma sélection")}</h1>
-        <Link to="/app/echantillons" className="button">
+        <h1>{t("Panier d’échantillons")}</h1>
+        <Link to={keepQuote("/app/echantillons")} className="button">
           {t("Suivre mes demandes")}
         </Link>
       </header>
+      <div className="service-note">
+        {basket.items?.length ? <span>{t("Ces finitions restent dans votre panier jusqu’à l’envoi de la demande. Votre devis reste inchangé.")}</span> : null}
+        <Link className="button primary" to={keepQuote("/app/catalogue")}>{t("Choisir des finitions")}</Link>
+      </div>
       <section className="list-card">
         <SampleBasketList key={current.userId} basket={basket} />
       </section>

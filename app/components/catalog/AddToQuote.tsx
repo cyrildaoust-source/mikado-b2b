@@ -7,6 +7,7 @@ import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { RoomAllocation } from "./RoomAllocation";
 import { ChoiceSelect } from "../ChoiceSelect";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
@@ -23,6 +24,7 @@ export type AddResult = {
   quote?: number;
   quoteTitle?: string;
   line?: string;
+  lines?: string[];
 };
 
 /**
@@ -33,6 +35,7 @@ export type AddResult = {
  */
 export function AddToQuote({
   panels,
+  requireChoice,
   quotes,
   variantId,
   qty,
@@ -40,6 +43,7 @@ export function AddToQuote({
   canCreate,
   disabled,
 }: {
+  requireChoice: boolean;
   panels: QuotePanel[];
   quotes: QuoteChoice[];
   variantId: string;
@@ -55,18 +59,31 @@ export function AddToQuote({
   const undo = useFetcher<AddResult>();
   const box = useRef<HTMLDetailsElement>(null);
   const first = panels[0]?.id ?? quotes[0]?.id;
-  const [quoteId, setQuoteId] = useState(first ? String(first) : "new");
+  const initialQuote = requireChoice && first ? "" : first ? String(first) : "new";
+  const [quoteId, setQuoteId] = useState(initialQuote);
+  // Les pièces des devis moins récents ne sont pas préchargées.
+  function selectQuote(id: string) {
+    setQuoteId(id);
+    if (!id || id === "new" || panels.some((p) => String(p.id) === id)) return;
+    const search = new URLSearchParams(params);
+    search.set("devis", id);
+    search.set("variante", variantId.split("/").pop() || "");
+    setParams(search, { replace: true, preventScrollReset: true });
+  }
   const { key } = useLocation();
   // Reprendre le devis de la nouvelle adresse, y compris au retour arrière.
   useEffect(() => {
-    setQuoteId(first ? String(first) : "new");
+    setQuoteId(initialQuote);
   }, [key]);
   const panel = panels.find((p) => String(p.id) === quoteId);
   const sections = panel?.sections ?? [];
-  const [room, setRoom] = useState("");
+  const [room, setRoom] = useState(panel ? "project" : "");
+  const [rooms, setRooms] = useState<string[]>([]);
   // Pièce proposée : celle de la barre du catalogue pour ce devis.
   useEffect(() => {
-    setRoom(panel ? targetRoomId(sections, readRoom(panel.id)) : "");
+    const initial = panel ? targetRoomId(sections, readRoom(panel.id)) : "";
+    setRoom(panel ? initial || "project" : "");
+    setRooms(initial ? [initial] : []);
   }, [quoteId, sections.length]);
   const groups = sections.find((s) => s.id === room)?.groups ?? [];
   const hasGroups = panels.some((p) => p.sections.some((s) => s.groups.length > 0));
@@ -81,7 +98,12 @@ export function AddToQuote({
     const d = add.data;
     if (add.state !== "idle" || !d?.ok || !d.quote) return;
     if (box.current) box.current.open = false;
-    if (room && room !== NEW_ROOM) saveRoom(d.quote, room);
+    if (room && room !== NEW_ROOM) saveRoom(d.quote, room === "project" || room === "multiple" ? "" : room);
+    const revert = new FormData();
+    revert.set("intent", "undo");
+    revert.set("quote", String(d.quote));
+    revert.set("line", String(d.line));
+    d.lines?.slice(1).forEach((id) => revert.append("otherLine", id));
     toast(
       sent.current
         ? t("Ajouté à {quote}, {room}.", { quote: d.quoteTitle ?? "", room: sent.current })
@@ -89,7 +111,7 @@ export function AddToQuote({
       d.line
         ? () =>
             undo.submit(
-              { intent: "undo", quote: String(d.quote), line: String(d.line) },
+              revert,
               { method: "post", preventScrollReset: true },
             )
         : undefined,
@@ -112,7 +134,7 @@ export function AddToQuote({
     ...quotes.filter((q) => !panels.some((p) => p.id === q.id)),
   ];
   return (
-    <details className="product-add" ref={box}>
+    <details className="product-add" ref={box} open={params.get("ajout") === "1" || undefined}>
       <summary className="button primary">{t("Ajouter au devis")}</summary>
       <add.Form
         method="post"
@@ -126,14 +148,16 @@ export function AddToQuote({
               ? ""
               : room === NEW_ROOM
                 ? String(f.get("roomTitle") || "")
-                : (sections.find((s) => s.id === room)?.title ?? "");
+                : room === "multiple" ? sections.filter((s) => rooms.includes(s.id)).map((s) => s.title).join(", ") || t("À répartir")
+                  : room === "project" ? t("À répartir") : (sections.find((s) => s.id === room)?.title ?? "");
         }}
       >
         <input type="hidden" name="variant" value={variantId} />
         <label>
           {t("Devis")}
-          <ChoiceSelect label={t("Devis")} name="quote" value={quoteId} onChange={setQuoteId}
+          <ChoiceSelect label={t("Devis")} name="quote" value={quoteId} onChange={selectQuote}
             options={[
+              ...(!quoteId ? [{ value: "", label: t("Choisir…") }] : []),
               ...ordered.map((q) => ({
                 value: String(q.id),
                 label: tidy(q.title),
@@ -149,8 +173,10 @@ export function AddToQuote({
             <ChoiceSelect label={t("Pièce")} name="room" value={room} onChange={setRoom}
               disabled={!panel} describedBy={panel ? undefined : "emplacement-unique"}
               options={[
+                ...(panel ? [{ value: "project", label: t("À répartir") }] : []),
+                ...(sections.length > 1 ? [{ value: "multiple", label: t("Plusieurs pièces…") }] : []),
                 ...sections.map((s) => ({ value: s.id, label: s.title || t("Produits") })),
-                ...(!sections.length ? [{ value: "", label: t("Dans le devis") }] : []),
+                ...(!panel ? [{ value: "", label: t("Dans le devis") }] : []),
                 ...(panel ? [{ value: NEW_ROOM, label: t("Nouvelle pièce…") }] : []),
               ]}
             />
@@ -161,13 +187,20 @@ export function AddToQuote({
             {t("Pas d'autre emplacement dans ce devis")}
           </span>
         )}
+        {panel && room === "multiple" && (
+          <>
+            <input type="hidden" name="distribute" value="1" />
+            {rooms.map((id) => <input key={id} type="hidden" name="roomId" value={id} />)}
+            <RoomAllocation project={panel.title} options={sections} rooms={rooms} setRooms={setRooms} qty={qty} />
+          </>
+        )}
         {room === NEW_ROOM && (
           <label>
             {t("Nom de la pièce")}
             <Input name="roomTitle" required maxLength={120} autoComplete="off" />
           </label>
         )}
-        {hasGroups && (
+        {hasGroups && groups.length > 0 && (
           <fieldset className="product-add-as" disabled={!groups.length}>
             <legend>{t("Comme")}</legend>
             <RadioGroup
@@ -224,7 +257,7 @@ export function AddToQuote({
               +
             </Button>
           </div>
-          <Button className="min-w-0 flex-1 px-1 py-0 leading-tight" disabled={busy || disabled} aria-busy={busy || undefined}>
+          <Button className="min-w-0 flex-1 px-1 py-0 leading-tight" disabled={!quoteId || (!panel && quoteId !== "new") || busy || disabled || (room === "multiple" && rooms.length > 100)} aria-busy={busy || undefined}>
             {quoteId === "new" ? t("Créer le devis") : t("Ajouter")}
           </Button>
         </div>

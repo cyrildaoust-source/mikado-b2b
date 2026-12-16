@@ -3,6 +3,7 @@ import { context } from "../services/context.server";
 import { reference } from "../domain/quote";
 import {
   boardSections,
+  projectInspirationPhotos,
   getMood,
   getMoodQuote,
   listUploads,
@@ -27,7 +28,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const state = await quoteState(q.state);
 
   const [sections, saved, uploads, shelf] = await Promise.all([
-    boardSections(state, c.admin),
+    projectInspirationPhotos(c, id).then((photos) => boardSections(state, c.admin, photos)),
     getMood(id),
     listUploads(id),
     libraryShelf(),

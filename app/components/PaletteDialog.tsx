@@ -1,3 +1,5 @@
+import { catalogueTitle } from "../domain/dimensions";
+import { sized } from "./catalog/image";
 import { useDebouncedValue } from "@mantine/hooks";
 import { useEffect, useRef, useState } from "react";
 import { useFetcher, useLocation, useNavigate, useSubmit } from "react-router";
@@ -12,7 +14,7 @@ import { Kbd } from "./ui/kbd";
 import type { Sources } from "./CommandPalette";
 import type { MutableRefObject } from "react";
 
-export default function PaletteDialog({ pages, canQuote, shortcut, close, opener }: Sources & {
+export default function PaletteDialog({ quote, pages, canQuote, shortcut, close, opener }: Sources & {
   shortcut: string;
   close: () => void;
   opener: MutableRefObject<HTMLElement | null>;
@@ -37,13 +39,14 @@ export default function PaletteDialog({ pages, canQuote, shortcut, close, opener
         }}
       >
         <DialogTitle className="sr-only">{t("Rechercher")}</DialogTitle>
-        <PaletteSearch pages={pages} canQuote={canQuote} shortcut={shortcut} close={close} />
+        <PaletteSearch quote={quote} pages={pages} canQuote={canQuote} shortcut={shortcut} close={close} />
       </DialogContent>
     </Dialog>
   );
 }
 
 function PaletteSearch({
+  quote,
   shortcut,
   pages,
   canQuote,
@@ -58,7 +61,7 @@ function PaletteSearch({
   const target = location.pathname.match(/^\/app\/quotes\/(\d+)(?:\/|$)/)?.[1]
     ?? new URLSearchParams(location.search).get(QUOTE_PARAM);
 
-  const keepQuote = catalogueLinks(target);
+  const keepQuote = catalogueLinks(target ?? quote ?? null);
   const navigate = useNavigate();
   const submit = useSubmit();
   const { load, data } = useFetcher<SearchResult>();
@@ -200,11 +203,18 @@ function PaletteSearch({
         )}
         {catalogue && (
           <CommandGroup heading={t("Produits")}>
-            {products.map((p) => (
+            {products.map((p) => {
+              const { name, size } = catalogueTitle(p.title);
+              return (
               <CommandItem key={p.numericId} value={`product-${p.numericId}`} onSelect={() => go(productPath(p))}>
-                <ResultText label={p.title} hint={[p.vendor, p.variantTitle].filter(Boolean).join(" · ")} />
+                {p.image && <img loading="lazy" src={sized(p.image, 100)} className="size-12 shrink-0 rounded-md object-contain" alt="" />}
+                <span className="min-w-0">
+                  <span className="block line-clamp-2" title={name}>{name}</span>
+                  <span className="block text-xs text-muted-foreground">{[size, p.vendor, p.variantTitle].filter(Boolean).join(" · ")}</span>
+                </span>
               </CommandItem>
-            ))}
+              );
+            })}
             <CommandItem value="catalogue-search" onSelect={() => go(keepQuote(`/app/catalogue?q=${encodeURIComponent(term)}`))}>
               {t("Chercher « {q} » dans le catalogue", { q: term })}
             </CommandItem>

@@ -4,6 +4,8 @@ import { ouvrir } from "./ouvrir.mjs";
 export default async function clavier(browser, base) {
   const bureau = await ouvrir(browser, base, "/app/quotes/3");
   try {
+    assert.equal(await bureau.locator(".catalogue-pane").isVisible(), false);
+    await bureau.getByRole("button", { name: "Ajouter des produits", exact: true }).first().press("Enter");
     const passer = bureau.getByRole("button", { name: "Aller au devis" });
     await passer.focus();
     await bureau.keyboard.press("Enter");

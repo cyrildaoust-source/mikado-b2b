@@ -1,0 +1,270 @@
+/* Devis architecte. Le choix de la pièce et le mode de lecture sont indépendants. */
+.project-room-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+}
+.project-room-header h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--t-products);
+  font-weight: var(--graisse-600);
+}
+.project-room-header + .room-gallery { margin-block: 0 var(--espace-8); }
+.project-room-header .project-inspiration {
+  display: inline-flex;
+  gap: var(--espace-8);
+  align-items: center;
+  min-height: var(--control);
+  color: var(--mikado);
+  text-decoration: none;
+  font-weight: var(--graisse-600);
+}
+.pro-app[data-architecte] .devis-sommaire:has(.project-views) {
+  margin-bottom: var(--espace-4);
+  gap: var(--espace-4) var(--espace-12);
+}
+.project-views { display: flex; gap: var(--espace-2); }
+.project-views :is(.product-view-list, .product-view-gallery) {
+  gap: var(--espace-6);
+  justify-content: center;
+}
+.pro-app[data-architecte] :is(.project-views [data-slot], .room-current) {
+  padding-inline: var(--compact-pad);
+  color: var(--ink-2);
+}
+.pro-app[data-architecte] :is(.project-views [aria-pressed=true], .room-current[aria-pressed=true]) {
+  background: color-mix(in srgb, var(--mikado) 10%, var(--surface));
+  color: var(--mikado);
+}
+.pro-app[data-architecte] .room-current[aria-pressed=false] {
+  color: var(--mikado);
+  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-secondaire-survol-filet);
+}
+.pro-app[data-architecte] .quote-lot:has(.project-product-grid) {
+  background: none;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+}
+.project-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--taille-220)), 1fr));
+  gap: var(--espace-24) var(--espace-20);
+  padding-block: var(--espace-8);
+}
+.gallery-entry {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--espace-8);
+}
+.alternative-group > .product-assignment {
+  max-width: var(--taille-240);
+  margin: 0 var(--espace-12) var(--espace-12);
+}
+.assignment-menu[data-slot="select-content"] {
+  min-width: min(var(--taille-240), calc(var(--taille-100vw) - var(--espace-24)));
+}
+.product-assignment [data-slot="select-trigger"] {
+  color: var(--mikado);
+  font-size: var(--t-meta);
+  line-height: var(--interligne-1-35);
+  padding-inline: var(--espace-10);
+  gap: var(--espace-6);
+}
+.project-product-grid .gallery-product {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-field);
+  box-shadow: none;
+  background: transparent;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  color: var(--ink-2);
+  font-size: var(--t-body);
+  font-weight: var(--graisse-400);
+  line-height: var(--interligne-1-35);
+  gap: var(--espace-4);
+}
+.gallery-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  margin-bottom: var(--espace-6);
+  background: var(--papier-mikado-pro);
+  border-radius: var(--radius-field);
+  color: var(--ink-3);
+}
+.gallery-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.gallery-edit {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: var(--espace-8);
+  right: var(--espace-8);
+  background: var(--surface);
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  width: var(--compact);
+  height: var(--compact);
+}
+.gallery-product > strong {
+  color: var(--ink);
+  font-size: var(--t-section);
+  font-weight: var(--graisse-600);
+}
+.gallery-amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-4);
+  margin-top: auto;
+  padding-top: var(--espace-6);
+  font-variant-numeric: tabular-nums;
+}
+.gallery-amount b { color: var(--ink); font-weight: var(--graisse-600); }
+.pro-app[data-architecte] .drag-row[id^="edit-product-"]:focus .product-row {
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-moins-2);
+}
+.gallery-product:focus-visible { outline-offset: var(--espace-moins-2); }
+@media (hover: hover) and (pointer: fine) {
+  .project-room-header .project-inspiration:hover { text-decoration: underline; }
+  .project-product-grid .gallery-product:hover { background: transparent; }
+  .gallery-product:hover > strong { color: var(--mikado); }
+  .gallery-product:hover .gallery-photo {
+    outline: var(--trait-2) solid var(--mikado);
+    outline-offset: var(--espace-moins-2);
+  }
+}
+@media (pointer: coarse) {
+  .project-room-header .project-inspiration,
+  .pro-app[data-architecte] :is(.project-views [data-slot], .room-current) { min-height: var(--touch); }
+}
+@container devis (max-width: 640px) {
+  .project-views [data-slot] > span { display: none; }
+  .project-views [data-slot] { width: var(--touch); }
+  .project-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-20) var(--espace-12); }
+  .gallery-product > strong { font-size: var(--t-body); }
+  .gallery-amount { font-size: var(--t-meta); }
+  .project-room-header h2 { font-size: var(--t-section); }
+}
+@container devis (max-width: 520px) {
+  .project-views { margin-left: auto; }
+  .pro-app[data-architecte] .devis-sommaire:has(.project-views) .devis-sommaire-total { width: 100%; }
+  .pro-app[data-architecte] .devis-sommaire:has(.project-views) .devis-sommaire-total > span { flex-basis: auto; }
+}
+@media (max-width: 700px) {
+  .pro-app[data-architecte] .header-actions:has(.client-preview-open) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .pro-app[data-architecte] .header-actions .client-preview-open svg { display: none; }
+  .pro-app[data-architecte] .header-actions .client-preview-open:only-of-type { grid-column: span 2; }
+}
+@media (max-width: 380px) {
+  .pro-app[data-architecte] .header-actions:has(.client-preview-open) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .pro-app[data-architecte] .header-actions .client-preview-open:not(:only-of-type) {
+    grid-column: 1 / -1;
+  }
+  .pro-app[data-architecte] .header-actions .client-preview-open:only-of-type {
+    grid-column: auto;
+  }
+}
+/* Dans les aperçus seulement, les montants passent sous la désignation.
+ * On conserve les en-têtes du tableau pour les lecteurs d’écran. */
+@media screen and (max-width: 700px) {
+  .preview-scroll .b2b-paper {
+    --texte-8: var(--t-meta);
+    font-size: var(--t-meta);
+    overflow-wrap: anywhere;
+  }
+  .preview-scroll .b2b-paper :is(p, h3, small, footer, .docsummary > div, .doc-project, .doc-legal) {
+    font-size: var(--t-meta);
+  }
+  .preview-scroll .b2b-paper .paperheader > div:last-child {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .preview-scroll .b2b-paper .doc-project { flex-wrap: wrap; }
+  .preview-scroll .b2b-paper table,
+  .preview-scroll .b2b-paper tbody {
+    display: block;
+    width: 100%;
+  }
+  .preview-scroll .b2b-paper thead {
+    position: absolute;
+    width: var(--trait-1);
+    height: var(--trait-1);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .preview-scroll .b2b-paper tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--espace-4) var(--espace-8);
+    padding-block: var(--espace-12);
+    border-bottom: var(--trait-1) solid var(--doc-trait);
+  }
+  .preview-scroll .b2b-paper table tbody td {
+    width: auto;
+    min-width: 0;
+    font-size: var(--t-meta);
+    white-space: normal;
+    border: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .preview-scroll .b2b-paper table .doc-section {
+    grid-column: 1 / -1;
+    font-weight: var(--graisse-700);
+    color: var(--mikado);
+  }
+  .preview-scroll .b2b-paper table .section-total {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
+  .preview-scroll .b2b-paper table tbody td[data-label] {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--espace-4);
+    font-variant-numeric: tabular-nums;
+  }
+  .preview-scroll .b2b-paper td[data-label]::before {
+    content: attr(data-label);
+    color: var(--doc-encre-2);
+    text-transform: lowercase;
+  }
+  .preview-scroll .b2b-paper td[data-label]:last-child { font-weight: var(--graisse-700); }
+}
+
+.room-count { display: inline-flex; align-items: center; gap: var(--espace-4); }
+.pro-app[data-architecte] .section-toolbar h2 small {
+  color: var(--ink-3);
+  font-size: var(--t-body);
+  font-weight: var(--graisse-400);
+}

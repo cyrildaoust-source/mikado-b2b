@@ -275,7 +275,7 @@ function ArchitectView({ data }: { data: ArchitectData }) {
             </p>
           )}
           <p>
-            {tx("Vous touchez {REFERRAL_RATE}\u00a0% des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {tx("{REFERRAL_RATE}\u00a0% des commandes de vos filleuls pendant {REFERRAL_MONTHS} mois.", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>

@@ -1,3 +1,4 @@
+import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { brandHref, brandQuotesHref } from "../domain/relations";
 import { BrandLink } from "../components/catalog/BrandLink";
 import { sized } from "../components/catalog/image";
@@ -282,7 +283,8 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
 
 function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const { t } = useT();
-  const catalogueHref = brandHref(b.vendor);
+  const keepQuote = useCatalogueLinks();
+  const catalogueHref = keepQuote(brandHref(b.vendor));
   const count = b.count;
   const cover = Boolean(b.logo || b.image);
 

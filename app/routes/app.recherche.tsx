@@ -14,7 +14,7 @@ export type SearchResult = {
   term: string;
   quotes: { id: number; number: string | null; title: string; customer: string; owner?: string }[];
   customers: string[];
-  products: { numericId: string; title: string; vendor: string; variantNumericId?: string; variantTitle: string }[];
+  products: { numericId: string; title: string; vendor: string; image: string; variantNumericId?: string; variantTitle: string }[];
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -51,6 +51,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     products: (catalogue?.items ?? []).slice(0, 6).map((p) => ({
       numericId: p.numericId,
       title: tidy(p.title),
+      image: p.image || "",
       vendor: p.vendor,
       variantNumericId: p.variantTitle || p.variants === 1 ? p.variantNumericId : undefined,
       variantTitle: p.variantTitle,

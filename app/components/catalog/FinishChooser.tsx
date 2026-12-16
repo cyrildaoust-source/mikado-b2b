@@ -9,6 +9,13 @@ export type FinishRequest = {
   variantId?: string;
   taken?: string[];
   action?: string;
+  destination?: {
+    project: string;
+    rooms: { id: string; title: string }[];
+    initial?: string;
+    qty: number;
+    select: (ids: string[], quantity: number) => void;
+  };
 };
 
 let show: ((r: FinishRequest, done: (id: string | null) => void) => void) | null =
@@ -16,7 +23,7 @@ let show: ((r: FinishRequest, done: (id: string | null) => void) => void) | null
 
 export function chooseFinish(r: FinishRequest): Promise<string | null> {
   return new Promise((resolve) =>
-    show ? show(r, resolve) : resolve(r.variantId || null),
+    show ? show(r, resolve) : resolve(r.destination ? null : r.variantId || null),
   );
 }
 

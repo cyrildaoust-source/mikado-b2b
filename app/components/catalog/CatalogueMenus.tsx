@@ -35,8 +35,10 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
     </Button>
   );
 
+  // Au doigt, le premier appui hors du menu le ferme sans activer le lien derrière.
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   return (
-    <DeferredMenu trigger={button} modal={false} disabled={disabled} onErrorChange={setError}>
+    <DeferredMenu trigger={button} modal={touch} disabled={disabled} onErrorChange={setError}>
       <DockOptions {...options} />
     </DeferredMenu>
   );

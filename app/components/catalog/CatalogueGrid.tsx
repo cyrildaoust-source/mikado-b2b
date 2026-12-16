@@ -35,7 +35,7 @@ export function CatalogueTitle({ title }: { title: string }) {
   return (
     <strong title={title}>
       {tidy(name)}
-      {size && <small> {tidy(size)}</small>}
+      {size && <small> {tidy(size.replace(/\s*×\s*/g, "×"))}</small>}
     </strong>
   );
 }

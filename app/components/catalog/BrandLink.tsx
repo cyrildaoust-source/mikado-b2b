@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { catalogueLinks } from "../../domain/add-target";
+import { useCatalogueLinks } from "./QuoteDestination";
 import { brandHref } from "../../domain/relations";
 
 /**
@@ -19,7 +19,7 @@ export function BrandLink({
   pieces?: boolean;
   quoteId?: number;
 }) {
-  const keepQuote = catalogueLinks(quoteId?.toString() ?? null);
+  const keepQuote = useCatalogueLinks(quoteId?.toString() ?? null);
   return (
     <Link to={keepQuote(brandHref(vendor, { pieces }))} className={className ? `brand-link ${className}` : "brand-link"}>
       {vendor}

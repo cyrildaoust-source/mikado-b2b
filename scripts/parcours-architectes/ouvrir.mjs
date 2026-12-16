@@ -13,6 +13,10 @@ export async function ouvrir(browser, base, chemin, { width = 1440, height = 900
 }
 
 export async function ouvrirPieces(page) {
+  const gallery = page.locator("button.room-current[aria-pressed=false]");
+  if (await gallery.isVisible()) await gallery.press("Enter");
+  const list = page.locator(".product-view-list[aria-pressed=false]");
+  if (await list.isVisible()) await list.press("Enter");
   const boutons = page.locator(".room-preview");
   const total = await boutons.count();
   for (let i = 0; i < total; i++) await boutons.first().press("Enter");

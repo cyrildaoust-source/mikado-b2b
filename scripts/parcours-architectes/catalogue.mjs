@@ -13,6 +13,8 @@ async function cibleTactile(cible) {
 }
 
 async function verifierListe(page, clavier = false) {
+  const filtres = page.locator(".filter-disclosure[aria-expanded=false]");
+  if (await filtres.isVisible()) await filtres.tap();
   const categories = menuCategories(page);
   const bouton = categories.locator("summary");
   const liste = categories.locator(".brand-picker-list");
@@ -95,6 +97,7 @@ export default async function catalogue(browser, base) {
 
   try {
     assert.equal(await grille.locator(".catalogue-card").count(), 5);
+    await grille.locator(".filter-disclosure").tap();
     await bouton.tap();
     await cibleTactile(liste.locator(".picker-clear-all"));
     await bouton.tap();
@@ -127,7 +130,7 @@ export default async function catalogue(browser, base) {
     await effacer.tap();
     const suite = grille.getByText("Voir plus", { exact: true });
     await suite.waitFor();
-    assert.equal(await grille.locator(".catalogue-card").count(), 12);
+    assert.equal(await grille.locator(".catalogue-card").count(), 8);
     await suite.tap();
     await grille.locator(".catalogue-card").nth(13).waitFor({ state: "attached" });
     // Retenir la grille de destination. Tant que les anciennes cartes sont là,

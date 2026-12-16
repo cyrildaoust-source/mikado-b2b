@@ -78,6 +78,10 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         </dl>
       </section>
 
+      <Disclosure id="ref-commission" className="overview-panel" title={t("Simuler mes commissions")}>
+        <Simulator />
+      </Disclosure>
+
       <Disclosure id="ref-how" className="overview-panel" title={t("Comment ça marche")}>
           <p className="ref-hero-text">
             {t("Le bureau demande son accès. Accepté, il devient votre filleul.")}
@@ -144,9 +148,6 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         </section>
       )}
 
-      <Disclosure id="ref-commission" className="overview-panel" title={t("Simuler mes commissions")}>
-        <Simulator />
-      </Disclosure>
     </>
   );
 }

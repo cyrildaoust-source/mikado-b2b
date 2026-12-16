@@ -95,7 +95,7 @@ test("demandes : une seule liste, signalements et échantillons compris, la plus
     [
       ["i5", "progress", "Lampe", "/app/quotes/9#suivi-livraison"],
       ["s3", "done", "E-0003", "/app/echantillons#E-0003"],
-      ["r1", "done", "Hal · DWG 2D", "/app/catalogue/42"],
+      ["r1", "done", "Hal · DWG 2D", "/app/catalogue/42?devis=aucun"],
     ],
   );
 });
@@ -103,7 +103,7 @@ test("demandes : une seule liste, signalements et échantillons compris, la plus
 test("ajout au devis : la pièce proposée et l'emplacement choisi", () => {
   const rooms = [{ id: "a" }, { id: "b" }];
   assert.equal(targetRoomId(rooms, "a"), "a");
-  assert.equal(targetRoomId(rooms, "disparue"), "b");
+  assert.equal(targetRoomId(rooms, "disparue"), "");
   assert.equal(targetRoomId([], ""), "");
   assert.equal(placementFromForm(form({ placement: "option" })), "option");
   assert.equal(placementFromForm(form({ as: "alternative", group: "g1", room: "a" })), "alternative:g1");

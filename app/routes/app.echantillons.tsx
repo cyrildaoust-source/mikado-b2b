@@ -1,3 +1,4 @@
+import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { isOneOf } from "../domain/one-of";
 import { tidy } from "../domain/typography";
 import {
@@ -39,6 +40,7 @@ import {
   moveSampleRequest,
 } from "../services/samples.server";
 import { listStock, warmSamples } from "../services/sample-stock.server";
+import { listBasket } from "../services/sample-basket.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
@@ -63,15 +65,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
   if (admin && c.admin) void warmSamples(c.admin).catch(() => {});
   // Terminées : 25 par tranche, « Voir plus » (14/12/2026).
   const done = voirPlus(request.url, "terminees");
-  const [lists, stock] = await Promise.all([
+  const [lists, stock, basket] = await Promise.all([
     listSampleRequests({ id: c.user.id, admin }, done.take),
     listStock().catch(() => []),
+    admin ? [] : listBasket(c.user.id),
   ]);
   const now = new Date();
   const { items: closed, ...closedPage } = done.cut(lists.closed);
   const rows = [...lists.open, ...closed];
   return {
     admin,
+    basket: basket.map(({ image, title, finish, variantId }) => ({ image, title, finish, variantId })),
     closedPage,
     // Échantillons en main : la liste entière, rangée à l'écran par marque puis
     // par famille de matière (StockBrowser).
@@ -144,8 +148,9 @@ export async function action({ request }: ActionFunctionArgs) {
 const OPEN = OPEN_SAMPLE_STATUSES;
 
 export default function Echantillons() {
+  const keepQuote = useCatalogueLinks();
   const { t, tx } = useT();
-  const { admin, created, requests, inStore, closedPage } = useLoaderData<typeof loader>();
+  const { admin, created, requests, inStore, closedPage, basket } = useLoaderData<typeof loader>();
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
   const open = requests.filter((r) => isOneOf(OPEN, r.status));
@@ -169,13 +174,24 @@ export default function Echantillons() {
           <Link to="/app/echantillons/magasin" className="button">
             {admin ? t("Échantillons en main") : t("Au magasin")}
           </Link>
-          {!admin && (
-            <Link to="/app/selection" className="button">
-              {t("Ma sélection")}
-            </Link>
-          )}
+
         </div>
       </header>
+      {!admin && <>
+        <div className="service-note">
+          <div>
+            <h2>{t("Panier d’échantillons")} · {basket.length}</h2>
+            <p>{t("Sur la fiche produit, choisissez une finition puis « Échantillon ». Le panier est séparé du devis.")}</p>
+          </div>
+          {basket.length > 0 && <div className="sample-strip">
+            {basket.slice(0, 4).map((item) => item.image &&
+              <img key={item.variantId} alt={[item.title, item.finish].filter(Boolean).join(" · ")} src={sized(item.image, 120)} />)}
+          </div>}
+          <Link to={keepQuote("/app/selection")} className="button">{t("Voir le panier")}</Link>
+          <Link to={keepQuote("/app/catalogue")} className="button primary">{t("Choisir des finitions")}</Link>
+        </div>
+        <h2>{t("Demandes envoyées")}</h2>
+      </>}
       {created && (
         <p className="samples-flash" role="status">
           {tx("Demande {created} envoyée. Un e-mail suit quand c’est prêt.", { created })}
@@ -202,9 +218,7 @@ export default function Echantillons() {
             ? t("Aucune demande terminée.")
             : admin
               ? t("Aucune demande en cours.")
-              : tx("Aucune demande. Ajoutez des finitions à votre {lien}.", {
-                  lien: <Link to="/app/selection">{t("sélection")}</Link>,
-                })}
+              : t("Vous n’avez pas encore envoyé de demande.")}
         </p>
       ) : (
         <div className="samples-list">
@@ -244,6 +258,7 @@ type Row = ReturnType<typeof useLoaderData<typeof loader>>["requests"][number];
 
 function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) {
   const { t, lang } = useT();
+  const keepQuote = useCatalogueLinks();
   const status = r.status;
   const steps: [string, string | null][] = [
     ["Demandée", r.createdAt],
@@ -286,7 +301,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
               <small className="muted">
                 <BrandLink vendor={i.vendor} />
               </small>
-              <Link to={`/app/catalogue/${i.productId.split("/").pop()}?variante=${i.variantId.split("/").pop()}`}>
+              <Link to={keepQuote(`/app/catalogue/${i.productId.split("/").pop()}?variante=${i.variantId.split("/").pop()}`)}>
                 {tidy(i.title)}
               </Link>
               {(i.finish || i.sku) && (

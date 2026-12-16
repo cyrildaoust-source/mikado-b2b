@@ -22,13 +22,15 @@ export function catalogueLinks(target: string | null) {
   };
 }
 
-/** Pièce proposée : celle choisie en dernier pour ce devis, sinon la dernière. */
+/** Seule une pièce choisie et toujours présente peut être proposée par défaut. */
 export function targetRoomId(sections: { id: string }[], saved: string) {
   if (saved && sections.some((s) => s.id === saved)) return saved;
-  return sections.at(-1)?.id ?? "";
+  return "";
 }
 
 export const NEW_ROOM = "nouvelle";
+/** Identité réservée dans chaque devis. Une pièce nommée « À répartir » reste distincte. */
+export const UNASSIGNED_ROOM = "unassigned";
 
 /**
  * Emplacement (format de parsePlacement) lu dans le formulaire : `placement`
