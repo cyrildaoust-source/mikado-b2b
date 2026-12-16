@@ -6,11 +6,13 @@ import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
 import { isKeyOf } from "../domain/one-of";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma, type User } from "@prisma/client";
 import db from "../db.server";
 import { recordAccount } from "./activity.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { KeyedError } from "../lib/keyed-error";
+import { supabaseEnabled } from "./supabase-config.server";
+import { createSupabaseIdentity, updateSupabasePassword, verifySupabasePassword } from "./supabase-auth.server";
 
 /**
  * Coût scrypt : « scrypt » = réglage par défaut de Node (N = 2^14), gardé pour
@@ -60,7 +62,17 @@ function secret() {
   return s;
 }
 
-type SessionData = { userId: number; v: number; admin: number; av: number };
+type SessionData = { userId: number; v: number; auth: string; admin: number; av: number; adminAuth: string };
+
+export function authReady(user: Pick<User, "passwordHash" | "supabaseId">) {
+  return supabaseEnabled() ? !!user.supabaseId : !!user.passwordHash;
+}
+
+function sessionBinding(user: Pick<User, "supabaseId" | "email">) {
+  if (!supabaseEnabled()) return "local";
+  return createHash("sha256").update(`${user.supabaseId}:${user.email}`).digest("base64url");
+}
+
 let storage: ReturnType<typeof createCookieSessionStorage<SessionData>> | null =
   null;
 function sessions() {
@@ -103,7 +115,8 @@ export const weakHash = (stored: string | null) => !!stored?.startsWith("scrypt$
 export function passwordProblem(password: string) {
   if (password.length < 10)
     return "Le mot de passe doit contenir au moins 10 caractères.";
-  if (password.length > 200) return "Mot de passe trop long.";
+  if (password.length > 200 || (supabaseEnabled() && Buffer.byteLength(password) > 72))
+    return "Mot de passe trop long.";
   return null;
 }
 
@@ -140,11 +153,12 @@ export async function currentUser(
   const id = session.get("userId");
   if (id === undefined) return null;
   const user = await db.user.findUnique({ where: { id } });
-  if (!user || !user.active || !user.passwordHash || refusedAdmin(user))
+  if (!user || !user.active || !authReady(user) || refusedAdmin(user))
     return null;
+  if ((session.get("auth") ?? "local") !== sessionBinding(user)) return null;
   if ((session.get("v") ?? 0) !== user.sessionVersion) return null;
   const adminId = session.get("admin");
-  if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), user)))
+  if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), session.get("adminAuth"), user)))
     return null;
   const team = await houseTeam(user);
   const found: SessionUser = {
@@ -166,6 +180,7 @@ export function architectEmailOf(adminEmail: string) {
 async function adminBehind(
   adminId: number | undefined,
   version: number | undefined,
+  binding: string | undefined,
   architect: { email: string },
 ) {
   if (adminId === undefined) return false;
@@ -175,14 +190,28 @@ async function adminBehind(
     a.active &&
     a.role === "admin" &&
     !refusedAdmin(a) &&
+    authReady(a) &&
+    (binding ?? "local") === sessionBinding(a) &&
     (version ?? 0) === a.sessionVersion &&
     architect.email === architectEmailOf(a.email)
   );
 }
 
+async function architectCredentials(email: string) {
+  const password = randomBytes(32).toString("base64url");
+  return supabaseEnabled()
+    ? { supabaseId: await createSupabaseIdentity(email, password), passwordHash: null }
+    : { passwordHash: await hashPassword(password) };
+}
+
 export async function switchToArchitect(request: Request, adminId: number) {
   const admin = await db.user.findUnique({ where: { id: adminId } });
-  if (!admin || !admin.active || admin.role !== "admin" || refusedAdmin(admin))
+  const session = await sessions().getSession(request.headers.get("Cookie"));
+  if (
+    !admin || !admin.active || admin.role !== "admin" || refusedAdmin(admin) || !authReady(admin) ||
+    session.get("userId") !== admin.id || (session.get("v") ?? 0) !== admin.sessionVersion ||
+    (session.get("auth") ?? "local") !== sessionBinding(admin)
+  )
     throw new Response("Réservé à Mikado Deco", { status: 403 });
   const email = architectEmailOf(admin.email);
   let user = await db.user.findUnique({ where: { email } });
@@ -198,26 +227,23 @@ export async function switchToArchitect(request: Request, adminId: number) {
         name: admin.name,
         role: "architect",
         identityVerifiedAt: new Date(),
-        passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
+        ...(await architectCredentials(email)),
       },
     });
     await audit({ kind: "account.create", actor: `user:${admin.id}`, ref: user.id, detail: { house: false, fromAdmin: true } });
-  } else if (!user.active || !user.passwordHash) {
+  } else if (!user.active || !authReady(user)) {
+    const credentials = authReady(user) ? undefined : await architectCredentials(email);
     user = await db.user.update({
-      where: { id: user.id },
-      data: {
-        active: true,
-        passwordHash: user.passwordHash
-          ? undefined
-          : await hashPassword(randomBytes(32).toString("base64url")),
-      },
+      where: { id: user.id, sessionVersion: user.sessionVersion, AND: { supabaseId: user.supabaseId } },
+      data: { active: true, ...credentials },
     });
   }
-  const session = await sessions().getSession(request.headers.get("Cookie"));
   session.set("userId", user.id);
   session.set("v", user.sessionVersion);
+  session.set("auth", sessionBinding(user));
   session.set("admin", admin.id);
   session.set("av", admin.sessionVersion);
+  session.set("adminAuth", sessionBinding(admin));
   return redirect("/app", {
     headers: { "Set-Cookie": await sessions().commitSession(session) },
   });
@@ -231,8 +257,10 @@ export async function switchToAdmin(request: Request) {
     throw new Response("Aucune administration à retrouver", { status: 403 });
   session.set("userId", adminId);
   session.set("v", session.get("av") ?? 0);
+  session.set("auth", session.get("adminAuth") ?? "local");
   session.unset("admin");
   session.unset("av");
+  session.unset("adminAuth");
   return redirect("/app", {
     headers: { "Set-Cookie": await sessions().commitSession(session) },
   });
@@ -340,6 +368,24 @@ async function refundAttempt(request: Request, email: string) {
 
 export class TooManyAttempts extends KeyedError {}
 
+async function passwordMatches(user: User | null, password: string) {
+  if (!supabaseEnabled()) return verifyPassword(password, user?.passwordHash || TIMING_DECOY_HASH);
+  if (!user?.supabaseId || !user.active || refusedAdmin(user) || Buffer.byteLength(password) > 72)
+    return false;
+  return verifySupabasePassword({ supabaseId: user.supabaseId, email: user.email }, password);
+}
+
+function currentAccount(user: User) {
+  return {
+    id: user.id,
+    email: user.email,
+    role: user.role,
+    active: true,
+    sessionVersion: user.sessionVersion,
+    AND: { supabaseId: user.supabaseId },
+  };
+}
+
 export async function login(
   request: Request,
   email: string,
@@ -353,23 +399,23 @@ export async function login(
       "Trop d'essais. Réessayez dans un quart d'heure, ou cliquez sur « Mot de passe oublié ? ».",
     );
   const user = await db.user.findUnique({ where: { email: address } });
-  const ok = await verifyPassword(password, user?.passwordHash || TIMING_DECOY_HASH);
-  if (!user || !user.active || !user.passwordHash || !ok || refusedAdmin(user)) {
-    if (user?.active && user.passwordHash)
+  const ok = await passwordMatches(user, password);
+  if (!user || !user.active || !authReady(user) || !ok || refusedAdmin(user)) {
+    if (user?.active && authReady(user))
       await recordAccount(user.id, "login_failed").catch(() => null);
     return null;
   }
   await attempt.refundOnSuccess();
-  await db.user.update({
-    where: { id: user.id },
+  const signedIn = await db.user.update({
+    where: currentAccount(user),
     data: {
       lastLoginAt: new Date(),
-      passwordHash: weakHash(user.passwordHash) ? await hashPassword(password) : undefined,
+      passwordHash: supabaseEnabled() ? null : weakHash(user.passwordHash) ? await hashPassword(password) : undefined,
     },
   });
   await recordAccount(user.id, "login").catch(() => null);
   if (user.role === "admin") await retireOtherAdmins();
-  return startSession(request, user.id, next);
+  return commitSession(request, signedIn, next);
 }
 
 export async function startSession(
@@ -377,16 +423,21 @@ export async function startSession(
   userId: number,
   next: string,
 ) {
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  return commitSession(request, user, next);
+}
+
+async function commitSession(request: Request, user: User, next: string) {
+  if (!user.active || !authReady(user) || refusedAdmin(user))
+    throw new Response("Accès refusé", { status: 403 });
   const session = await sessions().getSession(request.headers.get("Cookie"));
-  const user = await db.user.findUniqueOrThrow({
-    where: { id: userId },
-    select: { sessionVersion: true, locale: true },
-  });
-  if (session.get("userId") !== userId) {
+  if (session.get("userId") !== user.id || (session.get("auth") ?? "local") !== sessionBinding(user)) {
     session.unset("admin");
     session.unset("av");
+    session.unset("adminAuth");
   }
-  session.set("userId", userId);
+  session.set("userId", user.id);
+  session.set("auth", sessionBinding(user));
   session.set("v", user.sessionVersion);
   const headers = new Headers({ "Set-Cookie": await sessions().commitSession(session) });
   if (isLang(user.locale)) headers.append("Set-Cookie", await langCookie(user.locale));
@@ -418,21 +469,14 @@ export async function changePassword(
     throw new TooManyAttempts(
       "Trop d'essais. Réessayez dans un quart d'heure.",
     );
-  if (!(await verifyPassword(current, user.passwordHash)))
+  if (!user.active || refusedAdmin(user) || !(await passwordMatches(user, current)))
     throw Error("Le mot de passe actuel n'est pas le bon.");
   await attempt.refundOnSuccess();
   const problem = passwordProblem(next);
   if (problem) throw Error(problem);
   if (next === current)
     throw Error("Le nouveau mot de passe est le même que l'actuel.");
-  await db.user.update({
-    where: { id: userId },
-    data: {
-      passwordHash: await hashPassword(next),
-      sessionVersion: { increment: 1 },
-    },
-  });
-  await db.authThrottle.deleteMany({ where: { key: pseudonym("email", user.email) } });
+  await savePassword(user, next);
   await audit({ kind: "password.change", ref: userId });
   return startSession(request, userId, "/app/compte?mot-de-passe=change");
 }
@@ -474,7 +518,7 @@ export async function findInvite(token: string) {
     invite.expiresAt < new Date() ||
     !invite.user.active ||
     refusedAdmin(invite.user) ||
-    (invite.purpose !== "recovery" && invite.user.passwordHash)
+    (invite.purpose !== "recovery" && authReady(invite.user))
   )
     return null;
   return invite;
@@ -484,7 +528,7 @@ const INVITE_EXPIRED = "Ce lien n'est plus valable. Demandez-en un nouveau à Mi
 
 type OneTimeLinks = {
   updateMany(args: {
-    where: { id: string; usedAt: null; expiresAt: { gt: Date } };
+    where: { id: string; userId: number; usedAt: null; expiresAt: { gt: Date } };
     data: { usedAt: Date };
   }): Promise<{ count: number }>;
 };
@@ -492,11 +536,12 @@ type OneTimeLinks = {
 async function claimOnce(
   links: OneTimeLinks,
   id: string,
+  userId: number,
   now: Date,
   expired: string,
 ) {
   const claimed = await links.updateMany({
-    where: { id, usedAt: null, expiresAt: { gt: now } },
+    where: { id, userId, usedAt: null, expiresAt: { gt: now } },
     data: { usedAt: now },
   });
   if (claimed.count !== 1) throw Error(expired);
@@ -507,27 +552,7 @@ export async function acceptInvite(token: string, password: string) {
   if (!invite) throw Error(INVITE_EXPIRED);
   const problem = passwordProblem(password);
   if (problem) throw Error(problem);
-  const passwordHash = await hashPassword(password);
-  const now = new Date();
-  await db.$transaction(async (tx) => {
-    await claimOnce(tx.invite, invite.id, now, INVITE_EXPIRED);
-    await tx.invite.updateMany({
-      where: { userId: invite.userId, usedAt: null },
-      data: { usedAt: now },
-    });
-    await tx.passwordReset.updateMany({
-      where: { userId: invite.userId, usedAt: null },
-      data: { usedAt: now },
-    });
-    const done = await tx.user.updateMany({
-      where:
-        invite.purpose === "recovery"
-          ? { id: invite.userId, active: true }
-          : { id: invite.userId, active: true, passwordHash: null },
-      data: { passwordHash, sessionVersion: { increment: 1 } },
-    });
-    if (done.count !== 1) throw Error(INVITE_EXPIRED);
-  });
+  await savePassword(invite.user, password, { kind: "invite", id: invite.id });
   await recordAccount(invite.userId, "invite").catch(() => null);
   return invite.userId;
 }
@@ -614,7 +639,7 @@ export async function requestNewInvite(request: Request, email: string) {
     if (!address.includes("@")) return;
     if (await resetLimited(request, address)) return;
     const user = await db.user.findUnique({ where: { email: address } });
-    if (!user || !user.active || user.passwordHash || refusedAdmin(user)) return;
+    if (!user || !user.active || authReady(user) || refusedAdmin(user)) return;
     const owner = user.officeId
       ? await db.user.findFirst({
           where: { id: user.officeId, active: true },
@@ -673,26 +698,40 @@ export async function completePasswordReset(token: string, password: string) {
   if (!reset) throw Error(EXPIRED);
   const problem = passwordProblem(password);
   if (problem) throw Error(problem);
-  const passwordHash = await hashPassword(password);
-  const now = new Date();
-  await db.$transaction(async (tx) => {
-    await claimOnce(tx.passwordReset, reset.id, now, EXPIRED);
-    await tx.passwordReset.updateMany({
-      where: { userId: reset.userId, usedAt: null },
-      data: { usedAt: now },
-    });
-    await tx.invite.updateMany({
-      where: { userId: reset.userId, usedAt: null },
-      data: { usedAt: now },
-    });
-    await tx.user.update({
-      where: { id: reset.userId },
-      data: { passwordHash, lastLoginAt: now, sessionVersion: { increment: 1 } },
-    });
-    await tx.authThrottle.deleteMany({
-      where: { key: pseudonym("email", reset.user.email) },
-    });
-  });
+  await savePassword(reset.user, password, { kind: "reset", id: reset.id });
   await recordAccount(reset.userId, "login").catch(() => null);
   return reset.userId;
+}
+
+async function savePassword(user: User, password: string, link?: { kind: "invite" | "reset"; id: string }) {
+  const remote = supabaseEnabled();
+  const passwordHash = remote ? null : await hashPassword(password);
+  const expired = link?.kind === "invite" ? INVITE_EXPIRED : EXPIRED;
+  await db.$transaction(async (tx) => {
+    const updated = await tx.user.updateMany({
+      where: { ...currentAccount(user), passwordHash: user.passwordHash },
+      data: {
+        passwordHash,
+        lastLoginAt: link?.kind === "reset" ? new Date() : undefined,
+        sessionVersion: { increment: 1 },
+      },
+    });
+    if (updated.count !== 1) throw Error(expired);
+    const now = new Date();
+    if (link) {
+      const links = link.kind === "invite" ? tx.invite : tx.passwordReset;
+      await claimOnce(links, link.id, user.id, now, expired);
+    }
+    const close = { where: { userId: user.id, usedAt: null }, data: { usedAt: now } };
+    await tx.invite.updateMany(close);
+    await tx.passwordReset.updateMany(close);
+    await tx.authThrottle.deleteMany({ where: { key: pseudonym("email", user.email) } });
+    if (!remote) return;
+    if (user.supabaseId) {
+      await updateSupabasePassword({ supabaseId: user.supabaseId, email: user.email }, password);
+    } else {
+      const supabaseId = await createSupabaseIdentity(user.email, password);
+      await tx.user.update({ where: { id: user.id }, data: { supabaseId } });
+    }
+  }, { timeout: 20_000 });
 }

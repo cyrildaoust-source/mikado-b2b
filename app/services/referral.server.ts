@@ -7,7 +7,7 @@ import { audit } from "./audit-log.server";
 import { pseudonym } from "./pseudonym.server";
 import { z } from "zod";
 import db from "../db.server";
-import { createInvite, normalizeEmail } from "./auth.server";
+import { authReady, createInvite, normalizeEmail } from "./auth.server";
 import { appUrl, mikadoAlertEmail, sendMail } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
 import { checkVies } from "./vies.server";
@@ -153,6 +153,7 @@ async function filleulsOf(shop: string, referrerId: number) {
         name: true,
         house: true,
         passwordHash: true,
+        supabaseId: true,
         createdAt: true,
         referredAt: true,
         firm: { select: { name: true, vat: true } },
@@ -181,7 +182,7 @@ async function filleulsOf(shop: string, referrerId: number) {
         firm: u.firm?.name || "",
         stage: stageOf({
           hasAccount: true,
-          ready: !!u.passwordHash,
+          ready: authReady(u),
           sales: lines.length,
         }),
         since: iso(from),

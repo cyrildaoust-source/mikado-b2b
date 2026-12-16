@@ -11,7 +11,7 @@ import {
 import { z } from "zod";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import { retireOtherAdmins } from "../services/auth.server";
+import { authReady, retireOtherAdmins } from "../services/auth.server";
 import { readForm } from "../services/form.server";
 import { confirmIdentity } from "../services/identity.server";
 import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/purge.server";
@@ -61,6 +61,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       active: true,
       lastLoginAt: true,
       passwordHash: true,
+      supabaseId: true,
       identityVerifiedAt: true,
       officeId: true,
       classId: true,
@@ -81,7 +82,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const history = byOffice(raw, offices, users.map((u) => u.id));
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
-  const rows = users.map(({ passwordHash, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
+  const rows = users.map(({ passwordHash, supabaseId, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
+      const ready = authReady({ passwordHash, supabaseId });
       const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
         classes,
@@ -93,12 +95,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
       return {
         ...u,
         officeOf: offices.has(u.id) ? (head?.name ?? null) : null,
-        ready: !!passwordHash,
+        ready,
         profession: practice?.profession
           ? professionLabel(practice.profession, practice.professionOther)
           : null,
         practiceDone: Boolean(practice?.completedAt),
-        welcomeFailed: !passwordHash && failed.has(u.id),
+        welcomeFailed: !ready && failed.has(u.id),
         toVerify:
           u.role !== "admin" &&
           !(officeId ? byId.get(officeId)?.identityVerifiedAt : identityVerifiedAt),

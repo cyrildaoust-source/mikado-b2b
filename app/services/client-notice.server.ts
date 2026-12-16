@@ -17,7 +17,7 @@ async function noticeMail(decisionId: number, kind: ClientEvent): Promise<Mail |
     include: {
       quote: { select: { id: true, number: true, createdAt: true } },
       revision: {
-        select: { id: true, pdf: true, publishedNumber: true, state: true, documentMeta: true },
+        select: { id: true, pdf: true, pdfPath: true, publishedNumber: true, state: true, documentMeta: true },
       },
     },
   });

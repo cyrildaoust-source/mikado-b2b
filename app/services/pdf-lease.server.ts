@@ -4,6 +4,7 @@ import { KeyedError } from "../lib/keyed-error";
 
 export const RENDER_LEASE = 75_000;
 export const MAX_WAIT = 8_000;
+export const NO_FROZEN_PDF = { pdf: null, pdfPath: null } as const;
 
 export type PdfStatus = {
   state: "ready" | "rendering" | "queued" | "failed" | "idle";
@@ -31,7 +32,7 @@ export async function claimRender(revisionId: number, now = new Date()) {
   const r = await db.revision.updateMany({
     where: {
       id: revisionId,
-      pdf: null,
+      ...NO_FROZEN_PDF,
       OR: [
         { pdfRenderStartedAt: null },
         { pdfRenderStartedAt: { lt: new Date(now.getTime() - RENDER_LEASE) } },
@@ -51,7 +52,7 @@ export async function releaseRender(revisionId: number, cause: unknown) {
       : publicMessage(cause, "pdf", PDF_FAILED).slice(0, 300);
   await db.revision
     .updateMany({
-      where: { id: revisionId, pdf: null },
+      where: { id: revisionId, ...NO_FROZEN_PDF },
       data: { pdfRenderStartedAt: null, pdfRenderError: error },
     })
     .catch(() => {});

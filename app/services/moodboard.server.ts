@@ -1,5 +1,5 @@
 import type { Received } from "../domain/form-value";
-import { sniffImage } from "./firm.server";
+import { getUpload } from "./mood-image.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
@@ -10,7 +10,6 @@ import {
   frameRatio,
   isDark,
   materialCaption,
-  MAX_UPLOADS,
   moodSchema,
   sized,
   sourceRatio,
@@ -34,17 +33,16 @@ import { demoProducts } from "./catalog.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { launchBrowser } from "./pdf.server";
 import { imageSize } from "./image-size";
-import { KeyedError } from "../lib/keyed-error";
 import { jeton } from "../design/jetons";
-export { imageSize };
+
+export { imageSize, getUpload };
+
+export { MAX_UPLOADS } from "../domain/moodboard";
+
+export { addUpload, MAX_UPLOAD } from "./mood-image.server";
 
 /** Ligne du devis et le rôle de sa photo sur la planche. */
 type TaggedLine<L> = { line: L; tag: PaletteItem["tag"] };
-
-/** Taille maximale d'une photo ajoutée, après redimensionnement dans le navigateur. */
-export const MAX_UPLOAD = 3_000_000;
-export { MAX_UPLOADS };
-const MIMES = ["image/jpeg", "image/png", "image/webp"];
 
 export async function getMood(quoteId: number): Promise<MoodState> {
   const row = await db.moodBoard.findUnique({ where: { quoteId } });
@@ -81,28 +79,6 @@ export async function listUploads(quoteId: number) {
   });
 }
 
-export async function addUpload(quoteId: number, file: File) {
-  if (!MIMES.includes(file.type)) throw Error("Format accepté : JPEG, PNG ou WebP.");
-  if (file.size > MAX_UPLOAD) throw Error("Photo trop lourde (3 Mo au plus).");
-  if ((await db.moodImage.count({ where: { quoteId } })) >= MAX_UPLOADS)
-    throw new KeyedError("{n} photos ajoutées au plus par devis.", { n: MAX_UPLOADS });
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const mime = sniffImage(bytes);
-  const size = mime && MIMES.includes(mime) ? imageSize(bytes, mime) : null;
-  if (!mime || !size) throw Error("Photo illisible.");
-  return db.moodImage.create({
-    data: {
-      quoteId,
-      mime,
-      data: bytes,
-      width: size.width,
-      height: size.height,
-      name: file.name.slice(0, 200),
-    },
-    select: { id: true, name: true, width: true, height: true },
-  });
-}
-
 export async function deleteUpload(quoteId: number, id: string) {
   await db.moodImage.deleteMany({ where: { quoteId, id } });
   const mood = await getMood(quoteId);
@@ -116,10 +92,6 @@ export async function deleteUpload(quoteId: number, id: string) {
         itemsBackToFront: b.itemsBackToFront.filter((i) => !uses(i)),
       })),
     });
-}
-
-export async function getUpload(quoteId: number, id: string) {
-  return db.moodImage.findFirst({ where: { quoteId, id } });
 }
 
 type Swatch = { name: string; image: string; color: string; maker: string };

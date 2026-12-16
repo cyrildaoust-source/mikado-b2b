@@ -1,0 +1,48 @@
+# Passer Mikado Pro sur Supabase
+
+Prisma conserve les identifiants, devis, droits des bureaux et invitations. Supabase Auth vérifie les mots de passe. Mikado garde ses cookies signés, la révocation des sessions, les contrôles d’accès et ses courriels d’invitation et de récupération. Les fichiers sont servis par les routes existantes depuis un bucket privé.
+
+## Préparer une cible vide
+
+- Créer un projet dédié dans la région choisie pour les données. Garder les schémas gérés par Supabase et laisser `public` vide. Désactiver la Data API pour ce schéma. L’application interroge PostgreSQL via Prisma. Ne pas donner de droits aux rôles `anon` et `authenticated` sur les tables Mikado.
+- Activer l’authentification par e-mail et mot de passe, désactiver les inscriptions publiques et les connexions anonymes. Garder les adresses de test sous contrôle. Ne précréer aucun compte. Garder la sécurité par ligne sur `storage.objects` sans politique d’accès client. Le script crée le bucket privé si nécessaire.
+- Prévoir Node 22.12 ou ultérieur compatible avec le dépôt, les clients PostgreSQL 18 (`pg_dump`, `pg_restore`, `psql`) et de l’espace local pour une archive et sa copie SQL temporaire. Employer un poste sécurisé et injecter les secrets dans l’environnement, sans les inscrire dans l’historique, les journaux ou Git.
+- Préparer les sept variables de [.env.production.example](../.env.production.example) pour le serveur. Prendre l’hôte et la région dans le panneau Connect du projet. Encoder les caractères spéciaux du mot de passe dans les URL. `DATABASE_URL` peut utiliser le pool de transactions sur le port 6543 avec `pgbouncer=true`. Pour `DATABASE_URL_UNPOOLED`, utiliser le pool de session sur 5432 ou la connexion directe à `db.<ref>.supabase.co` sur 5432. Utiliser TLS. Le transfert impose la vérification du certificat et du nom d’hôte. Définir `PGSSLROOTCERT` avec le chemin du certificat de la cible si nécessaire.
+- Définir `SOURCE_DATABASE_URL` uniquement sur le poste de transfert avec la connexion directe Neon au schéma public, de préférence en lecture seule. Garder les deux URL Prisma sur la cible. Conserver les réglages Shopify, `ADMIN_EMAIL`, l’adresse publique et le service d’e-mail de Mikado. Prévoir un nouveau `SESSION_SECRET` pour la bascule. Les clés restent côté serveur.
+- Sur Vercel, employer un projet Supabase de test distinct pour les préversions et préfixer les sept variables par `PREVIEW_`. Les scripts de transfert refusent une exécution depuis une préversion Vercel. Sans activation explicite de `MIKADO_BACKEND=supabase`, l’application garde le mode PostgreSQL initial.
+
+## Répéter puis transférer
+
+Faire une répétition sur un environnement privé séparé avant de changer la production. Vérifier la connexion de l’administrateur et son accès à la boîte de récupération. La première commande de transfert ne fait que lire les deux bases.
+
+```sh
+npm ci
+npm run supabase:postgres
+```
+
+Bloquer ensuite les écritures sur la source, y compris les tâches planifiées et les intégrations, jusqu’à la fin de la bascule. Le transfert compare les empreintes des données et les séquences mais ne garde aucun verrou sur la source. Ne pas déployer Prisma sur la cible avant la copie.
+
+```sh
+npm run supabase:postgres -- --apply
+unset SOURCE_DATABASE_URL
+npx prisma migrate deploy
+npx prisma migrate status
+npm run supabase:auth -- --apply
+npm run supabase:storage -- --apply
+npm run supabase:verify
+```
+
+1. L’import du schéma public et de l’historique Prisma s’effectue dans une transaction. Une cible déjà peuplée, des tables inattendues, des droits API résiduels ou une différence d’empreinte font échouer le contrôle. Après une copie validée, reprendre à l’étape suivante.
+2. Chaque compte disposant d’un mot de passe reçoit un identifiant Auth et un mot de passe aléatoire inconnu. La copie du hachage local est effacée, les anciennes sessions et les anciens liens du compte sont invalidés. Les invitations encore en attente restent en attente. Aucun courriel n’est envoyé pendant cette opération. Utiliser ensuite « Mot de passe oublié » dans Mikado pour définir le nouveau mot de passe.
+3. Chaque fichier est relu et vérifié par SHA-256 avant de remplacer les octets dans la base cible par son chemin. Les liens externes déjà présents restent inchangés. Les commandes Auth et Storage sont relançables. Sans `--apply`, elles vérifient seulement la cible.
+4. Si une identité existe déjà, elle doit correspondre à l’UUID attendu ou au marqueur d’import écrit par l’administrateur lors d’une tentative interrompue. En cas d’écart, vérifier l’identité dans Auth. Ne jamais associer deux comptes sur la seule adresse e-mail. Pour les activations ordinaires, un succès côté Auth suivi d’une panne PostgreSQL peut nécessiter un rapprochement manuel.
+
+## Déployer et vérifier
+
+Sur Vercel, vérifier qu’aucune intégration de base de données ne remplace les variables de production. Configurer les valeurs ensemble puis déployer le code migré. Avant la réouverture des écritures, contrôler la récupération avec une boîte de test autorisée, la connexion de l’administrateur, un bureau avec un collègue, la lecture d’une image et d’un devis signé avec ses CGV. Vérifier le refus d’accès depuis un autre bureau et sans session. Conserver une sauvegarde indépendante du bucket en plus de celle de Postgres.
+
+Un objet peut servir à plusieurs documents, notamment à une ancienne acceptation signée. La suppression d’une association ne supprime donc pas automatiquement l’objet. Prévoir une purge des objets sans référence selon la politique de conservation avant de traiter des données réelles.
+
+## Revenir en arrière
+
+Conserver la source intacte et l’ancienne configuration. Avant toute nouvelle écriture métier, rétablir ensemble l’ancienne version et ses variables sur Neon si un contrôle échoue. Après réouverture des écritures, suspendre les accès et rapprocher d’abord les changements, y compris les fichiers et les comptes. La base migrée seule ne permet pas de retrouver les anciens mots de passe ni de relire les fichiers sans Storage. Ne pas simplement désactiver le mode Supabase sur cette base.

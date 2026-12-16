@@ -1,6 +1,7 @@
 import type { Lang } from "../i18n/core";
 import { createHash, randomBytes } from "node:crypto";
 import db, { lockQuote } from "../db.server";
+import { readFile } from "./object-storage.server";
 import { readChoices } from "../domain/proposal";
 import { acceptedLines, withAcceptance, type AcceptanceRecord, type AcceptedLine } from "../domain/acceptance-pdf";
 import { endOfBrusselsDay, quoteSchema, reference, validityFrom, type QuoteState } from "../domain/quote";
@@ -232,18 +233,19 @@ export async function sharePdf(token: string) {
       revokedAt: true,
       expiresAt: true,
       quote: { select: { id: true, number: true, status: true, createdAt: true } },
-      revision: { select: { id: true, pdf: true, publishedNumber: true } },
+      revision: { select: { id: true, pdf: true, pdfPath: true, publishedNumber: true } },
     },
   });
   if (!s || s.revokedAt || s.expiresAt <= new Date() || ["deleted", "archived"].includes(s.quote.status))
     return null;
-  if (!s.revision.pdf) return null;
-  return (
-    (await clientSignedPdf(s.quote, s.revision)) ?? {
-      bytes: Buffer.from(s.revision.pdf),
-      name: `${number(s.quote)}-R${s.revision.publishedNumber}.pdf`,
-    }
-  );
+  const signed = await clientSignedPdf(s.quote, s.revision);
+  if (signed) return signed;
+  const pdf = await readFile(s.revision.pdf, s.revision.pdfPath);
+  if (!pdf) return null;
+  return {
+    bytes: Buffer.from(pdf),
+    name: `${number(s.quote)}-R${s.revision.publishedNumber}.pdf`,
+  };
 }
 
 const number = (q: { id: number; number: string | null; createdAt: Date }) =>
@@ -251,14 +253,16 @@ const number = (q: { id: number; number: string | null; createdAt: Date }) =>
 
 export async function clientSignedPdf(
   quote: { id: number; number: string | null; createdAt: Date },
-  revision: { id: number; pdf: Uint8Array | null; publishedNumber: number | null },
+  revision: { id: number; pdf: Uint8Array | null; pdfPath: string | null; publishedNumber: number | null },
 ) {
-  if (!revision.pdf) return null;
+  if (!revision.pdf && !revision.pdfPath) return null;
   const accepted = await acceptanceForRevision(quote.id, revision.id);
   if (!accepted) return null;
+  const pdf = await readFile(revision.pdf, revision.pdfPath);
+  if (!pdf) return null;
   const n = number(quote);
   const version = revision.publishedNumber || 1;
-  const signed = await withAcceptance(revision.pdf, {
+  const signed = await withAcceptance(pdf, {
     ...accepted,
     number: n,
     version,
@@ -305,13 +309,14 @@ async function withTerms(signed: Uint8Array, quoteId: number, revisionId: number
   const d = await db.quoteDecision.findFirst({
     where: { quoteId, revisionId, status: LIVE_DECISION_STATUS },
     orderBy: { acceptedAt: "desc" },
-    select: { termsPdf: true },
+    select: { termsPdf: true, termsPdfPath: true },
   });
-  if (!d?.termsPdf) return signed;
+  const frozen = d && await readFile(d.termsPdf, d.termsPdfPath);
+  if (!frozen) return signed;
   try {
     const { PDFDocument } = await import("pdf-lib");
     const doc = await PDFDocument.load(signed);
-    const terms = await PDFDocument.load(d.termsPdf);
+    const terms = await PDFDocument.load(frozen);
     const pages = await doc.copyPages(terms, terms.getPageIndices());
     for (const page of pages) doc.addPage(page);
     return await doc.save();
@@ -399,37 +404,38 @@ function addressLines(a: QuoteState["shipping"], lang: Lang) {
 
 export async function shareTerms(quoteId: number, revisionId: number) {
   const d = await db.quoteDecision.findFirst({
-    where: { ...current(quoteId, revisionId), termsPdf: { not: null } },
+    where: frozenTerms(quoteId, revisionId),
     orderBy: { acceptedAt: "desc" },
-    select: { termsPdf: true },
+    select: { termsPdf: true, termsPdfPath: true },
   });
-  if (d?.termsPdf) return d.termsPdf;
+  if (d) return readFile(d.termsPdf, d.termsPdfPath);
   const office = await quoteOffice(quoteId);
   if (!office) return null;
   const f = await db.firmProfile.findUnique({
     where: { userId: office },
-    select: { salesTermsPdf: true },
+    select: { salesTermsPdf: true, salesTermsPdfPath: true },
   });
-  return f?.salesTermsPdf ?? null;
+  return f ? readFile(f.salesTermsPdf, f.salesTermsPdfPath) : null;
 }
 
 export async function hasShareTerms(quoteId: number, revisionId: number) {
   const frozen = await db.quoteDecision.count({
-    where: { ...current(quoteId, revisionId), termsPdf: { not: null } },
+    where: frozenTerms(quoteId, revisionId),
   });
   if (frozen) return true;
   const office = await quoteOffice(quoteId);
   if (!office) return false;
   const n = await db.firmProfile.count({
-    where: { userId: office, salesTermsPdf: { not: null } },
+    where: { userId: office, OR: [{ salesTermsPdf: { not: null } }, { salesTermsPdfPath: { not: null } }] },
   });
   return n > 0;
 }
 
-const current = (quoteId: number, revisionId: number) => ({
+const frozenTerms = (quoteId: number, revisionId: number) => ({
   quoteId,
   revisionId,
   status: LIVE_DECISION_STATUS,
+  OR: [{ termsPdf: { not: null } }, { termsPdfPath: { not: null } }],
 });
 
 async function quoteOffice(quoteId: number) {

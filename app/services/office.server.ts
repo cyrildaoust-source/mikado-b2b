@@ -2,7 +2,7 @@ import type { FormFields } from "../domain/form-value";
 import { z } from "zod";
 import db from "../db.server";
 import { audit } from "./audit-log.server";
-import { createInvite, normalizeEmail } from "./auth.server";
+import { authReady, createInvite, normalizeEmail } from "./auth.server";
 import { appUrl, mikadoAlertEmail, sendMail, shortSenderName } from "./mail.server";
 import { renderMail } from "./mail-layout.server";
 import { APP_NAME } from "../domain/brand";
@@ -50,6 +50,7 @@ export async function officeTeam(userId: number) {
       email: true,
       active: true,
       passwordHash: true,
+      supabaseId: true,
       lastLoginAt: true,
       createdAt: true,
       canCommit: true,
@@ -61,11 +62,11 @@ export async function officeTeam(userId: number) {
     members: [
       ...users.filter((u) => u.id === owner),
       ...users.filter((u) => u.id !== owner),
-    ].map(({ passwordHash, ...u }) => ({
+    ].map(({ passwordHash, supabaseId, ...u }) => ({
       ...u,
       owner: u.id === owner,
       me: u.id === userId,
-      ready: !!passwordHash,
+      ready: authReady({ passwordHash, supabaseId }),
       lastLoginAt: u.lastLoginAt?.toISOString() ?? null,
       createdAt: u.createdAt.toISOString(),
     })),
@@ -179,10 +180,10 @@ async function sendColleagueInvite(
 export async function reinviteColleague(userId: number, colleagueId: number) {
   const owner = await ownerOnly(userId);
   const c = await db.user.findFirst({
-    where: { id: colleagueId, officeId: owner.id, active: true, passwordHash: null },
-    select: { id: true, email: true, name: true },
+    where: { id: colleagueId, officeId: owner.id, active: true },
+    select: { id: true, email: true, name: true, passwordHash: true, supabaseId: true },
   });
-  if (!c) throw new OfficeRefused("Ce collègue a déjà ouvert son accès.");
+  if (!c || authReady(c)) throw new OfficeRefused("Ce collègue a déjà ouvert son accès.");
   const mail = await sendColleagueInvite(owner, { id: c.id, email: c.email, firstName: firstName(c.name) });
   return { mailed: mail.sent };
 }

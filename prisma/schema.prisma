@@ -5,7 +5,6 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  // Neon : connexion directe pour les migrations (nom fourni par l'intégration Vercel).
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
@@ -57,6 +56,7 @@ model Revision {
   lineSearch         String          @default("")
   createdAt          DateTime        @default(now())
   pdf                Bytes?
+  pdfPath            String?
   /// Prix du catalogue relus par le serveur au moment de figer (constat 66).
   pricesVerifiedAt   DateTime?
   /// Débiteur figé à la publication (constat 68) : « architect » (Mikado
@@ -120,6 +120,7 @@ model User {
   /// architecte, mais facturés au client, sans classe ni remise pro.
   house              Boolean             @default(false)
   passwordHash       String?
+  supabaseId         String?             @unique @db.Uuid
   active             Boolean             @default(true)
   createdAt          DateTime            @default(now())
   lastLoginAt        DateTime?
@@ -356,6 +357,7 @@ model FirmProfile {
   /// Conditions générales de vente du bureau en PDF (Cyril, 14/12/2026) :
   /// proposées au client avant la signature, jointes au PDF signé.
   salesTermsPdf     Bytes?
+  salesTermsPdfPath String?
   salesTermsPdfName String @default("")
   /// Faux : numéro d'entreprise sans TVA active (indépendant en franchise,
   /// Cyril, 03/12/2026). Le PDF écrit alors « N° d'entreprise ».
@@ -380,6 +382,7 @@ model FirmProfile {
   marginAlert Int?
   logoMime    String?
   logo        Bytes?
+  logoPath    String?
   updatedAt   DateTime @updatedAt
 }
 
@@ -436,6 +439,7 @@ model BrandSetting {
   /// Logo de la marque (PNG, JPEG, WebP ou SVG), à la place d'une photo produit.
   logoMime         String?
   logo             Bytes?
+  logoPath         String?
   updatedAt        DateTime @updatedAt
 }
 
@@ -451,7 +455,8 @@ model MoodImage {
   quoteId   Int
   quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
   mime      String
-  data      Bytes
+  data      Bytes?
+  dataPath  String?
   width     Int
   height    Int
   name      String   @default("")
@@ -487,7 +492,8 @@ model ProjectNoteFile {
   mime      String
   name      String
   size      Int
-  data      Bytes
+  data      Bytes?
+  dataPath  String?
   width     Int?
   height    Int?
   createdAt DateTime    @default(now())
@@ -503,6 +509,7 @@ model LibraryMaterial {
   colour     String   @default("")
   mime       String
   data       Bytes?
+  dataPath   String?
   /// Photo servie depuis le site de l'éditeur (cdn.dedar.com) au lieu d'être copiée.
   remote     String?
   width      Int
@@ -645,6 +652,7 @@ model QuoteDecision {
   cancelReason        String             @default("")
   /// Conditions de vente du bureau figées à la signature du client (PDF).
   termsPdf            Bytes?
+  termsPdfPath        String?
   reminders           DecisionReminder[]
   creditUses          ReferralCreditUse[]
 
@@ -817,7 +825,8 @@ model NotebookFile {
   mime       String
   name       String
   size       Int
-  data       Bytes
+  data       Bytes?
+  dataPath   String?
   width      Int?
   height     Int?
   createdAt  DateTime @default(now())
@@ -945,6 +954,7 @@ model DeliveryIssue {
   product     String    @default("")
   description String
   photo       Bytes?
+  photoPath   String?
   photoMime   String?
   /// open, progress, resolved
   status      String    @default("open")
