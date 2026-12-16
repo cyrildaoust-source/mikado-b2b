@@ -629,7 +629,7 @@ function catalogLine(v: CatalogVariant, taxesIncluded: boolean) {
     fromShopGrossPrice: true,
     discount: 0,
     variantId: v.id,
-    image: v.product.featuredMedia?.preview?.image?.url || v.image?.url || "",
+    image: v.media.nodes[0]?.preview?.image?.url || v.product.featuredMedia?.preview?.image?.url || "",
     taxable: v.taxable,
     requiresShipping: true,
     family: v.product.productType || undefined,

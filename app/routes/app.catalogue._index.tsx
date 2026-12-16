@@ -419,7 +419,7 @@ export default function Catalogue() {
     setRoomId(id);
     saveRoom(openQuote.id, id);
   };
-  type Card = { id: string; numericId: string; title: string; variants: number; qty?: string };
+  type Card = { id: string; numericId: string; title: string; variants: number; variantTitle?: string; qty?: string };
   const quickAdd = async (
     p: Card,
     placement?: string,
@@ -435,7 +435,7 @@ export default function Catalogue() {
         ? await chooseFinish({
             numericId: p.numericId,
             title: p.title,
-            variantId: p.id,
+            variantId: p.variants > 1 && !p.variantTitle ? undefined : p.id,
             action: !distribute && where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
             destination: distribute ? {
               project: openQuote.title, rooms: openQuote.sections, initial: room?.id, qty: Number(qty),

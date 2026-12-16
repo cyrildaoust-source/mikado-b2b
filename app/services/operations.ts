@@ -1,9 +1,9 @@
 export const operations = {
   shop: /* GraphQL */ `query Shop { shop { name currencyCode taxesIncluded } }`,
   products:
-    /* GraphQL */ `query Products($query:String,$after:String) { productVariants(first:20,query:$query,after:$after) { nodes { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } image { url } } pageInfo { hasNextPage endCursor } } }`,
+    /* GraphQL */ `query Products($query:String,$after:String) { productVariants(first:20,query:$query,after:$after) { nodes { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } media(first: 1) { nodes { preview { image { url } } } } } pageInfo { hasNextPage endCursor } } }`,
   variants:
-    /* GraphQL */ `query Variants($ids:[ID!]!) { nodes(ids:$ids) { ... on ProductVariant { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } image { url } } } }`,
+    /* GraphQL */ `query Variants($ids:[ID!]!) { nodes(ids:$ids) { ... on ProductVariant { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } media(first: 1) { nodes { preview { image { url } } } } } } }`,
   customers:
     /* GraphQL */ `query Customers($query:String,$after:String) { customers(first:20,query:$query,after:$after) { nodes { id displayName defaultEmailAddress { emailAddress } defaultAddress { address1 address2 city zip countryCodeV2 company firstName lastName } } pageInfo { hasNextPage endCursor } } }`,
   calculate:

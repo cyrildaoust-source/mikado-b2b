@@ -125,7 +125,7 @@ export async function lineFor(
       sourceIncludesTax: false,
       discount: 0,
       variantId: null,
-      image: product.image,
+      image: variant.image || product.image,
       vatRate: 21,
       family: product.productType || undefined,
       vendor: product.vendor || undefined,

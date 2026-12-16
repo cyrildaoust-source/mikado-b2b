@@ -31,6 +31,7 @@ import {
   calculate,
   prepareCalculation,
   products,
+  productsByIds,
   verifyCreatedDraft,
 } from "../app/services/shopify-api.server";
 import { conversionTag } from "../app/services/conversion.server";
@@ -447,6 +448,32 @@ test("un prix de frais transmis par le navigateur est recalculé côté serveur"
   assert.equal(quoteSchema.parse(s).extras[0].price, 14400);
 });
 
+test("un ajout au devis conserve le PNG de la variante même si la couverture est différente", async () => {
+  const id = "gid://shopify/ProductVariant/100";
+  const url = "https://cdn.shopify.com/article-olive.png";
+  const admin = {
+    graphql: async (query: string) => {
+      if (query.includes("query Shop"))
+        return Response.json({ data: { shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true } } });
+      return Response.json({ data: { nodes: [{
+        id,
+        displayName: "Article - Olive",
+        sku: "A-OLIVE",
+        taxable: true,
+        price: "121.00",
+        product: {
+          description: "",
+          featuredMedia: { preview: { image: { url: "https://cdn.shopify.com/article-noir.png" } } },
+        },
+        media: { nodes: [{ preview: { image: { url } } }] },
+      }] } });
+    },
+  };
+  const { items } = await productsByIds(admin, [id]);
+  assert.equal(items[0].variantId, id);
+  assert.equal(items[0].image, url);
+});
+
 test("catalogue : description exacte, aucune invention et conversion TVAC à 21 %", async () => {
   for (const description of ["", "Description exacte du catalogue."]) {
     const admin = {
@@ -472,7 +499,7 @@ test("catalogue : description exacte, aucune invention et conversion TVAC à 21 
                           },
                         },
                       },
-                      image: null,
+                      media: { nodes: [] },
                     },
                   ],
                   pageInfo: { hasNextPage: false, endCursor: "" },

@@ -1,4 +1,4 @@
-import { productGallery } from "../domain/product-photos";
+import { coverVariant, productGallery } from "../domain/product-photos";
 import { z } from "zod";
 import { ChoiceLists, ProductChoices, useProductChoices } from "../components/catalog/ProductChoices";
 import { catalogueTitle } from "../domain/dimensions";
@@ -131,6 +131,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const wanted = new URL(request.url).searchParams.get("variante") || "";
   const initial =
     product.productVariants.find((v) => v.id.endsWith(`/${wanted}`))?.id ||
+    coverVariant(product.image, product.productVariants)?.id ||
     product.productVariants[0]?.id;
   return {
     product,
