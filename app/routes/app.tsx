@@ -493,8 +493,8 @@ function ProNav({
         const { to, label, icon, children = [] } = item;
         const current = active(item);
         const parent = children.some(active);
-        // Garder les liens suivants à la même hauteur dans la barre latérale.
-        const expanded = current || parent || (to === "/app/catalogue" && !mobile);
+        // Garder les liens suivants à la même hauteur, y compris dans le tiroir architecte.
+        const expanded = current || parent || (to === "/app/catalogue" && (!mobile || !admin));
         const state = current ? "active" : parent ? "parent-active" : "";
         return (
           <Fragment key={to}>
@@ -598,11 +598,11 @@ function ProNav({
           <MobileMenu
             open={open}
             setOpen={setOpen}
-            trigger={
-              <Button type="button" variant="secondary" className="pro-nav-toggle px-2 whitespace-nowrap">
+            trigger={(ref) => (
+              <Button ref={ref} type="button" variant="secondary" className="pro-nav-toggle px-2 whitespace-nowrap">
                 {t("Menu")}
               </Button>
-            }
+            )}
           >
             {links}
           </MobileMenu>

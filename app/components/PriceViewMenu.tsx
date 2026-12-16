@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "./ui/button";
-import { ChevronDown } from "lucide-react";
+import { PriceViewButton, PriceViewContainer, usePriceChoices } from "./catalog/PriceViewButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,31 +7,34 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
-import type { PriceView } from "../domain/pro";
+import { useLocation, useSubmit } from "react-router";
 import { useT } from "../i18n/react";
 import { stickyBarBottom } from "../lib/barre";
-
-type AppLoader = typeof import("../routes/app").loader;
 
 export function PriceViewMenu({
   className = "",
   inQuote = false,
   returnTo,
+  defaultOpen = false,
 }: {
   className?: string;
   /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
   inQuote?: boolean;
   returnTo?: () => string;
+  defaultOpen?: boolean;
 }) {
   const { t } = useT();
-  const data = useRouteLoaderData<AppLoader>("routes/app");
+  const prices = usePriceChoices();
   const { pathname, search, key } = useLocation();
   const submit = useSubmit();
   const menu = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [key]);
+  const [open, setOpen] = useState(defaultOpen);
+  const previous = useRef(key);
+  useEffect(() => {
+    if (previous.current !== key) setOpen(false);
+    previous.current = key;
+  }, [key]);
   useEffect(() => {
     const trigger = menu.current;
     if (!open || !trigger || !panel) return;
@@ -74,70 +76,59 @@ export function PriceViewMenu({
       controls.forEach((element) => { element.inert = false; });
     };
   }, [open, panel]);
-  if (!data?.canQuote) return null;
-  const pro = data.pro ?? null;
-  const view = data.view ?? "htva";
-  const current = !pro && view === "pro" ? "htva" : view;
-  const choices: { value: PriceView; label: string; hint: string }[] = [
-    { value: "htva", label: t("Prix public HTVA"), hint: t("Tarif boutique, hors TVA") },
-    ...(pro
-      ? [
-          {
-            value: "pro" as const,
-            label: t("Votre prix pro HTVA"),
-            hint:
-              pro.discount === null
-                ? t("Statut à confirmer par Mikado Pro")
-                : t("{name} · {discount} % de remise", { name: pro.className ?? "", discount: pro.discount }),
-          },
-        ]
-      : []),
-    { value: "tvac", label: t("Prix public TVAC"), hint: t("TVA de 21 % comprise") },
-  ];
-  const chosen = choices.find((c) => c.value === current) ?? choices[0];
+  if (!prices) return null;
+  const { current, choices } = prices;
   return (
-    <div className={`price-view ${className}`.trim()}>
-      <div className="price-view-menu">
-        <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
-          <DropdownMenuTrigger asChild>
-            <Button ref={menu} type="button" variant="ghost" className="shadow-none">
-              <span className="sr-only">{t("Prix affichés")}</span>
-              <span className="price-view-current">
-                <span>{chosen.label}</span>
-                {choices.map((choice) => (
-                  <span key={choice.value} aria-hidden="true">{choice.label}</span>
-                ))}
-              </span>
-              <ChevronDown aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" asChild>
-            <div ref={setPanel}>
-              <DropdownMenuRadioGroup
-                value={current}
-                onValueChange={(view) =>
-                  submit(
-                    { view, next: returnTo?.() ?? pathname + search },
-                    { method: "post", action: "/app/prix-pro", replace: true, preventScrollReset: true },
-                  )
-                }
-              >
-                {choices.map((choice) => (
-                  <DropdownMenuRadioItem key={choice.value} value={choice.value}>
-                    <span className="grid">
-                      {choice.label}
-                      <small className="text-muted-foreground">{choice.hint}</small>
-                    </span>
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </div>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {inQuote && (
+    <PriceViewContainer
+      className={className}
+      note={inQuote && (
         <small className="price-view-note" aria-hidden={current === "htva"}>{t("Le devis reste en prix public HTVA.")}</small>
       )}
-    </div>
+    >
+      <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
+        <DropdownMenuTrigger asChild>
+          <PriceViewButton ref={menu} prices={prices} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          asChild
+          onCloseAutoFocus={(event) => {
+            const button = menu.current;
+            if (!button || document.activeElement?.closest('[role="dialog"], [role="alertdialog"], dialog[open]')) {
+              event.preventDefault();
+              return;
+            }
+            // La fermeture peut finir après un défilement ou la réponse du serveur.
+            // Le retour du focus ne doit pas ramener le catalogue en haut.
+            const box = button.getBoundingClientRect();
+            if (box.bottom <= stickyBarBottom() || box.top >= window.innerHeight) {
+              event.preventDefault();
+              if (document.activeElement === document.body) button.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <div ref={setPanel}>
+            <DropdownMenuRadioGroup
+              value={current}
+              onValueChange={(view) =>
+                submit(
+                  { view, next: returnTo?.() ?? pathname + search },
+                  { method: "post", action: "/app/prix-pro", replace: true, preventScrollReset: true },
+                )
+              }
+            >
+              {choices.map((choice) => (
+                <DropdownMenuRadioItem key={choice.value} value={choice.value}>
+                  <span className="grid">
+                    {choice.label}
+                    <small className="text-muted-foreground">{choice.hint}</small>
+                  </span>
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </PriceViewContainer>
   );
 }

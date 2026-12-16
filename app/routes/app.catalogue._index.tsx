@@ -38,17 +38,7 @@ import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish, FinishChooserHost } from "../components/catalog/FinishChooser";
-import { ChevronDown } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "~/components/ui/dropdown-menu";
-import { PriceViewMenu } from "../components/PriceViewMenu";
+import { CataloguePriceMenu, DockMenu } from "../components/catalog/CatalogueMenus";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
@@ -60,7 +50,6 @@ import { catalogSearch, parseCatalogQuery } from "../domain/catalog-query";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
-import { Button } from "~/components/ui/button";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -437,6 +426,11 @@ export default function Catalogue() {
   // Ajout réussi : le message commun de l'outil, avec « Annuler » (relecture
   // du 15/12/2026 : le catalogue avait son propre bandeau).
   const toast = useToast();
+  // Le bandeau commun charge son propre module. En cas de coupure, il
+  // faut pouvoir signaler l’échec du menu sans nouvelle requête.
+  const [menuError, setMenuError] = useState(false);
+  const dismissError = useAutoDismiss(menuError, () => setMenuError(false), 5000);
+
   useEffect(() => {
     const d = adder.data;
     if (adder.state !== "idle" || !d?.ok || !added) return;
@@ -586,7 +580,7 @@ export default function Catalogue() {
     >
       <header className="catalogue-head">
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
-        <PriceViewMenu returnTo={withFilters} />
+        <CataloguePriceMenu returnTo={withFilters} setError={setMenuError} />
         {reset("catalogue-reset catalogue-head-reset")}
       </header>
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
@@ -948,79 +942,53 @@ export default function Catalogue() {
           aria-label={tt("Devis en cours")}
         >
           <div className="dock-pick dock-pick-quote">
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="ghost" className="justify-between gap-1.5 whitespace-nowrap shadow-none" title={tt("Changer de devis")}>
-                  <small>{tt("Devis")}</small>
-                  <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">
-                    {openQuote ? openQuote.title : tt("Choisir…")}
-                  </strong>
-                  <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="w-80">
-                <DropdownMenuRadioGroup value={openQuote ? String(openQuote.id) : ""} onValueChange={(id) => {
-                  if (id !== String(openQuote?.id) || changingQuote) chooseQuote(Number(id));
-                }}>
-                  {openQuote && (
-                    <DropdownMenuRadioItem value={String(openQuote.id)}>
-                      <span className="grid">
-                        {openQuote.title}
-                        <small className="text-muted-foreground">
-                          {[selectedQuote?.customer, selectedQuote?.number, money(openQuote.total) + " HTVA"]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </small>
-                      </span>
-                    </DropdownMenuRadioItem>
-                  )}
-                  {otherQuotes.map((q) => (
-                    <DropdownMenuRadioItem key={q.id} value={String(q.id)}>
-                      <span className="grid">
-                        {q.title}
-                        <small className="text-muted-foreground">{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
-                      </span>
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-                {openQuote && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => chooseQuote(null)}>
-                      {tt("Ne plus ajouter à ce devis")}
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <DockMenu
+              kind="quote"
+              setError={setMenuError}
+              title={tt("Changer de devis")}
+              label={tt("Devis")}
+              current={openQuote?.title}
+              placeholder={tt("Choisir…")}
+              value={openQuote ? String(openQuote.id) : ""}
+              onChange={(id) => {
+                if (id !== String(openQuote?.id) || changingQuote) chooseQuote(Number(id));
+              }}
+              clear={openQuote ? () => chooseQuote(null) : undefined}
+              choices={[
+                ...(openQuote ? [{
+                  id: String(openQuote.id),
+                  title: openQuote.title,
+                  detail: [selectedQuote?.customer, selectedQuote?.number, money(openQuote.total) + " HTVA"]
+                    .filter(Boolean)
+                    .join(" · "),
+                }] : []),
+                ...otherQuotes.map((q) => ({
+                  id: String(q.id),
+                  title: q.title,
+                  detail: [q.customer, q.number].filter(Boolean).join(" · "),
+                })),
+              ]}
+            />
           </div>
           {openQuote && room && openQuote.sections.length > 0 && (
             <div className="dock-pick dock-pick-room">
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="ghost" disabled={addingBlocked} className="justify-between gap-1.5 whitespace-nowrap shadow-none" title={tt("Changer de pièce")}>
-                    <small>{tt("Pièce")}</small>
-                    <strong title={room.title} data-coupe-admise="barre du catalogue">{room.title}</strong>
-                    <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start" className="w-64">
-                  <DropdownMenuRadioGroup value={room.id} onValueChange={chooseRoom}>
-                    {openQuote.sections.map((section) => (
-                      <DropdownMenuRadioItem key={section.id} value={section.id}>
-                        <span className="grid">
-                          {section.title}
-                          <small className="text-muted-foreground">
-                            {section.groups.length
-                              ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
-                              : tt("Vide")}
-                          </small>
-                        </span>
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <DockMenu
+                kind="room"
+                setError={setMenuError}
+                title={tt("Changer de pièce")}
+                label={tt("Pièce")}
+                current={room.title}
+                disabled={addingBlocked}
+                value={room.id}
+                onChange={chooseRoom}
+                choices={openQuote.sections.map((section) => ({
+                  id: section.id,
+                  title: section.title,
+                  detail: section.groups.length
+                    ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
+                    : tt("Vide"),
+                }))}
+              />
             </div>
           )}
           <span className="dock-status" role="status">
@@ -1064,6 +1032,11 @@ export default function Catalogue() {
         </div>
       )}
     </main>
+    {menuError && (
+      <p className="error fixed inset-x-4 bottom-24 z-(--plan-100) mx-auto max-w-sm" role="alert" {...dismissError}>
+        {tt("Connexion interrompue. Vérifiez votre réseau, puis réessayez.")}
+      </p>
+    )}
     <FinishChooserHost />
     </>
   );

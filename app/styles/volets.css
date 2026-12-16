@@ -8,12 +8,15 @@
   }
 }
 @media (min-width: 1001px) {
-  .quote-workspace[data-initial] > [data-group] > [data-panel]:first-child {
+  .quote-workspace[data-initial="saved"] > [data-group] > [data-panel]:first-child {
     min-width: var(--taille-300) !important;
     max-width: calc(100% - var(--taille-520) - var(--trait-1)) !important;
   }
+  /* Au montage, les volets remplacent les 33vw du serveur par des proportions.
+     Forcer flex-basis ajouterait ces 33vw à la part du catalogue. */
   .quote-workspace[data-initial="default"] > [data-group] > [data-panel]:first-child {
-    flex-basis: clamp(var(--taille-340), var(--taille-33vw), var(--taille-640)) !important;
+    min-width: var(--taille-340) !important;
+    max-width: var(--taille-640) !important;
   }
   .catalogue-pane {
     height: 100%;

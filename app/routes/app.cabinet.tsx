@@ -452,7 +452,10 @@ export default function Cabinet() {
         onChange={() => setDirty(true)}
       >
         {back && <input type="hidden" name="retour" value={back.to} />}
-        <fieldset className="unframed [&_[data-slot=input]]:border-0 [&_[data-slot=input]]:bg-muted [&_[data-slot=input]]:shadow-none" disabled={readOnly}>
+        <fieldset
+          className="unframed [&_:is([data-slot=input],[data-slot=native-select])]:border-0 [&_:is([data-slot=input],[data-slot=native-select])]:bg-muted [&_:is([data-slot=input],[data-slot=native-select])]:shadow-none"
+          disabled={readOnly}
+        >
           <TabsContent
             className="list-card cabinet-panel"
             value="identite"
@@ -462,7 +465,10 @@ export default function Cabinet() {
             <p className="muted cabinet-panel-lead">
               {t("Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.")}
             </p>
-            <Champ label="Forme juridique">
+            <Champ
+              label="Forme juridique"
+              className="cabinet-legal-form [&_[data-slot=select-trigger]]:h-auto [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:whitespace-normal"
+            >
               <Choice
                 name="legalForm"
                 options={LEGAL_FORMS}

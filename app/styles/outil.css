@@ -1855,6 +1855,9 @@ dialog > p {
 .devis-list td {
   overflow-wrap: anywhere;
 }
+.devis-list [data-slot="badge"] {
+  overflow-wrap: normal;
+}
 .devis-list td:first-child > a {
   display: -webkit-box;
   overflow: hidden;

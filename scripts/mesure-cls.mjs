@@ -537,6 +537,44 @@ async function measureCheckbox(page, h) {
   return { scroll, unusable: Math.abs(after - before) > 2 ? "grille déplacée après le filtre de stock" : "" };
 }
 
+// La liste de la forme juridique est un panneau Radix. Un second clic sur
+// le bouton, derrière le panneau, ferait défiler la page dans Playwright.
+async function measureLegalForm(page, h, y0) {
+  const list = page.getByRole("listbox");
+  const value = () => h.evaluate((e) => new FormData(e.form).get(e.dataset.field));
+  const initial = await value();
+  const label = await h.innerText();
+  let scroll = 0;
+  const checkScroll = async () => {
+    scroll = Math.max(scroll, Math.abs((await scrollY(page)) - y0));
+  };
+  const close = async () => {
+    await list.waitFor({ state: "hidden", timeout: 2000 });
+    await settle(page, 300);
+    await checkScroll();
+  };
+  await list.waitFor({ timeout: 2000 });
+  await checkScroll();
+  await page.keyboard.press("Escape");
+  await close();
+  if (!initial || (await value()) !== initial) throw new Error("forme juridique modifiée par Échap");
+  for (const restore of [false, true]) {
+    await h.click({ timeout: 2000 });
+    await list.waitFor({ timeout: 2000 });
+    await checkScroll();
+    const option = restore
+      ? list.getByRole("option", { name: label, exact: true })
+      : list.locator('[role="option"][data-state="unchecked"]:not([aria-disabled=true])').first();
+    const chosen = await option.innerText({ timeout: 2000 });
+    await option.click({ timeout: 2000 });
+    await close();
+    const current = await value();
+    if (!current || (current === initial) !== restore || (await h.innerText()) !== chosen)
+      throw new Error("forme juridique choisie non appliquée");
+  }
+  return { scroll };
+}
+
 async function measureOther(page, h) {
   // Volet dépliant ou champ à suggestions : ouvert puis refermé.
   await placeAt(h, 0.5);
@@ -545,6 +583,8 @@ async function measureOther(page, h) {
   const y0 = await scrollY(page);
   await h.click({ timeout: 2000 });
   await page.waitForTimeout(450);
+  if (await h.evaluate((e) => e.matches(".cabinet-form [data-field=legalForm]")))
+    return measureLegalForm(page, h, y0);
   const open = await h
     .evaluate((e) => e.parentElement?.open ?? true)
     .catch(() => false);
@@ -563,6 +603,8 @@ const visible = (h) =>
         r.width > 0 &&
         r.height > 0 &&
         !e.matches(":disabled, [aria-disabled=true]") &&
+        // Le select de soumission masqué est déjà testé via le bouton visible.
+        !e.matches(".cabinet-form [data-field=legalForm] + select[aria-hidden=true]") &&
         !e.closest("[hidden], [inert], dialog:not([open])") &&
         // Dans un volet fermé : pas à l'écran (son propre <details> mis à part).
         !(
@@ -734,9 +776,11 @@ async function measureWidth(w) {
     const nav = mobile ? NAV_SHEET : ".pro-nav";
     const before = await referralY();
     initialY ??= before;
+    const wrongMenu = mobile && await page.locator(`${nav} a[href="/app/catalogue"] + .nav-sub a:visible`).count() !== 4;
     const link = page.locator(`${nav} a[href="${to}"]:visible`).first();
     let unusable = await navigate(link, to);
     await settle(page);
+    if (wrongMenu) unusable ||= "sous-pages du Catalogue incorrectes dans le tiroir";
     const position = mobile ? before : await referralY();
     if (initialY !== undefined && (position === undefined || Math.abs(position - initialY) > 2))
       unusable ||= "Parrainage déplacé dans le menu";
@@ -1255,15 +1299,19 @@ for (const w of [375, 1440]) {
     await page.waitForTimeout(300);
     const ouvert = await page.locator(NAV_SHEET).isVisible() && await tiroir.getAttribute("aria-expanded") === "true";
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(300);
-    const encore = await page.locator(NAV_SHEET).isVisible() || await tiroir.getAttribute("aria-expanded") !== "false";
+    // Le volet reste monté pendant l'animation de sortie, puis rend le focus.
+    const ferme = await page.waitForFunction(
+      (sheet) => !document.querySelector(sheet) && document.activeElement?.matches('.pro-nav-toggle[aria-expanded="false"]'),
+      NAV_SHEET,
+      { timeout: 2000 },
+    ).catch(() => false);
     note({
       w,
       kind: "commande",
       what: "tiroir du menu ouvert par-dessus une liste · un Échap",
       cls: 0,
       top: [],
-      unusable: !listeOuverte || !ouvert ? "liste ou tiroir non ouvert" : encore ? "le tiroir reste ouvert après Échap" : "",
+      unusable: !listeOuverte || !ouvert ? "liste ou tiroir non ouvert" : !ferme ? "Échap ne ferme pas le tiroir avec retour du focus au menu" : "",
     });
   }
   await ctx.close();
@@ -1468,8 +1516,9 @@ for (const w of [340, 1224]) {
     await page.waitForTimeout(300);
     if (!(await list.isVisible())) throw new Error("menu fermé alors que des prix restent visibles");
     await page.evaluate(() => window.scrollTo(0, 620));
-    await page.waitForTimeout(300);
-    if (await list.isVisible()) throw new Error("menu des tarifs resté ouvert hors écran");
+    // Le retour du focus est déclenché au démontage, après l’animation.
+    await list.waitFor({ state: "detached", timeout: 1000 });
+    await settle(page, 80);
     const accessible = await page.locator(".catalogue-instock-toggle [role=checkbox]").evaluate((input) => {
       input.focus({ preventScroll: true });
       return document.activeElement === input;
@@ -2399,18 +2448,19 @@ if (args.pagination) {
 }
 await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut", async (page) => {
   const search = page.locator('.list-toolbar input[name="q"]');
-  const status = page.locator('.list-toolbar select[name="status"]');
+  const status = page.locator(".devis-page .list-card nav");
   await search.fill("xxyz");
   await search.press("Enter");
   await page.locator(".list-card .empty-state a").first().click();
   await page.waitForURL(base + "/app/devis");
   await page.waitForFunction(() => document.querySelector(".list-toolbar input[name=q]")?.value === "", null, { timeout: 5000 });
-  await status.selectOption("archived");
+  await status.locator('a[href*="status=archived"]').click();
   await page.waitForURL((u) => u.searchParams.get("status") === "archived");
+  await status.locator('a[href*="status=archived"][aria-current=page]').waitFor();
   if (new URL(page.url()).searchParams.get("q")) throw new Error("ancienne recherche envoyée");
   await page.locator('.pro-nav-links a[href="/app/devis"]').first().click();
   await page.waitForURL(base + "/app/devis");
-  await page.waitForFunction(() => document.querySelector(".list-toolbar select[name=status]")?.value === "all", null, { timeout: 5000 });
+  await status.locator('a[href="/app/devis"][aria-current=page]').waitFor({ timeout: 5000 });
 });
 for (const term of ["xxyz", "EV8H"]) {
   await parcours(1440, 900, "/app/catalogue", `catalogue · recherche « ${term} » avec défilement rapide`, async (page, row) => {
@@ -2857,7 +2907,7 @@ if (ouvert) {
       try {
         await page.locator(".catalogue-pane .catalogue-item:has(.catalogue-sheet) .catalogue-photo").first().click();
         await page.locator(".product-summary [role=status]").waitFor();
-        await page.locator("dialog[open]").evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
+        await page.locator('.product-summary-dialog[role="dialog"][data-state="open"]').evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
         await page.waitForTimeout(700);
         initial = await positions();
         await take(page);
