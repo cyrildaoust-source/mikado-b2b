@@ -32,7 +32,7 @@ import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { useToast } from "../components/ui/Toast";
-import { RequestDialog } from "../components/requests/RequestDialog";
+import { RequestDialog } from "../components/ui/LazyDialogs";
 import { OfficeTeamCard } from "../components/account/OfficeTeam";
 import {
   inviteColleague,

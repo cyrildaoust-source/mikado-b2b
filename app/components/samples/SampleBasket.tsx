@@ -5,8 +5,7 @@ import { tidy } from "../../domain/typography";
 import type { SampleItemInput } from "../../domain/samples";
 import { clearSelection, readSelection } from "../../lib/selection";
 import { sized } from "../catalog/image";
-import { Modal } from "../quote/Modal";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { Modal, ConfirmDialog } from "../ui/LazyDialogs";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
@@ -25,21 +24,28 @@ type Result = { ok?: boolean; error?: string; sent?: string; added?: string };
 export function useSampleBasket() {
   const list = useFetcher<{ items: SampleItemInput[] }>({ key: "panier-echantillons" });
   const write = useFetcher<Result>();
-  const moved = useRef(false);
+  // Une reprise tardive ne doit pas annuler un ajout lancé entre-temps.
+  const migration = useFetcher<Result>();
   useEffect(() => {
     if (list.state === "idle" && !list.data) list.load(URL_PANIER);
   }, []);
   useEffect(() => {
-    if (moved.current) return;
-    moved.current = true;
-    const old = readSelection();
-    if (!old.length) return;
-    write.submit(
-      { intent: "import", items: JSON.stringify(old) },
-      { method: "post", action: URL_PANIER },
-    );
-    clearSelection();
+    let active = true;
+
+    void readSelection().then((old) => {
+      if (!active || !old.length) return;
+
+      migration.submit(
+        { intent: "import", items: JSON.stringify(old) },
+        { method: "post", action: URL_PANIER },
+      );
+    });
+
+    return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (migration.state === "idle" && migration.data?.ok) clearSelection();
+  }, [migration.state, migration.data]);
   const items = list.data?.items ?? null;
   return {
     items,

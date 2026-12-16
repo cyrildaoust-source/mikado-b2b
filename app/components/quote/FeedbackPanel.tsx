@@ -7,7 +7,7 @@ import { feedbackChanges } from "../../domain/feedback";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
-import { Modal } from "./Modal";
+import { Modal } from "../ui/LazyDialogs";
 import { Button } from "~/components/ui/button";
 
 const when = (lang: Lang, iso: string) =>

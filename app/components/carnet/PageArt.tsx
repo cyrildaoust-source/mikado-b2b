@@ -2,7 +2,9 @@ import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from "rea
 import type { InkItem, PageContent, PhotoItem, TextItem } from "../../domain/carnet";
 import { PAGE_H, PAGE_W } from "../../domain/carnet-card";
 import { inkPath } from "./ink";
-import { DENSE_INK, InkPreview } from "./InkPreview";
+import type { InkPreview } from "./InkPreview";
+
+export const DENSE_INK = 400;
 
 export const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
@@ -36,6 +38,7 @@ export function PageArt({
   content,
   fileUrl,
   paths,
+  preview: Preview,
   editing,
   children,
   inkRef,
@@ -46,6 +49,7 @@ export function PageArt({
   content: PageContent;
   fileUrl: (file: string) => string;
   paths?: Paths;
+  preview?: typeof InkPreview;
   editing?: string | null;
   children?: ReactNode;
   inkRef?: Ref<SVGGElement>;
@@ -53,16 +57,29 @@ export function PageArt({
   sheetRef?: Ref<HTMLDivElement>;
   thumb?: boolean;
 }) {
-  const photos = content.items.filter((i): i is PhotoItem => i.t === "photo");
-  const texts = content.items.filter((i): i is TextItem => i.t === "text");
-  const preview = paths && content.items.length - photos.length - texts.length > DENSE_INK;
-  const mixed = Boolean(preview && content.items.some((i) => i.t === "ink" && i.tool === "marker"));
-  // Le zoom et l'état de la sauvegarde ne modifient aucun des traits.
+  // À chaque zoom et changement d'état de la sauvegarde, garder les calques
+  // déjà préparés, y compris les milliers de traits d'une page dense.
+  const { photos, texts, strokes, mixed } = useMemo(() => {
+    const photos: PhotoItem[] = [];
+    const texts: TextItem[] = [];
+    const strokes: ReactNode[] = [];
+    let mixed = false;
 
-  const strokes = useMemo(
-    () => content.items.map((i) => i.t === "ink" ? <Ink key={i.id} item={i} paths={paths} /> : null),
-    [content.items, paths],
-  );
+    for (const item of content.items) {
+      if (item.t === "photo") photos.push(item);
+      else if (item.t === "text") texts.push(item);
+      else if (item.t === "ink") {
+        mixed ||= item.tool === "marker";
+        strokes.push(<Ink key={item.id} item={item} paths={paths} />);
+      }
+    }
+
+    return { photos, texts, strokes, mixed };
+  }, [content.items, paths]);
+
+  // Seul l'éditeur utilise le canvas. Les vignettes gardent le SVG.
+  const preview = Preview && paths && strokes.length > DENSE_INK;
+
   return (
     <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`} data-apercu="">
       {photos.map((p) => (
@@ -84,7 +101,7 @@ export function PageArt({
           </div>
         ),
       )}
-      {preview && <InkPreview key={mixed ? "mixed" : "pen"} items={content.items} paths={paths} mixed={mixed} />}
+      {preview && <Preview key={mixed ? "mixed" : "pen"} items={content.items} paths={paths} mixed={mixed} />}
       <svg className="cn-ink" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} aria-hidden="true">
         {strokes}
         {!preview && <g ref={inkRef} />}

@@ -1,4 +1,3 @@
-import { TooltipProvider } from "../components/ui/tooltip";
 import { errorFields } from "../domain/fields";
 import { documentSeller, ownerVatFranchise } from "../services/seller.server";
 import { archiveLoss } from "../domain/loss";
@@ -109,7 +108,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     assertQuoteAccess(c.shop, Number(params.id), ownerScope(c)),
     getQuote(c.shop, Number(params.id)),
   ]);
-  if (!readState(full.state)) throw redirect(`/app/quotes/${full.id}/reparer`);
+  const state = readState(full.state);
+  if (!state) throw redirect(`/app/quotes/${full.id}/reparer`);
   const [
     franchise,
     share,
@@ -147,12 +147,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   ]);
   const q = {
     ...full,
-    state: (() => {
-      const st = readState(full.state)!;
-      return st.vatFranchise === franchise
-        ? full.state
-        : JSON.stringify({ ...st, vatFranchise: franchise });
-    })(),
+    state: state.vatFranchise === franchise
+      ? full.state
+      : JSON.stringify({ ...state, vatFranchise: franchise }),
     revisions: full.revisions.filter(
       (r, i) =>
         i < RECENT_REVISIONS_SENT_TO_PAGE || r.publishedNumber || r.pdfGeneratedAt,
@@ -510,25 +507,19 @@ function useKeyRemountedOnOutsideVersion(q: { id: number; version: number; state
 }
 
 export default function Quote() {
-  return (
-    <TooltipProvider delayDuration={400}>
-      <QuotePage />
-    </TooltipProvider>
-  );
-}
-
-function QuotePage() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const editorKey = useKeyRemountedOnOutsideVersion(data.q);
   // Résultats déjà traités : ils survivent au remontage de l'éditeur.
   const [handled] = useState(() => new WeakSet<object>());
-  // Pièces du devis enregistré, pour choisir la pièce depuis le catalogue.
-  const rooms = useMemo(() => {
-    const state = readState(data.q.state);
-    return state ? quoteSections(state, { empty: true }).map((x) => ({ id: x.id, title: x.title })) : [];
-  }, [data.q.state]);
+  // Le catalogue et le brouillon partent du même devis validé, y compris
+  // quand une autre version arrive pendant la saisie.
+  const initial = useMemo(() => quoteSchema.parse(JSON.parse(data.q.state)), [data.q.state]);
+  const rooms = useMemo(
+    () => quoteSections(initial, { empty: true }).map(({ id, title }) => ({ id, title })),
+    [initial],
+  );
   const [catalogue, setCatalogue] = useState(false);
   // Séparation déplaçable : largeur lue une fois, le glissé la garde ensuite.
   const [catalogueWidth] = useState(data.catalogueWidth);
@@ -576,13 +567,13 @@ function QuotePage() {
     );
   if (!editable || !data.canQuote)
     return (
-      <Editor key={editorKey} {...data} result={result}
-      handled={handled} />
+      <Editor key={editorKey} {...data} initial={initial} result={result} handled={handled} />
     );
   const editor = (
     <Editor
       key={editorKey}
       {...data}
+      initial={initial}
       result={result}
       handled={handled}
       catalogueTarget={alternative}

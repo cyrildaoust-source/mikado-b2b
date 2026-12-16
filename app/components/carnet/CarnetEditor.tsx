@@ -1,10 +1,11 @@
 import { Toggle } from "~/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import type { JsonInputObject } from "../../domain/json-tree";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { shownError, type Shown } from "../../lib/browser-error";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { NETWORK_MESSAGE, shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import type { Vars } from "../../i18n/core";
+import { createPortal } from "react-dom";
 import { Link, useBlocker, useNavigate } from "react-router";
 import equal from "fast-deep-equal";
 import {
@@ -26,7 +27,7 @@ import {
 import { FILE_ACCEPT, FILE_MAX_BYTES, PHOTO_MAX_SIDE, acceptedType, formatLabel, formatSize } from "../../domain/notebook";
 import type { NotebookFileView, NotebookView } from "../../services/carnets.server";
 import {
-  DropdownMenu,
+  DeferredMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -35,14 +36,11 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
-import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
+} from "../ui/DeferredMenu";
+import { fileUrl as fileUrlOf, projectLabel } from "./links";
 import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
 import { useCarnetViewport, useClientLayoutEffect } from "./useCarnetViewport";
-import { PageArt } from "./PageArt";
-import { DENSE_INK } from "./InkPreview";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { DENSE_INK, PageArt } from "./PageArt";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { useDialogFocus } from "../useDialogFocus";
@@ -51,9 +49,15 @@ import { jeton } from "../../design/jetons";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 
+const ConfirmDialog = lazy(() => import("../ui/ConfirmDialog").then(
+  ({ ConfirmDialog }) => ({ default: ConfirmDialog }),
+  () => ({ default: LocalConfirmation }),
+));
+
 type Page = { id: string; version: number; content: PageContent; editorKey?: string };
 const editorKey = (page: Page) => page.editorKey ?? page.id;
-type Quote = { id: number; number: string | null; title: string; customer: string; updatedAt: string };
+
+type Quote = { id: number; number: string | null; title: string; customer: string };
 type Status = { kind: "saved" | "saving" | "offline" | "error" | "conflict"; text?: string; vars?: Shown["vars"] };
 type Step = { page: string; before: PageContent; after: PageContent };
 
@@ -143,38 +147,41 @@ const icons: Record<
   next: <path d="M7.5 4.5L13 10l-5.5 5.5" />,
 };
 
-// Le premier doigt d'un pincement peut se poser sur un menu. Attendre le
-// clic tactile, tout en gardant l'ouverture native de Radix à la souris et au clavier.
-function CarnetMenu({ label, title, photo, modal, children }: {
+function CarnetMenu({ label, title, photo, modal, offline, children }: {
   label: string;
   title?: string;
   photo?: boolean;
   modal?: boolean;
+  offline?: (close: () => void) => ReactNode;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const touch = useRef(false);
+  const { t } = useT();
+  const heading = useId();
 
   return (
-    <DropdownMenu modal={modal} open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger
-        className={photo ? "cn-tool" : "cn-icon"}
-        aria-label={label}
-        title={title}
-        onPointerDownCapture={(e) => {
-          touch.current = e.pointerType === "touch";
-
-          // WebKit supprime le clic si l'appui initial est annulé.
-          if (touch.current) e.stopPropagation();
-        }}
-        onClick={() => {
-          if (touch.current) setOpen((value) => !value);
-        }}
-      >
-        {photo ? <Svg size={20}>{icons.photo}</Svg> : <Svg>{icons.more}</Svg>}
-      </DropdownMenuTrigger>
+    <DeferredMenu
+      modal={modal}
+      trigger={
+        <button type="button" className={photo ? "cn-tool" : "cn-icon"} aria-label={label} title={title}>
+          {photo ? <Svg size={20}>{icons.photo}</Svg> : <Svg>{icons.more}</Svg>}
+        </button>
+      }
+      // Au premier appui hors ligne, laisser les commandes locales
+      // accessibles même si le menu n'a pas encore été téléchargé.
+      offline={(close) => createPortal(
+        <CarnetDialog labelledBy={heading} onClose={close}>
+          <header>
+            <h2 id={heading}>{label}</h2>
+            <Button type="button" variant="secondary" onClick={close}>{t(LIBELLES.fermer)}</Button>
+          </header>
+          <p className="cn-dialog-lede">{t(NETWORK_MESSAGE)}</p>
+          {offline?.(close)}
+        </CarnetDialog>,
+        document.body,
+      )}
+    >
       {children}
-    </DropdownMenu>
+    </DeferredMenu>
   );
 }
 
@@ -540,10 +547,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // SAFETY: le pointerdown vient d'un élément de la page du carnet.
+      // SAFETY: le raccourci clavier vient de l'élément actif.
       const t = e.target as HTMLElement;
-      if (e.defaultPrevented || t.closest('input, textarea, [contenteditable], [role="menu"], [role="dialog"]')) return;
+
+      if (e.defaultPrevented || t.closest('input, textarea, [contenteditable], [role="menu"], [role="dialog"], [role="alertdialog"]')) return;
       const mod = e.metaKey || e.ctrlKey;
+
       if (mod && e.key.toLowerCase() === "z") {
         e.preventDefault();
         if (e.shiftKey) doRedo();
@@ -1012,7 +1021,33 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             </button>
           </span>
         )}
-        <CarnetMenu modal={false} label={tt("Autres actions")} title={tt("Autres actions")}>
+        <CarnetMenu
+          modal={false}
+          label={tt("Autres actions")}
+          title={tt("Autres actions")}
+          offline={(close) => (
+            <>
+              <Button type="button" variant="secondary" onClick={() => { close(); setPanel("files"); }}>
+                {tt("Documents joints")}
+              </Button>
+              {!reading && (
+                <>
+                  <Button type="button" variant="secondary" disabled={!canRedo} onClick={() => { close(); doRedo(); }}>
+                    {tt("Rétablir")}
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => { close(); startReading(); }}>
+                    {tt("Lire")}
+                  </Button>
+                  {touchy && (
+                    <Toggle pressed={finger} onPressedChange={chooseFinger}>
+                      {tt("Le doigt dessine")}
+                    </Toggle>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        >
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => setPanel("files")}>
               {tx("Documents joints{v1}", { v1: documents.length ? ` (${documents.length})` : "" })}
@@ -1212,7 +1247,18 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
               <span>
                 {tx("Page {v1} / {length}", { v1: n + 1, length: pages.length })}
               </span>
-              <CarnetMenu label={tt("Page {v1} : papier, ajouter, supprimer", { v1: n + 1 })}>
+              <CarnetMenu
+                label={tt("Page {v1} : papier, ajouter, supprimer", { v1: n + 1 })}
+                offline={(close) => PAPERS.map((paper) => (
+                  <Toggle
+                    key={paper.value}
+                    pressed={paper.value === p.content.paper}
+                    onPressedChange={() => { setPaper(p.id, paper.value); close(); }}
+                  >
+                    {tt(paper.label)}
+                  </Toggle>
+                ))}
+              >
                 <DropdownMenuContent side="top" align="end">
                   <DropdownMenuLabel>{tt("Papier")}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={p.content.paper}>
@@ -1252,26 +1298,27 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       <input ref={docs} type="file" accept={FILE_ACCEPT} multiple style={{ display: "none" }} onChange={(e) => { addDocs(e.target.files); e.target.value = ""; }} />
 
       {blocker.state === "blocked" && (
-        <ConfirmDialog
+        <LocalConfirmation
           title={tt("Quitter sans enregistrer ?")}
           confirmLabel={tt("Quitter")}
-          danger
           onConfirm={blocker.proceed}
           onClose={blocker.reset}
         >
           {tt("Les modifications en cours seront perdues.")}
-        </ConfirmDialog>
+        </LocalConfirmation>
       )}
       {confirmDelete && (
-        <ConfirmDialog
-          title={tt("Supprimer ce carnet ?")}
-          confirmLabel={tt("Supprimer")}
-          danger
-          onConfirm={remove}
-          onClose={() => setConfirmDelete(false)}
-        >
-          {tx("« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.", { shownTitle })}
-        </ConfirmDialog>
+        <Suspense fallback={<p role="status" className="cn-notice">{tt("Chargement…")}</p>}>
+          <ConfirmDialog
+            title={tt("Supprimer ce carnet ?")}
+            confirmLabel={tt("Supprimer")}
+            danger
+            onConfirm={remove}
+            onClose={() => setConfirmDelete(false)}
+          >
+            {tx("« {shownTitle} », ses pages, photos et documents sont effacés pour de bon.", { shownTitle })}
+          </ConfirmDialog>
+        </Suspense>
       )}
       {panel === "attach" && (
         <AttachDialog quotes={quotes} current={quote?.id ?? null} onPick={attach} onClose={() => setPanel("")} />
@@ -1309,6 +1356,30 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         </CarnetDialog>
       )}
     </main>
+  );
+}
+
+// En cas de panne du stockage et du réseau, la confirmation de sortie doit
+// fonctionner sans télécharger de script, même avant le premier menu.
+function LocalConfirmation({ title, children, confirmLabel, onConfirm, onClose }: {
+  title: string;
+  children?: ReactNode;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useT();
+  const heading = useId();
+
+  return (
+    <CarnetDialog labelledBy={heading} alertDescription={heading + "-description"} onClose={onClose}>
+      <h2 id={heading}>{title}</h2>
+      <p className="cn-dialog-lede" id={heading + "-description"}>{children}</p>
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <Button type="button" variant="ghost" onClick={onClose}>{t("Annuler")}</Button>
+        <Button type="button" variant="destructive" onClick={onConfirm}>{confirmLabel}</Button>
+      </div>
+    </CarnetDialog>
   );
 }
 
@@ -1374,14 +1445,16 @@ function AttachDialog({
   );
 }
 
-/** Fenêtre du carnet : fond cliquable, focus gardé dedans, Échap ferme. */
+/** Échap ferme la fenêtre. Une confirmation reste ouverte en cas de clic sur le fond. */
 function CarnetDialog({
   labelledBy,
+  alertDescription,
   onClose,
   initial,
   children,
 }: {
   labelledBy: string;
+  alertDescription?: string;
   onClose: () => void;
   initial?: string;
   children: ReactNode;
@@ -1389,8 +1462,15 @@ function CarnetDialog({
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box, onClose, initial);
   return (
-    <div className="cn-dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+    <div className="cn-dialog-backdrop" onClick={(e) => !alertDescription && e.target === e.currentTarget && onClose()}>
+      <div
+        ref={box}
+        className="cn-dialog"
+        role={alertDescription ? "alertdialog" : "dialog"}
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        aria-describedby={alertDescription}
+      >
         {children}
       </div>
     </div>

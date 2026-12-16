@@ -3,9 +3,7 @@
  * pas modifier à la main. Copie des règles de ensemble.css qui habillent le
  * premier écran ; la feuille complète, chargée ensuite, a le dernier mot.
  */
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/inter/latin-600.css";
+@import "@fontsource-variable/inter/wght.css";
 @import "./jetons.css";
 @import "./regles.css";
 @media print {

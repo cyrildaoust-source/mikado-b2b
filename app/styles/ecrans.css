@@ -903,7 +903,7 @@ button.mood-photo:not(:disabled) {
 /* ------------------------------------------------------------------ */
 /* Rayon de photos : le nom en entier, pour distinguer deux produits qui
    commencent pareil (deux lignes coupaient la finition, 10/12/2026). */
-.mood-photo-name {
+:where(.mbe-library) .mood-photo-name {
   display: block;
   white-space: normal;
   overflow: visible;

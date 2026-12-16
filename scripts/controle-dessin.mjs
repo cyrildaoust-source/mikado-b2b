@@ -676,10 +676,11 @@ async function planche() {
 
   if (await page.locator(".mbe-library-closed").count()) await page.locator(".mbe-library-close").tap();
 
-  for (const [w, h] of [[480, 320], [568, 320], [844, 390], [932, 430], [768, 1024]]) {
+  for (const [w, h] of [[240, 320], [320, 240], [480, 320], [568, 320], [844, 390], [932, 430], [768, 1024]]) {
     await rotate(w, h);
     const r = await board.boundingBox();
-    assert.ok(r && r.width >= 190 && r.height >= 100 && r.y + r.height <= h, `Planche inaccessible à ${w} × ${h}`);
+    const minWidth = h < 300 ? 180 : 190;
+    assert.ok(r && r.width >= minWidth && r.height >= 100 && r.y + r.height <= h, `Planche inaccessible à ${w} × ${h}`);
     assert.ok(await board.evaluate((el) => {
       const box = el.getBoundingClientRect();
 
@@ -734,6 +735,46 @@ async function planche() {
   await rotate(390, 844);
   await ajouterPhoto(page.getByLabel("Photos à ajouter"), photos, page.locator(".mbe-status.saved"));
   console.log("Planche OK · rotation du téléphone et de la tablette, déplacement avec un deuxième contact");
+
+  // Le menu n'a encore jamais été ouvert après ce rechargement. Une coupure
+  // ne doit priver le téléphone ni d'Annuler ni de la reprise du dessin.
+  await page.context().setOffline(true);
+  const image = await photos.first().boundingBox();
+  const x = image.x + image.width / 2;
+  const y = image.y + image.height / 2;
+  await touch("Start", [x, y]);
+  await touch("Move", [x + 20, y + 12]);
+  await touch("End");
+  await page.locator(".mbe-status.error").waitFor({ state: "attached" });
+  await button("Recadrer").tap();
+  await nextFrame();
+  await button("Réessayer").waitFor();
+  for (const [command, dx] of [["Annuler", 0], ["Rétablir", 20]]) {
+    await page.locator(".mbe-top-menu button").first().tap();
+    await page.getByRole("dialog").getByRole("button", { name: command, exact: true }).tap();
+    await nextFrame();
+    const box = await photos.first().boundingBox();
+    assert.ok(Math.abs(box.x - image.x - dx) <= 1, `${command} hors ligne a échoué`);
+  }
+  await page.locator(".mbe-status.error").waitFor({ state: "attached" });
+  await page.context().setOffline(false);
+  await page.locator(".mbe-status.saved").waitFor({ state: "attached" });
+  console.log("Planche hors ligne OK · annuler, rétablir, retrouver la sauvegarde à la reconnexion");
+
+  // Le devis doit apparaître à sa largeur définitive même si sa feuille de
+  // style arrive après les données. Observer la première image à l'écran.
+  await page.route(/\.css(\?|$)/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  const firstFrame = page.waitForFunction(() => document.querySelector(".quote-title")?.getBoundingClientRect().width);
+  await page.locator(`a[href="${href}"]:visible`).first().tap();
+  const width = await (await firstFrame).jsonValue();
+  await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => link.sheet));
+  await nextFrame();
+  const title = await page.locator(".quote-title").first().boundingBox();
+  assert.ok(title && Math.abs(title.width - width) <= 1, "Le titre du devis a bougé au retour de la planche");
+  console.log("Retour au devis OK · titre stable même si les styles tardent");
 }
 
 try {

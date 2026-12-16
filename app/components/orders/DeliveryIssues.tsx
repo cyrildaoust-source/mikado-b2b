@@ -4,7 +4,7 @@ import { useFetcher } from "react-router";
 import { ISSUE_KINDS, ISSUE_STATUSES } from "../../domain/delivery-issue";
 import type { IssueView } from "../../services/delivery-issues.server";
 import { orderDay } from "./OrderControls";
-import { Modal } from "../quote/Modal";
+import { Modal } from "../ui/LazyDialogs";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";

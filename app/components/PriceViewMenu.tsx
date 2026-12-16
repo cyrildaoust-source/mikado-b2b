@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { PriceViewButton, PriceViewContainer, usePriceChoices } from "./catalog/PriceViewButton";
 import {
-  DropdownMenu,
+  DeferredMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+} from "./ui/DeferredMenu";
 import { useLocation, useSubmit } from "react-router";
 import { useT } from "../i18n/react";
 import { stickyBarBottom } from "../lib/barre";
@@ -14,14 +13,15 @@ import { stickyBarBottom } from "../lib/barre";
 export function PriceViewMenu({
   className = "",
   inQuote = false,
-  returnTo,
-  defaultOpen = false,
+  catalogue,
 }: {
   className?: string;
   /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
   inQuote?: boolean;
-  returnTo?: () => string;
-  defaultOpen?: boolean;
+  catalogue?: {
+    returnTo: () => string;
+    setError: (failed: boolean) => void;
+  };
 }) {
   const { t } = useT();
   const prices = usePriceChoices();
@@ -29,7 +29,7 @@ export function PriceViewMenu({
   const submit = useSubmit();
   const menu = useRef<HTMLButtonElement>(null);
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   const previous = useRef(key);
   useEffect(() => {
     if (previous.current !== key) setOpen(false);
@@ -85,10 +85,19 @@ export function PriceViewMenu({
         <small className="price-view-note" aria-hidden={current === "htva"}>{t("Le devis reste en prix public HTVA.")}</small>
       )}
     >
-      <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
-        <DropdownMenuTrigger asChild>
-          <PriceViewButton ref={menu} prices={prices} />
-        </DropdownMenuTrigger>
+      <DeferredMenu
+        modal={false}
+        open={open}
+        onOpenChange={setOpen}
+        onErrorChange={catalogue?.setError}
+        trigger={
+          <PriceViewButton
+            ref={menu}
+            prices={prices}
+            data-slot={catalogue ? "button" : "dropdown-menu-trigger"}
+          />
+        }
+      >
         <DropdownMenuContent
           align="end"
           asChild
@@ -112,7 +121,7 @@ export function PriceViewMenu({
               value={current}
               onValueChange={(view) =>
                 submit(
-                  { view, next: returnTo?.() ?? pathname + search },
+                  { view, next: catalogue?.returnTo() ?? pathname + search },
                   { method: "post", action: "/app/prix-pro", replace: true, preventScrollReset: true },
                 )
               }
@@ -128,7 +137,7 @@ export function PriceViewMenu({
             </DropdownMenuRadioGroup>
           </div>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DeferredMenu>
     </PriceViewContainer>
   );
 }

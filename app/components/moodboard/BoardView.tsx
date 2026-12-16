@@ -14,6 +14,7 @@ import {
   type PhotoItem,
 } from "../../domain/moodboard";
 import { jeton } from "../../design/jetons";
+import { widths } from "../catalog/image";
 
 export function BoardView({
   board,
@@ -61,7 +62,13 @@ export function BoardView({
           height: `${item.h * 100}%`,
         };
         const content = (
-          <ItemContent item={item} resolve={resolve} dark={isDark(board.background)} />
+          <ItemContent
+            item={item}
+            resolve={resolve}
+            dark={isDark(board.background)}
+            editor={!!renderItem}
+            thumbnail={decorative}
+          />
         );
         return renderItem ? (
           renderItem(item, content, box)
@@ -80,10 +87,14 @@ function ItemContent({
   item,
   resolve,
   dark,
+  editor,
+  thumbnail,
 }: {
   item: BoardItem;
   resolve: (src: string, item: BoardItem) => string;
   dark: boolean;
+  editor: boolean;
+  thumbnail: boolean;
 }) {
   if (item.kind === "material") {
     const caption = materialCaption(item);
@@ -135,10 +146,16 @@ function ItemContent({
   }
   if (item.kind === "photo" && item.crop)
     return <CroppedImage item={item} src={resolve(item.src, item)} alt={item.alt} />;
-  if (item.kind === "photo")
+  if (item.kind === "photo") {
+    // Les vignettes partagent leur URL avec la palette. Le diaporama, le PDF
+    // et les recadrages gardent l'image entière, quelle que soit la largeur.
+    const srcSet = editor ? widths(item.src, [300, 600, 900, 1200]) : undefined;
     return (
       <img
         src={resolve(item.src, item)}
+        srcSet={srcSet}
+        sizes={srcSet ? `${Math.ceil(item.w * 100)}vw` : undefined}
+        loading={thumbnail ? "lazy" : undefined}
         alt={item.alt}
         draggable={false}
         style={{
@@ -151,6 +168,7 @@ function ItemContent({
         }}
       />
     );
+  }
   if (item.kind === "color")
     return (
       <>

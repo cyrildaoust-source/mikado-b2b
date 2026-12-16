@@ -230,11 +230,4 @@ export type PconVendor = keyof typeof PCON_CATALOGS;
 export const isPconVendor = (vendor: string): vendor is PconVendor =>
   Object.hasOwn(PCON_CATALOGS, vendor);
 
-export const pconLink = (vendor: string, productId: string) =>
-  `/app/pcon/${encodeURIComponent(vendor)}?p=${encodeURIComponent(productId)}`;
-
-export const ACCESS_NOTE: Record<ModelAccess, string> = {
-  public: "Téléchargement libre sur le site de la marque.",
-  free_account: "La marque demande un compte gratuit.",
-  dealer_login: "Espace réservé aux revendeurs.",
-};
+export { ACCESS_NOTE, pconLink } from "./model-links";

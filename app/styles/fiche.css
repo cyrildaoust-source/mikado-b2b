@@ -25,7 +25,7 @@
    premier affichage. Un changement de ligne du titre décalerait le prix. */
 @font-face {
   font-family: FicheTitre;
-  src: url("@fontsource/inter/files/inter-latin-500-normal.woff2") format("woff2");
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
   font-weight: 500;
   font-display: optional;
 }

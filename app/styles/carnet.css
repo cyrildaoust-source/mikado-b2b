@@ -1082,3 +1082,10 @@ body:has(.cn-editor) {
     padding-inline: var(--cn-gap);
   }
 }
+@media (width < 300px) {
+  .cn-toolbar-row {
+    /* Les commandes de zoom restent accessibles au bout de la barre. */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}

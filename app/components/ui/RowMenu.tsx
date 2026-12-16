@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Ellipsis } from "lucide-react";
 import { stickyBarBottom } from "../../lib/barre";
 import { Button } from "./button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./dropdown-menu";
-import { TooltipButton } from "./tooltip";
+import { DeferredMenu, DropdownMenuContent, TooltipButton } from "./DeferredMenu";
 
 export function RowMenu({
   label,
@@ -13,6 +12,7 @@ export function RowMenu({
   summary,
   busy,
   disabled,
+  offline,
 }: {
   label: string;
   hint?: string;
@@ -21,10 +21,15 @@ export function RowMenu({
   summary?: ReactNode;
   busy?: boolean;
   disabled?: boolean;
+  offline?: (close: () => void) => ReactNode;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [list, setList] = useState<HTMLDivElement | null>(null);
   const [top, setTop] = useState<number | null>(null);
+  const toggle = useCallback((open: boolean) => {
+    setTop(open ? stickyBarBottom() : null);
+  }, []);
+
   useEffect(() => {
     const button = trigger.current;
     if (top === null || !list || !button?.closest(".pro-app")) return;
@@ -45,29 +50,32 @@ export function RowMenu({
 
   return (
     <span className={`row-menu ${className}`.trim()}>
-      <DropdownMenu
+      <DeferredMenu
         modal={false}
+        disabled={disabled}
+        busy={busy}
         open={top !== null && !disabled}
-        onOpenChange={(open) => setTop(open ? stickyBarBottom() : null)}
-      >
-        <DropdownMenuTrigger asChild disabled={disabled}>
-          {summary ? (
-            <Button ref={trigger} type="button" variant="ghost" className="shadow-none" aria-label={label} aria-busy={busy || undefined}>
+        onOpenChange={toggle}
+        offline={offline}
+        trigger={
+          summary ? (
+            <Button ref={trigger} disabled={disabled} type="button" variant="ghost" className="shadow-none" aria-label={label}>
               {summary}
               {typeof summary === "string" && <ChevronDown aria-hidden="true" />}
             </Button>
           ) : (
-            <TooltipButton ref={trigger} hint={hint ?? label} aria-label={label} aria-busy={busy || undefined} className="shadow-none">
+            <TooltipButton ref={trigger} disabled={disabled} hint={hint ?? label} aria-label={label} className="shadow-none">
               <Ellipsis aria-hidden="true" />
             </TooltipButton>
-          )}
-        </DropdownMenuTrigger>
+          )
+        }
+      >
         {!disabled && (
           <DropdownMenuContent asChild align="end" collisionPadding={{ top: (top ?? 0) + 8, right: 8, bottom: 8, left: 8 }}>
             <div ref={setList}>{children}</div>
           </DropdownMenuContent>
         )}
-      </DropdownMenu>
+      </DeferredMenu>
     </span>
   );
 }

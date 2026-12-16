@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   Form,
+  isRouteErrorResponse,
   Link,
   useFetcher,
   useLoaderData,
@@ -91,7 +92,11 @@ function noFacets(): Facets {
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const readOnly = catalogReadOnly(c);
-  const filters = parseCatalogQuery(new URL(request.url).searchParams);
+  const params = new URL(request.url).searchParams;
+  const filters = parseCatalogQuery(params);
+  // Seul le volet du devis omet ces données. Une navigation directe
+  // conserve le catalogue complet, même avec l’adresse du volet.
+  const panel = params.get("panneau") === "devis" && request.headers.get("Sec-Fetch-Dest") === "empty";
   try {
     const page = !!filters.after;
     const browse = filters.vendors.length > 0;
@@ -115,11 +120,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
       page || browse
         ? null
         : brandFamilies(c.admin, filters.vendors, filters.rayon, filters.enStock).catch(() => []),
-      page || readOnly ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
-      page || readOnly
+      page || panel || readOnly ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
+      page || panel || readOnly
         ? null
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
-      page || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
+      page || panel || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
       loadUsualLeadTimes(),
     ]);
     const hint =
@@ -170,16 +175,17 @@ function unavailable(filters: ReturnType<typeof parseCatalogQuery>, demo: boolea
   };
 }
 
-// Une panne de la page suivante ne doit pas remplacer l’éditeur de devis
-// par la page d’erreur. Le premier chargement garde son traitement habituel.
+// Une panne du volet, y compris à sa première ouverture, ne doit pas
+// remplacer le devis en cours de saisie par la page d’erreur.
 export async function clientLoader({ request, serverLoader }: ClientLoaderFunctionArgs) {
-  const filters = parseCatalogQuery(new URL(request.url).searchParams);
-  if (!filters.after) return serverLoader<typeof loader>();
+  const params = new URL(request.url).searchParams;
+  const filters = parseCatalogQuery(params);
+  if (!filters.after && params.get("panneau") !== "devis") return serverLoader<typeof loader>();
   try {
     const result = await serverLoader<typeof loader>();
     return result?.filters ? result : unavailable(filters, false);
   } catch (error) {
-    if (request.signal.aborted || (error instanceof Response && error.status < 500)) throw error;
+    if (request.signal.aborted || ((error instanceof Response || isRouteErrorResponse(error)) && error.status < 500)) throw error;
     return unavailable(filters, false);
   }
 }

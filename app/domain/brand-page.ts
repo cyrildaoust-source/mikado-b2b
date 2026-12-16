@@ -50,12 +50,6 @@ export const PRODUCT_FILE_BRANDS = new Set([
   "String Furniture",
 ]);
 
-export const ACCESS_LABEL: Record<ModelAccess, string> = {
-  public: "Accès libre",
-  free_account: "Compte gratuit",
-  dealer_login: "Réservé aux revendeurs",
-};
-
 export type BrandOverrideColumn = string | null;
 
 export type BrandOverride =

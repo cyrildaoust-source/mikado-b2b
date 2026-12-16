@@ -177,33 +177,75 @@ export function kvadratProposals(products: CatalogLike[]): Proposal[] {
   );
 }
 
-export function stockFor<R extends StockRow>(
+type StockProduct = { vendor: string; title: string; productType: string };
+
+type StockOption = { name: string; value: string };
+
+/** Indexer les finitions demandées, puis parcourir une seule fois les échantillons de la marque et de Kvadrat. */
+export function stockByVariant<R extends StockRow>(
   rows: R[],
-  product: { vendor: string; title: string; productType: string },
-  variantOptions: { name: string; value: string }[],
-): R[] {
+  product: StockProduct,
+  variants: { options: StockOption[] }[],
+): R[][] {
+  const matches: R[][] = variants.map(() => []);
+
+  if (!rows.length) return matches;
+
+  const values = new Map<string, Set<number>>();
+  const kvadrat = new Map<string, Set<number>>();
+  const index = (map: Map<string, Set<number>>, key: string, i: number) => {
+    const found = map.get(key);
+
+    if (found) found.add(i);
+    else map.set(key, new Set([i]));
+  };
+
+  for (const [i, variant] of variants.entries()) {
+    for (const { value } of variant.options) {
+      index(values, norm(value), i);
+      for (const part of value.split(/\s+-\s+/)) {
+        index(values, norm(part), i);
+        const fabric = kvadratOf(part);
+
+        if (fabric) index(kvadrat, stockKey(fabric.model, fabric.finish), i);
+      }
+    }
+  }
+
   const vendor = norm(product.vendor);
   const model = norm(modelOf(product.title, product.productType));
-  const values = new Set(
-    variantOptions.flatMap((o) => o.value.split(/\s+-\s+/).concat(o.value)).map(norm),
-  );
-  const kvadrat = new Set(
-    variantOptions
-      .flatMap((o) => o.value.split(/\s+-\s+/))
-      .flatMap((value) => {
-        const f = kvadratOf(value);
-        return f ? [stockKey(f.model, f.finish)] : [];
-      }),
-  );
-  return rows.filter(
-    (r) =>
-      (norm(r.vendor) === norm(KVADRAT) && kvadrat.has(stockKey(r.model, r.finish))) ||
-      norm(r.vendor) === vendor &&
-      (!r.model ||
-        norm(r.model) === model ||
-        (r.kind === "carte" && fabricOf(product.vendor, product.title) !== "" && wordIn(product.title, r.model))) &&
-      (values.has(norm(r.finish)) || (r.finish === "—" && norm(r.model) === model)),
-  );
+  const hasFabric = fabricOf(product.vendor, product.title) !== "";
+  const kvadratVendor = norm(KVADRAT);
+
+  for (const row of rows) {
+    const brand = norm(row.vendor);
+    const fabric = brand === kvadratVendor ? kvadrat.get(stockKey(row.model, row.finish)) : undefined;
+
+    // Un tissu Kvadrat peut apparaître sur une fiche de n'importe quelle marque.
+    if (fabric) {
+      for (const i of fabric) matches[i].push(row);
+    }
+
+    if (brand !== vendor) continue;
+
+    const sameModel = norm(row.model) === model;
+    const card = row.kind === "carte" && hasFabric && wordIn(product.title, row.model);
+
+    if (row.model && !sameModel && !card) continue;
+
+    const finishes = row.finish === "—" && sameModel ? matches.keys() : values.get(norm(row.finish));
+
+    if (!finishes) continue;
+    for (const i of finishes) {
+      if (!fabric?.has(i)) matches[i].push(row);
+    }
+  }
+
+  return matches;
+}
+
+export function stockFor<R extends StockRow>(rows: R[], product: StockProduct, variantOptions: StockOption[]): R[] {
+  return stockByVariant(rows, product, [{ options: variantOptions }])[0];
 }
 
 export type StockInput = {

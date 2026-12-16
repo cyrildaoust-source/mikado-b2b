@@ -30,6 +30,7 @@ import { TEXTURE_SOURCE } from "../domain/materials";
 import { LIBRARY_SOURCE } from "../domain/library";
 import { getLibraryImageSized } from "./library.server";
 import { demoProducts } from "./catalog.server";
+import { ownerScope, ownerWhere, type Context } from "./context.server";
 import { gql, type Admin } from "./shopify-api.server";
 import { launchBrowser } from "./pdf.server";
 import { imageSize } from "./image-size";
@@ -44,8 +45,27 @@ export { addUpload, MAX_UPLOAD } from "./mood-image.server";
 /** Ligne du devis et le rôle de sa photo sur la planche. */
 type TaggedLine<L> = { line: L; tag: PaletteItem["tag"] };
 
+/** Le filtre d'accès s'applique à la lecture du devis, avant celle des planches et photos. */
+export async function getMoodQuote(c: Context, id: number) {
+  if (!Number.isSafeInteger(id) || id < 1)
+    throw new Response("Devis introuvable", { status: 404 });
+
+  const q = await db.quote.findFirst({
+    where: { id, shop: c.shop, ...ownerWhere(ownerScope(c)) },
+    select: { state: true, number: true, createdAt: true },
+  });
+
+  if (!q) throw new Response("Devis introuvable", { status: 404 });
+
+  return q;
+}
+
 export async function getMood(quoteId: number): Promise<MoodState> {
-  const row = await db.moodBoard.findUnique({ where: { quoteId } });
+  const row = await db.moodBoard.findUnique({
+    where: { quoteId },
+    select: { state: true },
+  });
+
   if (!row) return { boards: [] };
   const parsed = moodSchema.safeParse(JSON.parse(row.state));
   return parsed.success ? parsed.data : { boards: [] };
@@ -183,7 +203,34 @@ async function productPhotos(admin: Admin | null, variantIds: string[]) {
   return { ambiance: out, ratios };
 }
 
-const sameImage = (a: string, b: string) => a.split("?")[0] === b.split("?")[0];
+/** Mêmes règles pour chaque pièce et pour la vue « Tout le projet ». */
+function palette() {
+  const photos: PaletteItem[] = [];
+  const finishes: PaletteItem[] = [];
+  const seen = new Set<string>();
+
+  const addPhoto = (photo: PaletteItem) => {
+    if (!photo.src) return;
+
+    // Garder le rôle de la première occurrence, quelle que soit la taille demandée.
+    const key = photo.src.split("?", 1)[0];
+
+    if (seen.has(key)) return;
+
+    seen.add(key);
+    photos.push(photo);
+  };
+
+  const addFinish = (finish: PaletteItem) => {
+    if (
+      finishes.length < 40 &&
+      !finishes.some((f) => f.alt === finish.alt && f.maker === finish.maker)
+    )
+      finishes.push(finish);
+  };
+
+  return { photos, finishes, addPhoto, addFinish };
+}
 
 export async function boardSections(
   state: QuoteState,
@@ -201,10 +248,7 @@ export async function boardSections(
   ];
   const { ambiance, ratios } = await productPhotos(admin, variantIds);
   const result = sections.map((section) => {
-    const photos: PaletteItem[] = [];
-    const add = (p: PaletteItem) => {
-      if (p.src && !photos.some((x) => sameImage(x.src, p.src))) photos.push(p);
-    };
+    const { photos, finishes, addPhoto, addFinish } = palette();
     const groupIds = new Set(section.groups.map((g) => g.id));
     const lines = section.groups.flatMap((g) =>
       g.items.flatMap((i) =>
@@ -218,30 +262,35 @@ export async function boardSections(
       if (e.parent && groupIds.has(e.parent)) lines.push({ line: e, tag: "option" });
     for (const { line, tag } of lines) {
       // Une autre version ou un recadrage de cette photo peut avoir changé de format.
-      add({ src: line.image, alt: line.name, tag, ratio: ratios.get(line.image) });
+      addPhoto({ src: line.image, alt: line.name, tag, ratio: ratios.get(line.image) });
     }
-    for (const { line } of lines)
-      for (const a of (line.variantId && ambiance.get(line.variantId)?.photos) || [])
-        add({ src: a.url, alt: a.alt, tag: "ambiance" });
-    const finishes: PaletteItem[] = [];
-    for (const { line } of lines)
-      for (const f of (line.variantId && ambiance.get(line.variantId)?.swatches) || [])
-        if (!finishes.some((x) => x.alt === f.name && x.maker === f.maker))
-          finishes.push({ src: f.image, alt: f.name, tag: "finition", maker: f.maker, color: f.color || undefined });
-    return { key: section.id, title: section.title, photos, finishes: finishes.slice(0, 40) };
+
+    for (const { line } of lines) {
+      const product = line.variantId && ambiance.get(line.variantId);
+
+      if (!product) continue;
+
+      for (const a of product.photos)
+        addPhoto({ src: a.url, alt: a.alt, tag: "ambiance" });
+
+      for (const f of product.swatches)
+        addFinish({ src: f.image, alt: f.name, tag: "finition", maker: f.maker, color: f.color || undefined });
+    }
+
+    return { key: section.id, title: section.title, photos, finishes };
   });
-  if (result.length > 1)
-    result.unshift({
-      key: WHOLE_PROJECT,
-      title: "Tout le projet",
-      photos: result.flatMap((s) => s.photos).filter(
-        (p, i, all) => all.findIndex((x) => sameImage(x.src, p.src)) === i,
-      ),
-      finishes: result
-        .flatMap((s) => s.finishes)
-        .filter((f, i, all) => all.findIndex((x) => x.alt === f.alt && x.maker === f.maker) === i)
-        .slice(0, 40),
-    });
+
+  if (result.length > 1) {
+    const { photos, finishes, addPhoto, addFinish } = palette();
+
+    for (const section of result) {
+      section.photos.forEach(addPhoto);
+      section.finishes.forEach(addFinish);
+    }
+
+    result.unshift({ key: WHOLE_PROJECT, title: "Tout le projet", photos, finishes });
+  }
+
   return result;
 }
 

@@ -17,6 +17,7 @@ import {
   type TextItem,
 } from "../../domain/carnet";
 import { PageArt, pct, textStyle } from "./PageArt";
+import { InkPreview } from "./InkPreview";
 import { useClientLayoutEffect as useLayoutEffect, type InterruptGesture } from "./useCarnetViewport";
 import { inkPath } from "./ink";
 import { useT } from "../../i18n/react";
@@ -479,6 +480,7 @@ export function SheetEditor({
         content={moving ? replaceItem(content, moving) : background}
         fileUrl={fileUrl}
         paths={paths.current}
+        preview={InkPreview}
         editing={editing?.id}
         inkRef={live}
         sheetRef={(el) => {

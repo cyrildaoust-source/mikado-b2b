@@ -1,21 +1,21 @@
 import { rapportDesign } from "./scripts/design-system/composants";
+import { designClient } from "./scripts/design-system/client";
 import tailwindcss from "@tailwindcss/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import type { Plugin as PostcssPlugin } from "postcss";
 import { defineConfig, type UserConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { survolPointeur } from "./scripts/survol-pointeur";
+import { stylesDessin } from "./scripts/styles-dessin";
 
-// Quand Inter arrive après le premier affichage, le prix peut passer sur
-// deux lignes. Dans l'outil, garder alors la police de secours pour cette vue.
-const policeStable: PostcssPlugin = {
-  postcssPlugin: "mikado-police-stable",
-  Once(root, { result }) {
-    if (!/[/\\]ensemble\.css(?:\?|$)/.test(result.opts.from ?? "")) return;
-    root.walkDecls("font-display", (decl) => {
-      if (/[/\\]@fontsource[/\\]inter[/\\]/.test(decl.source?.input.file ?? ""))
-        decl.value = "optional";
-    });
+// Une seule fonte pour tous les corps de texte et toutes les graisses de
+// l'interface. Garder le nom utilisé par le thème et le texte de la planche.
+const interVariable: PostcssPlugin = {
+  postcssPlugin: "mikado-inter-variable",
+  Declaration: {
+    "font-family"(decl) {
+      if (/^["']?Inter Variable["']?$/.test(decl.value)) decl.value = "Inter";
+    },
   },
 };
 
@@ -66,13 +66,14 @@ export default defineConfig({
   },
   plugins: [
     rapportDesign(),
+    designClient(),
     tailwindcss(),
     reactRouter(),
     tsconfigPaths(),
   ],
   css: {
     // Survols réservés à la souris : au doigt, ils restaient collés.
-    postcss: { plugins: [policeStable, survolPointeur()] },
+    postcss: { plugins: [interVariable, stylesDessin, survolPointeur()] },
   },
   build: {
     assetsInlineLimit: 0,

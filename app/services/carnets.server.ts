@@ -209,13 +209,12 @@ export async function deleteNotebook(who: Who, id: string) {
 }
 
 export async function attachableQuotes(who: Who, shop: string) {
-  const rows = await db.quote.findMany({
+  return db.quote.findMany({
     where: quoteWhere(who, shop),
     orderBy: { updatedAt: "desc" },
     take: 300,
-    select: { id: true, number: true, title: true, customer: true, updatedAt: true },
+    select: { id: true, number: true, title: true, customer: true },
   });
-  return rows.map((q) => ({ ...q, updatedAt: q.updatedAt.toISOString() }));
 }
 
 /* ——— Pages ——— */

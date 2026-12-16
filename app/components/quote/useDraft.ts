@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useBeforeUnload } from "react-router";
-import {
-  quoteSchema,
-  repriceExtras,
-  type QuoteState,
-} from "../../domain/quote";
+import { repriceExtras, type QuoteState } from "../../domain/quote";
 import {
   classify,
   entriesFor,
@@ -38,14 +34,12 @@ function tabId() {
 type Found = DraftEntry & { key: string };
 
 export function useDraft(
-  initial: string,
+  initial: QuoteState,
   base: string | null,
   version: number,
   savedAt: string | null = null,
 ) {
-  const [state, setState] = useState(() =>
-      quoteSchema.parse(JSON.parse(initial)),
-    ),
+  const [state, setState] = useState(initial),
     [dirty, setDirty] = useState(false),
     [recovery, setRecovery] = useState<Found | null>(null),
     [conflict, setConflict] = useState<Found | null>(null),
@@ -64,10 +58,9 @@ export function useDraft(
     scannedBase.current = base;
     const store = storage();
     sweep(store);
-    const current = quoteSchema.parse(JSON.parse(initial));
     for (const { key, entry } of entriesFor(store, base)) {
       if (!recoverOwnCopy && key === own.current) continue;
-      const kind = classify(entry, version, current);
+      const kind = classify(entry, version, initial);
       if (kind === "recovery") return setRecovery({ ...entry, key });
       if (kind === "conflict") return setConflict({ ...entry, key });
       removeEntry(store, key);
@@ -128,7 +121,7 @@ export function useDraft(
     discard: () => {
       editedFromVersion.current = null;
       revision.current += 1;
-      setState(quoteSchema.parse(JSON.parse(initial)));
+      setState(initial);
       setDirty(false);
       dropOwn();
     },

@@ -3,8 +3,8 @@ import type { Vars } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { screenDay, INTL, type Lang } from "../../i18n/core";
 import { useFetcher } from "react-router";
-import { ConfirmDialog, ConfirmFormDialog } from "../ui/ConfirmDialog";
-import { DropdownMenuItem } from "../ui/dropdown-menu";
+import { ConfirmDialog, ConfirmFormDialog } from "../ui/LazyDialogs";
+import { DropdownMenuItem } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
 import { money } from "../../domain/format";
 import type {

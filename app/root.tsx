@@ -2,16 +2,15 @@ import { ToastProvider } from "./components/ui/Toast";
 import { useEffect, useState } from "react";
 import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
-import type { LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs, MiddlewareFunction } from "react-router";
 import ensembleCss from "./styles/racine.css?url";
+import dessinCss from "./styles/racine-dessin.css?url";
 import clientCss from "./styles/racine-client.css?url";
 import entreeCss from "./styles/racine-entree.css?url";
 import critiqueCss from "./styles/critique.css?inline";
 import { styleZone, type StyleZone } from "./lib/style-zone";
 import { jeton } from "./design/jetons";
-import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
-import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff2?url";
-import inter600 from "@fontsource/inter/files/inter-latin-600-normal.woff2?url";
+import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import {
   Links,
   Meta,
@@ -47,19 +46,55 @@ const criticalStyle = import.meta.env.SSR || import.meta.env.DEV
   : document.getElementById("critique")?.textContent ?? "";
 const SHEETS: Record<StyleZone, string> = {
   outil: ensembleCss,
+  dessin: dessinCss,
   client: clientCss,
   entree: entreeCss,
 };
 
-// Les pages publiques peuvent se peindre avec la feuille critique. Dans
-// l'outil, le premier écran varie par route, la feuille complète fixe sa géométrie.
+// À la sortie d'un dessin ouvert directement, attendre la feuille de l'outil
+// en parallèle des données. Sinon le devis s'affiche un instant sans styles.
+export const clientMiddleware: MiddlewareFunction[] = [
+  async ({ request, pattern }, next) => {
+    const path = pattern.replace(/^\//, "");
+    if (
+      request.method !== "GET" ||
+      (path !== "app" && !path.startsWith("app/")) ||
+      path === "app/recherche" ||
+      path === "app/carnets/:id" ||
+      path === "app/quotes/:id/moodboard" ||
+      !document.querySelector(`link[rel="stylesheet"][href="${dessinCss}"]`)
+    ) return next();
+
+    const link = document.createElement("link");
+    if (!link.relList.supports("preload")) return next();
+    link.rel = "preload";
+    link.as = "style";
+    link.href = ensembleCss;
+    const ready = new Promise<void>((resolve) => {
+      link.onload = link.onerror = () => resolve();
+      if (request.signal.aborted) return resolve();
+      request.signal.addEventListener("abort", () => resolve(), { once: true });
+    });
+    document.head.appendChild(link);
+    try {
+      const [result] = await Promise.all([next(), ready]);
+      return result;
+    } finally {
+      link.remove();
+    }
+  },
+];
+
+// En venant du devis la feuille complète contient déjà les deux éditeurs.
+// En arrivant directement sur un dessin, on charge seulement leur feuille.
 function useZoneSheets() {
   const zone = styleZone(useMatches().map((m) => m.id));
   const [seen, setSeen] = useState<StyleZone[]>([zone]);
   useEffect(() => {
     setSeen((s) => (s.includes(zone) ? s : [...s, zone]));
   }, [zone]);
-  return (seen.includes(zone) ? seen : [...seen, zone]).map((z) => SHEETS[z]);
+  const active = seen.includes(zone) ? seen : [...seen, zone];
+  return active.filter((z) => z !== "dessin" || !active.includes("outil")).map((z) => SHEETS[z]);
 }
 
 /**
@@ -100,7 +135,7 @@ export default function App() {
   const nonce = useNonce();
   const lang = usePageLang();
   const sheets = useZoneSheets();
-  const outil = sheets.includes(ensembleCss);
+  const outil = sheets.find((href) => href === ensembleCss || href === dessinCss);
   useEffect(() => installSteadyButtons(), []);
   return (
     <html lang={lang}>
@@ -111,16 +146,14 @@ export default function App() {
         <meta name="color-scheme" content="light" />
         <Meta />
         {outil ? (
-          <link rel="stylesheet" href={ensembleCss} />
+          <link rel="stylesheet" href={outil} />
         ) : (
           <style id="critique" nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: criticalStyle }} />
         )}
-        {sheets.filter((href) => href !== ensembleCss).map((href) => (
+        {sheets.filter((href) => href !== outil).map((href) => (
           <link key={href} rel="preload" as="style" href={href} />
         ))}
-        {(outil ? [inter400, inter500, inter600] : [inter400, inter500]).map((href) => (
-          <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
-        ))}
+        <link rel="preload" as="font" type="font/woff2" href={inter} crossOrigin="anonymous" />
         <Links nonce={nonce} />
       </head>
       <body>
@@ -129,7 +162,7 @@ export default function App() {
             <Outlet />
           </ToastProvider>
         </LangProvider>
-        {sheets.filter((href) => href !== ensembleCss).map((href) => (
+        {sheets.filter((href) => href !== outil).map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
         {root?.regles ? (

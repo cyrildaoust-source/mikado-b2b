@@ -1,7 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-/** Assemble des classes Tailwind ; la dernière l'emporte en cas de conflit. */
+// En production, scripts/design-system/client.ts calcule les conflits des
+// classes de l'interface et spécialise ce seul appel pour le navigateur.
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }

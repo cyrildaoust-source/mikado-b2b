@@ -334,9 +334,10 @@ html.menus-places
   padding-bottom: var(--espace-14);
 }
 
-/* Écran de téléphone à l'horizontale : les deux éditeurs gardent leur
-   propre retour (carnets ou devis) et rendent la hauteur du bandeau au dessin. */
-@media (orientation: landscape) and (max-height: 480px) and (max-width: 1180px) {
+/* Sur un écran très court, les deux éditeurs gardent leur propre retour
+   (carnets ou devis) et rendent la hauteur du bandeau au dessin. */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 1180px),
+  (max-width: 359px) and (max-height: 420px) {
   .pro-app.pro-app-editor:has(> :is(.cn-editor, .mbe)) > .pro-nav {
     display: none;
   }
@@ -351,6 +352,29 @@ html.menus-places
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 359px) and (max-height: 420px), (width < 300px) {
+  .pro-app .mbe .mbe-top {
+    padding-block: 0;
+    min-height: var(--touch);
+  }
+}
+
+@media (height < 300px), (width < 300px) and (max-height: 420px) {
+  .pro-app .mbe .mbe-top,
+  .mbe .mbe-rooms {
+    border-bottom: 0;
+  }
+  .mbe .mbe-body > .mbe-stage {
+    padding-block: 0;
+    gap: 0;
+    overflow-y: auto;
+  }
+  .mbe .mbe-stage > .mbe-canvas-area {
+    /* La rangée des pages peut défiler sous le dessin, qui reste manipulable. */
+    min-height: calc(var(--taille-160) + var(--espace-2));
   }
 }
 

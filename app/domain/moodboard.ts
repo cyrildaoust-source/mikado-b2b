@@ -127,15 +127,22 @@ export function layoutPhotos(section: BoardSection) {
   return picked.length ? picked : section.photos.slice(0, 6);
 }
 
+/** Un format hors des limites de la planche doit être mesuré sur l'image chargée. */
+export function catalogRatio(photo: PaletteItem) {
+  const { ratio } = photo;
+  return ratio !== undefined && ratio >= 0.1 && ratio <= 10 ? ratio : undefined;
+}
+
 /** La première pièce peut être affichée dès le HTML si le catalogue fournit
  * toutes les dimensions. Sinon l’éditeur mesure les photos avant la mise en page. */
 export function firstRoomBoard(sections: BoardSection[], saved: Board[], project: string) {
   const room = sections.find((s) => s.key !== WHOLE_PROJECT);
   if (!room || saved.some((b) => b.key === room.key)) return null;
   const photos = [];
-  for (const { src, alt, ratio } of layoutPhotos(room).slice(0, 12)) {
-    if (ratio === undefined || !(ratio >= 0.1 && ratio <= 10)) return null;
-    photos.push({ src, alt, ratio });
+  for (const photo of layoutPhotos(room).slice(0, 12)) {
+    const ratio = catalogRatio(photo);
+    if (ratio === undefined) return null;
+    photos.push({ src: photo.src, alt: photo.alt, ratio });
   }
   return autoLayout(room.key, room.title, project, photos);
 }

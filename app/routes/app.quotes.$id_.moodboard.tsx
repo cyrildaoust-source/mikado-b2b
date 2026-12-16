@@ -1,11 +1,10 @@
-import { TooltipProvider } from "../components/ui/tooltip";
 import { useLoaderData, type LoaderFunctionArgs } from "react-router";
-import { context, ownerScope } from "../services/context.server";
-import { assertQuoteAccess, getQuote } from "../services/quotes.server";
+import { context } from "../services/context.server";
 import { reference } from "../domain/quote";
 import {
   boardSections,
   getMood,
+  getMoodQuote,
   listUploads,
   quoteState,
 } from "../services/moodboard.server";
@@ -23,11 +22,10 @@ export const handle = { editor: true };
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
-  const [, q] = await Promise.all([
-    assertQuoteAccess(c.shop, id, ownerScope(c)),
-    getQuote(c.shop, id),
-  ]);
+
+  const q = await getMoodQuote(c, id);
   const state = await quoteState(q.state);
+
   const [sections, saved, uploads, shelf] = await Promise.all([
     boardSections(state, c.admin),
     getMood(id),
@@ -79,9 +77,5 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
 export default function MoodBoardPage() {
   const data = useLoaderData<typeof loader>();
-  return (
-    <TooltipProvider delayDuration={400}>
-      <MoodBoardEditor key={data.id} {...data} />
-    </TooltipProvider>
-  );
+  return <MoodBoardEditor key={data.id} {...data} />;
 }

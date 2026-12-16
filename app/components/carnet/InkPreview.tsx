@@ -3,8 +3,6 @@ import { jeton } from "../../design/jetons";
 import type { InkItem, PageContent } from "../../domain/carnet";
 import { PAGE_H, PAGE_W, inkBounds } from "../../domain/carnet-card";
 
-export const DENSE_INK = 400;
-
 const black = jeton("--couleur-000000");
 const white = jeton("--couleur-ffffff");
 const opacity = Number(jeton("--opacite-0-45"));

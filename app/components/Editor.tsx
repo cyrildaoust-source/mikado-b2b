@@ -2,21 +2,25 @@ import { StatusBadge } from "~/components/StatusBadge";
 import { ChevronRight } from "lucide-react";
 import { shownError } from "../lib/browser-error";
 import { KeyedError } from "../lib/keyed-error";
-import { ShareDialog, ShareStatus, UnshareConfirm } from "./quote/SharePanel";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
-import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "./ui/dropdown-menu";
-import { RowMenu } from "./ui/RowMenu";
-import { TooltipButton } from "./ui/tooltip";
-import { useToast } from "./ui/Toast";
-import { FirmFields } from "./quote/FirmFields";
+import { ShareStatus } from "./quote/ShareStatus";
 import {
-  asLang,
-  formatList,
-  INTL,
-  LANG_NAMES,
-  LANGS,
-} from "../i18n/core";
+  ArchiveDialog,
+  CustomerDialog,
+  FirmFields,
+  PrepareDialog,
+  PresentationsModal,
+  ProductInfo,
+  ProductPicker,
+  QuoteCheckDialog,
+  ShareDialog,
+  UnshareConfirm,
+} from "./quote/QuoteDialogs";
+import { ConfirmDialog, Modal } from "./ui/LazyDialogs";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
+import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, TooltipButton } from "./ui/DeferredMenu";
+import { RowMenu } from "./ui/RowMenu";
+import { useToast } from "./ui/Toast";
+import { INTL } from "../i18n/core";
 import { FranchiseContext } from "./quote/Margin";
 import { clientLeadText, quoteDelivery } from "../domain/lead-time";
 import { useChangement, useEtapes } from "../lib/mouvement";
@@ -31,11 +35,7 @@ import type {
 import type { QuoteFeedbackView } from "../services/feedback.server";
 import type { ProjectOrders } from "../services/orders.server";
 import { FeedbackPanel } from "./quote/FeedbackPanel";
-import {
-  QuoteCheckBanner,
-  QuoteCheckDialog,
-  useQuoteCheck,
-} from "./quote/QuoteCheck";
+import { QuoteCheckBanner, useQuoteCheck } from "./quote/QuoteCheck";
 import { ProjectOrdersPanel } from "./orders/OrderControls";
 import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
@@ -52,8 +52,6 @@ import {
 import {
   chosen,
   missingEssentials,
-  hasDeliveryAddress,
-  needsDeliveryAddress,
   applyMikadoPolicy,
   commercialStatus,
   quoteSchema,
@@ -70,8 +68,6 @@ import {
   lineTotal,
   fiscalTotals,
   type QuoteState,
-  clientNames,
-  withClientNames,
   optionsOf,
   services,
   makeLot,
@@ -79,7 +75,6 @@ import {
   type Line,
 } from "../domain/quote";
 import type { getQuote } from "../services/quotes.server";
-import { QuoteDocument } from "./QuoteDocument";
 import type { Seller } from "../domain/seller";
 import { dropOnQuote, type DragSource, type DropTarget } from "../domain/move";
 import {
@@ -89,11 +84,8 @@ import {
   type CatalogueTarget,
 } from "./quote/CatalogueBrowser";
 import { chooseFinish } from "./catalog/FinishChooser";
-import { Modal } from "./quote/Modal";
-import { ArchiveDialog } from "./quote/ArchiveDialog";
 import { canDeclareLoss, lossLabel } from "../domain/loss";
 import { liveOlderLink, offerFingerprint } from "../domain/offer-drift";
-import { PresentationsModal } from "./quote/PresentationsModal";
 import { Breadcrumb } from "./Breadcrumb";
 import { useDraft } from "./quote/useDraft";
 import { fetchPdf } from "../lib/pdf-download";
@@ -111,19 +103,12 @@ import {
   withFeedbackChoices,
   type FeedbackMark,
 } from "../domain/feedback";
-import { ProductInfo } from "./quote/ProductInfo";
 import { PaymentTerms } from "./quote/PaymentTerms";
 import { deliveryText } from "./quote/DeliveryEstimate";
 import type { QuoteLeads } from "../services/dashboard.server";
-import { CustomerCard, AddressFields, ForOrder } from "./quote/CustomerCard";
-import { Champ, useVerification } from "./form/Champ";
-import { PHONE_EXAMPLE, PHONE_MESSAGE, VAT_EXAMPLE } from "../domain/form-messages";
-import { CustomerEmailAutocomplete } from "./quote/CustomerEmailAutocomplete";
+import { CustomerCard } from "./quote/CustomerCard";
 import { SHOWROOM_ENABLED } from "../domain/showroom-enabled";
-import {
-  ProductPicker,
-  type Customer,
-} from "./quote/ProductPicker";
+import type { Customer } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
 import { Disclosure } from "./Disclosure";
 import {
@@ -150,30 +135,6 @@ type Target = {
   parent?: string;
   lot?: string;
 };
-function draftFrom(s: QuoteState): QuoteState {
-  return {
-    ...s,
-    ...clientNames(s),
-    billing:
-      s.billingSame || !s.billing.address1 ? { ...s.shipping } : s.billing,
-  };
-}
-function fromCustomer(d: QuoteState, c: Customer): QuoteState {
-  const [first, ...rest] = c.name.trim().split(/\s+/);
-  return {
-    ...d,
-    firstName: c.address.firstName || (rest.length ? first : ""),
-    lastName:
-      c.address.lastName || (rest.length ? rest.join(" ") : first || ""),
-    company: c.address.company,
-    email: c.email,
-    customerId: c.id,
-    billing: c.address,
-    shipping: c.address,
-    billingSame: true,
-  };
-}
-
 /** Étapes de « Figer la version », dans l'ordre où le serveur les fait. */
 const PREPARE_STEPS = [
   "Relecture des prix du catalogue…",
@@ -195,6 +156,7 @@ function takePdfRequest() {
 
 export default function Editor({
   q,
+  initial,
   demo,
   admin = true,
   catalogueTarget = null,
@@ -242,6 +204,7 @@ export default function Editor({
   firmFields?: string[];
   firmAddress?: { street: string; box: string; postalCode: string; city: string; country: string } | null;
   q: RecordQuote;
+  initial: QuoteState;
   share?: ActiveShare | null;
   demo: boolean;
   admin?: boolean;
@@ -269,7 +232,7 @@ export default function Editor({
 }) {
   const { t: tt, tx, parts, lang } = useT();
   const draft = useDraft(
-      q.state,
+      initial,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
       q.version,
       String(q.updatedAt),
@@ -312,7 +275,7 @@ export default function Editor({
     >(null),
     [policy, setPolicy] = useState<QuoteState | null>(null),
     [newLot, setNewLot] = useState(false),
-    [clientDraft, setClientDraft] = useState(s),
+    [customer, setCustomer] = useState<Customer | null>(null),
     [zipBusy, setZipBusy] = useState(false),
     // Page ouverte après « Quitter » : la liste des devis ou le mood board.
     [leaveTo, setLeaveTo] = useState("/app"),
@@ -337,8 +300,6 @@ export default function Editor({
     });
   // Produit dont on règle la place (pièce, ordre, quantités) : fenêtre « Déplacer ».
   const [moving, setMoving] = useState<string | null>(null);
-  // Fiche client : erreurs posées sous les champs (Cyril, 13/12/2026).
-  const clientCheck = useVerification();
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
   const [shareNext, setShareNext] = useState(false);
   const busy = navigation.state !== "idle" || working,
@@ -404,9 +365,11 @@ export default function Editor({
       : tt("Modifications non enregistrées")
     : parts(commercialStatus(q));
   const statusChanged = useChangement(statusLabel) > 0;
+  const offlineNotice = () => tt("La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient.");
   useEffect(() => {
     if (!auto || !dirty || autoSaving || busy || autoFailed.current === s)
       return;
+    const retry = () => setRetryTick((n) => n + 1);
     const t = setTimeout(() => {
       const parsed = quoteSchema.safeParse(s);
       if (!parsed.success) {
@@ -415,6 +378,13 @@ export default function Editor({
         return;
       }
       setLineErrors({});
+      // Dès la première saisie, le routeur peut devoir découvrir la route
+      // avant le POST. Une panne à ce stade échapperait à l'action cliente.
+      if (!navigator.onLine) {
+        setError(offlineNotice());
+        window.addEventListener("online", retry, { once: true });
+        return;
+      }
       autoSent.current = s;
       feedbackSent.current = feedbackMark.current;
       autosave.submit(
@@ -427,19 +397,16 @@ export default function Editor({
         { method: "post" },
       );
     }, 700);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("online", retry);
+    };
   }, [auto, dirty, autoSaving, busy, s, draft.baseVersion, retryTick]);
   useEffect(() => {
     if (autosave.state !== "idle" || !autosave.data) return;
     if (autosave.data.error && (autosave.data.retry || autosave.data.offline)) {
       autoFailed.current = autoSent.current;
-      setError(
-        tt(
-          autosave.data.offline
-            ? "La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient."
-            : autosave.data.error,
-        ),
-      );
+      setError(autosave.data.offline ? offlineNotice() : tt(autosave.data.error));
       const t = setTimeout(() => {
         autoFailed.current = null;
         setRetryTick((n) => n + 1);
@@ -563,7 +530,7 @@ export default function Editor({
     );
   }
   function pickCustomer(c: Customer) {
-    setClientDraft(fromCustomer(draftFrom(s), c));
+    setCustomer(c);
     setModal("client");
     setPicker(null);
   }
@@ -1559,7 +1526,7 @@ export default function Editor({
         admin={admin}
         disabled={locked || busy}
         onEdit={() => {
-          setClientDraft(draftFrom(s));
+          setCustomer(null);
           setModal("client");
         }}
         onSearch={() => {
@@ -1645,6 +1612,25 @@ export default function Editor({
       setModal("leave");
     } else navigate(to);
   };
+  // L’avertissement doit aussi rester disponible si le réseau vient de couper.
+  const leave = modal === "leave" && (
+    <>
+      <p>{tt("Les modifications en cours seront perdues.")}</p>
+      <footer className="modal-actions">
+        <Button variant="secondary" onClick={() => setModal(null)}>{tt("Continuer le devis")}</Button>
+        <Button
+          variant="destructive"
+          onClick={() => {
+            draft.discard();
+            navigate(leaveTo);
+          }}
+        >
+          {tt("Quitter")}
+        </Button>
+      </footer>
+    </>
+  );
+
   // « Partager » : la version figée part ; un brouillon modifié se fige d'abord.
   const openShare = () => {
     if (ready && !dirty) {
@@ -2094,236 +2080,25 @@ export default function Editor({
         />
       )}
       {modal === "client" && (
-        <Modal
-          title={s.client ? tt("Client et adresses") : tt("Ajouter un client au devis")}
+        <CustomerDialog
+          state={s}
+          customer={customer}
+          admin={admin}
+          locked={locked}
           onClose={() => {
             setPdfAfterClient(false);
             setModal(null);
           }}
-        >
-          <p className="muted">
-            {admin
-              ? tt("Enregistré dans le devis seulement, pas dans Shopify.")
-              : tt("Mikado Pro ne s’en sert que pour livrer.")}
-          </p>
-          {admin && (
-            <Button variant="secondary"
-              disabled={locked}
-              onClick={() => {
-                setModal(null);
-                pick({ kind: "customers" });
-              }}
-            >
-              {tt("Rechercher un client Shopify")}
-            </Button>
-          )}
-          <form
-            {...clientCheck.props}
-            onSubmit={(e) => {
-              clientCheck.props.onSubmit(e);
-              if (e.defaultPrevented) return;
-              e.preventDefault();
-              const d = withClientNames({
-                ...clientDraft,
-                billing: clientDraft.billingSame
-                  ? clientDraft.shipping
-                  : clientDraft.billing,
-              });
-              change({
-                ...s,
-                firstName: d.firstName,
-                lastName: d.lastName,
-                company: d.company,
-                client: d.client,
-                contact: d.contact,
-                email: d.email,
-                phone: d.phone.trim(),
-                customerId: d.customerId,
-                customerVat: d.customerVat,
-                language: d.language,
-                shipping: d.shipping,
-                billing: d.billingSame ? d.shipping : d.billing,
-                billingSame: d.billingSame,
-              });
-              setModal(pdfAfterClient ? "pdf" : null);
-              setPdfAfterClient(false);
-            }}
-          >
-            <fieldset className="unframed" disabled={locked}>
-              <div className="client-etape">
-                <h3>{tt("Pour le devis")}</h3>
-                <p>{tt("Seul le nom est obligatoire.")}</p>
-              </div>
-              <div className="fields">
-                <Champ label={tt("Prénom")} facultatif erreur={clientCheck.erreurs.firstName}>
-                  <Input
-                    type="text"
-                    name="firstName"
-                    autoComplete="given-name"
-                    maxLength={150}
-                    value={clientDraft.firstName}
-                    onChange={(e) => setClientDraft({ ...clientDraft, firstName: e.target.value })}
-                  />
-                </Champ>
-                <Champ label={tt("Nom")} requis erreur={clientCheck.erreurs.lastName}>
-                  <Input
-                    type="text"
-                    name="lastName"
-                    autoComplete="family-name"
-                    required
-                    maxLength={150}
-                    data-requis={tt("Indiquez le nom du client.")}
-                    value={clientDraft.lastName}
-                    onChange={(e) => setClientDraft({ ...clientDraft, lastName: e.target.value })}
-                  />
-                </Champ>
-                <Champ
-                  label={tt("Société")}
-                  facultatif
-                  aide={tt("Pour une société.")}
-                >
-                  <Input
-                    type="text"
-                    name="company"
-                    autoComplete="organization"
-                    maxLength={150}
-                    value={clientDraft.company}
-                    onChange={(e) => setClientDraft({ ...clientDraft, company: e.target.value })}
-                  />
-                </Champ>
-                <CustomerEmailAutocomplete
-                  value={clientDraft.email}
-                  disabled={locked}
-                  error={clientCheck.erreurs.email}
-                  hint={tt("Exemple : nom@domaine.be")}
-                  onChange={(email) =>
-                    setClientDraft({
-                      ...clientDraft,
-                      email,
-                      customerId:
-                        email === clientDraft.email
-                          ? clientDraft.customerId
-                          : null,
-                    })
-                  }
-                  onSelect={(customer) =>
-                    setClientDraft(fromCustomer(clientDraft, customer))
-                  }
-                />
-                <Champ
-                  label={tt("Numéro de TVA client")}
-                  facultatif
-                  aide={tt("Pour une entreprise. {VAT_EXAMPLE}.", { VAT_EXAMPLE })}
-                >
-                  <Input
-                    type="text"
-                    name="customerVat"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    maxLength={100}
-                    value={clientDraft.customerVat}
-                    onChange={(event) =>
-                      setClientDraft({
-                        ...clientDraft,
-                        customerVat: event.target.value,
-                      })
-                    }
-                  />
-                </Champ>
-                <Champ
-                  label={tt("Langue du client")}
-                  aide={tt("Langue de la proposition, du PDF et des e-mails.")}
-                >
-                  <NativeSelect
-                    name="language"
-                    value={clientDraft.language}
-                    onChange={(event) =>
-                      setClientDraft({
-                        ...clientDraft,
-                        language: asLang(event.target.value),
-                      })
-                    }
-                  >
-                    {LANGS.map((l) => (
-                      <option key={l} value={l}>
-                        {LANG_NAMES[l]}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </Champ>
-              </div>
-              <ForOrder
-                initialOpen={Boolean(
-                  clientDraft.shipping.address1.trim() ||
-                    clientDraft.phone.trim() ||
-                    !clientDraft.billingSame,
-                )}
-                complete={hasDeliveryAddress(clientDraft.shipping)}
-              >
-                <Champ
-                  label={tt("Téléphone pour la livraison")}
-                  facultatif
-                  erreur={clientCheck.erreurs.phone}
-                  aide={tt("Appelé avant la livraison. {PHONE_EXAMPLE}.", { PHONE_EXAMPLE })}
-                >
-                  <Input
-                    type="tel"
-                    name="phone"
-                    autoComplete="tel"
-                    maxLength={40}
-                    data-chiffres="8"
-                    data-format={PHONE_MESSAGE}
-                    value={clientDraft.phone}
-                    onChange={(event) =>
-                      setClientDraft({ ...clientDraft, phone: event.target.value })
-                    }
-                  />
-                </Champ>
-                <h4>{tt("Adresse de livraison")}</h4>
-                <AddressFields
-                  value={clientDraft.shipping}
-                  onChange={(shipping) =>
-                    setClientDraft({ ...clientDraft, shipping })
-                  }
-                />
-                <h4>{tt("Adresse de facturation")}</h4>
-                <label className="check">
-                  <Checkbox
-                    checked={clientDraft.billingSame}
-                    onCheckedChange={(checked) =>
-                      setClientDraft({
-                        ...clientDraft,
-                        billingSame: checked === true,
-                        billing: checked === true
-                          ? clientDraft.billing
-                          : clientDraft.billing.address1
-                            ? clientDraft.billing
-                            : clientDraft.shipping,
-                      })
-                    }
-                  />
-                  {tt("Facturation identique à la livraison")}
-                </label>
-                {!clientDraft.billingSame && (
-                  <AddressFields
-                    value={clientDraft.billing}
-                    onChange={(billing) =>
-                      setClientDraft({ ...clientDraft, billing })
-                    }
-                  />
-                )}
-              </ForOrder>
-              <footer className="modal-actions">
-                <Button variant="secondary" type="button" onClick={() => setModal(null)}>
-                  {tt("Annuler")}
-                </Button>
-                <Button>{tt("Enregistrer le client")}</Button>
-              </footer>
-            </fieldset>
-          </form>
-        </Modal>
+          onSearch={() => {
+            setModal(null);
+            pick({ kind: "customers" });
+          }}
+          onSave={(next) => {
+            change(next);
+            setModal(pdfAfterClient ? "pdf" : null);
+            setPdfAfterClient(false);
+          }}
+        />
       )}
       {custom && (
         <Modal
@@ -2468,77 +2243,32 @@ export default function Editor({
         />
       )}
       {modal === "pdf" && (
-        <Modal
-          title={tt("Figer la R{n}", { n: nextNumber })}
-          wide
+        <PrepareDialog
+          document={{
+            state: { ...s, leadText: clientLeadText(delivery, s.language) },
+            number: q.number || String(q.id),
+            version: nextNumber,
+            demo,
+            seller: previewSeller?.seller,
+            logoSrc: previewSeller?.logoSrc ?? undefined,
+          }}
+          translatedError={error || (result?.error && tt(result.error, result.vars))}
+          busy={busy}
+          locked={locked}
+          complete={fiscal.complete}
+          step={prepareStep}
           onClose={() => setModal(null)}
-        >
-          <p>
-            {tt("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: nextNumber })}
-          </p>
-          {(error || result?.error) && (
-            <p role="alert" className="error">
-              {error || (result?.error && tt(result.error, result.vars))}
-            </p>
-          )}
-          {!s.client.trim() && (
-            <p className="notice">
-              {tt("Ajoutez le nom du client pour voir l’aperçu.")}
-            </p>
-          )}
-          {s.client.trim() && needsDeliveryAddress(s) && (
-            <p className="muted">
-              {tt("Adresse de livraison : à donner par le client en acceptant, ou par vous en commandant.")}
-            </p>
-          )}
-          {s.client.trim() && missingEssentials(s).length > 0 && (
-            <p className="notice">
-              {tx("Il manque {v1} : accord de principe seulement.", { v1: formatList("fr", missingEssentials(s)) })}{" "}
-              <Button variant="link"
-                type="button"
-                onClick={() => {
-                  setModal(null);
-                  completeEssentials();
-                }}
-              >
-                {tt("Compléter d'abord")}
-              </Button>
-            </p>
-          )}
-          <div className="preview-scroll">
-            <QuoteDocument
-              state={{ ...s, leadText: clientLeadText(delivery, s.language) }}
-              number={q.number || String(q.id)}
-              version={nextNumber}
-              demo={demo}
-              seller={previewSeller?.seller}
-              logoSrc={previewSeller?.logoSrc ?? undefined}
-            />
-          </div>
-          <footer className="modal-actions">
-            <Button variant="secondary" onClick={() => setModal(null)}>{tt(LIBELLES.fermer)}</Button>
-            {s.client.trim() ? (
-              <Button
-                disabled={busy || locked || !fiscal.complete}
-                aria-busy={busy || undefined}
-                onClick={() => send("prepare", shareNext ? { suite: "share" } : {})}
-              >
-                {busy ? prepareStep : tt("Figer la R{n}", { n: nextNumber })}
-              </Button>
-            ) : (
-              <Button
-                disabled={busy || locked}
-                onClick={() => {
-                  setClientDraft(draftFrom(s));
-                  setPdfAfterClient(true);
-                  setModal("client");
-                }}
-              >
-                {tt("Ajouter le client")}
-              </Button>
-            )}
-          </footer>
-        </Modal>
+          onPrepare={() => send("prepare", shareNext ? { suite: "share" } : {})}
+          onComplete={() => {
+            setModal(null);
+            completeEssentials();
+          }}
+          onEditClient={() => {
+            setCustomer(null);
+            setPdfAfterClient(true);
+            setModal("client");
+          }}
+        />
       )}
       {modal === "policy" && policy && (
         <Modal
@@ -2564,25 +2294,13 @@ export default function Editor({
           </footer>
         </Modal>
       )}
-      {modal === "leave" && (
+      {leave && (
         <Modal
           title={tt("Quitter sans enregistrer ?")}
           onClose={() => setModal(null)}
+          fallback={<><h2>{tt("Quitter sans enregistrer ?")}</h2>{leave}</>}
         >
-          <p>
-            {tt("Les modifications en cours seront perdues.")}
-          </p>
-          <footer className="modal-actions">
-            <Button variant="secondary" onClick={() => setModal(null)}>{tt("Continuer le devis")}</Button>
-            <Button variant="destructive"
-              onClick={() => {
-                draft.discard();
-                navigate(leaveTo);
-              }}
-            >
-              {tt("Quitter")}
-            </Button>
-          </footer>
+          {leave}
         </Modal>
       )}
       {modal === "check" && (
@@ -2662,7 +2380,7 @@ export default function Editor({
             completeEssentials();
           }}
           onEditClient={() => {
-            setClientDraft(draftFrom(s));
+            setCustomer(null);
             setModal("client");
           }}
           onDownload={() => download(q.version)}

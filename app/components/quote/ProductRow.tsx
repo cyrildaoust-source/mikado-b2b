@@ -2,12 +2,11 @@ import type { ReactNode } from "react";
 import { translateLead } from "../../i18n/core";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
-import { safeImage } from "../QuoteDocument";
-import { sized } from "../catalog/image";
+import { onShopifyCdn, sized } from "../catalog/image";
 import { isCataloguePrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
-import { DropdownMenuItem } from "../ui/dropdown-menu";
+import { DropdownMenuItem } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
 import { Disclosure } from "../Disclosure";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -56,6 +55,7 @@ export function ProductRow({
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
+  const image = i.image && onShopifyCdn(i.image) ? sized(i.image, 160) : "";
   return (
     <div
       className={`product-row ${base ? "alternative-row" : ""}${
@@ -88,16 +88,16 @@ export function ProductRow({
             aria-label={t("Voir la fiche de {name}", { name: i.name })}
             tabIndex={-1}
           >
-            {safeImage(i.image) ? (
-              <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
+            {image ? (
+              <img className="product-thumb" src={image} alt="" />
             ) : (
               <span className="product-placeholder" aria-hidden="true">
                 ◇
               </span>
             )}
           </button>
-        ) : safeImage(i.image) ? (
-          <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
+        ) : image ? (
+          <img className="product-thumb" src={image} alt="" />
         ) : (
           <span className="product-placeholder" aria-hidden="true">
             ◇

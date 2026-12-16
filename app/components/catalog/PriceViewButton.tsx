@@ -60,7 +60,13 @@ export const PriceViewButton = forwardRef<HTMLButtonElement, Props>(function Pri
   const chosen = choices.find((c) => c.value === current) ?? choices[0];
 
   return (
-    <Button ref={ref} {...props} type="button" variant="ghost" className="shadow-none">
+    <Button
+      ref={ref}
+      {...props}
+      type="button"
+      variant="ghost"
+      className="shadow-none aria-busy:relative aria-busy:before:absolute aria-busy:before:right-3 aria-busy:before:mr-0 aria-busy:[&>svg]:invisible"
+    >
       <span className="sr-only">{t("Prix affichés")}</span>
       <span className="price-view-current">
         <span>{chosen.label}</span>
