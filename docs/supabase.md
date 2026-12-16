@@ -46,3 +46,11 @@ Un objet peut servir à plusieurs documents, notamment à une ancienne acceptati
 ## Revenir en arrière
 
 Conserver la source intacte et l’ancienne configuration. Avant toute nouvelle écriture métier, rétablir ensemble l’ancienne version et ses variables sur Neon si un contrôle échoue. Après réouverture des écritures, suspendre les accès et rapprocher d’abord les changements, y compris les fichiers et les comptes. La base migrée seule ne permet pas de retrouver les anciens mots de passe ni de relire les fichiers sans Storage. Ne pas simplement désactiver le mode Supabase sur cette base.
+
+## Connexion par le Marketplace Vercel
+
+L’intégration de production ajoute `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `POSTGRES_POOLER_HOST` et `POSTGRES_PASSWORD`. Garder ces variables dans Vercel. Les clés privées et les mots de passe ne prennent jamais le préfixe `NEXT_PUBLIC_`.
+
+Tant que Neon est connecté et que le mode Supabase est désactivé, le build de production sonde en lecture seule les API Auth et Storage, les deux ports du pooler et les schémas de destination. Les lignes `MIKADO_CHECK` n’indiquent que des états et des compteurs. Une cible non prête laisse Neon actif. Le contrôle de préparation suppose un projet vide à Francfort, sans inscription libre ni connexion anonyme.
+
+La présence de l’intégration ne bascule rien. Une fois la copie et les vérifications terminées, `MIKADO_BACKEND=supabase` sélectionne le pooler de transactions en exécution et le pooler de session pour les opérations Prisma. La sélection est locale aux processus, sans remplacement des variables Neon enregistrées. Les préversions gardent leur configuration `PREVIEW_` indépendante. Les fichiers sont traités par lots de quatre, chaque objet étant contrôlé individuellement avant la mise à jour de la ligne.
