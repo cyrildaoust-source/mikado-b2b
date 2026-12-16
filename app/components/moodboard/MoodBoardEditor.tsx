@@ -6,8 +6,6 @@ import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import { useNonce } from "../../lib/nonce";
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -90,6 +88,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 
+const loadPresenter = () => import("./Presenter");
 const loadCrop = () => import("./CropDialog");
 const loadModal = () => import("../quote/Modal");
 const loadMaterials = () => import("./Materials");
@@ -229,8 +228,6 @@ const ALIGNS = [
   { value: "right", label: "Aligner à droite" },
 ] as const;
 
-const Presenter = lazy(() => import("./Presenter").then(m => ({ default: m.Presenter })));
-
 function AlignIcon({ align }: { align: "left" | "center" | "right" }) {
   const Align = { left: AlignLeft, center: AlignCenter, right: AlignRight }[align];
   return <Align className="icone-16" aria-hidden="true" />;
@@ -346,6 +343,7 @@ export function MoodBoardEditor({
   const toolsKind = item?.kind || "board";
   const captionOpen = !!item && item.id === caption;
   const closeTool = useCallback(() => {
+    setPresenting(false);
     setCropping(null);
     setCaption(null);
     setConfirmRecompose(false);
@@ -358,11 +356,12 @@ export function MoodBoardEditor({
     setShelf("photos");
     setMessage((m) => m?.save ? m : { tone: "error", text: "Connexion interrompue. Vérifiez votre réseau, puis réessayez." });
   }, []);
+  const Presenter = useTool(loadPresenter, presenting, toolError)?.Presenter;
   const CropDialog = useTool(loadCrop, !!cropping, toolError)?.CropDialog;
   const Modal = useTool(loadModal, confirmRecompose, toolError)?.Modal;
   const MaterialCaption = useTool(loadCaption, captionOpen, toolError)?.default;
   const Materials = useTool(loadMaterials, shelf === "matieres", materialsError)?.default;
-  const opening = (!!cropping && !CropDialog) ||
+  const opening = (presenting && !Presenter) || (!!cropping && !CropDialog) ||
     (captionOpen && !MaterialCaption) || (confirmRecompose && !Modal);
 
   useEffect(() => {
@@ -2430,7 +2429,6 @@ export function MoodBoardEditor({
           </div>
         </Modal>
       )}
-      <Suspense fallback={null}>
       {CropDialog && cropItem &&
         (cropItem.kind === "photo" || cropItem.kind === "material") && (
           <CropDialog
@@ -2451,7 +2449,7 @@ export function MoodBoardEditor({
             }}
           />
         )}
-      {presenting && (
+      {Presenter && presenting && (
         <Presenter
           slides={presentable}
           start={Math.max(
@@ -2466,7 +2464,6 @@ export function MoodBoardEditor({
           }}
         />
       )}
-      </Suspense>
     </main>
     </Tabs>
   );

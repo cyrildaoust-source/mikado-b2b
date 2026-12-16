@@ -218,8 +218,13 @@ test("Excalidraw : scène éditable, accès privé, photos du carnet et conflits
   const save = (user: Who, fileId: string) => savePage(user, id, page.id, page.version, board(fileId));
   await assert.rejects(save(who, external.id), /photo/);
   await assert.rejects(save(other, local.id));
-  await save(who, local.id);
-  await assert.rejects(save(who, local.id), /autre appareil/);
+  const saved = await save(who, local.id);
+  // Une réponse perdue permet de rejouer le même enregistrement. Une
+  // modification concurrente, elle, doit laisser la version en base intacte.
+  assert.deepEqual(await save(who, local.id), saved);
+  const changed = board(local.id);
+  changed.scene.elements[0].x += 10;
+  await assert.rejects(savePage(who, id, page.id, page.version, changed), /autre appareil/);
   await assert.rejects(deleteFile(who, id, local.id));
   assert.deepEqual((await getNotebook(who, id)).pages[0].content, board(local.id));
   assert.deepEqual((await listNotebooks(who))[0].cover.scene?.elements, []);

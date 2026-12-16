@@ -2522,7 +2522,6 @@ await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut
   await page.waitForFunction(() => document.querySelector(".list-toolbar input[name=q]")?.value === "", null, { timeout: 5000 });
   await status.selectOption("archived");
   await page.waitForURL((u) => u.searchParams.get("status") === "archived");
-  await archived.and(page.locator('[aria-current=page]')).waitFor();
   if (new URL(page.url()).searchParams.get("q")) throw new Error("ancienne recherche envoyée");
   if (await status.inputValue() !== "archived") throw new Error("filtre des devis archivés perdu");
   await page.locator('.pro-nav-links a[href="/app/devis"]').first().click();

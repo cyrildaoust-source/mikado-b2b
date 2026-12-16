@@ -26,7 +26,10 @@ export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) 
     const keep = preserveSearch && placed && picker && panel.querySelector(".picker-search");
     const scrollTop = panel.scrollTop;
     panel.style.transition = "none";
-    panel.style.maxWidth = panel.style.maxHeight = panel.style.height = "";
+    panel.style.maxWidth = panel.style.maxHeight = "";
+    // Le clavier mobile peut disparaître alors que la recherche est filtrée.
+    // Garder le bord supérieur de la liste à la même place dans ce cas.
+    if (!keep || !panel.classList.contains("menu-up")) panel.style.height = "";
     const css = getComputedStyle(panel);
     const height = parseFloat(css.maxHeight) || Infinity;
     const width = parseFloat(css.maxWidth) || Infinity;

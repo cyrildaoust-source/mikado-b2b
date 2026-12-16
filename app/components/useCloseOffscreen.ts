@@ -7,6 +7,9 @@ export function useCloseOffscreen(ref: RefObject<HTMLDetailsElement | null>, ope
   useEffect(() => {
     const menu = ref.current;
     if (!open || !menu?.open) return;
+    // Une bande de moins de 24 px sous la navigation ne suffit plus
+    // pour toucher le bouton. Rendre alors la barre du devis accessible.
+    const top = stickyBarBottom();
     const visible = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -14,7 +17,7 @@ export function useCloseOffscreen(ref: RefObject<HTMLDetailsElement | null>, ope
         else visible.delete(entry.target);
       }
       if (!visible.size) menu.open = false;
-    }, { rootMargin: `-${stickyBarBottom()}px 0px 0px` });
+    }, { rootMargin: `-${top ? top + 24 : 0}px 0px 0px` });
     for (const part of menu.children) observer.observe(part);
     return () => observer.disconnect();
   }, [ref, open]);

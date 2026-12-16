@@ -310,6 +310,13 @@ a.related-quotes {
   gap: var(--espace-4) var(--espace-16);
   margin-block: var(--espace-12);
 }
+/* Le lien des devis liés arrive à côté du nom de la marque.
+   Sa cible tactile ne doit pas décaler les filtres déjà ouverts. */
+.catalogue-head > h1 {
+  display: flex;
+  align-items: center;
+  min-height: var(--compact);
+}
 .related-paths a,
 a.related-quotes,
 .project-list .quote-status-link {
