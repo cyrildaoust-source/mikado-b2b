@@ -43,7 +43,7 @@ import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { useEffect, useState } from "react";
-import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { ConfirmDialog } from "../components/ui/LazyDialogs";
 import { useToast } from "../components/ui/Toast";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";

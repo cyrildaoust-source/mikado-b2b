@@ -252,7 +252,7 @@ body:has(.mbe) {
 .mbe.mbe-library-closed button.mbe-library-edge svg {
   transform: rotate(var(--angle-180deg));
 }
-@media (min-width: 1001px) {
+@media (min-width: 1001px), (orientation: landscape) and (min-width: 521px) {
   .mbe button.mbe-library-close {
     display: none;
   }
@@ -272,7 +272,10 @@ body:has(.mbe) {
 .mbe .mbe-library-content .mood-materials > .mood-add-photo,
 .mbe button.mbe-import {
   width: 100%;
+  height: auto;
   min-height: var(--control);
+  white-space: normal;
+  line-height: var(--interligne-1-3);
 }
 .mbe button.mbe-sheet-size,
 .mbe .mbe-top-menu,
@@ -284,6 +287,7 @@ body:has(.mbe) {
 }
 
 .mbe .mbe-toolbar {
+  container: mbe-toolbar / inline-size;
   display: flex;
   align-items: center;
   gap: var(--espace-8);
@@ -345,8 +349,6 @@ body:has(.mbe) {
 .mbe .mbe-tools {
   display: flex;
   flex: 1 1 auto;
-  flex-wrap: wrap;
-  row-gap: var(--espace-6);
   align-items: center;
   gap: var(--espace-6);
   min-width: 0;
@@ -400,14 +402,17 @@ body:has(.mbe) {
 }
 .mbe .mbe-tools > [data-slot="native-select-wrapper"] {
   width: auto !important;
+  flex: 0 1 var(--taille-130);
+  min-width: 0;
 }
-.mbe .mbe-toolbar select {
-  flex: none;
-  width: auto;
-  min-width: var(--taille-104);
-  margin: 0;
+.mbe .mbe-tools select {
+  width: 100%;
+  min-width: 0;
 }
 .mbe .mbe-toolbar input.mood-color-name {
+  flex: 0 1 var(--taille-200);
+  min-width: 0;
+  max-width: var(--taille-200);
   width: var(--taille-200);
   border-radius: var(--radius-pill);
 }
@@ -417,6 +422,11 @@ body:has(.mbe) {
   align-items: center;
   gap: var(--espace-6);
   margin-left: auto;
+}
+@media (pointer: fine) and (min-width: 901px) {
+  .mbe .mbe-toolbar-end button.mbe-done {
+    display: none;
+  }
 }
 .mbe button.mbe-remove {
   display: inline-flex;
@@ -514,14 +524,41 @@ body:has(.mbe) {
   align-content: start;
   gap: var(--espace-10);
 }
+/* En saisie tactile, le champ garde une taille de lecture même si le
+   clavier réduit la planche. La composition est inchangée à la sortie. */
+.mbe .mood-item.editing {
+  position: absolute;
+  z-index: var(--plan-1);
+}
+.mbe .mood-handle {
+  z-index: var(--plan-2);
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .mbe .mood-item.editing {
+    position: static;
+    --mbe-edit-size: var(--texte-16);
+    --mbe-edit-ink: var(--ink);
+    --mbe-edit-bg: var(--surface);
+  }
+  .mbe .mood-item.editing textarea {
+    position: absolute;
+    z-index: var(--plan-2);
+    inset: var(--espace-8);
+    width: calc(100% - var(--taille-16));
+    height: calc(100% - var(--taille-16));
+    max-width: calc(100% - var(--taille-16));
+    max-height: calc(100% - var(--taille-16));
+    padding: var(--compact-pad);
+    border-radius: var(--radius-small);
+    box-shadow: var(--shadow-float);
+    touch-action: pan-y;
+  }
+}
 .mbe .mood-board.mbe-board {
   /* Vignettes, deux espacements et deux lignes d'aide. */
   width: min(var(--taille-100cqw), (var(--taille-100cqh) - var(--taille-120)) * 16 / 9);
   min-width: 0;
   max-width: none;
-}
-.mbe .mood-item.editing {
-  z-index: var(--plan-1);
 }
 .mbe .mood-item.editing textarea {
   border: 0;
@@ -651,6 +688,7 @@ body:has(.mbe) {
   inset: 0;
   z-index: var(--plan-100);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   background: var(--couleur-1c1d1f);
   color: var(--couleur-ffffff);
@@ -676,6 +714,7 @@ body:has(.mbe) {
   align-items: center;
   justify-content: center;
   gap: var(--espace-16);
+  padding-inline: var(--espace-8);
   height: var(--taille-64);
   transition: opacity var(--duree-0-3s);
 }
@@ -686,7 +725,13 @@ body:has(.mbe) {
   min-width: 0;
   font-size: var(--texte-15);
 }
+.mbe-present-title > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .mbe-present-count {
+  white-space: nowrap;
   color: var(--couleur-ffffff-a55);
   font-size: var(--t-small);
 }
@@ -700,6 +745,7 @@ body:has(.mbe) {
   color: var(--couleur-ffffff);
 }
 .pro-app .mbe-present-view button.mbe-present-nav {
+  flex: none;
   width: var(--taille-44);
   padding: 0;
   font-size: var(--texte-22);
@@ -752,7 +798,10 @@ body:has(.mbe) {
   }
 }
 
-@media (max-width: 1000px) {
+/* En paysage la bibliothèque reste latérale. En dessous de la planche
+   elle absorberait toute la hauteur du téléphone. */
+@media (max-width: 1000px) and (orientation: portrait), (max-width: 520px),
+  (min-width: 560px) and (max-width: 1000px) and (max-height: 760px) {
   .mbe .mbe-body,
   .mbe.mbe-library-closed .mbe-body {
     grid-template-columns: minmax(0, 1fr);
@@ -765,7 +814,8 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     visibility: visible;
-    height: var(--taille-42svh);
+    /* Réserver la hauteur de la planche 16:9 et des vignettes. */
+    height: min(var(--taille-42svh), max(var(--taille-130), calc(var(--taille-100svh) - var(--nav-h) - var(--taille-260) - var(--taille-56-25vw))));
     border-top: var(--trait-1) solid var(--line);
     border-right: 0;
     border-radius: var(--rayon-14) var(--rayon-14) 0 0;
@@ -812,17 +862,24 @@ body:has(.mbe) {
   .mbe .mbe-library-head {
     padding-top: var(--espace-12);
   }
+}
+
+@media (max-width: 1000px) {
   .mbe .mbe-library-content .mood-photos {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--taille-112), 1fr));
     overflow: visible;
   }
+}
+
+@media (max-width: 1000px), (max-height: 600px) {
   .mbe .mbe-hint {
     display: none;
   }
 }
 
-@media (max-width: 700px), (max-width: 1000px) and (max-height: 760px) {
+@media (max-width: 700px), (max-width: 900px) and (orientation: landscape),
+  (max-width: 1000px) and (max-height: 760px) {
   .mbe .mbe-top {
     gap: var(--espace-4);
     height: var(--taille-52);
@@ -909,6 +966,18 @@ body:has(.mbe) {
   [role="menu"] .mbe-narrow {
     display: block;
   }
+  [role="menu"] .mbe-narrow.mbe-format {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    min-width: var(--taille-200);
+  }
+  [role="menu"] .mbe-format > [data-slot="dropdown-menu-label"] {
+    width: 100%;
+  }
+  [role="menu"] .mbe-format [role="menuitemradio"][aria-checked="true"] {
+    box-shadow: inset 0 0 0 var(--trait-2) var(--ink-2);
+  }
   .mbe .mbe-tools {
     gap: var(--espace-4);
   }
@@ -919,12 +988,6 @@ body:has(.mbe) {
     width: var(--taille-36);
     padding: 0;
     justify-content: center;
-  }
-  .mbe .mbe-toolbar input.mood-color-name {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
-    max-width: var(--taille-200);
   }
   .mbe .mbe-toolbar .mood-color-field .mood-label {
     display: none;
@@ -1089,51 +1152,124 @@ body:has(.mbe) {
     aspect-ratio: 16 / 9;
   }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1000px), (max-height: 600px) {
   .mbe .mood-board.mbe-board {
     width: min(var(--taille-100cqw), (var(--taille-100cqh) - var(--taille-72)) * 16 / 9);
   }
 }
-@media (max-width: 700px) {
-  .mbe .mbe-canvas-area {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--espace-8);
-    overflow-y: auto;
-    container-type: normal;
+@media (max-width: 520px) and (max-height: 520px) {
+  .mbe:has(.mood-item.editing) .mbe-library,
+  .mbe:is(.mbe-library-closed, [data-library-pending]) .mbe-library {
+    /* Le composant Tabs applique aussi sa propre classe grid. */
+    display: none !important;
   }
-  .mbe .mood-board.mbe-board {
-    flex: none;
-    width: 100%;
+  .mbe.mbe-library-closed button.mbe-library-edge {
+    display: grid;
+    width: var(--taille-28);
   }
-  .mbe .mbe-library,
-  .mbe.mbe-library-closed .mbe-library {
-    /* Par défaut, la planche et ses pages restent entières au-dessus. */
-    height: max(var(--taille-140), calc(var(--taille-100svh) - var(--nav-h) - var(--taille-52) - var(--taille-45) - var(--taille-130) - var(--taille-56-25vw)));
+  .mbe:is(.mbe-library-closed, [data-library-pending]) .mbe-stage {
+    padding-left: var(--espace-32);
   }
-  .mbe.mbe-library-closed .mbe-library {
+  .mbe:not(.mbe-library-closed) .mbe-library {
+    grid-area: 1 / 1 / -1 / -1;
+    position: absolute;
+    inset: 0;
     height: auto;
+    z-index: var(--plan-6);
+  }
+  .mbe button.mbe-sheet-size {
+    display: none;
+  }
+  .mbe .mbe-library-head {
+    padding-block: var(--espace-2);
   }
 }
-
+@media (orientation: landscape) and (max-width: 1000px) {
+  .mbe .mbe-body {
+    --mbe-lib-w: var(--taille-200);
+  }
+  .mbe button.mbe-library-edge {
+    width: var(--taille-28);
+  }
+}
+@media (max-height: 600px), (max-width: 700px) {
+  .mbe .mbe-body > .mbe-stage {
+    padding-block: var(--espace-4);
+    gap: var(--espace-4);
+  }
+  .mbe .mbe-canvas-area {
+    gap: var(--espace-4);
+  }
+  .mbe button.mbe-page,
+  .mbe button.mbe-page-add {
+    width: var(--taille-80);
+    height: var(--control);
+    padding: 0;
+  }
+  .mbe .mood-board.mbe-board {
+    width: min(var(--taille-100cqw), (var(--taille-100cqh) - var(--control) - var(--taille-10)) * 16 / 9);
+  }
+}
+@media (max-height: 359px) and (orientation: landscape), (max-width: 359px) and (max-height: 420px) {
+  .mbe .mbe-room-current {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 359px) and (height < 300px) {
+  .mbe .mbe-title h1 {
+    /* Deux lignes de titre et le devis tiennent à côté de l'état de sauvegarde. */
+    font-size: var(--t-small);
+    line-height: var(--interligne-1-15);
+    overflow-wrap: anywhere;
+  }
+}
+@media (width < 300px) {
+  .mbe .mbe-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(var(--touch), auto) auto;
+    row-gap: 0;
+  }
+  .mbe .mbe-back {
+    grid-row: span 2;
+  }
+  .mbe .mbe-title {
+    padding-left: 0;
+  }
+  .mbe .mbe-status {
+    /* Sous le titre, même les messages longs tiennent sur une ligne. */
+    grid-area: 2 / 2 / 3 / -1;
+  }
+  .mbe .mbe-title h1 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mbe .mbe-tools {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
 /* ——— Petit téléphone : l'historique passe dans ⋯, les « + » s'effacent ——— */
-@media (max-width: 420px), (min-width: 560px) and (max-width: 700px) and (max-height: 760px) {
+@media (max-width: 420px), (orientation: landscape) and (max-width: 640px),
+  (min-width: 560px) and (max-width: 700px) and (max-height: 760px) {
   .mbe .mbe-history {
     display: none;
   }
   [role="menu"] .mbe-top-menu-history {
     display: contents;
   }
-  .mbe .mbe-tools > button:not(.mbe-image-tool) > svg {
+  .mbe .mbe-tools > button:not(.mbe-image-action) > svg {
     display: none;
   }
-  .mbe .mbe-tools > button.mbe-image-tool {
+  .mbe .mbe-tools > button.mbe-image-action {
     justify-content: center;
     width: var(--touch);
     padding: 0;
   }
-  .mbe .mbe-image-tool .mbe-label {
+  .mbe .mbe-image-action .mbe-label {
     position: absolute;
     width: var(--taille-1);
     height: var(--taille-1);
@@ -1196,6 +1332,9 @@ body:has(.mbe) {
   .mbe .mbe-library-head [role="tab"] {
     padding-inline: var(--espace-4);
   }
+  .mbe button.mbe-library-close {
+    display: inline-flex;
+  }
   .mbe button.mbe-library-close svg {
     transform: none;
   }
@@ -1240,5 +1379,53 @@ body:has(.mbe) {
   .mbe button.mbe-page-add {
     width: calc(var(--taille-76) - var(--espace-8));
     padding: 0;
+  }
+}
+
+/* La largeur disponible dépend aussi de la bibliothèque latérale. */
+.mbe .mbe-tools > button.mbe-text-edit > svg {
+  display: none;
+}
+@container mbe-toolbar (max-width: 359px) {
+  .mbe .mbe-tools > button.mbe-text-edit {
+    width: var(--taille-40);
+    padding: 0;
+    justify-content: center;
+  }
+  .mbe .mbe-tools > button.mbe-text-edit > svg {
+    display: block;
+  }
+  .mbe .mbe-text-edit > span {
+    display: none;
+  }
+}
+@container mbe-toolbar (max-width: 480px) {
+  .mbe .mbe-toolbar-end {
+    gap: var(--espace-2);
+  }
+  .mbe .mbe-tools > button.mbe-image-action {
+    width: var(--taille-36);
+    padding: 0;
+    justify-content: center;
+  }
+  .mbe .mbe-image-action > span {
+    display: none;
+  }
+}
+
+/* Le clavier virtuel peut aussi réduire la hauteur en portrait. */
+@media (max-height: 420px) {
+  .mbe:has(.mood-item.editing) .mbe-rooms,
+  .mbe:has(.mood-item.editing) .mbe-pages {
+    display: none;
+  }
+  .mbe:has(.mood-item.editing) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mbe:has(.mood-item.editing) .mbe-canvas-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mbe:has(.mood-item.editing) .mood-board.mbe-board {
+    width: min(var(--taille-100cqw), var(--taille-100cqh) * 16 / 9);
   }
 }

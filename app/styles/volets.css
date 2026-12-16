@@ -29,8 +29,8 @@
     min-width: var(--taille-300) !important;
     max-width: calc(100% - var(--taille-520) - var(--trait-1)) !important;
   }
-  /* Pendant l’hydratation, la largeur en vw et les proportions du séparateur
-     peuvent coexister. Seul le devis prend l’espace restant jusque-là. */
+  /* Avant la première mesure du volet, reproduire defaultCatalogueWidth
+     et réserver la largeur minimale du devis dès le rendu serveur. */
   .quote-workspace[data-initial="default"] > [data-group] > [data-panel]:first-child {
     flex-grow: 0 !important;
     flex-basis: clamp(var(--taille-340), var(--taille-33vw), var(--taille-640)) !important;

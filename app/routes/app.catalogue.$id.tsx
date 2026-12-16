@@ -4,7 +4,7 @@ import { rawText, type FormValue } from "../domain/form-value";
 import { screenDay } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
 import { tidy } from "../domain/typography";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Breadcrumb } from "../components/Breadcrumb";
 import {
   Link,
@@ -13,6 +13,7 @@ import {
   useActionData,
   useLoaderData,
   useLocation,
+  useParams,
   useRouteError,
   isRouteErrorResponse,
   type ActionFunctionArgs,
@@ -56,15 +57,12 @@ import { AddToQuote, type AddResult } from "../components/catalog/AddToQuote";
 import { SampleBasketPanel, useSampleBasket } from "../components/samples/SampleBasket";
 import type { RequestKind } from "../domain/requests";
 import { stockForProduct } from "../services/sample-stock.server";
-import { stockFor } from "../domain/sample-stock";
+import { stockByVariant } from "../domain/sample-stock";
 import { useT } from "../i18n/react";
 import type { SampleItemInput } from "../domain/samples";
 import { jeton } from "../design/jetons";
 import { Button } from "~/components/ui/button";
-
-const RequestDialog = lazy(() =>
-  import("../components/requests/RequestDialog").then((m) => ({ default: m.RequestDialog })),
-);
+import { RequestDialog } from "../components/ui/LazyDialogs";
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -119,6 +117,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       })),
     },
   );
+  // Les échantillons de la marque et de Kvadrat peuvent représenter des
+  // milliers de lignes. La fiche n'a besoin que des variantes disponibles.
+  const stock = stockByVariant(samples, product, product.productVariants);
   const wanted = new URL(request.url).searchParams.get("variante") || "";
   const initial =
     product.productVariants.find((v) => v.id.endsWith(`/${wanted}`))?.id ||
@@ -131,7 +132,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     panels,
     initial,
     lead,
-    samples,
+    sampleVariants: product.productVariants.flatMap((v, i) => stock[i].length ? [v.id] : []),
     demo: c.demo,
     canQuote: canCreateQuotes(c),
     canSample: canCreateQuotes(c) && !!c.user && c.user.id > 0,
@@ -220,7 +221,7 @@ function photoChargee(image: HTMLImageElement | null) {
 
 export default function Product() {
   const { t: tt, tx } = useT();
-  const { product, category, quotes, panels, catalogueTarget, initial, lead, samples, demo, canQuote, canSample, readOnly } =
+  const { product, category, quotes, panels, catalogueTarget, initial, lead, sampleVariants, demo, canQuote, canSample, readOnly } =
     useLoaderData<typeof loader>();
   // Envoi sans JavaScript : la page revient avec le résultat.
   const result: AddResult | undefined = useActionData<typeof action>();
@@ -412,7 +413,7 @@ export default function Product() {
               setShown(null);
             }}
           />
-          {variant && stockFor(samples, product, variant.options).length > 0 && (
+          {variant && sampleVariants.includes(variant.id) && (
             <p className="stock-badge">
               {tx("Échantillon au magasin d'Uccle. {lien}", { lien: <Link to="/app/echantillons/magasin">{tt("Voir la liste")}</Link> })}
             </p>
@@ -517,16 +518,14 @@ export default function Product() {
         />
       )}
       {asking && (
-        <Suspense fallback={null}>
-          <RequestDialog
-            kind={asking}
-            kinds={[asking]}
-            product={{ id: product.numericId, title: variant && variant.title !== "Default Title" ? `${product.title} · ${variant.title}` : product.title }}
-            quotes={quotes.map((q) => ({ id: q.id, title: q.title }))}
-            quote={panels[0] ? String(panels[0].id) : ""}
-            onClose={() => setAsking(null)}
-          />
-        </Suspense>
+        <RequestDialog
+          kind={asking}
+          kinds={[asking]}
+          product={{ id: product.numericId, title: variant && variant.title !== "Default Title" ? `${product.title} · ${variant.title}` : product.title }}
+          quotes={quotes.map((q) => ({ id: q.id, title: q.title }))}
+          quote={panels[0] ? String(panels[0].id) : ""}
+          onClose={() => setAsking(null)}
+        />
       )}
     </main>
   );
@@ -592,20 +591,12 @@ function LeadLine({ lead, onAsk }: { lead: LeadInfo; onAsk?: () => void }) {
 export function ErrorBoundary() {
   const { t } = useT();
   const error = useRouteError();
+  const { id = "" } = useParams();
   // Réponse d'authentification Shopify (HTML) : traitée par la page parente.
-  if (
-    isRouteErrorResponse(error) &&
-    rawText(error.data)?.includes("<")
-  )
-    throw error;
-  const id =
-    typeof window === "undefined"
-      ? ""
-      : location.pathname.split("/").pop() || "";
+  const message = isRouteErrorResponse(error) && typeof error.data === "string" ? error.data : null;
+  if (message?.includes("<")) throw error;
   const status = isRouteErrorResponse(error) ? error.status : 500;
-  const detail =
-    (isRouteErrorResponse(error) ? rawText(error.data) : null) ??
-      "Cette fiche n'a pas pu s'afficher.";
+  const detail = message ?? "Cette fiche n'a pas pu s'afficher.";
   return (
     <main className="workspace error-page">
       <div className="error-card">

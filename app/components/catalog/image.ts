@@ -7,7 +7,7 @@ function shopifyCdnUrl(url: string) {
   }
 }
 
-function onShopifyCdn(url: string) {
+export function onShopifyCdn(url: string) {
   return shopifyCdnUrl(url) !== null;
 }
 

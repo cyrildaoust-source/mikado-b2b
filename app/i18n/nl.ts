@@ -15,6 +15,8 @@ export const nl = {
     "Foto vergroten: {name}",
   "Fermer":
     "Sluiten",
+  "Terminer la sélection":
+    "Selectie beëindigen",
   "Prochaine étape : {step}, {amount}.":
     "Volgende stap: {step}, {amount}.",
   "Logo de {from}":
@@ -1661,10 +1663,46 @@ export const nl = {
     "Kiezen uit de foto's",
   "Choisir des photos":
     "Foto's kiezen",
+  "Stylo":
+    "Pen",
+  "Surligneur":
+    "Markeerstift",
+  "Gomme":
+    "Gum",
+  "Noir":
+    "Zwart",
+  "Bleu":
+    "Blauw",
+  "Rouge":
+    "Rood",
+  "Vert":
+    "Groen",
+  "Jaune":
+    "Geel",
+  "Rose":
+    "Roze",
+  "Fin":
+    "Dun",
+  "Moyen":
+    "Gemiddeld",
+  "Épais":
+    "Dik",
+  "Petit":
+    "Klein",
+  "Grand":
+    "Groot",
+  "Blanc":
+    "Blanco",
+  "Lignes":
+    "Gelijnd",
+  "Quadrillé":
+    "Geruit",
+  "Points":
+    "Stippen",
   "Couleur et épaisseur":
     "Kleur en dikte",
-  "Le doigt dessine (deux doigts font défiler)":
-    "De vinger tekent (met twee vingers scrollen)",
+  "Le doigt dessine (deux doigts pour déplacer et zoomer)":
+    "De vinger tekent (met twee vingers bewegen en zoomen)",
   "Le doigt fait défiler, le stylet dessine":
     "De vinger scrolt, de stylus tekent",
   "Doigt":
@@ -4829,6 +4867,16 @@ export const nl = {
     "E-mailadres of wachtwoord onjuist.",
   "Réponse illisible du serveur.":
     "Onleesbaar antwoord van de server.",
+  "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.":
+    "Pagina {n} staat alleen op dit apparaat. Verwijder enkele onderdelen om te synchroniseren.",
+  "Page {n} en conflit. Vous voyez votre brouillon.":
+    "Pagina {n} heeft twee versies. U ziet uw concept.",
+  "Brouillon copié sur la page {n}.":
+    "Concept naar pagina {n} gekopieerd.",
+  "Page {n} non enregistrée sur cet appareil. Gardez le carnet ouvert.":
+    "Pagina {n} kon niet op dit apparaat worden opgeslagen. Houd het notitieboek open.",
+  "Hors ligne":
+    "Offline",
   "Hors ligne : gardé sur cet appareil":
     "Offline: bewaard op dit toestel",
   "Enregistrement impossible.":
@@ -5076,8 +5124,6 @@ export const nl = {
     "Ruimtes op dit apparaat ({local}) en in de opgeslagen offerte ({saved})",
   "{name} se trouve en position {position} dans « {room} » ici et en position {savedPosition} dans « {savedRoom} » dans le devis enregistré.":
     "{name} staat hier op positie {position} in ‘{room}’ en in de opgeslagen offerte op positie {savedPosition} in ‘{savedRoom}’.",
-  "La page {n} a été modifiée ailleurs. Ajoutez votre version en fin de carnet.":
-    "Pagina {n} is elders gewijzigd. Voeg uw versie toe aan het einde van het notitieboek.",
   "Conserver les deux versions":
     "Beide versies behouden",
   "Votre version a été ajoutée en fin de carnet.":

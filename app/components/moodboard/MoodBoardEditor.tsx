@@ -1,11 +1,11 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Toggle } from "~/components/ui/toggle";
+import { Check, Pencil } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import { useNonce } from "../../lib/nonce";
 import {
-  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -16,13 +16,11 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { Link } from "react-router";
-import { z } from "zod";
+import type { Upload } from "../../domain/moodboard-schema";
 import { BoardView } from "./BoardView";
 import { textEditorStyle } from "../textEditorStyle";
-import { Modal } from "../quote/Modal";
-import { CropDialog } from "./CropDialog";
 import { Presenter } from "./Presenter";
 import { useToast } from "../ui/Toast";
 import {
@@ -32,18 +30,11 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
-} from "../ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+  TooltipButton,
+} from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
-import { Tooltip, TooltipButton, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
-import {
-  LIBRARY_SHOWN,
-  groupLibrary,
-  libraryLabel,
-  matchLibrary,
-  type LibraryEntry,
-} from "../../domain/library";
+import { Hint } from "../ui/HintButton";
+import type { LibraryEntry } from "../../domain/library";
 import {
   applyCrop,
   autoLayout,
@@ -51,15 +42,15 @@ import {
   blankPage,
   BOARD_RATIO,
   boardImagePath,
+  catalogRatio,
   duplicatePage,
   frameRatio,
   freeSpot,
   isDark,
   keepInside,
-  libraryId,
+  layoutPhotos,
   MAX_BOARD_TEXT,
   mergePages,
-  moodSchema,
   newId,
   photoHeight,
   projectPages,
@@ -79,7 +70,6 @@ import {
   type Crop,
   type MoodState,
   type PaletteItem,
-  uploadId,
   WHOLE_PROJECT,
 } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
@@ -98,6 +88,74 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 
+const loadCrop = () => import("./CropDialog");
+const loadModal = () => import("../quote/Modal");
+const loadMaterials = () => import("./Materials");
+const loadCaption = () => import("./MaterialCaption");
+
+// Si le réseau tombe avant la première ouverture du menu, les commandes
+// qui modifient seulement la planche restent disponibles au doigt.
+type LocalAction = { label: string; run: () => void; disabled?: boolean };
+
+function LocalActions({ title, actions, close }: {
+  title: string;
+  actions: LocalAction[];
+  close: () => void;
+}) {
+  const { t } = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return createPortal(
+    <dialog role="dialog" ref={ref} aria-label={title} onCancel={close}>
+      <div className="grid gap-2">
+        <h2>{title}</h2>
+        {actions.map(({ label, run, disabled }, i) => (
+          <Button type="button" variant="secondary" key={i} disabled={disabled}
+            className="h-auto min-h-11 whitespace-normal break-words"
+            onClick={() => { close(); run(); }}>
+            {label}
+          </Button>
+        ))}
+        <Button type="button" variant="ghost" onClick={close}>{t(LIBELLES.fermer)}</Button>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}
+
+function warm<T>(load: () => Promise<T>) {
+  if (navigator.onLine) void load().catch(() => {});
+}
+
+// Un échec de chargement laisse la planche et ses modifications intactes.
+// Le résultat d'un appui annulé ne doit pas ouvrir une fenêtre plus tard.
+function useTool<T>(load: () => Promise<T>, active: boolean, fail: () => void) {
+  const [tool, setTool] = useState<T>();
+
+  useEffect(() => {
+    if (!active || tool) return;
+    if (!navigator.onLine) {
+      fail();
+      return;
+    }
+
+    let current = true;
+    load().then(
+      (next) => { if (current) setTool(next); },
+      () => { if (current) fail(); },
+    );
+
+    return () => { current = false; };
+  }, [active, tool, load, fail]);
+
+  return tool;
+}
+
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // Le serveur ne connaît ni le pointeur ni les préférences locales. Poser la
@@ -111,9 +169,12 @@ const libraryInit = `{
     document.currentScript.parentElement.classList.add("mbe-library-closed");
 }`;
 
-const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
-const saveReply = z.object({ ok: z.boolean(), revision: z.string().length(64) });
-type Upload = z.infer<typeof uploadSchema>;
+function isSaveReply(value: unknown): value is { ok: boolean; revision: string } {
+  return typeof value === "object" && value !== null &&
+    "ok" in value && typeof value.ok === "boolean" &&
+    "revision" in value && typeof value.revision === "string" && value.revision.length === 64;
+}
+
 type Props = {
   id: number;
   number: string;
@@ -121,12 +182,14 @@ type Props = {
   client: string;
   sections: BoardSection[];
   mood: MoodState;
+  createdFirstRoom: boolean;
   revision: string;
   uploads: Upload[];
   library?: LibraryEntry[];
   libraryTotals?: Record<string, number>;
 };
 type Gesture = {
+  pointerId: number;
   id: string;
   mode: "move" | "resize";
   startX: number;
@@ -255,6 +318,7 @@ export function MoodBoardEditor({
   client,
   sections,
   mood,
+  createdFirstRoom,
   revision,
   uploads: initialUploads,
   library: libraryHead = [],
@@ -312,13 +376,14 @@ export function MoodBoardEditor({
   const fileInput = useRef<HTMLInputElement>(null);
   // Bibliothèque : colonne repliable (ordinateur, iPad paysage), panneau bas
   // à deux hauteurs, mi-hauteur ou plein (iPad portrait, téléphone ; constat 22).
-  const [libraryPreference, setLibraryPreference] = useState<boolean | null>(null);
-  const [libraryDefault, setLibraryDefault] = useState(true);
-  const libraryOpen = libraryPreference ?? libraryDefault;
+  // Avant de connaître la taille de l'écran, le CSS garde la planche visible.
+  const [libraryChoice, setLibraryChoice] = useState<boolean>();
+  const libraryOpen = libraryChoice ?? true;
   const [sheetFull, setSheetFull] = useState(false);
   // Aide des gestes : montrée à la première visite, puis rangée.
   const [hintSeen, setHintSeen] = useState(true);
   const [presenting, setPresenting] = useState(false);
+  const [caption, setCaption] = useState<string | null>(null);
   const [confirmRecompose, setConfirmRecompose] = useState(false);
   const [cropping, setCropping] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<string | null>(null);
@@ -333,20 +398,73 @@ export function MoodBoardEditor({
   const pages = roomPages(boards, key);
   const item = board.itemsBackToFront.find((i) => i.id === selected) || null;
   const toolsKind = item?.kind || "board";
+  const captionOpen = !!item && item.id === caption;
+  const closeTool = useCallback(() => {
+    setCropping(null);
+    setCaption(null);
+    setConfirmRecompose(false);
+  }, []);
+  const toolError = useCallback(() => {
+    closeTool();
+    setMessage((m) => m?.save ? m : { tone: "error", text: "Connexion interrompue. Vérifiez votre réseau, puis réessayez." });
+  }, [closeTool]);
+  const materialsError = useCallback(() => {
+    setShelf("photos");
+    setMessage((m) => m?.save ? m : { tone: "error", text: "Connexion interrompue. Vérifiez votre réseau, puis réessayez." });
+  }, []);
+  const CropDialog = useTool(loadCrop, !!cropping, toolError)?.CropDialog;
+  const Modal = useTool(loadModal, confirmRecompose, toolError)?.Modal;
+  const MaterialCaption = useTool(loadCaption, captionOpen, toolError)?.default;
+  const Materials = useTool(loadMaterials, shelf === "matieres", materialsError)?.default;
+  const opening = (!!cropping && !CropDialog) ||
+    (captionOpen && !MaterialCaption) || (confirmRecompose && !Modal);
+
+  useEffect(() => {
+    if (!opening) return;
+
+    const cancel = (event: KeyboardEvent) => {
+      if (event.key === "Escape") event.preventDefault();
+
+      if (event.key === "Escape" || event.key === "Tab") closeTool();
+    };
+    document.addEventListener("keydown", cancel);
+    document.addEventListener("pointerdown", closeTool, true);
+
+    return () => {
+      document.removeEventListener("keydown", cancel);
+      document.removeEventListener("pointerdown", closeTool, true);
+    };
+  }, [opening, closeTool]);
 
   useClientLayoutEffect(() => {
     const media = matchMedia(LIBRARY_DEFAULT);
-    const update = () => setLibraryDefault(media.matches);
-    update();
+    const limit = jeton("--rupture-520");
+    const compact = matchMedia(`(max-width: ${limit}) and (max-height: ${limit})`);
+
+    // Montrer d'abord la planche si les volets se superposent. Une rotation
+    // retrouve la préférence enregistrée dès que les deux panneaux tiennent.
+    const layout = () => {
+      setSheetFull(false);
+      if (compact.matches) return setLibraryChoice(false);
+      let pref;
+      try {
+        pref = localStorage.getItem(LIBRARY_KEY);
+      } catch {
+        // Les réglages par défaut restent utilisables sans stockage.
+      }
+      setLibraryChoice(pref === "1" || (pref !== "0" && media.matches));
+    };
+
+    layout();
     try {
-      const open = localStorage.getItem(LIBRARY_KEY);
-      if (open === "0" || open === "1") setLibraryPreference(open === "1");
       setHintSeen(localStorage.getItem("mood-aide-vue") === "1");
-    } catch {
-      // Les réglages par défaut restent utilisables sans stockage.
-    }
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
+    } catch {}
+    compact.addEventListener("change", layout);
+    media.addEventListener("change", layout);
+    return () => {
+      compact.removeEventListener("change", layout);
+      media.removeEventListener("change", layout);
+    };
   }, []);
   const closeHint = () => {
     setHintSeen(true);
@@ -357,7 +475,7 @@ export function MoodBoardEditor({
     }
   };
   const toggleLibrary = (open = !libraryOpen) => {
-    setLibraryPreference(open);
+    setLibraryChoice(open);
     if (!open) setSheetFull(false);
     try {
       localStorage.setItem(LIBRARY_KEY, open ? "1" : "0");
@@ -367,7 +485,8 @@ export function MoodBoardEditor({
   // Remplacement en cours : il s'arrête si l'élément n'est plus choisi.
   useEffect(() => {
     if (replacing && selected !== replacing) setReplacing(null);
-  }, [selected, replacing]);
+    if (caption && selected !== caption) setCaption(null);
+  }, [selected, replacing, caption]);
 
   useEffect(() => {
     if (message?.tone !== "ok") return;
@@ -386,7 +505,13 @@ export function MoodBoardEditor({
   );
 
   const latest = useRef(boards);
-  const saved = useRef({ boards, revision });
+  // La première page composée côté serveur ne fait pas encore partie
+  // de la révision enregistrée en base.
+  const initialSaved = useMemo(
+    () => createdFirstRoom ? mood.boards.filter((b) => b.key !== firstRoom) : mood.boards,
+    [createdFirstRoom, mood.boards, firstRoom],
+  );
+  const saved = useRef({ boards: initialSaved, revision });
   const dirty = useRef(false);
   const inflight = useRef<Promise<void> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -406,12 +531,12 @@ export function MoodBoardEditor({
           body,
         });
         const json = await r.json().catch(() => ({}));
-        const reply = saveReply.safeParse(json);
-        if (r.status === 409 && reply.success && conflicts++ < 3) {
+        if (r.status === 409 && isSaveReply(json) && conflicts++ < 3) {
+          const { moodSchema } = await import("../../domain/moodboard-schema");
           const remote = moodSchema.parse(json).boards;
           // La saisie a pu continuer pendant la requête.
           const merged = mergePages(saved.current.boards, latest.current, remote);
-          saved.current = { boards: remote, revision: reply.data.revision };
+          saved.current = { boards: remote, revision: json.revision };
           latest.current = merged.boards;
           setBoards(merged.boards);
           setPage((key) => merged.copies.get(key) ?? key);
@@ -425,9 +550,9 @@ export function MoodBoardEditor({
           dirty.current = true;
           continue;
         }
-        if (!r.ok || !reply.success || !reply.data.ok)
+        if (!r.ok || !isSaveReply(json) || !json.ok)
           throw new KeyedError(json?.error || "Enregistrement impossible.", json?.vars);
-        saved.current = { boards: sent, revision: reply.data.revision };
+        saved.current = { boards: sent, revision: json.revision };
       } catch (e) {
         dirty.current = true;
         setStatus("error");
@@ -450,6 +575,11 @@ export function MoodBoardEditor({
       await inflight.current;
     }
   }, [sendSave]);
+  useEffect(() => {
+    const retry = () => { if (dirty.current) void flush(); };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [flush]);
   const scheduleSave = useCallback(
     (next: Board[]) => {
       latest.current = next;
@@ -563,15 +693,13 @@ export function MoodBoardEditor({
       background = jeton("--couleur-ffffff"),
       current: BoardItem[] = [],
     ) => {
-      let pick = s.photos.filter(
-        (p) => p.tag === "produit" || p.tag === "option",
-      );
-      if (!pick.length) pick = s.photos.slice(0, 6);
+      const pick = layoutPhotos(s);
       const photos = await Promise.all(
-        pick.map(async (p) => ({
+        // autoLayout ne dispose que les douze premières photos du devis.
+        pick.slice(0, 12).map(async (p) => ({
           src: p.src,
           alt: p.alt,
-          ratio: await measure(p.src),
+          ratio: catalogRatio(p) ?? (await measure(p.src)),
         })),
       );
       const title = s.key === WHOLE_PROJECT ? project : s.title,
@@ -591,7 +719,7 @@ export function MoodBoardEditor({
     [measure, project, client],
   );
 
-  const atOpen = useRef({ sections, boards: mood.boards, layoutFor, scheduleSave });
+  const atOpen = useRef({ sections, boards: mood.boards, createdFirstRoom, layoutFor, scheduleSave });
 
   useEffect(() => {
     const open = atOpen.current;
@@ -599,7 +727,10 @@ export function MoodBoardEditor({
       (s) =>
         s.key !== WHOLE_PROJECT && !open.boards.some((b) => b.key === s.key),
     );
-    if (!missing.length) return;
+    if (!missing.length) {
+      if (open.createdFirstRoom) open.scheduleSave(open.boards);
+      return;
+    }
     let alive = true;
     void Promise.all(missing.map((s) => open.layoutFor(s))).then((made) => {
       if (!alive) return;
@@ -746,10 +877,6 @@ export function MoodBoardEditor({
     (f: PaletteItem) => addFinishRef.current(f),
     [],
   );
-  const libraryThumb = useCallback(
-    (f: PaletteItem) => `/app/matieres/image/${libraryId(f.src)}?w=240`,
-    [],
-  );
   const addFinish = (f: PaletteItem, at?: { x: number; y: number }) => {
     if (f.src)
       return void addMaterial(
@@ -860,6 +987,14 @@ export function MoodBoardEditor({
     if (editing === it.id && mode === "move") return;
     if (e.button !== 0) return;
     e.stopPropagation();
+    // Un changement de page peut avoir démonté la cible avant le lâcher.
+
+    if (gesture.current?.el?.isConnected) {
+      e.preventDefault();
+
+      return;
+    }
+
     const rect = boardRef.current!.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
     const el = e.currentTarget.closest<HTMLElement>(".mood-item");
@@ -870,6 +1005,7 @@ export function MoodBoardEditor({
       el.style.transform = `translate3d(${shown.x}px, ${shown.y}px, 0)`;
     }
     gesture.current = {
+      pointerId: e.pointerId,
       id: it.id,
       mode,
       startX: e.clientX - (mode === "move" ? shown.x : 0),
@@ -887,7 +1023,8 @@ export function MoodBoardEditor({
   };
   const onItemMove = (e: ReactPointerEvent) => {
     const g = gesture.current;
-    if (!g?.el) return;
+
+    if (!g?.el || g.pointerId !== e.pointerId) return;
     const dx = (e.clientX - g.startX) / g.rect.width,
       dy = (e.clientY - g.startY) / g.rect.height;
     if (
@@ -912,10 +1049,41 @@ export function MoodBoardEditor({
       g.el.style.height = `${next.h * 100}%`;
     }
   };
-  const onItemUp = () => {
+
+  const cancelDrag = useCallback(() => {
     const g = gesture.current;
     gesture.current = null;
-    if (!g) return;
+    if (!g?.el) return;
+    g.el.style.transition = "";
+    g.el.style.transform = "";
+    if (g.mode === "resize") {
+      g.el.style.width = `${g.item.w * 100}%`;
+      g.el.style.height = `${g.item.h * 100}%`;
+    }
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) cancelDrag();
+    };
+    window.addEventListener("blur", cancelDrag);
+    window.addEventListener("pagehide", cancelDrag);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.removeEventListener("blur", cancelDrag);
+      window.removeEventListener("pagehide", cancelDrag);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [cancelDrag]);
+
+  const onItemUp = (e: ReactPointerEvent) => {
+    const g = gesture.current;
+
+    if (!g || g.pointerId !== e.pointerId) return;
+    if (e.type !== "pointerup") return cancelDrag();
+    gesture.current = null;
+
     const last = g.last;
     if (g.moved && last && g.el) {
       const el = g.el;
@@ -1054,6 +1222,7 @@ export function MoodBoardEditor({
     setBusy("upload");
     setMessage(null);
     try {
+      const { uploadSchema } = await import("../../domain/moodboard-schema");
       for (const f of files.filter((f) => f.type.startsWith("image/"))) {
         const body = new FormData();
         body.set("intent", "upload");
@@ -1171,7 +1340,7 @@ export function MoodBoardEditor({
     const isSel = it.id === selected;
     const isEditing = it.id === editing && it.kind === "text";
     const box = isEditing
-      ? textEditorStyle({ ...style, fontSize: `${TEXT_STYLES[it.style].sizePctOfBoardWidth}cqw` })
+      ? textEditorStyle({ ...style, position: undefined, fontSize: `${TEXT_STYLES[it.style].sizePctOfBoardWidth}cqw` })
       : style;
 
     return (
@@ -1199,6 +1368,7 @@ export function MoodBoardEditor({
         onPointerMove={onItemMove}
         onPointerUp={onItemUp}
         onPointerCancel={onItemUp}
+        onLostPointerCapture={onItemUp}
         onDoubleClick={() => it.kind === "text" && setEditing(it.id)}
       >
         {isEditing ? (
@@ -1228,9 +1398,9 @@ export function MoodBoardEditor({
             }
             onFocus={(e) => e.currentTarget.select()}
             style={{
-              fontSize: "inherit",
-              background: isDark(it.color) ? jeton("--couleur-ffffff") : jeton("--couleur-16181a"),
-              color: it.color,
+              fontSize: "var(--mbe-edit-size, inherit)",
+              background: `var(--mbe-edit-bg, ${isDark(it.color) ? jeton("--couleur-ffffff") : jeton("--couleur-16181a")})`,
+              color: `var(--mbe-edit-ink, ${it.color})`,
               textAlign: it.align,
             }}
           />
@@ -1242,9 +1412,6 @@ export function MoodBoardEditor({
             className="mood-handle"
             aria-hidden
             onPointerDown={(e) => onItemDown(e, it, "resize")}
-            onPointerMove={onItemMove}
-            onPointerUp={onItemUp}
-            onPointerCancel={onItemUp}
           />
         )}
       </div>
@@ -1276,25 +1443,25 @@ export function MoodBoardEditor({
       }),
     );
   };
+  const slides = useMemo(
+    () => projectPages(boards, sections.map((s) => s.key))
+      .filter((b) => b.itemsBackToFront.length),
+    [boards, sections],
+  );
   const roomTitle = (room: string) =>
     sections.find((s) => s.key === room)?.title || "";
-  const presentable = projectPages(
-    boards,
-    sections.map((s) => s.key),
-  )
-    .filter((b) => b.itemsBackToFront.length)
-    .map((b, _i, all) => {
-      const same = all.filter((x) => roomOf(x) === roomOf(b));
-      return {
-        key: b.key,
-        room: roomOf(b),
-        title:
-          same.length > 1
-            ? `${roomTitle(roomOf(b))} · ${same.indexOf(b) + 1}/${same.length}`
-            : roomTitle(roomOf(b)),
-        board: b,
-      };
-    });
+  const presentable = presenting ? slides.map((b, _i, all) => {
+    const same = all.filter((x) => roomOf(x) === roomOf(b));
+    return {
+      key: b.key,
+      room: roomOf(b),
+      title:
+        same.length > 1
+          ? `${roomTitle(roomOf(b))} · ${same.indexOf(b) + 1}/${same.length}`
+          : roomTitle(roomOf(b)),
+      board: b,
+    };
+  }) : [];
 
   const exportItems = (
     <>
@@ -1369,7 +1536,19 @@ export function MoodBoardEditor({
     </>
   );
   const more = (children: ReactNode) => (
-    <RowMenu label={tt("Autres actions")}>{children}</RowMenu>
+    <RowMenu label={tt("Autres actions")}
+      offline={(close) => <LocalActions title={tt(item ? "Disposition" : "Fond")} close={close} actions={item ? [
+        { label: tt("Premier plan"), run: () => reorder("front") },
+        { label: tt("Arrière-plan"), run: () => reorder("back") },
+        { label: tt("Dupliquer"), run: duplicate },
+        { label: tt("Réduire"), run: () => replaceItem(stepSize(item, 1 / 1.1)) },
+        { label: tt("Agrandir"), run: () => replaceItem(stepSize(item, 1.1)) },
+        { label: tt("Aligner sur la grille"), run: () => replaceItem(snapToGrid(item)) },
+      ] : BACKGROUNDS.map((bg) => ({
+        label: bg.label, run: () => updateBoard((b) => withBackground(b, bg.value)), disabled: preparing,
+      }))} />}>
+      {children}
+    </RowMenu>
   );
   const libraryHint = libraryOpen
     ? tt("Replier la bibliothèque")
@@ -1402,6 +1581,7 @@ export function MoodBoardEditor({
   return (
     <Tabs asChild value={key} onValueChange={openRoom} className="grid gap-0">
     <main
+      data-library-pending={libraryChoice === undefined ? "" : undefined}
       suppressHydrationWarning
       className={`mbe${libraryOpen ? (sheetFull ? " mbe-sheet-full" : "") : " mbe-library-closed"}${overview ? " mbe-overview-mode" : ""}`}
     >
@@ -1450,7 +1630,7 @@ export function MoodBoardEditor({
             <button
               type="button"
               className="primary mbe-present"
-              disabled={!presentable.length}
+              disabled={!slides.length}
               onClick={() => {
                 setSelected(null);
                 setEditing(null);
@@ -1461,7 +1641,11 @@ export function MoodBoardEditor({
               <PlayIcon />
               <span className="mbe-label">{tt("Diaporama")}</span>
             </button>
-            <RowMenu label={tt("Autres actions")} className="mbe-top-menu">
+            <RowMenu label={tt("Autres actions")} className="mbe-top-menu"
+              offline={(close) => <LocalActions title={tt("Autres actions")} close={close} actions={[
+                { label: tt("Annuler"), run: undo, disabled: !past.length },
+                { label: tt("Rétablir"), run: redo, disabled: !future.length },
+              ]} />}>
               <DropdownMenuItem asChild>
                 <Link to={quoteLink}>{tx("Devis {number}", { number })}</Link>
               </DropdownMenuItem>
@@ -1481,6 +1665,9 @@ export function MoodBoardEditor({
           <RowMenu
             label={tt("Pièce : {title}", { title: section?.title || "" })}
             className="mbe-room-menu"
+            offline={(close) => <LocalActions title={tt("Pièces")} close={close} actions={sections.map((s) => ({
+              label: s.title, run: () => openRoom(s.key), disabled: key === s.key,
+            }))} />}
             summary={
               <>
                 <span
@@ -1541,6 +1728,11 @@ export function MoodBoardEditor({
               className="mbe-toolbar"
               role="toolbar"
               aria-label={tt("Mise en forme")}
+              onMouseDown={(e) => {
+                // Quand le clavier se ferme, la barre change de hauteur.
+                // Laisser le bouton recevoir son clic avant de quitter le champ.
+                if (editing && e.target instanceof Element && e.target.closest("button")) e.preventDefault();
+              }}
             >
               <div className="mbe-tools" key={toolsKind}>
                 {!item && (
@@ -1629,14 +1821,19 @@ export function MoodBoardEditor({
                     <Button
                       variant="secondary"
                       type="button"
-                      className="mbe-image-tool"
+                      className="mbe-image-action"
+                      aria-label={tt("Recadrer")}
                       title={tt("Recadrer")}
+                      aria-busy={(cropping === item.id && !CropDialog) || undefined}
+                      onPointerEnter={() => warm(loadCrop)}
+                      onFocus={() => warm(loadCrop)}
                       onClick={() => setCropping(item.id)}
                     >
                       <CropIcon /> <span className="mbe-label">{tt("Recadrer")}</span>
                     </Button>
                     <Toggle
-                      className="mbe-image-tool"
+                      className="mbe-image-action"
+                      aria-label={tt("Remplacer")}
                       title={tt("Remplacer")}
                       pressed={replacing === item.id}
                       onPressedChange={(pressed) => pressed ? startReplace() : setReplacing(null)}
@@ -1646,56 +1843,32 @@ export function MoodBoardEditor({
                   </>
                 )}
                 {item?.kind === "material" && (
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button type="button" variant="secondary">{tt("Légende")}</Button>
-                    </PopoverTrigger>
-                    <PopoverContent align="end" className="mbe-caption grid gap-2" aria-label={tt("Légende")}>
-                      <label className="mbe-field">
-                        <span>{tt("Nom")}</span>
-                        <Input
-                          type="text"
-                          placeholder={tt("Ex. Hallingdal 65")}
-                          maxLength={120}
-                          value={item.name}
-                          onChange={(e) =>
-                            updateItem(item.id, { name: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label className="mbe-field">
-                        <span>{tt("Éditeur")}</span>
-                        <Input
-                          type="text"
-                          placeholder={tt("Ex. Kvadrat")}
-                          maxLength={120}
-                          value={item.maker}
-                          onChange={(e) =>
-                            updateItem(item.id, { maker: e.target.value })
-                          }
-                        />
-                      </label>
-                      <label className="mbe-field">
-                        <span>{tt("Référence")}</span>
-                        <Input
-                          type="text"
-                          placeholder={tt("Ex. 130")}
-                          maxLength={120}
-                          value={item.reference}
-                          onChange={(e) =>
-                            updateItem(item.id, { reference: e.target.value })
-                          }
-                        />
-                      </label>
-                    </PopoverContent>
-                  </Popover>
+                  MaterialCaption ? (
+                    <MaterialCaption
+                      item={item}
+                      updateItem={updateItem}
+                      open={captionOpen}
+                      onOpenChange={(open) => setCaption(open ? item.id : null)}
+                    />
+                  ) : (
+                    <Button type="button" variant="secondary" className="px-1.5"
+                      aria-haspopup="dialog" aria-expanded={false} aria-busy={captionOpen || undefined}
+                      onPointerEnter={() => warm(loadCaption)}
+                      onFocus={() => warm(loadCaption)}
+                      onClick={() => setCaption(item.id)}
+                    >
+                      {tt("Légende")}
+                    </Button>
+                  )
                 )}
                 {item?.kind === "text" && (
                   <>
-                    <Button variant="secondary" type="button" onClick={() => setEditing(item.id)}>
-                      {tt("Modifier")}
+                    <Button variant="secondary" type="button" className="mbe-text-edit" aria-label={tt("Modifier")} title={tt("Modifier")} onClick={() => setEditing(item.id)}>
+                      <Pencil aria-hidden="true" />
+                      <span>{tt("Modifier")}</span>
                     </Button>
                     <NativeSelect
+                      className="pr-7"
                       aria-label={tt("Style du texte")}
                       value={item.style}
                       onChange={(e) => {
@@ -1794,28 +1967,35 @@ export function MoodBoardEditor({
                     <>
                       {item.kind === "text" && (
                         <>
-                          <DropdownMenuRadioGroup className="mbe-narrow" value={item.align}>
+                          <DropdownMenuRadioGroup className="mbe-narrow mbe-format" value={item.align}>
                             <DropdownMenuLabel>{tt("Alignement")}</DropdownMenuLabel>
                             {ALIGNS.map((a) => (
                               <DropdownMenuRadioItem
                                 key={a.value}
                                 value={a.value}
+                                aria-label={a.label}
+                                title={a.label}
+                                textValue={a.label}
+                                className="min-w-11 justify-center px-0 data-[state=checked]:bg-accent [&>span:first-child]:hidden"
                                 onSelect={() => updateItem(item.id, { align: a.value })}
                               >
-                                {a.label}
+                                <AlignIcon align={a.value} />
                               </DropdownMenuRadioItem>
                             ))}
                           </DropdownMenuRadioGroup>
-                          <DropdownMenuRadioGroup className="mbe-narrow" value={item.color}>
+                          <DropdownMenuRadioGroup className="mbe-narrow mbe-format" value={item.color}>
                             <DropdownMenuLabel>{tt("Couleur du texte")}</DropdownMenuLabel>
                             {INKS.map((c) => (
                               <DropdownMenuRadioItem
                                 key={c}
                                 value={c}
+                                aria-label={tt("Texte {v1}", { v1: inkName(c) })}
+                                title={tt("Texte {v1}", { v1: inkName(c) })}
+                                textValue={inkName(c)}
+                                className="min-w-11 justify-center px-0 data-[state=checked]:bg-accent [&>span:first-child]:hidden"
                                 onSelect={() => updateItem(item.id, { color: c })}
                               >
                                 <span className="mbe-dot" style={{ background: c }} aria-hidden="true" />
-                                {inkName(c).charAt(0).toUpperCase() + inkName(c).slice(1)}
                               </DropdownMenuRadioItem>
                             ))}
                           </DropdownMenuRadioGroup>
@@ -1826,6 +2006,21 @@ export function MoodBoardEditor({
                   )}
               </div>
               <span className="mbe-toolbar-end">
+                {item && (
+                  <Button
+                    variant="secondary"
+                    size="icon"
+                    className="mbe-done"
+                    aria-label={tt("Terminer la sélection")}
+                    title={tt("Terminer la sélection")}
+                    onClick={() => {
+                      setSelected(null);
+                      setEditing(null);
+                    }}
+                  >
+                    <Check aria-hidden="true" />
+                  </Button>
+                )}
                 {item && (
                   <button
                     type="button"
@@ -1890,17 +2085,19 @@ export function MoodBoardEditor({
               </p>
             )}
 
-            <div className="mbe-canvas-area">
+            <div
+              className="mbe-canvas-area"
+              onPointerDown={(e) => {
+                if (gesture.current?.el?.isConnected) return;
+                if (e.target instanceof Element && e.target.closest(".mood-item, .mbe-pages")) return;
+                setSelected(null);
+                setEditing(null);
+              }}
+            >
               <div
                 ref={boardRef}
                 className={`mood-board mbe-board${dropping ? " drop-over" : ""}`}
                 aria-busy={preparing || undefined}
-                onPointerDown={(e) => {
-                  if (e.target instanceof Element && !e.target.closest(".mood-item")) {
-                    setSelected(null);
-                    setEditing(null);
-                  }
-                }}
                 onDragOver={(e) => {
                   e.preventDefault();
                   e.dataTransfer.dropEffect = "copy";
@@ -1909,11 +2106,7 @@ export function MoodBoardEditor({
                 onDragLeave={() => setDropping(false)}
                 onDrop={onDrop}
               >
-                <BoardView
-                  board={board}
-                  resolve={resolve}
-                  renderItem={renderItem}
-                />
+                <BoardView board={board} resolve={resolve} renderItem={renderItem} />
                 {preparing ? (
                   <div className="mood-board-state" role="status">
                     <span className="mood-spinner" aria-hidden="true" />
@@ -1975,7 +2168,12 @@ export function MoodBoardEditor({
                     </button>
                   </li>
                 </ol>
-                <RowMenu label={tt("Actions de la page")}>
+                <RowMenu label={tt("Actions de la page")}
+                  offline={(close) => <LocalActions title={tt("Actions de la page")} close={close} actions={[
+                    { label: tt("Dupliquer la page"), run: copyPage, disabled: preparing },
+                    { label: tt("Nouvelle page vide"), run: addPage, disabled: preparing },
+                    { label: tt("Supprimer la page"), run: deletePage, disabled: pages.length < 2 },
+                  ]} />}>
                   <DropdownMenuLabel>
                     {tx("Page {v1}", { v1: Math.max(1, pages.findIndex((b) => b.key === page) + 1) })}
                   </DropdownMenuLabel>
@@ -2038,7 +2236,13 @@ export function MoodBoardEditor({
                 onClick={() => toggleLibrary(true)}
               >
                 <TabsTrigger value="photos">{tt("Photos")}</TabsTrigger>
-                <TabsTrigger value="matieres">{tt("Matières")}</TabsTrigger>
+                <TabsTrigger
+                  value="matieres"
+                  onPointerEnter={() => warm(loadMaterials)}
+                  onFocus={() => warm(loadMaterials)}
+                >
+                  {tt("Matières")}
+                </TabsTrigger>
               </TabsList>
               <button
                 type="button"
@@ -2118,11 +2322,7 @@ export function MoodBoardEditor({
                               title={`${replacing ? "Remplacer par" : "Ajouter à la planche"} : ${p.alt || "photo"}`}
                             >
                               <img
-                                src={
-                                  uploadId(p.src) !== null
-                                    ? resolve(p.src)
-                                    : sized(p.src, 400)
-                                }
+                                src={thumbResolve(p.src)}
                                 alt=""
                                 loading="lazy"
                               />
@@ -2209,73 +2409,28 @@ export function MoodBoardEditor({
                         );
                     }}
                   />
-                  {(section?.finishes.length || 0) > 0 && (
-                    <MaterialGroup
-                      label={tt("Finitions des produits")}
-                      items={section!.finishes.map((f) => ({
-                        ...f,
-                        key: `${f.src || f.color}-${f.alt}`,
-                      }))}
-                      onAdd={(f) => addFinish(f)}
-                      thumb={(f) => (f.src ? sized(f.src, 300) : "")}
-                      disabled={preparing}
-                    />
-                  )}
-                  {uploads.length > 0 && (
-                    <MaterialGroup
-                      label={tt("Mes photos")}
-                      items={uploads.map((u) => ({
-                        key: u.id,
-                        src: `upload:${u.id}`,
-                        alt: u.name.replace(/\.\w+$/, ""),
-                        tag: "ajout" as const,
-                      }))}
-                      onAdd={(f) =>
-                        void addMaterial({ src: f.src, name: f.alt })
-                      }
-                      thumb={(f) => resolve(f.src)}
-                      disabled={preparing}
-                    />
-                  )}
-                  {library.length > 0 && (
-                    <LibraryShelf
+                  {Materials ? (
+                    <Materials
+                      finishes={section?.finishes || []}
+                      uploads={uploads}
                       library={library}
-                      totals={libraryAll ? undefined : libraryTotals}
-                      onNeedAll={loadLibrary}
-                      query={libraryQuery}
-                      onQuery={setLibraryQuery}
-                      onAdd={onLibraryAdd}
-                      thumb={libraryThumb}
-                      disabled={preparing}
+                      libraryTotals={libraryAll ? undefined : libraryTotals}
+                      loadLibrary={loadLibrary}
+                      libraryQuery={libraryQuery}
+                      setLibraryQuery={setLibraryQuery}
+                      onLibraryAdd={onLibraryAdd}
+                      addMaterial={addMaterial}
+                      resolve={resolve}
+                      preparing={preparing}
                     />
-                  )}
-                  {TEXTURE_GROUPS.map((g) => (
-                    <MaterialGroup
-                      key={g.label}
-                      label={g.label}
-                      items={g.items.map((t) => ({
-                        key: t.id,
-                        src: textureUrl(t.id),
-                        alt: t.name,
-                        tag: "finition" as const,
-                      }))}
-                      onAdd={(f) =>
-                        void addMaterial({ src: f.src, name: f.alt })
-                      }
-                      thumb={(f) => f.src}
-                      disabled={preparing}
-                    />
-                  ))}
-                  <p className="muted mood-hint">
-                    {tt("Textures Poly Haven, CC0.")}
-                  </p>
+                  ) : <span role="status">{tt("Chargement…")}</span>}
               </TabsContent>
             </div>
           </aside>
           </Tabs>
           {sections.length > 0 && !overview && (
-            <Tooltip>
-              <TooltipTrigger
+            <Hint hint={libraryHint}>
+              <button
                 type="button"
                 className="mbe-library-edge"
                 data-no-steady=""
@@ -2285,15 +2440,13 @@ export function MoodBoardEditor({
                 onClick={() => toggleLibrary()}
               >
                 <ChevronIcon />
-              </TooltipTrigger>
-              <TooltipContent sideOffset={6} collisionPadding={8}>
-                {libraryHint}
-              </TooltipContent>
-            </Tooltip>
+              </button>
+            </Hint>
           )}
         </TabsContent>
       )}
-      {confirmRecompose && section && (
+      {opening && <span className="sr-only" role="status">{tt("Chargement…")}</span>}
+      {Modal && confirmRecompose && section && (
         <Modal
           title={tt("Recomposer depuis le devis")}
           onClose={() => setConfirmRecompose(false)}
@@ -2323,7 +2476,7 @@ export function MoodBoardEditor({
           </div>
         </Modal>
       )}
-      {cropItem &&
+      {CropDialog && cropItem &&
         (cropItem.kind === "photo" || cropItem.kind === "material") && (
           <CropDialog
             src={
@@ -2475,152 +2628,3 @@ const SwapIcon = () => (
     <path d="M2.5 5.5h10l-2.5-2.5M13.5 10.5h-10L6 13" />
   </Icon>
 );
-
-const LibraryShelf = memo(function LibraryShelf({
-  library,
-  totals,
-  onNeedAll,
-  query,
-  onQuery,
-  onAdd,
-  thumb,
-  disabled,
-}: {
-  library: LibraryEntry[];
-  totals?: Record<string, number>;
-  onNeedAll: () => void;
-  query: string;
-  onQuery: (q: string) => void;
-  onAdd: (item: PaletteItem) => void;
-  thumb: (item: PaletteItem) => string;
-  disabled?: boolean;
-}) {
-  const { t, tx } = useT();
-  const groups = useMemo(
-    () =>
-      groupLibrary(
-        query.trim() ? library.filter((m) => matchLibrary(m, query)) : library,
-      ),
-    [library, query],
-  );
-  const partial = !!totals && !!query.trim();
-  return (
-    <div className="mood-library">
-      <label className="mood-library-search">
-        <span>{t("Bibliothèque Mikado Pro")}</span>
-        <Input
-          type="search"
-          value={query}
-          placeholder={t("Ex. Hallingdal 130")}
-          onFocus={onNeedAll}
-          onChange={(e) => {
-            onNeedAll();
-            onQuery(e.target.value);
-          }}
-        />
-      </label>
-      {groups.length === 0 && !partial && (
-        <p className="muted mood-hint">{t("Aucune matière ne correspond.")}</p>
-      )}
-      {groups.map((g) => {
-        const total = partial ? g.items.length : (totals?.[g.maker] ?? g.items.length);
-        return (
-        <div key={g.maker}>
-          <MaterialGroup
-            label={`${g.maker} (${total})`}
-            items={g.items.slice(0, LIBRARY_SHOWN).map((m) => ({
-              key: m.id,
-              src: `library:${m.id}`,
-              alt: libraryLabel(m),
-              name: m.collection,
-              reference: m.colour,
-              maker: m.maker,
-              tag: "finition" as const,
-            }))}
-            onAdd={onAdd}
-            thumb={thumb}
-            disabled={disabled}
-          />
-          {total > LIBRARY_SHOWN && (
-            <p className="muted mood-hint">
-              {tx("{v1} autres : affinez.", { v1: total - LIBRARY_SHOWN })}
-            </p>
-          )}
-        </div>
-        );
-      })}
-    </div>
-  );
-});
-
-function MaterialGroup({
-  label,
-  items,
-  onAdd,
-  thumb,
-  disabled,
-}: {
-  label: string;
-  items: (PaletteItem & { key: string })[];
-  onAdd: (item: PaletteItem) => void;
-  thumb: (item: PaletteItem) => string;
-  disabled?: boolean;
-}) {
-  const { t } = useT();
-  return (
-    <section className="mood-material-group" aria-label={label}>
-      <h3>{label}</h3>
-      <ul>
-        {items.map((m) => {
-          const src = thumb(m);
-          return (
-            <li key={m.key}>
-              <button
-                type="button"
-                className="mood-material"
-                draggable
-                disabled={disabled}
-                title={m.maker ? `${m.alt} · ${m.maker}` : m.alt}
-                aria-label={t("Ajouter la matière {alt}", { alt: m.alt })}
-                onDragStart={(e) => {
-                  const { key: _key, ...data } = m;
-                  e.dataTransfer.setData(
-                    "application/x-mood-material",
-                    JSON.stringify(data),
-                  );
-                  e.dataTransfer.effectAllowed = "copy";
-                }}
-                onClick={() => onAdd(m)}
-              >
-                {src ? (
-                  <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    onError={(e) => {
-                      (
-                        // SAFETY: closest("li") renvoie un élément HTML de la liste ou null.
-                        e.currentTarget.closest("li") as HTMLElement | null
-                      )?.setAttribute("hidden", "");
-                    }}
-                  />
-                ) : (
-                  <span
-                    className="mood-material-color"
-                    style={{ background: m.color }}
-                  />
-                )}
-                <span className="mood-photo-name">{m.name ?? m.alt}</span>
-                {m.reference && (
-                  <span className="mood-photo-name mood-material-colour">
-                    {m.reference}
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}

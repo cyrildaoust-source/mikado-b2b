@@ -46,7 +46,8 @@ async function saisir(browser, base, format, planche) {
     if (!planche) {
       await activer(bouton("Nouveau carnet"));
 
-      if (format.mobile) await activer(bouton("Modifier"));
+      // Une feuille vierge s'ouvre directement en écriture, même au téléphone.
+      await page.getByRole("radio", { name: "Stylo", exact: true }).waitFor();
     }
 
     const feuille = page.locator(planche ? ".mbe-board" : ".cn-editor .cn-sheet");

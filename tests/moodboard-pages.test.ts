@@ -5,7 +5,6 @@ import {
   blankPage,
   duplicatePage,
   mergePages,
-  moodSchema,
   projectPages,
   roomOf,
   restack,
@@ -13,6 +12,7 @@ import {
   type Board,
   type BoardItem,
 } from "../app/domain/moodboard";
+import { moodSchema } from "../app/domain/moodboard-schema";
 
 const swatch = (id: string): BoardItem => ({ id, kind: "color", x: 0, y: 0, w: 0.1, h: 0.1, color: "#000000", label: "" });
 
@@ -94,4 +94,15 @@ test("deux premières ouvertures créant le même contenu ne le dupliquent pas",
   const here = { ...page("salon"), itemsBackToFront: [swatch("a")] };
   const there = { ...page("salon"), itemsBackToFront: [swatch("b")] };
   assert.deepEqual(mergePages([], [here], [there]).boards, [here]);
+});
+
+test("un ordre de propriétés différent ne crée pas de copie, un autre ordre des calques en crée une", () => {
+  const first = swatch("a");
+  const second = { ...swatch("b"), x: 0.3 };
+  const here = { ...page("salon"), itemsBackToFront: [first, second] };
+  const { x, ...rest } = first;
+  const there = { ...page("salon"), itemsBackToFront: [{ ...rest, x }, second] };
+  assert.deepEqual(mergePages([], [here], [there]).boards, [here]);
+  there.itemsBackToFront.reverse();
+  assert.equal(mergePages([], [here], [there]).boards.length, 2);
 });

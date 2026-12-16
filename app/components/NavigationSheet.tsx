@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useT } from "../i18n/react";
 import { LIBELLES } from "../i18n/libelles";
@@ -15,10 +15,26 @@ export function NavigationSheet({ open, setOpen, trigger, children }: {
 }) {
   const { t } = useT();
   const menuButton = useRef<HTMLButtonElement>(null);
+  // Le volet reste visible pendant sa sortie. Conserver les sous-rubriques
+  // affichées au clic, même si la page de destination est déjà chargée.
+  const links = useRef(children);
+  useLayoutEffect(() => {
+    if (open) links.current = children;
+  }, [open, children]);
+  const panel = () => document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-navigation]');
+  const scrim = () => {
+    const overlay = panel()?.previousElementSibling;
+    return overlay instanceof HTMLElement && overlay.dataset.slot === "sheet-overlay" ? overlay : null;
+  };
   const drawer = useSwipeToClose({
-    panel: () => document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-navigation]'),
-    scrim: () => document.querySelector<HTMLElement>('[data-slot="sheet-overlay"]'),
-    onClose: () => setOpen(false),
+    panel,
+    scrim,
+    onClose: () => {
+      // Le glissement a déjà sorti le volet et effacé le voile. Empêcher
+      // Radix de les réafficher pour jouer une seconde animation de sortie.
+      for (const el of [panel(), scrim()]) if (el) el.style.animationName = "none";
+      setOpen(false);
+    },
   });
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -45,7 +61,7 @@ export function NavigationSheet({ open, setOpen, trigger, children }: {
           </SheetClose>
         </SheetHeader>
         <nav aria-label={t("Navigation principale")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6">
-          {children}
+          {open ? children : links.current}
         </nav>
       </SheetContent>
     </Sheet>

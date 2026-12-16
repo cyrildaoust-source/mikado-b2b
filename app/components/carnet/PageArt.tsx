@@ -1,7 +1,10 @@
-import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
+import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { InkItem, PageContent, PhotoItem, TextItem } from "../../domain/carnet";
 import { PAGE_H, PAGE_W } from "../../domain/carnet-card";
 import { inkPath } from "./ink";
+import type { InkPreview } from "./InkPreview";
+
+export const DENSE_INK = 400;
 
 export const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
@@ -15,9 +18,15 @@ export function textStyle(t: Pick<TextItem, "x" | "y" | "w" | "size" | "color">)
   };
 }
 
-const Ink = memo(function Ink({ item }: { item: InkItem }) {
+type Paths = Map<string, SVGPathElement>;
+
+const Ink = memo(function Ink({ item, paths }: { item: InkItem; paths?: Paths }) {
   return (
     <path
+      ref={paths && ((el) => {
+        if (el) paths.set(item.id, el);
+        else paths.delete(item.id);
+      })}
       d={inkPath(item)}
       fill={item.color}
       className={item.tool === "marker" ? "cn-marker" : undefined}
@@ -28,7 +37,8 @@ const Ink = memo(function Ink({ item }: { item: InkItem }) {
 export function PageArt({
   content,
   fileUrl,
-  hidden,
+  paths,
+  preview: Preview,
   editing,
   children,
   inkRef,
@@ -38,7 +48,8 @@ export function PageArt({
 }: {
   content: PageContent;
   fileUrl: (file: string) => string;
-  hidden?: Set<string>;
+  paths?: Paths;
+  preview?: typeof InkPreview;
   editing?: string | null;
   children?: ReactNode;
   inkRef?: Ref<SVGGElement>;
@@ -46,9 +57,29 @@ export function PageArt({
   sheetRef?: Ref<HTMLDivElement>;
   thumb?: boolean;
 }) {
-  const photos = content.items.filter((i): i is PhotoItem => i.t === "photo");
-  const texts = content.items.filter((i): i is TextItem => i.t === "text");
-  const inks = content.items.filter((i): i is InkItem => i.t === "ink");
+  // À chaque zoom et changement d'état de la sauvegarde, garder les calques
+  // déjà préparés, y compris les milliers de traits d'une page dense.
+  const { photos, texts, strokes, mixed } = useMemo(() => {
+    const photos: PhotoItem[] = [];
+    const texts: TextItem[] = [];
+    const strokes: ReactNode[] = [];
+    let mixed = false;
+
+    for (const item of content.items) {
+      if (item.t === "photo") photos.push(item);
+      else if (item.t === "text") texts.push(item);
+      else if (item.t === "ink") {
+        mixed ||= item.tool === "marker";
+        strokes.push(<Ink key={item.id} item={item} paths={paths} />);
+      }
+    }
+
+    return { photos, texts, strokes, mixed };
+  }, [content.items, paths]);
+
+  // Seul l'éditeur utilise le canvas. Les vignettes gardent le SVG.
+  const preview = Preview && paths && strokes.length > DENSE_INK;
+
   return (
     <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`} data-apercu="">
       {photos.map((p) => (
@@ -70,10 +101,16 @@ export function PageArt({
           </div>
         ),
       )}
+      {preview && <Preview key={mixed ? "mixed" : "pen"} items={content.items} paths={paths} mixed={mixed} />}
       <svg className="cn-ink" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} aria-hidden="true">
-        {inks.map((i) => (hidden?.has(i.id) ? null : <Ink key={i.id} item={i} />))}
-        <g ref={inkRef} />
+        {strokes}
+        {!preview && <g ref={inkRef} />}
       </svg>
+      {preview && (
+        <svg className="cn-live" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} aria-hidden="true">
+          <g ref={inkRef} />
+        </svg>
+      )}
       {children}
     </div>
   );

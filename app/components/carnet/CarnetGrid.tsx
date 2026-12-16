@@ -5,13 +5,7 @@ import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
 import { useT } from "../../i18n/react";
 import { Input } from "~/components/ui/input";
-
-export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
-
-export function projectLabel(q: { number: string | null; title: string } | null) {
-  if (!q) return "";
-  return [q.number, q.title].filter(Boolean).join(" · ");
-}
+import { fileUrl, projectLabel } from "./links";
 
 export function CarnetGrid({
   notebooks,

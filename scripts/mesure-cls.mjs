@@ -572,6 +572,49 @@ async function measureCheckbox(page, h) {
   return { scroll, unusable: Math.abs(after - before) > 2 ? "grille déplacée après le filtre de stock" : "" };
 }
 
+// Radix rend le bouton inerte tant que la liste est ouverte. Retenter
+// le clic sur ce bouton ferait défiler la page dans Playwright.
+async function measureListbox(page, h, y0) {
+  const id = await h.getAttribute("aria-controls");
+  const list = page.locator(`[role=listbox][id="${id}"]`);
+  const legalForm = await h.evaluate((e) => e.matches(".cabinet-form [data-field=legalForm]"));
+  const value = () => h.evaluate((e) => new FormData(e.form).get(e.dataset.field));
+  const initial = legalForm ? await value() : null;
+  const label = await h.innerText();
+  let scroll = 0;
+  const checkScroll = async () => {
+    scroll = Math.max(scroll, Math.abs((await scrollY(page)) - y0));
+  };
+  const close = async () => {
+    await list.waitFor({ state: "hidden", timeout: 2000 });
+    await settle(page, legalForm ? 300 : 450);
+    if (!(await h.evaluate((e) => e.getAttribute("aria-expanded") === "false" && e === document.activeElement)))
+      throw new Error("la liste ne rend pas le focus à son bouton");
+    await checkScroll();
+  };
+  await list.waitFor({ timeout: 2000 });
+  await checkScroll();
+  await page.keyboard.press("Escape");
+  await close();
+  if (!legalForm) return { scroll };
+  if (!initial || (await value()) !== initial) throw new Error("forme juridique modifiée par Échap");
+  for (const restore of [false, true]) {
+    await h.click({ timeout: 2000 });
+    await list.waitFor({ timeout: 2000 });
+    await checkScroll();
+    const option = restore
+      ? list.getByRole("option", { name: label, exact: true })
+      : list.locator('[role="option"][data-state="unchecked"]:not([aria-disabled=true])').first();
+    const chosen = await option.innerText({ timeout: 2000 });
+    await option.click({ timeout: 2000 });
+    await close();
+    const current = await value();
+    if (!current || (current === initial) !== restore || (await h.innerText()) !== chosen)
+      throw new Error("forme juridique choisie non appliquée");
+  }
+  return { scroll };
+}
+
 async function measureOther(page, h) {
   // Volet dépliant ou champ à suggestions : ouvert puis refermé.
   await placeAt(h, 0.5);
@@ -580,17 +623,10 @@ async function measureOther(page, h) {
   const y0 = await scrollY(page);
   await h.click({ timeout: 2000 });
   await page.waitForTimeout(450);
-  if (await h.evaluate((e) => e.matches('button[role=combobox][aria-haspopup=listbox]'))) {
-    // Radix rend le bouton inerte tant que la liste est ouverte. Retenter
-    // le clic sur ce bouton ferait défiler la page dans Playwright.
-    const id = await h.getAttribute("aria-controls");
-    const list = page.locator(`[role=listbox][id="${id}"]`);
-    await list.waitFor({ timeout: 2000 });
-    await page.keyboard.press("Escape");
-    await list.waitFor({ state: "hidden", timeout: 2000 });
-    if (!(await h.evaluate((e) => e.getAttribute("aria-expanded") === "false" && e === document.activeElement)))
-      return { unusable: "la liste ne rend pas le focus à son bouton" };
-  } else if (await h.evaluate((e) => e.parentElement?.open ?? true).catch(() => false)) {
+  // Radix laisse parfois « listbox » implicite sur le bouton combobox.
+  if (await h.evaluate((e) => e.matches("button[role=combobox]:is([aria-haspopup=listbox], [data-slot=select-trigger])")))
+    return measureListbox(page, h, y0);
+  if (await h.evaluate((e) => e.parentElement?.open ?? true).catch(() => false)) {
     await h.click({ timeout: 2000 }).catch(() => page.keyboard.press("Escape"));
   } else await page.keyboard.press("Escape");
   await page.waitForTimeout(450);
@@ -777,9 +813,11 @@ async function measureWidth(w) {
     const nav = mobile ? NAV_SHEET : ".pro-nav";
     const before = await referralY();
     initialY ??= before;
+    const wrongMenu = mobile && await page.locator(`${nav} a[href="/app/catalogue"] + .nav-sub a:visible`).count() !== 4;
     const link = page.locator(`${nav} a[href="${to}"]:visible`).first();
     let unusable = await navigate(link, to);
     await settle(page);
+    if (wrongMenu) unusable ||= "sous-pages du Catalogue incorrectes dans le tiroir";
     const position = mobile ? before : await referralY();
     if (initialY !== undefined && (position === undefined || Math.abs(position - initialY) > 2))
       unusable ||= "Parrainage déplacé dans le menu";
@@ -937,7 +975,9 @@ async function measureWidth(w) {
             : tag === "case"
               ? await measureCheckbox(page, h)
             : menu
-              ? await measureMenu(page, h)
+              // Les options du catalogue se chargent au premier appui. Suivre
+              // la commande à sa place dans la page, même si son nœud change.
+              ? await measureMenu(page, tag === "button" ? controls.nth(i) : h)
               : await measureOther(page, h);
       } catch (error) {
         await page.keyboard.press("Escape").catch(() => null);
@@ -1005,7 +1045,7 @@ async function measureLateFonts(w) {
 }
 
 if (fiche && pages.includes("/app/catalogue/:fiche")) {
-  for (const w of [390, 1024]) await measureLateFonts(w);
+  for (const w of [390, 414, 1024]) await measureLateFonts(w);
 }
 
 // 4. Sans script (ou avant qu'il soit chargé) : une liste ouverte se voit.
@@ -1290,7 +1330,7 @@ for (const w of [375, 1440]) {
     note({ w, kind: "commande", what: "/app/catalogue · Échap dans la recherche d'une liste", cls: null, top: [], unusable: "liste à recherche introuvable" });
   }
   // Liste ouverte, puis tiroir du menu (téléphone) : un seul Échap le ferme.
-  const tiroir = page.locator(".pro-nav-toggle");
+  const tiroir = page.locator("button.pro-nav-toggle");
   if (w === 375) {
     await liste.locator("summary").focus();
     await page.keyboard.press("Enter");
@@ -1301,17 +1341,19 @@ for (const w of [375, 1440]) {
     await page.waitForTimeout(300);
     const ouvert = await page.locator(NAV_SHEET).isVisible() && await tiroir.getAttribute("aria-expanded") === "true";
     await page.keyboard.press("Escape");
-    // Le tiroir reste monté pendant les 300 ms de son animation de sortie.
-    const ferme = await page.locator(NAV_SHEET).waitFor({ state: "detached", timeout: 2000 })
-      .then(() => true, () => false);
-    const encore = !ferme || await tiroir.getAttribute("aria-expanded") !== "false";
+    // Le volet reste monté pendant l'animation de sortie, puis rend le focus.
+    const ferme = await page.waitForFunction(
+      (sheet) => !document.querySelector(sheet) && document.activeElement?.matches('button.pro-nav-toggle[aria-expanded="false"]'),
+      NAV_SHEET,
+      { timeout: 2000 },
+    ).catch(() => false);
     note({
       w,
       kind: "commande",
       what: "tiroir du menu ouvert par-dessus une liste · un Échap",
       cls: null,
       top: [],
-      unusable: !listeOuverte || !ouvert ? "liste ou tiroir non ouvert" : encore ? "le tiroir reste ouvert après Échap" : "",
+      unusable: !listeOuverte || !ouvert ? "liste ou tiroir non ouvert" : !ferme ? "Échap ne ferme pas le tiroir avec retour du focus au menu" : "",
     });
   }
   await ctx.close();
@@ -1522,9 +1564,11 @@ for (const w of [340, 1224]) {
     await page.waitForTimeout(300);
     if (!(await list.isVisible())) throw new Error("menu fermé alors que des prix restent visibles");
     await page.evaluate(() => window.scrollTo(0, 620));
-    await list.waitFor({ state: "hidden", timeout: 2000 }).catch(() => {
+    // Le retour du focus est déclenché au démontage, après l’animation.
+    await list.waitFor({ state: "detached", timeout: 1000 }).catch(() => {
       throw new Error("menu des tarifs resté ouvert hors écran");
     });
+    await settle(page, 80);
     const accessible = await page.locator(".catalogue-instock-toggle [role=checkbox]").evaluate((input) => {
       input.focus({ preventScroll: true });
       return document.activeElement === input;
@@ -2456,7 +2500,7 @@ if (args.pagination) {
 }
 await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut", async (page) => {
   const search = page.locator('.list-toolbar input[name="q"]');
-  const statuses = page.locator(".list-card > nav");
+  const statuses = page.locator(".devis-page .list-card > nav");
   const archived = statuses.locator('a[href*="status=archived"]');
   await search.fill("xxyz");
   await search.press("Enter");
@@ -2465,11 +2509,11 @@ await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut
   await page.waitForFunction(() => document.querySelector(".list-toolbar input[name=q]")?.value === "", null, { timeout: 5000 });
   await archived.click();
   await page.waitForURL((u) => u.searchParams.get("status") === "archived");
+  await archived.and(page.locator('[aria-current=page]')).waitFor();
   if (new URL(page.url()).searchParams.get("q")) throw new Error("ancienne recherche envoyée");
-  await statuses.locator('a[href*="status=archived"][aria-current=page]').waitFor();
   await page.locator('.pro-nav-links a[href="/app/devis"]').first().click();
   await page.waitForURL(base + "/app/devis");
-  await statuses.locator('a[href="/app/devis"][aria-current=page]').waitFor();
+  await statuses.locator('a[href="/app/devis"][aria-current=page]').waitFor({ timeout: 5000 });
 });
 for (const term of ["xxyz", "EV8H"]) {
   await parcours(1440, 900, "/app/catalogue", `catalogue · recherche « ${term} » avec défilement rapide`, async (page, row) => {
@@ -2916,7 +2960,10 @@ if (ouvert) {
       try {
         await page.locator(".catalogue-pane .catalogue-item:has(.catalogue-sheet) .catalogue-photo").first().click();
         await page.locator(".product-summary [role=status]").waitFor();
-        await page.getByRole("dialog").filter({ has: page.locator(".product-summary") }).evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
+        await page.getByRole("dialog")
+          .and(page.locator('.product-summary-dialog[data-state="open"]'))
+          .filter({ has: page.locator(".product-summary") })
+          .evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
         await page.waitForTimeout(700);
         initial = await positions();
         await take(page);

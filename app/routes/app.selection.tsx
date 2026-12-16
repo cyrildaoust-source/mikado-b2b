@@ -1,7 +1,8 @@
-import { Link, redirect, type LoaderFunctionArgs } from "react-router";
+import { Link, redirect, useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 import { canCreateQuotes, context } from "../services/context.server";
+import { currentBasket } from "../services/sample-basket.server";
 import { pageTitle } from "../domain/brand";
-import { SampleBasketList, useSampleBasket } from "../components/samples/SampleBasket";
+import { SampleBasketList, useBasketActions } from "../components/samples/SampleBasket";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 
@@ -14,13 +15,20 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
+
   if (!canCreateQuotes(c)) throw redirect("/app");
-  return null;
+
+  if (!c.user || c.user.id <= 0)
+    throw new Response("Ce compte ne demande pas d'échantillons.", { status: 403 });
+  return currentBasket(c.user.id);
 }
 
 export default function Selection() {
   const { t } = useT();
-  const basket = useSampleBasket();
+  const current = useLoaderData<typeof loader>();
+  const { state, revalidate } = useRevalidator();
+  const basket = useBasketActions({ current, loading: state !== "idle", refresh: revalidate });
+
   return (
     <main className="workspace selection-page">
       <header className="list-header">
@@ -30,7 +38,7 @@ export default function Selection() {
         </Link>
       </header>
       <section className="list-card">
-        <SampleBasketList basket={basket} />
+        <SampleBasketList key={current.userId} basket={basket} />
       </section>
     </main>
   );

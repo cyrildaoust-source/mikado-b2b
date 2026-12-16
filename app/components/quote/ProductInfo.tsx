@@ -5,8 +5,7 @@ import { Modal } from "./Modal";
 import type { Line } from "../../domain/quote";
 import { publicUnitPrice } from "../../domain/pro";
 import type { SpecGroup } from "../../domain/specs";
-import { safeImage } from "../QuoteDocument";
-import { sized } from "../catalog/image";
+import { onShopifyCdn, sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
 import { catalogueLinks } from "../../domain/add-target";
 import { Link } from "react-router";
@@ -72,7 +71,7 @@ export function ProductInfo({
       live = false;
     };
   }, [line.variantId, line.sku]);
-  const image = safeImage(info?.image || line.image);
+  const image = info?.image || line.image;
   const dims = info?.specs.find((g) => /^dimension/i.test(g.title));
   const others = (info?.specs || []).filter(
     (g) => g !== dims && g.specs.length > 0 && !g.specs.every((s) => s.url),
@@ -91,7 +90,7 @@ export function ProductInfo({
     >
       <div className="product-summary">
         <div className="product-summary-photo">
-          {image ? (
+          {image && onShopifyCdn(image) ? (
             <img src={sized(image, 600)} alt="" />
           ) : (
             <span aria-hidden="true">◇</span>

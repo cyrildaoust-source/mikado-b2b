@@ -195,6 +195,8 @@
 }
 
 .cn-sheet {
+  /* Seule la page utilise le zoom. Éviter de le propager à chaque trait SVG. */
+  --zoom: initial;
   position: relative;
   container-type: inline-size;
   width: 100%;
@@ -204,6 +206,11 @@
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
+}
+.cn-sheet.cn-preparing {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
 }
 .cn-sheet.paper-lines {
   background-image: linear-gradient(to bottom, transparent calc(var(--taille-4cqw) - var(--taille-1)), var(--couleur-dfe5ee) calc(var(--taille-4cqw) - var(--taille-1)));
@@ -253,6 +260,7 @@
 }
 .cn-text-edit {
   z-index: var(--plan-3);
+  scroll-margin: var(--espace-12);
   min-height: var(--taille-1-35em);
   overflow: auto;
   resize: none;
@@ -261,12 +269,37 @@
   -webkit-user-select: text;
   user-select: text;
 }
-.cn-ink {
+.cn-ink,
+.cn-live,
+.cn-ink-preview canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
+}
+.cn-ink-preview {
+  display: none;
+}
+@media screen {
+  .cn-ink-preview[data-outside] + .cn-ink,
+  .cn-ink-preview[data-ready] + .cn-ink {
+    display: none;
+  }
+  .cn-ink-preview[data-ready] {
+    display: contents;
+  }
+  /* L'aperçu seul peut être rééchantillonné plus vite pendant le geste.
+     Le rendu normal revient dès le lâcher, même en cas d'interruption. */
+  .cn-scroller[data-pinching] .cn-ink-preview canvas {
+    image-rendering: optimizeSpeed;
+  }
+}
+.cn-ink-filter {
+  mix-blend-mode: multiply;
+}
+.cn-ink-filter + canvas {
+  mix-blend-mode: plus-lighter;
 }
 .cn-marker {
   opacity: var(--opacite-0-45);
@@ -289,12 +322,6 @@ body:has(.cn-editor) {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr);
   background: var(--ground, var(--couleur-f2f1ee));
-}
-.cn-editor:has(.cn-style-pop, .cn-warning) {
-  grid-template-rows: auto auto auto minmax(0, 1fr);
-}
-.cn-editor:has(.cn-style-pop):has(.cn-warning) {
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
 }
 @media (min-width: 1181px) {
   .pro-app .cn-editor {
@@ -340,6 +367,7 @@ body:has(.cn-editor) {
 }
 .cn-title {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 0 1 var(--taille-420);
   min-width: 0;
   padding-left: var(--espace-8);
@@ -353,10 +381,11 @@ body:has(.cn-editor) {
   max-width: 100%;
   min-width: 0;
   min-height: 0;
-  height: var(--taille-20);
+  height: var(--taille-24);
   padding: 0 var(--espace-4);
   overflow: hidden;
   border: 0;
+  border-radius: var(--radius-small);
   background: transparent;
   box-shadow: none;
   color: var(--mikado);
@@ -391,23 +420,35 @@ body:has(.cn-editor) {
   white-space: nowrap;
   font-size: var(--texte-12);
 }
-.cn-warning {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--espace-6) var(--espace-12);
-  min-width: 0;
-  padding: var(--espace-8) var(--espace-12);
-  border-bottom: var(--trait-1) solid var(--line);
-  background: var(--surface);
-  color: var(--danger);
-  font-size: var(--texte-13);
-  line-height: var(--interligne-1-4);
-  text-align: center;
+.cn-project-short,
+.cn-offline-short,
+.cn-status .cn-svg {
+  display: none;
 }
-.cn-warning.offline {
+.cn-status:is(.saved, .saving) {
+  min-width: var(--taille-112);
+  text-align: right;
+}
+.cn-status:is(.offline, .error, .conflict) {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  max-width: 45%;
+  white-space: normal;
+}
+.cn-status.offline {
   color: var(--ink-2);
+}
+.cn-status button {
+  white-space: normal;
+  height: auto;
+  min-height: var(--taille-44);
+  line-height: var(--interligne-1-3);
+}
+.cn-status.error,
+.cn-status.conflict {
+  color: var(--danger);
+  line-height: var(--interligne-1-4);
 }
 .cn-history {
   display: inline-flex;
@@ -509,7 +550,11 @@ body:has(.cn-editor) {
   border-radius: 50%;
 }
 .cn-style-pop {
-  display: flex;
+  display: none;
+  position: absolute;
+  grid-row: 3;
+  inset: 0 0 auto;
+  z-index: var(--plan-5);
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--espace-8) var(--espace-16);
@@ -550,6 +595,7 @@ body:has(.cn-editor) {
 }
 
 .cn-scroller {
+  overflow-anchor: none;
   container-type: inline-size;
   min-height: 0;
   overflow: auto;
@@ -563,11 +609,11 @@ body:has(.cn-editor) {
 }
 .cn-sheet-wrap {
   position: relative;
-  border-radius: var(--rayon-4);
-  box-shadow: var(--shadow-sheet);
 }
+/* Pendant le zoom la feuille garde des bords droits. Le masque arrondi et
+   le flou d'une ombre imposaient de repeindre tout son contour à chaque image. */
 .cn-sheet-wrap .cn-sheet {
-  border-radius: var(--rayon-4);
+  overflow: clip;
 }
 .cn-sheet-wrap.tool-pen,
 .cn-sheet-wrap.tool-marker {
@@ -637,21 +683,17 @@ body:has(.cn-editor) {
 }
 .cn-sel-bar {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + var(--espace-10));
   display: flex;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: min(var(--taille-100cqw), var(--taille-100vw));
   gap: var(--espace-2);
   padding: var(--espace-3);
   border-radius: var(--rayon-10);
   background: var(--ink);
-  transform: translateX(-50%);
   box-shadow: var(--shadow-float);
   cursor: default;
   white-space: nowrap;
-}
-.cn-sel-bar.below {
-  top: calc(100% + var(--espace-10));
-  bottom: auto;
 }
 .cn-sel-bar button,
 .cn-sel-bar a {
@@ -679,6 +721,10 @@ body:has(.cn-editor) {
   color: var(--couleur-ffb4ab);
 }
 
+/* Le bandeau de navigation est hors du contexte d'empilement de l'éditeur. */
+.cn-editor:has(.cn-dialog-backdrop) {
+  z-index: var(--plan-70);
+}
 .cn-dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -805,7 +851,8 @@ body:has(.cn-editor) {
     height: var(--taille-52);
     padding: 0 var(--espace-6) 0 var(--espace-4);
   }
-  .cn-back-label {
+  .cn-back-label,
+  .cn-project-label {
     display: none;
   }
   .cn-toolbar-row {
@@ -814,6 +861,28 @@ body:has(.cn-editor) {
   }
   .cn-style {
     display: none;
+  }
+  .cn-project-short,
+  .cn-offline-short {
+    display: inline;
+  }
+  .cn-style-pop {
+    display: flex;
+  }
+  .cn-status:is(.saved, .saving) {
+    min-width: 0;
+  }
+  .cn-status .cn-svg {
+    display: block;
+  }
+  .cn-status:is(.error, .conflict) {
+    position: absolute;
+    grid-row: 3;
+    inset: auto 0 0;
+    z-index: var(--plan-10);
+    max-width: none;
+    padding: var(--compact-pad);
+    background: var(--surface);
   }
   .cn-editor .cn-style-toggle {
     display: inline-flex;
@@ -845,13 +914,8 @@ body:has(.cn-editor) {
     width: calc((var(--taille-100cqw) - var(--taille-16)) * var(--zoom, 1));
   }
 }
-@media (max-width: 400px) {
-  .cn-editor:not(.cn-reading) .cn-zoom {
-    display: none;
-  }
-}
 
-/* Téléphone : lecture page par page à taille réelle, édition au choix (constat 30). */
+/* En lecture, montrer d'abord toute la largeur du dessin, même au téléphone. */
 .cn-read-nav {
   display: inline-flex;
   flex: none;
@@ -866,7 +930,7 @@ body:has(.cn-editor) {
   text-align: center;
 }
 .cn-editor.cn-reading .cn-page {
-  width: calc(var(--taille-860) * var(--zoom, 1));
+  width: calc(min(var(--taille-860), var(--taille-100cqw)) * var(--zoom, 1));
   margin: 0 auto;
 }
 .cn-read-sheet {
@@ -882,9 +946,6 @@ body:has(.cn-editor) {
   display: none;
 }
 @media (max-width: 599px) {
-  .cn-editor button.cn-phone-only.cn-phone-only {
-    display: inline-flex;
-  }
   [role="menu"] .cn-phone-only {
     display: block;
   }
@@ -893,10 +954,6 @@ body:has(.cn-editor) {
   }
   .cn-top .cn-status {
     font-size: var(--t-tiny);
-  }
-  .cn-toolbar-row {
-    overflow-x: auto;
-    scrollbar-width: none;
   }
   .cn-toolbar-row > * {
     flex: none;
@@ -912,21 +969,17 @@ body:has(.cn-editor) {
     gap: 0;
   }
 }
+@media (min-width: 400px) and (max-width: 599px) {
+  .cn-editor .cn-toolbar-row button.cn-phone-only {
+    display: inline-flex;
+  }
+}
 @media (max-width: 399px) {
   .cn-editor .cn-history button.cn-redo {
     display: none;
   }
   [role="menu"] .cn-narrow-only {
     display: block;
-  }
-}
-@media (max-width: 359px) {
-  .cn-editor button.cn-tool {
-    min-width: var(--taille-32);
-    padding: 0 var(--espace-5);
-  }
-  .cn-top .cn-back {
-    padding: 0 var(--espace-4);
   }
 }
 .pro-app input.cn-search {
@@ -951,4 +1004,88 @@ body:has(.cn-editor) {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .cn-status:is(.saving, .saved, .offline) .cn-status-text {
+    position: absolute;
+    width: var(--taille-1);
+    height: var(--taille-1);
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (pointer: coarse) {
+  .cn-top {
+    height: calc(var(--taille-64) + var(--trait-1));
+  }
+  .cn-top .cn-back {
+    justify-content: center;
+    min-width: var(--taille-44);
+  }
+  .cn-top .cn-title input,
+  .cn-editor .cn-project {
+    height: var(--taille-32);
+  }
+  .cn-editor .cn-project {
+    width: 100%;
+  }
+  .cn-editor button.cn-icon,
+  .cn-editor button.cn-tool,
+  .cn-editor button.cn-style-toggle {
+    height: var(--taille-44);
+    min-height: var(--taille-44);
+  }
+  .cn-editor .cn-top button.cn-icon {
+    width: var(--taille-44);
+  }
+}
+@media (pointer: coarse) and (max-width: 599px) {
+  .cn-toolbar-row {
+    gap: var(--espace-2);
+    padding-inline: var(--espace-4);
+  }
+}
+@media (max-width: 359px) {
+  .cn-tools [data-slot="toggle-group-item"] {
+    max-width: var(--taille-32);
+    min-width: 0;
+  }
+  .cn-editor .cn-style-toggle {
+    width: var(--taille-32);
+    min-width: var(--taille-32);
+  }
+  .cn-editor button.cn-tool {
+    min-width: var(--taille-32);
+    padding: 0 var(--espace-5);
+  }
+  .cn-editor .cn-zoom button.cn-icon {
+    width: var(--taille-34);
+    min-width: var(--taille-34);
+  }
+  .cn-toolbar-row {
+    /* Les neuf commandes tiennent dans 300 px. Seuls les dix espaces se resserrent. */
+    --cn-gap: clamp(0px, (var(--taille-100vw) - var(--taille-300)) / 10, var(--espace-2));
+    padding-inline: var(--espace-4);
+  }
+  .cn-toolbar-row,
+  .cn-zoom {
+    gap: var(--cn-gap);
+  }
+  .cn-tools [data-slot="toggle-group"] {
+    /* L'utilitaire d'espacement du groupe prend normalement le dessus. */
+    gap: var(--cn-gap) !important;
+  }
+  .cn-tools {
+    padding-inline: var(--cn-gap);
+  }
+}
+@media (width < 300px) {
+  .cn-toolbar-row {
+    /* Les commandes de zoom restent accessibles au bout de la barre. */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }
