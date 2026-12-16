@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { catalogueLinks } from "../../domain/add-target";
 import { brandHref } from "../../domain/relations";
 
 /**
@@ -11,13 +12,16 @@ export function BrandLink({
   vendor,
   className,
   pieces,
+  quoteId,
 }: {
   vendor: string;
   className?: string;
   pieces?: boolean;
+  quoteId?: number;
 }) {
+  const keepQuote = catalogueLinks(quoteId?.toString() ?? null);
   return (
-    <Link to={brandHref(vendor, { pieces })} className={className ? `brand-link ${className}` : "brand-link"}>
+    <Link to={keepQuote(brandHref(vendor, { pieces }))} className={className ? `brand-link ${className}` : "brand-link"}>
       {vendor}
     </Link>
   );

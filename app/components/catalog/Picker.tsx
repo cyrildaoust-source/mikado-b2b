@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
-import { stickyBarBottom } from "../../lib/barre";
+import { useCloseOffscreen } from "../useCloseOffscreen";
 
 export function Picker({
   className,
   name,
   all,
   plural,
-  options,
+  options: available,
   selected,
   onChange,
   disabled = false,
@@ -28,6 +28,12 @@ export function Picker({
   const ref = useRef<HTMLDetailsElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [find, setFind] = useState("");
+  // Une réponse peut retirer une option cochée entre-temps. La garder
+  // dans le formulaire pour pouvoir la décocher, même sans résultat.
+  const missing = selected.filter((value) => !available.some((o) => o.value === value));
+  const options: typeof available = missing.length
+    ? [...available, ...missing.map((value) => ({ value, count: 0 }))]
+    : available;
   const label = selected.length
     ? selected.length === 1
       ? selected[0]
@@ -42,22 +48,7 @@ export function Picker({
   useEffect(() => {
     if (disabled && ref.current?.open) ref.current.open = false;
   }, [disabled]);
-  // La liste masque la barre fixe du devis. La rétablir dès que le bouton
-  // et la liste sont hors écran, avant un clic sur une carte en bas de page.
-  useEffect(() => {
-    const picker = ref.current;
-    if (!picker?.open || !picker.closest(".catalogue")) return;
-    const visible = new Set<Element>();
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) visible.add(entry.target);
-        else visible.delete(entry.target);
-      }
-      if (!visible.size) picker.open = false;
-    }, { rootMargin: `-${stickyBarBottom()}px 0px 0px` });
-    for (const part of picker.children) observer.observe(part);
-    return () => observer.disconnect();
-  }, [searchAtOpen]);
+  useCloseOffscreen(ref, searchAtOpen !== null);
   const clearAll = (from: Element) => {
     const form = from.closest("form")!;
     ref.current

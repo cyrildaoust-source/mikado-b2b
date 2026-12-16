@@ -1,5 +1,6 @@
-import { isValidElement, useState, type ReactNode } from "react";
+import { isValidElement, useRef, useState, type ReactNode } from "react";
 import { placeMenu } from "../useMenus";
+import { useCloseOffscreen } from "../useCloseOffscreen";
 
 /**
  * Menu « ⋯ » : les gestes rares d'une ligne ou d'un écran, rangés derrière un
@@ -18,8 +19,11 @@ export function RowMenu({
   summary?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDetailsElement>(null);
+  useCloseOffscreen(ref, open && !!ref.current?.closest(".pro-app"));
   return (
     <details
+      ref={ref}
       className={["action-menu row-menu", className].filter(Boolean).join(" ")}
       onToggle={(e) => setOpen(e.currentTarget.open)}
       onClick={(e) => {

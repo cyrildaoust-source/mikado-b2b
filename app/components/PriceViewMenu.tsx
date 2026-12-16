@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useRouteLoaderData, useSubmit } from "react-router";
 import type { PriceView } from "../domain/pro";
 import { useT } from "../i18n/react";
+import { useCloseOffscreen } from "./useCloseOffscreen";
 
 type AppLoader = typeof import("../routes/app").loader;
 
@@ -16,10 +17,12 @@ type AppLoader = typeof import("../routes/app").loader;
 export function PriceViewMenu({
   className = "",
   inQuote = false,
+  returnTo,
 }: {
   className?: string;
   /** Catalogue du devis : les lignes restent en prix public HTVA (constat 17). */
   inQuote?: boolean;
+  returnTo?: () => string;
 }) {
   const { t } = useT();
   const data = useRouteLoaderData<AppLoader>("routes/app");
@@ -27,6 +30,7 @@ export function PriceViewMenu({
   const submit = useSubmit();
   const menu = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
+  useCloseOffscreen(menu, open);
   useEffect(() => {
     const trigger = menu.current;
     const page = trigger?.closest("main");
@@ -79,8 +83,10 @@ export function PriceViewMenu({
   const send = (fields: Record<string, string>, action: string) => {
     if (menu.current) menu.current.open = false;
     submit(
-      { ...fields, next: pathname + search },
-      { method: "post", action, preventScrollReset: true },
+      { ...fields, next: returnTo?.() ?? pathname + search },
+      // Un tarif est un réglage de la page. Un seul retour doit suffire
+      // pour retrouver la carte, même après plusieurs changements de prix.
+      { method: "post", action, replace: true, preventScrollReset: true },
     );
   };
   return (

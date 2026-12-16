@@ -13,6 +13,7 @@ import {
   useNavigationType,
   useRouteLoaderData,
   type LoaderFunctionArgs,
+  type ClientLoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
 import { catalogReadOnly, context, ownerScope } from "../services/context.server";
@@ -30,15 +31,16 @@ import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { Picker } from "../components/catalog/Picker";
+import { MoreProducts } from "../components/catalog/MoreProducts";
 import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
-import { chooseFinish } from "../components/catalog/FinishChooser";
+import { chooseFinish, FinishChooserHost } from "../components/catalog/FinishChooser";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { readRoom, saveRoom } from "../lib/room-choice";
-import { NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/add-target";
+import { catalogueLinks, NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/add-target";
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
@@ -140,23 +142,41 @@ export async function loader({ request }: LoaderFunctionArgs) {
       error: null,
     };
   } catch {
-    const families: FamilyCount[] = [];
-    const corrected: string | null = null;
-    const quotes: QuoteChoice[] = [];
-    return {
-      items: [],
-      next: null,
-      facets: noFacets(),
-      ...noBrowseExtras(),
-      families,
-      corrected,
-      filters,
-      openQuote: null,
-      quotes,
-      elsewhere: 0,
-      demo: c.demo,
-      error: "Catalogue indisponible pour le moment. Réessayez dans un instant.",
-    };
+    return unavailable(filters, c.demo);
+  }
+}
+
+function unavailable(filters: ReturnType<typeof parseCatalogQuery>, demo: boolean) {
+  const families: FamilyCount[] = [];
+  const corrected: string | null = null;
+  const quotes: QuoteChoice[] = [];
+  return {
+    items: [],
+    next: null,
+    facets: noFacets(),
+    ...noBrowseExtras(),
+    families,
+    corrected,
+    filters,
+    openQuote: null,
+    quotes,
+    elsewhere: 0,
+    demo,
+    error: "Catalogue indisponible pour le moment. Réessayez dans un instant.",
+  };
+}
+
+// Une panne de la page suivante ne doit pas remplacer l’éditeur de devis
+// par la page d’erreur. Le premier chargement garde son traitement habituel.
+export async function clientLoader({ request, serverLoader }: ClientLoaderFunctionArgs) {
+  const filters = parseCatalogQuery(new URL(request.url).searchParams);
+  if (!filters.after) return serverLoader<typeof loader>();
+  try {
+    const result = await serverLoader<typeof loader>();
+    return result?.filters ? result : unavailable(filters, false);
+  } catch (error) {
+    if (request.signal.aborted || (error instanceof Response && error.status < 500)) throw error;
+    return unavailable(filters, false);
   }
 }
 
@@ -169,19 +189,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
  */
 export function shouldRevalidate({
   currentUrl,
+  nextUrl,
   formMethod,
   formAction,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) {
   if (!formMethod || formMethod.toUpperCase() === "GET")
     return defaultShouldRevalidate;
+  // Un tarif seul ne change pas les produits. Si sa redirection reprend
+  // des filtres en attente, il faut aussi charger la nouvelle grille.
+  if (formAction?.startsWith("/app/prix-pro"))
+    return currentUrl.search !== nextUrl.search && defaultShouldRevalidate;
   if (!formAction?.startsWith("/app/catalogue")) return false;
   const fetcher =
     currentUrl.searchParams.has("apres") || currentUrl.searchParams.has("index");
   return !fetcher && defaultShouldRevalidate;
 }
 
-type ExtraPage = Pick<Awaited<ReturnType<typeof loader>>, "items" | "next"> & { scope: string };
+type ExtraPage = Pick<Awaited<ReturnType<typeof loader>>, "items" | "next" | "error"> & { scope: string };
 // ScrollRestoration a besoin de toute la hauteur de la grille dès le premier
 // rendu du retour. Chaque entrée de l'historique peut avoir une profondeur
 // différente. Garder les cinq dernières grilles dans cet onglet seulement.
@@ -207,7 +232,18 @@ export default function Catalogue() {
     error,
   } = useLoaderData<typeof loader>();
   const pieces = filters.rayon === "pieces";
-  const { page, apply, beforeAppend } = useStableFilters(`${filters.rayon}/${filters.univers ?? ""}`);
+  const location = useLocation();
+  const navigation = useNavigation();
+  const target = new URLSearchParams(location.search).get(QUOTE_PARAM);
+  const nextParams = navigation.location?.pathname === location.pathname
+    ? new URLSearchParams(navigation.location.search)
+    : null;
+  const nextTarget = nextParams ? nextParams.get(QUOTE_PARAM) : target;
+  const nextFilters = nextParams && parseCatalogQuery(nextParams);
+  const changingShelf = nextFilters && (nextFilters.rayon !== filters.rayon || nextFilters.univers !== filters.univers);
+  const { page, apply, beforeAppend, beginSelection, linkFilters } = useStableFilters(
+    `${filters.rayon}/${filters.univers ?? ""}`,
+  );
   const champ = useRef<HTMLInputElement>(null);
   const aideLongue = pieces ? tt("Pièce, produit concerné, référence…") : tt("Produit, designer, type, référence…");
   useAideCourte(
@@ -234,34 +270,73 @@ export default function Catalogue() {
   })();
   // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
   // ouverts sur deux devis ne se mélangent plus.
-  const location = useLocation();
-  const target = new URLSearchParams(location.search).get(QUOTE_PARAM);
-  const keepQuote = (path: string) => {
-    if (!target) return path;
-    const [url, search] = path.split("?");
-    const params = new URLSearchParams(search);
-    params.set(QUOTE_PARAM, target);
-    return `${url}?${params}`;
+  const keepQuote = catalogueLinks(nextTarget);
+  const navigate = useNavigate();
+  const afterQuote = useRef<{ href: string; target: string }>();
+  // Après « Tout effacer » ou un changement de rayon, les champs
+  // appartiennent encore à la vue précédente jusqu’à la réponse.
+  const destinationFilters = () => linkFilters.current ?? (changingShelf ? nextParams : null);
+  const filter = (form: HTMLFormElement, name: string, delay = 0) => {
+    // Le rayon peut encore attendre que le nouveau devis soit enregistré
+    // dans l’historique. Compléter alors le lien sans lancer une autre requête.
+    const queued = afterQuote.current;
+    const destination = destinationFilters();
+    if (!linkFilters.current) afterQuote.current = undefined;
+    if (!destination) return apply(form, delay);
+    const params = new URLSearchParams(destination);
+    params.delete(name);
+    for (const value of new FormData(form).getAll(name))
+      if (typeof value === "string" && value) params.append(name, value);
+    params.delete("apres");
+    if (linkFilters.current) linkFilters.current = params;
+    if (linkFilters.current && queued) {
+      queued.href = `/app/catalogue?${params}`;
+      return;
+    }
+    void navigate({ search: params.toString() }, { preventScrollReset: !changingShelf });
   };
-  const withQuote = (id: number | null) => {
-    // Une recherche peut encore être en attente quand on change de devis.
-    const form = champ.current?.form;
-    const p = new URLSearchParams(form ? "" : location.search);
+  const withFilters = (id?: number | null) => {
+    // En changeant de tarif, conserver l'adresse exacte si le catalogue
+    // est à jour. Sinon reprendre la saisie, comme au changement de devis.
+    const pending = beginSelection();
+    const destination = destinationFilters();
+    if (!destination && id === undefined && !pending && nextTarget === target) return location.pathname + location.search;
+    const form = destination ? null : champ.current?.form;
+    const p = new URLSearchParams(form ? "" : destination ?? nextParams ?? location.search);
     if (form) for (const [name, value] of new FormData(form))
       if (typeof value === "string" && value) p.append(name, value);
     p.delete("apres");
-    p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
-    return `/app/catalogue?${p}`;
+    if (id !== undefined) p.set(QUOTE_PARAM, id === null ? NO_QUOTE : String(id));
+    else if (!destination && nextTarget) p.set(QUOTE_PARAM, nextTarget);
+    if (linkFilters.current) linkFilters.current = p;
+    return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
-  const navigate = useNavigate();
-  const chooseQuote = (id: number | null) =>
-    navigate(withQuote(id), { replace: true, preventScrollReset: true });
+  const choice = useRef(0);
+  const chooseQuote = (id: number | null) => {
+    afterQuote.current = undefined;
+    choice.current++;
+    void navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf, flushSync: true });
+  };
+  // Les liens suivent le nouveau choix dès le clic. L’ajout doit attendre
+  // que le devis et les emplacements correspondants soient disponibles.
+  const changingQuote = nextTarget !== target;
+  const addingBlocked = changingQuote || !!(navigation.location && !nextParams);
+  // Laisser le changement de devis remplacer l’entrée du catalogue avant
+  // d’ouvrir une fiche. Sinon Précédent réactive le devis quitté.
+  useEffect(() => {
+    if (navigation.state !== "idle" || !afterQuote.current) return;
+    const link = afterQuote.current;
+    afterQuote.current = undefined;
+    if (link.target === target) void navigate(link.href);
+  }, [navigation.state, target, navigate]);
   // Le devis suit sur la fiche ouverte depuis une carte.
-  const devis = openQuote ? `${QUOTE_PARAM}=${openQuote.id}` : target === NO_QUOTE ? `${QUOTE_PARAM}=${NO_QUOTE}` : "";
+  const linkedQuote = changingQuote ? nextTarget : openQuote?.id ?? (target === NO_QUOTE ? NO_QUOTE : null);
+  const devis = linkedQuote ? `${QUOTE_PARAM}=${linkedQuote}` : "";
+  const dockTarget = changingQuote ? quotes.find((q) => String(q.id) === nextTarget)?.id : openQuote?.id;
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
-  const [added, setAdded] = useState<{ title: string; product: string; where: string } | null>(null);
+  const [added, setAdded] = useState<{ title: string; product: string; where: string; quote: number } | null>(null);
   const [roomId, setRoomId] = useState("");
   // Même règle que la fiche : la pièce choisie en dernier, sinon la dernière.
   useEffect(() => {
@@ -270,7 +345,7 @@ export default function Catalogue() {
   const room = openQuote?.sections.find((s) => s.id === roomId) ?? openQuote?.sections.at(-1);
   const lastRoom = room?.title || "";
   const chooseRoom = (id: string) => {
-    if (!openQuote) return;
+    if (!openQuote || addingBlocked) return;
     setRoomId(id);
     saveRoom(openQuote.id, id);
   };
@@ -280,7 +355,8 @@ export default function Catalogue() {
     placement = room ? `section:${room.id}` : "end",
     where = lastRoom ? tt("dans {room}", { room: lastRoom }) : "",
   ) => {
-    if (!openQuote) return;
+    if (!openQuote || addingBlocked) return;
+    const initialChoice = choice.current;
     const variant =
       p.variants > 1
         ? await chooseFinish({
@@ -290,8 +366,8 @@ export default function Catalogue() {
             action: where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
           })
         : p.id;
-    if (!variant) return;
-    setAdded({ title: p.title, product: p.numericId, where });
+    if (!variant || initialChoice !== choice.current) return;
+    setAdded({ title: p.title, product: p.numericId, where, quote: openQuote.id });
     adder.submit(
       { variant, qty: "1", quote: String(openQuote.id), placement },
       { method: "post", action: `/app/catalogue/${p.numericId}` },
@@ -328,8 +404,8 @@ export default function Catalogue() {
   const toast = useToast();
   useEffect(() => {
     const d = adder.data;
-    if (adder.state !== "idle" || !d?.ok || !added || !openQuote) return;
-    const quote = String(openQuote.id),
+    if (adder.state !== "idle" || !d?.ok || !added) return;
+    const quote = String(added.quote),
       product = added.product;
     toast(
       tt("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" }),
@@ -355,7 +431,7 @@ export default function Catalogue() {
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
   );
-  const addedHere = added && adder.state === "idle" && adder.data?.ok ? added.product : "";
+  const addedHere = added && added.quote === openQuote?.id && adder.state === "idle" && adder.data?.ok ? added.product : "";
 
   const reset = (className: string) =>
     filtered ? (
@@ -379,7 +455,7 @@ export default function Catalogue() {
       model: change.model,
       after: undefined,
     })}`);
-  const busy = useNavigation().state === "loading";
+  const busy = navigation.state === "loading";
   const filtered = !!(
     filters.q ||
     filters.vendors.length ||
@@ -408,14 +484,18 @@ export default function Catalogue() {
   const current = pages?.key === location.key || navigationType === "REPLACE";
   const extra = current && pages?.scope === scope ? pages : saved?.scope === scope ? saved : null;
   const requested = useRef<string>();
+  const pageError = extra?.error ?? null;
   useEffect(() => {
     requested.current = undefined;
     setPages(extra && { ...extra, key: location.key });
   }, [scope, location.key]);
   useEffect(() => {
     const d = more.data;
-    if (!d || more.state !== "idle" || !d.filters.after || requested.current !== d.filters.after) return;
+    const after = d?.filters.after;
+    if (!d || more.state !== "idle" || !after || requested.current !== after) return;
     if (shelf !== `?${catalogSearch({ ...d.filters, after: undefined })}`) return;
+    // L’erreur fait partie de la grille mémorisée. Sa dernière rangée
+    // reste visible au retour de fiche et pendant un changement de devis.
     beforeAppend();
     setPages((p) => {
       const previous = p?.scope === scope ? p.items : [];
@@ -424,7 +504,8 @@ export default function Catalogue() {
         key: location.key,
         scope,
         items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
-        next: d.next,
+        next: d.error ? after : d.next,
+        error: d.error,
       };
     });
   }, [more.data, more.state]);
@@ -435,16 +516,17 @@ export default function Catalogue() {
     if (recentGrids.size > 5) recentGrids.delete(recentGrids.keys().next().value!);
   }, [location.key, extra, userId]);
   const cursor = extra ? extra.next : next;
-  const loadMore = () => {
-    // L'observateur peut se déclencher de nouveau avant le rendu du fetcher.
-    if (!cursor || more.state !== "idle" || requested.current === cursor) return;
+  const loadMore = (manual = false) => {
+    // Dédupliquer les notifications de l’observateur, sans bloquer un clic
+    // sur le bouton si la requête précédente n’a pas ajouté les produits.
+    if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
     requested.current = cursor;
-    more.load(`/app/catalogue${query(cursor)}`);
+    more.load(`/app/catalogue${query(cursor)}`, { flushSync: true });
   };
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !cursor) return;
+    if (!el || !cursor || pageError) return;
     const io = new IntersectionObserver(
       (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
       { rootMargin: `${jeton("--taille-1200")} 0px` },
@@ -454,10 +536,23 @@ export default function Catalogue() {
   });
   const shown = extra ? [...items, ...extra.items] : items;
   return (
-    <main ref={page} className="workspace catalogue">
+    <>
+    <main
+      ref={page}
+      className="workspace catalogue"
+      onClickCapture={(e) => {
+        if (!changingQuote || !nextTarget || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
+        if (!link || link.target || link.hasAttribute("download")) return;
+        const href = link.getAttribute("href");
+        if (!href?.startsWith("/app/")) return;
+        e.preventDefault();
+        afterQuote.current = { href, target: nextTarget };
+      }}
+    >
       <header className="catalogue-head">
         <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
-        <PriceViewMenu />
+        <PriceViewMenu returnTo={withFilters} />
         {reset("catalogue-reset catalogue-head-reset")}
       </header>
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
@@ -488,12 +583,11 @@ export default function Catalogue() {
       </nav>
       {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <Form
-        key={home}
         method="get"
         className="catalogue-filters"
         onSubmit={(e) => {
           e.preventDefault();
-          apply(e.currentTarget);
+          filter(e.currentTarget, "q");
         }}
       >
         {target && <input type="hidden" name={QUOTE_PARAM} value={target} />}
@@ -506,7 +600,7 @@ export default function Catalogue() {
           placeholder={aideLongue}
           ref={champ}
           defaultValue={filters.q}
-          onChange={(e) => apply(e.currentTarget.form!, 250)}
+          onChange={(e) => filter(e.currentTarget.form!, "q", 250)}
         />
         <Picker
           name="marque"
@@ -523,7 +617,7 @@ export default function Catalogue() {
             form
               .querySelectorAll<HTMLInputElement>('input[name="modele"]')
               .forEach((c) => (c.disabled = true));
-            apply(form);
+            filter(form, "marque");
           }}
         />
         <Picker
@@ -537,7 +631,7 @@ export default function Catalogue() {
             keywords: facets.keywords?.[f.type],
           }))}
           selected={filters.types}
-          onChange={(form) => apply(form)}
+          onChange={(form) => filter(form, "famille")}
           disabled={!filters.types.length && familyList.length < (filters.vendors.length ? 1 : 2)}
           hint={tt("Pas de catégorie à choisir")}
         />
@@ -548,7 +642,7 @@ export default function Catalogue() {
           plural="designers"
           options={designers.map((d) => ({ value: d.name, count: d.count }))}
           selected={filters.designers}
-          onChange={(form) => apply(form)}
+          onChange={(form) => filter(form, "designer")}
           disabled={designers.length < 2 && filters.designers.length === 0}
           hint={
             filters.vendors.length
@@ -564,7 +658,7 @@ export default function Catalogue() {
               name="stock"
               value="1"
               defaultChecked={stocked}
-              onChange={(e) => apply(e.currentTarget.form!)}
+              onChange={(e) => filter(e.currentTarget.form!, "stock")}
             />
             {tt("En stock")}
           </label>
@@ -619,14 +713,16 @@ export default function Catalogue() {
       {items.length ? (
         <div key={shelf} className="catalogue-results">
           <ul
-            className={`catalogue-grid${openQuote ? " can-drag" : ""}`}
+            className={`catalogue-grid${openQuote && !addingBlocked ? " can-drag" : ""}`}
             aria-busy={busy}
           >
             {shown.map((p, rank) => (
               <li
                 key={p.id}
+                data-reprise={pageError && rank === shown.length - 1 ? "" : undefined}
                 className={`catalogue-item${dragCard?.id === p.id ? " is-dragging" : ""}`}
                 onDragStart={(e) => {
+                  if (addingBlocked) return e.preventDefault();
                   if (!openQuote || p.group) return;
                   e.dataTransfer.effectAllowed = "copy";
                   dragRef.current = p;
@@ -661,7 +757,7 @@ export default function Catalogue() {
                       className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
                       aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
                       title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
-                      disabled={adder.state !== "idle"}
+                      disabled={addingBlocked || adder.state !== "idle"}
                     >
                       <span aria-hidden="true" className="catalogue-add-signe">
                         +
@@ -679,7 +775,7 @@ export default function Catalogue() {
                       : `/app/catalogue/${p.numericId}?${[p.variants > 1 && !p.variantTitle ? "" : `variante=${p.variantNumericId}`, devis].filter(Boolean).join("&")}`
                   }
                   className={p.group ? "catalogue-card is-group" : "catalogue-card"}
-                  draggable={p.group ? false : undefined}
+                  draggable={p.group || addingBlocked ? false : undefined}
                   viewTransition={!p.group}
                   onClick={p.group ? undefined : nommerPhoto}
                 >
@@ -730,11 +826,10 @@ export default function Catalogue() {
               </li>
             ))}
           </ul>
+          {/* Le bouton de chaque page cède sa place aux produits demandés. */}
           {cursor && (
-            <div className="catalogue-more" ref={sentinel}>
-              <button type="button" onClick={loadMore} disabled={more.state !== "idle"}>
-                {more.state !== "idle" ? tt("Chargement…") : tt("Afficher plus de produits")}
-              </button>
+            <div key={cursor} className="catalogue-more" ref={sentinel}>
+              <MoreProducts loading={more.state !== "idle"} error={pageError} load={() => loadMore(true)} />
             </div>
           )}
         </div>
@@ -941,13 +1036,19 @@ export default function Catalogue() {
               <small>{tt("HTVA")}</small>
             </span>
           )}
-          {openQuote && (
-            <Link to={`/app/quotes/${openQuote.id}`} className="button primary dock-open">
+          {openQuote && !dockTarget ? (
+            <button type="button" disabled className="button primary dock-open">
+              {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
+            </button>
+          ) : openQuote && (
+            <Link to={`/app/quotes/${dockTarget}`} className="button primary dock-open">
               {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
             </Link>
           )}
         </div>
       )}
     </main>
+    <FinishChooserHost />
+    </>
   );
 }

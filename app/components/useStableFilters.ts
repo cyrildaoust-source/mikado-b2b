@@ -5,21 +5,24 @@ const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLay
 
 // Hauteur des listes quittées, limitée aux dernières entrées de cet onglet.
 type OpenedLink = { href: string; keyboard: boolean };
-const saved = new Map<string, { width: number; height: string; link?: OpenedLink }>();
+const saved = new Map<string, { width: number; viewportHeight: number; height: string; link?: OpenedLink }>();
 
 /** preventScrollReset ne peut pas conserver la position si les résultats
  * deviennent plus courts que la partie de la page déjà parcourue. */
 export function useStableFilters(shelf = "") {
   const page = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
-  const pending = useRef<Promise<void>>();
+  const pending = useRef(false);
   const height = useRef(0);
   const submit = useSubmit();
   const destination = useNavigation().location;
+  const changingSelection = useRef(false);
+  const deferredForm = useRef<HTMLFormElement | null>(null);
   const { key, search } = useLocation();
   const currentKey = useRef(key);
   const currentShelf = useRef(shelf);
   const openedLink = useRef<OpenedLink>();
+  const linkFilters = useRef<URLSearchParams | null>(null);
   const navigationType = useNavigationType();
 
   // Le retour de fiche doit retrouver la hauteur avant que ScrollRestoration
@@ -33,26 +36,37 @@ export function useStableFilters(shelf = "") {
     currentShelf.current = shelf;
     // Les filtres remplacent l'adresse pendant la frappe. Un lien ou un
     // retour dans l'historique, lui, doit restaurer les cases de cette URL.
-    if (currentKey.current !== key && navigationType !== "REPLACE") {
+    if (currentKey.current !== key && (navigationType !== "REPLACE" || linkFilters.current)) {
       const form = main?.querySelector<HTMLFormElement>("form.catalogue-filters, form.list-toolbar");
-      form?.reset();
+      // Un reset natif laisse React sur la dernière valeur saisie. Il peut
+      // alors ignorer la même recherche ou la même case après « Tout effacer ».
+      for (const input of form?.querySelectorAll<HTMLInputElement>("input[name]") ?? []) {
+        if (input.type === "checkbox") input.checked = input.defaultChecked;
+        if (input.type === "search") input.value = input.defaultValue;
+      }
       const params = new URLSearchParams(search);
       for (const select of form?.querySelectorAll("select") ?? []) {
         const value = params.get(select.name);
         select.value = [...select.options].find((o) => o.value === value)?.value ?? select.options[0].value;
       }
     }
+    // « Tout effacer » et le retour au catalogue depuis une recherche
+    // vide gardent le défilement, mais rendent à la grille sa pleine hauteur.
+    if (currentKey.current !== key && navigationType === "PUSH" && main?.style.minHeight)
+      reserve(main.querySelector<HTMLElement>(":scope > .catalogue-results"));
+    linkFilters.current = null;
     currentKey.current = key;
     const previous = saved.get(key);
     saved.delete(key);
     // Suivant puis Précédent peut rouvrir cette fiche sans nouveau clic.
-    openedLink.current = previous?.link;
+    if (navigationType !== "REPLACE") openedLink.current = previous?.link;
     if (main && previous) {
       // Réduire le menu modifie la largeur disponible sans redimensionner la fenêtre.
       const resized = previous.width !== main.clientWidth;
+      const shorter = window.innerHeight < previous.viewportHeight;
       if (!resized) main.style.minHeight = previous.height;
       const link = previous.link;
-      if (link && (resized || link.keyboard)) {
+      if (link && (resized || shorter || link.keyboard)) {
         const card = [...main.querySelectorAll<HTMLAnchorElement>("a[href]")]
           .find((a) => a.getAttribute("href") === link.href);
         // La nouvelle rangée peut attendre sa dernière carte. Montrer les
@@ -62,35 +76,67 @@ export function useStableFilters(shelf = "") {
         if (link.keyboard) card?.focus({ preventScroll: true });
         // Après rotation, l'ancienne ordonnée peut désigner une autre rangée.
         // Recentrer la carte après ScrollRestoration, avant le premier affichage.
-        if (resized && card) queueMicrotask(() => {
-          if (card.isConnected) card.scrollIntoView({ block: "center", behavior: "instant" });
+        if ((resized || shorter) && card) queueMicrotask(() => {
+          if (!card.isConnected) return;
+          if (!resized) {
+            const rect = card.getBoundingClientRect();
+            const bottom = main.querySelector(".catalogue-dock")?.getBoundingClientRect().top ?? window.innerHeight;
+            if (rect.top + rect.height / 2 < bottom) return;
+          }
+          card.scrollIntoView({ block: "center", behavior: "instant" });
         });
       }
     }
     return () => {
       const link = openedLink.current;
       if (!main || (!main.style.minHeight && !link)) return;
-      saved.set(key, { width: main.clientWidth, height: main.style.minHeight, link });
+      saved.set(key, {
+        width: main.clientWidth, viewportHeight: window.innerHeight, height: main.style.minHeight, link,
+      });
       if (saved.size > 32) saved.delete(saved.keys().next().value!);
     };
   }, [key, navigationType, search, shelf]);
 
-  // Un clic vers la fiche ou un autre rayon pendant la frappe doit
-  // l'emporter sur la recherche encore en attente.
-  useEffect(() => {
-    if (destination) clearTimeout(timer.current);
-  }, [destination]);
+  function cancelDelay() {
+    deferredForm.current = null;
+    clearTimeout(timer.current);
+    timer.current = undefined;
+  }
 
-  function reserve() {
+  // Conserver la hauteur jusqu'au rendu final, même si le tarif ou le
+  // devis remplace la requête des filtres. Une fiche ou un autre rayon
+  // annule en revanche la saisie en attente.
+  useClientLayoutEffect(() => {
+    if (destination) {
+      if (!changingSelection.current) cancelDelay();
+      return;
+    }
+    changingSelection.current = false;
+    // Une page de l’ancienne grille a pu agrandir la réserve pendant
+    // la recherche. Ne conserver que la hauteur utile à la position lue.
+    if (pending.current && navigationType === "REPLACE")
+      reserve(page.current?.querySelector<HTMLElement>(":scope > .catalogue-results"));
+    pending.current = false;
+    if (deferredForm.current) apply(deferredForm.current);
+  }, [destination, key, navigationType]);
+
+  function reserve(results?: HTMLElement | null) {
     const main = page.current;
     if (!main) return;
-    // Le clavier virtuel peut réduire la fenêtre pendant la recherche.
-    const keep = Math.ceil(Math.max(height.current, window.innerHeight) - main.getBoundingClientRect().top);
     if (window.scrollY <= 0) {
       main.style.removeProperty("min-height");
       return;
     }
-    main.style.minHeight = `${keep}px`;
+    // Le clavier virtuel peut réduire la fenêtre pendant la recherche.
+    let bottom = Math.max(height.current, window.innerHeight);
+    // Une grille plus haute que l'écran commence sous la barre fixe et
+    // doit défiler dès le premier geste, sans vide après la dernière carte.
+    if (results) {
+      const top = parseFloat(getComputedStyle(results).top) || 0;
+      const padding = parseFloat(getComputedStyle(main).paddingBottom);
+      bottom = Math.max(bottom, top + results.getBoundingClientRect().height + padding);
+    }
+    main.style.minHeight = Math.ceil(bottom - main.getBoundingClientRect().top) + "px";
   }
 
   useClientLayoutEffect(() => {
@@ -101,7 +147,13 @@ export function useStableFilters(shelf = "") {
       if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       const link = event.target instanceof Element && event.target.closest("a[href]");
       if (!link || link.matches('[target="_blank"], [download]')) return;
-      clearTimeout(timer.current);
+      cancelDelay();
+      // Une saisie peut arriver avant que le routeur publie la nouvelle
+      // adresse. Garder les filtres du lien dès le clic, même s’il les efface.
+      linkFilters.current = link instanceof HTMLAnchorElement &&
+        link.origin === window.location.origin && link.pathname === window.location.pathname
+        ? new URLSearchParams(link.search)
+        : null;
       openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
         ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
         : undefined;
@@ -155,8 +207,9 @@ export function useStableFilters(shelf = "") {
     window.addEventListener("resize", resize);
     window.addEventListener("scroll", scroll, { passive: true });
     return () => {
-      pending.current = undefined;
-      clearTimeout(timer.current);
+      changingSelection.current = false;
+      pending.current = false;
+      cancelDelay();
       document.removeEventListener("click", followLink, true);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", scroll);
@@ -184,18 +237,31 @@ export function useStableFilters(shelf = "") {
   });
 
   function apply(form: HTMLFormElement | null, delay = 0) {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
+    cancelDelay();
+    linkFilters.current = null;
+    // Attendre le tarif ou le devis, puis lire la saisie la plus récente.
+    if (changingSelection.current) {
+      deferredForm.current = form;
+      return;
+    }
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
       if (!form?.isConnected) return;
       reserve();
-      const request = submit(form, { replace: true, preventScrollReset: true });
-      pending.current = request;
-      try {
-        await request;
-      } finally {
-        if (pending.current === request) pending.current = undefined;
-      }
+      pending.current = true;
+      void submit(form, { replace: true, preventScrollReset: true });
     }, delay);
   }
-  return { page, apply, beforeAppend };
+
+  // Retenir le choix dès le clic. Une saisie peut arriver avant que
+  // useNavigation ne signale le changement de devis ou de tarif.
+  function beginSelection() {
+    changingSelection.current = true;
+    if (timer.current === undefined && !pending.current && !deferredForm.current) return false;
+    cancelDelay();
+    pending.current = true;
+    reserve();
+    return true;
+  }
+  return { page, apply, beforeAppend, beginSelection, linkFilters };
 }

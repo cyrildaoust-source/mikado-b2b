@@ -31,13 +31,13 @@ import {
   parsePlacement,
   undoAdd,
 } from "../services/catalog-quote.server";
-import { currentQuotePanel, quotePanel } from "../services/current-quote.server";
+import { currentQuotePanel, quotePanel, quoteParam } from "../services/current-quote.server";
 import { readForm } from "../services/form.server";
 import { publicMessage } from "../services/errors.server";
 import db from "../db.server";
 import { brandData } from "../services/brand-data.server";
 import { leadInfo, type LeadInfo } from "../domain/lead-source";
-import { placementFromForm } from "../domain/add-target";
+import { catalogueLinks, NO_QUOTE, placementFromForm } from "../domain/add-target";
 import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
 import { photoDeCarte } from "../lib/mouvement";
@@ -123,6 +123,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     product,
     category: product.productType ? categoryOfProduct(product) : "",
     quotes,
+    catalogueTarget: target ? String(target.id) : quoteParam(request) === NO_QUOTE ? NO_QUOTE : null,
     panels,
     initial,
     lead,
@@ -215,7 +216,7 @@ function photoChargee(image: HTMLImageElement | null) {
 
 export default function Product() {
   const { t: tt, tx } = useT();
-  const { product, category, quotes, panels, initial, lead, samples, demo, canQuote, canSample, readOnly } =
+  const { product, category, quotes, panels, catalogueTarget, initial, lead, samples, demo, canQuote, canSample, readOnly } =
     useLoaderData<typeof loader>();
   // Envoi sans JavaScript : la page revient avec le résultat.
   const result: AddResult | undefined = useActionData<typeof action>();
@@ -227,8 +228,10 @@ export default function Product() {
   const variant =
     product.productVariants.find((v) => v.id === variantId) ||
     product.productVariants[0];
-  // Le devis cible suit dans l'adresse : le fil d'Ariane le garde.
-  const keep = panels[0] ? `?devis=${panels[0].id}` : "";
+  // Le premier devis proposé pour un ajout n’est pas forcément le devis cible.
+  const keepQuote = catalogueLinks(catalogueTarget);
+  const brand = keepQuote(brandHref(product.vendor, rayon));
+  const family = keepQuote(categoryHref(product.vendor, category, rayon));
   // Photo de la variante d'abord, puis les photos d'ambiance du produit.
   const base = product.images.length
     ? product.images
@@ -265,11 +268,11 @@ export default function Product() {
       <Breadcrumb
         items={[
           product.sparePart
-            ? { label: "Pièces détachées", to: "/app/catalogue?rayon=pieces" }
-            : { label: "Catalogue", to: `/app/catalogue${keep}` },
-          { label: product.vendor, to: brandHref(product.vendor, rayon) },
+            ? { label: "Pièces détachées", to: keepQuote("/app/catalogue?rayon=pieces") }
+            : { label: "Catalogue", to: keepQuote("/app/catalogue") },
+          { label: product.vendor, to: brand },
           ...(category
-            ? [{ label: category, to: categoryHref(product.vendor, category, rayon) }]
+            ? [{ label: category, to: family }]
             : []),
           { label: product.title },
         ]}
@@ -344,14 +347,14 @@ export default function Product() {
                 catégorie et le designer ouvrent leur page, en plus du fil
                 d'Ariane. */}
             <p className="product-relations">
-              <Link to={brandHref(product.vendor, rayon)} className="product-relation-brand">
+              <Link to={brand} className="product-relation-brand">
                 {product.vendor}
               </Link>
               {category && (
-                <Link to={categoryHref(product.vendor, category, rayon)}>{category}</Link>
+                <Link to={family}>{category}</Link>
               )}
               {designer && (
-                <Link to={designerHref(designer)}>{tt("par {designer}", { designer })}</Link>
+                <Link to={keepQuote(designerHref(designer))}>{tt("par {designer}", { designer })}</Link>
               )}
             </p>
             <h1>{tidy(product.title)}</h1>
@@ -359,7 +362,7 @@ export default function Product() {
           {variant && (
             <div className="product-price-row">
               <p className="product-price">
-                <CataloguePrice cents={variant.price} className="inline" />
+                <CataloguePrice cents={variant.price} className="inline" reserveViews />
               </p>
               <PriceViewMenu />
             </div>
@@ -471,6 +474,7 @@ export default function Product() {
           )}
           <ProductDetails
             groups={product.specs}
+            keepQuote={keepQuote}
             description={product.description}
             vendor={product.vendor}
           />

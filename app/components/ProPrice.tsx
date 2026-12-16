@@ -1,6 +1,7 @@
 import { useRouteLoaderData } from "react-router";
 import { money } from "../domain/format";
 import {
+  PRICE_VIEWS,
   proPrice,
   viewPrice,
   type PriceView,
@@ -24,13 +25,16 @@ export function CataloguePrice({
   cents,
   from = false,
   className = "",
+  reserveViews = false,
 }: {
   cents: number;
   from?: boolean;
   className?: string;
+  reserveViews?: boolean;
 }) {
   const { t } = useT();
-  const shown = viewPrice(cents, usePriceView(), useProPricing());
+  const pro = useProPricing();
+  const shown = viewPrice(cents, usePriceView(), pro);
   return (
     <span className={`shown-price ${className}`}>
       <span>
@@ -40,6 +44,19 @@ export function CataloguePrice({
       <small className={`shown-price-kind${shown.pending ? " pending" : ""}`}>
         {t(shown.kind)}
       </small>
+      {reserveViews && PRICE_VIEWS.map((view) => {
+        if (view === "pro" && !pro) return null;
+        const price = viewPrice(cents, view, pro);
+        if (price.kind === shown.kind) return null;
+        // Seul le tarif choisi figure dans la page. Les zéros de même
+        // largeur réservent aussi le chiffre ajouté lors du passage en TVAC.
+        return (
+          <span key={view} aria-hidden="true" className="price-reserve">
+            <span>{money(price.cents).replace(/\d/g, "0")}</span>
+            <small className="shown-price-kind">{t(price.kind)}</small>
+          </span>
+        );
+      })}
     </span>
   );
 }

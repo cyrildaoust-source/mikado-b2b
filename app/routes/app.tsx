@@ -21,7 +21,6 @@ import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { canCreateQuotes, context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
-import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME } from "../domain/brand";
@@ -64,10 +63,12 @@ export default function App() {
   // Éditeur (mood board) : la page prend toute la place à côté du menu.
   const editor = useMatches().some((m) => editorHandle.parse(m.handle).editor);
   return (
-    <div className={editor ? "pro-app pro-app-editor" : "pro-app"}>
+    <div
+      className={editor ? "pro-app pro-app-editor" : "pro-app"}
+      data-architecte={user && user.role !== "admin" ? "" : undefined}
+    >
       <ProNav demo={demo} user={user} canQuote={canQuote} menuIcons={menuIcons} />
       <Outlet />
-      <FinishChooserHost />
     </div>
   );
 }

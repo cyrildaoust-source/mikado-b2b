@@ -2082,6 +2082,7 @@ export default function Editor({
       )}
       {infoLine && (
         <ProductInfo
+          quoteId={admin ? undefined : q.id}
           line={infoLine}
           admin={admin}
           onClose={() => setInfoLine(null)}

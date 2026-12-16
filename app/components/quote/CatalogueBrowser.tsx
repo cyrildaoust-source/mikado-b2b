@@ -1,12 +1,13 @@
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
 import { Picker } from "../catalog/Picker";
+import { MoreProducts } from "../catalog/MoreProducts";
 import { ProductInfo } from "./ProductInfo";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
@@ -14,6 +15,8 @@ import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domai
 import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
+
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export type CatalogueCard = {
   id: string;
@@ -66,6 +69,7 @@ type Page = {
 };
 
 export function CatalogueBrowser({
+  quoteId,
   open,
   onClose,
   alternative,
@@ -73,6 +77,7 @@ export function CatalogueBrowser({
   onTarget,
   rooms: savedRooms = [],
 }: {
+  quoteId: number;
   onTarget?: (t: CatalogueTarget) => void;
   rooms?: { id: string; title: string }[];
   open: boolean;
@@ -87,13 +92,7 @@ export function CatalogueBrowser({
   const more = useFetcher<Page>();
   const [query, setQuery] = useState(() => new URLSearchParams());
   const [redraw, setRedraw] = useState(0);
-  const [extra, setExtra] = useState<{
-    items: Page["items"];
-    next: string | null;
-  }>({
-    items: [],
-    next: null,
-  });
+  const [pages, setPages] = useState<(Pick<Page, "items" | "next"> & { scope: string }) | null>(null);
   const [dragId, setDragId] = useState("");
   const [preview, setPreview] = useState<{
     card: Page["items"][number];
@@ -101,7 +100,6 @@ export function CatalogueBrowser({
   } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pane = useRef<HTMLElement>(null);
-  const form = useRef<HTMLFormElement>(null);
   const familyName = categoryOf(alternative?.family || "");
   const family = familyName === OTHER_CATEGORY ? "" : familyName;
   const taken = new Set(alternative?.taken || []);
@@ -132,39 +130,67 @@ export function CatalogueBrowser({
   };
   const data = first.data;
   const grille = data && catalogSearch(data.filters).toString();
-  // La recherche et sa première page peuvent changer pendant le chargement
-  // de la suite. Un curseur ne vaut que pour la liste qui l'a fourni.
+  // Tant que la première page reste affichée, garder ses rangées et son
+  // bouton de pagination. La prochaine réponse les remplace en un seul rendu.
+  const scope = useMemo(
+    () => JSON.stringify([grille, data?.next, data?.items.map((i) => i.id)]),
+    [data, grille],
+  );
+  const extra = pages?.scope === scope ? pages : null;
+  const nextPage = extra ? extra.next : data?.next;
   const current = grille === catalogSearch(parseCatalogQuery(query)).toString();
-  const cursor = current && first.state === "idle"
-    ? extra.items.length ? extra.next : data?.next
-    : null;
+  const cursor = current && first.state === "idle" ? nextPage : null;
   const requested = useRef<string>();
+  const [pageError, setPageError] = useState<string | null>(null);
+  const reading = useRef<{ card: Element; offset: number; scrollTop: number }>();
   useEffect(() => {
     requested.current = undefined;
+    setPageError(null);
     first.load(url(query));
-    setExtra({ items: [], next: null });
-    pane.current?.querySelector(".pane-scroll")?.scrollTo({ top: 0 });
   }, [query]);
+  useEffect(() => {
+    requested.current = undefined;
+    setPageError(null);
+    setPages(null);
+  }, [scope]);
+  // Pendant la recherche, on peut encore descendre dans les anciens
+  // résultats. Sur écran bas, c’est le volet entier qui défile. À la
+  // réponse, remonter jusqu'à la première carte sans déplacer les filtres
+  // s'ils sont encore visibles, ni toucher au défilement du devis.
+  useClientLayoutEffect(() => {
+    reading.current = undefined;
+    const panel = pane.current;
+    const list = panel?.querySelector<HTMLElement>(".pane-scroll");
+    if (!panel || !list) return;
+    list.scrollTop = 0;
+    if (!panel.scrollTop) return;
+    const offset = list.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    if (offset < 0) panel.scrollTop += offset;
+  }, [grille]);
   useEffect(() => {
     const d = more.data;
     if (!d || more.state !== "idle" || !cursor || d.filters.after !== cursor || requested.current !== cursor) return;
     if (catalogSearch({ ...d.filters, after: undefined }).toString() !== grille) return;
-    setExtra((e) => {
-      const known = new Set(
-        [...(first.data?.items || []), ...e.items].map((i) => i.id),
-      );
+    if (d.error) return setPageError(d.error);
+    setPages((p) => {
+      const previous = p?.scope === scope ? p.items : [];
+      const known = new Set([...(data?.items || []), ...previous].map((i) => i.id));
       return {
-        items: [...e.items, ...d.items.filter((i) => !known.has(i.id))],
+        scope,
+        items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
         next: d.next,
       };
     });
   }, [more.data, more.state]);
 
-  const items = [...(data?.items || []), ...extra.items];
-  const loadMore = () => {
-    if (!cursor || more.state !== "idle" || requested.current === cursor) return;
+  const items = [...(data?.items || []), ...(extra?.items ?? [])];
+  const loadMore = (manual = false) => {
+    if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
+    setPageError(null);
     requested.current = cursor;
-    more.load(url(query, cursor));
+    // Afficher l’état de chargement avant qu’une réponse très rapide
+    // puisse le remplacer. Sinon le volet peut garder la page précédente.
+    more.load(url(query, cursor), { flushSync: true });
   };
   useEffect(() => {
     const panel = pane.current;
@@ -179,10 +205,18 @@ export function CatalogueBrowser({
       `(min-width: ${jeton("--rupture-1001")}) and (max-width: ${jeton("--rupture-1180")}) and (max-height: ${jeton("--rupture-720")})`,
     );
     let root = compact.matches ? panel : list;
-    let anchor: { card: Element; offset: number } | undefined;
-    const remember = () => {
-      if (compact.matches !== (root === panel)) return;
-      anchor = undefined;
+    let width = list.clientWidth;
+    const remember = (event?: Event) => {
+      if (width !== list.clientWidth || compact.matches !== (root === panel)) return;
+      // Un défilement direct jusqu’au bas du volet peut devancer la
+      // notification de l’observateur. loadMore dédoublonne par page.
+      if (event && el && !pageError && root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1)
+        loadMore();
+      // Le défilement de restauration ne change pas le produit lu. Si
+      // trois colonnes en remplacent deux, une autre carte peut passer
+      // en tête de la rangée et décaler la lecture à chaque aller-retour.
+      if (reading.current?.card.isConnected && reading.current.scrollTop === root.scrollTop) return;
+      reading.current = undefined;
       if (!root.scrollTop) return;
       const cards = list.getElementsByClassName("catalogue-item");
       const top = root.getBoundingClientRect().top;
@@ -197,10 +231,10 @@ export function CatalogueBrowser({
       if (!card) return;
       const rect = card.getBoundingClientRect();
       if (rect.height && rect.top < top + root.clientHeight)
-        anchor = { card, offset: (rect.top - top) / rect.height };
+        reading.current = { card, offset: (rect.top - top) / rect.height, scrollTop: root.scrollTop };
     };
     const observe = () => {
-      if (!el || !cursor) return;
+      if (!el || !cursor || pageError) return;
       io = new IntersectionObserver(
         (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
         { root, rootMargin: `${jeton("--taille-600")} 0px` },
@@ -208,13 +242,27 @@ export function CatalogueBrowser({
       io.observe(el);
     };
     const rotate = () => {
+      // Sur tablette, la grille peut changer de colonnes tout en gardant
+      // la même zone de défilement. Le clavier seul ne change pas sa largeur.
+      const next = compact.matches ? panel : list;
+      if (next === root && width === list.clientWidth) return;
+      width = list.clientWidth;
+      const anchor = reading.current;
+      if (next === root && !anchor?.card.isConnected) return;
       io?.disconnect();
       root.removeEventListener("scroll", remember);
       root.scrollTop = 0;
-      root = compact.matches ? panel : list;
+      root = next;
       if (anchor?.card.isConnected) {
         const rect = anchor.card.getBoundingClientRect();
         root.scrollTop += rect.top - root.getBoundingClientRect().top - rect.height * anchor.offset;
+        anchor.scrollTop = root.scrollTop;
+        // En paysage, WebKit ramène le champ actif dans le volet après
+        // la rotation. Le quitter seulement si la carte l’a mis hors écran.
+        const field = champ.current;
+        if (root === panel && field && field === document.activeElement &&
+            field.getBoundingClientRect().bottom <= panel.getBoundingClientRect().top)
+          field.blur();
       } else root.scrollTop = 0;
       root.addEventListener("scroll", remember, { passive: true });
       observe();
@@ -223,12 +271,15 @@ export function CatalogueBrowser({
     observe();
     root.addEventListener("scroll", remember, { passive: true });
     compact.addEventListener("change", rotate);
+    const size = new ResizeObserver(rotate);
+    size.observe(list);
     return () => {
       root.removeEventListener("scroll", remember);
       compact.removeEventListener("change", rotate);
+      size.disconnect();
       io?.disconnect();
     };
-  });
+  }, [open, grille, query, cursor, more.state, pageError]);
 
   const apply = (form: HTMLFormElement, delay = 0) => {
     clearTimeout(timer.current);
@@ -244,7 +295,9 @@ export function CatalogueBrowser({
   };
   const clear = () => {
     clearTimeout(timer.current);
-    form.current?.reset();
+    // Les deux listes sont recréées ci-dessous. Vider aussi la recherche
+    // par son champ pour que React détecte le collage du même texte.
+    if (champ.current) champ.current.value = "";
     setQuery(new URLSearchParams());
     setRedraw((n) => n + 1);
   };
@@ -403,7 +456,6 @@ export function CatalogueBrowser({
         </div>
       )}
       <form
-        ref={form}
         className="catalogue-filters"
         onSubmit={(e) => {
           e.preventDefault();
@@ -624,23 +676,16 @@ export function CatalogueBrowser({
             )}
           </div>
         )}
-        {cursor && (
-          <div className="catalogue-more" ref={sentinel}>
-            <button
-              type="button"
-              onClick={loadMore}
-              disabled={more.state !== "idle"}
-            >
-              {more.state !== "idle"
-                ? tt("Chargement…")
-                : tt("Afficher plus de produits")}
-            </button>
+        {nextPage && (
+          <div key={nextPage} className="catalogue-more" ref={sentinel}>
+            <MoreProducts loading={more.state !== "idle"} disabled={!cursor} error={pageError} load={() => loadMore(true)} />
           </div>
         )}
       </div>
     </aside>
       {preview && (
         <ProductInfo
+          quoteId={quoteId}
           line={{
             variantId: preview.card.id,
             sku: "",
