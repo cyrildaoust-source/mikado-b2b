@@ -12,6 +12,7 @@ const imports = (name: string) =>
 
 const EXCLUES = {
   "ensemble-client.css": [
+    "admin.css",
     "finition-moodboard.css",
     "classes.css",
     "parrainage.css",
@@ -30,6 +31,7 @@ const EXCLUES = {
     "sans-sauts.css",
   ],
   "ensemble-entree.css": [
+    "admin.css",
     "finition-moodboard.css",
     "classes.css",
     "marques.css",

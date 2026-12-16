@@ -1,3 +1,4 @@
+import { Disclosure } from "../Disclosure";
 import { translateLead } from "../../i18n/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
@@ -83,7 +84,11 @@ export function ProductInfo({
       : keepQuote(`/app/catalogue/${info.numericId}${info.variantNumericId ? `?variante=${info.variantNumericId}` : ""}`)
     : "";
   return (
-    <Modal className="product-summary-dialog" title={line.name} onClose={onClose}>
+    <Modal
+      className="product-summary-dialog top-[max(var(--espace-16),calc((var(--taille-100svh)-var(--taille-760))/2))] max-h-[min(var(--taille-760),calc(var(--taille-100svh)-var(--taille-32)))] translate-y-0"
+      title={line.name}
+      onClose={onClose}
+    >
       <div className="product-summary">
         <div className="product-summary-photo">
           {image ? (
@@ -188,10 +193,9 @@ export function ProductInfo({
           </section>
         ))}
         {state !== "loading" && (info?.description || line.detail).trim() && (
-          <details className="product-summary-description">
-            <summary>{t("Description")}</summary>
+          <Disclosure className="product-summary-description" title={t("Description")}>
             <p className="preline">{info?.description || line.detail}</p>
-          </details>
+          </Disclosure>
         )}
       </div>
     </Modal>

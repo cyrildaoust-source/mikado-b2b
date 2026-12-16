@@ -21,6 +21,7 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
 import { publicError } from "../services/errors.server";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
@@ -73,9 +74,9 @@ export default function NouveauMotDePasse() {
                 {t(result.error)}
               </p>
             )}
-            <button className="primary" disabled={busy}>
+            <Button disabled={busy}>
               {busy ? t("Enregistrement…") : t("Enregistrer et me connecter")}
-            </button>
+            </Button>
           </Form>
         ) : (
           <>

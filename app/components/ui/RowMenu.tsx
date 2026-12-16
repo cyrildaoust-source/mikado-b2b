@@ -1,45 +1,73 @@
-import { isValidElement, useRef, useState, type ReactNode } from "react";
-import { placeMenu } from "../useMenus";
-import { useCloseOffscreen } from "../useCloseOffscreen";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Ellipsis } from "lucide-react";
+import { stickyBarBottom } from "../../lib/barre";
+import { Button } from "./button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./dropdown-menu";
+import { TooltipButton } from "./tooltip";
 
-/**
- * Menu « ⋯ » : les gestes rares d'une ligne ou d'un écran, rangés derrière un
- * seul bouton. Se ferme au clic dehors, à Échap et après un choix. Fermé, il
- * ne garde ni ses boutons ni d'écouteur sur la page (150 lignes = 150 menus).
- */
 export function RowMenu({
   label,
+  hint,
   children,
   className = "",
-  summary = "⋯",
+  summary,
+  busy,
+  disabled,
 }: {
   label: string;
+  hint?: string;
   children: ReactNode;
   className?: string;
   summary?: ReactNode;
+  busy?: boolean;
+  disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDetailsElement>(null);
-  useCloseOffscreen(ref, open && !!ref.current?.closest(".pro-app"));
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [list, setList] = useState<HTMLDivElement | null>(null);
+  const [top, setTop] = useState<number | null>(null);
+  useEffect(() => {
+    const button = trigger.current;
+    if (top === null || !list || !button?.closest(".pro-app")) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      if (visible.size) return;
+      if (list.contains(document.activeElement)) button.focus({ preventScroll: true });
+      setTop(null);
+    }, { rootMargin: `-${top}px 0px 0px` });
+    observer.observe(button);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [list, top]);
+
   return (
-    <details
-      ref={ref}
-      className={["action-menu row-menu", className].filter(Boolean).join(" ")}
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-      onClick={(e) => {
-        const target = e.target;
-        if (target instanceof Element && target.closest("button, a") && !target.closest("summary"))
-          e.currentTarget.open = false;
-      }}
-    >
-      <summary aria-label={label} title={label}>
-        {isValidElement(summary) ? summary : <span aria-hidden="true">{summary}</span>}
-      </summary>
-      {open && (
-        <div ref={placeMenu} className="row-menu-list" role="group" aria-label={label}>
-          {children}
-        </div>
-      )}
-    </details>
+    <span className={`row-menu ${className}`.trim()}>
+      <DropdownMenu
+        modal={false}
+        open={top !== null && !disabled}
+        onOpenChange={(open) => setTop(open ? stickyBarBottom() : null)}
+      >
+        <DropdownMenuTrigger asChild disabled={disabled}>
+          {summary ? (
+            <Button ref={trigger} type="button" variant="ghost" className="shadow-none" aria-label={label} aria-busy={busy || undefined}>
+              {summary}
+              {typeof summary === "string" && <ChevronDown aria-hidden="true" />}
+            </Button>
+          ) : (
+            <TooltipButton ref={trigger} hint={hint ?? label} aria-label={label} aria-busy={busy || undefined} className="shadow-none">
+              <Ellipsis aria-hidden="true" />
+            </TooltipButton>
+          )}
+        </DropdownMenuTrigger>
+        {!disabled && (
+          <DropdownMenuContent asChild align="end" collisionPadding={{ top: (top ?? 0) + 8, right: 8, bottom: 8, left: 8 }}>
+            <div ref={setList}>{children}</div>
+          </DropdownMenuContent>
+        )}
+      </DropdownMenu>
+    </span>
   );
 }

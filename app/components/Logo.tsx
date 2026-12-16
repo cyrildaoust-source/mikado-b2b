@@ -1,3 +1,4 @@
+import { jeton } from "../design/jetons";
 import { APP_NAME } from "../domain/brand";
 
 /**
@@ -17,6 +18,7 @@ export function MikadoMark({ className }: { className?: string }) {
     <svg
       className={className ? `mk-logo-mark ${className}` : "mk-logo-mark"}
       viewBox="0 0 68 18"
+      height={jeton("--taille-18")}
       fill="none"
       aria-hidden="true"
       focusable="false"

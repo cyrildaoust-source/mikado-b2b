@@ -6,34 +6,14 @@
  * Fonctions pures, sans base ni réseau.
  */
 
-import { isKeyOf, isOneOf } from "./one-of";
+import type { Moment } from "./visit-status";
 import { z } from "zod";
 import { rawText, type FormValue } from "./form-value";
 import { decodeJson, listOf } from "./json-tree";
 
-/**
- * Visites au showroom masquées le 11/12/2026, sur demande de Cyril : trop peu
- * de pièces exposées pour l'instant (tissus Kvadrat à commander). Le code reste
- * en place ; passer à `true` pour rouvrir le menu, le lien du devis et la page.
- */
-export const SHOWROOM_ENABLED: boolean = false;
+export { SHOWROOM_ENABLED } from "./showroom-enabled";
 
-export const VISIT_STATUSES = ["requested", "confirmed", "declined", "done", "cancelled"] as const;
-export type VisitStatus = (typeof VISIT_STATUSES)[number];
-/** Visites à venir : toutes affichées ; les passées passent par « Voir plus ». */
-export const OPEN_VISIT_STATUSES: VisitStatus[] = ["requested", "confirmed"];
-
-export const VISIT_LABELS: Record<VisitStatus, string> = {
-  requested: "Demandée",
-  confirmed: "Confirmée",
-  declined: "Autre jour à prévoir",
-  done: "Faite",
-  cancelled: "Annulée",
-};
-
-export const MOMENTS = ["matin", "apres-midi"] as const;
-export type Moment = (typeof MOMENTS)[number];
-export const MOMENT_LABELS: Record<Moment, string> = { matin: "Matin", "apres-midi": "Après-midi" };
+export * from "./visit-status";
 
 export const parseMoment = (v: FormValue): Moment => (v === "apres-midi" ? "apres-midi" : "matin");
 
@@ -63,23 +43,6 @@ export function parseTime(raw: FormValue): string | null {
   return `${h} h ${String(min).padStart(2, "0")}`;
 }
 
-const NEXT: Record<VisitStatus, VisitStatus[]> = {
-  requested: ["confirmed", "declined"],
-  confirmed: ["done", "cancelled"],
-  declined: [],
-  done: [],
-  cancelled: [],
-};
-
-export function canMoveVisit(from: string, to: string) {
-  return isKeyOf(NEXT, from) && isOneOf(NEXT[from], to);
-}
-
-export const isVisitStatus = (s: unknown): s is VisitStatus =>
-  isOneOf(VISIT_STATUSES, s);
-
-export const canCancelVisit = (status: string) => status === "requested" || status === "confirmed";
-
 export type VisitItem = {
   room: string;
   vendor: string;
@@ -107,14 +70,3 @@ const visitItemSchema = z
 export function readVisitItems(json: string): VisitItem[] {
   return (listOf(decodeJson(json)) ?? []).map((x) => visitItemSchema.parse(x));
 }
-
-export const visitNumber = (id: number) => `VIS-${String(id).padStart(4, "0")}`;
-
-export const longDay = (d: Date | string, lang: "fr" | "nl" | "en" = "fr") =>
-  new Date(d).toLocaleDateString(lang === "fr" ? "fr-BE" : lang === "nl" ? "nl-BE" : "en-GB", {
-    timeZone: "Europe/Brussels",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });

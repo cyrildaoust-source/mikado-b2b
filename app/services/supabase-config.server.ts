@@ -1,26 +1,33 @@
 type Environment = Readonly<NodeJS.ProcessEnv>;
 
-function setting(env: Environment, name: string) {
-  const key = env.VERCEL_ENV === "preview" ? `PREVIEW_${name}` : name;
+// Choisir un seul jeu de variables, même si l’intégration BETA est incomplète.
+// PREVIEW_POSTGRES_* appartient encore à Neon pendant la copie.
+function projectSettings(env: Environment) {
+  const prefix = env.VERCEL_ENV !== "preview" ? ""
+    : Object.keys(env).some((key) => key.startsWith("BETA_")) ? "BETA_" : "PREVIEW_";
 
-  return env[key]?.trim();
+  return { prefix, read: (name: string) => env[prefix + name]?.trim() };
 }
 
 export function supabaseEnabled(env: Environment = process.env) {
-  const mode = setting(env, "MIKADO_BACKEND");
-
-  if (mode === "supabase") return true;
+  const preview = env.VERCEL_ENV === "preview";
+  const mode = (preview ? env.PREVIEW_MIKADO_BACKEND : env.MIKADO_BACKEND)?.trim();
 
   if (!mode || mode === "postgres") return false;
-  throw Error("Valeur MIKADO_BACKEND inconnue.");
+  if (mode !== "supabase") throw Error("Valeur MIKADO_BACKEND inconnue.");
+  if (preview && (env.APP_DEMO_MODE !== "true" || env.MAIL_SIMULATE !== "true"))
+    throw Error("Supabase est désactivé.");
+
+  return true;
 }
 
 export function supabaseConfig(env: Environment = process.env) {
   if (!supabaseEnabled(env)) throw Error("Supabase est désactivé.");
-  const url = setting(env, "SUPABASE_URL")?.replace(/\/$/, "");
-  const secretKey = setting(env, "SUPABASE_SECRET_KEY");
-  const publishableKey = setting(env, "SUPABASE_PUBLISHABLE_KEY");
-  const bucket = setting(env, "SUPABASE_BUCKET") || "mikado-prive";
+  const { read } = projectSettings(env);
+  const url = read("SUPABASE_URL")?.replace(/\/$/, "");
+  const secretKey = read("SUPABASE_SECRET_KEY");
+  const publishableKey = read("SUPABASE_PUBLISHABLE_KEY");
+  const bucket = read("SUPABASE_BUCKET") || "mikado-prive";
 
   if (!url || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url))
     throw Error("URL du projet Supabase absente ou invalide.");
@@ -31,7 +38,7 @@ export function supabaseConfig(env: Environment = process.env) {
 
   if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(bucket))
     throw Error("Nom du bucket privé invalide.");
-  const project = setting(env, "SUPABASE_PROJECT_REF");
+  const project = read("SUPABASE_PROJECT_REF");
 
   if (project && url !== `https://${project}.supabase.co`)
     throw Error("URL du projet Supabase absente ou invalide.");
@@ -89,17 +96,18 @@ function checkDatabase(raw: string | undefined, ref: string, direct: boolean) {
 // processus qui active explicitement Supabase, après validation des deux cibles.
 export function supabaseDatabaseUrls(env: Environment) {
   const ref = new URL(supabaseConfig(env).url).hostname.split(".")[0];
-  const host = setting(env, "POSTGRES_POOLER_HOST");
-  const password = env.VERCEL_ENV === "preview" ? env.PREVIEW_POSTGRES_PASSWORD : env.POSTGRES_PASSWORD;
-  let runtime = setting(env, "DATABASE_URL");
-  let direct = setting(env, "DATABASE_URL_UNPOOLED");
+  const { prefix, read } = projectSettings(env);
+  const host = prefix === "PREVIEW_" ? undefined : read("POSTGRES_POOLER_HOST");
+  const password = prefix === "PREVIEW_" ? undefined : env[prefix + "POSTGRES_PASSWORD"];
+  let runtime = read("DATABASE_URL");
+  let direct = read("DATABASE_URL_UNPOOLED");
 
-  if (host || (password && setting(env, "SUPABASE_PROJECT_REF"))) {
-    const user = setting(env, "POSTGRES_USER");
-    const dbHost = setting(env, "POSTGRES_HOST");
-    const database = setting(env, "POSTGRES_DATABASE");
+  if (prefix === "BETA_" || host || (password && read("SUPABASE_PROJECT_REF"))) {
+    const user = read("POSTGRES_USER");
+    const dbHost = read("POSTGRES_HOST");
+    const database = read("POSTGRES_DATABASE");
 
-    if (!host || !poolerHost.test(host) || !password || setting(env, "SUPABASE_PROJECT_REF") !== ref ||
+    if (!host || !poolerHost.test(host) || !password || read("SUPABASE_PROJECT_REF") !== ref ||
         (user && user !== "postgres" && user !== `postgres.${ref}`) ||
         (dbHost && dbHost !== `db.${ref}.supabase.co` && dbHost !== host) ||
         (database && database !== "postgres"))

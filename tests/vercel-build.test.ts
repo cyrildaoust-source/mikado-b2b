@@ -136,19 +136,21 @@ test("la bascule transmet le pooler à chaque commande et interdit la migration 
 test("la préversion Marketplace exige son propre projet et ses propres identifiants", () => {
   const env = {
     ...marketplace, ...neon, VERCEL_ENV: "preview",
-    PREVIEW_MIKADO_BACKEND: "supabase",
-    PREVIEW_SUPABASE_URL: "https://demo.supabase.co", PREVIEW_SUPABASE_PROJECT_REF: "demo",
-    PREVIEW_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_demo", PREVIEW_SUPABASE_SECRET_KEY: "sb_secret_demo",
-    PREVIEW_POSTGRES_POOLER_HOST: marketplace.POSTGRES_POOLER_HOST,
+    PREVIEW_MIKADO_BACKEND: "supabase", APP_DEMO_MODE: "true", MAIL_SIMULATE: "true",
+    PREVIEW_POSTGRES_PASSWORD: "ancienne-base", PREVIEW_DATABASE_URL: "postgresql://ancienne-base",
+    BETA_SUPABASE_URL: "https://demo.supabase.co", BETA_SUPABASE_PROJECT_REF: "demo",
+    BETA_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_demo", BETA_SUPABASE_SECRET_KEY: "sb_secret_demo",
+    BETA_POSTGRES_POOLER_HOST: marketplace.POSTGRES_POOLER_HOST,
     ...expected("demo"),
   };
 
   assert.notEqual(run(env).status, 0);
-  const valid = { ...env, PREVIEW_POSTGRES_PASSWORD: marketplace.POSTGRES_PASSWORD };
+  const valid = { ...env, BETA_POSTGRES_PASSWORD: marketplace.POSTGRES_PASSWORD };
   assert.deepEqual(run(valid).steps, steps);
 
+  assert.equal(run({ ...valid, MAIL_SIMULATE: "false" }).status, 1);
   const same = run({
-    ...valid, PREVIEW_SUPABASE_URL: marketplace.SUPABASE_URL, PREVIEW_SUPABASE_PROJECT_REF: "mikado",
+    ...valid, BETA_SUPABASE_URL: marketplace.SUPABASE_URL, BETA_SUPABASE_PROJECT_REF: "mikado",
   });
 
   assert.notEqual(same.status, 0);

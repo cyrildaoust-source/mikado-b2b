@@ -99,7 +99,6 @@ select {
   font-weight: var(--graisse-500);
 }
 
-s-badge,
 .badge {
   display: inline-flex;
   align-items: center;
@@ -115,22 +114,10 @@ s-badge,
   line-height: var(--interligne-16);
   white-space: nowrap;
 }
-s-badge[tone="success"],
 .badge.ok {
   background: var(--ok-bg);
-  border-color: var(--couleur-c6e8b9);
+  border-color: var(--ok-line);
   color: var(--ok);
-}
-s-badge[tone="warning"],
-s-badge[tone="caution"] {
-  background: var(--warn-bg);
-  border-color: var(--couleur-f5dcb0);
-  color: var(--warn);
-}
-s-badge[tone="critical"] {
-  background: var(--error-bg);
-  border-color: var(--couleur-f7c6d2);
-  color: var(--error);
 }
 
 .list-card {
@@ -218,16 +205,6 @@ s-badge[tone="critical"] {
 
 .quote-workspace {
   height: calc(var(--taille-100svh) - var(--nav-h));
-}
-s-badge[tone="info"] {
-  background: var(--ground);
-  border-color: var(--line-strong);
-  color: var(--ink-2);
-}
-s-badge[tone="warning"] {
-  background: var(--warn-bg);
-  border-color: var(--couleur-f5dcb0);
-  color: var(--warn);
 }
 .quote-table td {
   padding-block: var(--espace-8);

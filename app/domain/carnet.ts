@@ -8,9 +8,8 @@ import { rawText, type FormValue } from "./form-value";
 import { decodeJson, type JsonInput } from "./json-tree";
 import { z } from "zod";
 import { jeton } from "../design/jetons";
-
-export const PAGE_W = 1000;
-export const PAGE_H = 1414;
+import { PAGE_W, PAGE_H, TITLE_MAX, inkRadius } from "./carnet-card";
+export { PAGE_W, PAGE_H, TITLE_MAX, displayTitle, updatedLabel } from "./carnet-card";
 
 export const MAX_PAGES = 200;
 export const MAX_FILES = 300;
@@ -18,8 +17,10 @@ export const PAGE_MAX_ITEMS = 5_000;
 export const STROKE_MAX_POINTS = 10_000;
 /** Une page enregistrée tient dans une requête Vercel (4,5 Mo), avec de la marge. */
 export const PAGE_MAX_CHARS = 2_500_000;
-export const TITLE_MAX = 120;
 export const TEXT_MAX = 5_000;
+const PHOTO_MIN = 20;
+const PHOTO_MAX_W = 4 * PAGE_W;
+const PHOTO_MAX_H = 4 * PAGE_H;
 
 export const PAPERS = [
   { value: "blank", label: "Blanc" },
@@ -74,8 +75,8 @@ const photo = z.object({
   file: id,
   x: num,
   y: num,
-  w: num.min(20).max(4 * PAGE_W),
-  h: num.min(20).max(4 * PAGE_H),
+  w: num.min(PHOTO_MIN).max(PHOTO_MAX_W),
+  h: num.min(PHOTO_MIN).max(PHOTO_MAX_H),
 });
 const item = z.discriminatedUnion("t", [ink, text, photo]);
 export const pageSchema = z.object({
@@ -141,40 +142,11 @@ export function photoIds(page: PageContent) {
 
 export const isBlank = (page: PageContent) => page.items.length === 0;
 
-export function displayTitle(title: string, createdAt: Date | string) {
-  if (title.trim()) return title.trim();
-  const d = new Intl.DateTimeFormat("fr-BE", {
-    timeZone: "Europe/Brussels",
-    day: "numeric",
-    month: "long",
-  }).format(new Date(createdAt));
-  return `Note du ${d}`;
-}
-
 export const cleanTitle = (t: FormValue | JsonInput) =>
   String(t ?? "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, TITLE_MAX);
-
-export function updatedLabel(date: Date | string, now: Date) {
-  const d = new Date(date);
-  const minutes = Math.round((now.getTime() - d.getTime()) / 60_000);
-  if (minutes < 1) return "à l'instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
-  const zone = "Europe/Brussels";
-  const day = (x: Date) =>
-    new Intl.DateTimeFormat("fr-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(x);
-  if (day(d) === day(now))
-    return `aujourd'hui, ${new Intl.DateTimeFormat("fr-BE", { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(d)}`;
-  if (day(d) === day(new Date(now.getTime() - 86_400_000))) return "hier";
-  return new Intl.DateTimeFormat("fr-BE", {
-    timeZone: zone,
-    day: "numeric",
-    month: "long",
-    year: day(d).slice(0, 4) === day(now).slice(0, 4) ? undefined : "numeric",
-  }).format(d);
-}
 
 function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
   const dx = bx - ax,
@@ -184,29 +156,30 @@ function segmentDistance(px: number, py: number, ax: number, ay: number, bx: num
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
 }
 
-export function inkHit(item: InkItem, x: number, y: number, radius: number) {
-  const r = radius + item.size / 2;
+// Deux segments se touchent s'ils se croisent ou si l'une de leurs
+// extrémités est assez proche de l'autre segment, même à grande vitesse.
+function side(ax: number, ay: number, bx: number, by: number, x: number, y: number) {
+  return (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+}
+
+export function inkHit(item: InkItem, x: number, y: number, radius: number, fromX = x, fromY = y) {
   const p = item.pts;
-  if (p.length === 3) return Math.hypot(x - p[0], y - p[1]) <= r;
-  for (let i = 3; i < p.length; i += 3)
-    if (segmentDistance(x, y, p[i - 3], p[i - 2], p[i], p[i + 1]) <= r) return true;
+  if (p.length === 3) return segmentDistance(p[0], p[1], fromX, fromY, x, y) <= radius + inkRadius(item, p[2]);
+  for (let i = 3; i < p.length; i += 3) {
+    const ax = p[i - 3], ay = p[i - 2], bx = p[i], by = p[i + 1];
+    const r = radius + inkRadius(item, Math.max(p[i - 1], p[i + 2]));
+    if (segmentDistance(x, y, ax, ay, bx, by) <= r) return true;
+    if (x === fromX && y === fromY) continue;
+    if (segmentDistance(fromX, fromY, ax, ay, bx, by) <= r ||
+        segmentDistance(ax, ay, fromX, fromY, x, y) <= r ||
+        segmentDistance(bx, by, fromX, fromY, x, y) <= r) return true;
+    if (side(ax, ay, bx, by, fromX, fromY) * side(ax, ay, bx, by, x, y) < 0 &&
+        side(fromX, fromY, x, y, ax, ay) * side(fromX, fromY, x, y, bx, by) < 0) return true;
+  }
   return false;
 }
 
-export function inkBounds(item: InkItem) {
-  let x0 = Infinity,
-    y0 = Infinity,
-    x1 = -Infinity,
-    y1 = -Infinity;
-  for (let i = 0; i < item.pts.length; i += 3) {
-    x0 = Math.min(x0, item.pts[i]);
-    y0 = Math.min(y0, item.pts[i + 1]);
-    x1 = Math.max(x1, item.pts[i]);
-    y1 = Math.max(y1, item.pts[i + 1]);
-  }
-  const m = item.size / 2;
-  return { x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m };
-}
+export { inkBounds } from "./carnet-card";
 
 export function moveItem<T extends Item>(item: T, dx: number, dy: number): T {
   if (item.t === "ink")
@@ -217,16 +190,32 @@ export function moveItem<T extends Item>(item: T, dx: number, dy: number): T {
 export const round1 = (v: number) => Math.round(v * 10) / 10;
 export const round2 = (v: number) => Math.round(v * 100) / 100;
 
+/** Sur un panorama, la hauteur limite la réduction. Sur un plan vertical,
+ * elle limite aussi l'agrandissement. Garder une seule échelle pour les deux axes. */
+export function photoSize(width: number, height: number, requestedWidth: number) {
+  const ratio = Math.min(PHOTO_MAX_H / PHOTO_MIN, Math.max(PHOTO_MIN / PHOTO_MAX_W, height / Math.max(1, width)));
+  const min = Math.max(PHOTO_MIN, PHOTO_MIN / ratio);
+  const max = Math.min(PHOTO_MAX_W, PHOTO_MAX_H / ratio);
+  const w = Math.min(max, Math.max(min, requestedWidth));
+
+  return { w: round1(w), h: round1(w * ratio) };
+}
+
+/** Récupérer aussi les brouillons écrits avant que les outils respectent les limites du serveur. */
+export function restoreDraftItem(item: Item): Item {
+  if (item.t === "ink") return finishStroke(item);
+
+  if (item.t !== "photo" || photo.safeParse(item).success) return item;
+
+  return { ...item, ...photoSize(item.w, item.h, item.w) };
+}
+
 export function placePhoto(width: number, height: number, index = 0) {
-  const ratio = height / Math.max(1, width);
-  let w = Math.min(600, PAGE_W - 120);
-  let h = w * ratio;
-  if (h > PAGE_H * 0.6) {
-    h = PAGE_H * 0.6;
-    w = h / ratio;
-  }
+  const desired = Math.min(600, PAGE_W - 120, PAGE_H * 0.6 * width / Math.max(1, height));
+  const { w, h } = photoSize(width, height, desired);
   const shift = (index % 5) * 40;
-  return { x: round1((PAGE_W - w) / 2 + shift), y: round1(120 + shift), w: round1(w), h: round1(h) };
+
+  return { x: round1((PAGE_W - w) / 2 + shift), y: round1(120 + shift), w, h };
 }
 
 export function newId() {

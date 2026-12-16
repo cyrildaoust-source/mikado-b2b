@@ -9,7 +9,7 @@ Prisma conserve les identifiants, devis, droits des bureaux et invitations. Supa
 - Prévoir Node 22.12 ou ultérieur compatible avec le dépôt, les clients PostgreSQL 18 (`pg_dump`, `pg_restore`, `psql`) et de l’espace local pour une archive et sa copie SQL temporaire. Employer un poste sécurisé et injecter les secrets dans l’environnement, sans les inscrire dans l’historique, les journaux ou Git.
 - Préparer les sept variables de [.env.production.example](../.env.production.example) pour le serveur. Prendre l’hôte et la région dans le panneau Connect du projet. Encoder les caractères spéciaux du mot de passe dans les URL. `DATABASE_URL` peut utiliser le pool de transactions sur le port 6543 avec `pgbouncer=true`. Pour `DATABASE_URL_UNPOOLED`, utiliser le pool de session sur 5432 ou la connexion directe à `db.<ref>.supabase.co` sur 5432. Utiliser TLS. Le transfert impose la vérification du certificat et du nom d’hôte. Définir `PGSSLROOTCERT` avec le chemin du certificat de la cible si nécessaire.
 - Définir `SOURCE_DATABASE_URL` uniquement sur le poste de transfert avec la connexion directe Neon au schéma public, de préférence en lecture seule. Garder les deux URL Prisma sur la cible. Conserver les réglages Shopify, `ADMIN_EMAIL`, l’adresse publique et le service d’e-mail de Mikado. Prévoir un nouveau `SESSION_SECRET` pour la bascule. Les clés restent côté serveur.
-- Sur Vercel, employer un projet Supabase de test distinct pour les préversions et préfixer les sept variables par `PREVIEW_`. Les scripts de transfert refusent une exécution depuis une préversion Vercel. Sans activation explicite de `MIKADO_BACKEND=supabase`, l’application garde le mode PostgreSQL initial.
+- Sur Vercel, utiliser un projet Supabase de test distinct, réservé aux préversions. La production utilise `MIKADO_BACKEND=supabase`, la préversion `PREVIEW_MIKADO_BACKEND=supabase`. Le transfert de production reste interdit en préversion.
 
 ## Répéter puis transférer
 
@@ -53,7 +53,7 @@ L’intégration de production ajoute `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `S
 
 Tant que Neon est connecté et que le mode Supabase est désactivé, le build de production sonde en lecture seule les API Auth et Storage, les deux ports du pooler et les schémas de destination. Les lignes `MIKADO_CHECK` n’indiquent que des états et des compteurs. Une cible non prête laisse Neon actif. Le contrôle de préparation suppose un projet vide à Francfort, sans inscription libre ni connexion anonyme.
 
-La présence de l’intégration ne bascule rien. Une fois la copie et les vérifications terminées, `MIKADO_BACKEND=supabase` sélectionne le pooler de transactions en exécution et le pooler de session pour les opérations Prisma. La sélection est locale aux processus, sans remplacement des variables Neon enregistrées. Les préversions gardent leur configuration `PREVIEW_` indépendante. Les fichiers sont traités par lots de quatre, chaque objet étant contrôlé individuellement avant la mise à jour de la ligne.
+La présence de l’intégration ne bascule rien. Une fois la copie et les vérifications terminées, `MIKADO_BACKEND=supabase` sélectionne le pooler de transactions en exécution et le pooler de session pour les opérations Prisma. La sélection est locale aux processus, sans remplacement des variables Neon enregistrées. Le projet de préversion possède ses propres clés. Les fichiers sont traités par lots de quatre, chaque objet étant contrôlé individuellement avant la mise à jour de la ligne.
 
 ### Transfert géré depuis Vercel
 
@@ -65,3 +65,21 @@ Les secrets du Marketplace restent sur Vercel. Avant tout transfert, vérifier l
 4. Après le succès du transfert, remettre `MIKADO_MIGRATION=off`, conserver `MIKADO_BACKEND=supabase` et vérifier la production. En cas d’abandon avant ouverture, remettre `MIKADO_MIGRATION=off` et `MIKADO_BACKEND=postgres` puis rétablir la dernière version Neon. Ne supprimer aucune des deux bases.
 
 Les comptes déjà activés récupèrent leur accès par « Mot de passe oublié » dans Mikado. Le transfert n’envoie aucun message.
+
+### Préversion vide sur Supabase
+
+Les devis client et les comptes restent en production. La démo fonctionne sans compte. L’initialisation ne copie aucun ancien essai, ne réinitialise aucune base existante et n’utilise aucun accès Neon.
+
+1. Créer un deuxième projet vide à Francfort. Fermer les inscriptions et la connexion anonyme en gardant la connexion e-mail activée. Le relier uniquement à Preview dans Vercel avec le préfixe `BETA`. Vérifier les variables `BETA_SUPABASE_*` et `BETA_POSTGRES_*`, notamment la référence du projet et le pooler. Conserver un `SESSION_SECRET` de test indépendant.
+2. Sur Preview uniquement, définir `APP_DEMO_MODE=true`, `MAIL_SIMULATE=true`, `PREVIEW_MIKADO_BACKEND=supabase` et `MIKADO_PREVIEW_MIGRATION=init/SHA`. Déployer en préversion la version de `main` correspondant au SHA complet. Le serveur vérifie la destination, restreint les droits par défaut avant Prisma, crée un bucket privé et contrôle les tables. Après interruption, `resume/SHA` exige le même reçu privé inachevé et une base toujours sans données métier.
+3. Après `MIKADO_PREVIEW verified`, remettre `MIKADO_PREVIEW_MIGRATION=off` et redéployer en préversion. Le build vérifie le reçu de cette base avant toute nouvelle migration. Contrôler la démo avant de retirer l’ancienne intégration.
+
+### Nettoyage ponctuel des essais de production
+
+La commande `scripts/cleanup-beta.ts` est inactive par défaut. Elle exige une production Supabase, `MIKADO_MIGRATION=off` et une autorisation `MIKADO_BETA_CLEANUP` liée à un SHA complet de `main`. Commencer par `check/SHA`, vérifier les empreintes des dix dossiers inventoriés et la sauvegarde séparée des deux dossiers à conserver. En cas de différence, arrêter et rapprocher les données. Ne jamais utiliser la purge générale du portail pour cette opération.
+
+`apply/SHA` limite la suppression aux huit dossiers de test inventoriés. La transaction contrôle à nouveau les documents avant et après suppression et inscrit un reçu au journal. Le retrait des quatre PDF privés ne concerne que les objets connus sans référence restante et peut reprendre après interruption. Terminer par `verify/SHA`, remettre la variable sur `off` et redéployer. Seul le compte de test associé aux deux devis fictifs du bureau de test est retiré de Mikado et de Supabase Auth. Son adresse doit être l’alias exact de l’administrateur et son UUID doit correspondre. L’accès local est coupé avant le retrait distant. Les trois comptes à conserver, carnets indépendants, compteurs, journaux d’audit et la bibliothèque restent en place.
+
+### Certificat du transfert Vercel
+
+Les clients PostgreSQL du transfert vérifient le nom du serveur et sa chaîne de confiance avec `verify-full`. Neon conserve les autorités du système. Pour le serveur de destination, le transfert utilise les autorités de Node et le [certificat public Supabase Root 2021 CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt). Un fichier explicitement configuré via `PGSSLROOTCERT` reste prioritaire pour cette destination. Le certificat public est vérifié par empreinte et expire le 26 avril 2031. En cas de rotation, vérifier le nouveau certificat auprès de Supabase et mettre à jour le fichier et les deux empreintes. Les diagnostics PostgreSQL indiquent une étape et une catégorie d’erreur sans publier les sorties du client.

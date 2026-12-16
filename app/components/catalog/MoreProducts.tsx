@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { useT } from "../../i18n/react";
 
 export function MoreProducts({ loading, disabled, error, load }: {
@@ -11,7 +12,8 @@ export function MoreProducts({ loading, disabled, error, load }: {
   return (
     <>
       {error && <span className="visually-hidden" role="alert">{t(error)}</span>}
-      <button
+      <Button
+        variant="secondary"
         type="button"
         onClick={load}
         disabled={disabled || loading}
@@ -19,7 +21,7 @@ export function MoreProducts({ loading, disabled, error, load }: {
       >
         <span>{loading ? t("Chargement…") : error ? t("Réessayer") : more}</span>
         <span aria-hidden="true">{more}</span>
-      </button>
+      </Button>
     </>
   );
 }

@@ -21,7 +21,7 @@ dialog .modal-head h2 {
 .coords-body {
   align-items: start;
 }
-.coords-band > summary {
+.coords-band > [data-slot="collapsible-trigger"] {
   min-height: var(--touch);
 }
 
@@ -45,7 +45,7 @@ dialog .modal-head h2 {
     width: 100%;
     min-width: 0;
   }
-  .quote-header .header-actions > .action-menu > summary {
+  .quote-header .header-actions > .row-menu > button {
     width: 100%;
     justify-content: center;
   }
@@ -54,12 +54,6 @@ dialog .modal-head h2 {
   }
   .quote-header .header-actions > button {
     grid-column: 1 / -1;
-  }
-  /* Audit du 11/12/2026 : Mood board, Carnet, Présentations et « Marquer
-     comme envoyé » passent dans « Autres actions » ; reste une rangée,
-     Autres actions et le PDF côte à côte. */
-  .quote-header .action-menu > div button {
-    min-height: var(--touch);
   }
 
   .section-toolbar > div {
@@ -243,7 +237,7 @@ dialog:has(> .picker-search) {
   }
 }
 
-.product-details > details[open] {
+.product-details > .disclosure[data-state="open"] {
   padding-bottom: var(--espace-8);
 }
 
@@ -377,9 +371,6 @@ dialog:has(> .picker-search) {
 }
 
 @media (max-width: 1000px) {
-  body:has(.quote-pane) .app-toast {
-    bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-56));
-  }
   .quote-pane .quote-editor > .error[role="alert"] {
     bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-132));
   }
@@ -454,17 +445,6 @@ dialog:has(> .picker-search) {
 /* Constat 5 : menu ⋯ de la ligne, à la place de la croix */
 .product-row > .row-menu {
   justify-self: end;
-}
-/* Le chevron des volets repliables du devis ne va pas sur le menu */
-.product-row > .row-menu > summary {
-  margin: 0;
-}
-.product-row > .row-menu > summary::before,
-.product-row > .row-menu > summary::after {
-  content: none;
-}
-.row-menu .row-menu-danger {
-  color: var(--danger);
 }
 @container devis (max-width: 760px) {
   .product-row > .row-menu {
@@ -581,7 +561,7 @@ dialog:has(> .picker-search) {
 }
 
 /* Constat 15 : le calcul de la livraison, replié sous la date */
-.delivery-estimate-detail > summary {
+.delivery-estimate-detail > [data-slot="collapsible-trigger"] {
   color: var(--ink-3);
   font-size: var(--t-small);
   cursor: pointer;

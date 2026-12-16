@@ -61,7 +61,6 @@ input[type="search"],
   border-radius: var(--pill);
 }
 
-s-badge,
 .badge {
   min-height: var(--taille-20);
   padding: var(--espace-1) var(--espace-8);
@@ -98,28 +97,6 @@ s-badge,
 }
 .pro-nav-end {
   gap: var(--espace-8);
-}
-.price-switch {
-  padding: var(--espace-3);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--pill);
-  background: var(--ground);
-}
-.price-switch button {
-  min-height: var(--taille-28);
-  padding: 0 var(--compact-pad);
-  border: 0;
-  border-radius: var(--pill);
-  background: none;
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  box-shadow: none;
-}
-.price-switch button[aria-pressed="true"],
-.price-switch button.active {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-pill);
 }
 
 .workspace {
@@ -386,7 +363,6 @@ s-section > button.add-action {
   font-weight: var(--graisse-500);
 }
 
-details.action-menu > div,
 details.brand-picker > div {
   border: 0;
   border-radius: var(--radius-card);
@@ -447,7 +423,7 @@ dialog::backdrop {
   .quote-lot .alternative-group.is-target .group-footer,
   .quote-lot .product-row:hover .product-details,
   .quote-lot .product-row:focus-within .product-details,
-  .quote-lot .product-details:has(details[open]) {
+  .quote-lot .product-details:has(.disclosure[data-state="open"]) {
     opacity: var(--opacite-1);
   }
 }
@@ -455,7 +431,7 @@ dialog::backdrop {
   .quote-lot .product-row .product-details {
     margin-top: var(--espace-moins-6);
   }
-  .quote-lot .product-row .product-details details > summary {
+  .quote-lot .product-row .product-details [data-slot="collapsible-trigger"] {
     min-height: 0;
     padding-block: 0;
     line-height: var(--interligne-18);
@@ -582,7 +558,9 @@ dialog::backdrop {
   font-variant-numeric: tabular-nums;
 }
 .orders-line-name {
+  display: block;
   min-width: 0;
+  max-width: var(--mesure);
 }
 .orders-lines.is-receiving > li {
   display: grid;
@@ -805,10 +783,6 @@ dialog::backdrop {
 .feedback-changes {
   margin: 0;
   padding-left: var(--espace-18);
-  color: var(--ink-2);
-}
-.feedback-older summary {
-  cursor: pointer;
   color: var(--ink-2);
 }
 .feedback-older .feedback-item {
@@ -1611,7 +1585,6 @@ dialog::backdrop {
   width: max-content;
   max-width: 100%;
   overflow-x: auto;
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-pill);
 }
 .account-tabs a {
@@ -1731,22 +1704,6 @@ button.primary.signup-submit {
   font-weight: var(--graisse-500);
 }
 
-.direct-order {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--espace-8) var(--espace-16);
-  margin: var(--espace-moins-8) 0 var(--espace-16);
-  padding: var(--espace-10) var(--espace-12) var(--espace-10) var(--espace-16);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-.direct-order.is-open {
-  grid-template-columns: minmax(0, 1fr);
-  padding: var(--espace-16);
-  border-color: var(--line-strong);
-}
 .direct-order-form {
   display: grid;
   gap: var(--espace-12);
@@ -1794,9 +1751,6 @@ button.primary.signup-submit {
   resize: vertical;
 }
 @media (max-width: 560px) {
-  .direct-order:not(.is-open) {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .direct-order-actions button {
     width: 100%;
   }
@@ -1962,28 +1916,6 @@ button.primary.signup-submit {
   width: 100%;
   max-width: none;
   margin: 0;
-}
-
-.action-menu > summary {
-  min-height: var(--control);
-  padding: 0 var(--control-pad);
-  border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  box-shadow: none;
-  color: var(--ink);
-  font-size: var(--control-font);
-  font-weight: var(--graisse-500);
-}
-.action-menu[open] > summary {
-  border-color: var(--line-hover);
-  background: var(--surface);
-}
-@media (hover: hover) and (pointer: fine) {
-  .action-menu > summary:hover {
-    border-color: var(--line-hover);
-    background: var(--surface);
-  }
 }
 
 .address-search {

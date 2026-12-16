@@ -1,14 +1,17 @@
 import type { Admin } from "./shopify-api.server";
 import type { SessionUser } from "./auth.server";
+import { supabaseDatabaseUrls, supabaseEnabled } from "./supabase-config.server";
 
 export function isDemo() {
-  if (
-    process.env.APP_DEMO_MODE === "true" &&
-    process.env.NODE_ENV === "production" &&
-    !(process.env.VERCEL_ENV === "preview" && process.env.PREVIEW_DATABASE_URL)
-  )
+  if (process.env.APP_DEMO_MODE !== "true") return false;
+  if (process.env.VERCEL_ENV === "preview") {
+    if (supabaseEnabled()) supabaseDatabaseUrls(process.env);
+    else if (!process.env.PREVIEW_DATABASE_URL)
+      throw new Error("La préversion exige une base de test distincte.");
+  } else if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
     throw new Error("Le mode de démonstration est interdit en production.");
-  return process.env.APP_DEMO_MODE === "true";
+  }
+  return true;
 }
 
 export type Context = {
@@ -45,11 +48,20 @@ async function demoAs(): Promise<SessionUser | null> {
   return user;
 }
 
+async function demoAccount(request: Request) {
+  const email = process.env.APP_DEMO_LOGIN;
+  if (!email) return (await demoAs()) ?? demoUser;
+  const { requireUser, normalizeEmail } = await import("./auth.server");
+  const user = await requireUser(request);
+  if (user.role !== "architect" || user.email !== normalizeEmail(email))
+    throw new Response("Accès réservé à l’architecte de démonstration.", { status: 403 });
+  return user;
+}
+
 export async function context(request: Request): Promise<Context> {
   if (isDemo()) {
     const u = new URL(request.url);
-    const preview = process.env.VERCEL_ENV === "preview" && Boolean(process.env.PREVIEW_DATABASE_URL);
-    if (!preview && !["localhost", "127.0.0.1", "[::1]"].includes(u.hostname))
+    if (process.env.VERCEL_ENV !== "preview" && !["localhost", "127.0.0.1", "[::1]"].includes(u.hostname))
       throw new Response("Mode local uniquement", { status: 403 });
     const origin = request.headers.get("origin");
     if (
@@ -62,7 +74,7 @@ export async function context(request: Request): Promise<Context> {
       admin: null,
       demo: true,
       actor: "demo",
-      user: (await demoAs()) ?? demoUser,
+      user: await demoAccount(request),
     };
   }
   const { requireUser } = await import("./auth.server");
@@ -96,7 +108,7 @@ export function isExternal(c: Context) {
 }
 
 export function canCreateQuotes(c: Context) {
-  if (c.demo && !process.env.APP_DEMO_AS) return true;
+  if (c.demo && !process.env.APP_DEMO_AS && !process.env.APP_DEMO_LOGIN) return true;
   return c.user?.role !== "admin";
 }
 

@@ -302,31 +302,6 @@
   display: grid;
   gap: var(--espace-8);
 }
-.ref-sim .price-switch {
-  justify-self: start;
-  max-width: 100%;
-  border-color: var(--couleur-ffffff-a25);
-  background: transparent;
-}
-.ref-sim .price-switch button {
-  color: var(--couleur-ffffff-a80);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ref-sim .price-switch button:hover:not(:disabled) {
-    background: var(--couleur-ffffff-a12);
-    color: var(--couleur-ffffff);
-  }
-}
-.ref-sim .price-switch button[aria-pressed="true"] {
-  background: var(--couleur-ffffff);
-  color: var(--ink);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ref-sim .price-switch button[aria-pressed="true"]:hover:not(:disabled) {
-    background: var(--couleur-ffffff);
-    color: var(--ink);
-  }
-}
 .ref-sim-result {
   display: grid;
   align-content: center;
@@ -600,13 +575,6 @@
   }
   .ref-sim-amount {
     font-size: var(--texte-36);
-  }
-  .ref-sim .price-switch {
-    justify-self: stretch;
-  }
-  .ref-sim .price-switch button {
-    flex: 1 1 0;
-    min-width: 0;
   }
   .ref-landing {
     padding: var(--espace-32) var(--gutter);

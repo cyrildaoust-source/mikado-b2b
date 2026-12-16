@@ -276,12 +276,23 @@ export async function deletePage(who: Who, id: string, pageId: string) {
  * « Annuler » après la suppression d'une page : elle revient à sa place, avec
  * son identifiant, pour que l'historique d'annulation de la page reste valable.
  */
-export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: FormValue | JsonInput) {
+export async function restorePage(who: Who, id: string, pageId: string, index: number, raw: FormValue | JsonInput, copy = false) {
   await assertNotebook(who, id);
   if (!/^[a-z0-9]{20,40}$/.test(pageId)) throw Error("Page inconnue.");
   const json = await checkedPage(id, raw);
-  if (await db.notebookPage.findUnique({ where: { id: pageId }, select: { id: true } }))
+  const existing = await db.notebookPage.findUnique({
+    where: { id: pageId, notebookId: id },
+    select: { version: true, position: true, content: true },
+  });
+  if (existing) {
+    // La réponse à la création de la copie a pu se perdre. Ne jamais
+    // réécrire une page déjà présente, même à la deuxième tentative.
+    if (copy && existing.content === json) {
+      const at = await db.notebookPage.count({ where: { notebookId: id, position: { lt: existing.position } } });
+      return { id: pageId, index: at, version: existing.version };
+    }
     throw Error("Cette page existe déjà.");
+  }
   const safeIndex = Number.isInteger(index) ? index : null;
   return db.$transaction((tx) => insertPage(tx, id, safeIndex, { id: pageId, content: json }));
 }
@@ -300,7 +311,11 @@ async function checkedPage(id: string, raw: FormValue | JsonInput) {
   return json;
 }
 
-export class Conflict extends KeyedError {}
+export class Conflict extends KeyedError {
+  constructor(readonly page: { id: string; version: number; content: PageContent }) {
+    super("Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.");
+  }
+}
 
 /**
  * Enregistre une page. `version` est celle que le navigateur a lue : si un
@@ -314,9 +329,13 @@ export async function savePage(who: Who, id: string, pageId: string, version: nu
     data: { content: json, version: { increment: 1 } },
   });
   if (!done.count) {
-    const exists = await db.notebookPage.findFirst({ where: { id: pageId, notebookId: id }, select: { id: true } });
-    if (!exists) throw Error("Cette page a été supprimée. Rechargez le carnet.");
-    throw new Conflict("Cette page a été modifiée sur un autre appareil. Rechargez le carnet pour la voir.");
+    const current = await db.notebookPage.findFirst({
+      where: { id: pageId, notebookId: id },
+      select: { id: true, version: true, content: true },
+    });
+    if (!current) throw Error("Cette page a été supprimée. Rechargez le carnet.");
+    if (current.content === json) return { version: current.version };
+    throw new Conflict({ ...current, content: readPage(current.content) });
   }
   await touch(id);
   return { version: version + 1 };

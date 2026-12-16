@@ -1,3 +1,4 @@
+import { Toggle } from "~/components/ui/toggle";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { NumberField } from "./NumberField";
 import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
@@ -5,13 +6,17 @@ import { safeImage } from "../QuoteDocument";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
+import { DropdownMenuItem } from "../ui/dropdown-menu";
 import { RowMenu } from "../ui/RowMenu";
+import { TooltipButton } from "../ui/tooltip";
+import { RadioGroupItem } from "~/components/ui/radio-group";
+import { Textarea } from "~/components/ui/textarea";
 
 export function LotRow({
   line: lot,
   base,
   selected,
-  onSelect,
+  hasAlternatives,
   onChange,
   onRemove,
   onPartQty,
@@ -20,16 +25,18 @@ export function LotRow({
   onPartInfo,
   adding = false,
   actions,
+  disabled,
   error,
 }: {
   /** Gestes du lot, posés en tête du menu ⋯ (constat 5). */
   actions?: ReactNode;
+  disabled?: boolean;
   /** Erreur de validation du lot, dite sous la ligne (constat 14). */
   error?: string;
   line: Line;
   base?: Line;
   selected: boolean;
-  onSelect?: () => void;
+  hasAlternatives: boolean;
   onChange: (patch: Partial<Line>) => void;
   onRemove: () => void;
   onPartQty: (id: string, qty: number) => void;
@@ -55,12 +62,10 @@ export function LotRow({
       }`}
     >
       <div className="product-heading">
-        {onSelect && (
-          <input
-            type="radio"
+        {hasAlternatives && (
+          <RadioGroupItem
+            value={lot.id}
             aria-label={t("Retenir {name}", { name: lot.name })}
-            checked={selected}
-            onChange={onSelect}
           />
         )}
         {safeImage(lot.image) ? (
@@ -71,7 +76,7 @@ export function LotRow({
           </span>
         )}
         <div className="product-name">
-          <textarea
+          <Textarea
             ref={nameRef}
             className="lot-name"
             aria-label={t("Nom du lot")}
@@ -115,7 +120,7 @@ export function LotRow({
                 : t("{v1}{v2} HTVA vs premier choix", { v1: lineTotal(lot) === lineTotal(base) ? "+" : "", v2: signedMoney(lineTotal(lot) - lineTotal(base)) })}
             </span>
           )}
-          {onSelect && (
+          {hasAlternatives && (
             <small className={selected ? "selection-label" : "muted"}>
               {selected ? t("Retenu dans le devis") : t("Alternative non retenue")}
             </small>
@@ -153,11 +158,11 @@ export function LotRow({
         <span>{t(LIBELLES.total)}</span>
         <strong>{money(lineTotal(lot))}</strong>
       </div>
-      <RowMenu label={t("Autres actions pour {name}", { name: lot.name })}>
+      <RowMenu disabled={disabled} label={t("Autres actions pour {name}", { name: lot.name })} hint={t("Autres actions")}>
         {actions}
-        <button type="button" className="row-menu-danger" onClick={onRemove}>
+        <DropdownMenuItem variant="destructive" onSelect={onRemove}>
           {t(LIBELLES.supprimer)}
-        </button>
+        </DropdownMenuItem>
       </RowMenu>
       <div className="lot-parts">
         {parts.map((p) => (
@@ -189,25 +194,19 @@ export function LotRow({
               />
             </label>
             <span className="lot-part-price">{money(p.price)}</span>
-            <button
+            <TooltipButton
               className="icon-button"
               aria-label={t("Retirer {name} du lot", { name: p.name })}
-              title={t("Retirer du lot")}
+              hint={t("Retirer du lot")}
               onClick={() => onRemovePart(p.id)}
-              type="button"
             >
               ×
-            </button>
+            </TooltipButton>
           </div>
         ))}
-        <button
-          type="button"
-          className="add-action lot-add"
-          aria-pressed={adding}
-          onClick={onAddPart}
-        >
+        <Toggle className="add-action lot-add" pressed={adding} onPressedChange={onAddPart}>
           {t("Ajouter un produit au lot")}
-        </button>
+        </Toggle>
       </div>
       {error && (
         <p className="product-row-error" role="alert">

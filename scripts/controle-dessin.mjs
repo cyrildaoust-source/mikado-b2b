@@ -49,6 +49,7 @@ const rotate = async (width, height) => {
 };
 
 const button = (name) => page.getByRole("button", { name, exact: true });
+const option = (name) => page.getByRole("radio", { name, exact: true });
 const paper = page.locator(".cn-sheet").first();
 const ink = page.locator(".cn-ink path");
 
@@ -72,10 +73,13 @@ function checkCenter(a, b) {
 async function carnet() {
   await page.goto("/app/carnets", { waitUntil: "networkidle" });
   await page.locator("button[value=create]").first().tap();
-  await button("Stylo").waitFor();
+  await option("Stylo").waitFor();
   const initial = await paper.boundingBox();
+  await page.locator(".cn-project").tap();
+  await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).tap({ timeout: 5000 });
+  assert.deepEqual(await paper.boundingBox(), initial, "Le dialogue de rattachement a déplacé le papier");
   await button("Couleur et épaisseur").tap();
-  await button("Bleu").tap();
+  await option("Bleu").tap();
   assert.deepEqual(await paper.boundingBox(), initial, "La palette déplace le papier");
   await button("Couleur et épaisseur").tap();
   await button("Zoomer").tap();
@@ -88,7 +92,7 @@ async function carnet() {
   assert.equal(await ink.count(), 1);
   // Même la marge fait partie de la zone de geste. La gomme n'a le droit
   // ni d'effacer le trait ni de laisser une entrée dans l'historique.
-  await button("Gomme").tap();
+  await option("Gomme").tap();
   const width = (await paper.boundingBox()).width;
   await touch("Start", [225, 450], [365, 450]);
   await touch("Move", [150, 450], [365, 450]);
@@ -98,7 +102,7 @@ async function carnet() {
   await button("Annuler").tap();
   assert.equal(await ink.count(), 0);
   await rotate(768, 1024);
-  await button("Stylo").tap();
+  await option("Stylo").tap();
   await touch("Start", [306, 500], [462, 500]);
   await touch("Move", [286, 500], [482, 500]);
   await touch("End");
@@ -134,7 +138,7 @@ async function carnet() {
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await ink.count(), 1, "Le tracé n'a pas été conservé");
   const placed = await ink.boundingBox();
-  await button("Gomme").tap();
+  await option("Gomme").tap();
   await page.touchscreen.tap(placed.x + 1, placed.y + placed.height / 2);
   assert.equal(await ink.count(), 0);
   await button("Annuler").tap();
@@ -142,7 +146,7 @@ async function carnet() {
 
   // L'enregistrement de l'annulation part alors que l'on tient le trait.
   // Un deuxième doigt annule ce déplacement avant le lâcher.
-  await button("Sélection").tap();
+  await option("Sélection").tap();
   await page.touchscreen.tap(placed.x + 4, placed.y + placed.height / 2);
   const box = await page.locator(".cn-sel").boundingBox();
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -157,8 +161,145 @@ async function carnet() {
   await page.reload({ waitUntil: "networkidle" });
   assert.deepEqual(await ink.boundingBox(), placed, "Un déplacement provisoire a été enregistré");
 
+  // La capture est perdue avant le lâcher. Le point suivant est loin du
+  // dernier point tracé et ne doit pas prolonger artificiellement le trait.
+  await paper.evaluate((el) => {
+    el.addEventListener("gotpointercapture", ({ pointerId }) => {
+      el.addEventListener("pointermove", () => el.releasePointerCapture(pointerId), { once: true });
+    }, { once: true });
+  });
+  await pen("Pressed", 250, 300);
+  await pen("Moved", 360, 300);
+  await nextFrame();
+  await pen("Moved", 600, 530);
+  await nextFrame();
+  assert.equal(await paper.locator(".cn-ink > path").count(), 2, "Le trait interrompu n'a pas été conservé");
+  const interrupted = await ink.last().boundingBox();
+  assert.ok(Math.abs(interrupted.x + interrupted.width - 360) < 10, "Le trait se prolonge après perte de capture");
+  const previousWidth = (await paper.boundingBox()).width;
+  await button("Zoomer").tap();
+  assert.ok((await paper.boundingBox()).width > previousWidth, "Zoom bloqué par le stylet après perte de capture");
+  await pen("Released", 600, 530);
+  await button("Dézoomer").tap();
+  assert.equal(await ink.count(), 2, "Le lâcher tardif a doublé le trait");
+  await pen("Pressed", 250, 360);
+  await pen("Moved", 360, 360);
+  await pen("Released", 390, 360);
+  await page.touchscreen.tap(420, 400);
+  assert.equal(await ink.count(), 4, "Le stylet ou le doigt reste bloqué après perte de capture");
+  await page.locator(".cn-status.saved").waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await ink.count(), 4, "Après interruption, chaque trait doit être conservé une seule fois");
+
+  // La paume fait défiler la feuille avant que la pointe touche le papier.
+  await rotate(768, 1024);
+  const scroller = page.locator(".cn-scroller");
+  await scroller.evaluate((el) => el.scrollTo(0, 0));
+  await button("Doigt").tap();
+  assert.equal(await button("Doigt").getAttribute("aria-pressed"), "false");
+
+  // Le défilement natif a déjà pris la main quand le second doigt se pose.
+  const beforeScrollPinch = await ink.count();
+  await touch("Start", [360, 700]);
+  await touch("Move", [360, 550]);
+  await nextFrame();
+  assert.ok(await scroller.evaluate((el) => el.scrollTop > 0), "Le premier doigt n'a pas fait défiler la feuille");
+  const scrolled = await paper.boundingBox();
+  await touch("Start", [360, 550], [460, 550]);
+  await touch("Move", [300, 550], [520, 550]);
+  await touch("End");
+  await nextFrame();
+  const pinched = await paper.boundingBox();
+  const scale = pinched.width / scrolled.width;
+  assert.ok(Math.abs(scale - 2.2) < 0.01, "Le pincement n'a pas pris le relais du défilement");
+  const dx = pinched.x + (410 - scrolled.x) * scale - 410;
+  const dy = pinched.y + (550 - scrolled.y) * scale - 550;
+  assert.ok(Math.hypot(dx, dy) < 2, "Le point entre les deux doigts s'est décalé");
+  assert.equal(await ink.count(), beforeScrollPinch, "Le pincement a dessiné sur la feuille");
+  await scroller.evaluate((el) => el.scrollTo(0, 0));
+  await touch("Start", [360, 700]);
+  await touch("Move", [360, 550]);
+  await nextFrame();
+  assert.ok(await scroller.evaluate((el) => el.scrollTop > 0), "Le défilement reste bloqué après le pincement");
+  await touch("End");
+  await page.reload({ waitUntil: "networkidle" });
+  await scroller.evaluate((el) => el.scrollTo(0, 0));
+
+  await touch("Start", [505, 700]);
+  await touch("Move", [505, 550]);
+  await nextFrame();
+  const scroll = () => scroller.evaluate((el) => el.scrollTop);
+  assert.ok(await scroll() > 0, "La paume n'a pas amorcé le défilement");
+  await pen("Pressed", 200, 450);
+  await pen("Moved", 300, 450);
+  const frozen = await scroll();
+  await touch("Move", [505, 360]);
+  await nextFrame();
+  assert.equal(await scroll(), frozen, "La paume a déplacé le papier sous le stylet");
+  await pen("Released", 420, 450);
+  await touch("End");
+  assert.ok((await ink.last().boundingBox()).height < 12, "Un trait horizontal s'est déformé");
+  assert.equal(await scroller.evaluate((el) => getComputedStyle(el).overflowY), "auto");
+  await button("Doigt").tap();
+
+  // La main peut toucher une commande avant le stylet et se lever après.
+  const countBeforePalm = await ink.count();
+  for (const held of [button("Annuler"), option("Gomme")]) {
+    for (const penFirst of [true, false]) {
+      const rect = await held.boundingBox();
+      const count = await ink.count();
+      const y = 410 + 25 * (count - countBeforePalm);
+      await touch("Start", [rect.x + rect.width / 2, rect.y + rect.height / 2]);
+      await pen("Pressed", 220, y);
+      await pen("Moved", 330, y);
+      if (penFirst) await pen("Released", 465, y);
+      await touch("End");
+      if (!penFirst) await pen("Released", 465, y);
+      await nextFrame();
+      assert.equal(await ink.count(), count + 1, "La paume a annulé un trait");
+      assert.equal(await option("Stylo").getAttribute("aria-checked"), "true", "La paume a changé d'outil");
+    }
+  }
+  await page.locator(".cn-status.saved").waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await ink.count(), countBeforePalm + 4);
+
+  // Entre deux échantillons, la gomme traverse les quatre derniers traits.
+  const last = await ink.last().boundingBox();
+  const across = last.x + last.width / 2;
+  await option("Gomme").tap();
+  await pen("Pressed", across, last.y + 25);
+  await pen("Released", across, last.y - 100);
+  assert.ok(await ink.count() <= countBeforePalm, "La gomme ignore la traversée au lâcher");
+  await button("Annuler").tap();
+  assert.equal(await ink.count(), countBeforePalm + 4);
+  await option("Stylo").tap();
+
+  // Même en commençant sur un menu, deux doigts zooment. Un appui seul l'ouvre.
   await rotate(375, 812);
-  await button("Texte").tap();
+  await scroller.evaluate((el) => el.scrollTo(0, 0));
+  for (const name of ["Page 1 : papier, ajouter, supprimer", "Ajouter une photo", "Autres actions"]) {
+    const trigger = button(name);
+    const rect = await trigger.boundingBox();
+    const first = [rect.x + rect.width / 2, rect.y + rect.height / 2];
+    const startWidth = (await paper.boundingBox()).width;
+    await touch("Start", first);
+    await nextFrame();
+    assert.equal(await page.getByRole("menu").count(), 0, name);
+    await touch("Start", first, [100, 375]);
+    await touch("Move", first, [100 + 0.2 * (100 - first[0]), 375 + 0.2 * (375 - first[1])]);
+    await touch("End");
+    assert.ok((await paper.boundingBox()).width > startWidth * 1.1, name);
+    assert.equal(await page.getByRole("menu").count(), 0, name);
+    await button("Dézoomer").tap();
+    await trigger.tap();
+    await page.getByRole("menu").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("menu").waitFor({ state: "hidden" });
+  }
+
+  await rotate(375, 812);
+  await option("Texte").tap();
   await page.touchscreen.tap(60, 226);
   const text = page.getByRole("textbox", { name: "Texte", exact: true });
   await text.waitFor();
@@ -168,23 +309,23 @@ async function carnet() {
   assert.ok(await text.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 16));
 
   await rotate(375, 812);
-  await button("Stylo").tap();
-  await button("Texte").tap();
+  await option("Stylo").tap();
+  await option("Texte").tap();
   await page.touchscreen.tap(60, 652);
   await text.fill("Entrée\nSalon\nCuisine\nBureau\nBain");
   const bottom = await text.boundingBox();
   const sheet = await paper.boundingBox();
   assert.ok(bottom.y + bottom.height <= sheet.y + sheet.height + 1, "Texte coupé en bas de feuille");
-  await button("Stylo").tap();
+  await option("Stylo").tap();
   await touch("Start", [180, 510]);
   await touch("Move", [240, 510]);
   await touch("End");
   const line = await ink.last().boundingBox();
   assert.ok(Math.abs(line.y + line.height / 2 - 510) < 2, "Le texte a décalé le dessin");
 
-  await button("Gomme").tap();
+  await option("Gomme").tap();
 
-  for (const [command, reverse] of [[page.locator(".cn-page-menu summary"), false], [button("Nouvelle page"), true]]) {
+  for (const [command, reverse] of [[button("Page 1 : papier, ajouter, supprimer"), false], [button("Nouvelle page"), true]]) {
     const rect = await command.boundingBox();
     const control = [rect.x + rect.width / 2, rect.y + rect.height / 2];
     const pair = (y) => reverse ? [control, [205, y]] : [[205, y], control];
@@ -196,18 +337,18 @@ async function carnet() {
     assert.ok((await paper.boundingBox()).width > sheet.width);
     await button("Dézoomer").tap();
     assert.equal(await page.locator(".cn-sheet").count(), 1);
-    assert.equal(await page.locator(".cn-page-menu[open]").count(), 0);
+    assert.equal(await page.getByRole("menu").count(), 0);
   }
 
   // Le message de perte de connexion doit laisser les outils utilisables.
   await page.locator(".cn-status.saved").waitFor();
   await page.context().setOffline(true);
-  await button("Stylo").tap();
+  await option("Stylo").tap();
   const previous = await ink.count();
   await page.touchscreen.tap(26, 370);
   await page.locator(".cn-status.offline").waitFor();
   await button("Couleur et épaisseur").tap();
-  await button("Vert").tap();
+  await option("Vert").tap();
   await button("Couleur et épaisseur").tap();
   await page.context().setOffline(false);
   await page.locator(".cn-status.saved").waitFor();
@@ -220,7 +361,7 @@ async function carnet() {
   await button("Dézoomer").tap();
   assert.deepEqual(await paper.boundingBox(), fitted);
   await button("Modifier").tap();
-  await button("Sélection").tap();
+  await option("Sélection").tap();
   const dot = await ink.last().boundingBox();
   await page.touchscreen.tap(dot.x + dot.width / 2, dot.y + dot.height / 2);
   const remove = await button("Retirer").boundingBox();
@@ -315,11 +456,15 @@ async function pagePleine() {
   const saved = page.waitForResponse((response) => response.url().endsWith("/api") && response.ok());
   await third.tap({ position: { x: 180, y: 460 } });
   await saved;
-  await button("Gomme").tap();
-  const extra = second.locator(".cn-ink path").last();
-  await second.scrollIntoViewIfNeeded();
-  await extra.scrollIntoViewIfNeeded();
-  const mark = await extra.boundingBox();
+  await option("Gomme").tap();
+  // L'ancien brouillon ajoute un point au milieu de la feuille, à 500 × 700.
+  const eraseExtra = async () => {
+    await second.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await nextFrame();
+    const sheet = await second.boundingBox();
+    await page.touchscreen.tap(sheet.x + sheet.width / 2, sheet.y + sheet.width * 0.7);
+  };
+
   // Interrompre la sauvegarde une fois le brouillon de nouveau trop grand.
   // Une panne de réseau ne doit pas le remettre en attente d'envoi.
   const endpoint = page.url() + "/api";
@@ -331,22 +476,19 @@ async function pagePleine() {
     await route.fulfill({ status: 503, json: { error: "Indisponible" } });
   }, { times: 1 });
   const sending = page.waitForRequest(endpoint);
-  await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await eraseExtra();
   await sending;
   await button("Annuler").tap();
   await warning.waitFor();
   const failure = page.waitForResponse(endpoint);
   release();
   assert.equal((await failure).status(), 503);
-  await button("Stylo").tap();
+  await option("Stylo").tap();
   const next = page.waitForResponse(endpoint);
   await third.tap({ position: { x: 250, y: 460 } });
   assert.equal((await next).status(), 200);
-  await button("Gomme").tap();
-  await second.scrollIntoViewIfNeeded();
-  await extra.scrollIntoViewIfNeeded();
-  const again = await extra.boundingBox();
-  await page.touchscreen.tap(again.x + again.width / 2, again.y + again.height / 2);
+  await option("Gomme").tap();
+  await eraseExtra();
   await page.locator(".cn-status.saved").waitFor();
   await button("Annuler").tap();
   await warning.waitFor();
@@ -377,6 +519,114 @@ async function pagePleine() {
   await repereSousLesDoigts(sheets.last(), [34, 76, 106]);
   await repereSousLesDoigts(second, [29, 29, 31]);
   console.log("Photo OK · couleur du surligneur pendant le pincement");
+}
+
+async function brouillonsCarnet() {
+  await rotate(375, 812);
+  await page.goto("/app/carnets", { waitUntil: "networkidle" });
+  await page.evaluate(() => localStorage.setItem("mikado-carnet-doigt", "oui"));
+  await page.locator("button[value=create]").first().tap();
+  await button("Nouvelle page").tap();
+  const sheets = page.locator(".cn-sheet-wrap");
+  await sheets.nth(1).waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  const endpoint = page.url() + "/api";
+  const draw = (n, x) => sheets.nth(n).tap({ position: { x, y: 180 } });
+  const copy = button("Copier sur une nouvelle page");
+  const loseReply = async (route) => {
+    const reply = await route.fetch();
+    if (!reply.ok()) return route.fulfill({ response: reply });
+    await route.abort("failed");
+  };
+
+  // Le serveur a enregistré le premier trait, le téléphone a perdu la
+  // réponse. Le deuxième trait est donc envoyé avec une ancienne version.
+  await page.route(endpoint, loseReply, { times: 1 });
+  await draw(0, 60);
+  await page.locator(".cn-status.offline").waitFor();
+  const conflict = page.waitForResponse(endpoint);
+  await draw(0, 130);
+  assert.equal((await conflict).status(), 409);
+  await copy.waitFor();
+  const other = page.waitForResponse(endpoint);
+  await draw(1, 200);
+  assert.equal((await other).status(), 200, "Le conflit bloque la deuxième page");
+  await page.reload({ waitUntil: "networkidle" });
+  await copy.waitFor();
+  assert.equal(await ink.count(), 2, "Le brouillon a perdu un trait à la réouverture");
+
+  // Une création refusée garde le brouillon. Une réponse perdue après
+  // insertion ne crée pas une deuxième copie à la tentative suivante.
+  await page.route(endpoint, (route) => route.fulfill({ status: 503, json: { error: "Indisponible" } }), { times: 1 });
+  await copy.tap();
+  await page.locator(".cn-notice", { hasText: "Indisponible" }).waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  await copy.waitFor();
+  await page.route(endpoint, loseReply, { times: 1 });
+  await copy.tap();
+  await page.locator(".cn-notice", { hasText: "Connexion interrompue" }).waitFor();
+  await button("Modifier").tap();
+  await draw(0, 170);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator(".cn-status.saved").waitFor();
+  await rotate(768, 1024);
+  await page.reload({ waitUntil: "networkidle" });
+  const counts = () => sheets.evaluateAll((all) => all.map((sheet) => sheet.querySelectorAll(".cn-ink path").length));
+  assert.deepEqual(await counts(), [1, 3, 1], "Une réponse perdue a dupliqué la copie ou égaré le troisième trait");
+
+  // Sans stockage local, garder un avertissement jusqu'à la confirmation
+  // du serveur. Le rechargement rétablit le prototype du navigateur.
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith("mikado-carnet-page:")) throw new DOMException("Quota", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  await page.context().setOffline(true);
+  const failed = page.waitForEvent("requestfailed", (request) => request.url() === endpoint);
+  await draw(0, 270);
+  await failed;
+  await page.locator(".cn-status.error", { hasText: "non enregistrée sur cet appareil" }).waitFor();
+  await page.getByRole("link", { name: "Retour aux carnets" }).tap();
+  await button("Quitter").waitFor();
+  await page.locator('[role="dialog"], [role="alertdialog"]').getByRole("button", { name: "Annuler" }).tap();
+  assert.deepEqual(await counts(), [2, 3, 1], "Le retour a perdu le brouillon en mémoire");
+  await page.context().setOffline(false);
+  await page.locator(".cn-status.saved").waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.deepEqual(await counts(), [2, 3, 1], "Le réseau doit reprendre le trait resté en mémoire");
+
+  // Sur une liaison lente, la copie peut arriver pendant que l'architecte
+  // annote son plan. Le texte en cours et le geste suivant restent sur la copie.
+  await page.route(endpoint, loseReply, { times: 1 });
+  await draw(0, 100);
+  await page.locator(".cn-status.offline").waitFor();
+  await draw(0, 150);
+  await copy.waitFor();
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(endpoint, async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  }, { times: 1 });
+  await copy.tap();
+  await option("Texte").tap();
+  await sheets.first().tap({ position: { x: 120, y: 210 } });
+  const editor = page.getByRole("textbox", { name: "Texte", exact: true });
+  await editor.fill("Mur");
+  const top = (await sheets.first().boundingBox()).y;
+  release();
+  await sheets.nth(3).waitFor();
+  assert.ok(Math.abs((await sheets.nth(1).boundingBox()).y - top) < 2, "La copie a glissé sous le clavier");
+  assert.ok(await editor.evaluate((el) => el === document.activeElement), "Le clavier a perdu la saisie");
+  await editor.fill("Mur 225 cm");
+  await page.locator(".cn-status.saved").waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  assert.deepEqual(await sheets.evaluateAll((all) => all.map((s) => s.querySelector(".cn-text")?.textContent ?? "")),
+    ["", "Mur 225 cm", "", ""], "Le texte en cours manque ou se trouve sur la mauvaise page");
+  console.log("Brouillons OK · réponses perdues, conflit, copie unique et stockage saturé");
 }
 
 async function planche() {
@@ -416,12 +666,40 @@ async function planche() {
   assert.deepEqual(await photos.nth(1).boundingBox(), other, "Le second doigt a déplacé une autre photo");
   const end = await photos.first().boundingBox();
   assert.ok(Math.abs(end.x - first.x - 30) < 2 && Math.abs(end.y - first.y + 25) < 2);
+  // Après le déplacement, toucher la marge du fond rend les outils d'ajout.
+  assert.equal(await board.locator(".mood-item.selected").count(), 1);
+  await board.tap({ position: { x: 7, y: 7 } });
+  await nextFrame();
+  assert.equal(await board.locator(".mood-item.selected").count(), 0, "Le fond garde la photo sélectionnée");
+  assert.ok(await page.locator(".mbe-toolbar").getByRole("button", { name: "Texte", exact: true }).isVisible(),
+    "Le bouton Texte manque après la désélection");
+
+  await board.locator(".mood-text").first().tap();
+  const toolbar = page.locator(".mbe-toolbar");
+
+  for (const [w, h] of [[1024, 768], [768, 1024], [320, 568]]) {
+    await rotate(w, h);
+    await toolbar.getByRole("combobox", { name: "Style du texte" }).waitFor();
+    const covered = await toolbar.locator("button:visible,select:visible").evaluateAll((buttons) =>
+      buttons.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return !el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }).map((el) => el.ariaLabel || el.textContent));
+    assert.deepEqual(covered, [], `Commandes masquées à ${w} × ${h}`);
+  }
+  await button("Modifier").tap();
+  await rotate(320, 340);
+  const editor = await page.getByRole("textbox", { name: "Texte de la planche" }).boundingBox();
+  assert.ok(editor && editor.width > 180 && editor.height >= 60 && editor.y + editor.height <= 340 &&
+    editor.x + editor.width <= 320, "Le clavier masque la saisie sur la planche");
+
   console.log("Planche OK · rotation du téléphone et de la tablette, déplacement avec un deuxième contact");
 }
 
 try {
   await carnet();
   await pagePleine();
+  await brouillonsCarnet();
   await planche();
   assert.deepEqual(errors, []);
 } finally {

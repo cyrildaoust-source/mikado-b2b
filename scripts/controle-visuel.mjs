@@ -80,6 +80,7 @@ const FORMATS = {
   portable: { viewport: { width: 1280, height: 800 } },
   "petit-ordi": { viewport: { width: 1024, height: 768 } },
   tel: devices["iPhone 13"],
+  "tel-300": { ...devices["iPhone SE"], viewport: { width: 300, height: 568 } },
   "tel-320": { ...devices["iPhone SE"], viewport: { width: 320, height: 568 } },
   "grand-ecran": { viewport: { width: 1920, height: 1080 } },
 };
@@ -104,10 +105,10 @@ const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-
 const ETATS = [
   ["/app", ["tel", "tel-320", "ipad"], ".pro-nav-toggle"],
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
-  ["/app/catalogue", null, ".dock-pick-quote > summary"],
-  ["/app/catalogue", null, ".dock-pick-room > summary"],
-  ["/app/catalogue", null, ".price-view-menu > summary"],
-  ["/app/catalogue/:fiche", null, ".price-view-menu > summary"],
+  ["/app/catalogue", null, ".dock-pick-quote > button"],
+  ["/app/catalogue", null, ".dock-pick-room > button"],
+  ["/app/catalogue", null, ".price-view-menu > button"],
+  ["/app/catalogue/:fiche", null, ".price-view-menu > button"],
 ];
 const ATTENDUS = {
   "/nouveau-mot-de-passe/lien-expire": /expir|verlopen|niet meer geldig/i,
@@ -116,9 +117,9 @@ const ATTENDUS = {
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
 const ETATS_ADMIN = [
   ["/app/marques", null, ".brand-edit-open"],
-  ["/app/utilisateurs", ["ordi", "tel-320"], ".user-table .row-menu > summary"],
-  ["/app/utilisateurs", ["ordi", "tel-320"], ".access-create > summary"],
-  ["/app/utilisateurs", ["ordi", "tel-320"], ".class-card > summary"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".user-table button[aria-label^='Gérer l’accès']"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".list-header button"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], "[data-slot=accordion-trigger]"],
 ];
 const PAGES_ADMIN = ["/app", "/app/admin", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
 
@@ -139,7 +140,7 @@ function inspect() {
     const cls = [...e.classList].slice(0, 2).join(".");
     return `${e.tagName.toLowerCase()}${cls ? "." + cls : ""}${t ? ` « ${t.slice(0, 40)} »` : ""}`;
   };
-  const modal = [...document.querySelectorAll("dialog[open]")].find((d) => d.matches(":modal"));
+  const modal = [...document.querySelectorAll('dialog:modal, [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')].at(-1);
   const visible = (e) => {
     if (modal && !modal.contains(e)) return false;
     // Menu de navigation ouvert (constat 52) : la page derrière est inerte, hors
@@ -190,6 +191,10 @@ function inspect() {
       tl: parseFloat(cs.borderTopLeftRadius), tr: parseFloat(cs.borderTopRightRadius),
       bl: parseFloat(cs.borderBottomLeftRadius), br: parseFloat(cs.borderBottomRightRadius),
     };
+    const scale = Math.min(1,
+      b.width / (radius.tl + radius.tr), b.width / (radius.bl + radius.br),
+      b.height / (radius.tl + radius.bl), b.height / (radius.tr + radius.br),
+    );
     let reported = false;
     for (const { r, node } of textRects(e)) {
       if (reported) break;
@@ -211,7 +216,7 @@ function inspect() {
         ["br", box.r, box.b, r.right, r.bottom, -1, -1],
       ];
       for (const [k, cx, cy, tx, ty, sx, sy] of corners) {
-        const rad = radius[k];
+        const rad = radius[k] * scale;
         if (!rad || rad < 3) continue;
         const ox = cx + sx * rad, oy = cy + sy * rad;
         const inSquare = (tx - cx) * sx < rad && (ty - cy) * sy < rad && (tx - cx) * sx > -tol && (ty - cy) * sy > -tol;
@@ -266,6 +271,10 @@ function inspect() {
     if (!top || e.contains(top) || top.contains(e)) continue;
     if (top.tagName === "LABEL" && (top.control === e || top.contains(e))) continue;
     if (e.labels && [...e.labels].some((l) => l.contains(top))) continue;
+    const dropdown = top.closest('[data-slot="dropdown-menu-content"][data-state="open"]');
+    if (dropdown && !dropdown.contains(e)) continue;
+    const popper = top.closest("[data-radix-popper-content-wrapper]");
+    if (popper?.querySelector('[role="menu"][data-state="open"]') && !popper.contains(e)) continue;
     const menu = top.closest("details[open]");
     if (menu && !menu.contains(e) && getComputedStyle(top).position !== "static") continue;
     if (menu && !menu.contains(e) && [...menu.querySelectorAll(":scope > :not(summary)")].some((p) => p.contains(top) && ["absolute", "fixed"].includes(getComputedStyle(p).position))) continue;
@@ -290,7 +299,7 @@ function inspect() {
   const fields = [...document.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]):not([type=search]), select, textarea")]
     .filter((e) => visible(e) && !e.readOnly && !e.disabled && !e.closest("h1, h2, h3, h4, .lot-heading, .lot-row .product-name, .catalogue-filters, .list-toolbar, .catalog-filters, .catalogue-search, .brands-search"));
   const fill = (e) => {
-    for (let x = e, i = 0; x && i < 3; x = x.parentElement, i++) {
+    for (let x = e; x; x = x.parentElement) {
       const bg = getComputedStyle(x).backgroundColor;
       if (!/rgba\(.*,\s*0\)$/.test(bg) && bg !== "transparent") return bg;
     }
@@ -614,7 +623,7 @@ if (!devis && targets[0]?.[0] === "archi") {
   if (!devis && !args["sans-devis"]) {
     for (const id of fiches.slice(0, 7)) {
       await p.goto(`${targets[0][1]}/app/catalogue/${id}`, { waitUntil: "networkidle" }).catch(() => null);
-      const add = p.locator(".product-add button.primary").first();
+      const add = p.locator('#product-add button:not([type="button"]):enabled').first();
       if (!(await add.count())) break;
       await add.evaluate((b) => b.click());
       await p.waitForLoadState("networkidle").catch(() => null);

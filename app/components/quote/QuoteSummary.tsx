@@ -80,7 +80,7 @@ export function Financier({ state }: { state: QuoteState }) {
   const privateNote = t("Privé : jamais dans le PDF ni chez le client.");
   return (
     <div className="financier">
-      <h3 className="financier-title">
+      <h2 className="financier-title">
         {t("Financier")}
         <span className="financier-lock" title={privateNote} role="img" aria-label={privateNote}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -92,7 +92,7 @@ export function Financier({ state }: { state: QuoteState }) {
             />
           </svg>
         </span>
-      </h3>
+      </h2>
       <div className="sumrow">
         <span>{t("Produits du catalogue, prix public HTVA")}</span>
         <span>{money(sale)}</span>

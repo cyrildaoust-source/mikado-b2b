@@ -1,24 +1,13 @@
 import { Link, useLocation, useNavigation } from "react-router";
 import { nextSearch, type Tranche } from "../lib/voir-plus";
 import { useT } from "../i18n/react";
+import { Button } from "./ui/button";
 
-/**
- * Bouton « Voir plus » sous une liste paginée (`app/lib/voir-plus.ts`).
- *
- * C'est un lien vers la même page avec une tranche de plus : le loader relit
- * la liste, les lignes déjà là restent à leur place et les nouvelles
- * s'ajoutent dessous. La page ne remonte pas (`preventScrollReset`) et
- * l'historique ne garde pas une entrée par clic (`replace`). Pendant le
- * chargement, le libellé ne change pas : le bouton ne change pas de largeur,
- * rien ne bouge autour (PR 241, « sans sauts »). Sans JavaScript, le lien
- * fonctionne comme une adresse ordinaire.
- */
 export function VoirPlus({
   page,
   label,
 }: {
   page: Omit<Tranche<unknown>, "items"> & { items: readonly unknown[] };
-  /** Libellé propre à la liste, déjà traduit ; « Voir plus » par défaut. */
   label?: string;
 }) {
   const { t } = useT();
@@ -37,18 +26,19 @@ export function VoirPlus({
   return (
     <div className="voir-plus">
       {page.more && (
-        <Link
-          to={to}
-          preventScrollReset
-          replace
-          className={loading ? "button is-loading" : "button"}
-          aria-busy={loading || undefined}
-          onClick={(e) => loading && e.preventDefault()}
-        >
-          {label || t("Voir plus")}
-        </Link>
+        <Button asChild variant="ghost" className={loading ? "is-loading" : undefined}>
+          <Link
+            to={to}
+            preventScrollReset
+            replace
+            aria-busy={loading || undefined}
+            aria-disabled={loading || undefined}
+            onClick={(event) => loading && event.preventDefault()}
+          >
+            {label || t("Voir plus")}
+          </Link>
+        </Button>
       )}
-      {/* Annonce au lecteur d'écran : le compte change quand la tranche arrive. */}
       <span className="voir-plus-compte" role="status">
         {page.total !== null
           ? t("{shown} sur {total}", { shown, total: page.total })

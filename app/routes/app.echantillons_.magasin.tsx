@@ -1,3 +1,5 @@
+import { Disclosure } from "../components/Disclosure";
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Form,
@@ -48,6 +50,10 @@ import {
 } from "../domain/sample-stock";
 import { StockThumb } from "../components/samples/StockThumb";
 import { StockBrowser } from "../components/samples/StockBrowser";
+import { Checkbox } from "~/components/ui/checkbox";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = () => [{ title: pageTitle("Échantillons au magasin") }];
 
@@ -200,13 +206,11 @@ function SampleCard({
       {r.note ? <small className="muted stock-card-note">{r.note}</small> : null}
       {onToggle && (
         <label className="stock-switch">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={held}
-            onChange={onToggle}
+            onCheckedChange={onToggle}
             aria-label={`J'ai ${r.model ? `${r.model} ` : ""}${name}`}
           />
-          <span className="stock-switch-box" aria-hidden="true" />
           <span>Je l'ai</span>
         </label>
       )}
@@ -280,7 +284,7 @@ function AdminList({ d }: { d: AdminData }) {
       <Form method="get" className="stock-brand">
         <label>
           Marque
-          <select
+          <NativeSelect
             name="marque"
             defaultValue={d.vendor}
             onChange={(e) => submit(e.currentTarget.form)}
@@ -291,10 +295,10 @@ function AdminList({ d }: { d: AdminData }) {
                 {v.count ? ` (${v.count} cochés)` : ""}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <noscript>
-          <button type="submit">Afficher</button>
+          <Button variant="secondary" type="submit">Afficher</Button>
         </noscript>
         {d.vendor && (
           <a
@@ -306,25 +310,26 @@ function AdminList({ d }: { d: AdminData }) {
           </a>
         )}
       </Form>
-      <div className="stock-tabs" role="group" aria-label="Afficher">
-        {(
-          [
-            ["all", "Tous", d.list.length + d.manual.length],
-            ["held", "Je les ai", heldCount],
-            ["off", "Je ne les ai pas", offCount],
-          ] as const
-        ).map(([v, t, n]) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={filter === v}
-            className={filter === v ? "is-on" : ""}
-            onClick={() => setFilter(v)}
-          >
-            {t} <span>{n}</span>
-          </button>
+      <ToggleGroup
+        type="single"
+        value={filter}
+        onValueChange={(next) => {
+          if (next === "all" || next === "held" || next === "off") setFilter(next);
+        }}
+        spacing={1}
+        className="mb-4 flex-wrap"
+        aria-label="Afficher"
+      >
+        {[
+          ["all", "Tous", d.list.length + d.manual.length],
+          ["held", "En magasin", heldCount],
+          ["off", "Manquants", offCount],
+        ].map(([value, label, count]) => (
+          <ToggleGroupItem key={value} value={String(value)} className="px-2">
+            {label} <span className="text-xs tabular-nums">{count}</span>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       {(error || manualResult?.error) && (
         <p className="error" role="alert">
           {error || manualResult?.error}
@@ -337,7 +342,7 @@ function AdminList({ d }: { d: AdminData }) {
         </p>
       )}
       <div className="stock-tools">
-        <input
+        <Input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -346,38 +351,37 @@ function AdminList({ d }: { d: AdminData }) {
         />
       </div>
       {(
-        <details className="stock-manual-add">
-          <summary>Un échantillon absent de la liste ? L'ajouter à la main</summary>
+        <Disclosure className="stock-manual-add" title="Ajouter un échantillon" keepMounted>
           <Form method="post" className="stock-add">
             <input type="hidden" name="intent" value="add" />
             <input type="hidden" name="vendor" value={d.vendor} />
             <label>
               Collection ou modèle
-              <input name="model" maxLength={150} placeholder="Ex. Lucens" />
+              <Input name="model" maxLength={150} placeholder="Ex. Lucens" />
             </label>
             <label>
               Couleur ou finition
-              <input name="finish" required maxLength={200} placeholder="Ex. Acier" />
+              <Input name="finish" required maxLength={200} placeholder="Ex. Acier" />
             </label>
             <label>
               Type
-              <select name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
+              <NativeSelect name="kind" defaultValue={d.list[0]?.kind ?? "autre"}>
                 {STOCK_KINDS.map((s) => (
                   <option key={s} value={s}>
                     {KIND_LABELS[s]}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label>
               Note
-              <input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
+              <Input name="note" maxLength={300} placeholder="Ex. dans le tiroir du bas" />
             </label>
-            <button type="submit" disabled={busy || !d.vendor}>
+            <Button type="submit" disabled={busy || !d.vendor}>
               Ajouter
-            </button>
+            </Button>
           </Form>
-        </details>
+        </Disclosure>
       )}
       {!shown.length && !(filter !== "off" && d.manual.length) ? (
         <section className="list-card empty-state stock-empty">
@@ -395,34 +399,31 @@ function AdminList({ d }: { d: AdminData }) {
         sections.map((sec) => (
           <section key={sec.title} className="stock-section" aria-label={sec.title}>
             {sections.length > 1 && <h2 className="stock-section-title">{sec.title}</h2>}
-            {sec.groups.map(([group, rows]) => (
-              <details
-                key={group}
-                className="stock-collection"
-                open={!!q || filter !== "all" || sec.groups.length === 1}
-              >
-                <summary>
-                  <strong>{group}</strong>
-                  <span className="muted">
-                    {(() => {
-                      const all = d.list.filter((r) => (r.group || r.model || "Finitions") === group);
-                      return `${all.filter((r) => held.has(k(r))).length} sur ${all.length} cochés`;
-                    })()}
-                  </span>
-                </summary>
-                <ul className="stock-cards">
-                  {rows.map((r) => (
-                    <SampleCard
-                      key={k(r)}
-                      vendor={d.vendor}
-                      r={r}
-                      held={held.has(k(r))}
-                      onToggle={() => toggle(r)}
-                    />
-                  ))}
-                </ul>
-              </details>
-            ))}
+            {sec.groups.map(([group, rows]) => {
+              const expanded = !!q || filter !== "all" || sec.groups.length === 1;
+              const all = d.list.filter((r) => (r.group || r.model || "Finitions") === group);
+              return (
+                <Disclosure
+                  key={[group, expanded].join("/")}
+                  className="stock-collection"
+                  defaultOpen={expanded}
+                  title={group}
+                  aside={String(all.filter((r) => held.has(k(r))).length) + " sur " + all.length + " cochés"}
+                >
+                  <ul className="stock-cards">
+                    {rows.map((r) => (
+                      <SampleCard
+                        key={k(r)}
+                        vendor={d.vendor}
+                        r={r}
+                        held={held.has(k(r))}
+                        onToggle={() => toggle(r)}
+                      />
+                    ))}
+                  </ul>
+                </Disclosure>
+              );
+            })}
           </section>
         ))
       )}
@@ -502,7 +503,7 @@ function ArchitectList({ rows }: { rows: ArchRow[] }) {
       ) : (
         <>
           <div className="stock-tools">
-            <input
+            <Input
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}

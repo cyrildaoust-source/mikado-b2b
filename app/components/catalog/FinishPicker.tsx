@@ -1,3 +1,5 @@
+import { Button } from "~/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { useState } from "react";
 import { useT } from "../../i18n/react";
 
@@ -55,38 +57,46 @@ export function FinishPicker({
               )}
             </legend>
             <div className="product-values">
-              {visible.map((val) => {
-                const exact = match(axis.name, val);
-                const used = !!exact && !!taken?.(exact.id);
-                return (
-                  <button
-                    key={val}
-                    type="button"
-                    aria-pressed={val === sel}
-                    className={[exact ? "" : "unavailable", used ? "taken" : ""]
-                      .filter(Boolean)
-                      .join(" ")}
-                    title={
-                      used
-                        ? t("Déjà proposé dans le devis")
-                        : exact
-                          ? undefined
-                          : t("Pas avec ce choix : l'autre option changera")
-                    }
-                    onClick={() => pick(axis.name, val)}
-                  >
-                    {val}
-                  </button>
-                );
-              })}
+              <ToggleGroup
+                type="single"
+                aria-label={axis.name}
+                value={sel}
+                onValueChange={(next) => { if (next) pick(axis.name, next); }}
+                spacing={1}
+                className="max-w-full flex-wrap"
+              >
+                {visible.map((val) => {
+                  const exact = match(axis.name, val);
+                  const used = !!exact && !!taken?.(exact.id);
+                  return (
+                    <ToggleGroupItem
+                      key={val}
+                      value={val}
+                      className={["h-auto min-h-control max-w-full whitespace-normal wrap-anywhere", exact ? "" : "unavailable", used ? "taken" : ""]
+                        .filter(Boolean)
+                        .join(" ")}
+                      title={
+                        used
+                          ? t("Déjà proposé dans le devis")
+                          : exact
+                            ? undefined
+                            : t("Pas avec ce choix : l'autre option changera")
+                      }
+                    >
+                      {val}
+                    </ToggleGroupItem>
+                  );
+                })}
+              </ToggleGroup>
               {visible.length < axis.values.length && (
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   className="more"
                   onClick={() => setAllValues([...allValues, axis.name])}
                 >
                   + {axis.values.length - visible.length}
-                </button>
+                </Button>
               )}
             </div>
           </fieldset>

@@ -25,7 +25,7 @@
 .pro-app .pro-nav.pro-nav.pro-nav .pro-nav-links > a:active,
 .pro-app .pro-nav.pro-nav.pro-nav .nav-sub a:active,
 .pro-app .pro-nav.pro-nav.pro-nav .account-menu > a.account-link:active,
-.pro-app .pro-nav.pro-nav.pro-nav .account-menu > summary.account-link:active,
+.pro-app .pro-nav.pro-nav.pro-nav .account-menu > button.account-link:active,
 .pro-app .pro-nav.pro-nav.pro-nav a.pro-brand:active {
   background: var(--couleur-181814-a13);
   transition-duration: 0s;
@@ -86,7 +86,8 @@ dialog:where(:not(.photo-viewer, .cp-zoom))::backdrop {
     background: var(--couleur-ffffff);
     backdrop-filter: none;
   }
-  dialog::backdrop {
+  dialog::backdrop,
+  dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
     background: var(--couleur-181814-a48);
     backdrop-filter: none;
   }
@@ -103,7 +104,8 @@ dialog:where(:not(.photo-viewer, .cp-zoom))::backdrop {
   .catalogue-dock {
     border: var(--trait-1) solid var(--couleur-6b6b66);
   }
-  dialog::backdrop {
+  dialog::backdrop,
+  dialog:not(.photo-viewer):not(.cp-zoom)::backdrop {
     background: var(--couleur-181814-a56);
     backdrop-filter: none;
   }

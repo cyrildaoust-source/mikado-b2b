@@ -1,5 +1,6 @@
 import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
-import { PAGE_H, PAGE_W, type InkItem, type PageContent, type PhotoItem, type TextItem } from "../../domain/carnet";
+import type { InkItem, PageContent, PhotoItem, TextItem } from "../../domain/carnet";
+import { PAGE_H, PAGE_W } from "../../domain/carnet-card";
 import { inkPath } from "./ink";
 import { DENSE_INK, InkPreview } from "./InkPreview";
 
@@ -86,8 +87,13 @@ export function PageArt({
       {preview && <InkPreview key={mixed ? "mixed" : "pen"} items={content.items} paths={paths} mixed={mixed} />}
       <svg className="cn-ink" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} aria-hidden="true">
         {strokes}
-        <g ref={inkRef} />
+        {!preview && <g ref={inkRef} />}
       </svg>
+      {preview && (
+        <svg className="cn-live" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} aria-hidden="true">
+          <g ref={inkRef} />
+        </svg>
+      )}
       {children}
     </div>
   );

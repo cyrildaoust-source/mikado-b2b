@@ -1,6 +1,6 @@
 import { useT } from "../../i18n/react";
 import { Link } from "react-router";
-import { orderDay } from "../orders/OrderControls";
+import { orderDay } from "../orders/order-day";
 
 export type OpenIssue = {
   id: number;

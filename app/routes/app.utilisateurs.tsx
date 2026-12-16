@@ -1,12 +1,19 @@
 import { CopyLink } from "../components/ui/CopyLink";
+import { StatusBadge } from "~/components/StatusBadge";
+import { Ellipsis } from "lucide-react";
+import { Modal } from "../components/quote/Modal";
+import { Accordion } from "../components/ui/accordion";
+import { SettingsSection } from "../components/SettingsSection";
+import { Choice } from "../components/form/Choice";
+import { DialogFooter } from "../components/ui/dialog";
 import { professionLabel } from "../domain/practice";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Form,
   Link,
   useActionData,
   useLoaderData,
-  useSubmit,
+  useNavigation,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
@@ -16,9 +23,18 @@ import { context, requireAdmin } from "../services/context.server";
 import { authReady, retireOtherAdmins } from "../services/auth.server";
 import { readForm } from "../services/form.server";
 import { confirmIdentity } from "../services/identity.server";
-import { purgeAllowed, purgeQuotes, PurgeRefused, resetPro } from "../services/purge.server";
+import {
+  purgeAllowed,
+  purgeQuotes,
+  PurgeRefused,
+  resetPro,
+} from "../services/purge.server";
 import { PURGE_WORD, RESET_WORD } from "../domain/purge";
-import { acceptedHistory, byOffice, listClasses } from "../services/classes.server";
+import {
+  acceptedHistory,
+  byOffice,
+  listClasses,
+} from "../services/classes.server";
 import { officeMap } from "../services/office.server";
 import { loyaltyStatus, percent, WINDOW_MONTHS } from "../domain/dashboard";
 import { money } from "../domain/format";
@@ -29,9 +45,7 @@ import { Champ, useVerification } from "../components/form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { publishStatusAfter } from "../services/program-status.server";
 import { audit } from "../services/audit-log.server";
-import { RowMenu } from "../components/ui/RowMenu";
-import { Disclosure } from "../components/Disclosure";
-import { useConfirmation, type Question } from "../components/Confirmation";
+import { useConfirmation } from "../components/Confirmation";
 import { voirPlus, type Tranche } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 import {
@@ -45,6 +59,10 @@ import {
   toggleAccess,
   updateClass,
 } from "../services/access-admin.server";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -80,13 +98,29 @@ export async function loader({ request }: LoaderFunctionArgs) {
     listClasses(),
     acceptedHistory(c.shop, null, now),
     officeMap(),
-    db.auditLog.findMany({ where: { kind: "welcome.failed" }, select: { ref: true } }),
+    db.auditLog.findMany({
+      where: { kind: "welcome.failed" },
+      select: { ref: true },
+    }),
   ]);
   const failed = new Set(unsent.map((l) => Number(l.ref)));
-  const history = byOffice(raw, offices, users.map((u) => u.id));
+  const history = byOffice(
+    raw,
+    offices,
+    users.map((u) => u.id),
+  );
   const ownerOf = (id: number) => offices.get(id) ?? id;
   const byId = new Map(users.map((u) => [u.id, u]));
-  const rows = users.map(({ passwordHash, supabaseId, createdAt, identityVerifiedAt, officeId, practice, ...u }) => {
+  const rows = users.map(
+    ({
+      passwordHash,
+      supabaseId,
+      createdAt,
+      identityVerifiedAt,
+      officeId,
+      practice,
+      ...u
+    }) => {
       const ready = authReady({ passwordHash, supabaseId });
       const head = byId.get(ownerOf(u.id));
       const status = loyaltyStatus(
@@ -107,15 +141,20 @@ export async function loader({ request }: LoaderFunctionArgs) {
         welcomeFailed: !ready && failed.has(u.id),
         toVerify:
           u.role !== "admin" &&
-          !(officeId ? byId.get(officeId)?.identityVerifiedAt : identityVerifiedAt),
+          !(officeId
+            ? byId.get(officeId)?.identityVerifiedAt
+            : identityVerifiedAt),
         volume: status.volume,
         current: status.current,
         guarantee: status.guarantee,
       };
-    });
+    },
+  );
   // Deux listes paginées (« Voir plus ») : les accès, et le statut des architectes.
   const url = new URL(request.url);
-  const architects = rows.filter((u) => u.role !== "admin" && !u.house && u.active);
+  const architects = rows.filter(
+    (u) => u.role !== "admin" && !u.house && u.active,
+  );
   return {
     // Lien d'un e-mail (`?compte=12#compte-12`) : la tranche du compte est là.
     users: voirPlus(url, "comptes").cut(
@@ -163,7 +202,9 @@ export async function action({ request }: ActionFunctionArgs) {
   const form = await readForm(request),
     intent = String(form.get("intent"));
   const withLink = (r: AccessResult) =>
-    "token" in r && r.token ? { ok: r.ok, link: inviteUrl(request, r.token) } : r;
+    "token" in r && r.token
+      ? { ok: r.ok, link: inviteUrl(request, r.token) }
+      : r;
   if (intent === "class-create" || intent === "class-update") {
     const parsed = readClass(form);
     if (!parsed.success)
@@ -184,7 +225,11 @@ export async function action({ request }: ActionFunctionArgs) {
     return deleteClass(c.actor, id);
   }
   if (intent === "purge-quotes") {
-    if (String(form.get("confirm") || "").trim().toUpperCase() !== PURGE_WORD)
+    if (
+      String(form.get("confirm") || "")
+        .trim()
+        .toUpperCase() !== PURGE_WORD
+    )
       return { error: `Recopiez ${PURGE_WORD} pour confirmer.` };
     let n: number;
     try {
@@ -200,7 +245,11 @@ export async function action({ request }: ActionFunctionArgs) {
     };
   }
   if (intent === "reset") {
-    if (String(form.get("confirm") || "").trim().toUpperCase() !== RESET_WORD)
+    if (
+      String(form.get("confirm") || "")
+        .trim()
+        .toUpperCase() !== RESET_WORD
+    )
       return { error: `Recopiez ${RESET_WORD} pour confirmer.` };
     try {
       const r = await resetPro(c.shop, c.actor);
@@ -222,7 +271,13 @@ export async function action({ request }: ActionFunctionArgs) {
     )
       return { error: "Statut ou accès introuvable." };
     const done = await db.user.updateMany({ where: { id }, data: { classId } });
-    if (done.count) await audit({ kind: "account.class", actor: c.actor, ref: id, detail: { classId } });
+    if (done.count)
+      await audit({
+        kind: "account.class",
+        actor: c.actor,
+        ref: id,
+        detail: { classId },
+      });
     if (done.count) publishStatusAfter(c.shop, c.admin, { userId: id });
     return done.count
       ? { ok: "Statut enregistré." }
@@ -230,7 +285,8 @@ export async function action({ request }: ActionFunctionArgs) {
   }
   if (intent === "create") {
     const parsed = newUser.safeParse(withFullName(Object.fromEntries(form)));
-    if (!parsed.success) return { error: "Vérifiez le prénom, le nom et l'e-mail." };
+    if (!parsed.success)
+      return { error: "Vérifiez le prénom, le nom et l'e-mail." };
     return withLink(await createAccess(c.actor, parsed.data));
   }
   const id = Number(form.get("id"));
@@ -239,10 +295,13 @@ export async function action({ request }: ActionFunctionArgs) {
   if (intent === "invite") return withLink(await newAccessLink(c.actor, user));
   if (intent === "kind") return switchKind(c.actor, user);
   if (intent === "verify") {
-    if (user.role === "admin") return { error: "Rien à vérifier pour l'équipe." };
+    if (user.role === "admin")
+      return { error: "Rien à vérifier pour l'équipe." };
     const done = await confirmIdentity(user.officeId ?? user.id, c.actor);
     return done
-      ? { ok: `Bureau de ${user.name} confirmé : envoi au client et commande ouverts.` }
+      ? {
+          ok: `Bureau de ${user.name} confirmé : envoi au client et commande ouverts.`,
+        }
       : { error: "Ce bureau était déjà confirmé." };
   }
   if (intent === "toggle") return toggleAccess(c.actor, c.user?.id, user);
@@ -250,37 +309,59 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function Users() {
-  const { users: accounts, architects, me, classes, purge } = useLoaderData<typeof loader>();
+  const {
+    users: accounts,
+    architects,
+    me,
+    classes,
+    purge,
+  } = useLoaderData<typeof loader>();
   const users = accounts.items;
   const result = useActionData<typeof action>();
+  const [inviting, setInviting] = useState(false);
+  const [person, setPerson] = useState<number | null>(null);
+  const navigation = useNavigation();
+  const busy = navigation.state !== "idle";
   const invite = useVerification();
-  const { ask, dialog } = useConfirmation();
-  const submit = useSubmit();
-  // Le menu se ferme avant la confirmation. Garder la cible sans dépendre du bouton.
-  const changeAccess =
-    (id: number, intent: "verify" | "invite" | "kind" | "toggle", question?: Question) => async () => {
-      if (!question || (await ask(question))) {
-        await submit({ id: String(id), intent }, { method: "post" });
-      }
-    };
+  const initialResult = useRef(result);
+  useEffect(() => {
+    if (result === initialResult.current) return;
 
+    if (result && "ok" in result) {
+      setInviting(false);
+      setPerson(null);
+    }
+  }, [result]);
+  const { guardClick, dialog, guard } = useConfirmation();
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
   const resetForm = useRef<HTMLFormElement>(null);
-  const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!result) return;
     purgeForm.current?.reset();
     resetForm.current?.reset();
-    feedback.current?.scrollIntoView({ block: "center" });
   }, [result]);
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result && !inviting && person === null)
+      feedback.current?.scrollIntoView({ block: "center" });
+  }, [result, inviting, person]);
   return (
     <main className="workspace">
       <header className="list-header">
         <h1>Accès</h1>
+        <Button
+          type="button"
+          onClick={() => {
+            initialResult.current = result;
+            setInviting(true);
+          }}
+        >
+          Inviter
+        </Button>
       </header>
       <div ref={feedback}>
-        {result && "error" in result && (
+        {!inviting && person === null && result && "error" in result && (
           <p role="alert" className="error">
             {result.error}
           </p>
@@ -290,7 +371,7 @@ export default function Users() {
             <p>{result.ok}</p>
             {"link" in result && result.link && (
               <>
-                <p>Envoyez ce lien à la personne invitée. Il est valable une seule fois pendant 7 jours.</p>
+                <p>Lien à transmettre · usage unique · valable 7 jours</p>
                 <CopyLink link={result.link} />
               </>
             )}
@@ -312,7 +393,11 @@ export default function Users() {
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} id={`compte-${u.id}`} className={u.active ? undefined : "is-off"}>
+                <tr
+                  key={u.id}
+                  id={`compte-${u.id}`}
+                  className={u.active ? undefined : "is-off"}
+                >
                   <td>
                     <span className="user-name">
                       {u.name}
@@ -320,98 +405,160 @@ export default function Users() {
                     </span>
                     <small>{u.email}</small>
                     {u.profession && <small>{u.profession}</small>}
-                    {u.officeOf && <small className="muted">Bureau de {u.officeOf}</small>}
-                  </td>
-                  <td>
-                    {u.role === "admin" ? (
-                      "Administrateur"
-                    ) : u.house ? (
-                      "Compte Mikado Studio"
-                    ) : (
-                      <>
-                        Architecte
-                        <small>
-                          <Link to={`/app/cabinet?compte=${u.id}`}>Fiche bureau</Link>
-                        </small>
-                        <small>
-                          <Link to={`/app/pratique?compte=${u.id}`}>
-                            {u.practiceDone ? "Pratique" : "Pratique (pas remplie)"}
-                          </Link>
-                        </small>
-                      </>
+                    {u.officeOf && (
+                      <small className="muted">Bureau de {u.officeOf}</small>
                     )}
                   </td>
                   <td>
-                    <UserState user={u} />
-                    {u.toVerify && <s-badge tone="warning">Bureau à vérifier</s-badge>}
-                    {u.welcomeFailed && <s-badge tone="critical">E-mail du lien non parti</s-badge>}
+                    {u.role === "admin"
+                      ? "Administrateur"
+                      : u.house
+                        ? "Compte Mikado Studio"
+                        : "Architecte"}
                   </td>
                   <td>
+                    <UserState user={u} />
+                    {u.toVerify && (
+                      <StatusBadge tone="warning">
+                        Bureau à vérifier
+                      </StatusBadge>
+                    )}
+                    {u.welcomeFailed && (
+                      <StatusBadge tone="critical">
+                        E-mail du lien non parti
+                      </StatusBadge>
+                    )}
+                  </td>
+                  <td className="row-actions">
                     {(u.active || u.id !== me) && (
-                      <RowMenu label={`Actions pour ${u.name}`}>
-                        {u.toVerify && u.active && (
-                          <button
-                            type="button"
-                            onClick={changeAccess(u.id, "verify", {
-                              title: `Confirmer que ${u.name} agit pour ce bureau ?`,
-                              detail:
-                                "Contactez le bureau via un numéro ou une adresse trouvés indépendamment de la demande.",
-                              confirm: "Confirmer le bureau",
-                            })}
-                          >
-                            Confirmer le bureau
-                          </button>
-                        )}
-                        {u.active && (
-                          <button type="button" onClick={changeAccess(u.id, "invite")}>
-                            Nouveau lien
-                          </button>
-                        )}
-                        {u.role !== "admin" && u.active && (
-                          <button
-                            type="button"
-                            onClick={changeAccess(
-                              u.id,
-                              "kind",
-                              u.house
-                                ? {
-                                    title: `Passer ${u.name} en accès architecte ?`,
-                                    detail:
-                                      "Ses prochains devis seront facturés au bureau, avec sa remise pro.",
-                                    confirm: "Passer en accès architecte",
-                                  }
-                                : {
-                                    title: `Passer ${u.name} en compte Mikado Studio ?`,
-                                    detail:
-                                      "L’équipe Mikado Studio verra ses devis. Ses prochains devis seront facturés au client sans remise pro.",
-                                    confirm: "Passer en compte Mikado Studio",
-                                  },
+                      <>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          aria-label={`Gérer l’accès de ${u.name}`}
+                          size="icon"
+                          onClick={() => {
+                            initialResult.current = result;
+                            setPerson(u.id);
+                          }}
+                        >
+                          <Ellipsis aria-hidden />
+                        </Button>
+                        {person === u.id && (
+                          <Modal title={u.name} onClose={() => setPerson(null)}>
+                            <p className="text-muted-foreground wrap-anywhere">
+                              {u.email}
+                            </p>
+                            {u.role !== "admin" && !u.house && (
+                              <div className="flex flex-wrap gap-3">
+                                <Button variant="secondary" asChild>
+                                  <Link to={`/app/cabinet?compte=${u.id}`}>
+                                    Fiche bureau
+                                  </Link>
+                                </Button>
+                                <Button variant="secondary" asChild>
+                                  <Link to={`/app/pratique?compte=${u.id}`}>
+                                    {u.practiceDone
+                                      ? "Pratique"
+                                      : "Pratique à compléter"}
+                                  </Link>
+                                </Button>
+                              </div>
                             )}
-                          >
-                            {u.house ? "Passer en architecte" : "Passer en compte Mikado Studio"}
-                          </button>
-                        )}
-                        {u.id !== me && (
-                          <button
-                            type="button"
-                            className={u.active ? "danger" : undefined}
-                            onClick={changeAccess(
-                              u.id,
-                              "toggle",
-                              u.active
-                                ? {
-                                    title: `Retirer l'accès de ${u.name} ?`,
-                                    detail: "Ses devis sont conservés et l'accès peut être rouvert.",
-                                    confirm: "Retirer l'accès",
-                                    danger: true,
+                            {result &&
+                              result !== initialResult.current &&
+                              "error" in result && (
+                                <p role="alert">{result.error}</p>
+                              )}
+                            <Form method="post" className="grid gap-3">
+                              <input type="hidden" name="id" value={u.id} />
+                              {u.toVerify && u.active && (
+                                <Button
+                                  variant="secondary"
+                                  name="intent"
+                                  value="verify"
+                                  onClick={guardClick({
+                                    title: `Confirmer que ${u.name} agit pour ce bureau ?`,
+                                    detail:
+                                      "Contactez le bureau via un numéro ou une adresse trouvés indépendamment de la demande.",
+                                    confirm: "Confirmer le bureau",
+                                  })}
+                                >
+                                  Confirmer le bureau
+                                </Button>
+                              )}
+                              {u.active && (
+                                <Button
+                                  variant="secondary"
+                                  name="intent"
+                                  value="invite"
+                                  onClick={guardClick({
+                                    title: "Remplacer le lien d’accès ?",
+                                    detail: u.email,
+                                    confirm: "Créer le lien",
+                                  })}
+                                >
+                                  Nouveau lien
+                                </Button>
+                              )}
+                              {u.role !== "admin" && u.active && (
+                                <Button
+                                  variant="secondary"
+                                  name="intent"
+                                  value="kind"
+                                  onClick={guardClick(
+                                    u.house
+                                      ? {
+                                          title: `Passer ${u.name} en accès architecte ?`,
+                                          detail:
+                                            "Ses prochains devis seront facturés au bureau, avec sa remise pro.",
+                                          confirm: "Passer en accès architecte",
+                                        }
+                                      : {
+                                          title: `Passer ${u.name} en compte Mikado Studio ?`,
+                                          detail:
+                                            "L’équipe Mikado Studio verra ses devis. Ses prochains devis seront facturés au client sans remise pro.",
+                                          confirm:
+                                            "Passer en compte Mikado Studio",
+                                        },
+                                  )}
+                                >
+                                  {u.house
+                                    ? "Passer en architecte"
+                                    : "Passer en compte Mikado Studio"}
+                                </Button>
+                              )}
+                              {u.id !== me && (
+                                <Button
+                                  name="intent"
+                                  value="toggle"
+                                  variant={
+                                    u.active ? "destructive" : "secondary"
                                   }
-                                : undefined,
-                            )}
-                          >
-                            {u.active ? "Retirer l'accès" : "Rouvrir l'accès"}
-                          </button>
+                                  onClick={
+                                    u.active
+                                      ? guardClick({
+                                          title: `Retirer l'accès de ${u.name} ?`,
+                                          detail:
+                                            "Ses devis sont conservés et l'accès peut être rouvert.",
+                                          confirm: "Retirer l'accès",
+                                          danger: true,
+                                        })
+                                      : guardClick({
+                                          title: `Rouvrir l’accès de ${u.name} ?`,
+                                          confirm: "Rouvrir l’accès",
+                                        })
+                                  }
+                                >
+                                  {u.active
+                                    ? "Retirer l'accès"
+                                    : "Rouvrir l'accès"}
+                                </Button>
+                              )}
+                            </Form>
+                          </Modal>
                         )}
-                      </RowMenu>
+                      </>
                     )}
                   </td>
                 </tr>
@@ -421,113 +568,172 @@ export default function Users() {
         ) : (
           <div className="empty-state">
             <h2>Aucun accès pour l'instant</h2>
-            <p>Ajoutez une première personne ci-dessous.</p>
           </div>
         )}
         <VoirPlus page={accounts} />
       </div>
-      <Disclosure title="Ajouter une personne" className="list-card access-create" open={!users.length}>
-        <Form method="post" className="user-form" key={users.length} {...invite.props}>
-          <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
-            <input
-              name="firstName"
-              required
-              maxLength={70}
-              autoComplete="off"
-              data-requis="Indiquez le prénom."
-            />
-          </Champ>
-          <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
-            <input
-              name="lastName"
-              required
-              maxLength={70}
-              autoComplete="off"
-              data-requis="Indiquez le nom."
-            />
-          </Champ>
-          <Champ
-            label="Adresse e-mail professionnelle"
-            requis
-            erreur={invite.erreurs.email}
-            aide="Exemple : nom@cabinet.be. Le lien d'invitation est lié à cette adresse."
+      {inviting && (
+        <Modal
+          title="Inviter"
+          onClose={() => {
+            if (!busy) setInviting(false);
+          }}
+        >
+          <Form
+            method="post"
+            className="grid min-w-0 gap-4 [&_[data-slot=input]]:border-0 [&_[data-slot=input]]:bg-muted [&_[data-slot=input]]:shadow-none"
+            {...invite.props}
           >
-            <input
-              name="email"
-              type="email"
-              inputMode="email"
-              required
-              maxLength={250}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              pattern={EMAIL_PATTERN}
-              data-requis="Indiquez l'adresse e-mail, comme nom@cabinet.be."
-              data-format={EMAIL_MESSAGE}
-            />
-          </Champ>
-          <Champ label="Type d'accès">
-            <select name="kind" defaultValue="architect">
-              <option value="architect">Architecte</option>
-              <option value="house">
-                Compte Mikado Studio (devis communs à l'équipe, facturés au client)
-              </option>
-            </select>
-          </Champ>
-          <button className="primary" name="intent" value="create">
-            Créer l'accès
-          </button>
-          <p className="user-form-help">
-            Utilisez une adresse différente du compte admin. Envoyez le lien créé à la personne invitée. Un
-            architecte voit ses propres devis et démarre au premier palier. Les membres de Mikado Studio
-            peuvent consulter et contresigner les devis de toute l’équipe.
-          </p>
-        </Form>
-      </Disclosure>
-      <Classes classes={classes} architects={architects} />
-      {purge && (
-        <Disclosure title="Sauvegarde et suppression des données" className="class-card">
-          <section className="list-card danger-card" aria-labelledby="purge-title">
-            <h2 id="purge-title">Vider tous les devis</h2>
-            <p className="muted">
-              Supprime définitivement tous les devis, de tous les architectes, avec leurs versions, liens
-              client, acceptations et mood boards. Les commandes déjà créées dans Shopify ne sont pas
-              touchées. À faire une seule fois, avant le lancement.
-            </p>
-            <Form method="post" className="danger-form" ref={purgeForm}>
-              <label>
-                Recopiez {PURGE_WORD} pour confirmer
-                <input name="confirm" autoComplete="off" required />
-              </label>
-              <button className="danger" name="intent" value="purge-quotes">
-                Supprimer tous les devis
-              </button>
-            </Form>
-          </section>
-          <section className="list-card danger-card" aria-labelledby="reset-title">
-            <h2 id="reset-title">Repartir de zéro</h2>
-            <p className="muted">
-              Supprime définitivement tous les devis et tous les accès, sauf le compte de l'équipe Mikado Deco
-              : architectes, comptes Mikado Studio, collègues, fiches bureau, invitations et demandes d'accès.
-              Shopify n'est pas touché. Téléchargez d'abord la sauvegarde.
-            </p>
-            <p>
-              <a className="button" href="/app/utilisateurs/sauvegarde" download>
-                Télécharger la sauvegarde
-              </a>
-            </p>
-            <Form method="post" className="danger-form" ref={resetForm}>
-              <label>
-                Recopiez {RESET_WORD} pour confirmer
-                <input name="confirm" autoComplete="off" required />
-              </label>
-              <button className="danger" name="intent" value="reset">
-                Tout effacer sauf l'équipe
-              </button>
-            </Form>
-          </section>
-        </Disclosure>
+            <input type="hidden" name="intent" value="create" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Champ label="Prénom" requis erreur={invite.erreurs.firstName}>
+                <Input
+                  name="firstName"
+                  required
+                  maxLength={70}
+                  autoComplete="off"
+                  data-requis="Indiquez le prénom."
+                />
+              </Champ>
+              <Champ label="Nom" requis erreur={invite.erreurs.lastName}>
+                <Input
+                  name="lastName"
+                  required
+                  maxLength={70}
+                  autoComplete="off"
+                  data-requis="Indiquez le nom."
+                />
+              </Champ>
+            </div>
+            <Champ label="E-mail pro" requis erreur={invite.erreurs.email}>
+              <Input
+                name="email"
+                placeholder="nom@cabinet.be"
+                type="email"
+                inputMode="email"
+                required
+                maxLength={250}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                pattern={EMAIL_PATTERN}
+                data-requis="Indiquez l'adresse e-mail, comme nom@cabinet.be."
+                data-format={EMAIL_MESSAGE}
+              />
+            </Champ>
+            <Champ label="Type">
+              <Choice
+                name="kind"
+                defaultValue="architect"
+                options={[
+                  ["architect", "Architecte"],
+                  ["house", "Mikado Studio · devis partagés"],
+                ]}
+              />
+            </Champ>
+            {result &&
+              result !== initialResult.current &&
+              "error" in result && <p role="alert">{result.error}</p>}
+            <DialogFooter className="mt-2 sm:items-center">
+              <span className="mr-auto text-xs text-muted-foreground">
+                Lien à transmettre.
+              </span>
+              <Button
+                variant="ghost"
+                type="button"
+                disabled={busy}
+                onClick={() => setInviting(false)}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={busy}>
+                Créer l’accès
+              </Button>
+            </DialogFooter>
+          </Form>
+        </Modal>
       )}
+      <Accordion
+        type="multiple"
+        defaultValue={architects.pages > 1 ? ["architects"] : []}
+        className="mt-4"
+      >
+        <Classes classes={classes} architects={architects} />
+        {purge && (
+          <SettingsSection value="purge" title="Suppression des données">
+            <section
+              className="list-card danger-card"
+              aria-labelledby="purge-title"
+            >
+              <h2 id="purge-title">Vider tous les devis</h2>
+              <p className="muted">
+                Efface aussi les versions, liens, acceptations et planches. Les
+                commandes Shopify restent intactes.
+              </p>
+              <Form
+                method="post"
+                className="danger-form"
+                ref={purgeForm}
+                onSubmit={guard({
+                  title: "Supprimer définitivement tous les devis ?",
+                  confirm: "Supprimer les devis",
+                  danger: true,
+                })}
+              >
+                <Label>
+                  Recopiez {PURGE_WORD} pour confirmer
+                  <Input name="confirm" autoComplete="off" required />
+                </Label>
+                <Button
+                  variant="destructive"
+                  name="intent"
+                  value="purge-quotes"
+                >
+                  Supprimer tous les devis
+                </Button>
+              </Form>
+            </section>
+            <section
+              className="list-card danger-card"
+              aria-labelledby="reset-title"
+            >
+              <h2 id="reset-title">Repartir de zéro</h2>
+              <p className="muted">
+                Supprime définitivement tous les devis et tous les accès, sauf
+                le compte de l'équipe Mikado Deco : architectes, comptes Mikado
+                Studio, collègues, fiches bureau, invitations et demandes
+                d'accès. Shopify n'est pas touché. Téléchargez d'abord la
+                sauvegarde.
+              </p>
+              <p>
+                <Button asChild variant="secondary">
+                  <a href="/app/utilisateurs/sauvegarde" download>
+                    Télécharger la sauvegarde
+                  </a>
+                </Button>
+              </p>
+              <Form
+                method="post"
+                className="danger-form"
+                ref={resetForm}
+                onSubmit={guard({
+                  title: "Effacer tous les devis et les accès hors équipe ?",
+                  confirm: "Tout effacer",
+                  danger: true,
+                })}
+              >
+                <Label>
+                  Recopiez {RESET_WORD} pour confirmer
+                  <Input name="confirm" autoComplete="off" required />
+                </Label>
+                <Button variant="destructive" name="intent" value="reset">
+                  Tout effacer sauf l'équipe
+                </Button>
+              </Form>
+            </section>
+          </SettingsSection>
+        )}
+      </Accordion>
       {dialog}
     </main>
   );
@@ -538,14 +744,15 @@ function UserState({
 }: {
   user: { active: boolean; ready: boolean; lastLoginAt: string | Date | null };
 }) {
-  if (!user.active) return <s-badge tone="critical">Accès retiré</s-badge>;
-  if (!user.ready) return <s-badge>Invitation en attente</s-badge>;
+  if (!user.active)
+    return <StatusBadge tone="critical">Accès retiré</StatusBadge>;
+  if (!user.ready) return <StatusBadge>Invitation en attente</StatusBadge>;
   return (
-    <s-badge tone="success">
+    <StatusBadge tone="success">
       {user.lastLoginAt
         ? `Connecté le ${new Date(user.lastLoginAt).toLocaleDateString("fr-BE")}`
         : "Prêt"}
-    </s-badge>
+    </StatusBadge>
   );
 }
 
@@ -580,136 +787,153 @@ function Classes({
     guarantee: { until: string; keep: number; soon: boolean } | null;
   }>;
 }) {
-  const euros = (c: number) => String(Math.round(c / 100));
-  const { guardClick, dialog } = useConfirmation();
+  const { dialog, guard } = useConfirmation();
+  const [current, setCurrent] = useState<ClassRow | "new" | null>(null);
+  const item = current && current !== "new" ? current : null;
+  const result = useActionData<typeof action>();
+  const initial = useRef(result);
+  const busy = useNavigation().state !== "idle";
+  const edit = (value: ClassRow | "new") => {
+    initial.current = result;
+    setCurrent(value);
+  };
+  useEffect(() => {
+    if (result !== initial.current && result && "ok" in result)
+      setCurrent(null);
+  }, [result]);
   return (
     <>
       {dialog}
-      <Disclosure className="class-card" title="Statuts et remises" aside={classes.length}>
-        <p className="muted">
-          Le palier le plus avantageux s’applique entre votre choix et le chiffre des {WINDOW_MONTHS} derniers mois
-          (marchandise au prix pro HTVA, hors livraison).
-        </p>
-        <table className="class-table">
-          <thead>
-            <tr>
-              <th>Statut</th>
-              <th>Remise (%)</th>
-              <th>{THRESHOLD_LABEL}</th>
-              <th>
-                <span className="visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {classes.map((k) => (
-              <tr key={k.id}>
-                <td data-label="Statut">
-                  <input
-                    form={`class-${k.id}`}
-                    name="name"
-                    defaultValue={k.name}
-                    required
-                    maxLength={60}
-                    aria-label="Nom du statut"
-                  />
-                </td>
-                <td data-label="Remise (%)">
-                  <input
-                    form={`class-${k.id}`}
-                    name="discount"
-                    defaultValue={String(k.discountPercent).replace(".", ",")}
-                    inputMode="decimal"
-                    required
-                    aria-label="Remise en pour cent"
-                  />
-                </td>
-                <td data-label={THRESHOLD_LABEL}>
-                  <input
-                    form={`class-${k.id}`}
-                    name="threshold"
-                    defaultValue={euros(k.thresholdCentsExclVat)}
-                    inputMode="numeric"
-                    aria-label="Palier en euros HTVA"
-                  />
-                </td>
-                <td className="row-actions">
-                  <Form method="post" id={`class-${k.id}`}>
-                    <input type="hidden" name="id" value={k.id} />
-                    <button name="intent" value="class-update">
-                      Enregistrer
-                    </button>
-                    <button
-                      name="intent"
-                      value="class-delete"
-                      className="danger"
-                      onClick={guardClick({
-                        title: `Supprimer le statut ${k.name} ?`,
-                        detail: "Ses architectes suivront leur chiffre.",
-                        confirm: "Supprimer",
-                        danger: true,
-                      })}
-                    >
-                      Supprimer
-                    </button>
-                  </Form>
-                </td>
-              </tr>
-            ))}
-            <tr className="class-new" key={`new-${classes.length}`}>
-              <td data-label="Nouveau statut">
-                <input
-                  form="class-new"
+      <SettingsSection value="classes" title="Statuts et remises">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <span className="text-sm text-muted-foreground">
+            Le palier le plus avantageux s’applique selon les achats HTVA sur{" "}
+            {WINDOW_MONTHS} mois, hors livraison, ou le statut choisi.
+          </span>
+          <Button type="button" variant="secondary" onClick={() => edit("new")}>
+            Ajouter un statut
+          </Button>
+        </div>
+        {classes.map((k) => (
+          <div className="flex flex-wrap items-center gap-2 py-2" key={k.id}>
+            <div className="mr-auto min-w-0 wrap-anywhere">
+              <span className="font-medium">
+                {k.name} · {percent(k.discountPercent)}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {k.thresholdCentsExclVat
+                  ? `Dès ${money(k.thresholdCentsExclVat)}`
+                  : "À l’inscription"}
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Modifier ${k.name}`}
+              onClick={() => edit(k)}
+            >
+              Modifier
+            </Button>
+          </div>
+        ))}
+        {current && (
+          <Modal
+            title={item ? "Modifier le statut" : "Ajouter un statut"}
+            onClose={() => {
+              if (!busy) setCurrent(null);
+            }}
+          >
+            <Form method="post" className="grid min-w-0 gap-4">
+              <input
+                type="hidden"
+                name="intent"
+                value={item ? "class-update" : "class-create"}
+              />
+              {item && <input type="hidden" name="id" value={item.id} />}
+              <Champ label="Statut">
+                <Input
                   name="name"
+                  defaultValue={item?.name}
                   required
                   maxLength={60}
-                  placeholder={
-                    classes.length ? "Nouveau statut" : "Ex. Bronze"
-                  }
-                  aria-label="Nom du nouveau statut"
                 />
-              </td>
-              <td data-label="Remise (%)">
-                <input
-                  form="class-new"
+              </Champ>
+              <Champ label="Remise (%)">
+                <Input
                   name="discount"
                   inputMode="decimal"
+                  defaultValue={item?.discountPercent
+                    .toString()
+                    .replace(".", ",")}
                   required
-                  placeholder="Ex. 5"
-                  aria-label="Remise du nouveau statut, en pour cent"
                 />
-              </td>
-              <td data-label={THRESHOLD_LABEL}>
-                <input
-                  form="class-new"
+              </Champ>
+              <Champ label={THRESHOLD_LABEL}>
+                <Input
                   name="threshold"
-                  inputMode="numeric"
-                  placeholder="0 = dès l'inscription"
-                  aria-label="Palier du nouveau statut, en euros HTVA"
+                  inputMode="decimal"
+                  defaultValue={
+                    item
+                      ? String(item.thresholdCentsExclVat / 100).replace(
+                          ".",
+                          ",",
+                        )
+                      : ""
+                  }
+                  placeholder="0"
                 />
-              </td>
-              <td className="row-actions">
-                <Form method="post" id="class-new">
-                  <button
-                    className="primary"
-                    name="intent"
-                    value="class-create"
+              </Champ>
+              <p className="text-sm text-muted-foreground">
+                La remise s’applique à tous les membres du statut.
+              </p>
+              {result && result !== initial.current && "error" in result && (
+                <p role="alert">{result.error}</p>
+              )}
+              <DialogFooter>
+                {item && (
+                  <Button
+                    variant="ghost"
+                    type="submit"
+                    form="delete-class"
+                    className="text-destructive sm:mr-auto"
+                    disabled={busy}
                   >
-                    Ajouter
-                  </button>
-                </Form>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </Disclosure>
+                    Supprimer
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setCurrent(null)}
+                  disabled={busy}
+                >
+                  Annuler
+                </Button>
+                <Button type="submit" disabled={busy}>
+                  Enregistrer
+                </Button>
+              </DialogFooter>
+            </Form>
+            {item && (
+              <Form
+                method="post"
+                id="delete-class"
+                onSubmit={guard({
+                  title: `Supprimer le statut ${item.name} ?`,
+                  detail: "Les remises seront recalculées selon les achats.",
+                  confirm: "Supprimer",
+                  danger: true,
+                })}
+              >
+                <input type="hidden" name="id" value={item.id} />
+                <input type="hidden" name="intent" value="class-delete" />
+              </Form>
+            )}
+          </Modal>
+        )}
+      </SettingsSection>
       {classes.length > 0 && architects.items.length > 0 && (
-        <Disclosure
-          className="class-card"
-          title="Statut des architectes"
-          aside={architects.total}
-          open={architects.pages > 1}
-        >
+        <SettingsSection value="architects" title="Statut des architectes">
           <table className="class-table">
             <thead>
               <tr>
@@ -723,16 +947,24 @@ function Classes({
               {architects.items.map((u) => (
                 <tr key={u.id}>
                   <td data-label="Architecte">{u.name}</td>
-                  <td className="class-volume" data-label={VOLUME_LABEL}>{money(u.volume)} HTVA</td>
+                  <td className="class-volume" data-label={VOLUME_LABEL}>
+                    {money(u.volume)} HTVA
+                  </td>
                   <td data-label="Statut choisi">
-                    <Form method="post" className="class-pick">
+                    <Form
+                      method="post"
+                      className="class-pick flex min-w-0 flex-wrap gap-1"
+                      onSubmit={guard({
+                        title: "Modifier le statut de cet architecte ?",
+                        confirm: "Confirmer",
+                      })}
+                    >
                       <input type="hidden" name="id" value={u.id} />
                       <input type="hidden" name="intent" value="user-class" />
-                      <select
+                      <NativeSelect
                         name="classId"
                         defaultValue={u.classId ?? ""}
                         aria-label={`Statut de ${u.name}`}
-                        onChange={(e) => e.currentTarget.form?.requestSubmit()}
                       >
                         <option value="">Selon le chiffre</option>
                         {classes.map((k) => (
@@ -740,17 +972,15 @@ function Classes({
                             {k.name} au minimum
                           </option>
                         ))}
-                      </select>
-                      <noscript>
-                        <button>Enregistrer</button>
-                      </noscript>
+                      </NativeSelect>
+                      <Button variant="secondary">Enregistrer</Button>
                     </Form>
                   </td>
                   <td data-label="Remise actuelle">
                     {u.current ? (
-                      <s-badge tone="success">
+                      <StatusBadge tone="success">
                         {u.current.name} · {percent(u.current.discountPercent)}
-                      </s-badge>
+                      </StatusBadge>
                     ) : (
                       <span className="muted">Aucune</span>
                     )}
@@ -765,7 +995,7 @@ function Classes({
             </tbody>
           </table>
           <VoirPlus page={architects} />
-        </Disclosure>
+        </SettingsSection>
       )}
     </>
   );

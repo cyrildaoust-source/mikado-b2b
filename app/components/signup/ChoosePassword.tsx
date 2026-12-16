@@ -1,6 +1,7 @@
 import { Champ } from "../form/Champ";
 import { PasswordField } from "../PasswordField";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
 
 /**
  * « Choisir un mot de passe », le même pour l'invitation et le lien de mot de
@@ -20,7 +21,7 @@ export function ChoosePassword({
   const { t } = useT();
   return (
     <>
-      <input
+      <Input
         type="email"
         name="username"
         autoComplete="username"

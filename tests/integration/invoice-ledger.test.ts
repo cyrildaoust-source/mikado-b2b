@@ -14,6 +14,7 @@ import {
   markInvoiced,
   markPaid,
 } from "../../app/services/decision.server";
+import { adminKpis } from "../../app/services/admin-home.server";
 import { reconcileAccounting } from "../../app/services/accounting.server";
 import { emptyQuote } from "../../app/domain/quote";
 
@@ -273,4 +274,46 @@ test("file à facturer : calcul groupé par architecte", async () => {
     `[mesure constat 78] file à facturer : ${JSON.stringify(sizes)} ms`,
   );
   assert.ok(sizes[500] < 15000);
+});
+
+test("file à facturer et indicateurs partagent le périmètre et les montants HTVA", async () => {
+  const local = "filtre-" + shop;
+  const owner = await user({ name: "Atelier de la Forêt" });
+  const now = new Date();
+  const day = 86400_000;
+  const before = new Date(now.getTime() - 90 * day);
+  const a = await decision(owner.id, 1000, "accepted", now, local);
+  const b = await decision(owner.id, 2000, "signed", now, local);
+  const c = await decision(owner.id, 3000, "invoiced", now, local);
+  const d = await decision(owner.id, 4000, "invoiced", before, local);
+  await decision(owner.id, 5000, "signed", now, "autre-" + local);
+  await db.quoteDecision.update({
+    where: { id: c.id },
+    data: { invoicedAt: now, clientFirstName: "Léonie" },
+  });
+  await db.quoteDecision.update({
+    where: { id: d.id },
+    data: { invoicedAt: before },
+  });
+  assert.deepEqual(
+    (await invoiceQueue(local, "forêt", null)).map((r) => r.id),
+    [d.id, a.id, b.id, c.id],
+  );
+  assert.deepEqual(
+    (await invoiceQueue(local, "léonie")).map((r) => r.id),
+    [c.id],
+  );
+  assert.deepEqual(
+    (await invoiceQueue(local, "", null, before)).map((r) => r.id),
+    [c.id],
+  );
+  assert.deepEqual(await invoiceQueue(local, "Projet 4000", null, before), []);
+  const kpis = await adminKpis(local, 0, now, 90);
+  assert.equal(kpis.toInvoice.value, 2000);
+  assert.equal(kpis.invoiced.value, 3000);
+  assert.equal(kpis.invoiced.previous, 4000);
+  assert.equal(
+    kpis.invoiced.trend.reduce((total, point) => total + point, 0),
+    3000,
+  );
 });

@@ -7,26 +7,6 @@
 .quote-header .header-actions > .quote-share-button {
   grid-column: auto;
 }
-.quote-project-menu > summary {
-  width: auto;
-  padding: 0 var(--espace-14);
-}
-.quote-project-menu > summary::after {
-  content: "";
-}
-.quote-project-menu .row-menu-list {
-  min-width: var(--taille-240);
-}
-.quote-project-menu-group {
-  display: block;
-  margin: var(--espace-6) var(--espace-12) var(--espace-2);
-  color: var(--ink-2);
-  font-size: var(--t-small);
-}
-.quote-project-menu-group:empty {
-  margin: var(--espace-4) 0;
-  border-top: var(--trait-1) solid var(--line);
-}
 .share-status {
   color: var(--ink-2);
 }
@@ -44,6 +24,7 @@
   margin-bottom: var(--espace-12);
 }
 .share-dialog-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: var(--control);
@@ -56,14 +37,15 @@
   border-color: var(--mikado);
   color: var(--mikado);
 }
-.share-dialog-tab:has(input:focus-visible) {
+.share-dialog-tab:has([role="radio"]:focus-visible) {
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
-.share-dialog-tab input {
+.share-dialog-tab [role="radio"] {
   position: absolute;
+  inset: 0;
   opacity: 0;
-  pointer-events: none;
+  cursor: pointer;
 }
 .share-dialog-body {
   display: grid;
@@ -119,7 +101,7 @@
 .quote-versions small {
   color: var(--ink-2);
 }
-.quote-versions-drafts > button {
+.quote-versions-drafts > [data-slot="collapsible-content"] > button {
   display: block;
   margin-top: var(--espace-6);
   max-width: 100%;
@@ -138,12 +120,12 @@
 }
 
 /* Commande directe : section repliée sous les pièces */
-details.direct-order {
+.disclosure.direct-order {
   display: block;
   margin: 0 0 var(--espace-16);
   padding: 0;
 }
-details.direct-order > summary {
+.disclosure.direct-order > [data-slot="collapsible-trigger"] {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -151,7 +133,7 @@ details.direct-order > summary {
   padding: var(--espace-12) var(--espace-16);
   cursor: pointer;
 }
-details.direct-order .direct-order-actions {
+.disclosure.direct-order .direct-order-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -159,11 +141,8 @@ details.direct-order .direct-order-actions {
   gap: var(--espace-8) var(--espace-16);
   padding: 0 var(--espace-16) var(--espace-14);
 }
-details.direct-order .direct-order-actions p {
+.disclosure.direct-order .direct-order-actions p {
   margin: 0;
-}
-.quote-project-menu .row-menu-list > a {
-  font: inherit;
 }
 /* Sans piste bornée, le formulaire prend la largeur de son plus long champ
    et sort de la fenêtre sur un petit écran. */

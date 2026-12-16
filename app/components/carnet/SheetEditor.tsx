@@ -2,11 +2,13 @@ import { useCallback, useEffect, useLayoutEffect as useClientLayoutEffect, useRe
 import {
   PAGE_H,
   PAGE_W,
+  TEXT_MAX,
   finishStroke,
   inkBounds,
   inkHit,
   moveItem,
   newId,
+  photoSize,
   round1,
   round2,
   type InkItem,
@@ -15,8 +17,11 @@ import {
   type TextItem,
 } from "../../domain/carnet";
 import { PageArt, pct, textStyle } from "./PageArt";
+import type { InterruptGesture } from "./useCarnetViewport";
 import { inkPath } from "./ink";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Textarea } from "~/components/ui/textarea";
 
 /** Sans avertissement au rendu serveur : la mesure se fait dans le navigateur. */
 const useLayoutEffect = typeof window === "undefined" ? useEffect : useClientLayoutEffect;
@@ -51,7 +56,7 @@ export function SheetEditor({
   tool,
   style,
   finger,
-  cancelTouch,
+  interruptGesture,
   selection,
   onSelect,
   onCommit,
@@ -64,10 +69,10 @@ export function SheetEditor({
   tool: Tool;
   style: { pen: Style; marker: Style; text: Style };
   finger: boolean;
-  cancelTouch: MutableRefObject<(() => void) | null>;
+  interruptGesture: MutableRefObject<InterruptGesture | null>;
   selection: Selection;
   onSelect: (s: Selection) => void;
-  onCommit: (page: string, content: PageContent) => void;
+  onCommit: (page: string, content: PageContent, previousText?: PageContent) => boolean;
   onPen: () => void;
   fileUrl: (file: string) => string;
   sheetRef: (el: HTMLDivElement | null) => void;
@@ -88,7 +93,7 @@ export function SheetEditor({
   const gesture = useRef<
     | null
     | { kind: "ink"; pointer: number; item: InkItem; path: SVGPathElement; frame: number }
-    | { kind: "erase"; pointer: number; hit: Set<string>; strokes: { item: InkItem; bounds: Rect }[] }
+    | { kind: "erase"; pointer: number; x: number; y: number; hit: Set<string>; strokes: { item: InkItem; bounds: Rect }[] }
     | { kind: "tap"; pointer: number; x: number; y: number; cx: number; cy: number; moved: boolean }
     | { kind: "move" | "resize"; pointer: number; x: number; y: number; item: Item; next: Item | null; frame: number }
   >(null);
@@ -160,45 +165,68 @@ export function SheetEditor({
     return null;
   };
 
-  const lastText = useRef("");
+  // Le champ affiche la saisie. Tant qu'elle seule change, garder le
+  // dessin déjà rendu, même sur une feuille de plusieurs milliers de traits.
+  const textEdit = useRef<{ id: string; initial: PageContent; latest: PageContent } | null>(null);
   const commitText = useCallback(
-    (t: TextItem | null) => {
-      if (!t) return;
-      const key = `${t.id}:${t.text}:${t.x}:${t.y}`;
-      if (lastText.current === key) return;
-      lastText.current = key;
-      const exists = contentRef.current.items.some((i) => i.id === t.id);
-      const text = t.text.replace(/\s+$/, "");
-      let items: Item[];
-      if (!text.trim()) {
-        if (!exists) return;
-        items = contentRef.current.items.filter((i) => i.id !== t.id);
-      } else if (exists) items = contentRef.current.items.map((i) => (i.id === t.id ? { ...t, text } : i));
-      else items = [...contentRef.current.items, { ...t, text }];
-      const before = contentRef.current.items.find((i) => i.id === t.id);
-      if (before && before.t === "text" && before.text === text) return;
-      onCommit(page.id, { ...contentRef.current, items });
+    (t: TextItem) => {
+      const current = contentRef.current;
+      const session = textEdit.current?.id === t.id && textEdit.current.latest === current ? textEdit.current : null;
+      const index = current.items.findIndex((i) => i.id === t.id);
+      const before = current.items[index];
+      const text = t.text.trimEnd();
+      if ((!before && !text) || (before?.t === "text" && before.text === text && (!session || before.y === t.y))) {
+        setEditing(t);
+        return;
+      }
+
+      const next = { ...current, items: current.items.slice() };
+      if (!text) next.items.splice(index, 1);
+      else if (before) next.items[index] = { ...t, text };
+      else next.items.push({ ...t, text });
+      // Revenir au texte de départ, y compris au champ vide, ne doit
+      // pas consommer une étape d'annulation. Le reste de la page est inchangé.
+      const initial = session?.initial ?? current;
+      const original = initial.items.find((i) => i.id === t.id);
+      const unchanged = original?.t === "text" ? original.text === text && original.y === t.y : !text;
+      const latest = unchanged ? initial : next;
+      if (!onCommit(page.id, latest, session?.latest)) return;
+      textEdit.current = { id: t.id, initial, latest };
+      contentRef.current = latest;
+      setEditing(t);
     },
     [onCommit, page.id],
   );
 
+  const endText = useCallback(() => {
+    textEdit.current = null;
+    setEditing(null);
+  }, []);
+
   useEffect(() => {
-    if (tool !== "text" && tool !== "select" && editing) {
-      commitText(editing);
-      setEditing(null);
-    }
-  }, [tool, editing, commitText]);
+    if (tool !== "text" && tool !== "select" && editing) endText();
+  }, [tool, editing, endText]);
 
   const showStrokes = (ids: Set<string>) => {
     for (const id of ids) paths.current.get(id)?.removeAttribute("visibility");
   };
 
-  const cancelLive = () => {
+  const commitStroke = (item: InkItem) => {
+    const current = contentRef.current;
+    onCommit(page.id, { ...current, items: [...current.items, finishStroke(item)] });
+  };
+
+  const cancelLive = (keepInk = false) => {
     const g = gesture.current;
+    gesture.current = null;
 
     if (g?.kind === "ink") {
       cancelAnimationFrame(g.frame);
       g.path.remove();
+      // Garder le tracé déjà visible en cas d'interruption système.
+      // Un pincement ou le passage du doigt au stylet annule tout le geste.
+
+      if (keepInk && g.item.pts.length >= 6) commitStroke(g.item);
     }
 
     if (g?.kind === "erase") showStrokes(g.hit);
@@ -207,8 +235,6 @@ export function SheetEditor({
       cancelAnimationFrame(g.frame);
       setMoving(null);
     }
-
-    gesture.current = null;
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -219,10 +245,9 @@ export function SheetEditor({
 
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
-    if (e.pointerType === "touch") {
-      if (!finger && drawing(tool)) return;
-      cancelTouch.current = cancelLive;
-    }
+    if (e.pointerType === "touch" && !finger && drawing(tool)) return;
+
+    interruptGesture.current = cancelLive;
 
     const p = at(e.clientX, e.clientY);
 
@@ -259,7 +284,7 @@ export function SheetEditor({
         if (item.t === "ink") strokes.push({ item, bounds: inkBounds(item) });
       }
 
-      gesture.current = { kind: "erase", pointer: e.pointerId, hit: new Set(), strokes };
+      gesture.current = { kind: "erase", pointer: e.pointerId, ...p, hit: new Set(), strokes };
       erase(p.x, p.y);
       return;
     }
@@ -273,6 +298,8 @@ export function SheetEditor({
         return;
       }
     }
+
+    if (e.pointerType !== "touch") sheet.current?.setPointerCapture(e.pointerId);
     gesture.current = { kind: "tap", pointer: e.pointerId, x: p.x, y: p.y, cx: e.clientX, cy: e.clientY, moved: false };
   };
 
@@ -282,14 +309,18 @@ export function SheetEditor({
     // Seuls les traits touchés changent pendant le mouvement. Une seule
     // mise à jour de la page au lâcher, même si la gomme en traverse cent.
 
+    const left = Math.min(x, g.x) - radius, right = Math.max(x, g.x) + radius;
+    const top = Math.min(y, g.y) - radius, bottom = Math.max(y, g.y) + radius;
     for (const { item, bounds } of g.strokes) {
-      if (x + radius < bounds.x || x - radius > bounds.x + bounds.w ||
-          y + radius < bounds.y || y - radius > bounds.y + bounds.h) continue;
+      if (right < bounds.x || left > bounds.x + bounds.w ||
+          bottom < bounds.y || top > bounds.y + bounds.h) continue;
 
-      if (g.hit.has(item.id) || !inkHit(item, x, y, radius)) continue;
+      if (g.hit.has(item.id) || !inkHit(item, x, y, radius, g.x, g.y)) continue;
       g.hit.add(item.id);
       paths.current.get(item.id)?.setAttribute("visibility", "hidden");
     }
+    g.x = x;
+    g.y = y;
   };
 
   const addPoint = (item: InkItem, event: PointerEvent, rect: DOMRect) => {
@@ -344,8 +375,7 @@ export function SheetEditor({
     let next: Item;
     if (g.kind === "move") next = moveItem(orig, round1(dx), round1(dy));
     else if (orig.t === "photo") {
-      const w = Math.max(40, orig.w + dx);
-      next = { ...orig, w: round1(w), h: round1((w * orig.h) / orig.w) };
+      next = { ...orig, ...photoSize(orig.w, orig.h, Math.max(40, orig.w + dx)) };
     } else if (orig.t === "text") next = { ...orig, w: round1(Math.min(PAGE_W, Math.max(60, orig.w + dx))) };
     else return;
     g.next = next;
@@ -360,13 +390,18 @@ export function SheetEditor({
     const g = gesture.current;
 
     if (!g || g.pointer !== e.pointerId) return;
+    if (g.kind === "erase") {
+      const end = at(e.clientX, e.clientY);
+      erase(end.x, end.y);
+    }
     gesture.current = null;
     if (g.kind === "ink") {
       cancelAnimationFrame(g.frame);
 
-      if (e.type === "pointerup") addPoint(g.item, e.nativeEvent, sheet.current!.getBoundingClientRect());
+      addPoint(g.item, e.nativeEvent, sheet.current!.getBoundingClientRect());
       g.path.remove();
-      onCommit(page.id, { ...content, items: [...content.items, finishStroke(g.item)] });
+      commitStroke(g.item);
+
       return;
     }
     if (g.kind === "erase") {
@@ -381,28 +416,20 @@ export function SheetEditor({
       if (g.next && content.items.includes(g.item)) onCommit(page.id, replaceItem(content, g.next));
       return;
     }
-    if (g.kind !== "tap" || g.moved || e.type === "pointercancel") return;
+
+    if (g.kind !== "tap" || g.moved) return;
     tap(g.x, g.y);
   };
 
   const onPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
-    const g = gesture.current;
-
-    if (!g || g.pointer !== e.pointerId) return;
-    if (g.kind === "ink" && g.item.pts.length > 6) {
-      // Safari coupe parfois le geste en fin de trait : le trait reste.
-      onPointerUp(e);
-      return;
-    }
-    cancelLive();
+    if (gesture.current?.pointer === e.pointerId) cancelLive(true);
   };
 
   const tap = (x: number, y: number) => {
     const hit = hitTest(x, y);
     if (tool === "text") {
       if (editing) {
-        commitText(editing);
-        setEditing(null);
+        endText();
         if (!hit || hit.t !== "text") return;
       }
       if (hit?.t === "text") {
@@ -415,10 +442,7 @@ export function SheetEditor({
       return;
     }
     if (tool === "select") {
-      if (editing) {
-        commitText(editing);
-        setEditing(null);
-      }
+      if (editing) endText();
       if (hit && selection?.item === hit.id && hit.t === "text") setEditing(hit);
       else onSelect(hit ? { page: page.id, item: hit.id } : null);
     }
@@ -427,7 +451,7 @@ export function SheetEditor({
   const grab = (kind: "move" | "resize") => (e: React.PointerEvent) => {
     if (!selected) return;
 
-    if (e.pointerType === "touch") cancelTouch.current = cancelLive;
+    interruptGesture.current = cancelLive;
     e.stopPropagation();
     e.preventDefault();
     const p = at(e.clientX, e.clientY);
@@ -436,6 +460,8 @@ export function SheetEditor({
   };
 
   const touchAction = finger && drawing(tool) ? "none" : "pan-x pan-y";
+  const background = textEdit.current?.latest === content && textEdit.current.id === editing?.id
+    ? textEdit.current.initial : content;
 
   return (
     <div
@@ -445,6 +471,7 @@ export function SheetEditor({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
+      onLostPointerCapture={onPointerCancel}
       onDoubleClick={(e) => {
         const p = at(e.clientX, e.clientY);
         const hit = hitTest(p.x, p.y);
@@ -452,7 +479,7 @@ export function SheetEditor({
       }}
     >
       <PageArt
-        content={moving ? replaceItem(content, moving) : content}
+        content={moving ? replaceItem(content, moving) : background}
         fileUrl={fileUrl}
         paths={paths.current}
         editing={editing?.id}
@@ -463,14 +490,7 @@ export function SheetEditor({
         }}
       >
         {editing && (
-          <TextEditor
-            item={editing}
-            onChange={setEditing}
-            onDone={() => {
-              commitText(editing);
-              setEditing(null);
-            }}
-          />
+          <TextEditor key={editing.id} item={editing} onChange={commitText} onDone={endText} />
         )}
         {box && selected && tool === "select" && !editing && (
           <div
@@ -488,9 +508,9 @@ export function SheetEditor({
             {!moving && (
               <div ref={toolbar} className="cn-sel-bar" onPointerDown={(e) => e.stopPropagation()}>
                 {selected.t === "text" && (
-                  <button type="button" onClick={() => setEditing(selected)}>
+                  <Button variant="secondary" type="button" onClick={() => setEditing(selected)}>
                     {tt("Modifier")}
-                  </button>
+                  </Button>
                 )}
                 {selectionActions(selected)}
               </div>
@@ -525,7 +545,7 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
   }, []);
   const style = textStyle(item);
   return (
-    <textarea
+    <Textarea
       ref={ref}
       className="cn-text cn-text-edit"
       style={{ ...style, fontSize: `max(var(--texte-16), ${style.fontSize})` }}
@@ -533,7 +553,7 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
       rows={1}
       aria-label={tt("Texte")}
       placeholder={tt("Écrire…")}
-      maxLength={5000}
+      maxLength={TEXT_MAX}
       onChange={(e) => onChange({ ...item, text: e.target.value })}
       onBlur={onDone}
       onKeyDown={(e) => {

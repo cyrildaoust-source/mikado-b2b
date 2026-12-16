@@ -1,5 +1,7 @@
+import { Toggle } from "~/components/ui/toggle";
 import { useState } from "react";
 import { useT } from "../i18n/react";
+import { Input } from "~/components/ui/input";
 
 type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">;
 
@@ -13,16 +15,16 @@ export function PasswordField(props: Props) {
   const { t } = useT();
   return (
     <span className="password-field">
-      <input {...props} type={visible ? "text" : "password"} />
-      <button
-        type="button"
+      <Input {...props} type={visible ? "text" : "password"} />
+      <Toggle
+        size="sm"
         className="password-toggle"
-        aria-pressed={visible}
+        pressed={visible}
         aria-label={visible ? t("Masquer le mot de passe") : t("Afficher le mot de passe")}
-        onClick={() => setVisible((v) => !v)}
+        onPressedChange={setVisible}
       >
         {visible ? t("Masquer") : t("Afficher")}
-      </button>
+      </Toggle>
     </span>
   );
 }

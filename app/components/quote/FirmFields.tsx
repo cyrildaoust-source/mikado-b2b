@@ -6,6 +6,9 @@ import { FirmAddress } from "../account/FirmAddress";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
 import type { Vars } from "../../i18n/core";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 /**
  * Constat 13 (15/12/2026) : il manque à « Mon bureau » ce que le PDF imprime
@@ -55,7 +58,7 @@ export function FirmFields({
         {has("legalForm") && (
           <label>
             {t("Forme juridique")}
-            <select name="legalForm" required defaultValue="">
+            <NativeSelect name="legalForm" required defaultValue="">
               <option value="" disabled>
                 {t("Choisir…")}
               </option>
@@ -64,19 +67,19 @@ export function FirmFields({
                   {t(label)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
         {has("name") && (
           <label>
             {t("Nom du bureau")}
-            <input name="name" required maxLength={150} autoComplete="organization" />
+            <Input name="name" required maxLength={150} autoComplete="organization" />
           </label>
         )}
         {has("vat") && (
           <label>
             {t("Numéro d'entreprise")}
-            <input name="vat" required maxLength={20} placeholder={t("BE0123456789")} />
+            <Input name="vat" required maxLength={20} placeholder={t("BE0123456789")} />
           </label>
         )}
         {has("street") && (
@@ -88,7 +91,7 @@ export function FirmFields({
         {has("iban") && (
           <label>
             {t("IBAN du compte qui reçoit les acomptes")}
-            <input name="iban" required maxLength={42} autoComplete="off" placeholder="BE68 5390 0754 7034" />
+            <Input name="iban" required maxLength={42} autoComplete="off" placeholder="BE68 5390 0754 7034" />
             {issue("iban")}
           </label>
         )}
@@ -101,12 +104,12 @@ export function FirmFields({
           </p>
         )}
         <footer className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t("Annuler")}
-          </button>
-          <button className="primary" disabled={busy} aria-busy={busy || undefined}>
+          </Button>
+          <Button disabled={busy} aria-busy={busy || undefined}>
             {busy ? t("Enregistrement…") : t("Enregistrer et continuer")}
-          </button>
+          </Button>
         </footer>
       </f.Form>
     </Modal>

@@ -50,7 +50,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
         await deletePage(who, id, str("page"));
         return Response.json({ ok: true });
       case "restore-page":
-        return Response.json({ page: await restorePage(who, id, str("page"), Number(body.index), body.content) });
+      case "copy-page":
+        return Response.json({ page: await restorePage(who, id, str("page"), Number(body.index), body.content, body.intent === "copy-page") });
       case "rename":
         await renameNotebook(who, id, body.title);
         return Response.json({ ok: true });
@@ -76,8 +77,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     }
   } catch (e) {
     if (e instanceof Response) throw e;
-    return Response.json(publicError(e, "carnet", "Action impossible."), {
-      status: e instanceof Conflict ? 409 : 400,
-    });
+    const error = publicError(e, "carnet", "Action impossible.");
+    if (e instanceof Conflict) return Response.json({ ...error, page: e.page }, { status: 409 });
+    return Response.json(error, { status: 400 });
   }
 }

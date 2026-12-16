@@ -1,4 +1,7 @@
-import { useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
+import { Textarea } from "~/components/ui/textarea";
+
+const useFitEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function TitreChamp({
   value,
@@ -10,7 +13,7 @@ export function TitreChamp({
   onChange: (value: string) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
+  useFitEffect(() => {
     const e = ref.current;
     // Outil pro : le navigateur ajuste lui-même la hauteur (field-sizing,
     // sans-sauts.css), le titre arrive à sa taille dès l'affichage, sans
@@ -35,10 +38,10 @@ export function TitreChamp({
     return () => ro.disconnect();
   }, [value]);
   return (
-    <textarea
+    <Textarea
       ref={ref}
       rows={1}
-      className={["titre-champ", className].filter(Boolean).join(" ")}
+      className={["titre-champ min-h-0 resize-none", className].filter(Boolean).join(" ")}
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
       onKeyDown={(e) => {

@@ -1,3 +1,4 @@
+import { StatusBadge } from "~/components/StatusBadge";
 import { Link } from "react-router";
 import { Disclosure } from "../Disclosure";
 import { INTL, type Lang } from "../../i18n/core";
@@ -39,7 +40,7 @@ function Order({ o }: { o: PurchaseView }) {
   const { t, tx, lang } = useT();
   return (
     <li>
-      <s-badge tone={TONE[o.step]}>{t(PURCHASE_STEP_LABEL[o.step])}</s-badge>{" "}{tx("{gras} · {v1} le {v2} · {v3}{v4}", { gras: <b>{o.name}</b>, v1: o.step === "draft" ? t("créé") : t("commandé"), v2: day(lang, o.orderedAt), v3: o.step === "partial"
+      <StatusBadge tone={TONE[o.step]}>{t(PURCHASE_STEP_LABEL[o.step])}</StatusBadge>{" "}{tx("{gras} · {v1} le {v2} · {v3}{v4}", { gras: <b>{o.name}</b>, v1: o.step === "draft" ? t("créé") : t("commandé"), v2: day(lang, o.orderedAt), v3: o.step === "partial"
         ? t("{accepted} sur {v2} reçues", { accepted: o.accepted, v2: pieces(t, o.ordered) })
         : pieces(t, o.ordered), v4: o.arrivesAt &&
         o.step !== "draft" &&

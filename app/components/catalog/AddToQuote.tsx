@@ -6,6 +6,10 @@ import { readRoom, saveRoom } from "../../lib/room-choice";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export type QuotePanel = {
   id: number;
@@ -122,19 +126,19 @@ export function AddToQuote({
         <input type="hidden" name="variant" value={variantId} />
         <label>
           {t("Devis")}
-          <select name="quote" value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
+          <NativeSelect name="quote" value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
             {ordered.map((q) => (
               <option key={q.id} value={q.id}>
                 {[tidy(q.title), q.customer, q.number].filter(Boolean).join(" · ")}
               </option>
             ))}
             {canCreate && <option value="new">{t(LIBELLES.nouveauDevis)}</option>}
-          </select>
+          </NativeSelect>
         </label>
         {ordered.length > 0 && (
           <label>
             {t("Pièce")}
-            <select
+            <NativeSelect
               name="room"
               disabled={!panel}
               aria-describedby={panel ? undefined : "emplacement-unique"}
@@ -148,7 +152,7 @@ export function AddToQuote({
               ))}
               {!sections.length && <option value="">{t("Dans le devis")}</option>}
               {panel && <option value={NEW_ROOM}>{t("Nouvelle pièce…")}</option>}
-            </select>
+            </NativeSelect>
           </label>
         )}
         {ordered.length > 0 && !panel && (
@@ -159,50 +163,54 @@ export function AddToQuote({
         {room === NEW_ROOM && (
           <label>
             {t("Nom de la pièce")}
-            <input name="roomTitle" required maxLength={120} autoComplete="off" />
+            <Input name="roomTitle" required maxLength={120} autoComplete="off" />
           </label>
         )}
         {hasGroups && (
           <fieldset className="product-add-as" disabled={!groups.length}>
             <legend>{t("Comme")}</legend>
-            {(
-              [
-                ["produit", t("Produit")],
-                ["alternative", t("Alternative")],
-                ["option", t("Option, hors total")],
-              ] as const
-            ).map(([value, label]) => (
-              <label key={value} className="check">
-                <input
-                  type="radio"
-                  name="as"
-                  value={value}
-                  checked={kind === value}
-                  onChange={() => setAs(value)}
-                />
-                {label}
+            <RadioGroup
+              name="as"
+              aria-label={t("Comme")}
+              className="flex flex-wrap gap-y-1 gap-x-3.5"
+              value={kind}
+              onValueChange={(value) => {
+                if (value === "produit" || value === "alternative" || value === "option") setAs(value);
+              }}
+            >
+              <label className="check">
+                <RadioGroupItem value="produit" />
+                {t("Produit")}
               </label>
-            ))}
+              <label className="check">
+                <RadioGroupItem value="alternative" />
+                {t("Alternative")}
+              </label>
+              <label className="check">
+                <RadioGroupItem value="option" />
+                {t("Option, hors total")}
+              </label>
+            </RadioGroup>
           </fieldset>
         )}
         {kind !== "produit" && (
           <label>
             {kind === "alternative" ? t("Alternative à") : t("Option de")}
-            <select name="group">
+            <NativeSelect name="group">
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>
                   {tidy(g.name)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
         <div className="product-add-row">
           <div className="stepper" role="group" aria-label={t("Quantité")}>
-            <button type="button" aria-label={t("Moins")} onClick={() => onQty(Math.max(1, qty - 1))}>
+            <Button variant="secondary" type="button" aria-label={t("Moins")} onClick={() => onQty(Math.max(1, qty - 1))}>
               −
-            </button>
-            <input
+            </Button>
+            <Input
               name="qty"
               type="number"
               inputMode="numeric"
@@ -213,13 +221,13 @@ export function AddToQuote({
               onChange={(e) => onQty(Math.min(10000, Math.max(1, Number(e.target.value) || 1)))}
               required
             />
-            <button type="button" aria-label={t("Plus")} onClick={() => onQty(Math.min(10000, qty + 1))}>
+            <Button variant="secondary" type="button" aria-label={t("Plus")} onClick={() => onQty(Math.min(10000, qty + 1))}>
               +
-            </button>
+            </Button>
           </div>
-          <button className="primary" disabled={busy || disabled} aria-busy={busy || undefined}>
+          <Button disabled={busy || disabled} aria-busy={busy || undefined}>
             {quoteId === "new" ? t("Créer le devis") : t("Ajouter")}
-          </button>
+          </Button>
         </div>
         {add.data?.error && add.state === "idle" && (
           <p role="alert" className="error">

@@ -1,5 +1,6 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Notifications": "Notifications",
   "remise {n} %":
     "{n}% discount",
   "TVAC":
@@ -14,6 +15,8 @@ export const en = {
     "Enlarge photo: {name}",
   "Fermer":
     "Close",
+  "Terminer la sélection":
+    "Finish selection",
   "Prochaine étape : {step}, {amount}.":
     "Next step: {step}, {amount}.",
   "Logo de {from}":
@@ -1330,6 +1333,24 @@ export const en = {
     "Search for a quote",
   "Projet, client, n°, référence, marque":
     "Project, client, no., reference, brand",
+  "Sans livraison":
+    "No delivery",
+  "Choisissez votre profession, ou « Autre » pour la préciser.":
+    "Choose your profession or select “Other” and specify it.",
+  "Ouverts":
+    "Open",
+  "Autres statuts":
+    "Other statuses",
+  "Plus récents d’abord":
+    "Newest first",
+  "Plus anciens d’abord":
+    "Oldest first",
+  "Total HTVA croissant":
+    "Total excl. VAT, low to high",
+  "Total HTVA décroissant":
+    "Total excl. VAT, high to low",
+  "Trier les devis":
+    "Sort quotes",
   "Statut du devis":
     "Quote status",
   "Tous les devis actifs":
@@ -1624,8 +1645,6 @@ export const en = {
     "Notebook title",
   "Sans projet · Rattacher à un projet":
     "No project · Link to a project",
-  "Recharger":
-    "Reload",
   "Rétablir":
     "Redo",
   "Changer de projet":
@@ -4848,6 +4867,14 @@ export const en = {
     "Unreadable response from the server.",
   "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.":
     "Page {n} is only on this device. Remove some items to sync it.",
+  "Page {n} en conflit. Vous voyez votre brouillon.":
+    "Page {n} has two versions. You’re viewing your draft.",
+  "Copier sur une nouvelle page":
+    "Copy to a new page",
+  "Brouillon copié sur la page {n}.":
+    "Draft copied to page {n}.",
+  "Page {n} non enregistrée sur cet appareil. Gardez le carnet ouvert.":
+    "Page {n} couldn’t be saved on this device. Keep the notebook open.",
   "Hors ligne":
     "Offline",
   "Hors ligne : gardé sur cet appareil":

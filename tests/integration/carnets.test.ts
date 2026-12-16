@@ -107,6 +107,27 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   assert.ok(await getFile(anne, n.id, photo.id));
 });
 
+test("réponses perdues : la reprise ne double ni l'enregistrement ni la copie et respecte une retouche", async () => {
+  const anne = await architect("Anne");
+  const bob = await architect("Bob");
+  const { id } = await createNotebook(anne, { shop });
+  const [original] = (await getNotebook(anne, id)).pages;
+  const grid = emptyPage("grid");
+  const dots = emptyPage("dots");
+  const saved = await savePage(anne, id, original.id, original.version, grid);
+  assert.deepEqual(await savePage(anne, id, original.id, original.version, grid), saved);
+  await assert.rejects(savePage(anne, id, original.id, original.version, dots), /autre appareil/);
+
+  const copy = "copiedpage01234567890123456789";
+  await assert.rejects(restorePage(bob, id, copy, 1, dots, true));
+  const created = await restorePage(anne, id, copy, 1, dots, true);
+  assert.deepEqual(await restorePage(anne, id, copy, 1, dots, true), created);
+  await savePage(anne, id, copy, created.version, emptyPage("lines"));
+  await assert.rejects(restorePage(anne, id, copy, 1, dots, true), /existe déjà/);
+  const notebook = await getNotebook(anne, id);
+  assert.deepEqual(notebook.pages.map((p) => p.content.paper), ["grid", "lines"]);
+});
+
 test("ancien carnet du devis : recopié une fois dans un carnet rattaché", async () => {
   const anne = await architect("Claire");
   const q = await createQuote(shop, { ...emptyQuote(), project: "Loft" }, anne.userId);

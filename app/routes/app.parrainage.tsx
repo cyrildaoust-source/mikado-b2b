@@ -42,6 +42,9 @@ import { useT } from "../i18n/react";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Parrainage")) },
@@ -182,7 +185,7 @@ function LinkForm({
       <div className="ref-link-row">
         <label>
           {t("Filleul")}
-          <select
+          <NativeSelect
             name="user"
             required
             value={user}
@@ -200,11 +203,11 @@ function LinkForm({
                 {a.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           {t("Parrain")}
-          <select
+          <NativeSelect
             name="referrer"
             value={referrer}
             disabled={!user}
@@ -218,9 +221,9 @@ function LinkForm({
                   {a.name}
                 </option>
               ))}
-          </select>
+          </NativeSelect>
         </label>
-        <button disabled={busy || !user || unchanged}>{t("Enregistrer le parrain")}</button>
+        <Button variant="secondary" disabled={busy || !user || unchanged}>{t("Enregistrer le parrain")}</Button>
       </div>
       {current && (
         <p className="muted ref-link-now">
@@ -438,7 +441,7 @@ function AdminView({ data }: { data: AdminData }) {
           <input type="hidden" name="intent" value="statements" />
           <label>
             {t("Payé jusqu'au")}
-            <input
+            <Input
               type="date"
               name="until"
               required
@@ -446,7 +449,7 @@ function AdminView({ data }: { data: AdminData }) {
               max={new Date().toISOString().slice(0, 10)}
             />
           </label>
-          <button disabled={busy}>{t("Établir les relevés")}</button>
+          <Button variant="secondary" disabled={busy}>{t("Établir les relevés")}</Button>
           {statements.open && (
             <ConfirmDialog
               title={t("Établir les relevés ?")}

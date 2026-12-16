@@ -17,6 +17,8 @@ import { VoirPlus } from "../components/VoirPlus";
 import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 type Filter = "all" | "free" | "linked";
 
@@ -94,9 +96,9 @@ export default function Carnets() {
       <header className="cn-head">
         <h1>{t("Carnets")}</h1>
         <Form method="post" className="cn-head-actions">
-          <button className="button primary" name="intent" value="create" disabled={creating}>
+          <Button name="intent" value="create" disabled={creating}>
             {creating ? t("Ouverture…") : t("Nouveau carnet")}
-          </button>
+          </Button>
         </Form>
       </header>
       {anyNotebook ? (
@@ -115,7 +117,7 @@ export default function Carnets() {
                 </Link>
               ))}
             </nav>
-            <input
+            <Input
               type="search"
               className="cn-search"
               placeholder={t("Carnet, projet, client")}

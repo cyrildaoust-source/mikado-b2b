@@ -5,7 +5,8 @@ import {
 } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
-import { brandStep, orderCounts, ORDER_VIEWS, type OrderView, type BrandOrderView } from "../domain/orders";
+import { brandStep, orderCounts, ORDER_VIEWS, type OrderView } from "../domain/order-status";
+import type { BrandOrderView } from "../domain/orders";
 import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
 import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
 import { useT } from "../i18n/react";

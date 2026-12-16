@@ -271,19 +271,16 @@ html.menus-places
 }
 
 /* En paysage, le dernier tarif peut passer devant la barre du devis. */
-.catalogue-head .price-view-menu > .price-view-list {
-  z-index: var(--plan-70);
-}
-.price-view-menu > summary {
+.price-view-menu > button {
   min-width: 0;
 }
-.price-view-menu > summary > .price-view-current {
+.price-view-menu > button > .price-view-current {
   display: inline-grid;
   min-width: 0;
   overflow: hidden;
   grid-template-columns: minmax(0, max-content);
 }
-.price-view-menu > summary > .price-view-current > span {
+.price-view-menu > button > .price-view-current > span {
   grid-area: 1 / 1;
   white-space: nowrap;
   min-width: 0;

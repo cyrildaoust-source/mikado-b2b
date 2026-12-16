@@ -1,7 +1,9 @@
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { Modal } from "../quote/Modal";
 import { FULL_CROP, clampCrop, visibleCrop, type Crop } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 const RATIOS = [
   { label: "Libre", value: 0 },
@@ -122,22 +124,24 @@ export function CropDialog({
         {frame ? (
           <p className="muted mbe-crop-note">{t("Choisissez la partie de la photo à montrer.")}</p>
         ) : (
-          <div className="mbe-crop-ratios" role="group" aria-label={t("Proportions")}>
+          <ToggleGroup
+            type="single"
+            aria-label={t("Proportions")}
+            className="w-full flex-wrap justify-center"
+            spacing={1}
+            value={String(ratio)}
+            onValueChange={(next) => {
+              if (!next) return;
+              setRatio(Number(next));
+              setC(fit(Number(next)));
+            }}
+          >
             {RATIOS.map((r) => (
-              <button
-                key={r.label}
-                type="button"
-                className={ratio === r.value ? "active" : ""}
-                aria-pressed={ratio === r.value}
-                onClick={() => {
-                  setRatio(r.value);
-                  setC(fit(r.value));
-                }}
-              >
+              <ToggleGroupItem key={r.label} value={String(r.value)}>
                 {r.label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         )}
         <div className="mbe-crop-actions">
           <button
@@ -148,12 +152,12 @@ export function CropDialog({
           >
             {t("Photo entière")}
           </button>
-          <button type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t("Annuler")}
-          </button>
-          <button type="button" className="primary" onClick={() => onApply(c)}>
+          </Button>
+          <Button type="button" onClick={() => onApply(c)}>
             {t("Appliquer")}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

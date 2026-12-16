@@ -1,3 +1,4 @@
+import { StatusBadge } from "~/components/StatusBadge";
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import { ISSUE_KINDS, ISSUE_STATUSES } from "../../domain/delivery-issue";
@@ -6,6 +7,10 @@ import { orderDay } from "./OrderControls";
 import { Modal } from "../quote/Modal";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Textarea } from "~/components/ui/textarea";
+import { Input } from "~/components/ui/input";
 
 // Problème à la livraison (14/12/2026) : sous le suivi de commande.
 // L'architecte signale (photo comprise) ; Mikado Deco répond et règle.
@@ -51,9 +56,9 @@ export function DeliveryIssuesPanel({
       <div className="issues-panel-head">
         <h2 id="issues-panel-title">{t("Problème à la livraison")}</h2>
         {pending > 0 && (
-          <s-badge tone="warning">
+          <StatusBadge tone="warning">
             {pending > 1 ? t("{pending} en cours", { pending }) : t("1 en cours")}
-          </s-badge>
+          </StatusBadge>
         )}
       </div>
       {issues.length > 0 && (
@@ -65,9 +70,9 @@ export function DeliveryIssuesPanel({
       )}
       {team && !issues.length && <p className="muted">{t("Aucun problème signalé.")}</p>}
       {!team && (
-        <button type="button" onClick={() => setOpen(true)}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
           {t("Signaler un problème")}
-        </button>
+        </Button>
       )}
       {open && (
         <IssueDialog quoteId={quoteId} products={products} onClose={() => setOpen(false)} />
@@ -134,17 +139,17 @@ function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView 
       <input type="hidden" name="issue" value={i.id} />
       <label>
         {t("Statut")}
-        <select name="status" defaultValue={i.status}>
+        <NativeSelect name="status" defaultValue={i.status}>
           {ISSUE_STATUSES.map((s) => (
             <option key={s.key} value={s.key}>
               {t(s.label)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Réponse à l'architecte")}
-        <textarea
+        <Textarea
           name="response"
           rows={2}
           maxLength={2000}
@@ -152,7 +157,7 @@ function IssueUpdate({ quoteId, issue: i }: { quoteId: number; issue: IssueView 
           placeholder={t("Par exemple : verre commandé chez la marque, arrivée prévue le 8 janvier")}
         />
       </label>
-      <button disabled={f.state !== "idle"}>{t("Enregistrer et prévenir l'architecte")}</button>
+      <Button variant="secondary" disabled={f.state !== "idle"}>{t("Enregistrer et prévenir l'architecte")}</Button>
       {f.data?.error && (
         <p className="error" role="alert">
           {t(f.data.error)}
@@ -218,7 +223,7 @@ function IssueDialog({
       >
         <label>
           {t("Type de problème")}
-          <select name="kind" required defaultValue="">
+          <NativeSelect name="kind" required defaultValue="">
             <option value="" disabled>
               {t("Choisir")}
             </option>
@@ -227,11 +232,11 @@ function IssueDialog({
                 {t(k.label)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           {t("Produit concerné")}
-          <input name="product" list={`issue-products-${quoteId}`} maxLength={250} autoComplete="off" />
+          <Input name="product" list={`issue-products-${quoteId}`} maxLength={250} autoComplete="off" />
           <datalist id={`issue-products-${quoteId}`}>
             {products.map((p) => (
               <option key={p} value={p} />
@@ -240,7 +245,7 @@ function IssueDialog({
         </label>
         <label className="issues-form-wide">
           {t("Ce qui s'est passé")}
-          <textarea
+          <Textarea
             name="description"
             required
             minLength={5}
@@ -262,12 +267,12 @@ function IssueDialog({
           </p>
         )}
         <div className="issues-form-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t("Annuler")}
-          </button>
-          <button className="primary" disabled={sending} aria-busy={sending || undefined}>
+          </Button>
+          <Button disabled={sending} aria-busy={sending || undefined}>
             {sending ? t("Envoi…") : t("Envoyer à Mikado Pro")}
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

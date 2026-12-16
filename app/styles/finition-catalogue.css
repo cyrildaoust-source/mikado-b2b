@@ -47,21 +47,6 @@
   color: var(--ink);
   font-weight: var(--graisse-500);
 }
-.catalogue-dock .dock-menu {
-  position: static;
-}
-.dock-menu > div,
-.dock-menu > div.flip {
-  right: var(--espace-8);
-  left: auto;
-  min-width: min(var(--taille-240), calc(var(--taille-100vw) - var(--taille-32)));
-  max-width: calc(var(--taille-100vw) - var(--taille-32));
-}
-.dock-menu > div button {
-  justify-content: flex-start;
-  text-align: left;
-  white-space: normal;
-}
 
 /* Téléphone : une seule rangée, sans le texte d'aide (le glisser n'existe pas au doigt). */
 @media (max-width: 700px) {
@@ -132,67 +117,25 @@
   }
 }
 
-.finish-dialog .finish-loading {
-  display: grid;
-  grid-template-columns: minmax(0, var(--taille-220)) minmax(0, 1fr);
-  gap: var(--espace-24);
-}
-.finish-dialog .finish-loading > span {
-  aspect-ratio: 1 / 1;
-  border-radius: var(--radius-field);
-  background: var(--ground);
-}
-.finish-dialog .finish-loading p {
-  margin: 0;
-  color: var(--ink-3);
-}
-.finish-dialog .modal-actions > span {
-  color: var(--ink-2);
-}
-.finish-dialog .modal-actions > span strong {
-  color: var(--ink);
-  font-weight: var(--graisse-500);
-}
-.finish-dialog .modal-actions .primary {
-  min-width: 0;
-  max-width: 100%;
-  height: auto;
-  padding-block: var(--espace-8);
-  white-space: normal;
-  overflow-wrap: anywhere;
+[data-slot="dialog-content"]:has(> .finish-body) {
+  scrollbar-gutter: stable;
 }
 @media (max-width: 700px) {
-  /* Laisser les choix se charger entre le titre et l’action fixe. */
-  .finish-dialog[open] {
-    display: grid;
+  [data-slot="dialog-content"]:has(> .finish-body) {
     grid-template-rows: auto 1fr auto;
     align-items: start;
     height: var(--taille-760);
-    scrollbar-gutter: stable;
   }
-  .finish-dialog .finish-loading {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--espace-16);
+  [data-slot="dialog-content"]:has(> .finish-body) > [data-slot="dialog-footer"] > span {
+    min-height: var(--taille-20);
   }
-  .finish-dialog .finish-loading > span,
   .finish-photo {
     width: 100%;
     max-width: var(--taille-200);
   }
-  .finish-dialog .modal-actions {
-    margin-bottom: var(--espace-moins-24);
-  }
-  .finish-dialog .modal-actions > span {
-    flex-basis: 100%;
-    min-height: var(--taille-20);
-  }
-  .finish-dialog .modal-actions .primary {
-    flex: 1 1 auto;
-  }
 }
 @media (max-width: 700px) and (max-height: 640px) {
-  .finish-dialog .finish-loading > span,
-  .finish-dialog .finish-photo {
+  .finish-photo {
     max-width: var(--taille-96);
   }
 }
@@ -205,25 +148,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: left;
-}
-
-.dock-menu > div,
-.dock-menu > div.flip {
-  width: max-content;
-  max-width: min(var(--taille-360), calc(var(--taille-100vw) - var(--taille-32)));
-}
-.dock-menu > div button {
-  height: auto;
-  padding-block: var(--espace-7);
-  line-height: var(--interligne-1-3);
-}
-.dock-menu > div button > span {
-  gap: var(--espace-2);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.dock-menu > div button small {
-  font-size: var(--t-small);
 }
 
 .dock-status:has(.dock-added) {
@@ -403,12 +327,8 @@
     border-color: var(--line-hover);
   }
 }
-.catalogue-filters .catalogue-instock-toggle:has(input:checked) {
+.catalogue-filters .catalogue-instock-toggle:has([aria-checked="true"]) {
   border-color: var(--ink);
-}
-.catalogue-filters .catalogue-instock-toggle input {
-  margin: 0;
-  accent-color: var(--ink);
 }
 
 .catalogue .catalogue-count,

@@ -38,6 +38,9 @@ import {
 import { INTL, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { publicError } from "../services/errors.server";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Ma pratique")) },
@@ -103,6 +106,7 @@ function Question({ k, value }: { k: PracticeKey; value: string | string[] }) {
       </legend>
       <ChoiceChips
         name={k}
+        label={t(q.label)}
         choices={q.choices}
         multiple={q.multiple}
         isChecked={(code) => picked.has(code)}
@@ -120,6 +124,7 @@ function SourceQuestion({ practice }: { practice: Practice }) {
       <legend>{t(q.label)}</legend>
       <ChoiceChips
         name="source"
+        label={t(q.label)}
         choices={q.choices}
         selected={source}
         onPick={setSource}
@@ -127,7 +132,7 @@ function SourceQuestion({ practice }: { practice: Practice }) {
       {source === "autre" && (
         <label className="pq-other">
           {t("Précisez")}
-          <input
+          <Input
             name="sourceOther"
             maxLength={120}
             defaultValue={practice.sourceOther}
@@ -164,6 +169,7 @@ function useAutoSave() {
         typed.current = true;
         return;
       }
+      if (el.type === "radio" && !el.checked) return;
       // « Autre » attend la précision, enregistrée en quittant son champ.
       if (el.name === "profession" && el.value === "autre") return;
       save(el.form);
@@ -273,7 +279,7 @@ export default function Pratique() {
         <Question k="styles" value={practice.styles} />
         <label className="pq-text">
           <Optional>{t("Vos marques favorites")}</Optional>
-          <input
+          <Input
             name="brands"
             maxLength={300}
             defaultValue={practice.brands}
@@ -284,7 +290,7 @@ export default function Pratique() {
         <SourceQuestion practice={practice} />
         <label className="pq-text">
           <Optional>{t("Instagram du bureau")}</Optional>
-          <input
+          <Input
             name="instagram"
             maxLength={120}
             defaultValue={practice.instagram}
@@ -295,7 +301,7 @@ export default function Pratique() {
         </label>
         <label className="pq-text">
           <Optional>{t("Un mot pour nous")}</Optional>
-          <textarea
+          <Textarea
             name="comment"
             rows={3}
             maxLength={1000}
@@ -305,18 +311,17 @@ export default function Pratique() {
         </label>
         {welcome && (
           <div className="pq-actions">
-            <button className="primary" name="intent" value="save" disabled={busy}>
+            <Button name="intent" value="save" disabled={busy}>
               {t("Enregistrer et commencer")}
-            </button>
-            <button
-              className="text-button"
+            </Button>
+            <Button variant="link"
               name="intent"
               value="skip"
               formNoValidate
               disabled={busy}
             >
               {t("Plus tard")}
-            </button>
+            </Button>
           </div>
         )}
       </FormTag>

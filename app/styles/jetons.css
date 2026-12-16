@@ -8,7 +8,6 @@
   --couleur-000000-a12: rgba(0, 0, 0, 0.12);
   --couleur-000000-a15: rgba(0, 0, 0, 0.15);
   --couleur-000000-a60: rgb(0 0 0 / 0.6);
-  --couleur-0d0d0d: #0d0d0d;
   --couleur-1a1a1a: #1a1a1a;
   --couleur-1a3f8e: #1a3f8e;
   --couleur-1b45c9: #1b45c9;
@@ -74,7 +73,6 @@
   --couleur-505058-a22: rgba(80, 80, 88, 0.22);
   --couleur-555555: #555555;
   --couleur-666666: #666666;
-  --couleur-888888: #888888;
   --couleur-999999: #999999;
   --couleur-a3a39c: #a3a39c;
   --couleur-a89f91: #a89f91;
@@ -144,7 +142,6 @@
   --couleur-f4f2ee: #f4f2ee;
   --couleur-f4f4f3: #f4f4f3;
   --couleur-f5dcb0: #f5dcb0;
-  --couleur-f5f6f8: #f5f6f8;
   --couleur-f6f6f5: #f6f6f5;
   --couleur-f7c6d2: #f7c6d2;
   --couleur-f7f6f3: #f7f6f3;
@@ -157,18 +154,15 @@
   --couleur-ffffff: #ffffff;
   --couleur-ffffff-a8: rgba(255, 255, 255, 0.08);
   --couleur-ffffff-a10: rgba(255, 255, 255, 0.1);
-  --couleur-ffffff-a12: rgba(255, 255, 255, 0.12);
   --couleur-ffffff-a14: rgba(255, 255, 255, 0.14);
   --couleur-ffffff-a18: rgba(255, 255, 255, 0.18);
   --couleur-ffffff-a22: rgba(255, 255, 255, 0.22);
-  --couleur-ffffff-a25: rgba(255, 255, 255, 0.25);
   --couleur-ffffff-a30: rgba(255, 255, 255, 0.3);
   --couleur-ffffff-a55: rgba(255, 255, 255, 0.55);
   --couleur-ffffff-a60: rgba(255, 255, 255, 0.6);
   --couleur-ffffff-a65: rgba(255, 255, 255, 0.65);
   --couleur-ffffff-a70: rgba(255, 255, 255, 0.7);
   --couleur-ffffff-a72: rgba(255, 255, 255, 0.72);
-  --couleur-ffffff-a80: rgba(255, 255, 255, 0.8);
   --couleur-ffffff-a92: rgba(255, 255, 255, 0.92);
   --couleur-ffffff-a94: rgba(255, 255, 255, 0.94);
   --couleur-ffffff-a96: rgba(255, 255, 255, 0.96);
@@ -186,7 +180,6 @@
   --espace-moins-12: -12px;
   --espace-moins-14: -14px;
   --espace-moins-16: -16px;
-  --espace-moins-20: -20px;
   --espace-moins-22: -22px;
   --espace-moins-24: -24px;
   --espace-moins-10000: -10000px;
@@ -276,7 +269,6 @@
   --taille-0-18cqw: 0.18cqw;
   --taille-0-22cqw: 0.22cqw;
   --taille-1: 1px;
-  --taille-1-1em: 1.1em;
   --taille-1-1: 1.1px;
   --taille-1-3: 1.3px;
   --taille-1-35em: 1.35em;
@@ -346,9 +338,7 @@
   --taille-57: 57px;
   --taille-58svh: 58svh;
   --taille-60ch: 60ch;
-  --taille-60dvh: 60dvh;
   --taille-60: 60px;
-  --taille-60svh: 60svh;
   --taille-62ch: 62ch;
   --taille-64ch: 64ch;
   --taille-64: 64px;
@@ -356,7 +346,6 @@
   --taille-70ch: 70ch;
   --taille-70dvh: 70dvh;
   --taille-70: 70px;
-  --taille-70svh: 70svh;
   --taille-72: 72px;
   --taille-76dvh: 76dvh;
   --taille-76mm: 76mm;
@@ -515,7 +504,6 @@
   --interligne-20: 20px;
   --interligne-24: 24px;
   --interligne-30: 30px;
-  --interligne-32: 32px;
   --interligne-34: 34px;
   /* Approche des lettres */
   --approche-moins-0-005em: -0.005em;
@@ -570,7 +558,6 @@
   --ombre-18: 0 0 0 1px rgba(138, 106, 61, 0.5);
   --ombre-34: 0 0 0 3px rgba(17, 17, 17, 0.06);
   --ombre-14: 0 0 0 9999px rgba(22, 24, 26, 0.55);
-  --ombre-21: 0 1px 2px rgba(0, 0, 0, 0.2);
   --ombre-6: 0 1px 2px rgba(16, 24, 40, 0.06);
   --ombre-37: 0 1px 2px rgba(17, 17, 17, 0.06);
   --ombre-4: 0 1px 3px rgba(16, 24, 40, 0.14);
@@ -849,8 +836,6 @@
   --doc-fond: var(--couleur-ffffff);
   /* Dimensions */
   --taille-72ch: 72ch;
-  /* Couleurs */
-  --couleur-000000-a33: #00000055;
   /* Texte */
   --t-meta: var(--texte-13);
   --t-tiny: var(--texte-11);
@@ -858,6 +843,8 @@
   --t-display-phone: var(--texte-26);
   /* Ombres et focus */
   --shadow-sheet: var(--ombre-3);
-  /* Fonds */
-  --on-dark-hover: var(--couleur-ffffff-a12);
+  /* Rayons */
+  --radius-shadcn: var(--rayon-10);
+  /* Plans (z-index) */
+  --z-calque: 1000;
 }

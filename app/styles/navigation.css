@@ -1,137 +1,120 @@
-/*
- * Tiroir « Menu » sur tablette et téléphone (Cyril, 14/12/2026 : « un gris
- * caca, le texte trop gros, un mini espace entre la barre blanche et le
- * panneau, un écart plus grand avant Parrainage »).
- *
- * Une seule définition ici, chargée en dernier. Les règles du tiroir
- * éparpillées dans six feuilles (fond gris d'ecrans.css, ombre à filet de
- * finition-pages.css, marges d'outil.css…) se battaient ; elles sont
- * retirées, et tests/navigation.test.ts refuse qu'une règle « .menu-open »
- * revienne ailleurs que dans ce fichier.
- *
- * Le tiroir prolonge la barre : même blanc, un seul filet entre les deux,
- * pas d'ombre. Toutes les entrées, rubriques et sous-pages, ont la même
- * hauteur, le même pas et la même taille de texte que la barre latérale de
- * l'ordinateur ; seule la couleur distingue une sous-page.
- */
 @media (max-width: 1180px) {
-  .pro-app .pro-nav.menu-open {
-    z-index: var(--plan-70);
-    background: var(--surface);
-    backdrop-filter: none;
+  .pro-nav:is(.menu-open, :where(:has(details.pro-nav-menu[open]))) {
+    .pro-app & {
+      z-index: var(--plan-70);
+      background: var(--surface);
+      backdrop-filter: none;
+    }
+    & .pro-nav-toggle {
+      background: var(--ground);
+      border-color: var(--line-hover);
+    }
+    & .pro-nav-links {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: var(--plan-2);
+      display: grid;
+      align-content: start;
+      gap: var(--espace-2);
+      max-height: calc(var(--taille-100svh) - var(--nav-h));
+      margin: 0;
+      padding: var(--espace-8) var(--gutter) var(--espace-16);
+      overflow-y: auto;
+      touch-action: pan-y;
+      border: 0;
+      background: var(--surface);
+      box-shadow: none;
+    }
+    @media (min-width: 701px) {
+      & .pro-nav-links {
+        right: auto;
+        width: var(--taille-320);
+        height: calc(var(--taille-100svh) - var(--nav-h));
+      }
+    }
   }
-  .pro-nav.menu-open .pro-nav-toggle {
-    background: var(--ground);
-    border-color: var(--line-hover);
-  }
-  .pro-nav.menu-open .pro-nav-links {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    z-index: var(--plan-2);
+  [data-slot="sheet-content"][data-navigation] .pro-nav-links {
     display: grid;
     align-content: start;
     gap: var(--espace-2);
-    max-height: calc(var(--taille-100svh) - var(--nav-h));
-    margin: 0;
-    padding: var(--espace-8) var(--gutter) var(--espace-16);
-    overflow-y: auto;
-    border: 0;
-    border-top: var(--trait-1) solid var(--line);
-    background: var(--surface);
-    box-shadow: none;
   }
-  .pro-nav.menu-open .pro-nav-links .nav-sub {
-    display: grid;
-    gap: var(--espace-2);
-    margin: 0;
-    padding: 0;
-  }
-  .pro-nav.menu-open .pro-nav-links > a,
-  .pro-nav.menu-open .pro-nav-links .nav-sub a {
-    display: flex;
-    align-items: center;
-    gap: var(--espace-10);
-    min-height: var(--touch);
-    margin: 0;
-    padding: 0 var(--compact-pad);
-    border-radius: var(--radius-field);
-    background: none;
-    box-shadow: none;
-    color: var(--ink);
-    font-size: var(--t-body);
-    font-weight: var(--graisse-500);
-    line-height: var(--interligne-1-2);
-  }
-  /* Sous-pages alignées sur le texte des rubriques. */
-  .pro-nav.menu-open .pro-nav-links .nav-sub a {
-    padding-left: calc(var(--compact-pad) + var(--espace-26));
-    color: var(--ink-2);
-    font-weight: var(--graisse-400);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
-    .pro-nav.menu-open .pro-nav-links .nav-sub a:not(.active):hover {
-      background: var(--bouton-navigation-survol-fond);
+  .pro-nav:has(details.pro-nav-menu[open]),
+  [data-slot="sheet-content"][data-navigation] {
+    & .pro-nav-links > .nav-search {
+      width: auto;
+      height: var(--control);
+      min-height: var(--control);
+      margin: 0 0 var(--espace-10);
+      font-size: var(--t-body);
+    }
+    & .nav-search-key {
+      display: none;
+    }
+    & .pro-nav-links .nav-sub {
+      display: grid;
+      gap: var(--espace-2);
+      margin: 0;
+      padding: 0;
+    }
+    & .pro-nav-links > a,
+    & .pro-nav-links .nav-sub a {
+      display: flex;
+      align-items: center;
+      gap: var(--espace-10);
+      min-height: var(--touch);
+      margin: 0;
+      padding: 0 var(--compact-pad);
+      border-radius: var(--radius-field);
+      background: none;
+      box-shadow: none;
+      color: var(--ink);
+      font-size: var(--t-body);
+      font-weight: var(--graisse-500);
+      line-height: var(--interligne-1-2);
+    }
+    & .pro-nav-links .nav-sub a {
+      padding-left: calc(var(--compact-pad) + var(--espace-26));
+      color: var(--ink-2);
+      font-weight: var(--graisse-400);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      & .pro-nav-links > a:not(.active):hover,
+      & .pro-nav-links .nav-sub a:not(.active):hover {
+        background: var(--bouton-navigation-survol-fond);
+      }
+    }
+    & .pro-nav-links > a.active,
+    & .pro-nav-links .nav-sub a.active {
+      background: var(--bouton-navigation-actif-fond);
+      color: var(--bouton-navigation-actif-texte);
+    }
+    & .nav-icon {
+      display: block;
+      flex: none;
+      color: inherit;
+    }
+    & .pro-nav-account {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--espace-8);
+      margin-top: var(--espace-8);
+      padding: var(--espace-16) var(--espace-12) 0;
+    }
+    & .pro-nav-account .muted {
+      font-size: var(--t-small);
+    }
+    & .pro-nav-account form {
+      margin: 0;
+    }
+    & .pro-nav-account button {
+      width: 100%;
+      min-height: var(--touch);
     }
   }
-  .pro-nav.menu-open .pro-nav-links > a.active,
-  .pro-nav.menu-open .pro-nav-links .nav-sub a.active {
-    background: var(--bouton-navigation-actif-fond);
-    color: var(--bouton-navigation-actif-texte);
-  }
-  .pro-nav.menu-open .nav-icon {
-    display: block;
-    flex: none;
-    color: inherit;
-  }
-  /* Compte : séparé par un filet, avec le même pas que les entrées. */
-  .pro-nav.menu-open .pro-nav-account {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--espace-8);
-    margin-top: var(--espace-8);
-    padding: var(--espace-16) var(--espace-12) 0;
-    border-top: var(--trait-1) solid var(--line);
-  }
-  .pro-nav.menu-open .pro-nav-account .muted {
-    font-size: var(--t-small);
-  }
-  .pro-nav.menu-open .pro-nav-account form {
-    margin: 0;
-  }
-  .pro-nav.menu-open .pro-nav-account button {
-    width: 100%;
-    min-height: var(--touch);
-  }
-  .pro-nav.menu-open .pro-nav-account .price-switch button {
-    width: auto;
-    min-height: var(--touch);
-    flex: 1;
-  }
-  .pro-nav.menu-open .pro-nav-account .price-menu-list button {
-    min-height: var(--touch, var(--taille-44));
-  }
-  .pro-nav.menu-open .pro-nav-scrim {
-    display: block;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: calc(var(--taille-100svh) - var(--nav-h));
-    z-index: var(--plan-1);
-    background: var(--couleur-16181a-a35);
-  }
-}
-/* iPad : le tiroir s'ouvre à gauche, là où est la barre latérale sur
-   l'ordinateur, sur toute la hauteur sous la barre. */
-@media (min-width: 701px) and (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
-    right: auto;
-    width: var(--taille-320);
-    height: calc(var(--taille-100svh) - var(--nav-h));
-    border-right: var(--trait-1) solid var(--line);
+  .pro-nav:not(.menu-open) .pro-nav-links > .nav-search .nav-search-key {
+    display: none;
   }
 }
 
@@ -142,25 +125,4 @@
   margin: 0;
   padding: 0;
   list-style: none;
-}
-/* Le doigt le referme vers son bord (gestures.ts) ; il
-   défile toujours à la verticale. */
-@media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links {
-    touch-action: pan-y;
-  }
-}
-/* Recherche ⌘K dans le tiroir : le champ à la taille des liens. */
-@media (max-width: 1180px) {
-  .pro-nav.menu-open .pro-nav-links > .nav-search {
-    width: auto;
-    margin: 0 0 var(--espace-10);
-    font-size: var(--t-body);
-  }
-  .pro-nav:not(.menu-open) .pro-nav-links > .nav-search .nav-search-key {
-    display: none;
-  }
-  .pro-nav.menu-open .nav-search-key {
-    display: none;
-  }
 }

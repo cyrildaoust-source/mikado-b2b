@@ -103,22 +103,22 @@
       "cle": "secondaire",
       "nom": "Secondaire",
       "classe": "",
-      "usage": "Toutes les autres actions. Tout bouton sans style particulier est secondaire.",
+      "usage": "Actions secondaires.",
       "etats": {
         "repos": {
-          "fond": "surface",
+          "fond": "field",
           "texte": "ink",
-          "filet": "line-strong"
+          "filet": "transparent"
         },
         "survol": {
-          "fond": "surface",
+          "fond": "ground",
           "texte": "ink",
-          "filet": "line-hover"
+          "filet": "transparent"
         },
         "appuye": {
           "fond": "ground",
           "texte": "ink",
-          "filet": "line-hover"
+          "filet": "transparent"
         }
       },
       "section": "boutons",
@@ -128,7 +128,7 @@
       "cle": "tertiaire",
       "nom": "Tertiaire",
       "classe": "tertiary",
-      "usage": "Action discrète, sans bordure, avec un fond au survol. Pas encore employée dans l'outil : elle servira aux barres et en-têtes de carte des nouveaux écrans.",
+      "usage": "Action discrète, avec un fond au survol.",
       "etats": {
         "repos": {
           "fond": "transparent",
@@ -204,7 +204,7 @@
       "cle": "selection",
       "nom": "Onglets, langues et options",
       "classe": "",
-      "usage": "Un choix parmi plusieurs, qu'on enfonce d'un clic : onglets de Mon compte, langue, finitions d'un produit. Celui qui est choisi, les autres, et les autres sous la souris. D'origine, le choisi prend le texte principal en fond.",
+      "usage": "Un choix parmi plusieurs, qu'on enfonce d'un clic : onglets de Mon compte, langue, finitions d'un produit. Celui qui est choisi, les autres, et les autres sous la souris.",
       "exemple": "onglet",
       "etats": {
         "repos": {
@@ -218,9 +218,9 @@
           "filet": "transparent"
         },
         "choisi": {
-          "fond": "ink",
+          "fond": "mikado",
           "texte": "sur-accent",
-          "filet": "ink"
+          "filet": "mikado"
         }
       },
       "section": "composants",
@@ -255,9 +255,9 @@
       "usage": "Tout champ à remplir : au repos, quand on écrit dedans, et quand la valeur est refusée.",
       "etats": {
         "repos": {
-          "fond": "field",
+          "fond": "surface",
           "texte": "ink",
-          "filet": "line-strong"
+          "filet": "line"
         },
         "focus": {
           "fond": "surface",
@@ -277,27 +277,27 @@
       "classe": "",
       "section": "composants",
       "alias": "badge statut étiquette",
-      "usage": "Le statut d'un devis ou d'une commande : un fond teinté, son texte et une bordure de la même teinte. « Neutre » sert aussi aux pastilles d'information.",
+      "usage": "Statut du devis ou de la commande.",
       "etats": {
         "neutre": {
           "fond": "ground",
           "texte": "ink-2",
-          "filet": "line-strong"
+          "filet": "transparent"
         },
         "succes": {
           "fond": "ok-bg",
           "texte": "ok",
-          "filet": "ok-line"
+          "filet": "transparent"
         },
         "attention": {
           "fond": "warn-bg",
           "texte": "warn",
-          "filet": "warn-line"
+          "filet": "transparent"
         },
         "critique": {
           "fond": "danger-soft",
           "texte": "danger",
-          "filet": "danger-line"
+          "filet": "transparent"
         }
       }
     },
@@ -621,7 +621,7 @@
       "surface"
     ],
     [
-      "ink",
+      "mikado",
       "nav-actif"
     ],
     [

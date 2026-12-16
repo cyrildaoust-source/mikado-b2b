@@ -1,5 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router";
+import { VoirPlus } from "../app/components/VoirPlus";
 import {
   MAX_PAGES,
   PAR_PAGE,
@@ -57,4 +61,18 @@ test("voir plus : l'adresse suivante garde les autres paramètres", () => {
     "?q=villa&status=sent&page=3",
   );
   assert.equal(nextSearch("", "journal", 1), "?journal=2");
+});
+
+test("voir plus : un lien garde le filtre et annonce le nombre de résultats", async () => {
+  const request = new Request("http://x/app/projets?q=loft");
+  const page = voirPlus(request.url, "page", 2).cut(rows(3), 3);
+  const routes = [{ path: "/app/projets", element: createElement(VoirPlus, { page }) }];
+  const handler = createStaticHandler(routes);
+  const context = await handler.query(request);
+  assert.ok(!(context instanceof Response));
+  const router = createStaticRouter(handler.dataRoutes, context);
+  const html = renderToStaticMarkup(createElement(StaticRouterProvider, { context, router, hydrate: false }));
+  assert.match(html, /<a [^>]*href="\/app\/projets\?q=loft&amp;page=2"[^>]*>Voir plus<\/a>/);
+  assert.doesNotMatch(html, /<button/);
+  assert.match(html, /role="status">2 sur 3</);
 });

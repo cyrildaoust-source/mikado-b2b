@@ -29,12 +29,13 @@
   border-color: var(--mikado);
   box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
 }
-.presentation-model input {
+.presentation-model [role="radio"] {
   position: absolute;
+  inset: 0;
   opacity: 0;
-  pointer-events: none;
+  cursor: pointer;
 }
-.presentation-model:has(input:focus-visible) {
+.presentation-model:has([role="radio"]:focus-visible) {
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
@@ -147,6 +148,7 @@
   gap: var(--espace-6);
 }
 .presentation-option .segmented label {
+  position: relative;
   display: inline-flex;
   align-items: center;
   min-height: var(--compact, var(--taille-30));
@@ -162,14 +164,15 @@
   border-color: var(--couleur-16181a);
   color: var(--couleur-ffffff);
 }
-.presentation-option .segmented label:has(input:focus-visible) {
+.presentation-option .segmented label:has([role="radio"]:focus-visible) {
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
-.presentation-option .segmented input {
+.presentation-option .segmented [role="radio"] {
   position: absolute;
+  inset: 0;
   opacity: 0;
-  pointer-events: none;
+  cursor: pointer;
 }
 .presentation-note {
   margin: 0;

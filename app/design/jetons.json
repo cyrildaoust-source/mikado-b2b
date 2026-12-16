@@ -25,12 +25,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-0d0d0d",
-      "valeur": "#0d0d0d",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-1a1a1a",
       "valeur": "#1a1a1a",
       "groupe": "Couleurs",
@@ -417,12 +411,6 @@
     {
       "variable": "--couleur-666666",
       "valeur": "#666666",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-888888",
-      "valeur": "#888888",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -841,12 +829,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-f5f6f8",
-      "valeur": "#f5f6f8",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-f6f6f5",
       "valeur": "#f6f6f5",
       "groupe": "Couleurs",
@@ -919,12 +901,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-ffffff-a12",
-      "valeur": "rgba(255, 255, 255, 0.12)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ffffff-a14",
       "valeur": "rgba(255, 255, 255, 0.14)",
       "groupe": "Couleurs",
@@ -939,12 +915,6 @@
     {
       "variable": "--couleur-ffffff-a22",
       "valeur": "rgba(255, 255, 255, 0.22)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-ffffff-a25",
-      "valeur": "rgba(255, 255, 255, 0.25)",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -981,12 +951,6 @@
     {
       "variable": "--couleur-ffffff-a72",
       "valeur": "rgba(255, 255, 255, 0.72)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-ffffff-a80",
-      "valeur": "rgba(255, 255, 255, 0.8)",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1083,12 +1047,6 @@
     {
       "variable": "--espace-moins-16",
       "valeur": "-16px",
-      "groupe": "Espacements",
-      "role": ""
-    },
-    {
-      "variable": "--espace-moins-20",
-      "valeur": "-20px",
       "groupe": "Espacements",
       "role": ""
     },
@@ -1621,12 +1579,6 @@
       "role": ""
     },
     {
-      "variable": "--taille-1-1em",
-      "valeur": "1.1em",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
       "variable": "--taille-1-1",
       "valeur": "1.1px",
       "groupe": "Dimensions",
@@ -2041,20 +1993,8 @@
       "role": ""
     },
     {
-      "variable": "--taille-60dvh",
-      "valeur": "60dvh",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
       "variable": "--taille-60",
       "valeur": "60px",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
-      "variable": "--taille-60svh",
-      "valeur": "60svh",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -2097,12 +2037,6 @@
     {
       "variable": "--taille-70",
       "valeur": "70px",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
-      "variable": "--taille-70svh",
-      "valeur": "70svh",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -3037,12 +2971,6 @@
       "role": ""
     },
     {
-      "variable": "--interligne-32",
-      "valeur": "32px",
-      "groupe": "Interlignes",
-      "role": ""
-    },
-    {
       "variable": "--interligne-34",
       "valeur": "34px",
       "groupe": "Interlignes",
@@ -3339,12 +3267,6 @@
     {
       "variable": "--ombre-14",
       "valeur": "0 0 0 9999px rgba(22, 24, 26, 0.55)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-21",
-      "valeur": "0 1px 2px rgba(0, 0, 0, 0.2)",
       "groupe": "Ombres",
       "role": ""
     },
@@ -4717,12 +4639,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-000000-a33",
-      "valeur": "#00000055",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--t-meta",
       "valeur": "var(--texte-13)",
       "groupe": "Texte",
@@ -4753,10 +4669,16 @@
       "role": ""
     },
     {
-      "variable": "--on-dark-hover",
-      "valeur": "var(--couleur-ffffff-a12)",
-      "groupe": "Fonds",
-      "role": ""
+      "variable": "--radius-shadcn",
+      "valeur": "var(--rayon-10)",
+      "groupe": "Rayons",
+      "role": "Rayon shadcn/ui"
+    },
+    {
+      "variable": "--z-calque",
+      "valeur": "1000",
+      "groupe": "Plans (z-index)",
+      "role": "Fenêtres et menus"
     }
   ]
 }

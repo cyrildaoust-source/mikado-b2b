@@ -1,6 +1,8 @@
+import { Toggle } from "~/components/ui/toggle";
 import { INTL, type Lang } from "../i18n/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { useT } from "../i18n/react";
+import { Button } from "~/components/ui/button";
 
 const WEEKDAYS = ["L", "M", "M", "J", "V", "S", "D"];
 const formatMonth = (lang: Lang, d: Date) =>
@@ -110,13 +112,13 @@ export function DateField({
       {open && (
         <div className="date-pop" role="dialog" aria-label={label}>
           <div className="date-pop-head">
-            <button type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
+            <Button variant="secondary" type="button" aria-label={t("Mois précédent")} onClick={() => shift(-1)}>
               ‹
-            </button>
+            </Button>
             <strong>{formatMonth(lang, view)}</strong>
-            <button type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
+            <Button variant="secondary" type="button" aria-label={t("Mois suivant")} onClick={() => shift(1)}>
               ›
-            </button>
+            </Button>
           </div>
           <div className="date-grid" role="grid">
             {WEEKDAYS.map((w, i) => (
@@ -127,27 +129,26 @@ export function DateField({
             {days.map((d) => {
               const iso = isoDay(d);
               return (
-                <button
-                  type="button"
+                <Toggle
                   key={iso}
-                  className="date-day"
+                  className="date-day aspect-square h-auto w-full min-w-0 rounded-full p-0 text-xs tabular-nums pointer-coarse:min-h-0 data-outside:text-muted-foreground shadow-none data-today:font-semibold"
                   data-outside={d.getMonth() !== view.getMonth() || undefined}
                   data-today={iso === todayIso || undefined}
-                  aria-pressed={iso === value}
+                  pressed={iso === value}
                   aria-label={formatLongDay(lang, d)}
                   disabled={!!min && iso < min}
-                  onClick={() => pick(d)}
+                  onPressedChange={() => pick(d)}
                 >
                   {d.getDate()}
-                </button>
+                </Toggle>
               );
             })}
           </div>
           <div className="date-pop-quick">
             {QUICK.map((n) => (
-              <button type="button" key={n} onClick={() => pick(addDays(today, n))}>
+              <Button variant="secondary" type="button" key={n} onClick={() => pick(addDays(today, n))}>
                 {tx("{n} jours", { n })}
-              </button>
+              </Button>
             ))}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { StatusBadge } from "~/components/StatusBadge";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
 import { activityDetail } from "../services/activity.server";
@@ -21,7 +22,9 @@ import { VoirPlus } from "../components/VoirPlus";
 import { adminJournal, architectQuotes } from "../services/journal.server";
 import { Journal, LinkCell } from "../components/activity/Journal";
 import { JOURNAL_DAYS, linkState } from "../domain/journal";
-import { commercialStatus, money, quoteSchema, totals } from "../domain/quote";
+import { quoteSchema, totals } from "../domain/quote";
+import { money } from "../domain/format";
+import { commercialStatus } from "../domain/quote-status";
 
 export const meta = ({ data }: { data?: { user: { name: string } } }) => [
   { title: pageTitle(`${data?.user.name ?? "Activité"} · Activité`) },
@@ -287,9 +290,9 @@ export default function ArchitectActivity() {
           <ul className="activity-incidents">
             {d.incidents.items.map((x, i) => (
               <li key={i}>
-                <s-badge tone={x.kind === "error" ? "critical" : "warning"}>
+                <StatusBadge tone={x.kind === "error" ? "critical" : "warning"}>
                   {INCIDENT.get(x.kind) || x.kind}
-                </s-badge>
+                </StatusBadge>
                 <span>
                   {x.kind === "error"
                     ? `${pageLabel(x.path)} · erreur ${x.detail || "inconnue"}`

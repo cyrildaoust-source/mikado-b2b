@@ -1,5 +1,6 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Notifications": "Meldingen",
   "remise {n} %":
     "korting {n} %",
   "TVAC":
@@ -14,6 +15,8 @@ export const nl = {
     "Foto vergroten: {name}",
   "Fermer":
     "Sluiten",
+  "Terminer la sélection":
+    "Selectie beëindigen",
   "Prochaine étape : {step}, {amount}.":
     "Volgende stap: {step}, {amount}.",
   "Logo de {from}":
@@ -1330,6 +1333,24 @@ export const nl = {
     "Een offerte zoeken",
   "Projet, client, n°, référence, marque":
     "Project, klant, nr., referentie, merk",
+  "Sans livraison":
+    "Zonder levering",
+  "Choisissez votre profession, ou « Autre » pour la préciser.":
+    "Kies je beroep of kies ‘Andere’ en vul je beroep in.",
+  "Ouverts":
+    "Open",
+  "Autres statuts":
+    "Andere statussen",
+  "Plus récents d’abord":
+    "Nieuwste eerst",
+  "Plus anciens d’abord":
+    "Oudste eerst",
+  "Total HTVA croissant":
+    "Totaal excl. btw, laag naar hoog",
+  "Total HTVA décroissant":
+    "Totaal excl. btw, hoog naar laag",
+  "Trier les devis":
+    "Offertes sorteren",
   "Statut du devis":
     "Status van de offerte",
   "Tous les devis actifs":
@@ -1624,8 +1645,6 @@ export const nl = {
     "Titel van het notitieboek",
   "Sans projet · Rattacher à un projet":
     "Zonder project · Aan een project koppelen",
-  "Recharger":
-    "Opnieuw laden",
   "Rétablir":
     "Opnieuw",
   "Changer de projet":
@@ -4848,6 +4867,14 @@ export const nl = {
     "Onleesbaar antwoord van de server.",
   "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.":
     "Pagina {n} staat alleen op dit apparaat. Verwijder enkele onderdelen om te synchroniseren.",
+  "Page {n} en conflit. Vous voyez votre brouillon.":
+    "Pagina {n} heeft twee versies. U ziet uw concept.",
+  "Copier sur une nouvelle page":
+    "Naar een nieuwe pagina kopiëren",
+  "Brouillon copié sur la page {n}.":
+    "Concept naar pagina {n} gekopieerd.",
+  "Page {n} non enregistrée sur cet appareil. Gardez le carnet ouvert.":
+    "Pagina {n} kon niet op dit apparaat worden opgeslagen. Houd het notitieboek open.",
   "Hors ligne":
     "Offline",
   "Hors ligne : gardé sur cet appareil":
