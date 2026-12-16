@@ -1,33 +1,37 @@
-import type { DetailsHTMLAttributes, ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 
-/**
- * Bloc repliable de l'outil : un titre, un état court à côté, un chevron.
- * L'en-tête reste du texte aligné sur les champs : ni fond gris au survol,
- * ni marge négative, ni hauteur plus grande que son contenu (Cyril,
- * 14/12/2026 : « why is there an hover there? »). Le style vit dans
- * styles/disclosure.css ; tests/disclosure.test.ts refuse qu'une autre
- * feuille redonne un fond à un en-tête repliable.
- */
 export function Disclosure({
   title,
   aside,
-  className,
+  defaultOpen,
+  onOpenChange,
+  keepMounted,
+  className = "",
   children,
-  ...rest
-}: Omit<DetailsHTMLAttributes<HTMLDetailsElement>, "title"> & {
-  /** Titre de l'en-tête. */
+}: {
   title: ReactNode;
-  /** État court à côté du titre (« À préciser : l'étage »), en gris. */
   aside?: ReactNode;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  keepMounted?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <details className={className ? `disclosure ${className}` : "disclosure"} {...rest}>
-      <summary>
+    <Collapsible defaultOpen={defaultOpen} onOpenChange={onOpenChange} className={`disclosure ${className}`.trim()}>
+      <CollapsibleTrigger className="group/disclosure">
+        <ChevronRight className="size-3.5 shrink-0 transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden="true" />
         <span>{title}</span>
         {aside != null && aside !== "" && <small className="disclosure-aside">{aside}</small>}
-      </summary>
-      {children}
-    </details>
+      </CollapsibleTrigger>
+      <CollapsibleContent
+        forceMount={keepMounted || undefined}
+        className={keepMounted ? "data-[state=closed]:hidden" : undefined}
+      >
+        {children}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

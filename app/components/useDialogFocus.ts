@@ -20,7 +20,8 @@ export function useDialogFocus(
     const box = ref.current;
     if (!box) return;
     const focused = document.activeElement;
-    const opener = focused instanceof HTMLElement ? focused : null;
+    const trigger = focused?.closest('[role="menu"]')?.getAttribute("aria-labelledby");
+    const opener = trigger ? document.getElementById(trigger) : focused instanceof HTMLElement ? focused : null;
     (
       (initial && box.querySelector<HTMLElement>(initial)) ||
       box.querySelector<HTMLElement>(FOCUSABLE)

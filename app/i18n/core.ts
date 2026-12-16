@@ -1,6 +1,5 @@
 import { DICTIONARIES } from "#i18n-dictionaries";
 import { isOneOf } from "../domain/one-of";
-import { z } from "zod";
 import { elide } from "./elision";
 export { hasDictionary, loadDictionary } from "#i18n-dictionaries";
 
@@ -8,14 +7,18 @@ export const LANGS = ["fr", "nl", "en"] as const;
 export type Lang = (typeof LANGS)[number];
 export const DEFAULT_LANG: Lang = "fr";
 
-const maybeLang = z.enum(LANGS).optional().catch(undefined);
-const textSchema = z.string();
 /**
  * Langues que porte la donnée d'une page : `lang` (racine, langue du
  * visiteur) et `docLang` (page qui impose la sienne). Absente ou inconnue :
  * undefined.
  */
-export const pageLangs = z.object({ lang: maybeLang, docLang: maybeLang }).catch({});
+export function pageLangs(data: unknown): { lang?: Lang; docLang?: Lang } {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return {};
+  return {
+    lang: "lang" in data && isOneOf(LANGS, data.lang) ? data.lang : undefined,
+    docLang: "docLang" in data && isOneOf(LANGS, data.docLang) ? data.docLang : undefined,
+  };
+}
 
 /** Nom de chaque langue dans sa propre langue, pour le sélecteur. */
 export const LANG_NAMES: Record<Lang, string> = {
@@ -48,8 +51,7 @@ function fill(lang: Lang, text: string, vars?: Vars) {
   return text.replace(/\{(\w+)\}/g, (all, k: string) => {
     if (!(k in vars)) return all;
     const v = vars[k];
-    const text = textSchema.safeParse(v);
-    return text.success ? translateValue(lang, text.data) : String(v);
+    return typeof v === "string" ? translateValue(lang, v) : String(v);
   });
 }
 
@@ -145,7 +147,7 @@ export function langOfMatches(
 ): Lang {
   let lang: Lang = DEFAULT_LANG;
   for (const m of matches ?? []) {
-    const { lang: rootLang, docLang } = pageLangs.parse(m?.data);
+    const { lang: rootLang, docLang } = pageLangs(m?.data);
     if (m?.id === "root" && rootLang) lang = rootLang;
     if (docLang) lang = docLang;
   }

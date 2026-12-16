@@ -1,93 +1,91 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
-import { useT } from "../../i18n/react";
-import { UNDO_MS, useAutoDismiss } from "../useAutoDismiss";
+const ToastDisplay = lazy(() => import("./ToastDisplay"));
 
-export type Toast = { id: number; message: string; undo?: () => void; path: string };
+export type Toast = { message: string; path: string };
+
+type Pending = { notice: Toast; undo?: () => void };
+
 type Show = (message: string, undo?: () => void) => void;
 
 const ToastContext = createContext<Show>(() => {});
 
-/** Message passager en bas de l'écran, avec « Annuler » pour un geste réversible. */
 export function useToast(): Show {
   return useContext(ToastContext);
 }
 
-/**
- * Un message vit sur la page qui l'a montré (relecture du 15/12/2026) : son
- * « Annuler » agit sur un écran qui n'existe plus une fois la page quittée.
- */
 export function toastOnPage(toast: Toast | null, pathname: string): Toast | null {
-  return toast && toast.path === pathname ? toast : null;
+  return toast?.path === pathname ? toast : null;
+}
+
+type Key = Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "isComposing" | "repeat" | "defaultPrevented">;
+
+export function isToastUndo(e: Key): boolean {
+  return (
+    e.key.toLowerCase() === "z" &&
+    e.metaKey !== e.ctrlKey &&
+    !e.shiftKey && !e.altKey && !e.isComposing && !e.repeat && !e.defaultPrevented
+  );
+}
+
+export function takeToast(active: { current: Pending | null }, expected: Toast): Pending | null {
+  const pending = active.current;
+
+  if (pending?.notice !== expected) return null;
+  active.current = null;
+
+  return pending;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const path = useRef(pathname);
+  const active = useRef<Pending | null>(null);
+  const [notice, setNotice] = useState<Toast | null>(null);
   path.current = pathname;
-  const [toast, setToast] = useState<Toast | null>(null);
-  const show = useCallback<Show>(
-    (message, undo) => setToast({ id: Date.now(), message, undo, path: path.current }),
-    [],
-  );
-  // Mise à jour par fonction : un message montré par la nouvelle page dans
-  // le même rendu reste.
-  useEffect(() => setToast((current) => toastOnPage(current, pathname)), [pathname]);
-  const value = useMemo(() => show, [show]);
-  return (
-    <ToastContext.Provider value={value}>
-      {children}
-      <ToastView toast={toastOnPage(toast, pathname)} onClose={() => setToast(null)} />
-    </ToastContext.Provider>
-  );
-}
 
-function ToastView({
-  toast,
-  onClose,
-}: {
-  toast: Toast | null;
-  onClose: () => void;
-}) {
-  const { t } = useT();
-  const pause = useAutoDismiss(toast?.id ?? null, onClose, toast?.undo ? UNDO_MS : 4000);
+  const show = useCallback<Show>((message, undo) => {
+    if (path.current !== pathname) return;
+    const next = { message, path: pathname };
+    active.current = { notice: next, undo };
+    setNotice(next);
+  }, [pathname]);
+
+  const dismiss = useCallback((target: Toast, revert: boolean) => {
+    if (path.current !== target.path) return;
+    const pending = takeToast(active, target);
+    if (!pending) return;
+    setNotice(null);
+    if (revert) pending.undo?.();
+  }, []);
+
+  useEffect(() => {
+    if (!notice || active.current?.notice !== notice) return;
+    if (notice.path !== pathname) {
+      takeToast(active, notice);
+      setNotice((current) => toastOnPage(current, pathname));
+      return;
+    }
+    if (!active.current.undo || document.querySelector(".mbe, .cn-editor")) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (active.current?.notice !== notice || path.current !== notice.path || !isToastUndo(e)) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"]')) return;
+      if (document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+      e.preventDefault();
+      dismiss(notice, true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [notice, pathname, dismiss]);
+
   return (
-    <div className="toast-region" role="status" aria-live="polite">
-      {toast && (
-        <div className="app-toast" {...pause}>
-          <span>{toast.message}</span>
-          {toast.undo && (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => {
-                const undo = toast.undo;
-                onClose();
-                undo?.();
-              }}
-            >
-              {t("Annuler")}
-            </button>
-          )}
-          <button
-            type="button"
-            className="app-toast-close"
-            aria-label={t("Fermer")}
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
+    <ToastContext.Provider value={show}>
+      {children}
+      {notice && notice.path === pathname && (
+        <Suspense fallback={null}>
+          <ToastDisplay notice={notice} reversible={!!active.current?.undo} dismiss={dismiss} />
+        </Suspense>
       )}
-    </div>
+    </ToastContext.Provider>
   );
 }

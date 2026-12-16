@@ -1,3 +1,4 @@
+import { Disclosure } from "../Disclosure";
 import { useState } from "react";
 import { INTL, type Lang } from "../../i18n/core";
 import { money } from "../../domain/format";
@@ -7,6 +8,7 @@ import type { QuoteFeedbackView } from "../../services/feedback.server";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { Modal } from "./Modal";
+import { Button } from "~/components/ui/button";
 
 const when = (lang: Lang, iso: string) =>
   new Date(iso).toLocaleString(INTL[lang], {
@@ -54,9 +56,9 @@ function FeedbackItem({
       ) : (
         apply &&
         fb.changes.length > 0 && (
-          <button type="button" disabled={disabled} onClick={() => onPreview(fb)}>
+          <Button variant="secondary" type="button" disabled={disabled} onClick={() => onPreview(fb)}>
             {t("Reprendre ses choix dans le devis")}
-          </button>
+          </Button>
         )
       )}
     </article>
@@ -92,14 +94,16 @@ export function FeedbackPanel({
     >
       <FeedbackItem fb={last} apply disabled={disabled} onPreview={setPreview} />
       {older.length > 0 && (
-        <details className="feedback-older">
-          <summary>
-            {(older.length > 1 ? tx("{length} retours précédents", { length: older.length }) : tx("{length} retour précédent", { length: older.length }))}
-          </summary>
+        <Disclosure
+          className="feedback-older"
+          title={older.length > 1
+            ? tx("{length} retours précédents", { length: older.length })
+            : tx("{length} retour précédent", { length: older.length })}
+        >
           {older.map((fb) => (
             <FeedbackItem key={fb.id} fb={fb} apply={false} disabled={disabled} onPreview={setPreview} />
           ))}
-        </details>
+        </Disclosure>
       )}
       {preview && (
         <Modal
@@ -122,19 +126,18 @@ export function FeedbackPanel({
             <p>{t("Le devis contient déjà ses choix.")}</p>
           )}
           <div className="modal-actions">
-            <button type="button" onClick={() => setPreview(null)}>
+            <Button variant="secondary" type="button" onClick={() => setPreview(null)}>
               {t(LIBELLES.annuler)}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="primary"
               onClick={() => {
                 onApply(preview);
                 setPreview(null);
               }}
             >
               {changes.length ? t("Reprendre ces choix") : t("Marquer comme repris")}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

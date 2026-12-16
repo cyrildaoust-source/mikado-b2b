@@ -1,4 +1,3 @@
-import { z } from "zod";
 import type { ClientActionFunctionArgs, ShouldRevalidateFunctionArgs } from "react-router";
 
 export const CONNECTION_LOST =
@@ -37,13 +36,10 @@ export async function keepFormOnNetworkError<T>({
  * (la relecture échouerait aussi et ferait tomber l'éditeur sur l'écran
  * d'erreur). La saisie reste, avec sa copie locale.
  */
-/** Réponse rendue par keepFormOnNetworkError quand l'envoi n'est pas parti. */
-const offlineResult = z.object({ offline: z.literal(true) });
-
 export function skipRevalidateWhenOffline({
   actionResult,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) {
-  if (offlineResult.safeParse(actionResult).success) return false;
+  if (actionResult?.offline === true) return false;
   return defaultShouldRevalidate;
 }

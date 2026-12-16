@@ -1,7 +1,10 @@
 import { useFetcher } from "react-router";
-import { brandStep, type BrandOrderView, type OrderLine } from "../../domain/orders";
+import { brandStep } from "../../domain/order-status";
+import type { BrandOrderView, OrderLine } from "../../domain/orders";
 import { useLang } from "../../i18n/react";
 import { orderDay } from "./order-day";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 // Contrôles de commande cochés par l'équipe Mikado Deco, en français
 // (Cyril, 02/12/2026). Chaque clic part vers /app/suivi et s'affiche aussitôt.
@@ -33,7 +36,7 @@ export function ReceivedInput({ quoteId, vendor, line }: { quoteId: number; vend
       <input type="hidden" name="step" value="received" />
       <input type="hidden" name="line" value={line.key} />
       <span aria-hidden="true">Reçu</span>
-      <input
+      <Input
         type="number"
         name="qty"
         inputMode="numeric"
@@ -44,8 +47,8 @@ export function ReceivedInput({ quoteId, vendor, line }: { quoteId: number; vend
         aria-label={`Quantité reçue de ${line.name}, sur ${line.qty}`}
       />
       <span className="orders-received-of" aria-hidden="true">/ {line.qty}</span>
-      <button className="text-button">Noter</button>
-      {f.data?.error && <span className="error orders-received-error">{f.data.error}</span>}
+      <Button variant="link" className="whitespace-nowrap px-2">Noter</Button>
+      {f.data?.error && <span className="error orders-received-error" role="alert">{f.data.error}</span>}
     </f.Form>
   );
 }
@@ -71,29 +74,29 @@ function ScheduleForm({
       <input type="hidden" name="quote" value={quoteId} />
       <input type="hidden" name="vendor" value={brand.vendor} />
       <input type="hidden" name="step" value="schedule" />
-      <div className="orders-dates">
+      <div className="orders-dates max-sm:*:col-span-full">
         <label>
           Arrivée annoncée
-          <input type="date" name="expected" defaultValue={iso(brand.expectedAt)} />
+          <Input type="date" name="expected" defaultValue={iso(brand.expectedAt)} />
         </label>
         {brand.expectedAt && (
           <label>
             Nouvelle date
-            <input type="date" name="revised" defaultValue={iso(brand.revisedAt)} />
+            <Input type="date" name="revised" defaultValue={iso(brand.revisedAt)} />
           </label>
         )}
       </div>
       {brand.expectedAt && (
         <label>
           Cause du retard
-          <input name="cause" maxLength={200} defaultValue={brand.delayCause} placeholder="Ex. rupture chez la marque" />
+          <Input name="cause" maxLength={200} defaultValue={brand.delayCause} placeholder="Ex. rupture chez la marque" />
         </label>
       )}
-      <div className="orders-row">
-        <button>Enregistrer le délai</button>
-        <button type="button" className="text-button" onClick={onCancel}>
+      <div className="orders-row flex-wrap">
+        <Button variant="secondary">Enregistrer le délai</Button>
+        <Button variant="link" type="button" onClick={onCancel}>
           Annuler la commande
-        </button>
+        </Button>
       </div>
       {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
     </f.Form>
@@ -125,20 +128,20 @@ export function BrandControls({
   return (
     <div className="orders-controls">
       {step === "todo" && (
-        <f.Form method="post" action="/app/suivi" className="orders-order-form">
+        <f.Form method="post" action="/app/suivi" className="orders-order-form max-sm:*:col-span-full">
           {hidden}
           <input type="hidden" name="step" value="ordered" />
           <input type="hidden" name="done" value="1" />
           <label>
             Référence chez la marque
-            <input name="reference" placeholder="Facultatif, ex. PO-1234" maxLength={120} />
+            <Input name="reference" placeholder="Facultatif, ex. PO-1234" maxLength={120} />
           </label>
-          <button className="primary">Commandé</button>
+          <Button>Commandé</Button>
         </f.Form>
       )}
       {step === "ordered" && (
         <>
-          <f.Form method="post" action="/app/suivi" className="orders-row">
+          <f.Form method="post" action="/app/suivi" className="orders-row flex-wrap">
             {hidden}
             <input type="hidden" name="step" value="arrived" />
             <input type="hidden" name="done" value="1" />
@@ -146,20 +149,20 @@ export function BrandControls({
               Commandé le {orderDay(lang, b.orderedAt!)}
               {b.reference && <small>réf. {b.reference}</small>}
             </span>
-            <button className="primary">Arrivé chez Mikado</button>
+            <Button>Arrivé chez Mikado</Button>
           </f.Form>
           <ScheduleForm quoteId={quoteId} brand={b} onCancel={undo} />
         </>
       )}
       {step === "arrived" && (
-        <div className="orders-row">
+        <div className="orders-row flex-wrap">
           <span className="orders-state is-done">
             Arrivé le {orderDay(lang, b.arrivedAt!)}
             {b.reference && <small>réf. {b.reference}</small>}
           </span>
-          <button type="button" className="text-button" onClick={undo}>
+          <Button variant="link" type="button" onClick={undo}>
             Annuler l’arrivée
-          </button>
+          </Button>
         </div>
       )}
       {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}
@@ -190,9 +193,9 @@ export function DeliveredControl({
       <input type="hidden" name="step" value="delivered" />
       <input type="hidden" name="done" value={deliveredAt ? "0" : "1"} />
       {deliveredAt ? (
-        <div className="orders-row">
+        <div className="orders-row flex-wrap">
           <span className="orders-state is-done">Livré le {orderDay(lang, deliveredAt)}</span>
-          <button className="text-button">Annuler la livraison</button>
+          <Button variant="link">Annuler la livraison</Button>
         </div>
       ) : missing.length ? (
         <>
@@ -201,15 +204,15 @@ export function DeliveredControl({
           </p>
           <label>
             Motif de la livraison
-            <input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois, accord du client" />
+            <Input name="reason" required minLength={5} maxLength={300} placeholder="Ex. livraison en deux fois, accord du client" />
           </label>
           <div className="orders-row is-end">
-            <button className="primary">Livré au client malgré tout</button>
+            <Button className="max-w-full"><span className="whitespace-normal">Livré au client malgré tout</span></Button>
           </div>
         </>
       ) : (
         <div className="orders-row is-end">
-          <button className="primary">Livré au client</button>
+          <Button>Livré au client</Button>
         </div>
       )}
       {f.data?.error && <span className="error" role="alert">{f.data.error}</span>}

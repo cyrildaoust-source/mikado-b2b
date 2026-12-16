@@ -16,6 +16,8 @@ import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { LangSwitch } from "../components/LangSwitch";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Mot de passe oublié")) },
@@ -71,7 +73,7 @@ export default function MotDePasseOublie() {
             </p>
             <label>
               {t("E-mail")}
-              <input
+              <Input
                 name="email"
                 type="email"
                 autoComplete="username"
@@ -79,9 +81,9 @@ export default function MotDePasseOublie() {
                 autoFocus
               />
             </label>
-            <button className="primary" disabled={busy}>
+            <Button disabled={busy}>
               {busy ? t("Envoi…") : t("Recevoir le lien")}
-            </button>
+            </Button>
             <p className="auth-signup">
               <a href="/connexion">{t("Retour à la connexion")}</a>
             </p>

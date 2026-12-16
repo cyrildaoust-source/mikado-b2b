@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { Link, useFetcher, useNavigate } from "react-router";
-import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet";
+import { TITLE_MAX, displayTitle, updatedLabel } from "../../domain/carnet-card";
 import type { NotebookCard } from "../../services/carnets.server";
 import { PageArt } from "./PageArt";
 import { useT } from "../../i18n/react";
-import { z } from "zod";
+import { Input } from "~/components/ui/input";
 
 export const fileUrl = (notebook: string) => (file: string) => `/app/carnets/${notebook}/fichier/${file}`;
 
@@ -37,9 +37,6 @@ export function CarnetGrid({
 }
 
 /** Délai d'attente d'un second clic sur le nom avant d'ouvrir le carnet. */
-/** Titre que la carte vient d'envoyer au serveur ("" s'il manque). */
-const sentTitle = z.object({ title: z.string().catch("") }).catch({ title: "" });
-
 const DOUBLE_MS = 280;
 const LONG_MS = 500;
 
@@ -50,6 +47,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const fetcher = useFetcher<{ ok?: boolean; error?: string }>();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [submittedTitle, setSubmittedTitle] = useState("");
   const link = useRef<HTMLAnchorElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const openTimer = useRef<number>();
@@ -58,8 +56,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const done = useRef(false);
 
   // Titre affiché : celui qui part au serveur, puis celui du chargeur.
-  const pending =
-    fetcher.state !== "idle" && fetcher.json ? sentTitle.parse(fetcher.json).title : null;
+  const pending = fetcher.state !== "idle" && fetcher.json ? submittedTitle : null;
   const failed = fetcher.state === "idle" && fetcher.data?.error;
   const title = displayTitle(pending ?? n.title, n.createdAt);
 
@@ -90,11 +87,13 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
     done.current = true;
     const value = draft.replace(/\s+/g, " ").trim().slice(0, TITLE_MAX);
     setEditing(false);
-    if (save && value !== title)
+    if (save && value !== title) {
+      setSubmittedTitle(value);
       fetcher.submit(
         { intent: "rename", title: value },
         { method: "post", action: `${href}/api`, encType: "application/json" },
       );
+    }
     requestAnimationFrame(() => link.current?.focus());
   };
 
@@ -157,7 +156,7 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
       </span>
       <span className="cn-card-body">
         {editing ? (
-          <input
+          <Input
             ref={input}
             className="cn-card-rename"
             value={draft}

@@ -2,9 +2,13 @@ import { useState } from "react";
 import { PROFESSIONS, type Choice } from "../../domain/practice";
 import { Champ } from "../form/Champ";
 import { useT } from "../../i18n/react";
+import { Checkbox } from "~/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Input } from "~/components/ui/input";
 
 export function ChoiceChips({
   name,
+  label,
   choices,
   multiple = false,
   required = false,
@@ -17,6 +21,7 @@ export function ChoiceChips({
   requiredMessage?: string;
   describedBy?: string;
   name: string;
+  label: string;
   choices: readonly Choice[];
   multiple?: boolean;
   required?: boolean;
@@ -25,25 +30,38 @@ export function ChoiceChips({
   isChecked?: (code: string) => boolean;
 }) {
   const { t } = useT();
+  const chips = choices.map(([code, text]) => (
+    <label key={code} className="pq-chip">
+      {multiple ? (
+        <Checkbox
+          name={name}
+          value={code}
+          defaultChecked={isChecked?.(code)}
+          required={required}
+          data-requis={requiredMessage}
+          aria-describedby={describedBy}
+        />
+      ) : (
+        <RadioGroupItem value={code} data-requis={requiredMessage} aria-describedby={describedBy} />
+      )}
+      <span>{t(text)}</span>
+    </label>
+  ));
+  if (multiple) return <div className="pq-chips">{chips}</div>;
   return (
-    <div className="pq-chips">
-      {choices.map(([code, label]) => (
-        <label key={code} className="pq-chip">
-          <input
-            type={multiple ? "checkbox" : "radio"}
-            name={name}
-            value={code}
-            required={required}
-            data-requis={requiredMessage}
-            aria-describedby={describedBy}
-            {...(onPick
-              ? { checked: selected === code, onChange: () => onPick(code) }
-              : { defaultChecked: isChecked?.(code) })}
-          />
-          <span>{t(label)}</span>
-        </label>
-      ))}
-    </div>
+    <RadioGroup
+      className="pq-chips flex flex-wrap gap-2"
+      name={name}
+      aria-label={label}
+      aria-invalid={describedBy ? true : undefined}
+      aria-describedby={describedBy}
+      required={required}
+      value={selected}
+      defaultValue={choices.find(([code]) => isChecked?.(code))?.[0]}
+      onValueChange={onPick}
+    >
+      {chips}
+    </RadioGroup>
   );
 }
 
@@ -70,6 +88,7 @@ export function ProfessionChoice({
       </legend>
       <ChoiceChips
         name="profession"
+        label={t("Vous êtes")}
         choices={PROFESSIONS}
         required
         requiredMessage="Choisissez votre profession, ou « Autre » pour la préciser."
@@ -89,7 +108,7 @@ export function ProfessionChoice({
           aide={t("Ex. paysagiste, home stager")}
           erreur={errors.professionOther}
         >
-          <input
+          <Input
             name="professionOther"
             required
             minLength={2}

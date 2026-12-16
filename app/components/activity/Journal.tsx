@@ -1,3 +1,4 @@
+import { StatusBadge } from "~/components/StatusBadge";
 import { Link } from "react-router";
 import { JOURNAL_TONE, type JournalKind, type LinkState } from "../../domain/journal";
 import { date, hour } from "./Activity";
@@ -52,10 +53,10 @@ export function LinkCell({ link }: { link: (Omit<LinkState, "sentAt" | "lastView
     <span className="link-cell">
       {link.views ? (
         <span title="Ouvertures du lien, lecteur non vérifié : un aperçu interne ou automatique n'est pas compté.">
-          <s-badge tone="success">Lien ouvert {link.views} fois</s-badge>
+          <StatusBadge tone="success">Lien ouvert {link.views} fois</StatusBadge>
         </span>
       ) : (
-        <s-badge tone="warning">Jamais ouvert</s-badge>
+        <StatusBadge tone="warning">Jamais ouvert</StatusBadge>
       )}
       <small>
         Créé le {sent}

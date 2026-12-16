@@ -18,6 +18,8 @@ import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
 import { ProfessionChoice } from "../practice/ProfessionChoice";
 import { useT } from "../../i18n/react";
 import { LangSwitch } from "../LangSwitch";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Input } from "~/components/ui/input";
 
 type Discount = { from: number | null; max: number } | null;
 
@@ -125,7 +127,7 @@ export function SignupPage({
               <p className="muted">{t("Gratuit, sans engagement.")}</p>
               {/* Seuls les champs facultatifs le disent (audit du 15/12/2026). */}
               <Champ label={t("Adresse e-mail professionnelle")} erreur={errors.email}>
-                <input
+                <Input
                   name="email"
                   type="email"
                   inputMode="email"
@@ -142,7 +144,7 @@ export function SignupPage({
               </Champ>
               <div className="name-pair">
                 <Champ label={t("Prénom")} erreur={errors.firstName}>
-                  <input
+                  <Input
                     name="firstName"
                     autoComplete="given-name"
                     required
@@ -152,7 +154,7 @@ export function SignupPage({
                   />
                 </Champ>
                 <Champ label={t("Nom")} erreur={errors.lastName}>
-                  <input
+                  <Input
                     name="lastName"
                     autoComplete="family-name"
                     required
@@ -167,7 +169,7 @@ export function SignupPage({
                 erreur={errors.firm}
                 aide={t("Le nom de vos devis, ou vos prénom et nom.")}
               >
-                <input
+                <Input
                   name="firm"
                   autoComplete="organization"
                   required
@@ -183,7 +185,7 @@ export function SignupPage({
                 erreur={errors.vat}
                 aide={tx("{VAT_EXAMPLE}.", { VAT_EXAMPLE })}
               >
-                <input
+                <Input
                   name="vat"
                   required
                   maxLength={30}
@@ -211,7 +213,7 @@ export function SignupPage({
                 errors={errors}
               />
               <Champ label={t("Téléphone")} erreur={errors.phone}>
-                <input
+                <Input
                   name="phone"
                   type="tel"
                   autoComplete="tel"
@@ -224,7 +226,7 @@ export function SignupPage({
                 />
               </Champ>
               <Champ label={t("Site web ou Instagram")} facultatif erreur={errors.web}>
-                <input
+                <Input
                   name="web"
                   autoComplete="url"
                   maxLength={250}
@@ -233,12 +235,11 @@ export function SignupPage({
               </Champ>
               <label className="ref-trap" aria-hidden="true">
                 {t("Site web")}
-                <input name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
+                <Input name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" />
               </label>
               <div className="champ-case" data-erreur={errors.terms ? "" : undefined}>
                 <label className="signup-terms">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     name="terms"
                     required
                     defaultChecked={kept.terms === "on"}

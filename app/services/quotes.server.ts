@@ -3,7 +3,9 @@ import { Prisma } from "@prisma/client";
 import { canDeclareLoss, type LossReason } from "../domain/loss";
 import db, { lockQuote } from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
-import { quoteSchema, emptyQuote, readState, withShopGrossPrices, validityFrom, type QuoteState } from "../domain/quote";
+import { quoteSchema, emptyQuote, readState, totals, withShopGrossPrices, validityFrom, type QuoteState } from "../domain/quote";
+import type { QuoteSort } from "../domain/quote-list";
+import { isKeyOf } from "../domain/one-of";
 import { followUpCutoff } from "../domain/dashboard";
 import { LINE_SEARCH_MIN, storedState } from "../domain/line-search";
 import { ownerVatFranchise } from "./seller.server";
@@ -15,6 +17,48 @@ export const QUOTES_PAGE = 25;
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
+
+async function sortedQuoteIds(where: Prisma.Sql, sort: QuoteSort, limit: number) {
+  if (sort === "date-asc" || sort === "date-desc") {
+    const direction = sort === "date-asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+
+    const rows = await db.$queryRaw<{ id: number }[]>(
+      Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where}
+        ORDER BY q."updatedAt" ${direction}, q.id ${direction} LIMIT ${limit}`,
+    );
+
+    return rows.map(({ id }) => id);
+  }
+
+  const rows = await db.$queryRaw<{ id: number; state: string; net: number | null }[]>(
+    Prisma.sql`SELECT q.id, q.state, (
+        SELECT d.net FROM "QuoteDecision" d
+        WHERE d."quoteId" = q.id AND d.status NOT IN (${Prisma.join(LIVE_DECISION_STATUS.notIn)})
+        ORDER BY d.id DESC LIMIT 1
+      ) AS net FROM "Quote" q WHERE ${where} ORDER BY q."updatedAt" DESC, q.id DESC`,
+  );
+
+  const sign = sort === "montant-asc" ? 1 : -1;
+
+  return rows
+    .map(({ id, state, net }) => {
+      const draft = net === null ? readState(state) : null;
+
+      return { id, amount: net ?? (draft ? totals(draft).total : null) };
+    })
+    .sort((a, b) => {
+      if (a.amount === b.amount) return 0;
+
+      if (a.amount === null) return 1;
+
+      if (b.amount === null) return -1;
+
+      return sign * (a.amount - b.amount);
+    })
+    .slice(0, limit)
+    .map(({ id }) => id);
+}
+
 export async function listQuotes(
   shop: string,
   search = "",
@@ -22,9 +66,12 @@ export async function listQuotes(
   /** Tranches affichées (« Voir plus »). */
   page = 1,
   owner: OwnerScope = null,
+  sort: QuoteSort = "date-desc",
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
-  const states: ReadonlyMap<string, Prisma.Sql> = new Map(Object.entries({
+
+  const states = {
+    all: Prisma.sql`q.status NOT IN ('archived', 'deleted')`,
     // Constat 23 (15/12/2026) : la corbeille disparaît, ses devis sont archivés.
     archived: Prisma.sql`q.status IN ('archived', 'deleted')`,
     // Lien client créé, jamais ouvert (Cyril, 05/12/2026).
@@ -38,36 +85,60 @@ export async function listQuotes(
     sent: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" IS NOT NULL)`,
     open: Prisma.sql`q.status = 'draft' AND NOT EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" IS NOT NULL)`,
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
-  }));
+  };
+
   const ownerSql =
     owner === null
       ? Prisma.sql`1=1`
       : Array.isArray(owner)
         ? Prisma.sql`q."ownerId" IN (${Prisma.join(owner.length ? owner : [-1])})`
         : Prisma.sql`q."ownerId"=${owner}`;
+
   const lineSql =
     search.trim().length >= LINE_SEARCH_MIN
       ? Prisma.sql` OR q."lineSearch" ILIKE ${term} ESCAPE '\\' OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r."lineSearch" ILIKE ${term} ESCAPE '\\')`
       : Prisma.empty;
-  const where = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql}) AND ${states.get(filter) || Prisma.sql`q.status NOT IN ('archived', 'deleted')`}`;
-  const count = await db.$queryRaw<{ n: bigint }[]>(
-    Prisma.sql`SELECT COUNT(*) AS n FROM "Quote" q WHERE ${where}`,
+
+  const base = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql})`;
+  const status = isKeyOf(states, filter) ? states[filter] : states.all;
+
+  const [{ total, ...counts }] = await db.$queryRaw<{
+    total: number;
+    all: number;
+    open: number;
+    sent: number;
+    accepted: number;
+    archived: number;
+  }[]>(Prisma.sql`SELECT
+      COUNT(*) FILTER (WHERE ${status})::int AS total,
+      COUNT(*) FILTER (WHERE ${states.all})::int AS "all",
+      COUNT(*) FILTER (WHERE ${states.open})::int AS "open",
+      COUNT(*) FILTER (WHERE ${states.sent})::int AS sent,
+      COUNT(*) FILTER (WHERE ${states.accepted})::int AS accepted,
+      COUNT(*) FILTER (WHERE ${states.archived})::int AS archived
+    FROM "Quote" q WHERE ${base}`);
+
+  const pages = Math.min(
+    Math.max(1, Math.floor(page) || 1),
+    MAX_PAGES,
+    Math.max(1, Math.ceil(total / QUOTES_PAGE)),
   );
-  // « Voir plus » (14/12/2026) : `page` tranches de 25, depuis le début.
-  const total = Number(count[0].n),
-    pages = Math.min(Math.max(1, Math.floor(page) || 1), MAX_PAGES, Math.max(1, Math.ceil(total / QUOTES_PAGE)));
-  const ids = await db.$queryRaw<{ id: number }[]>(
-    Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where} ORDER BY q."updatedAt" DESC, q.id DESC LIMIT ${pages * QUOTES_PAGE}`,
-  );
+
+  const ids = await sortedQuoteIds(Prisma.sql`${base} AND ${status}`, sort, pages * QUOTES_PAGE);
+
   const quotes = await db.quote.findMany({
-    where: { shop, id: { in: ids.map((q) => q.id) } },
-    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    where: { shop, ...ownerWhere(owner), id: { in: ids } },
     include: {
       owner: { select: { name: true } },
       conversion: { select: { status: true } },
       shares: { select: { createdAt: true, views: true, lastViewedAt: true, revokedAt: true } },
       // Décision en cours : accepté, contresigné, facturé ou commande directe (constat 34).
-      decisions: { where: { status: LIVE_DECISION_STATUS }, select: { direct: true, status: true, deadline: true } },
+      decisions: {
+        where: { status: LIVE_DECISION_STATUS },
+        orderBy: { id: "desc" },
+        take: 1,
+        select: { direct: true, status: true, deadline: true, net: true },
+      },
       revisions: {
         where: { publishedNumber: { not: null } },
         orderBy: { version: "desc" },
@@ -80,8 +151,13 @@ export async function listQuotes(
       },
     },
   });
-  return { quotes, total, pages, more: total > quotes.length };
+
+  const rank = new Map(ids.map((id, i) => [id, i]));
+  quotes.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+
+  return { quotes, total, counts, pages, more: total > quotes.length };
 }
+
 export async function getQuote(shop: string, id: number) {
   if (!Number.isSafeInteger(id) || id < 1)
     throw new Response("Devis introuvable", { status: 404 });

@@ -49,7 +49,14 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import type { Vars } from "../i18n/core";
 import { settledOutcome, type Pending } from "../lib/fetcher-outcome";
-import { tabKeyTarget } from "../lib/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Choice } from "../components/form/Choice";
+import { Champ } from "../components/form/Champ";
+import { Accordion } from "../components/ui/accordion";
+import { SettingsSection } from "../components/SettingsSection";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Mon bureau")) },
@@ -214,8 +221,6 @@ const ISSUE_LABEL: ReadonlyMap<string, string> = new Map(Object.entries({
   bic: "le BIC",
 }));
 
-// Onglets de Mon bureau (audit du 15/12/2026) : un seul formulaire pour
-// Identité et Paiement, les sections cachées restent envoyées.
 const SECTIONS = [
   ["identite", "Identité"],
   ["paiement", "Paiement"],
@@ -343,7 +348,7 @@ export default function Cabinet() {
   useEffect(() => setDirty(false), [firm.version]);
   // Onglet ouvert par l'adresse ou par une erreur : visible dans la rangée qui défile.
   useEffect(() => {
-    const tab = document.getElementById(`cabinet-tab-${section}`);
+    const tab = document.querySelector<HTMLElement>('.cabinet-tabs [aria-selected="true"]');
     const row = tab?.parentElement;
     if (tab && row) row.scrollLeft = tab.offsetLeft - row.offsetLeft - 16;
   }, [section]);
@@ -358,7 +363,7 @@ export default function Cabinet() {
     if (name) setSection(sectionOf(name));
     requestAnimationFrame(() => {
       const field = name
-        ? document.querySelector<HTMLInputElement>(`.cabinet-form [name="${name}"]`)
+        ? document.querySelector<HTMLElement>(`.cabinet-form :is([data-field="${name}"], [name="${name}"])`)
         : null;
       if (field) {
         field.scrollIntoView({ block: "center" });
@@ -373,6 +378,14 @@ export default function Cabinet() {
   const pending = Boolean(back && missing.length > 0);
   const missingText = list(missing.map((m) => t(m)));
   return (
+    <Tabs
+      asChild
+      className="block"
+      value={section}
+      onValueChange={(next) => {
+        if (isOneOf(SECTIONS.map(([key]) => key), next)) setSection(next);
+      }}
+    >
     <main className="workspace cabinet-page">
       {!who.own && (
         <Link className="back-link" to="/app/utilisateurs">
@@ -425,30 +438,13 @@ export default function Cabinet() {
           {tx("Modifiable par {name}.", { name: owner })}
         </p>
       )}
-      <div className="cabinet-tabs" role="tablist" aria-label={t("Mon bureau")}>
-        {SECTIONS.map(([key, label], i) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`cabinet-tab-${key}`}
-            aria-selected={section === key}
-            aria-controls={`cabinet-${key}`}
-            tabIndex={section === key ? 0 : -1}
-            onClick={() => setSection(key)}
-            onKeyDown={(e) => {
-              const to = tabKeyTarget(e.key, i, SECTIONS.length);
-              if (to === null) return;
-              e.preventDefault();
-              const next = SECTIONS[to][0];
-              setSection(next);
-              document.getElementById(`cabinet-tab-${next}`)?.focus();
-            }}
-          >
+      <TabsList className="cabinet-tabs w-full justify-start" aria-label={t("Mon bureau")}>
+        {SECTIONS.map(([key, label]) => (
+          <TabsTrigger key={key} value={key} className="flex-none px-3">
             {t(label)}
-          </button>
+          </TabsTrigger>
         ))}
-      </div>
+      </TabsList>
       <Form
         method="post"
         className="cabinet-form"
@@ -456,39 +452,33 @@ export default function Cabinet() {
         onChange={() => setDirty(true)}
       >
         {back && <input type="hidden" name="retour" value={back.to} />}
-        <fieldset className="unframed" disabled={readOnly}>
-          <div
+        <fieldset className="unframed [&_[data-slot=input]]:border-0 [&_[data-slot=input]]:bg-muted [&_[data-slot=input]]:shadow-none" disabled={readOnly}>
+          <TabsContent
             className="list-card cabinet-panel"
-            id="cabinet-identite"
-            role="tabpanel"
-            aria-labelledby="cabinet-tab-identite"
+            value="identite"
+            forceMount
             hidden={section !== "identite"}
           >
             <p className="muted cabinet-panel-lead">
               {t("Imprimé sur vos propositions. Mikado Deco n'y apparaît pas.")}
             </p>
-            <label>
-              {t("Forme juridique")}
-              <select
+            <Champ label="Forme juridique">
+              <Choice
                 name="legalForm"
+                options={LEGAL_FORMS}
                 value={legalForm}
-                onChange={(e) => setLegalForm(e.target.value)}
+                onValueChange={(value) => {
+                  setLegalForm(value);
+                  setDirty(true);
+                }}
+                disabled={readOnly}
                 autoFocus={focus === "legalForm"}
-              >
-                <option value="" disabled>
-                  {t("Choisir…")}
-                </option>
-                {LEGAL_FORMS.map(([code, label]) => (
-                  <option key={code} value={code}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
+              />
+            </Champ>
             {individual ? (
               <label>
                 <Optional>{t("Nom commercial")}</Optional>
-                <input
+                <Input
                   name="name"
                   defaultValue={firm.name}
                   autoFocus={focus === "name"}
@@ -505,7 +495,7 @@ export default function Cabinet() {
             ) : (
               <label>
                 {t("Nom du bureau")}
-                <input
+                <Input
                   name="name"
                   defaultValue={firm.name}
                   autoFocus={focus === "name"}
@@ -517,7 +507,7 @@ export default function Cabinet() {
             )}
             <label>
               {t("Numéro d'entreprise")}
-              <input
+              <Input
                 name="vat"
                 defaultValue={firm.vat}
                 autoCapitalize="characters"
@@ -532,7 +522,7 @@ export default function Cabinet() {
             </label>
             {!who.own && (
               <label className="check">
-                <input type="checkbox" name="vatActive" defaultChecked={firm.vatActive} />
+                <Checkbox name="vatActive" defaultChecked={firm.vatActive} />
                 {t("TVA active. Décochez en franchise : le PDF dira « N° d’entreprise ».")}
               </label>
             )}
@@ -545,9 +535,9 @@ export default function Cabinet() {
                 <span>
                   {tx("Fixé à l’inscription. {lien}", {
                     lien: (
-                      <button type="button" className="text-button" onClick={() => setAsking(true)}>
+                      <Button variant="link" type="button" onClick={() => setAsking(true)}>
                         {t("Demander une correction")}
-                      </button>
+                      </Button>
                     ),
                   })}
                 </span>
@@ -561,7 +551,7 @@ export default function Cabinet() {
             )}
             <label>
               <Optional>{t("N° à l'Ordre des architectes")}</Optional>
-              <input name="orderNumber" defaultValue={firm.orderNumber} autoCorrect="off" spellCheck={false} maxLength={30} />
+              <Input name="orderNumber" defaultValue={firm.orderNumber} autoCorrect="off" spellCheck={false} maxLength={30} />
             </label>
             <h2 className="cabinet-sub">{t("Adresse du siège")}</h2>
             <FirmAddress
@@ -588,16 +578,16 @@ export default function Cabinet() {
             <div className="cabinet-row">
               <label>
                 {t("Téléphone")}
-                <input name="phone" type="tel" autoComplete="tel" defaultValue={firm.phone} maxLength={40} />
+                <Input name="phone" type="tel" autoComplete="tel" defaultValue={firm.phone} maxLength={40} />
               </label>
               <label>
                 {t("E-mail")}
-                <input name="email" type="email" autoComplete="email" defaultValue={firm.email} maxLength={250} />
+                <Input name="email" type="email" autoComplete="email" defaultValue={firm.email} maxLength={250} />
               </label>
             </div>
             <label>
               <Optional>{t("Site web")}</Optional>
-              <input
+              <Input
                 name="website"
                 defaultValue={firm.website}
                 maxLength={250}
@@ -612,7 +602,7 @@ export default function Cabinet() {
             {firm.salesTermsUrl && (
               <label>
                 <Optional>{t("Lien vers vos conditions de vente")}</Optional>
-                <input
+                <Input
                   name="salesTermsUrl"
                   type="url"
                   defaultValue={firm.salesTermsUrl}
@@ -620,12 +610,11 @@ export default function Cabinet() {
                 />
               </label>
             )}
-          </div>
-          <div
+          </TabsContent>
+          <TabsContent
             className="list-card cabinet-panel"
-            id="cabinet-paiement"
-            role="tabpanel"
-            aria-labelledby="cabinet-tab-paiement"
+            value="paiement"
+            forceMount
             hidden={section !== "paiement"}
           >
             <h2>{t("Compte bancaire")}</h2>
@@ -633,7 +622,7 @@ export default function Cabinet() {
             <div className="cabinet-row">
               <label>
                 {t("IBAN")}
-                <input
+                <Input
                   name="iban"
                   defaultValue={firm.iban ? formatIban(firm.iban) : ""}
                   autoFocus={focus === "iban"}
@@ -645,7 +634,7 @@ export default function Cabinet() {
               </label>
               <label>
                 <Optional>{t("BIC")}</Optional>
-                <input
+                <Input
                   name="bic"
                   defaultValue={firm.bic}
                   maxLength={11}
@@ -659,114 +648,114 @@ export default function Cabinet() {
                 {t(bankIssue.message, bankIssue.vars)}
           </p>
         )}
-          </div>
+          </TabsContent>
           {!readOnly && (dirty || pending) && (
             <div className="cabinet-savebar" role="region" aria-label={t("Enregistrer")}>
               <span>{dirty ? t("Modifications non enregistrées") : t("Fiche à compléter")}</span>
-              <button className="primary" name="intent" value="save" disabled={busy}>
+              <Button name="intent" value="save" disabled={busy}>
                 {t("Enregistrer")}
-              </button>
+              </Button>
             </div>
           )}
         </fieldset>
       </Form>
-      <div
+      <TabsContent
         className="cabinet-docs"
-        id="cabinet-documents"
-        role="tabpanel"
-        aria-labelledby="cabinet-tab-documents"
+        value="documents"
+        forceMount
         hidden={section !== "documents"}
       >
-        <div className="list-card cabinet-logo">
-          <h2>{t("Logo")}</h2>
-          <div className="cabinet-logo-preview">
-            {firm.hasLogo ? (
-              <img src={logoSrc} alt={firm.name ? t("Logo de {v1}", { v1: firm.name }) : t("Logo du bureau")} />
-            ) : (
-              <span className="muted">{t("Aucun logo")}</span>
-            )}
-          </div>
-          {!readOnly && (
-            <div className="cabinet-logo-actions">
-              <FilePick
-                intent="logo"
-                field="logo"
-                accept="image/png,image/jpeg,image/webp"
-                label={firm.hasLogo ? t("Remplacer le logo") : t("Choisir un logo")}
-                busy={busy || removal.busy}
-              />
-              {firm.hasLogo && (
-                <button
-                  type="button"
-                  className="text-button"
-                  disabled={busy || removal.busy}
-                  onClick={() =>
-                    removal.remove({
-                      src: logoSrc,
-                      intent: "logo",
-                      field: "logo",
-                      fileName: "logo",
-                      done: t("Logo retiré."),
-                    })
-                  }
-                >
-                  {t("Retirer le logo")}
-                </button>
+        <Accordion type="multiple" defaultValue={["logo", "terms"]}>
+          <SettingsSection value="logo" title={t("Logo")}>
+            <div className="cabinet-logo p-0">
+              <div className="cabinet-logo-preview">
+                {firm.hasLogo ? (
+                  <img src={logoSrc} alt={firm.name ? t("Logo de {v1}", { v1: firm.name }) : t("Logo du bureau")} />
+                ) : (
+                  <span className="muted">{t("Aucun logo")}</span>
+                )}
+              </div>
+              {!readOnly && (
+                <div className="cabinet-logo-actions">
+                  <FilePick
+                    intent="logo"
+                    field="logo"
+                    accept="image/png,image/jpeg,image/webp"
+                    label={firm.hasLogo ? t("Remplacer le logo") : t("Choisir un logo")}
+                    busy={busy || removal.busy}
+                  />
+                  {firm.hasLogo && (
+                    <Button variant="link"
+                      type="button"
+                      disabled={busy || removal.busy}
+                      onClick={() =>
+                        removal.remove({
+                          src: logoSrc,
+                          intent: "logo",
+                          field: "logo",
+                          fileName: "logo",
+                          done: t("Logo retiré."),
+                        })
+                      }
+                    >
+                      {t("Retirer le logo")}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {!readOnly && (
+                <p className="muted cabinet-logo-hint">{t("PNG, JPEG ou WebP, 1 Mo au plus.")}</p>
               )}
             </div>
-          )}
-          {!readOnly && (
-            <p className="muted cabinet-logo-hint">{t("PNG, JPEG ou WebP, 1 Mo au plus.")}</p>
-          )}
-        </div>
-        <div className="list-card cabinet-logo cabinet-terms">
-          <h2>{t("Conditions générales de vente")}</h2>
-          <p className="muted">{t("Joint à chaque proposition signée.")}</p>
-          <p>
-            {firm.salesTermsPdfName ? (
-              <a href={termsSrc} target="_blank" rel="noreferrer">
-                {firm.salesTermsPdfName}
-              </a>
-            ) : (
-              <span className="muted">{t("Aucun PDF.")}</span>
-            )}
-          </p>
-          {!readOnly && (
-            <div className="cabinet-logo-actions">
-              <FilePick
-                intent="terms-pdf"
-                field="terms"
-                accept="application/pdf"
-                label={firm.salesTermsPdfName ? t("Remplacer le PDF") : t("Choisir un PDF")}
-                busy={busy || removal.busy}
-              />
-              {firm.salesTermsPdfName && (
-                <button
-                  type="button"
-                  className="text-button"
-                  disabled={busy || removal.busy}
-                  onClick={() =>
-                    removal.remove({
-                      src: termsSrc,
-                      intent: "terms-pdf",
-                      field: "terms",
-                      fileName: firm.salesTermsPdfName || "conditions-de-vente.pdf",
-                      done: t("Conditions de vente retirées."),
-                    })
-                  }
-                >
-                  {t("Retirer le PDF")}
-                </button>
+          </SettingsSection>
+          <SettingsSection value="terms" title={t("Conditions générales de vente")}>
+            <div className="cabinet-logo cabinet-terms p-0">
+              <p className="muted">{t("Joint à chaque proposition signée.")}</p>
+              <p>
+                {firm.salesTermsPdfName ? (
+                  <a href={termsSrc} target="_blank" rel="noreferrer">
+                    {firm.salesTermsPdfName}
+                  </a>
+                ) : (
+                  <span className="muted">{t("Aucun PDF.")}</span>
+                )}
+              </p>
+              {!readOnly && (
+                <div className="cabinet-logo-actions">
+                  <FilePick
+                    intent="terms-pdf"
+                    field="terms"
+                    accept="application/pdf"
+                    label={firm.salesTermsPdfName ? t("Remplacer le PDF") : t("Choisir un PDF")}
+                    busy={busy || removal.busy}
+                  />
+                  {firm.salesTermsPdfName && (
+                    <Button variant="link"
+                      type="button"
+                      disabled={busy || removal.busy}
+                      onClick={() =>
+                        removal.remove({
+                          src: termsSrc,
+                          intent: "terms-pdf",
+                          field: "terms",
+                          fileName: firm.salesTermsPdfName || "conditions-de-vente.pdf",
+                          done: t("Conditions de vente retirées."),
+                        })
+                      }
+                    >
+                      {t("Retirer le PDF")}
+                    </Button>
+                  )}
+                </div>
               )}
+              {!readOnly && <p className="muted cabinet-logo-hint">{t("PDF, 3 Mo au plus.")}</p>}
             </div>
-          )}
-          {!readOnly && <p className="muted cabinet-logo-hint">{t("PDF, 3 Mo au plus.")}</p>}
-        </div>
-      </div>
-      <div
-        id="cabinet-equipe"
-        role="tabpanel"
-        aria-labelledby="cabinet-tab-equipe"
+          </SettingsSection>
+        </Accordion>
+      </TabsContent>
+      <TabsContent
+        value="equipe"
+        forceMount
         hidden={section !== "equipe"}
       >
         <OfficeTeamCard
@@ -776,7 +765,7 @@ export default function Cabinet() {
           editable={who.own && team.isOwner}
           busy={busy}
         />
-      </div>
+      </TabsContent>
       {asking && (
         <RequestDialog
           message={`${t("Correction du nom ou du numéro d'entreprise du bureau :")} `}
@@ -784,5 +773,6 @@ export default function Cabinet() {
         />
       )}
     </main>
+    </Tabs>
   );
 }

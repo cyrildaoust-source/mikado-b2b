@@ -2,6 +2,9 @@ import { useState } from "react";
 import { useT } from "../../i18n/react";
 import { LOSS_NOTE_MAX, LOSS_REASONS } from "../../domain/loss";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Archiver un devis : un seul geste de rangement (constat 23, 15/12/2026),
@@ -34,6 +37,11 @@ export function ArchiveDialog({
   return (
     <ConfirmDialog
       title={t("Archiver ce devis ?")}
+      description={
+        liveLink
+          ? t("Le lien client se ferme : {client} ne pourra plus ouvrir la proposition. Le devis reste dans « Archivés ».", { client: clientName })
+          : t("Le devis reste dans « Archivés », en lecture seule.")
+      }
       confirmLabel={t("Archiver")}
       busy={busy}
       onClose={onClose}
@@ -45,27 +53,27 @@ export function ArchiveDialog({
         )
       }
     >
-      <p>
-        {liveLink
-          ? t("Le lien client se ferme : {client} ne pourra plus ouvrir la proposition. Le devis reste dans « Archivés ».", { client: clientName })
-          : t("Le devis reste dans « Archivés », en lecture seule.")}
-      </p>
       <fieldset className="loss-reasons">
         <legend>{t("Motif (facultatif)")}</legend>
-        {motives.map(([key, label]) => (
-          <label className="check" key={key}>
-            <input
-              type="radio"
-              name="motive"
-              value={key}
-              checked={motive === key}
-              onChange={() => setMotive(key)}
-            />
-            {label}
-          </label>
-        ))}
+        <RadioGroup
+          name="motive"
+          aria-label={t("Motif (facultatif)")}
+          className="gap-1.5"
+          value={motive}
+          onValueChange={(value) => {
+            const option = motives.find(([key]) => key === value);
+            if (option) setMotive(option[0]);
+          }}
+        >
+          {motives.map(([key, label]) => (
+            <label className="check" key={key}>
+              <RadioGroupItem value={key} />
+              {label}
+            </label>
+          ))}
+        </RadioGroup>
         {motive === "lost" && (
-          <select
+          <NativeSelect
             aria-label={t("Pourquoi le projet s'arrête ?")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -76,12 +84,12 @@ export function ArchiveDialog({
                 {t(r.label)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         )}
         {motive === "lost" && reason && (
           <label className="loss-note">
             {t("Précision (facultatif)")}
-            <textarea
+            <Textarea
               rows={2}
               maxLength={LOSS_NOTE_MAX}
               value={note}

@@ -1,6 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { keywordMatch } from "../../domain/categories";
 import { useT } from "../../i18n/react";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 import { useCloseOffscreen } from "../useCloseOffscreen";
 
 export function Picker({
@@ -20,7 +23,7 @@ export function Picker({
   plural: string;
   options: { value: string; count: number; group?: string; keywords?: string[] }[];
   selected: string[];
-  onChange: (form: HTMLFormElement) => void;
+  onChange: (values: string[]) => void;
   disabled?: boolean;
   hint?: string;
 }) {
@@ -49,13 +52,6 @@ export function Picker({
     if (disabled && ref.current?.open) ref.current.open = false;
   }, [disabled]);
   useCloseOffscreen(ref, searchAtOpen !== null);
-  const clearAll = (from: Element) => {
-    const form = from.closest("form")!;
-    ref.current
-      ?.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)
-      .forEach((c) => (c.checked = false));
-    onChange(form);
-  };
   return (
     <details
       className={["brand-picker", className, disabled && "is-disabled"]
@@ -91,7 +87,7 @@ export function Picker({
         <div className="brand-picker-list">
           {searchable && (
             <div className="picker-find">
-              <input
+              <Input
                 ref={search}
                 type="search"
                 className="picker-search"
@@ -133,8 +129,8 @@ export function Picker({
                             })
                           : selected[0],
                     })}
-                    onClick={(e) => {
-                      clearAll(e.currentTarget);
+                    onClick={() => {
+                      onChange([]);
                       search.current?.focus({ preventScroll: true });
                     }}
                   >
@@ -157,12 +153,14 @@ export function Picker({
                   </p>
                 )}
                 <label hidden={match === null}>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     name={name}
                     value={o.value}
+                    checked={selected.includes(o.value)}
                     defaultChecked={selected.includes(o.value)}
-                    onChange={(e) => onChange(e.currentTarget.form!)}
+                    onCheckedChange={(checked) =>
+                      onChange(checked ? [...selected, o.value] : selected.filter((value) => value !== o.value))
+                    }
                   />
                   <span>
                     {o.value}
@@ -178,13 +176,9 @@ export function Picker({
           )}
           {!searchable && selected.length > 0 && (
             <div className="picker-foot">
-              <button
-                type="button"
-                className="text-button"
-                onClick={(e) => clearAll(e.currentTarget)}
-              >
+              <Button variant="link" type="button" onClick={() => onChange([])}>
                 {t("Tout désélectionner")}
-              </button>
+              </Button>
             </div>
           )}
         </div>

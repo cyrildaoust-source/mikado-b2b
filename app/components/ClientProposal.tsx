@@ -35,6 +35,11 @@ import type { Vars } from "../i18n/core";
 import { LIBELLES } from "../i18n/libelles";
 import { SignCard } from "./SignCard";
 import { jeton } from "../design/jetons";
+import { Checkbox } from "~/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
 
 type PriceMode = "htva" | "tvac" | "franchise";
 const PriceModeContext = createContext<PriceMode>("htva");
@@ -419,9 +424,9 @@ export function ClientProposal({
                 <a className="button sign-receipt" href={pdfHref} download>
                   {t("Exemplaire signé (PDF)")}
                 </a>
-                <button type="button" className="text-button" onClick={() => setShowSigned((v) => !v)}>
+                <Button variant="link" type="button" onClick={() => setShowSigned((v) => !v)}>
                   {showSigned ? t("Masquer le détail") : t("Voir le détail")}
-                </button>
+                </Button>
               </p>
             </SignCard>
           </div>
@@ -449,57 +454,60 @@ export function ClientProposal({
               return (
                 <article key={g.id} className="cp-product">
                   {g.items.length > 1 ? (
-                    <fieldset className="cp-choices">
-                      <legend>
-                        {locked
-                          ? t("Votre choix parmi {n} propositions", { n: g.items.length })
-                          : t("{n} propositions, à vous de choisir", { n: g.items.length })}
-                      </legend>
-                      {g.items.map((item) => {
-                        const diff =
-                          item.id === g.selected
-                            ? 0
-                            : fiscalTotals(
-                                applyChoices(state, {
-                                  ...choices,
-                                  groups: { ...choices.groups, [g.id]: item.id },
-                                }),
-                              ).gross - f.gross;
-                        return (
-                          <label
-                            key={item.id}
-                            className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
-                          >
-                            <input
-                              type="radio"
-                              name={`g-${g.id}`}
-                              checked={item.id === g.selected}
-                              disabled={locked}
-                              onChange={() =>
-                                setChoices((c) => ({
-                                  ...c,
-                                  groups: { ...c.groups, [g.id]: item.id },
-                                }))
-                              }
-                            />
-                            <Photo l={item} onZoom={setZoom} />
-                            <span className="cp-body">
-                              <span className="cp-name">
-                                <ProductName name={item.name} />
-                                <LotParts l={item} />
-                                {item.id !== g.selected && diff !== 0 && (
-                                  <small>
-                                    {diff > 0 ? "+" : "−"}
-                                    {t("{amount} TVAC sur votre total", { amount: money(Math.abs(diff)) })}
-                                  </small>
-                                )}
+                    <RadioGroup
+                      asChild
+                      className="gap-0"
+                      name={`g-${g.id}`}
+                      value={g.selected}
+                      disabled={locked}
+                      onValueChange={(id) =>
+                        setChoices((c) => ({
+                          ...c,
+                          groups: { ...c.groups, [g.id]: id },
+                        }))
+                      }
+                    >
+                      <fieldset className="cp-choices">
+                        <legend>
+                          {locked
+                            ? t("Votre choix parmi {n} propositions", { n: g.items.length })
+                            : t("{n} propositions, à vous de choisir", { n: g.items.length })}
+                        </legend>
+                        {g.items.map((item) => {
+                          const diff =
+                            item.id === g.selected
+                              ? 0
+                              : fiscalTotals(
+                                  applyChoices(state, {
+                                    ...choices,
+                                    groups: { ...choices.groups, [g.id]: item.id },
+                                  }),
+                                ).gross - f.gross;
+                          return (
+                            <label
+                              key={item.id}
+                              className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
+                            >
+                              <RadioGroupItem value={item.id} />
+                              <Photo l={item} onZoom={setZoom} />
+                              <span className="cp-body">
+                                <span className="cp-name">
+                                  <ProductName name={item.name} />
+                                  <LotParts l={item} />
+                                  {item.id !== g.selected && diff !== 0 && (
+                                    <small>
+                                      {diff > 0 ? "+" : "−"}
+                                      {t("{amount} TVAC sur votre total", { amount: money(Math.abs(diff)) })}
+                                    </small>
+                                  )}
+                                </span>
+                                <Price l={item} />
                               </span>
-                              <Price l={item} />
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </fieldset>
+                            </label>
+                          );
+                        })}
+                      </fieldset>
+                    </RadioGroup>
                   ) : (
                     <div className="cp-line">
                       <Photo l={chosen} onZoom={setZoom} />
@@ -520,14 +528,13 @@ export function ClientProposal({
                   )}
                   {opts.map((o) => (
                     <label key={o.id} className={`cp-line cp-option${o.selected ? " is-on" : ""}`}>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={o.selected}
                         disabled={locked}
-                        onChange={(e) =>
+                        onCheckedChange={(checked) =>
                           setChoices((c) => ({
                             ...c,
-                            options: { ...c.options, [o.id]: e.target.checked },
+                            options: { ...c.options, [o.id]: checked === true },
                           }))
                         }
                       />
@@ -726,7 +733,7 @@ export function ClientProposal({
             <div className="cp-names">
               <label>
                 {t("Prénom")}
-                <input
+                <Input
                   name="firstName"
                   autoComplete="given-name"
                   required
@@ -738,7 +745,7 @@ export function ClientProposal({
               </label>
               <label>
                 {t("Nom")}
-                <input
+                <Input
                   name="lastName"
                   autoComplete="family-name"
                   required
@@ -754,21 +761,21 @@ export function ClientProposal({
                 {t("Votre remarque")}{" "}
                 <span className="field-optional">{t("facultatif")}</span>
               </span>
-              <textarea name="message" rows={4} maxLength={2000} />
+              <Textarea name="message" rows={4} maxLength={2000} />
             </label>
             {feedbackError && (
               <p role="alert" className="error">
                 {t(feedbackError)}
               </p>
             )}
-            <button
+            <Button variant="secondary"
               name="intent"
               value="feedback"
               disabled={busy}
               aria-busy={sending === "feedback" || undefined}
             >
               {sending === "feedback" ? t("Envoi…") : t("Envoyer la remarque")}
-            </button>
+            </Button>
           </Form>
         </details>
       )}
@@ -828,7 +835,7 @@ export function ClientProposal({
                     time: new Date(pending.expiresAt).toLocaleTimeString(s.language === "fr" ? "fr-BE" : s.language === "nl" ? "nl-BE" : "en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" }),
                   })}
                 >
-                  <input
+                  <Input
                     ref={codeInput}
                     name="code"
                     inputMode="numeric"
@@ -858,12 +865,12 @@ export function ClientProposal({
                   )}
                 </div>
                 <p className="sign-links">
-                  <button className="text-button" name="intent" value="resend" formNoValidate disabled={busy}>
+                  <Button variant="link" name="intent" value="resend" formNoValidate disabled={busy}>
                     {sending === "resend" ? t("Envoi…") : t("Renvoyer un code")}
-                  </button>
-                  <button type="button" className="text-button" onClick={() => setEditing(true)}>
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => setEditing(true)}>
                     {t("Modifier mes informations")}
-                  </button>
+                  </Button>
                 </p>
               </Form>
             ) : (
@@ -877,7 +884,7 @@ export function ClientProposal({
             <input type="hidden" name="choices" value={JSON.stringify(choices)} />
             <div className="cp-names">
               <Champ label={t("Prénom")} requis erreur={acceptCheck.erreurs.firstName}>
-                <input
+                <Input
                   name="firstName"
                   autoComplete="given-name"
                   required
@@ -887,7 +894,7 @@ export function ClientProposal({
                 />
               </Champ>
               <Champ label={t("Nom")} requis erreur={acceptCheck.erreurs.lastName}>
-                <input
+                <Input
                   name="lastName"
                   autoComplete="family-name"
                   required
@@ -910,15 +917,14 @@ export function ClientProposal({
                 {t("Votre remarque")}{" "}
                 <span className="field-optional">{t("facultatif")}</span>
               </span>
-              <textarea name="remark" rows={3} maxLength={2000} />
+              <Textarea name="remark" rows={3} maxLength={2000} />
             </label>
             <label className="cp-agree">
-              <input
-                type="checkbox"
+              <Checkbox
                 name="terms"
                 required
                 checked={terms}
-                onChange={(e) => setTerms(e.currentTarget.checked)}
+                onCheckedChange={(checked) => setTerms(checked === true)}
               />
               <span>
                 {seller?.kind === "firm" ? (
@@ -951,12 +957,11 @@ export function ClientProposal({
               </span>
             </label>
             <label className="cp-agree">
-              <input
-                type="checkbox"
+              <Checkbox
                 name="firm"
                 required
                 checked={firm}
-                onChange={(e) => setFirm(e.currentTarget.checked)}
+                onCheckedChange={(checked) => setFirm(checked === true)}
               />
               <span>
                 {consumer

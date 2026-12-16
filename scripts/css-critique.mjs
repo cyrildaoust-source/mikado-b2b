@@ -10,7 +10,7 @@ import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const [origin = "http://localhost:3000", ...extra] = process.argv.slice(2);
-const pages = ["/app", "/inscription", "/connexion", "/conditions", "/mentions-legales", ...extra];
+const pages = ["/inscription", "/connexion", "/conditions", "/mentions-legales", ...extra];
 const widths = [1440, 390, 300];
 
 // États qui n'existent pas au premier rendu : on les retire du sélecteur pour
@@ -18,22 +18,22 @@ const widths = [1440, 390, 300];
 const DYNAMIC =
   /::?(before|after|placeholder|marker|selection|backdrop|first-letter|first-line|file-selector-button|-webkit-[\w-]+|-moz-[\w-]+)|:(hover|focus-visible|focus-within|focus|active|visited|checked|disabled|enabled|empty|target|invalid|valid|placeholder-shown|user-invalid|popover-open|modal|autofill)\b/g;
 
-function collect(dynamic) {
+function collect({ dynamic, href }) {
   const re = new RegExp(dynamic.source, "g");
-  const sheet = [...document.styleSheets].find((s) => /\/ensemble[-.]/.test(s.href || ""));
-  // Une ancienne copie en ligne peut fausser les mesures de la nouvelle.
   const previous = document.getElementById("critique")?.sheet;
   if (previous) previous.disabled = true;
+  const sheet = [...document.styleSheets].find((s) => s.href === href);
+  const layer = [...sheet.cssRules].find((r) => r instanceof CSSLayerBlockRule && r.name === "mikado");
   const kept = [];
   const visible = (el) => {
     if (el === document.documentElement || el === document.body) return true;
     const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0;
+    return r.top < innerHeight && r.bottom >= 0;
   };
   const matches = (selector) => {
-    // Le tiroir se charge avec navigation.css. Seule la barre est visible au départ.
-    if (/\.(menu-open|nav-sub-opening)\b/.test(selector)) return false;
-    if (/pro-nav|\.dash-head/.test(selector)) return true;
+    // Le menu « Menu » s'ouvre sans JavaScript : ses règles viennent toutes.
+    if (selector.includes(".menu-open")) return false;
+    if (/pro-nav|\.cp-|\.is-admin/.test(selector)) return true;
     for (const part of selector.split(/,(?![^(]*\))/)) {
       const plain = part.replace(re, "").trim() || "*";
       try {
@@ -48,21 +48,21 @@ function collect(dynamic) {
     [...rules].forEach((r, i) => {
       const at = [...path, i].join(".");
       if (r instanceof CSSStyleRule) {
-        // Déjà importés en tête de la feuille, pour que /mark reste la seule source.
-        if (r.selectorText === ":root" && (r.style.getPropertyValue("--paper") || r.style.getPropertyValue("--bouton-principal-fond"))) return;
+        if (r.selectorText === ":root" && Array.from(r.style).some((prop) => /^--(couleur-|bouton-|mikado-ring$)/.test(prop))) return;
         if (matches(r.selectorText)) kept.push(at);
       } else if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule || r.constructor.name === "CSSContainerRule") {
         walk(r.cssRules, [...path, i]);
       } else if (r.constructor.name === "CSSPropertyRule") kept.push(at);
     });
   };
-  walk(sheet.cssRules, []);
-  return { href: sheet.href, kept };
+  walk(layer.cssRules, []);
+  return kept;
 }
 
-function serialize(keptList) {
+function serialize({ keptList, href }) {
   const kept = new Set(keptList);
-  const sheet = [...document.styleSheets].find((s) => /\/ensemble[-.]/.test(s.href || ""));
+  const sheet = [...document.styleSheets].find((s) => s.href === href);
+  const layer = [...sheet.cssRules].find((r) => r instanceof CSSLayerBlockRule && r.name === "mikado");
   const out = (rules, path) =>
     [...rules]
       .flatMap((r, i) => {
@@ -76,36 +76,33 @@ function serialize(keptList) {
         return kept.has(at) && r.cssText ? [r.cssText] : [];
       })
       .join("\n");
-  return out(sheet.cssRules, []);
+  return out(layer.cssRules, []).replaceAll("margin: 0px;", "margin: 0;").replaceAll("rgba(0, 0, 0, 0)", "transparent");
 }
 
 const browser = await chromium.launch();
 const all = new Set();
-let full = null;
+const stylesheet = /\/racine(?:-[^/]+)?\.css(?:\?.*)?$/;
+let full;
+let css;
 for (const width of widths) {
-  const context = await browser.newContext({ viewport: { width, height: 900 } });
-  const page = await context.newPage();
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width, height: 900 } });
+  await page.route(stylesheet, async (route) => {
+    full ??= await (await route.fetch()).text();
+    await route.fulfill({ contentType: "text/css", body: full });
+  });
   for (const path of pages) {
-    await page.goto(origin + path, { waitUntil: "networkidle" });
-    // Même feuille partout (la complète) pour que les chemins des règles se comparent.
-    const href = await page.evaluate(() =>
-      [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href).find((h) => /\/ensemble[-.]/.test(h)),
-    );
-    if (!full && path === "/app") full = href;
-    if (href !== full)
-      await page.evaluate((h) => {
-        for (const l of document.querySelectorAll('link[rel="stylesheet"]')) if (/\/ensemble[-.]/.test(l.href)) l.href = h;
-      }, full);
-    await page.waitForFunction((h) => [...document.styleSheets].some((s) => s.href === h && s.cssRules.length), full);
-    const { kept } = await page.evaluate(collect, DYNAMIC);
+    const response = await page.goto(origin + path, { waitUntil: "load", timeout: 90000 });
+    if (!response.ok()) throw new Error(path + " HTTP " + response.status());
+    const href = await page.evaluate((pattern) =>
+      [...document.styleSheets].map((s) => s.href).find((url) => url && pattern.test(url)), stylesheet);
+    if (!href) throw new Error("Feuille de style absente sur " + path);
+    const kept = await page.evaluate(collect, { dynamic: DYNAMIC, href });
     kept.forEach((k) => all.add(k));
+    if (width === widths.at(-1) && path === pages.at(-1))
+      css = await page.evaluate(serialize, { keptList: [...all], href });
   }
-  await context.close();
+  await page.close();
 }
-const page = await browser.newPage();
-await page.goto(origin + "/app", { waitUntil: "networkidle" });
-// CSSOM explicite l’unité des marges nulles. Rétablir la notation des feuilles source.
-const css = (await page.evaluate(serialize, [...all])).replaceAll("margin: 0px;", "margin: 0;");
 await browser.close();
 
 const header = `/*

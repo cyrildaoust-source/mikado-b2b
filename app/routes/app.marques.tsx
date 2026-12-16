@@ -1,3 +1,4 @@
+import { Disclosure } from "../components/Disclosure";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   Link,
@@ -32,6 +33,11 @@ import { closest, matches } from "../domain/search-fold";
 import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { publicMessage } from "../services/errors.server";
+import { Switch } from "~/components/ui/switch";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Textarea } from "~/components/ui/textarea";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Marques")) },
@@ -153,7 +159,7 @@ export default function Brands() {
         </div>
         <label className="brands-search">
           <span className="visually-hidden">{t("Chercher une marque")}</span>
-          <input
+          <Input
             type="search"
             placeholder={t("Chercher une marque")}
             value={q}
@@ -175,9 +181,9 @@ export default function Brands() {
               {" "}
               {tx("Vouliez-vous dire {marque} ?", {
                 marque: (
-                  <button type="button" className="text-button" onClick={() => setQ(suggestion)}>
+                  <Button variant="link" type="button" onClick={() => setQ(suggestion)}>
                     {suggestion}
-                  </button>
+                  </Button>
                 ),
               })}
             </>
@@ -193,12 +199,11 @@ export default function Brands() {
       {!admin && <BrandRequestForm initial={shown.length === 0 ? q : ""} />}
       {admin && <BrandDemand rows={demand} />}
       {/* Constat 15 : l'explication du délai reste à un clic, repliée. */}
-      <details className="brands-foot">
-        <summary>{t("Comment lire le délai habituel ?")}</summary>
+      <Disclosure className="brands-foot" title={t("Comment lire le délai habituel ?")}>
         <p className="muted">
           {t("Délai indicatif de la marque jusqu'à notre showroom, pièce en stock chez elle. Nous le confirmons sur chaque devis.")}
         </p>
-      </details>
+      </Disclosure>
     </main>
   );
 }
@@ -218,9 +223,9 @@ function BrandRequestForm({ initial }: { initial: string }) {
     <section className="list-card brand-request" id="demander" aria-labelledby="brand-request-title">
       <h2 id="brand-request-title">{t("Une marque vous manque ?")}</h2>
       <p>
-        <button type="button" onClick={() => setOpen(true)}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
           {t("Demander une marque")}
-        </button>
+        </Button>
       </p>
       {open && (
         <RequestDialog kind="marque" kinds={["marque"]} brand={initial} onClose={() => setOpen(false)} />
@@ -278,10 +283,9 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
       </p>
       <h3>Absentes du catalogue</h3>
       {missing.length ? table(missing) : <p className="dash-empty">Aucune pour l'instant.</p>}
-      <details>
-        <summary>Au catalogue ({present.length})</summary>
+      <Disclosure title={<>Au catalogue ({present.length})</>}>
         {present.length ? table(present) : <p className="dash-empty">Rien encore.</p>}
-      </details>
+      </Disclosure>
     </section>
   );
 }
@@ -420,13 +424,13 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
       <toggle.Form method="post" className="brand-form">
         <input type="hidden" name="vendor" value={b.vendor} />
         <label className="switch">
-          <input
-            type="checkbox"
-            role="switch"
+          <Switch
             name="visible"
             checked={on}
             aria-label={`${b.vendor} visible pour les architectes`}
-            onChange={(ev) => toggle.submit(ev.currentTarget.form)}
+            onCheckedChange={(visible) =>
+              toggle.submit({ vendor: b.vendor, visible: visible ? "on" : "" }, { method: "post" })
+            }
           />
           <span>{on ? "Visible" : "Masquée"}</span>
         </label>
@@ -461,15 +465,14 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
                 />
               </label>
               {b.logo && (
-                <button
+                <Button variant="link"
                   type="submit"
                   name="intent"
                   value="logo-remove"
-                  className="text-button"
                   disabled={logoBusy}
                 >
                   Retirer le logo
-                </button>
+                </Button>
               )}
             </logo.Form>
             <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
@@ -484,24 +487,24 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           <input type="hidden" name="intent" value="edit" />
           <label>
             Délai habituel
-            <input name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
+            <Input name="leadTime" defaultValue={e.leadTime} placeholder="ex. 3-4 semaines" maxLength={60} />
           </label>
           <label>
             Mediabox (photos, fiches techniques)
-            <input name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
+            <Input name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
           </label>
           <fieldset>
             <legend>Catalogues</legend>
             {Array.from({ length: rows }, (_, i) => (
               <div className="brand-edit-pair" key={i}>
-                <input
+                <Input
                   name="catalogueLabel"
                   defaultValue={b.catalogues[i]?.label || ""}
                   placeholder="Nom, ex. Collection 2026"
                   aria-label={`Nom du catalogue ${i + 1}`}
                   maxLength={80}
                 />
-                <input
+                <Input
                   name="catalogueUrl"
                   type="url"
                   defaultValue={b.catalogues[i]?.url || ""}
@@ -518,7 +521,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           </fieldset>
           <fieldset>
             <legend>Bibliothèque 3D de la marque</legend>
-            <input
+            <Input
               name="library3d"
               type="url"
               defaultValue={e.library3d}
@@ -526,14 +529,14 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               aria-label="Lien de la bibliothèque 3D"
             />
             <div className="brand-edit-pair">
-              <select name="library3dAccess" defaultValue={e.library3dAccess} aria-label="Accès">
+              <NativeSelect name="library3dAccess" defaultValue={e.library3dAccess} aria-label="Accès">
                 {Object.entries(ACCESS_LABEL).map(([k, v]) => (
                   <option key={k} value={k}>
                     {v}
                   </option>
                 ))}
-              </select>
-              <input
+              </NativeSelect>
+              <Input
                 name="library3dFormats"
                 defaultValue={e.library3dFormats}
                 placeholder="Formats : DWG, SKP, RFA"
@@ -544,7 +547,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           </fieldset>
           <label>
             Mot de Mikado (facultatif)
-            <textarea
+            <Textarea
               name="note"
               defaultValue={e.note}
               rows={2}
@@ -557,9 +560,9 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             relevés de l'importateur.
           </p>
           <div className="brand-edit-actions">
-            <button type="submit" className="primary" disabled={edit.state !== "idle"}>
+            <Button type="submit" disabled={edit.state !== "idle"}>
               {edit.state !== "idle" ? "Enregistrement…" : "Enregistrer"}
-            </button>
+            </Button>
             <span role="status" className={editResult && "error" in editResult ? "error" : "muted"}>
               {editResult ? ("error" in editResult ? editResult.error : "Enregistré") : ""}
             </span>

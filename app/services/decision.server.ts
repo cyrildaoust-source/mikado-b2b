@@ -919,20 +919,17 @@ export function remainingNet(b: BillingSnapshot, credited: number) {
   return netAfterCredits(b.net, b.merchandisePro, credited);
 }
 
-/**
- * File de Mikado Deco : contresignés à facturer, et acceptations en attente.
- * Avec `search`, toutes les factures émises qui correspondent, payées ou non,
- * quelle que soit leur date (constat 40 : rattacher un avoir tardif).
- */
-/** File « À facturer », ou recherche d'une facture émise (`take` lignes au plus). */
-export async function invoiceQueue(shop: string, search = "", take = 50) {
+export async function invoiceQueue(shop: string, search = "", take: number | null = 50, since?: Date) {
   const term = search.trim().slice(0, 100);
   const rows = await db.quoteDecision.findMany({
-    where: term
+    where: term || since
       ? {
           quote: { shop },
-          status: "invoiced",
-          OR: [
+          status: since ? "invoiced" : { in: ["accepted", "signed", "invoiced"] },
+          invoicedAt: since ? { gt: since } : undefined,
+          OR: term ? [
+            { clientFirstName: { contains: term, mode: "insensitive" } },
+            { clientLastName: { contains: term, mode: "insensitive" } },
             { invoiceNumber: { contains: term, mode: "insensitive" } },
             { quote: { number: { contains: term, mode: "insensitive" } } },
             { quote: { title: { contains: term, mode: "insensitive" } } },
@@ -948,7 +945,7 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
                 },
               },
             },
-          ],
+          ] : undefined,
         }
       : {
           quote: { shop },
@@ -962,7 +959,7 @@ export async function invoiceQueue(shop: string, search = "", take = 50) {
           ],
         },
     orderBy: [{ acceptedAt: "asc" }, { id: "asc" }],
-    take: term ? take : undefined,
+    take: term && take !== null ? take : undefined,
     include: {
       quote: {
         select: {

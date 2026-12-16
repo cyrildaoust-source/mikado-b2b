@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { useT } from "../../i18n/react";
 import { useAutoDismiss } from "../useAutoDismiss";
+import { Button } from "./button";
+import { Input } from "./input";
 
 export function CopyLink({ link, referral = false }: { link: string; referral?: boolean }) {
   const { t } = useT();
@@ -21,16 +23,16 @@ export function CopyLink({ link, referral = false }: { link: string; referral?: 
 
   return (
     <div className={referral ? "ref-link" : "invite-link"}>
-      <input
+      <Input
         ref={field}
         readOnly
         value={link}
         aria-label={referral ? t("Votre lien de parrainage") : t("Lien d'invitation")}
         onFocus={(event) => event.currentTarget.select()}
       />
-      <button type="button" className={referral ? "primary" : undefined} onClick={copy} aria-live="polite">
+      <Button type="button" variant={referral ? "default" : "secondary"} onClick={copy} aria-live="polite">
         {copied === link ? t("Lien copié") : t("Copier le lien")}
-      </button>
+      </Button>
     </div>
   );
 }

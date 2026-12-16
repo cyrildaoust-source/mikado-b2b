@@ -1,3 +1,4 @@
+import { StatusBadge } from "~/components/StatusBadge";
 import type { Halt, JourneyStep, Signal } from "../../domain/activity";
 
 const TZ = "Europe/Brussels";
@@ -90,9 +91,9 @@ export function SignalBadges({ signals }: { signals: Signal[] }) {
   return (
     <span className="activity-signals">
       {signals.map((s) => (
-        <s-badge key={s.text} tone={TONE[s.tone]}>
+        <StatusBadge key={s.text} tone={TONE[s.tone]}>
           {s.text}
-        </s-badge>
+        </StatusBadge>
       ))}
     </span>
   );

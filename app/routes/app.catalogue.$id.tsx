@@ -1,3 +1,5 @@
+import { Toggle } from "~/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { rawText, type FormValue } from "../domain/form-value";
 import { screenDay } from "../i18n/core";
 import { categoryOfProduct } from "../domain/categories";
@@ -57,6 +59,7 @@ import { stockFor } from "../domain/sample-stock";
 import { useT } from "../i18n/react";
 import type { SampleItemInput } from "../domain/samples";
 import { jeton } from "../design/jetons";
+import { Button } from "~/components/ui/button";
 
 const RequestDialog = lazy(() =>
   import("../components/requests/RequestDialog").then((m) => ({ default: m.RequestDialog })),
@@ -325,20 +328,25 @@ export default function Product() {
             )}
           </div>
           {images.length > 1 && (
-            <div className="product-thumbs">
+            <ToggleGroup
+              type="single"
+              className="product-thumbs w-full"
+              spacing={2}
+              value={String(shown ?? 0)}
+              aria-label={tt("Photos de {title}", { title: product.title })}
+              onValueChange={(next) => { if (next) setShown(Number(next)); }}
+            >
               {images.map((img, i) => (
-                <button
+                <ToggleGroupItem
                   key={img.url}
-                  type="button"
-                  className={photo?.url === img.url ? "active" : ""}
-                  aria-pressed={photo?.url === img.url}
-                  onClick={() => setShown(i)}
+                  value={String(i)}
+                  className="size-16 p-1 data-[state=off]:opacity-70 hover:opacity-100"
                   aria-label={tt("Photo {v1}", { v1: i + 1 })}
                 >
                   <img src={sized(img.url, 160)} alt="" loading="lazy" />
-                </button>
+                </ToggleGroupItem>
               ))}
-            </div>
+            </ToggleGroup>
           )}
         </section>
         <section className="product-info">
@@ -375,9 +383,9 @@ export default function Product() {
             <p className="notice">
               {(product.hiddenVariants > 1 ? tt("{hiddenVariants} finitions masquées, données incomplètes.", { hiddenVariants: product.hiddenVariants }) : tt("{hiddenVariants} finition masquée, données incomplètes.", { hiddenVariants: product.hiddenVariants }))}
               {!readOnly && (
-                <button type="button" className="text-button" onClick={() => setAsking("prix")}>
+                <Button variant="link" type="button" onClick={() => setAsking("prix")}>
                   {tt("Demander un prix")}
-                </button>
+                </Button>
               )}
             </p>
           )}
@@ -451,17 +459,17 @@ export default function Product() {
                 </span>
               </div>
               <div className="stepper" role="group" aria-label={tt("Quantité")}>
-                <button type="button" aria-label={tt("Moins")} onClick={() => setQty(Math.max(1, qty - 1))}>
+                <Button variant="secondary" type="button" aria-label={tt("Moins")} onClick={() => setQty(Math.max(1, qty - 1))}>
                   −
-                </button>
+                </Button>
                 <output aria-live="polite">{qty}</output>
-                <button type="button" aria-label={tt("Plus")} onClick={() => setQty(Math.min(10000, qty + 1))}>
+                <Button variant="secondary" type="button" aria-label={tt("Plus")} onClick={() => setQty(Math.min(10000, qty + 1))}>
                   +
-                </button>
+                </Button>
               </div>
-              <button className="primary" form="product-add">
+              <Button form="product-add">
                 {tt("Ajouter")}
-              </button>
+              </Button>
             </div>
           )}
           {product.models3d && (
@@ -522,19 +530,18 @@ function SampleButton({ item }: { item: SampleItemInput }) {
   const count = basket.items?.length ?? 0;
   return (
     <>
-      <button
-        type="button"
-        className="product-sample"
-        aria-pressed={inside}
+      <Toggle
+        className="product-sample h-auto min-h-control whitespace-normal"
+        pressed={inside}
         disabled={basket.items === null}
-        onClick={() => {
+        onPressedChange={() => {
           if (!inside) basket.add(item);
           setOpen(true);
         }}
       >
         {inside ? t("Dans vos échantillons") : t("Échantillon")}
-        {count > 0 && <span className="product-sample-count">{count}</span>}
-      </button>
+        {count > 0 && <span className="product-sample-count text-foreground">{count}</span>}
+      </Toggle>
       {open && <SampleBasketPanel basket={basket} onClose={() => setOpen(false)} />}
     </>
   );
@@ -545,9 +552,9 @@ function SampleButton({ item }: { item: SampleItemInput }) {
 function LeadLine({ lead, onAsk }: { lead: LeadInfo; onAsk?: () => void }) {
   const { t, tx, lang } = useT();
   const ask = onAsk && (
-    <button type="button" className="text-button" onClick={onAsk}>
+    <Button variant="link" type="button" onClick={onAsk}>
       {t("Demander un délai ferme")}
-    </button>
+    </Button>
   );
   if (lead.kind === "product")
     return <p className="product-lead">{lead.text}</p>;
@@ -602,13 +609,12 @@ export function ErrorBoundary() {
             : t("{detail} Les autres fiches restent accessibles.", { detail })}
         </p>
         <div className="error-actions">
-          <button
+          <Button
             type="button"
-            className="button primary"
             onClick={() => history.back()}
           >
             {t("Revenir à la recherche")}
-          </button>
+          </Button>
           <a className="button" href={`/app/demandes?type=prix&produit=${encodeURIComponent(id)}`}>
             {t("Demander un prix")}
           </a>

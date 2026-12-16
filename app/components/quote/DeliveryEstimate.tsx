@@ -1,3 +1,4 @@
+import { Disclosure } from "../Disclosure";
 import {
   deliveryWindow,
   type DeliveryEstimate,
@@ -52,10 +53,9 @@ export function DeliveryEstimateNote({ delivery }: { delivery: DeliveryEstimate 
       </span>
       <strong>{deliveryText(lang, delivery)}</strong>
       {/* Constat 15 : le calcul (55 mots) se replie sous la date. */}
-      <details className="delivery-estimate-detail">
-        <summary>{t("Comment c’est calculé ?")}</summary>
+      <Disclosure className="delivery-estimate-detail" title={t("Comment c’est calculé ?")}>
         <small className="muted">{deliveryDetail(lang, delivery)}</small>
-      </details>
+      </Disclosure>
     </div>
   );
 }

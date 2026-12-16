@@ -87,14 +87,14 @@ body:has(.mbe) {
   flex: 1 1 auto;
 }
 .mbe .mbe-top > button,
-.mbe .mbe-top > details > summary,
+.mbe .mbe-top > .row-menu > button,
 .mbe .mbe-history > button {
   flex: none;
   min-height: var(--taille-36);
   height: var(--taille-36);
 }
 .mbe button.mbe-icon,
-.mbe .mbe-export > summary {
+.mbe .mbe-export > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -121,16 +121,6 @@ body:has(.mbe) {
 .mbe .mbe-status.error {
   color: var(--error);
 }
-.mbe .mbe-export > summary {
-  list-style: none;
-}
-.mbe .mbe-export > summary::-webkit-details-marker {
-  display: none;
-}
-.mbe .mbe-export > div {
-  right: 0;
-  left: auto;
-}
 .mbe button.mbe-present {
   display: inline-flex;
   align-items: center;
@@ -153,53 +143,10 @@ body:has(.mbe) {
 .mbe .mbe-rooms > div::-webkit-scrollbar {
   display: none;
 }
-/* Un nom de pièce long passe sur deux lignes : en « … », le texte centré
-   était coupé des deux côtés (« n côté jardin avec cheminée et bibliothèqu »,
-   10/12/2026). */
 .mbe .mbe-rooms [role="tablist"] button {
-  flex: none;
   max-width: var(--taille-260);
-  height: auto;
-  min-height: var(--taille-44);
-  padding: var(--espace-4) var(--espace-12);
-  line-height: var(--interligne-1-25);
   overflow-wrap: anywhere;
   text-wrap: balance;
-  border: 0;
-  border-bottom: var(--trait-2) solid transparent;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink-2);
-  font-weight: var(--graisse-400);
-}
-@media (hover: hover) and (pointer: fine) {
-  .mbe .mbe-rooms [role="tablist"] button:hover:not(.active) {
-    background: transparent;
-    color: var(--ink);
-  }
-}
-.mbe .mbe-rooms [role="tablist"] button.active {
-  border-bottom-color: var(--brass);
-  background: transparent;
-  color: var(--ink);
-  font-weight: var(--graisse-500);
-}
-@media (hover: hover) and (pointer: fine) {
-  .mbe .mbe-rooms [role="tablist"] button.active:hover {
-    border-bottom-color: var(--brass);
-    background: transparent;
-    color: var(--ink);
-    font-weight: var(--graisse-500);
-  }
-}
-@media (hover: hover) and (pointer: fine) {
-  .mbe .mbe-rooms button.active:hover {
-    border-bottom-color: var(--brass);
-    background: transparent;
-    color: var(--ink);
-    font-weight: var(--graisse-500);
-  }
 }
 
 .mbe .mbe-body {
@@ -241,9 +188,6 @@ body:has(.mbe) {
   align-items: center;
   gap: var(--espace-6);
   padding: var(--espace-12) var(--espace-12) var(--espace-8);
-}
-.mbe .mbe-library-head .mood-shelf-tabs {
-  flex: 1 1 auto;
 }
 .mbe button.mbe-library-close {
   width: var(--taille-36);
@@ -415,8 +359,7 @@ body:has(.mbe) {
 }
 .mbe .mbe-toolbar button,
 .mbe .mbe-toolbar select,
-.mbe .mbe-toolbar input[type="text"],
-.mbe .mbe-toolbar details > summary {
+.mbe .mbe-toolbar input[type="text"] {
   box-sizing: border-box;
   height: var(--taille-36);
   min-height: var(--taille-36);
@@ -475,71 +418,27 @@ body:has(.mbe) {
     background: var(--error-bg);
   }
 }
-.mbe .mbe-more > summary,
-.mbe .mbe-caption > summary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--taille-36);
-  padding: 0 var(--espace-10);
-  list-style: none;
-}
-.mbe .mbe-more > summary::-webkit-details-marker,
-.mbe .mbe-caption > summary::-webkit-details-marker {
-  display: none;
-}
-.mbe .mbe-more > div {
-  min-width: var(--taille-220);
-}
-.mbe .mbe-more > div button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  width: 100%;
-  min-height: var(--taille-40);
-  padding: var(--espace-6) var(--espace-12);
-  white-space: normal;
-}
-.mbe .mbe-more > div button small {
-  color: var(--ink-3);
-  font-size: var(--t-small);
-}
-.mbe .mbe-more > div button[aria-pressed="true"] {
-  font-weight: var(--graisse-500);
-}
-.mbe .mbe-more > div button.mbe-menu-swatch {
-  flex-direction: row;
-  align-items: center;
-  gap: var(--espace-10);
-}
-.mbe .mbe-dot {
+[role="menu"] .mbe-dot {
   width: var(--taille-18);
   height: var(--taille-18);
   border-radius: var(--radius-pill);
   box-shadow: inset 0 0 0 var(--espace-1) var(--line-strong);
 }
-.mbe .mbe-caption > div {
-  display: grid;
-  gap: var(--espace-10);
-  width: var(--taille-260);
-  padding: var(--espace-12);
+.mbe-caption {
+  max-width: calc(var(--taille-100vw) - var(--taille-24));
 }
-.mbe .mbe-field {
+.mbe-caption .mbe-field {
   display: grid;
   gap: var(--espace-4);
   margin: 0;
   color: var(--ink-3);
   font-size: var(--t-small);
 }
-.mbe .mbe-field input {
+.mbe-caption .mbe-field input {
   width: 100%;
   min-height: var(--taille-36);
 }
-.mbe .mbe-narrow {
-  display: none;
-}
-.mbe .mbe-more > div > .mbe-narrow {
+[role="menu"] .mbe-narrow {
   display: none;
 }
 
@@ -715,22 +614,6 @@ body:has(.mbe) {
   bottom: var(--espace-moins-22);
   cursor: nwse-resize;
 }
-.mbe-crop-ratios {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--espace-6);
-}
-.mbe-crop-ratios button {
-  min-height: var(--taille-36);
-  padding: 0 var(--espace-14);
-  border-radius: var(--radius-pill);
-}
-.mbe-crop-ratios button.active {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--couleur-ffffff);
-}
 .mbe-crop-note {
   margin: 0;
   text-align: center;
@@ -833,7 +716,7 @@ body:has(.mbe) {
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .mbe .mbe-export > summary {
+  .mbe .mbe-export > button {
     width: var(--taille-36);
     padding: 0;
   }
@@ -954,34 +837,18 @@ body:has(.mbe) {
     display: block;
     flex: none;
   }
-  .mbe .mbe-top-menu > summary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--taille-36);
-    min-height: var(--taille-36);
-    height: var(--taille-36);
-    padding: 0;
-  }
-  .mbe .mbe-top-menu > div {
-    right: 0;
-    left: auto;
-    width: min(var(--taille-320), calc(var(--taille-100vw) - var(--taille-24)));
-    max-height: var(--taille-70svh);
-    overflow: auto;
-  }
-  .mbe .mbe-top-menu-history {
+  [role="menu"] .mbe-top-menu-history {
     display: none;
   }
   /* Pièces : un menu au lieu des onglets qui se recouvraient. */
   .mbe .mbe-rooms > [role="tablist"] {
-    display: none;
+    display: none !important;
   }
   .mbe .mbe-room-menu {
     display: block;
     padding: var(--espace-4) var(--espace-8);
   }
-  .mbe .mbe-room-menu > summary {
+  .mbe .mbe-room-menu > button {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -997,24 +864,6 @@ body:has(.mbe) {
     min-width: 0;
     overflow-wrap: anywhere;
   }
-  .mbe .mbe-rooms .mbe-room-menu > div {
-    min-width: 0;
-    right: var(--espace-8);
-    left: var(--espace-8);
-    width: auto;
-    max-height: var(--taille-60svh);
-    overflow: auto;
-  }
-  .mbe .mbe-rooms .mbe-room-menu > div button {
-    height: auto;
-    min-height: var(--taille-40);
-    overflow-wrap: anywhere;
-    text-align: left;
-    white-space: normal;
-  }
-  .mbe .mbe-rooms .mbe-room-menu > div button[aria-current="true"] {
-    font-weight: var(--graisse-500);
-  }
   .mbe button.mbe-present {
     width: var(--taille-44);
     padding: 0;
@@ -1028,13 +877,9 @@ body:has(.mbe) {
     padding: var(--espace-8);
   }
   .mbe .mbe-wide {
-    display: none;
+    display: none !important;
   }
-  .mbe .mbe-narrow,
-  .mbe .mbe-more > div > .mbe-narrow {
-    display: flex;
-  }
-  .mbe .mbe-more > div > span.mbe-narrow {
+  [role="menu"] .mbe-narrow {
     display: block;
   }
   .mbe .mbe-tools {
@@ -1056,12 +901,6 @@ body:has(.mbe) {
   }
   .mbe .mbe-toolbar .mood-color-field .mood-label {
     display: none;
-  }
-  .mbe .mbe-more > div {
-    right: 0;
-    left: auto;
-    max-height: var(--taille-60svh);
-    overflow: auto;
   }
 }
 
@@ -1142,17 +981,6 @@ body:has(.mbe) {
   background: transparent;
   box-shadow: none;
   color: var(--ink-2);
-}
-.mbe .mbe-page-menu > summary {
-  height: var(--taille-36);
-  min-height: var(--taille-36);
-}
-.mbe .mbe-page-menu > div {
-  top: auto;
-  bottom: calc(100% + var(--espace-6));
-}
-.mbe .mbe-more > div button.danger {
-  color: var(--bouton-danger-texte);
 }
 
 .mbe .mbe-overview {
@@ -1264,7 +1092,7 @@ body:has(.mbe) {
   .mbe .mbe-history {
     display: none;
   }
-  .mbe .mbe-top-menu .mbe-top-menu-history {
+  [role="menu"] .mbe-top-menu-history {
     display: contents;
   }
   .mbe .mbe-tools > button {

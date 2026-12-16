@@ -45,6 +45,16 @@ async function demoAs(): Promise<SessionUser | null> {
   return user;
 }
 
+async function demoAccount(request: Request) {
+  const email = process.env.APP_DEMO_LOGIN;
+  if (!email) return (await demoAs()) ?? demoUser;
+  const { requireUser, normalizeEmail } = await import("./auth.server");
+  const user = await requireUser(request);
+  if (user.role !== "architect" || user.email !== normalizeEmail(email))
+    throw new Response("Accès réservé à l’architecte de démonstration.", { status: 403 });
+  return user;
+}
+
 export async function context(request: Request): Promise<Context> {
   if (isDemo()) {
     const u = new URL(request.url);
@@ -62,7 +72,7 @@ export async function context(request: Request): Promise<Context> {
       admin: null,
       demo: true,
       actor: "demo",
-      user: (await demoAs()) ?? demoUser,
+      user: await demoAccount(request),
     };
   }
   const { requireUser } = await import("./auth.server");
@@ -96,7 +106,7 @@ export function isExternal(c: Context) {
 }
 
 export function canCreateQuotes(c: Context) {
-  if (c.demo && !process.env.APP_DEMO_AS) return true;
+  if (c.demo && !process.env.APP_DEMO_AS && !process.env.APP_DEMO_LOGIN) return true;
   return c.user?.role !== "admin";
 }
 

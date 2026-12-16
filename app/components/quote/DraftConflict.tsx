@@ -3,6 +3,7 @@ import { useState } from "react";
 import { draftDiff, type DraftEntry } from "../../domain/draft-store";
 import type { QuoteState } from "../../domain/quote";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 const time = (lang: Lang, iso: string | number) =>
   new Date(iso).toLocaleString(INTL[lang], { timeZone: "Europe/Brussels", dateStyle: "short", timeStyle: "short" });
@@ -43,15 +44,15 @@ export function DraftConflict({
         {tx("Saisie non enregistrée du {v1} ignorée : le devis a changé ailleurs.", { v1: time(lang, entry.savedAt) })}
       </p>
       <div className="draft-conflict-actions">
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? t("Masquer les différences") : t("Voir les différences ({length})", { length: diff.length })}
-        </button>
-        <button type="button" disabled={busy} onClick={onCopy}>
+        </Button>
+        <Button variant="secondary" type="button" disabled={busy} onClick={onCopy}>
           {t("Récupérer dans un nouveau devis")}
-        </button>
-        <button type="button" className="text-button" onClick={onIgnore}>
+        </Button>
+        <Button variant="link" type="button" onClick={onIgnore}>
           {t("Écarter cette saisie")}
-        </button>
+        </Button>
       </div>
       {open && (
         <ul className="draft-diff">

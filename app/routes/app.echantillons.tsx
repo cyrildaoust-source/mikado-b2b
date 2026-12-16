@@ -48,6 +48,8 @@ import { useToast } from "../components/ui/Toast";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 import { BrandLink } from "../components/catalog/BrandLink";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Échantillons")) },
@@ -316,7 +318,7 @@ function Request({ r, admin, busy }: { r: Row; admin: boolean; busy: boolean }) 
           <input type="hidden" name="intent" value="move" />
           <label>
             {t("Mot pour l'architecte (facultatif)")}
-            <input name="answer" maxLength={1000} placeholder={t("Ex. le Hallingdal 130 arrive jeudi")} />
+            <Input name="answer" maxLength={1000} placeholder={t("Ex. le Hallingdal 130 arrive jeudi")} />
           </label>
           <div className="samples-buttons">
             {nextStatuses(status).map((to) => (
@@ -352,9 +354,9 @@ function Withdraw({ id, number }: { id: number; number: string }) {
   }, [f.state, f.data]);
   return (
     <div className="samples-actions">
-      <button type="button" className="text-button" onClick={() => setConfirm(true)}>
+      <Button variant="link" type="button" onClick={() => setConfirm(true)}>
         {t("Retirer ma demande")}
-      </button>
+      </Button>
       {f.data?.error && (
         <p className="error" role="alert">
           {t(f.data.error)}

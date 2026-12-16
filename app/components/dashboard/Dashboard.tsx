@@ -1,3 +1,6 @@
+import { StatusBadge } from "~/components/StatusBadge";
+import { ChevronDown } from "lucide-react";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import { INTL, type Lang } from "../../i18n/core";
 import { tidy } from "../../domain/typography";
 import { useState } from "react";
@@ -5,7 +8,7 @@ import { Link } from "react-router";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
 import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
-import { PROJECT_STEP_LABEL } from "../../domain/orders";
+import { PROJECT_STEP_LABEL } from "../../domain/order-status";
 import { todos, type Todo } from "./todos";
 import {
   afterOrder,
@@ -21,6 +24,7 @@ import type {
   DashboardQuote,
 } from "../../services/dashboard.server";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
 
 const ORDER_LIMIT = 12;
 const TZ = "Europe/Brussels";
@@ -113,7 +117,7 @@ function Progress({ q, admin }: { q: DashboardQuote; admin: boolean }) {
         : undefined;
   return (
     <>
-      <s-badge tone={tone}>{t(PROJECT_STEP_LABEL[p.step])}</s-badge>
+      <StatusBadge tone={tone}>{t(PROJECT_STEP_LABEL[p.step])}</StatusBadge>
       {p.total > 0 && p.step !== "delivered" && (
         <small>
           {(p.total > 1 ? tx("{ordered}/{total} commandées · {arrived}/{total2} arrivées", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }) : tx("{ordered}/{total} commandée · {arrived}/{total2} arrivée", { ordered: p.ordered, total: p.total, arrived: p.arrived, total2: p.total }))}
@@ -205,7 +209,7 @@ function OrderSimulation({ tier }: { tier: ClassStatus }) {
     <div className="dash-simulation">
       <label>
         {t("Simuler une commande HTVA (€)")}
-        <input
+        <Input
           inputMode="decimal"
           value={euros}
           placeholder={t("Ex. 5000")}
@@ -233,8 +237,8 @@ function TierCard({ tier }: { tier: ClassStatus }) {
   const { t, tx, lang } = useT();
   const { current, next } = tier;
   return (
-    <details className="dash-status">
-      <summary>
+    <Collapsible className="dash-status">
+      <CollapsibleTrigger className="group/status w-full justify-start bg-transparent text-left whitespace-normal shadow-none hover:bg-transparent">
         {current && <Swatch name={current.name} small />}
         <span className="dash-status-line">
           {current ? (
@@ -249,8 +253,9 @@ function TierCard({ tier }: { tier: ClassStatus }) {
             : " · " + t("remise la plus haute")}
           {tier.welcome === "open" && <span className="dash-status-bonus"> · ×2</span>}
         </span>
-      </summary>
-      <div className="dash-status-panel">
+        <ChevronDown className="ml-auto size-4 shrink-0 transition-transform group-data-[state=open]/status:rotate-180" aria-hidden="true" />
+      </CollapsibleTrigger>
+      <CollapsibleContent forceMount className="dash-status-panel data-[state=closed]:hidden">
         {next ? (
           <>
             <div
@@ -277,8 +282,8 @@ function TierCard({ tier }: { tier: ClassStatus }) {
             <TierPromise tier={tier} />
           </>
         )}
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -475,7 +480,7 @@ export function DashboardView({
                         <Who q={q} admin={admin} />
                       </td>
                       <td data-label={tt("Commande")}>
-                        <s-badge
+                        <StatusBadge
                           tone={
                             q.delivery === "Livrée"
                               ? "success"
@@ -493,7 +498,7 @@ export function DashboardView({
                                 : q.decision?.status === "invoiced"
                                   ? tt("Facturé")
                                   : tt("Contresigné")}
-                        </s-badge>
+                        </StatusBadge>
                         <small>
                           {q.orderName}
                           {q.orderedAt && ` · ${day(lang, q.orderedAt)}`}

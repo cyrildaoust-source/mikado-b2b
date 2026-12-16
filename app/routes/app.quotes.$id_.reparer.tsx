@@ -15,6 +15,7 @@ import { pageTitle } from "../domain/brand";
 import { INTL, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { publicError } from "../services/errors.server";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Devis à réparer")) },
@@ -68,9 +69,9 @@ export default function Repair() {
             <p>
               {tx("Dernière version lisible : sauvegarde du {when}{v1}.", { when, v1: broken.source.publishedNumber ? t(", version R{publishedNumber}", { publishedNumber: broken.source.publishedNumber }) : "" })}
             </p>
-            <button className="primary" disabled={busy}>
+            <Button disabled={busy}>
               {t("Reprendre cette version")}
-            </button>
+            </Button>
           </Form>
         ) : (
           <p>{t("Aucune version lisible. Écrivez à Mikado Pro.")}</p>

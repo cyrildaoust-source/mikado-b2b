@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { StatusBadge } from "~/components/StatusBadge";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { z } from "zod";
 import {
@@ -6,6 +7,8 @@ import {
   Link,
   useActionData,
   useLoaderData,
+  useSearchParams,
+  type ShouldRevalidateFunctionArgs,
   useBlocker,
   useNavigation,
   type ActionFunctionArgs,
@@ -15,7 +18,6 @@ import markCss from "../styles/mark.css?url";
 import { context, requireAdmin } from "../services/context.server";
 import {
   applicables,
-  boutonsAPart,
   empreinte,
   enregistrer,
   historique,
@@ -23,7 +25,12 @@ import {
   type Version,
 } from "../services/regles.server";
 import { pageTitle } from "../domain/brand";
-import { AccountTabs } from "../components/account/AccountTabs";
+import { proSystem, readWebSystem, tokenGroups, type BrandSystem } from "../domain/brand-system";
+import { DesignReview } from "../components/DesignReview";
+import { Modal } from "../components/quote/Modal";
+import { Checkbox } from "../components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
+import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { Champ } from "../components/form/Champ";
 import {
   BOUTONS,
@@ -31,7 +38,6 @@ import {
   CLE_FOCUS,
   COMMUNS,
   FIXES,
-  horsReglesParEcran,
   nomTeinte,
   GROUPES,
   GROUPES_MESURES,
@@ -77,15 +83,26 @@ import {
   type Mesure,
   type Surcharges,
 } from "../domain/regles";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 /**
  * Règles du design (Cyril, 14/12/2026) : la page où se lisent et se fixent
  * les couleurs, les boutons, la typographie, les tailles et les ombres de
  * tout l'outil. Réservée au compte Mikado Deco. Ce qui s'enregistre ici
- * s'applique partout (root.tsx) ; « Pour le code » le reporte dans app/design/.
+ * s'applique partout (root.tsx) ; « Export » le reporte dans app/design/.
  */
-export const meta = () => [{ title: pageTitle("Règles du design") }];
+export const meta = () => [{ title: pageTitle("Identité visuelle") }];
 export const links = () => [{ rel: "stylesheet", href: markCss }];
+
+const Gallery = lazy(() => import("../components/shadcn-gallery/Gallery"));
+
+export function shouldRevalidate({ currentUrl, nextUrl, formMethod, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  if (!formMethod && currentUrl.pathname === nextUrl.pathname &&
+    ["brand", "composant"].some(key => currentUrl.searchParams.get(key) !== nextUrl.searchParams.get(key))) return false;
+  return defaultShouldRevalidate;
+}
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -104,13 +121,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
     base: empreinte(enregistrees),
     ecartees,
     aucune,
-    aPart: boutonsAPart(),
+    rapport: (await import("virtual:mikado-design")).default,
+    site: readWebSystem((await import("../data/site-brand.json")).default),
   };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
+  if (new URL(request.url).searchParams.get("brand") === "web") {
+    throw new Response("Le site est en lecture seule.", { status: 405 });
+  }
   const form = await request.formData();
   let brutes: Surcharges;
   try {
@@ -152,18 +173,18 @@ function MessagesErreur({ cles }: { cles: string[] }) {
 const useApercu = () => useContext(ApercuStyle);
 
 const SECTIONS = [
+  ["hors", "Composants shadcn"],
   ["couleurs", "Couleurs"],
   ["boutons", "Boutons"],
-  ["composants", "Onglets, champs, pastilles et liens"],
+  ["composants", "Champs et états"],
   ["typographie", "Typographie"],
   ["tailles", "Tailles et arrondis"],
   ["espacements", "Espacements"],
   ["ombres", "Ombres"],
   ["lisibilite", "Lisibilité"],
-  ["fixes", "Règles que tout respecte"],
-  ["hors", "Pas encore réglable"],
+  ["fixes", "Règles communes"],
   ["historique", "Historique"],
-  ["code", "Pour le code"],
+  ["code", "Export"],
 ] as const;
 
 const ID_MESURES: ReadonlyMap<string, string> = new Map(Object.entries({
@@ -174,22 +195,17 @@ const ID_MESURES: ReadonlyMap<string, string> = new Map(Object.entries({
 }));
 
 const DESCRIPTIONS: ReadonlyMap<string, string> = new Map(Object.entries({
-  Marque:
-    "La couleur d'action (d'origine le bleu Mikado) marque ce qui se clique pour avancer : bouton principal, case cochée. Avec la case ci-dessus cochée, ses nuances de survol et d'appui la suivent. Elle ne peut pas ressembler au rouge, au vert ou à l'orange des messages.",
-  Fonds: "Les surfaces sur lesquelles tout se pose.",
-  "Fonds accentués": "Un fond teinté porte toujours son propre texte : le carré « Aa » montre le couple.",
-  Textes: "Les couleurs du texte. Le texte principal marque aussi ce qui est choisi : onglet, filtre, langue.",
-  Bordures: "Bordures des champs, des cartes et des boutons, et filets qui séparent.",
-  "Devis et PDF":
-    "Le devis à l'écran, son PDF et les présentations PDF (inspiration, fiche fournisseur) : textes, gris et filets propres aux documents, posés sur le fond du document.",
-  États: "Une couleur par message : erreur, réussite, avertissement, information.",
-  Typographie:
-    "Une police pour tout l'outil, et une taille par rôle. Les titres de page et de section suivent presque partout ; le texte courant et celui des boutons, sur une partie des écrans seulement (voir « Pas encore réglable »).",
-  "Tailles et arrondis":
-    "Hauteurs des commandes et arrondis des formes, montrés sur les vrais éléments. Sur une partie des écrans seulement : beaucoup de boutons et de champs anciens gardent leur hauteur et leur arrondi (voir « Pas encore réglable »).",
-  Espacements:
-    "Marges intérieures des boutons et marge de la page, sur une partie des écrans seulement (voir « Pas encore réglable »).",
-  Ombres: "Seuls les menus, les fenêtres et quelques boutons ronds flottent. Clique sur une ombre pour la choisir.",
+  Marque: "La couleur d’action s’applique aux boutons et aux sélections.",
+  Fonds: "Pages, cartes et menus.",
+  "Fonds accentués": "Chaque fond est associé à une couleur de texte.",
+  Textes: "Titres, texte et légendes.",
+  Bordures: "Champs, cartes et séparateurs.",
+  "Devis et PDF": "Devis, présentations et fiches fournisseur.",
+  États: "Erreur, réussite, avertissement et information.",
+  Typographie: "Tailles et graisses par usage.",
+  "Tailles et arrondis": "Hauteurs et rayons.",
+  Espacements: "Marges des pages et des boutons.",
+  Ombres: "Menus et fenêtres.",
 }));
 
 /** Mots ignorés par la recherche. */
@@ -238,7 +254,11 @@ const plat = (t: string) =>
 const pluriel = (n: number, sing: string, plur: string) => `${n} ${n > 1 ? plur : sing}`;
 
 export default function Mark() {
-  const { enregistrees, versions, base, ecartees, aucune, aPart } = useLoaderData<typeof loader>();
+  const { enregistrees, versions, base, ecartees, aucune, rapport, site } = useLoaderData<typeof loader>();
+  const [params, setParams] = useSearchParams();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const web = params.get("brand") === "web";
   const resultat = useActionData<typeof action>();
   const nav = useNavigation();
   const [s, setS] = useState<Surcharges>(enregistrees);
@@ -361,7 +381,11 @@ export default function Mark() {
   );
   const voitCases = voit(SYNONYMES.composants, "case cochée cocher choix");
 
-  const [actif, aller] = useSectionActive();
+  const [actif, aller] = useSectionActive(web);
+  const system = useMemo(() => web ? site : proSystem(rapport, s, refus.length), [web, site, rapport, s, refus]);
+  const webTokens = tokenGroups.map(([group, id, label]) => ({
+    id, label, tokens: site.tokens.filter((t) => t.group === group && voit(label, t.name, t.value, group)),
+  }));
   const jetonsVus = JETONS.filter((j) =>
     voit(
       j.nom,
@@ -386,25 +410,50 @@ export default function Mark() {
       m.groupe,
       /radius/.test(m.cle) || m.cle === "pill" ? "arrondi coin rayon" : undefined,
       m.graisse || m.cle.startsWith("graisse") ? "gras graisse" : undefined,
-      m.shadcn ? "à trancher shadcn" : undefined,
+      m.shadcn ? "shadcn" : undefined,
       m.cle.startsWith("t-") || m.cle.endsWith("-font") ? "taille texte police" : undefined,
       m.cle.endsWith("-pad") ? "padding" : undefined,
     ),
   );
-  const fixesVues = voit("Règles que tout respecte", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
+  const fixesVues = voit("Règles communes", SYNONYMES.fixes) ? FIXES : FIXES.filter((f) => voit(f.regle));
   const vues = new Map<string, boolean>(Object.entries({
     couleurs: jetonsVus.length > 0,
     boutons: boutons.length > 0 || voitCommuns,
     composants: autres.length > 0 || voitCases,
     lisibilite: voit("Lisibilité", SYNONYMES.lisibilite),
     fixes: fixesVues.length > 0,
-    hors: voit("Pas encore réglable ce qui ne se règle pas ici", SYNONYMES.hors),
+    hors: voit("Composants shadcn Tailwind Radix contrôle lint usages", ...rapport.composants.map((c) => c.nom), SYNONYMES.hors) || rapport.composants.some((c) => c.fichiers.some((f) => f.toLowerCase().includes(n))),
     historique: voit("Historique", SYNONYMES.historique),
-    code: voit("Pour le code", SYNONYMES.code),
+    code: voit("Export", SYNONYMES.code),
   }));
   for (const g of GROUPES_MESURES) vues.set(ID_MESURES.get(g) ?? g, mesuresVues.some((m) => m.groupe === g));
+  if (web) {
+    vues.clear();
+    vues.set("hors", voit("Composants site web usages contrôle lint", ...site.components.flatMap((item) => [item.name, item.source, item.selector, ...item.files])));
+    for (const {id,tokens} of webTokens) vues.set(id, tokens.length > 0);
+    vues.set("code", voit("Export", SYNONYMES.code));
+  }
   const trouvees = [...vues.values()].filter(Boolean).length;
   const rien = !!n && ![...vues.values()].some(Boolean);
+  const composant = params.get("composant");
+  if (!web && composant) {
+    const loading = <main className="p-8" role="status">Composants…</main>;
+    if (!mounted) return loading;
+    return (
+      <Suspense fallback={loading}>
+        <Gallery
+          current={composant}
+          choose={(id) => {
+            if (id !== composant) setParams({ composant: id }, { preventScrollReset: true });
+          }}
+          draft={style}
+          back={<Button asChild size="sm" variant="ghost">
+            <Link to="/mark" aria-label="Identité visuelle">←<span className="hidden sm:inline-block">Identité</span></Link>
+          </Button>}
+        />
+      </Suspense>
+    );
+  }
 
   return (
     <ApercuStyle.Provider value={style}>
@@ -416,23 +465,33 @@ export default function Mark() {
             </Link>
             <div className="mark-tete-ligne">
               <div>
-                <h1>Règles du design</h1>
-                <p className="mark-chapeau">
-                  Change une valeur pour la voir ici. Enregistre pour l'appliquer à Mikado Pro, à la page en ligne des
-                  devis et aux PDF produits ensuite (devis, présentations). Le PDF d'un devis déjà publié garde ses
-                  couleurs ; sa page en ligne prend les nouvelles. Ce qui ne se règle pas encore ici est listé dans{" "}
-                  <a href="#hors">Pas encore réglable</a>.
-                </p>
-                <p className="mark-legende">
-                  <span data-change>Trait bleu : valeur changée</span>
-                  <span data-erreur>Trait rouge : à corriger avant d'enregistrer</span>
-                </p>
+                <h1>Identité visuelle</h1>
+                <ToggleGroup
+                  type="single"
+                  spacing={1}
+                  aria-label="Identité à consulter"
+                  value={system.id}
+                  className="max-w-full flex-wrap"
+                  onValueChange={(id) => {
+                    if (!id || id === system.id) return;
+                    setQ("");
+                    setParams(id === "web" ? { brand: "web" } : {}, { preventScrollReset: true });
+                  }}
+                >
+                  <ToggleGroupItem value="pro" className="px-2 text-xs sm:text-sm">Mikado Pro</ToggleGroupItem>
+                  <ToggleGroupItem value="web" className="px-2 text-xs sm:text-sm">Site web</ToggleGroupItem>
+                </ToggleGroup>
+                {web && <p className="mt-2 text-xs text-muted-foreground">Lecture seule</p>}
+                {!web && modifie && <p className="mark-legende">
+                  <span data-change>Modifié</span>
+                  {!!refus.length && <span data-erreur>À corriger</span>}
+                </p>}
               </div>
               <label className="mark-recherche">
                 <span className="visually-hidden">Chercher une règle</span>
-                <input
+                <Input
                   type="search"
-                  placeholder="Chercher : survol, pastille, rayon…"
+                  placeholder="Règle ou composant…"
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                 />
@@ -449,13 +508,13 @@ export default function Mark() {
                 aria-current={actif === id ? "true" : undefined}
                 onClick={() => aller(id)}
               >
-                {nom}
+                {id === "hors" && web ? "Composants du site" : nom}
               </a>
             ]))}
           </nav>
 
           <main className="mark-corps">
-            {(ecartees.length > 0 || aucune) && (
+            {!web && (ecartees.length > 0 || aucune) && (
               <div className="mark-bandeau" data-grave role="alert">
                 {aucune ? (
                   <strong>L'outil n'applique aucune des règles enregistrées ici et garde les valeurs du code</strong>
@@ -469,7 +528,7 @@ export default function Mark() {
                 {aucune ? "." : " ; les autres règles s'appliquent normalement."}
               </div>
             )}
-            {recopiees.length > 0 && !modifie && (
+            {!web && recopiees.length > 0 && !modifie && (
               <Form method="post" className="mark-bandeau mark-bandeau-ok" role="status">
                 <input type="hidden" name="regles" value={JSON.stringify(aReporter)} />
                 <input type="hidden" name="base" value={base} />
@@ -481,58 +540,63 @@ export default function Mark() {
                   . Range-{recopiees.length > 1 ? "les" : "le"} pour que les prochains changements du code s'appliquent
                   ; rien ne change à l'écran.
                 </span>{" "}
-                <button type="submit" className="small">
+                <Button variant="secondary" size="sm" type="submit">
                   Ranger
-                </button>
+                </Button>
               </Form>
             )}
-            {enBase > 0 && !modifie && (
+            {!web && enBase > 0 && !modifie && (
               <div className="mark-bandeau" role="status">
                 <strong>
                   {pluriel(enBase, "réglage fait ici s'applique", "réglages faits ici s'appliquent")} déjà à l'outil
                 </strong>
                 , mais {enBase > 1 ? "ils ne sont" : "il n'est"} pas encore recopié{enBase > 1 ? "s" : ""} dans le code.
-                Demande à Claude de le faire depuis <a href="#code">Pour le code</a>, pour que les prochaines
-                modifications du code
-                {enBase > 1 ? " les" : " le"} respectent.
+                <a href="#code">Exporter les règles</a>
               </div>
             )}
             {rien ? (
               <p className="mark-desc mark-vide" role="status">
                 Aucune règle ne correspond à « {q.trim()} ».{" "}
-                <button type="button" className="text-button" onClick={() => setQ("")}>
+                <Button variant="link" type="button" onClick={() => setQ("")}>
                   Tout afficher
-                </button>{" "}
-                Un élément de l'outil qui ne change pas est peut-être dans{" "}
-                <a
-                  href="#hors"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setQ("");
-                    requestAnimationFrame(() => document.getElementById("hors")?.scrollIntoView());
-                  }}
-                >
-                  Pas encore réglable
-                </a>
-                .
+                </Button>{" "}
               </p>
             ) : (
               !!n && (
                 <p className="mark-desc mark-compte" role="status">
-                  « {q.trim()} » : {pluriel(trouvees, "section affichée", "sections affichées")}, les autres sont
-                  masquées.{" "}
-                  <button type="button" className="text-button" onClick={() => setQ("")}>
+                  {pluriel(trouvees, "section", "sections")}{" "}
+                  <Button variant="link" type="button" onClick={() => setQ("")}>
                     Tout afficher
-                  </button>
+                  </Button>
                 </p>
               )
             )}
 
-            {vues.get("couleurs") && (
+            {vues.get("hors") && (
+              <Section id="hors" titre={web ? "Composants du site" : "Composants shadcn"}>
+                <DesignReview system={system} apercu={web ? {} : style} recherche={n} />
+              </Section>
+            )}
+            {web && webTokens.map(({id, label, tokens}) => tokens.length > 0 && (
+              <Section key={id} id={id} titre={label}>
+                <ul className="m-0 grid min-w-0 list-none grid-cols-1 gap-4 p-0 lg:grid-cols-2">
+                  {tokens.map(({group, name, value, uses}) => (
+                    <li className="flex min-w-0 items-center gap-3 wrap-anywhere" key={name}>
+                      {group === "colors" && <span aria-hidden className="size-10 shrink-0 rounded-md" style={{ backgroundColor: value }} />}
+                      <div className="min-w-0">
+                        <span className="block text-sm font-medium">{name}</span>
+                        <span className="block text-xs text-muted-foreground">{value} · {pluriel(uses, "usage", "usages")}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            ))}
+            {!web && vues.get("couleurs") && (
               <Section id="couleurs" titre="Couleurs">
                 <label className="check mark-recalcul">
-                  <input type="checkbox" checked={recalculer} onChange={(e) => setRecalculer(e.target.checked)} />
-                  Quand je change une couleur, ses nuances suivent (survol, appuyé, fond teinté, bordure)
+                  <Checkbox checked={recalculer} onCheckedChange={(v) => setRecalculer(v === true)} />
+                  Adapter les nuances automatiquement
                 </label>
                 {GROUPES.map((g) => {
                   const liste = jetonsVus.filter((j) => j.groupe === g);
@@ -560,14 +624,10 @@ export default function Mark() {
               </Section>
             )}
 
-            {(boutons.length > 0 || voitCommuns) && (
+            {vues.get("boutons") && (
               <Section id="boutons" titre="Boutons">
                 <p className="mark-desc">
-                  Chaque case se choisit parmi les couleurs ci-dessus, jamais une couleur libre. Un texte illisible sur
-                  son fond bloque l'enregistrement. Un bouton « actif » a trois sens : appuyé (pendant le clic,
-                  ci-dessous), choisi (onglet, langue, option enfoncée : dans{" "}
-                  <a href="#bouton-selection">Onglets, langues et options</a>) et page en cours (dans le menu de
-                  gauche).
+                  Un contraste insuffisant bloque l’enregistrement.
                 </p>
                 {boutons.map((b) => (
                   <RegleBouton
@@ -585,11 +645,8 @@ export default function Mark() {
               </Section>
             )}
 
-            {(autres.length > 0 || voitCases) && (
-              <Section id="composants" titre="Onglets, champs, pastilles et liens">
-                <p className="mark-desc">
-                  Les règles des autres éléments de l'outil, chacune montrée sur le vrai composant.
-                </p>
+            {vues.get("composants") && (
+              <Section id="composants" titre="Champs et états">
                 {autres.map((b) => (
                   <RegleBouton
                     key={b.cle}
@@ -602,11 +659,11 @@ export default function Mark() {
                     retablir={retablir}
                   />
                 ))}
-                {voitCases && <Cases />}
+                {voitCases && <a href="#hors">Cases et choix</a>}
               </Section>
             )}
 
-            {GROUPES_MESURES.map((g) => {
+            {!web && GROUPES_MESURES.map((g) => {
               const liste = mesuresVues.filter((m) => m.groupe === g);
               if (!liste.length) return null;
               return (
@@ -657,7 +714,7 @@ export default function Mark() {
             )}
 
             {vues.get("fixes") && (
-              <Section id="fixes" titre="Règles que tout respecte">
+              <Section id="fixes" titre="Règles communes">
                 <p className="mark-desc">Elles ne se règlent pas ici. Chacune dit ce qui la fait respecter.</p>
                 <ul className="mark-fixes">
                   {fixesVues.map((f) => (
@@ -670,12 +727,6 @@ export default function Mark() {
               </Section>
             )}
 
-            {vues.get("hors") && (
-              <Section id="hors" titre="Pas encore réglable">
-                <HorsReglage aPart={aPart} />
-              </Section>
-            )}
-
             {vues.get("historique") && (
               <Section id="historique" titre="Historique">
                 <Historique versions={versions} courant={s} enBase={enBase} charger={(r) => setS(r)} />
@@ -683,15 +734,16 @@ export default function Mark() {
             )}
 
             {vues.get("code") && (
-              <Section id="code" titre="Pour le code">
-                <PourLeCode enregistrees={aReporter} essai={changements.length} />
+              <Section id="code" titre="Export">
+                <ExportProfile system={system} />
+                {!web && <PourLeCode enregistrees={aReporter} essai={changements.length} />}
               </Section>
             )}
           </main>
 
-          <Form
+          {!web && <Form
             method="post"
-            className="mark-barre"
+            id="appliquer-regles" className="mark-barre"
             data-vide={(!modifie && refus.length === 0 && !resultat) || undefined}
           >
             <input type="hidden" name="regles" value={JSON.stringify(s)} />
@@ -709,20 +761,12 @@ export default function Mark() {
                   à l'essai sur cette page. Le reste de l'outil ne change qu'à l'enregistrement.
                 </span>
               ) : resultat?.ok ? (
-                <span className="mark-ok">
-                  Enregistré. Les couleurs s'appliquent à l'outil, sauf quelques exceptions, et les tailles en partie :
-                  voir <a href="#hors">Pas encore réglable</a>.
-                </span>
-              ) : (
-                <span>
-                  Les couleurs s'appliquent à l'outil, sauf quelques exceptions, et les tailles en partie : voir{" "}
-                  <a href="#hors">Pas encore réglable</a>.
-                </span>
-              )}
+                <span className="mark-ok">Enregistré</span>
+              ) : null}
             </div>
             {modifie && (
               <>
-                <button
+                <Button variant="secondary"
                   type="button"
                   onClick={() => {
                     if (annuler) {
@@ -735,26 +779,19 @@ export default function Mark() {
                   {annuler
                     ? `Oui, annuler ${pluriel(changements.length, "changement", "changements")}`
                     : "Annuler les changements"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="primary"
                   disabled={refus.length > 0}
                   onClick={() => setConfirmer(true)}
                 >
                   Enregistrer…
-                </button>
+                </Button>
               </>
             )}
             <Fenetre ouverte={confirmer && modifie} fermer={() => setConfirmer(false)} titre="Appliquer ces règles ?">
               <p className="mark-desc">
-                {changements.length > 1 ? "Ces règles changent" : "Cette règle change"} dans Mikado Pro et les PDF
-                produits ensuite, dans la minute. Le PDF d'un devis déjà publié garde ses couleurs ; sa page en ligne
-                prend les nouvelles
-                {changements.some((k) => k.startsWith("mesure:"))
-                  ? " ; une taille, un arrondi ou une ombre seulement sur les écrans déjà branchés"
-                  : ""}
-                . L'historique permet d'y revenir.
+                Les changements s’appliquent à Mikado Pro et aux prochains PDF. Les PDF déjà publiés restent inchangés.
               </p>
               <ul className="mark-diff">
                 {changements.map((k) => (
@@ -770,15 +807,15 @@ export default function Mark() {
                 ))}
               </ul>
               <div className="mark-rangee mark-fenetre-actions">
-                <button type="button" onClick={() => setConfirmer(false)}>
-                  Revenir à la page
-                </button>
-                <button className="primary" disabled={nav.state !== "idle"}>
+                <Button variant="secondary" type="button" onClick={() => setConfirmer(false)}>
+                  Annuler
+                </Button>
+                <Button type="submit" form="appliquer-regles" disabled={nav.state !== "idle"}>
                   {nav.state === "submitting" ? "Enregistrement…" : "Appliquer"}
-                </button>
+                </Button>
               </div>
             </Fenetre>
-          </Form>
+          </Form>}
 
           <Fenetre
             ouverte={blocage.state === "blocked"}
@@ -790,12 +827,12 @@ export default function Mark() {
               {changements.length > 1 ? "s" : ""}. En quittant, tu {changements.length > 1 ? "les" : "le"} perds.
             </p>
             <div className="mark-rangee mark-fenetre-actions">
-              <button type="button" onClick={() => blocage.reset?.()}>
-                Rester sur la page
-              </button>
-              <button type="button" className="danger" onClick={() => blocage.proceed?.()}>
+              <Button variant="secondary" type="button" onClick={() => blocage.reset?.()}>
+                Rester
+              </Button>
+              <Button variant="destructive" type="button" onClick={() => blocage.proceed?.()}>
                 Quitter sans enregistrer
-              </button>
+              </Button>
             </div>
           </Fenetre>
         </div>
@@ -809,10 +846,11 @@ export default function Mark() {
  * haut de l'écran, ou la dernière de la page quand on est tout en bas. Un clic
  * dans le sommaire l'impose le temps du défilement.
  */
-function useSectionActive(): [string, (id: string) => void] {
+function useSectionActive(web: boolean): [string, (id: string) => void] {
   const [actif, setActif] = useState<string>(SECTIONS[0][0]);
   const impose = useRef<{ id: string; jusqua: number } | null>(null);
   useEffect(() => {
+    impose.current = null;
     let image = 0;
     const calculer = () => {
       image = 0;
@@ -836,7 +874,7 @@ function useSectionActive(): [string, (id: string) => void] {
       window.removeEventListener("resize", planifier);
       cancelAnimationFrame(image);
     };
-  }, []);
+  }, [web]);
   // Au téléphone, le sommaire défile de côté : l'onglet actif reste visible.
   useEffect(() => {
     const nav = document.querySelector<HTMLElement>(".mark-sommaire");
@@ -875,28 +913,7 @@ function Fenetre({
   titre: string;
   children: ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useRef(`fenetre-${Math.random().toString(36).slice(2, 8)}`).current;
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (ouverte && !d.open) d.showModal();
-    if (!ouverte && d.open) d.close();
-  }, [ouverte]);
-  return (
-    <dialog
-      ref={ref}
-      className="mark-fenetre"
-      aria-labelledby={id}
-      onClose={fermer}
-      onClick={(e) => {
-        if (e.target === ref.current) fermer();
-      }}
-    >
-      <h2 id={id}>{titre}</h2>
-      {children}
-    </dialog>
-  );
+  return ouverte ? <Modal title={titre} onClose={fermer}>{children}</Modal> : null;
 }
 
 /** Une valeur de règle lisible, précédée de sa couleur quand c'en est une. */
@@ -954,9 +971,9 @@ function Retablir({ code, onClick, quoi = "Rétablir" }: { code?: string; onClic
   return (
     <span className="mark-retablir">
       {code && <span>D'origine : {code} · </span>}
-      <button type="button" className="text-button" onClick={onClick}>
+      <Button variant="link" type="button" onClick={onClick}>
         {quoi}
-      </button>
+      </Button>
     </span>
   );
 }
@@ -1051,7 +1068,7 @@ function ChampHex({ label, valeur, onValide }: { label: string; valeur: string; 
   const valide = lu !== null;
   return (
     <>
-      <input
+      <Input
         className="mark-hex"
         aria-label={`Code couleur : ${label}`}
         aria-invalid={(sorti && !valide) || undefined}
@@ -1117,7 +1134,7 @@ function ChoixCouleur({
         style={vide ? undefined : { ...apercu, background: `var(--${valeur})` }}
         aria-hidden
       />
-      <select
+      <NativeSelect
         value={valeur}
         aria-label={contexte ? `${contexte} : ${minuscule(label)}` : undefined}
         onChange={(e) => onChange(e.target.value)}
@@ -1133,7 +1150,7 @@ function ChoixCouleur({
             ))}
           </optgroup>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }
@@ -1153,34 +1170,37 @@ function comparer(b: Bouton, a: string, z: string, c: Map<string, string>, s: Su
   return proche ? "proche" : "different";
 }
 
-/** Le composant lui-même, dans l'état montré, pour l'aperçu d'une case. */
-/** Onglets et menu n'ont pas de bordure : leur filet se dessine en trait intérieur, comme dans l'outil. */
-const enTrait = ({ borderColor, ...reste }: CSSProperties): CSSProperties => ({
-  ...reste,
-  boxShadow: `inset 0 0 0 var(--trait-1) ${borderColor ?? "transparent"}`,
-});
+const variante = (cle: string) => {
+  switch (cle) {
+    case "principal": return "default";
+    case "tertiaire": return "ghost";
+    case "en-ligne": return "link";
+    case "danger": return "destructive";
+    default: return "secondary";
+  }
+};
 
 function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSProperties }) {
   switch (b.cle) {
     case "selection":
       return (
-        <span className="mark-faux-onglet" style={enTrait(style)}>
+        <span className="mark-faux-onglet" style={style}>
           {etat === "choisi" ? "Choisi" : "Autre choix"}
         </span>
       );
     case "champ":
-      return <input className="mark-faux-champ" readOnly tabIndex={-1} value="Villa Uccle" style={style} aria-hidden />;
+      return <span className="mark-faux-champ flex h-9 items-center rounded-md px-3 text-sm" style={style}>Villa Uccle</span>;
     case "pastille": {
       const nom = etatsDe(b).find((e) => e.cle === etat)?.nom ?? b.nom;
       return (
-        <span className="badge" style={enTrait(style)}>
+        <span className="badge" style={style}>
           {nom}
         </span>
       );
     }
     case "navigation":
       return (
-        <span className="mark-faux-nav" style={enTrait(style)}>
+        <span className="mark-faux-nav" style={style}>
           Devis
         </span>
       );
@@ -1188,16 +1208,14 @@ function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSPropert
       return (
         <span className="mark-faux-lien">
           Voir le{" "}
-          <a href="#composants" tabIndex={-1} aria-hidden style={style} onClick={(e) => e.preventDefault()}>
-            devis signé
-          </a>
+          <span className="underline" style={style}>devis signé</span>
         </span>
       );
     default:
       return (
-        <button type="button" className={b.classe || undefined} style={style} tabIndex={-1} aria-hidden>
-          {b.nom}
-        </button>
+        <Button asChild variant={variante(b.cle)} style={style}>
+          <span>{b.nom}</span>
+        </Button>
       );
   }
 }
@@ -1206,25 +1224,28 @@ function Apercu({ b, etat, style }: { b: Bouton; etat: string; style: CSSPropert
 function VraiComposant({ b }: { b: Bouton }) {
   switch (b.cle) {
     case "selection":
-      return <AccountTabs current="cabinet" />;
+      return <ToggleGroup type="single" defaultValue="bureau" aria-label="Compte">
+        <ToggleGroupItem value="profil">Profil</ToggleGroupItem>
+        <ToggleGroupItem value="bureau">Bureau</ToggleGroupItem>
+      </ToggleGroup>;
     case "champ":
       return (
         <div className="mark-vrais-champs">
           <Champ label="Nom du client">
-            <input defaultValue="Villa Uccle" />
+            <Input defaultValue="Villa Uccle" />
           </Champ>
           <Champ label="Adresse e-mail" erreur="Cette adresse n'a pas de @.">
-            <input defaultValue="client.be" />
+            <Input defaultValue="client.be" />
           </Champ>
         </div>
       );
     case "pastille":
       return (
         <div className="mark-rangee">
-          <s-badge>Brouillon</s-badge>
-          <s-badge tone="success">Accepté</s-badge>
-          <s-badge tone="warning">À vérifier</s-badge>
-          <s-badge tone="critical">Refusé</s-badge>
+          <StatusBadge>Brouillon</StatusBadge>
+          <StatusBadge tone="success">Accepté</StatusBadge>
+          <StatusBadge tone="warning">À vérifier</StatusBadge>
+          <StatusBadge tone="critical">Refusé</StatusBadge>
         </div>
       );
     case "navigation":
@@ -1254,24 +1275,16 @@ function VraiComposant({ b }: { b: Bouton }) {
     default:
       return (
         <div className="mark-rangee">
-          <button type="button" className={b.classe || undefined}>
+          <Button type="button" variant={variante(b.cle)}>
             {b.nom}
-          </button>
-          <button type="button" className={b.classe || undefined} disabled>
+          </Button>
+          <Button type="button" variant={variante(b.cle)} disabled>
             Désactivé
-          </button>
+          </Button>
         </div>
       );
   }
 }
-
-const CONSIGNE_VRAI: ReadonlyMap<string, string> = new Map(Object.entries({
-  selection: "Les onglets de « Mon compte ».",
-  champ: "Clique dans le premier champ ; le second est en erreur.",
-  pastille: "Les pastilles des listes de devis et de commandes.",
-  lien: "Survole le lien.",
-  navigation: "Le vrai menu : survole Catalogue ou Commandes.",
-}));
 
 function RegleBouton({
   b,
@@ -1352,7 +1365,7 @@ function RegleBouton({
             <a href={`#${ancre(CLE_FOCUS)}`}>réglés plus bas</a>.
           </p>
         )}
-        <p className="mark-glisse mark-note">Glisse de côté pour voir les {etats.length + 1} cases.</p>
+        <p className="mark-glisse mark-note">{etats.length + 1} états</p>
         <div className="mark-etats">
           {etats.map((e, i) => {
             const texte = teinte(b, e.cle, "texte", c, s);
@@ -1426,7 +1439,7 @@ function RegleBouton({
               </div>
             );
           })}
-          <div className="mark-etat-case mark-vrai">
+          <div className="mark-etat-case">
             <span className="mark-etat-nom">Dans l'outil</span>
             {/* Les vrais onglets et le vrai menu sont des liens : ici, on les essaie sans quitter la page. */}
             <div
@@ -1438,10 +1451,6 @@ function RegleBouton({
             >
               <VraiComposant b={b} />
             </div>
-            <span className="mark-note">
-              {CONSIGNE_VRAI.get(b.cle) ??
-                "Survole-le ou touche-le, clique, ou atteins-le avec Tab : c'est le vrai bouton de l'outil."}
-            </span>
           </div>
         </div>
       </div>
@@ -1467,9 +1476,9 @@ function Communs({
         <p>{COMMUNS.focus.usage}</p>
         <div className="mark-rangee mark-rangee-focus" style={apercu}>
           {variantes.map((b) => (
-            <button key={b.cle} type="button" className={`${b.classe} mark-focus`.trim()} tabIndex={-1} aria-hidden>
+            <Button key={b.cle} type="button" variant={variante(b.cle)} className="mark-focus" tabIndex={-1} aria-hidden>
               {b.nom}
-            </button>
+            </Button>
           ))}
         </div>
         <ChoixCouleur
@@ -1491,14 +1500,14 @@ function Communs({
         <p>{COMMUNS.desactive.usage}</p>
         <div className="mark-rangee" style={apercu}>
           {variantes.map((b) => (
-            <button key={b.cle} type="button" className={b.classe || undefined} disabled aria-hidden>
+            <Button key={b.cle} type="button" variant={variante(b.cle)} disabled aria-hidden>
               {b.nom}
-            </button>
+            </Button>
           ))}
         </div>
         <label className="mark-choix mark-choix-seul" data-change={s[CLE_DESACTIVE] !== undefined || undefined}>
           <span className="mark-choix-nom">Opacité</span>
-          <select
+          <NativeSelect
             aria-label={`${COMMUNS.desactive.nom} : opacité`}
             value={desactive(s)}
             onChange={(e) => poser(CLE_DESACTIVE, e.target.value)}
@@ -1508,7 +1517,7 @@ function Communs({
                 {lisible(o.variable)}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <MessagesErreur cles={[CLE_DESACTIVE]} />
         {s[CLE_DESACTIVE] !== undefined && (
@@ -1534,25 +1543,25 @@ function DessinMesure({ m }: { m: Mesure }) {
     case "touch":
       return (
         <span className="mark-rangee">
-          <button type="button" tabIndex={-1} aria-hidden style={{ minHeight: v, height: v }}>
+          <Button variant="secondary" type="button" tabIndex={-1} aria-hidden style={{ minHeight: v, height: v }}>
             Créer un devis
-          </button>
-          <input readOnly tabIndex={-1} aria-hidden value="Villa Uccle" style={{ minHeight: v, height: v }} />
+          </Button>
+          <Input readOnly tabIndex={-1} aria-hidden value="Villa Uccle" style={{ minHeight: v, height: v }} />
         </span>
       );
     case "pill":
       return (
         <span className="mark-rangee">
-          <button type="button" tabIndex={-1} aria-hidden style={{ borderRadius: v }}>
+          <Button variant="secondary" type="button" tabIndex={-1} aria-hidden style={{ borderRadius: v }}>
             Créer un devis
-          </button>
-          <button type="button" tabIndex={-1} aria-hidden style={{ borderRadius: v }}>
+          </Button>
+          <Button variant="secondary" type="button" tabIndex={-1} aria-hidden style={{ borderRadius: v }}>
             Annuler
-          </button>
+          </Button>
         </span>
       );
     case "radius-field":
-      return <input readOnly tabIndex={-1} aria-hidden value="Villa Uccle" style={{ borderRadius: v }} />;
+      return <Input readOnly tabIndex={-1} aria-hidden value="Villa Uccle" style={{ borderRadius: v }} />;
     case "radius-card":
       return (
         <span className="mark-carte" style={{ borderRadius: v }}>
@@ -1562,9 +1571,9 @@ function DessinMesure({ m }: { m: Mesure }) {
     case "control-pad":
     case "compact-pad":
       return (
-        <button type="button" tabIndex={-1} aria-hidden style={{ paddingInline: v }}>
+        <Button variant="secondary" type="button" tabIndex={-1} aria-hidden style={{ paddingInline: v }}>
           Créer un devis
-        </button>
+        </Button>
       );
     case "gutter":
       return (
@@ -1603,24 +1612,19 @@ function LigneMesure({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: s
       <div className="mark-ligne-texte">
         <strong>{m.nom}</strong>
         {m.note && <span className="mark-role">{m.note}</span>}
-        {m.shadcn && (
-          <span className="mark-attention">
-            À trancher : les composants shadcn/ui utilisent {m.shadcn}, l'outil {lisible(primitiveMesure(m))}.
-          </span>
-        )}
       </div>
       <div className="mark-dessin" data-apercu={m.apercu} style={apercu}>
         <DessinMesure m={m} />
       </div>
       <div className="mark-valeur">
-        <select aria-label={m.nom} value={v} onChange={(e) => poser(cle, e.target.value)}>
+        <NativeSelect aria-label={m.nom} value={v} onChange={(e) => poser(cle, e.target.value)}>
           {choixMesure(m).map((o) => (
             <option key={o.variable} value={o.variable}>
               {lisible(o.variable)}
               {o.variable === code ? " (d'origine)" : ""}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         {s[cle] !== undefined && <Retablir code={lisible(code)} onClick={() => poser(cle, null)} />}
         <MessagesErreur cles={[cle]} />
       </div>
@@ -1637,16 +1641,10 @@ function Ombres({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: string
   return (
     <fieldset id={ancre(cle)} className="mark-ombres" data-change={s[cle] !== undefined || undefined}>
       <legend>{m.nom}</legend>
-      <div className="mark-vignettes" style={apercu}>
+      <RadioGroup className="mark-vignettes" aria-label={m.nom} value={v} onValueChange={(valeur) => poser(cle, valeur)} style={apercu}>
         {choixMesure(m).map((o) => (
           <label key={o.variable} className="mark-vignette" data-choisi={o.variable === v || undefined}>
-            <input
-              type="radio"
-              className="visually-hidden"
-              name={cle}
-              checked={o.variable === v}
-              onChange={() => poser(cle, o.variable)}
-            />
+            <RadioGroupItem value={o.variable} />
             <span className="mark-vignette-forme" style={{ boxShadow: `var(${o.variable})` }} />
             <span>
               {lisible(o.variable)}
@@ -1654,107 +1652,9 @@ function Ombres({ m, s, poser }: { m: Mesure; s: Surcharges; poser: (cle: string
             </span>
           </label>
         ))}
-      </div>
+      </RadioGroup>
       {s[cle] !== undefined && <Retablir code={lisible(code)} onClick={() => poser(cle, null)} />}
     </fieldset>
-  );
-}
-
-function Cases() {
-  return (
-    <div className="mark-bloc" style={useApercu()}>
-      <h3>Cases et choix</h3>
-      <p className="mark-desc">Cochées, elles prennent la couleur d'action. Elles n'ont pas de règle propre.</p>
-      <div className="mark-rangee">
-        <label className="check">
-          <input type="checkbox" defaultChecked /> Case cochée
-        </label>
-        <label className="check">
-          <input type="checkbox" /> Case vide
-        </label>
-        <label className="check">
-          <input type="radio" name="mark-radio" defaultChecked /> Choix retenu
-        </label>
-        <label className="check">
-          <input type="radio" name="mark-radio" /> Autre choix
-        </label>
-      </div>
-    </div>
-  );
-}
-
-function HorsReglage({ aPart }: { aPart: Record<string, number> }) {
-  const ecrans = horsReglesParEcran(aPart);
-  return (
-    <div className="mark-hors">
-      <p className="mark-desc">
-        Ces éléments suivent l'outil tel qu'il est programmé. Pour les changer, demande-le à Claude. Une vérification
-        automatique empêche d'en ajouter de nouveaux : couleur de bouton, taille de texte, hauteur, marge, arrondi ou
-        ombre posés à la main.
-      </p>
-      <h3>Tailles, marges, arrondis et ombres des anciens écrans</h3>
-      <p>
-        Les couleurs ci-dessus s'appliquent presque partout (exceptions ci-dessous). Les tailles de texte, les hauteurs
-        des boutons et des champs, les marges, les arrondis et les ombres, en partie seulement : beaucoup d'écrans faits
-        avant cette page (cartes du catalogue, Mon compte, Marques, listes) gardent les leurs. Tu as demandé que l'outil
-        prenne les tailles, marges et arrondis des nouveaux composants (shadcn/ui), seules les couleurs venant de la
-        marque : ces écrans les prendront un par un, avec ce passage. Hauteurs des boutons et des champs, marges
-        intérieures, arrondis, texte courant et petit texte d'origine sont déjà ceux de shadcn, sauf le texte des
-        boutons et la hauteur compacte, marqués « À trancher ». Les titres, la marge de page, la cible au doigt et
-        l'ombre des menus sont propres à l'outil : shadcn n'en fixe pas. Les aperçus de cette page montrent les
-        composants d'aujourd'hui : ils changeront de forme avec ce passage, pas de couleurs.
-      </p>
-      <p>
-        <strong>À trancher avec toi :</strong> une fois l'outil passé à shadcn, une taille réglée ici doit-elle encore
-        s'appliquer à ses composants, ou shadcn garde-t-il toujours les siennes ? Tant que ce n'est pas décidé, une
-        taille réglée ici ne touche que les écrans déjà branchés.
-      </p>
-      <h3>Des boutons qui ne suivent pas encore ces règles</h3>
-      <p>
-        Des boutons faits avant cette page gardent des couleurs posées à la main : icônes (crayon, corbeille, croix),
-        articles des menus déroulants, sélecteur de prix, quantité − +, bouton qui replie le menu, le + du catalogue,
-        Agrandir et vignettes des photos, boutons noirs des écrans d'administration, pièces du moodboard, quelques liens
-        bleus des pages de connexion et de mot de passe. Le sélecteur de prix et les outils des carnets et des
-        moodboards, qu'on enfonce d'un clic, gardent aussi leur propre style.
-      </p>
-      <details className="mark-fichiers">
-        <summary>Écran par écran</summary>
-        <ul className="mark-diff">
-          {ecrans.map(([e, n]) => (
-            <li key={e}>
-              <span>{e}</span>
-              <span>{pluriel(n, "couleur", "couleurs")}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
-      <h3>Ce qui reste fixe</h3>
-      <ul className="mark-fixes">
-        <li>
-          Chaque couleur ci-dessus accepte n'importe quel code. Les autres teintes du code (illustrations,
-          transparences, anciens écrans) ne se règlent pas ici. Quelques détails gardent une teinte fixe : initiales du
-          compte, compteurs des onglets de commandes, vignettes des marques, petits gris de la fiche de devis, barre du
-          bas du catalogue, libellés des matières. Dans les PDF, l'en-tête, le pied de page et la page d'acceptation
-          ajoutée au devis signé restent en noir et gris fixes.
-        </li>
-        <li>La hauteur des lignes de texte, l'espace entre les lettres, l'épaisseur des traits.</li>
-        <li>
-          L'épaisseur (2 px) et l'écart (2 px) du contour qui montre où est le clavier ; seule sa couleur se règle.
-        </li>
-        <li>Un bouton désactivé garde les couleurs de son bouton ; seule sa transparence se règle.</li>
-        <li>
-          Les espaces propres à chaque écran (entre deux blocs, autour d'une photo, dans les champs et les cartes) et la
-          taille des icônes. Seules la marge des boutons et celle de la page se règlent plus haut, dans Espacements.
-        </li>
-        <li>
-          La vitesse des animations, et les largeurs d'écran où la mise en page passe en tablette ou en téléphone.
-        </li>
-        <li>
-          Les bandeaux de message, les tableaux et les bulles d'aide : ils prennent les couleurs ci-dessus, sans règle à
-          eux.
-        </li>
-      </ul>
-    </div>
   );
 }
 
@@ -1792,9 +1692,9 @@ function Historique({
       </p>
       {(enBase > 0 || !vide) && (
         <div className="mark-rangee">
-          <button type="button" disabled={vide} onClick={() => charger({})}>
+          <Button variant="secondary" type="button" disabled={vide} onClick={() => charger({})}>
             {vide ? "Les valeurs d'origine sont sur la page" : "Reprendre les valeurs d'origine"}
-          </button>
+          </Button>
         </div>
       )}
       {uniques.length === 0 ? (
@@ -1820,7 +1720,7 @@ function Historique({
                 <span className="mark-version-qui">
                   <strong>{date(v.le)}</strong>
                   {v.par && <span className="mark-role">{v.par}</span>}
-                  {i === 0 && <s-badge tone="success">En service</s-badge>}
+                  {i === 0 && <StatusBadge tone="success">En service</StatusBadge>}
                 </span>
                 <ul className="mark-version-diff">
                   {Object.keys(v.regles).length === 0 && (
@@ -1839,23 +1739,22 @@ function Historique({
                     </li>
                   )}
                 </ul>
-                <button
+                <Button variant="secondary" size="sm"
                   type="button"
-                  className="small"
                   disabled={surLaPage(v.regles)}
                   onClick={() => charger(v.regles)}
                 >
                   {surLaPage(v.regles) ? "Sur la page" : "Reprendre"}
-                </button>
+                </Button>
               </li>
             );
           })}
         </ol>
       )}
       {uniques.length > 10 && (
-        <button type="button" className="text-button" onClick={() => setTout(!tout)}>
+        <Button variant="link" type="button" onClick={() => setTout(!tout)}>
           {tout ? "Voir les dix dernières" : `Voir les ${uniques.length} versions`}
-        </button>
+        </Button>
       )}
     </>
   );
@@ -1884,15 +1783,14 @@ function PourLeCode({ enregistrees, essai }: { enregistrees: Surcharges; essai: 
         </p>
       )}
       {n === 0 ? (
-        <p className="mark-desc">Rien à reporter : l'outil suit exactement les règles du code.</p>
+        <p className="mark-desc">Les règles sont à jour.</p>
       ) : (
         <>
           <p>
             <strong>
               {n} {pl("règle réglée", "règles réglées")} ici
             </strong>{" "}
-            {pl("s'applique", "s'appliquent")} déjà à l'outil, mais pas encore dans le code. Pour que les prochaines
-            modifications du code {pl("la", "les")} respectent, copie la demande et colle-la à Claude dans le projet.
+            {pl("s'applique", "s'appliquent")} déjà à l'outil, mais pas encore dans le code. Copie les modifications pour les intégrer au projet.
           </p>
           <ul className="mark-diff">
             {Object.keys(enregistrees).map((k) => (
@@ -1905,31 +1803,38 @@ function PourLeCode({ enregistrees, essai }: { enregistrees: Surcharges; essai: 
             ))}
           </ul>
           <div className="mark-rangee">
-            <button type="button" onClick={() => copier("demande", demande)}>
-              {copie === "demande" ? "Demande copiée" : "Copier la demande pour Claude"}
-            </button>
+            <Button variant="secondary" type="button" onClick={() => copier("demande", demande)}>
+              {copie === "demande" ? "Demande copiée" : "Copier les modifications"}
+            </Button>
           </div>
         </>
       )}
       <details className="mark-fichiers">
-        <summary>Fichiers complets, pour un développeur</summary>
+        <summary>Fichiers JSON</summary>
         <div className="mark-rangee">
-          <button
+          <Button variant="secondary" size="sm"
             type="button"
-            className="small"
             onClick={() => copier("jetons", JSON.stringify(jetons, null, 2) + "\n")}
           >
             {copie === "jetons" ? "Copié" : "Copier app/design/jetons.json"}
-          </button>
-          <button
+          </Button>
+          <Button variant="secondary" size="sm"
             type="button"
-            className="small"
             onClick={() => copier("composants", JSON.stringify(composants, null, 2) + "\n")}
           >
             {copie === "composants" ? "Copié" : "Copier app/design/composants.json"}
-          </button>
+          </Button>
         </div>
       </details>
     </div>
+  );
+}
+
+function ExportProfile({ system }: { system: BrandSystem }) {
+  const json = JSON.stringify(system, null, 2);
+  return (
+    <Button asChild variant="secondary" className="w-fit">
+      <a href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`} download={`mikado-${system.id}.json`}>Télécharger le profil JSON</a>
+    </Button>
   );
 }

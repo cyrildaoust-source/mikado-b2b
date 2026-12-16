@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs } from "react-router";
-import ensembleCss from "./styles/ensemble.css?url";
-import clientCss from "./styles/ensemble-client.css?url";
-import entreeCss from "./styles/ensemble-entree.css?url";
+import ensembleCss from "./styles/racine.css?url";
+import clientCss from "./styles/racine-client.css?url";
+import entreeCss from "./styles/racine-entree.css?url";
 import critiqueCss from "./styles/critique.css?inline";
 import { styleZone, type StyleZone } from "./lib/style-zone";
 import { jeton } from "./design/jetons";
@@ -43,7 +43,7 @@ const STYLES = [ensembleCss];
 // Les pages publiques ont la feuille critique dans le HTML. À l'hydratation
 // on la garde sans envoyer une deuxième copie dans le JavaScript.
 const criticalStyle = import.meta.env.SSR || import.meta.env.DEV
-  ? critiqueCss
+  ? `@layer theme, base, mikado, components, utilities; @layer mikado {${critiqueCss}}`
   : document.getElementById("critique")?.textContent ?? "";
 const SHEETS: Record<StyleZone, string> = {
   outil: ensembleCss,
@@ -85,7 +85,7 @@ function usePageLang(): Lang {
   const root = useRouteLoaderData<typeof loader>("root");
   const matches = useMatches();
   for (let i = matches.length - 1; i >= 0; i--) {
-    const { docLang } = pageLangs.parse(matches[i].data);
+    const { docLang } = pageLangs(matches[i].data);
     if (docLang) return docLang;
   }
   return root?.lang ?? "fr";
@@ -113,7 +113,7 @@ export default function App() {
         {outil ? (
           <link rel="stylesheet" href={ensembleCss} />
         ) : (
-          <style id="critique" dangerouslySetInnerHTML={{ __html: criticalStyle }} />
+          <style id="critique" nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: criticalStyle }} />
         )}
         {sheets.filter((href) => href !== ensembleCss).map((href) => (
           <link key={href} rel="preload" as="style" href={href} />
@@ -121,7 +121,7 @@ export default function App() {
         {(outil ? [inter400, inter500, inter600] : [inter400, inter500]).map((href) => (
           <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
         ))}
-        <Links />
+        <Links nonce={nonce} />
       </head>
       <body>
         <LangProvider lang={lang}>

@@ -1,5 +1,4 @@
-import { rawText } from "../domain/form-value";
-import { z } from "zod";
+import { Search } from "lucide-react";
 import type { LoaderFunctionArgs } from "react-router";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -16,7 +15,7 @@ import {
   useRouteError,
   useRouteLoaderData,
 } from "react-router";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { canCreateQuotes, context } from "../services/context.server";
@@ -26,14 +25,14 @@ import { initials } from "../domain/account";
 import { APP_NAME, STUDIO_NAME } from "../domain/brand";
 import { jeton } from "../design/jetons";
 import { Logo } from "../components/Logo";
-import { SHOWROOM_ENABLED } from "../domain/showroom";
+import { SHOWROOM_ENABLED } from "../domain/showroom-enabled";
 import { useT } from "../i18n/react";
 import { openMenus, useMenus } from "../components/useMenus";
 import { LIBELLES } from "../i18n/libelles";
-import { CommandPalette, type PalettePage } from "../components/CommandPalette";
-import { useSwipeToClose } from "../components/gestures";
+import { useCommandPalette, type PalettePage } from "../components/CommandPalette";
+import { Button } from "../components/ui/button";
 
-const editorHandle = z.object({ editor: z.boolean().catch(false) }).catch({ editor: false });
+const AccountActions = lazy(() => import("../components/AccountActions"));
 
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
 export const shouldRevalidate = skipRevalidateWhenOffline;
@@ -41,7 +40,8 @@ export const shouldRevalidate = skipRevalidateWhenOffline;
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   return {
-    demo: c.demo,
+    demo: c.demo && !process.env.APP_DEMO_LOGIN,
+    navWidth: jeton("--rupture-1180"),
     user: c.user,
     canQuote: canCreateQuotes(c),
     pro: await proPricing(request, c),
@@ -58,17 +58,20 @@ export default function App() {
     canQuote,
     track,
     menuIcons,
+    navWidth,
   } = useLoaderData<typeof loader>();
   useActivity(track);
   useMenus(true);
   // Éditeur (mood board) : la page prend toute la place à côté du menu.
-  const editor = useMatches().some((m) => editorHandle.parse(m.handle).editor);
+  const editor = useMatches().some(
+    ({ handle }) => handle !== null && typeof handle === "object" && "editor" in handle && handle.editor === true,
+  );
   return (
     <div
-      className={editor ? "pro-app pro-app-editor" : "pro-app"}
+      className={`pro-app${editor ? " pro-app-editor" : ""}${user?.role === "admin" ? " is-admin" : ""}`}
       data-architecte={user && user.role !== "admin" ? "" : undefined}
     >
-      <ProNav demo={demo} user={user} canQuote={canQuote} menuIcons={menuIcons} />
+      <ProNav demo={demo} user={user} canQuote={canQuote} menuIcons={menuIcons} navWidth={navWidth} />
       <Outlet />
     </div>
   );
@@ -124,98 +127,88 @@ function AccountMenu({
   active: boolean;
   onOpen?: () => void;
 }) {
-  const menu = useRef<HTMLDetailsElement>(null);
-  const { pathname, search } = useLocation();
+  const [requested, setRequested] = useState(false);
   const { t } = useT();
-  useEffect(() => {
-    if (menu.current) menu.current.open = false;
-  }, [pathname, search]);
   if (!user) return null;
+  const name = user.team ? STUDIO_NAME : user.name;
   const identity = (
     <>
       <span className="account-initials" aria-hidden="true">
         {initials(user.name)}
       </span>
-      <span className="account-name">{user.team ? STUDIO_NAME : user.name}</span>
+      <span className="account-name">{name}</span>
     </>
   );
   const cls = `account-link${active ? " active" : ""}`;
   if (demo)
     return (
       <div className="account-menu account-static">
-        <Link to="/app/compte" className={cls} title={`${user.name} · ${t("Mon compte")}`}>
+        <Link to="/app/compte" className={cls} title={`${name} · ${t("Mon compte")}`}>
           {identity}
         </Link>
       </div>
     );
+  const trigger = (
+    <Button
+      className={cls}
+      type="button"
+      variant="ghost"
+      title={name}
+      aria-haspopup="menu"
+      aria-expanded={requested}
+      onFocus={() => void import("../components/AccountActions")}
+      onPointerEnter={() => void import("../components/AccountActions")}
+      onClick={() => setRequested(true)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setRequested(true);
+        }
+      }}
+    >
+      {identity}
+    </Button>
+  );
   return (
-    <details ref={menu} className="action-menu account-menu">
-      <summary
-        className={cls}
-        title={user.name}
-        onClick={() => {
-          if (!menu.current?.open) onOpen?.();
-        }}
-      >
-        {identity}
-      </summary>
-      <div
-        className="account-menu-panel"
-        onClick={(e) => {
-          // SAFETY: le clic vient d'un élément du menu.
-          if ((e.target as Element).closest("a, button") && menu.current)
-            menu.current.open = false;
-        }}
-      >
-        <div className="account-menu-links">
-          <Link to="/app/compte">{t("Mon compte")}</Link>
-          <AccountActions user={user} />
-        </div>
-      </div>
-    </details>
+    <div className="account-menu">
+      {requested ? (
+        <Suspense fallback={trigger}>
+          <AccountActions
+            onOpen={onOpen}
+            role={user.role}
+            fromAdmin={user.fromAdmin}
+            className={cls}
+            title={name}
+          >
+            {identity}
+          </AccountActions>
+        </Suspense>
+      ) : trigger}
+    </div>
   );
 }
 
 type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
 
-function AccountActions({ user }: { user: NavUser }) {
+function MobileAccountActions({ user }: { user: NavUser }) {
   const { t } = useT();
   return (
     <>
       {user?.role === "admin" && (
         <Form method="post" action="/app/changer-de-vue">
-          <button name="vue" value="studio">{t("Ouvrir Mikado Studio")}</button>
+          <Button variant="secondary" name="vue" value="studio">{t("Ouvrir Mikado Studio")}</Button>
         </Form>
       )}
       {(user?.role === "admin" || user?.fromAdmin) && (
         <Form method="post" action="/app/changer-de-vue">
-          <button>{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</button>
+          <Button variant="secondary">{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</Button>
         </Form>
       )}
       <Form method="post" action="/deconnexion">
-        <button>{t("Se déconnecter")}</button>
+        <Button variant="secondary">{t("Se déconnecter")}</Button>
       </Form>
     </>
   );
-}
-
-function backgroundOf(nav: HTMLElement, keep: (HTMLElement | null)[]) {
-  const kept = keep.filter((k): k is HTMLElement => !!k);
-  const out: HTMLElement[] = [];
-  const walk = (el: HTMLElement) => {
-    // SAFETY: les enfants du menu sont des éléments HTML.
-    for (const child of Array.from(el.children) as HTMLElement[]) {
-      if (kept.includes(child)) continue;
-      if (kept.some((k) => child.contains(k))) walk(child);
-      else if (!child.classList.contains("pro-nav-scrim")) out.push(child);
-    }
-  };
-  walk(nav);
-  for (let el: HTMLElement | null = nav; el && el !== document.body; el = el.parentElement)
-    // SAFETY: les voisins du menu sont des éléments HTML.
-    for (const sib of Array.from(el.parentElement?.children ?? []) as HTMLElement[])
-      if (sib !== el && !(sib instanceof HTMLScriptElement)) out.push(sib);
-  return out;
 }
 
 let navReady = false;
@@ -270,25 +263,31 @@ function ProNav({
   user,
   canQuote = true,
   menuIcons = false,
+  navWidth,
 }: {
   demo: boolean;
   user: NavUser;
   canQuote?: boolean;
   menuIcons?: boolean;
+  navWidth: string;
 }) {
   const [open, setOpen] = useState(false);
-  const { pathname, search } = useLocation();
+  const { pathname, search, key: locationKey } = useLocation();
   const { t } = useT();
   const admin = user?.role === "admin";
-  const [collapsed, setCollapsed] = useState(menuIcons);
+  const toggle = useRef<HTMLElement>(null);
+  const [MobileMenu, setMobileMenu] = useState<typeof import("../components/NavigationSheet").NavigationSheet | null>(null);
+  const mobile = !!MobileMenu;
+  const [iconsOnly, setCollapsed] = useState(menuIcons);
+  const collapsed = iconsOnly && !mobile;
   const remember = (next: boolean) => {
     const secure = location.protocol === "https:" ? "; secure" : "";
     document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax${secure}`;
   };
   useEffect(() => {
-    const desktop = window.matchMedia(`(min-width: ${jeton("--rupture-1181")})`);
-    const sync = () => setCollapsed(desktop.matches && /(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(document.cookie));
-    if (!desktop.matches) setCollapsed(false);
+    navReady = true;
+    const media = window.matchMedia(`(max-width: ${navWidth})`);
+    let active = true;
     // Ancien réglage gardé dans le navigateur : repris une fois, en témoin.
     try {
       const old = localStorage.getItem("mikado-menu");
@@ -297,9 +296,33 @@ function ProNav({
       if (old && !document.cookie.includes("mikado-menu=")) remember(old === "icones");
       if (document.cookie.includes("mikado-menu=")) localStorage.removeItem("mikado-menu");
     } catch {}
-    desktop.addEventListener("change", sync);
-    return () => desktop.removeEventListener("change", sync);
-  }, []);
+    const update = () => {
+      if (!media.matches) {
+        setOpen(false);
+        setMobileMenu(null);
+        return;
+      }
+      void import("../components/NavigationSheet").then(({ NavigationSheet }) => {
+        if (!active || !media.matches) return;
+        if (toggle.current?.closest("details")?.open) setOpen(true);
+        setMobileMenu(() => NavigationSheet);
+      }).catch(() => undefined);
+    };
+    const sync = () => {
+      if (!media.matches) setCollapsed(/(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(document.cookie));
+      update();
+    };
+    update();
+    media.addEventListener("change", sync);
+    return () => {
+      active = false;
+      media.removeEventListener("change", sync);
+    };
+  }, [navWidth]);
+  useEffect(() => setOpen(false), [locationKey, admin]);
+  useEffect(() => {
+    if (open) openMenus().forEach((menu) => (menu.open = false));
+  }, [open]);
   const collapse = (next: boolean) => {
     setCollapsed(next);
     remember(next);
@@ -317,58 +340,10 @@ function ProNav({
   const hereSearch = going ? going.search : search;
   const inPieces =
     here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
-  const toggle = useRef<HTMLElement>(null);
-  useEffect(() => {
-    navReady = true;
-  }, []);
-  useEffect(() => setOpen(false), [pathname, search, admin]);
-  useEffect(() => {
-    if (!open) return;
-    openMenus().forEach((menu) => (menu.open = false));
-    const root = document.documentElement;
-    const before = root.style.overflow;
-    root.style.overflow = "hidden";
-    return () => {
-      root.style.overflow = before;
-    };
-  }, [open]);
   const creating =
     moving.state !== "idle" &&
     moving.formMethod === "POST" &&
     !!moving.formAction?.startsWith("/app?index");
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpen(false);
-      toggle.current?.focus({ preventScroll: true });
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
-  const navRef = useRef<HTMLElement>(null);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!open || !nav) {
-      if (wasOpen.current && !open && document.activeElement === document.body)
-        toggle.current?.focus({ preventScroll: true });
-      wasOpen.current = open;
-      return;
-    }
-    wasOpen.current = true;
-    const links = nav.querySelector<HTMLElement>("#pro-nav-links");
-    const hidden = backgroundOf(nav, [links, toggle.current]);
-    hidden.forEach((el) => el.setAttribute("inert", ""));
-    links?.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
-    return () => hidden.forEach((el) => el.removeAttribute("inert"));
-  }, [open]);
-  // Tiroir de l'iPad : il se referme en le poussant vers son bord.
-  const drawer = useSwipeToClose({
-    panel: () => navRef.current?.querySelector<HTMLElement>("#pro-nav-links") ?? null,
-    scrim: () => navRef.current?.querySelector<HTMLElement>(".pro-nav-scrim") ?? null,
-    onClose: () => setOpen(false),
-  });
   const ahead = useNavPrefetch();
   const account = demo ? t("Mode local · catalogue fictif") : user?.team ? STUDIO_NAME : user?.name;
   // Le menu et la recherche ⌘K partagent les mêmes destinations et les mêmes droits.
@@ -382,6 +357,7 @@ function ProNav({
     {
       to: "/app/devis",
       label: admin ? t("Devis") : t("Mes devis"),
+      words: "projets",
       icon: (
         <>
           <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
@@ -464,7 +440,7 @@ function ProNav({
         { to: "/app/activite", label: t("Activité"), words: "architectes visites temps" },
         { to: "/app/utilisateurs", label: t("Accès"), words: "utilisateurs comptes" },
         { to: "/app/matieres", label: t("Matières"), words: "tissus" },
-        { to: "/mark", label: t("Règles du design") },
+        { to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" },
       ],
     });
   if (user)
@@ -493,10 +469,74 @@ function ProNav({
     if (to === "/app/catalogue?rayon=pieces") return inPieces;
     return within(to);
   };
+  const palette = useCommandPalette({
+    enabled: !!user,
+    pages: palettePages,
+    canQuote,
+    collapsed,
+    mobile,
+    icon: <Search className="nav-icon" aria-hidden="true" />,
+  });
+  const links = (
+    <div
+      className="pro-nav-links"
+      id="pro-nav-links"
+      onClick={(e) => {
+        // Ctrl, Cmd ou Maj + clic : la page ne change pas, le tiroir reste.
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+        const a = e.target instanceof Element && e.target.closest("a[href]");
+        if (open && a && a.getAttribute("target") !== "_blank") setOpen(false);
+      }}
+    >
+      {user && palette.trigger}
+      {items.map((item) => {
+        const { to, label, icon, children = [] } = item;
+        const current = active(item);
+        const parent = children.some(active);
+        // Garder les liens suivants à la même hauteur dans la barre latérale.
+        const expanded = current || parent || (to === "/app/catalogue" && !mobile);
+        const state = current ? "active" : parent ? "parent-active" : "";
+        return (
+          <Fragment key={to}>
+            <Link
+              to={to}
+              title={label}
+              onClick={collapsed && children.length ? () => collapse(false) : undefined}
+              aria-label={label}
+              aria-current={current ? "page" : undefined}
+              className={to === "/app/compte" ? `nav-account ${state}` : state}
+            >
+              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">{icon}</svg>
+              <span className="nav-label">{label}</span>
+            </Link>
+            {children.length > 0 && expanded && (
+              <NavSub aria-label={label}>
+                {children.map((page) => (
+                  <Link
+                    key={page.to}
+                    to={page.to}
+                    aria-current={active(page) ? "page" : undefined}
+                    className={active(page) ? "active" : undefined}
+                  >
+                    {page.label}
+                  </Link>
+                ))}
+              </NavSub>
+            )}
+          </Fragment>
+        );
+      })}
+      {mobile && (
+        <div className="pro-nav-account">
+          <span className="muted">{account}</span>
+          {!demo && <MobileAccountActions user={user} />}
+        </div>
+      )}
+    </div>
+  );
   return (
     <nav
-      ref={navRef}
-      className={`pro-nav${open ? " menu-open" : ""}${collapsed ? " is-collapsed" : ""}`}
+      className={`pro-nav${collapsed ? " is-collapsed" : ""}`}
       aria-label={t("Navigation principale")}
       {...ahead.handlers}
     >
@@ -535,113 +575,47 @@ function ProNav({
           </svg>
         </button>
       )}
-      <div
-        className="pro-nav-links"
-        id="pro-nav-links"
-        {...(open ? drawer : {})}
-        onClick={(e) => {
-          // Ctrl, Cmd ou Maj + clic : la page ne change pas, le tiroir reste.
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-          const a = e.target instanceof Element && e.target.closest("a[href]");
-          if (open && a && a.getAttribute("target") !== "_blank") setOpen(false);
-        }}
-      >
-        {user && (
-          <CommandPalette
-            pages={palettePages}
-            canQuote={canQuote}
-            collapsed={collapsed}
-            icon={
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="7" cy="7" r="4.5" />
-                <path d="m10.5 10.5 3.5 3.5" />
-              </svg>
-            }
-          />
-        )}
-        {items.map((item) => {
-          const { to, label, icon, children = [] } = item;
-          const current = active(item);
-          const parent = children.some(active);
-          // Garder les liens suivants à la même hauteur dans la barre latérale.
-          const expanded = current || parent || (to === "/app/catalogue" && !open);
-          const state = current ? "active" : parent ? "parent-active" : "";
-          return (
-            <Fragment key={to}>
-              <Link
-                to={to}
-                title={label}
-                onClick={collapsed && children.length ? () => collapse(false) : undefined}
-                aria-label={label}
-                aria-current={current ? "page" : undefined}
-                className={to === "/app/compte" ? `nav-account ${state}` : state}
-              >
-                <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">{icon}</svg>
-                <span className="nav-label">{label}</span>
-              </Link>
-              {children.length > 0 && expanded && (
-                <NavSub aria-label={label}>
-                  {children.map((page) => (
-                    <Link
-                      key={page.to}
-                      to={page.to}
-                      aria-current={active(page) ? "page" : undefined}
-                      className={active(page) ? "active" : undefined}
-                    >
-                      {page.label}
-                    </Link>
-                  ))}
-                </NavSub>
-              )}
-            </Fragment>
-          );
-        })}
-        {open && (
-          <div className="pro-nav-account">
-            <span className="muted">{account}</span>
-            {!demo && <AccountActions user={user} />}
-          </div>
-        )}
-      </div>
+      {!mobile && links}
+      {user && palette.dialog}
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button className="primary" aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
+            <Button className="lg:min-h-0 lg:justify-start lg:gap-1 lg:px-2 lg:py-1" aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
-            </button>
+            </Button>
           </Form>
         )}
         <AccountMenu
+          key={locationKey}
           user={user}
           demo={demo}
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />
-        {/* Constat 19 : « Menu » s'ouvre avant le JavaScript (details natif ;
-            les règles .menu-open valent aussi pour details[open]). */}
-        <details
-          className="pro-nav-menu"
-          open={open}
-          onToggle={(e) => setOpen(e.currentTarget.open)}
-        >
-          <summary
-            ref={toggle}
-            className="pro-nav-toggle button"
-            aria-controls="pro-nav-links"
+        {MobileMenu ? (
+          <MobileMenu
+            open={open}
+            setOpen={setOpen}
+            trigger={
+              <Button type="button" variant="secondary" className="pro-nav-toggle px-2 whitespace-nowrap">
+                {t("Menu")}
+              </Button>
+            }
           >
-            {open ? t(LIBELLES.fermer) : t("Menu")}
-          </summary>
-        </details>
+            {links}
+          </MobileMenu>
+        ) : (
+          <details className="pro-nav-menu">
+            <Button asChild variant="secondary" className="px-2 whitespace-nowrap">
+              <summary ref={toggle} className="pro-nav-toggle" aria-controls="pro-nav-links">
+                {t("Menu")}
+              </summary>
+            </Button>
+          </details>
+        )}
       </div>
-      {open && (
-        <div
-          className="pro-nav-scrim"
-          aria-hidden="true"
-          onClick={() => setOpen(false)}
-        />
-      )}
     </nav>
   );
 }
@@ -667,9 +641,7 @@ function ErrorPage({ error }: { error: unknown }) {
       detail: String(status),
     });
   }, [track, status]);
-  const detail =
-    (isRouteErrorResponse(error) ? rawText(error.data) : null) ??
-      "";
+  const detail = isRouteErrorResponse(error) && typeof error.data === "string" ? error.data : "";
   const title =
     status === 404
       ? t("Page introuvable")
@@ -716,6 +688,7 @@ function ErrorPage({ error }: { error: unknown }) {
         user={app.user}
         canQuote={app.canQuote}
         menuIcons={app.menuIcons}
+        navWidth={app.navWidth}
       />
       {body}
     </div>

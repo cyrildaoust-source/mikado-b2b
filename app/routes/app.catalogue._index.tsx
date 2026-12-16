@@ -2,6 +2,7 @@ import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useToast } from "../components/ui/Toast";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   Form,
   Link,
@@ -30,12 +31,23 @@ import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server
 import { shelfOf } from "../domain/spare-parts";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
+import { CatalogueGrid, CatalogueSkeleton } from "../components/catalog/CatalogueGrid";
 import { Picker } from "../components/catalog/Picker";
 import { MoreProducts } from "../components/catalog/MoreProducts";
 import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
 import { groupOf, UNIVERSE_LABELS, UNIVERSES, universeOf, universeOfCategory } from "../domain/categories";
 import { chooseFinish, FinishChooserHost } from "../components/catalog/FinishChooser";
+import { ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
 import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
@@ -46,6 +58,9 @@ import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
 import { catalogSearch, parseCatalogQuery } from "../domain/catalog-query";
 import { jeton } from "../design/jetons";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ location }: { location: { search: string } }) => {
   const p = new URLSearchParams(location.search);
@@ -295,6 +310,25 @@ export default function Catalogue() {
     }
     void navigate({ search: params.toString() }, { preventScrollReset: !changingShelf });
   };
+  const navigationType = useNavigationType();
+  const defaults = {
+    marque: filters.vendors,
+    famille: filters.types,
+    designer: filters.designers,
+    modele: filters.model,
+    stock: stocked,
+  };
+  const [picked, setPicked] = useState({ key: location.key, ...defaults });
+  if (picked.key !== location.key) {
+    const restore = navigationType !== "REPLACE" || linkFilters.current;
+    setPicked({ ...(restore ? defaults : picked), key: location.key });
+  }
+  const pick = (name: keyof typeof defaults, update: Partial<typeof defaults>) => {
+    const form = champ.current?.form;
+    if (!form) return;
+    flushSync(() => setPicked({ ...picked, ...update }));
+    filter(form, name);
+  };
   const withFilters = (id?: number | null) => {
     // En changeant de tarif, conserver l'adresse exacte si le catalogue
     // est à jour. Sinon reprendre la saisie, comme au changement de devis.
@@ -333,6 +367,7 @@ export default function Catalogue() {
   const linkedQuote = changingQuote ? nextTarget : openQuote?.id ?? (target === NO_QUOTE ? NO_QUOTE : null);
   const devis = linkedQuote ? `${QUOTE_PARAM}=${linkedQuote}` : "";
   const dockTarget = changingQuote ? quotes.find((q) => String(q.id) === nextTarget)?.id : openQuote?.id;
+  const selectedQuote = quotes.find((q) => q.id === openQuote?.id);
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
@@ -455,7 +490,7 @@ export default function Catalogue() {
       model: change.model,
       after: undefined,
     })}`);
-  const busy = navigation.state === "loading";
+  const busy = navigation.state === "loading" && navigation.location.pathname === location.pathname;
   const filtered = !!(
     filters.q ||
     filters.vendors.length ||
@@ -471,7 +506,6 @@ export default function Catalogue() {
   const shelf = query();
   const more = useFetcher<typeof loader>();
   const userId = useRouteLoaderData<typeof import("./app").loader>("routes/app")?.user?.id;
-  const navigationType = useNavigationType();
   // Ne pas rattacher les pages suivantes à une première page qui a changé.
   const scope = useMemo(
     () => JSON.stringify([userId, shelf, next, items.map((i) => i.id)]),
@@ -593,7 +627,7 @@ export default function Catalogue() {
         {target && <input type="hidden" name={QUOTE_PARAM} value={target} />}
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
-        <input
+        <Input
           name="q"
           type="search"
           aria-label={pieces ? tt("Rechercher une pièce détachée") : tt("Rechercher")}
@@ -607,18 +641,8 @@ export default function Catalogue() {
           all="Toutes les marques"
           plural="marques"
           options={facets.vendors.map((v) => ({ value: v, count: 0 }))}
-          selected={filters.vendors}
-          onChange={(form) => {
-            form
-              .querySelectorAll<HTMLInputElement>(
-                'input[name="famille"], input[name="designer"]',
-              )
-              .forEach((c) => (c.checked = false));
-            form
-              .querySelectorAll<HTMLInputElement>('input[name="modele"]')
-              .forEach((c) => (c.disabled = true));
-            filter(form, "marque");
-          }}
+          selected={picked.marque}
+          onChange={(marque) => pick("marque", { marque, famille: [], designer: [], modele: undefined })}
         />
         <Picker
           name="famille"
@@ -630,9 +654,9 @@ export default function Catalogue() {
             group: groupOf(f.type),
             keywords: facets.keywords?.[f.type],
           }))}
-          selected={filters.types}
-          onChange={(form) => filter(form, "famille")}
-          disabled={!filters.types.length && familyList.length < (filters.vendors.length ? 1 : 2)}
+          selected={picked.famille}
+          onChange={(famille) => pick("famille", { famille })}
+          disabled={!picked.famille.length && familyList.length < (picked.marque.length ? 1 : 2)}
           hint={tt("Pas de catégorie à choisir")}
         />
         <Picker
@@ -641,24 +665,24 @@ export default function Catalogue() {
           all="Tous les designers"
           plural="designers"
           options={designers.map((d) => ({ value: d.name, count: d.count }))}
-          selected={filters.designers}
-          onChange={(form) => filter(form, "designer")}
-          disabled={designers.length < 2 && filters.designers.length === 0}
+          selected={picked.designer}
+          onChange={(designer) => pick("designer", { designer })}
+          disabled={designers.length < 2 && picked.designer.length === 0}
           hint={
-            filters.vendors.length
+            picked.marque.length
               ? tt("Pas de designer à choisir pour cette marque")
               : tt("Choisissez d'abord une marque")
           }
         />
-        {filters.model && <input type="hidden" name="modele" value={filters.model} />}
+        {picked.modele && <input type="hidden" name="modele" value={picked.modele} />}
         {!pieces && (
           <label className="catalogue-instock-toggle">
-            <input
-              type="checkbox"
+            <Checkbox
               name="stock"
               value="1"
-              defaultChecked={stocked}
-              onChange={(e) => filter(e.currentTarget.form!, "stock")}
+              checked={picked.stock}
+              defaultChecked={picked.stock}
+              onCheckedChange={(stock) => pick("stock", { stock: stock === true })}
             />
             {tt("En stock")}
           </label>
@@ -712,8 +736,8 @@ export default function Catalogue() {
       )}
       {items.length ? (
         <div key={shelf} className="catalogue-results">
-          <ul
-            className={`catalogue-grid${openQuote && !addingBlocked ? " can-drag" : ""}`}
+          <CatalogueGrid
+            className={openQuote && !addingBlocked ? "can-drag" : undefined}
             aria-busy={busy}
           >
             {shown.map((p, rank) => (
@@ -825,7 +849,7 @@ export default function Catalogue() {
                 </Link>
               </li>
             ))}
-          </ul>
+          </CatalogueGrid>
           {/* Le bouton de chaque page cède sa place aux produits demandés. */}
           {cursor && (
             <div key={cursor} className="catalogue-more" ref={sentinel}>
@@ -833,6 +857,8 @@ export default function Catalogue() {
             </div>
           )}
         </div>
+      ) : busy ? (
+        <CatalogueSkeleton />
       ) : (
         !error && (
           <div className="empty-state">
@@ -921,91 +947,81 @@ export default function Catalogue() {
           role="region"
           aria-label={tt("Devis en cours")}
         >
-          <details className="action-menu dock-menu dock-pick dock-pick-quote">
-            <summary title={tt("Changer de devis")}>
-              <small>{tt("Devis")}</small>
-              <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">{openQuote ? openQuote.title : tt("Choisir…")}</strong>
-            </summary>
-            <div>
-              {openQuote && (
-                <button type="button" className="active" aria-pressed="true" onClick={(e) => {
-                  e.currentTarget.closest("details")!.open = false;
+          <div className="dock-pick dock-pick-quote">
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="ghost" className="justify-between gap-1.5 whitespace-nowrap shadow-none" title={tt("Changer de devis")}>
+                  <small>{tt("Devis")}</small>
+                  <strong title={openQuote?.title} data-coupe-admise="barre du catalogue">
+                    {openQuote ? openQuote.title : tt("Choisir…")}
+                  </strong>
+                  <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="top" align="start" className="w-80">
+                <DropdownMenuRadioGroup value={openQuote ? String(openQuote.id) : ""} onValueChange={(id) => {
+                  if (id !== String(openQuote?.id) || changingQuote) chooseQuote(Number(id));
                 }}>
-                  <span>
-                    {openQuote.title}
-                    <small>
-                      {[
-                        ...(() => {
-                          const q = quotes.find((x) => x.id === openQuote.id);
-                          return q ? [q.customer, q.number] : [];
-                        })(),
-                        `${money(openQuote.total)} HTVA`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </span>
-                </button>
-              )}
-              {otherQuotes.map((q) => (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={(e) => {
-                    e.currentTarget.closest("details")!.open = false;
-                    chooseQuote(q.id);
-                  }}
-                >
-                  <span>
-                    {q.title}
-                    <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
-                  </span>
-                </button>
-              ))}
-              {openQuote && (
-                <button
-                  type="button"
-                  className="dock-pick-leave"
-                  onClick={(e) => {
-                    e.currentTarget.closest("details")!.open = false;
-                    chooseQuote(null);
-                  }}
-                >
-                  {tt("Ne plus ajouter à ce devis")}
-                </button>
-              )}
-            </div>
-          </details>
+                  {openQuote && (
+                    <DropdownMenuRadioItem value={String(openQuote.id)}>
+                      <span className="grid">
+                        {openQuote.title}
+                        <small className="text-muted-foreground">
+                          {[selectedQuote?.customer, selectedQuote?.number, money(openQuote.total) + " HTVA"]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </span>
+                    </DropdownMenuRadioItem>
+                  )}
+                  {otherQuotes.map((q) => (
+                    <DropdownMenuRadioItem key={q.id} value={String(q.id)}>
+                      <span className="grid">
+                        {q.title}
+                        <small className="text-muted-foreground">{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
+                      </span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+                {openQuote && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => chooseQuote(null)}>
+                      {tt("Ne plus ajouter à ce devis")}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           {openQuote && room && openQuote.sections.length > 0 && (
-            <details className="action-menu dock-menu dock-pick dock-pick-room">
-              <summary title={tt("Changer de pièce")}>
-                <small>{tt("Pièce")}</small>
-                <strong title={room.title} data-coupe-admise="barre du catalogue">{room.title}</strong>
-              </summary>
-              <div>
-                {openQuote.sections.map((section) => (
-                  <button
-                    key={section.id}
-                    type="button"
-                    aria-pressed={section.id === room.id}
-                    className={section.id === room.id ? "active" : ""}
-                    onClick={(e) => {
-                      e.currentTarget.closest("details")!.open = false;
-                      chooseRoom(section.id);
-                    }}
-                  >
-                    <span>
-                      {section.title}
-                      <small>
-                        {section.groups.length
-                          ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
-                          : tt("Vide")}
-                      </small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </details>
+            <div className="dock-pick dock-pick-room">
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" disabled={addingBlocked} className="justify-between gap-1.5 whitespace-nowrap shadow-none" title={tt("Changer de pièce")}>
+                    <small>{tt("Pièce")}</small>
+                    <strong title={room.title} data-coupe-admise="barre du catalogue">{room.title}</strong>
+                    <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="start" className="w-64">
+                  <DropdownMenuRadioGroup value={room.id} onValueChange={chooseRoom}>
+                    {openQuote.sections.map((section) => (
+                      <DropdownMenuRadioItem key={section.id} value={section.id}>
+                        <span className="grid">
+                          {section.title}
+                          <small className="text-muted-foreground">
+                            {section.groups.length
+                              ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
+                              : tt("Vide")}
+                          </small>
+                        </span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           )}
           <span className="dock-status" role="status">
             {dragCard && openQuote ? (

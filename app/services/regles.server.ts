@@ -1,6 +1,6 @@
 import { z } from "zod";
 import db from "../db.server";
-import { constats, cssSurcharges, horsRegles, nettoyer, type Constat, type Surcharges } from "../domain/regles";
+import { constats, cssSurcharges, nettoyer, type Constat, type Surcharges } from "../domain/regles";
 
 // Les surcharges sont lues à chaque page (root.tsx) : gardées 30 s en mémoire
 // pour ne pas ajouter une requête à chaque chargement. Un enregistrement sur
@@ -142,16 +142,4 @@ export async function historique(): Promise<Version[]> {
       nombre: Object.keys(regles).length,
     };
   });
-}
-
-// Feuilles de l'outil, lues à la construction : « où c'est utilisé ».
-const FEUILLES = import.meta.glob<string>(["../styles/*.css", "!../styles/critique.css"], {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
-
-/** Couleurs de bouton posées à la main hors des règles, par feuille. */
-export function boutonsAPart(): Record<string, number> {
-  return horsRegles(Object.fromEntries(Object.entries(FEUILLES).map(([f, t]) => [f.split("/").pop()!, t])));
 }

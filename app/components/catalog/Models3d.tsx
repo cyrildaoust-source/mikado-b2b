@@ -1,5 +1,6 @@
 import { ACCESS_NOTE, pconLink, type Models3d } from "../../domain/models3d";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
 
 /** Fichiers 3D sur demande : le formulaire commun des demandes (constat 18). */
 function Models3dRequest({ vendor, title, intro, onRequest }: { vendor: string; title: string; intro: boolean; onRequest?: () => void }) {
@@ -8,9 +9,9 @@ function Models3dRequest({ vendor, title, intro, onRequest }: { vendor: string; 
   return (
     <p className="models-request">
       {intro && <span>{tx("Fichiers 3D de {title} chez {vendor} : sur demande.", { vendor, title })} </span>}
-      <button type="button" className="button" onClick={onRequest}>
+      <Button variant="secondary" type="button" onClick={onRequest}>
         {t("Demander les fichiers 3D")}
-      </button>
+      </Button>
     </p>
   );
 }

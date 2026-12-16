@@ -300,14 +300,13 @@
   background: var(--ink);
   color: var(--couleur-ffffff);
 }
-.quote-check-choice input {
+.quote-check-choice [role="radio"] {
   position: absolute;
   inset: 0;
-  margin: 0;
   opacity: 0;
   cursor: pointer;
 }
-.quote-check-choice label:has(input:focus-visible) {
+.quote-check-choice label:has([role="radio"]:focus-visible) {
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
@@ -316,7 +315,7 @@
   border-top: var(--trait-1) solid var(--line);
   padding-top: var(--espace-12);
 }
-.quote-check-ok summary {
+.quote-check-ok > [data-slot="collapsible-trigger"] {
   cursor: pointer;
   color: var(--ink-2);
   font-size: var(--t-body);

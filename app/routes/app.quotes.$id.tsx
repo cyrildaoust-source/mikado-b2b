@@ -1,3 +1,4 @@
+import { TooltipProvider } from "../components/ui/tooltip";
 import { errorFields } from "../domain/fields";
 import { documentSeller, ownerVatFranchise } from "../services/seller.server";
 import { archiveLoss } from "../domain/loss";
@@ -55,8 +56,8 @@ import {
   CatalogueBrowser,
   type CatalogueTarget,
 } from "../components/quote/CatalogueBrowser";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { PaneDivider } from "../components/quote/PaneDivider";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { QuoteWorkspace } from "../components/quote/QuoteWorkspace";
 import { readCatalogueWidth } from "../domain/catalogue-width";
 import { useFetchers } from "react-router";
 import {
@@ -507,11 +508,16 @@ function useKeyRemountedOnOutsideVersion(q: { id: number; version: number; state
   }
   return `${q.id}-${remounts}`;
 }
-/** Largeur du catalogue choisie par l'architecte, lue par la feuille de style. */
-type CatalogueStyle = CSSProperties & { "--catalogue-w": string };
-const catalogueStyle = (px: number): CatalogueStyle => ({ "--catalogue-w": `${px}px` });
 
 export default function Quote() {
+  return (
+    <TooltipProvider delayDuration={400}>
+      <QuotePage />
+    </TooltipProvider>
+  );
+}
+
+function QuotePage() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
@@ -525,7 +531,6 @@ export default function Quote() {
   }, [data.q.state]);
   const [catalogue, setCatalogue] = useState(false);
   // Séparation déplaçable : largeur lue une fois, le glissé la garde ensuite.
-  const workspace = useRef<HTMLDivElement>(null);
   const [catalogueWidth] = useState(data.catalogueWidth);
   // Alternative ou option en cours : le catalogue ajoute sous ce produit.
   const [alternative, setAlternative] = useState<CatalogueTarget | null>(null);
@@ -586,25 +591,24 @@ export default function Quote() {
   );
   return (
     <>
-    <div
-      ref={workspace}
-      className={`quote-workspace${catalogue ? " catalogue-open" : ""}`}
-      style={catalogueWidth ? catalogueStyle(catalogueWidth) : undefined}
-    >
-      <CatalogueBrowser
-        quoteId={data.q.id}
+      <QuoteWorkspace
+        initialWidth={catalogueWidth}
         open={catalogue}
-        onClose={() => {
-          setCatalogue(false);
-          setAlternative(null);
-        }}
-        alternative={alternative}
-        onCancelAlternative={() => chooseAlternative(null)}
-        onTarget={chooseAlternative}
-        rooms={rooms}
-      />
-      <PaneDivider workspace={workspace} />
-      <div className="quote-pane">
+        catalogue={
+          <CatalogueBrowser
+            quoteId={data.q.id}
+            open={catalogue}
+            onClose={() => {
+              setCatalogue(false);
+              setAlternative(null);
+            }}
+            alternative={alternative}
+            onCancelAlternative={() => chooseAlternative(null)}
+            onTarget={chooseAlternative}
+            rooms={rooms}
+          />
+        }
+      >
         <button
           type="button"
           className="catalogue-toggle"
@@ -614,9 +618,8 @@ export default function Quote() {
           {catalogue ? tt("Fermer le catalogue") : tt("Catalogue")}
         </button>
         {editor}
-      </div>
-    </div>
-    <FinishChooserHost />
+      </QuoteWorkspace>
+      <FinishChooserHost />
     </>
   );
 }

@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { DAY, readKpiPeriod } from "../domain/trend";
+import { Disclosure } from "../components/Disclosure";
+import { Modal } from "../components/quote/Modal";
+import { Champ } from "../components/form/Champ";
+import { DialogFooter } from "../components/ui/dialog";
+import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import {
   Form,
   Link,
   useFetcher,
   useLoaderData,
+  useNavigation,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
@@ -21,69 +28,104 @@ import { reconcileAccounting } from "../services/accounting.server";
 import { money } from "../domain/format";
 import { pageTitle } from "../domain/brand";
 import { publicMessage } from "../services/errors.server";
-import { decisionOrders, orderFromDecision } from "../services/conversion.server";
+import {
+  decisionOrders,
+  orderFromDecision,
+} from "../services/conversion.server";
 import { publishStatusAfter } from "../services/program-status.server";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useT } from "../i18n/react";
 import { useConfirmation } from "../components/Confirmation";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export const meta = () => [{ title: pageTitle("À facturer") }];
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  const q = (new URL(request.url).searchParams.get("q") || "").trim();
   const url = new URL(request.url);
-  const rows = await invoiceQueue(c.shop);
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 100);
+  const period = url.searchParams.has("facture")
+    ? readKpiPeriod(url.searchParams.get("facture"))
+    : null;
+  const sort = url.searchParams.get("tri") === "montant" ? "montant" : "date";
+  const direction = url.searchParams.get("ordre") === "asc" ? "asc" : "desc";
+  const factor = direction === "asc" ? 1 : -1;
+  const rows = await invoiceQueue(
+    c.shop,
+    q,
+    null,
+    period ? new Date(Date.now() - period * DAY) : undefined,
+  );
+  rows.sort((a, b) => {
+    if (sort === "montant") {
+      const byNet = invoiceAmount(a) - invoiceAmount(b);
+      if (byNet) return factor * byNet;
+    }
+    return (
+      factor *
+        (a.invoicedAt ?? a.acceptedAt).localeCompare(
+          b.invoicedAt ?? b.acceptedAt,
+        ) || b.id - a.id
+    );
+  });
   // Chaque groupe montre 25 lignes, « Voir plus » pour les suivantes
   // (14/12/2026) ; le compte du titre porte sur tout le groupe.
-  const group = (key: string, page: string, title: string, help: string, of: typeof rows) => ({
+  const group = (
+    key: string,
+    page: string,
+    title: string,
+    of: typeof rows,
+  ) => ({
     key,
     title,
-    help,
+
     // Lien d'un e-mail (`?dossier=12#decision-12`) : la tranche du dossier est là.
     page: voirPlus(url, page).cut(of, of.length, (r) => r.id === focus),
   });
-  const focus = Number(url.searchParams.get("dossier")) || null;
+  const project = Number(url.searchParams.get("projet"));
+  const focus =
+    Number(url.searchParams.get("dossier")) ||
+    rows.find((r) => r.quoteId === project && r.status === "signed")?.id;
   const results = voirPlus(url, "resultats");
-  const found = q ? await invoiceQueue(c.shop, q, results.take) : null;
-  const orders = await decisionOrders([...rows, ...(found ?? [])].map((r) => r.quoteId));
+  const found = q || period ? rows : null;
+  const orders = await decisionOrders(rows.map((r) => r.quoteId));
   return {
     groups: [
       group(
         "signed",
         "a-facturer",
         "À facturer",
-        "Contresignés ou commandés directement par l’architecte. Fixez l’échéance une fois la facture faite.",
         rows.filter((r) => r.status === "signed"),
       ),
       group(
         "accepted",
         "contresignature",
         "En attente de contresignature",
-        "Le client a accepté ; l’architecte a 48 h pour contresigner. Rien n’est facturé avant.",
         rows.filter((r) => r.status === "accepted"),
       ),
       group(
         "invoiced",
         "impayes",
-        "Facturés, en attente de paiement",
-        "Notez le paiement : la commission de parrainage du devis n’est acquise qu’à ce moment-là. Un avoir la réduit.",
+        "À encaisser",
         rows.filter((r) => r.status === "invoiced" && !r.paidAt),
       ),
       group(
         "paid",
         "payes",
-        "Payés ces 30 derniers jours",
-        "",
+        "Payés · 30 jours",
         rows.filter((r) => r.status === "invoiced" && r.paidAt),
       ),
     ],
     // Constat 40 : une facture payée depuis longtemps se retrouve pour un avoir.
     q,
-    found: found ? results.cut(found) : null,
+    sort,
+    direction,
+    period,
+    found: found ? results.cut(found, found.length) : null,
     /** Audit S1 : commande Shopify liée à chaque devis, par numéro de devis. */
     orders: Object.fromEntries(orders),
     shop: c.shop,
@@ -107,12 +149,19 @@ export async function action({ request }: ActionFunctionArgs) {
       return { ok: `Crédit de ${money(amount)} réservé sur cette facture.` };
     }
     if (form.get("intent") === "cancel") {
-      await cancelSignedDecision(c.shop, id, c.user?.id ?? null, String(form.get("reason") || ""));
+      await cancelSignedDecision(
+        c.shop,
+        id,
+        c.user?.id ?? null,
+        String(form.get("reason") || ""),
+      );
       return { ok: "Commande annulée : le devis est archivé." };
     }
     if (form.get("intent") === "shopify-order") {
       const o = await orderFromDecision(c.shop, id, c.admin);
-      return { ok: `Commande Shopify ${o.draftName ?? ""} créée en brouillon.` };
+      return {
+        ok: `Commande Shopify ${o.draftName ?? ""} créée en brouillon.`,
+      };
     }
     if (form.get("intent") === "release") {
       await releaseCredit(c.shop, id);
@@ -185,89 +234,125 @@ type Row = Awaited<ReturnType<typeof invoiceQueue>>[number];
 
 function CreditReservation({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
-  return (
-    <f.Form method="post" className="invoice-form invoice-reserve">
-      <input type="hidden" name="id" value={row.id} />
-      <input type="hidden" name="credit" value={row.referralCredit} />
-      {row.creditReserved ? (
-        <>
-          <span className="muted">
-            Crédit de {money(row.referralCredit)} réservé sur cette facture.
-          </span>
-          <button
-            name="intent"
-            value="release"
-            className="text-button"
-            disabled={f.state !== "idle"}
-          >
-            Libérer
-          </button>
-        </>
-      ) : (
-        <button
-          name="intent"
-          value="reserve"
-          className="text-button"
-          disabled={f.state !== "idle"}
-        >
-          Réserver le crédit de {money(row.referralCredit)} avant de facturer
-        </button>
-      )}
-      {f.data?.error && <span className="error">{f.data.error}</span>}
-    </f.Form>
-  );
-}
-
-function InvoiceForm({ row }: { row: Row }) {
-  const f = useFetcher<{ ok?: string; error?: string }>();
   const { guard, dialog } = useConfirmation();
-  const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
   return (
     <>
+      {dialog}
       <f.Form
         method="post"
-        className="invoice-form"
-        // Sans retour possible depuis l'écran : on demande confirmation.
+        className="invoice-form invoice-reserve"
         onSubmit={guard({
-          title: `Marquer le devis ${row.number} comme facturé ?`,
-          detail: [
-            "Il quittera la liste « À facturer ».",
-            row.referralCredit
-              ? `Crédit parrainage déduit : ${money(row.referralCredit)} HTVA. Montant à facturer : ${money(row.billing!.net - row.referralCredit)} HTVA. Le crédit est verrouillé sur cette facture.`
-              : "",
-          ].join("\n"),
-          confirm: "Marquer comme facturé",
+          title: row.creditReserved
+            ? "Libérer le crédit ?"
+            : "Réserver le crédit ?",
+          detail: money(row.referralCredit),
+          confirm: row.creditReserved ? "Libérer" : "Réserver",
         })}
       >
         <input type="hidden" name="id" value={row.id} />
         <input type="hidden" name="credit" value={row.referralCredit} />
-        <label>
-          N° de facture
-          <input
-            name="invoiceNumber"
-            required
-            autoCorrect="off"
-            spellCheck={false}
-            maxLength={60}
-            placeholder="F2026-0123"
-            autoComplete="off"
-          />
-        </label>
-        <label>
-          Échéance
-          <input type="date" name="dueDate" defaultValue={in30} required />
-        </label>
-        <button className="primary" disabled={f.state !== "idle"}>
-          {f.state !== "idle" ? "Enregistrement…" : "Marquer comme facturé"}
-        </button>
+        {row.creditReserved ? (
+          <>
+            <span className="muted">
+              Crédit de {money(row.referralCredit)} réservé sur cette facture.
+            </span>
+            <Button
+              variant="link"
+              name="intent"
+              value="release"
+              disabled={f.state !== "idle"}
+            >
+              Libérer
+            </Button>
+          </>
+        ) : (
+          <Button
+            variant="link"
+            name="intent"
+            value="reserve"
+            disabled={f.state !== "idle"}
+          >
+            Réserver le crédit de {money(row.referralCredit)} avant de facturer
+          </Button>
+        )}
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
-      {row.billing?.kind === "architect" &&
-        (row.referralCredit > 0 || row.creditReserved) && (
-          <CreditReservation row={row} />
-        )}
-      <CancelOrder row={row} />
-      {dialog}
+    </>
+  );
+}
+
+function invoiceAmount(row: Row) {
+  return row.billing && Number.isFinite(row.billing.net)
+    ? row.billing.net
+    : row.clientNet;
+}
+
+function InvoiceForm({ row }: { row: Row }) {
+  const f = useFetcher<{ ok?: string; error?: string }>();
+  const [open, setOpen] = useState(false);
+  const busy = f.state !== "idle";
+  const close = () => {
+    if (!busy) setOpen(false);
+  };
+  const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
+  return (
+    <>
+      <Button type="button" onClick={() => setOpen(true)}>
+        Facturer
+      </Button>
+      {open && (
+        <Modal title={`Facturer ${row.number}`} onClose={close}>
+          <f.Form method="post" className="grid min-w-0 grid-cols-1 gap-4">
+            <input type="hidden" name="id" value={row.id} />
+            <input type="hidden" name="credit" value={row.referralCredit} />
+            <div className="min-w-0 wrap-anywhere">
+              <span className="text-sm font-medium">
+                {money(invoiceAmount(row) - row.referralCredit)} HTVA
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {row.project} · {row.client}
+              </span>
+            </div>
+            {row.referralCredit > 0 && (
+              <span>
+                Crédit déduit et verrouillé · {money(row.referralCredit)}
+              </span>
+            )}
+            <Champ label="N° de facture">
+              <Input
+                name="invoiceNumber"
+                required
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={60}
+                placeholder="F2026-0123"
+                autoComplete="off"
+              />
+            </Champ>
+            <Champ label="Échéance">
+              <Input type="date" name="dueDate" defaultValue={in30} required />
+            </Champ>
+            {f.data?.error && (
+              <span role="alert" className="error">
+                {f.data.error}
+              </span>
+            )}
+            <DialogFooter className="mt-2">
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={close}
+                disabled={busy}
+              >
+                Annuler
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy ? "Enregistrement…" : "Marquer facturé"}
+              </Button>
+            </DialogFooter>
+          </f.Form>
+        </Modal>
+      )}
     </>
   );
 }
@@ -276,8 +361,7 @@ function CancelOrder({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const { guard, dialog } = useConfirmation();
   return (
-    <details>
-      <summary>Annuler cette commande (essai ou erreur)</summary>
+    <Disclosure title="Annuler la commande">
       <f.Form
         method="post"
         className="invoice-form"
@@ -293,20 +377,34 @@ function CancelOrder({ row }: { row: Row }) {
         <input type="hidden" name="id" value={row.id} />
         <label>
           Raison
-          <input name="reason" required minLength={3} maxLength={500} placeholder="Commande d'essai" />
+          <Input
+            name="reason"
+            required
+            minLength={3}
+            maxLength={500}
+            placeholder="Commande d'essai"
+          />
         </label>
-        <button name="intent" value="cancel" disabled={f.state !== "idle"}>
+        <Button
+          variant="destructive"
+          name="intent"
+          value="cancel"
+          disabled={f.state !== "idle"}
+        >
           {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
-        </button>
+        </Button>
         {f.data?.error && <span className="error">{f.data.error}</span>}
       </f.Form>
-      {/* Seulement pendant la question, le volet est alors ouvert. */}
       {dialog}
-    </details>
+    </Disclosure>
   );
 }
 
-type Order = { status: string; draftId: string | null; draftName: string | null };
+type Order = {
+  status: string;
+  draftId: string | null;
+  draftName: string | null;
+};
 
 /**
  * Audit S1 (15/12/2026) : Mikado Deco crée le brouillon de commande Shopify
@@ -319,7 +417,10 @@ function ShopifyOrder({ row, order }: { row: Row; order?: Order }) {
   const [asking, setAsking] = useState(false);
   const busy = f.state !== "idle";
   const send = () => {
-    f.submit({ id: String(row.id), intent: "shopify-order" }, { method: "post" });
+    f.submit(
+      { id: String(row.id), intent: "shopify-order" },
+      { method: "post" },
+    );
     setAsking(false);
   };
   if (order?.status === "ordered" && order.draftId)
@@ -335,18 +436,22 @@ function ShopifyOrder({ row, order }: { row: Row; order?: Order }) {
         </a>
       </p>
     );
-  const pending = order?.status === "order-creating" || order?.status === "order-uncertain";
+  const pending =
+    order?.status === "order-creating" || order?.status === "order-uncertain";
   return (
     <div className="invoice-shopify">
-      <button
+      <Button
+        variant="secondary"
         type="button"
         disabled={busy || !connected}
         aria-busy={busy || undefined}
         onClick={() => (pending ? send() : setAsking(true))}
       >
         {pending ? t("Vérifier dans Shopify") : t("Créer la commande Shopify")}
-      </button>
-      {!connected && <small className="muted">{t("Boutique non connectée.")}</small>}
+      </Button>
+      {!connected && (
+        <small className="muted">{t("Boutique non connectée.")}</small>
+      )}
       {f.data?.ok && <span className="success">{f.data.ok}</span>}
       {f.data?.error && <span className="error">{f.data.error}</span>}
       {asking && (
@@ -394,7 +499,7 @@ function PaymentForms({ row }: { row: Row }) {
           <input type="hidden" name="intent" value="paid" />
           <label>
             Payé le
-            <input
+            <Input
               type="date"
               name="paidOn"
               defaultValue={today}
@@ -402,31 +507,43 @@ function PaymentForms({ row }: { row: Row }) {
               required
             />
           </label>
-          <button disabled={paid.state !== "idle"}>Noter payé</button>
+          <Button variant="secondary" disabled={paid.state !== "idle"}>
+            Noter payé
+          </Button>
         </paid.Form>
       )}
       {row.billing?.kind === "architect" && (
-        <details className="invoice-credit">
-          <summary>
-            {row.credited > 0
-              ? `Avoirs : ${money(row.credited)} HTVA`
-              : "Noter un avoir"}
-          </summary>
-          <credit.Form method="post" className="invoice-form">
+        <Disclosure
+          title={
+            row.credited > 0
+              ? `Avoirs · ${money(row.credited)} HTVA`
+              : "Noter un avoir"
+          }
+        >
+          <credit.Form
+            method="post"
+            className="invoice-form"
+            onSubmit={guard({
+              title: `Confirmer l’avoir sur ${row.number} ?`,
+              confirm: "Ajouter l’avoir",
+            })}
+          >
             <input type="hidden" name="id" value={row.id} />
             <input type="hidden" name="intent" value="credit" />
             <label>
               Marchandise HTVA au prix pro, en €
-              <input
+              <Input
                 name="amount"
                 inputMode="decimal"
                 required
                 placeholder="0,00"
               />
             </label>
-            <button disabled={credit.state !== "idle"}>Ajouter l'avoir</button>
+            <Button variant="secondary" disabled={credit.state !== "idle"}>
+              Ajouter l’avoir
+            </Button>
           </credit.Form>
-        </details>
+        </Disclosure>
       )}
       {error && <span className="error">{error}</span>}
       {dialog}
@@ -436,35 +553,57 @@ function PaymentForms({ row }: { row: Row }) {
 
 function Amount({ row }: { row: Row }) {
   const b = row.billing;
-  if (!b) return <span className="muted">Après contresignature</span>;
+  if (!b || !Number.isFinite(b.net))
+    return <p>Montant client · {money(row.clientNet)} HTVA</p>;
   const gross = b.gross ?? (b.kind === "direct" ? row.clientGross : null);
-  if (b.kind !== "architect")
-    return (
-      <span className="invoice-amount">
-        <strong>{money(b.net)} HTVA</strong>
-        {gross !== null && <small>{money(gross)} TVAC</small>}
-      </span>
-    );
   return (
-    <span className="invoice-amount">
-      <strong>{money(b.net)} HTVA</strong>
-      <small>
-        Marchandise publique {money(b.merchandisePublic!)}, prix pro −{" "}
-        {b.discount} %{b.className ? ` (${b.className})` : ""} ligne par ligne :{" "}
-        {money(b.merchandisePro!)}
-        {b.delivery
-          ? ` · livraison ${b.deliveryPercent} % : ${money(b.delivery)}`
-          : ""}
-        {gross !== null ? ` · ${money(gross)} TVAC` : ""}
-      </small>
+    <>
+      <dl className="grid gap-2 text-sm">
+        {b.kind === "architect" &&
+          b.merchandisePublic != null &&
+          b.merchandisePro != null && (
+            <>
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt>Prix public</dt>
+                <dd>{money(b.merchandisePublic)}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt>
+                  Prix pro {b.discount ? `· −${b.discount} %` : ""}{" "}
+                  {b.className}
+                </dt>
+                <dd>{money(b.merchandisePro)}</dd>
+              </div>
+              {b.delivery != null && b.delivery > 0 && (
+                <div className="flex flex-wrap justify-between gap-2">
+                  <dt>
+                    Livraison{" "}
+                    {b.deliveryPercent ? `· ${b.deliveryPercent} %` : ""}
+                  </dt>
+                  <dd>{money(b.delivery)}</dd>
+                </div>
+              )}
+            </>
+          )}
+        <div className="flex flex-wrap justify-between gap-2">
+          <dt>Total HTVA</dt>
+          <dd>{money(b.net)}</dd>
+        </div>
+        {gross !== null && (
+          <div className="flex flex-wrap justify-between gap-2">
+            <dt>Total TVAC</dt>
+            <dd>{money(gross)}</dd>
+          </div>
+        )}
+      </dl>
       {row.balance && <BalanceSteps row={row} />}
-    </span>
+    </>
   );
 }
 
 function BalanceSteps({ row }: { row: Row }) {
   const x = row.balance!;
-  const steps: [string, string][] = [["Facturé", `${money(x.net)} HTVA`]];
+  const steps: [string, string][] = [];
   if (x.creditNotes)
     steps.push(["Avoirs sur la marchandise", `−${money(x.creditNotes)}`]);
   if (x.referral)
@@ -476,20 +615,32 @@ function BalanceSteps({ row }: { row: Row }) {
           : "Crédit parrainage à déduire",
       `−${money(x.referral)}`,
     ]);
-  steps.push([
-    row.paidAt ? "Solde, réglé" : "Solde exigible",
-    `${money(x.due)} HTVA`,
-  ]);
+  if (steps.length)
+    steps.push([
+      row.status === "signed"
+        ? "À facturer"
+        : row.paidAt
+          ? "Payé"
+          : "Solde exigible",
+      `${money(x.due)} HTVA`,
+    ]);
+  if (
+    !steps.length &&
+    !(row.deposit && x.deposit !== null && row.status === "signed")
+  )
+    return null;
   return (
     <>
-      <dl className="invoice-steps">
-        {steps.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {steps.length > 0 && (
+        <dl className="invoice-steps">
+          {steps.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {row.deposit && x.deposit !== null && row.status === "signed" && (
         <small>
           Acompte {row.deposit.percent} %
@@ -503,53 +654,172 @@ function BalanceSteps({ row }: { row: Row }) {
   );
 }
 
+const DetailsButton = lazy(() => import("../components/InvoiceDetailsButton"));
+
 function InvoiceRow({ r }: { r: Row }) {
   const { orders } = useLoaderData<typeof loader>();
+  const [open, setOpen] = useState(false);
+  const details = { "aria-label": `Détail de ${r.number}`, onClick: () => setOpen(true) };
+  const paid = !!r.paidAt;
+  const status = r.late
+    ? "En retard"
+    : r.status === "accepted"
+      ? "À contresigner"
+      : r.status === "signed"
+        ? r.direct
+          ? "Commande directe"
+          : "Contresigné"
+        : paid
+          ? "Payé"
+          : "Facturé";
   return (
-    <li id={`decision-${r.id}`} className={r.late ? "is-late" : undefined}>
-      <div className="invoice-what">
-        <Link to={`/app/quotes/${r.quoteId}`}>
+    <li
+      id={`decision-${r.id}`}
+      className="billing-row"
+      data-late={r.late || undefined}
+    >
+      <div
+        id={r.status === "signed" ? `projet-${r.quoteId}` : undefined}
+        className="min-w-0 wrap-anywhere"
+      >
+        <Link className="block max-w-(--mesure) font-medium" to={`/app/quotes/${r.quoteId}`}>
           {r.number} · {r.project}
         </Link>
-        <span className="muted">
-          {r.direct ? (
-            <>
-              {r.firm} · commande directe de {r.client}, sans signature du
-              client, le {day(r.acceptedAt)}
-            </>
-          ) : (
-            <>
-              {r.firm} · client {r.client} · accepté le {day(r.acceptedAt)}
-              {r.architectSignedAt &&
-                ` · contresigné le ${day(r.architectSignedAt)}`}
-            </>
-          )}
+        <span className="block max-w-(--mesure) text-xs text-muted-foreground">
+          {r.firm} · {r.client}
         </span>
-        {r.late && (
-          <span className="notice">
-            Délai de 48 h dépassé le {day(r.deadline)}
-          </span>
+        {r.invoiceNumber && (
+          <span className="block text-xs">{r.invoiceNumber}</span>
         )}
-        {(r.status === "signed" || r.status === "invoiced") && (
-          <ShopifyOrder row={r} order={orders[r.quoteId]} />
+        {r.accountingIssue && (
+          <span className="notice">{r.accountingIssue}</span>
         )}
       </div>
-      <Amount row={r} />
-      {r.status === "signed" && <InvoiceForm row={r} />}
-      {r.status === "invoiced" && (
-        <div className="invoice-after">
-          <span className="muted">
-            Facture {r.invoiceNumber ?? "sans numéro comptable"} · émise par
-            Mikado Deco le {day(r.invoicedAt!)}
-            {r.dueDate && !r.paidAt && ` · échéance le ${day(r.dueDate)}`}
+      <time className="text-xs text-muted-foreground">
+        {day(r.invoicedAt ?? r.acceptedAt)}
+      </time>
+      <span className="text-sm font-medium">
+        {money(invoiceAmount(r))}
+        {!r.billing && (
+          <small className="block text-muted-foreground">Client</small>
+        )}
+      </span>
+      <div className="min-w-0 text-xs">
+        {status}
+        {r.late && (
+          <span className="block text-destructive">
+            Depuis le {day(r.deadline)}
           </span>
-          {r.accountingIssue && (
-            <span className="notice">Comptabilité : {r.accountingIssue}</span>
-          )}
-          <PaymentForms row={r} />
-        </div>
+        )}
+        {r.dueDate && !paid && (
+          <span className="block">Échéance {day(r.dueDate)}</span>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {r.status === "signed" && <InvoiceForm row={r} />}
+        {r.status === "invoiced" && !paid && (
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            Noter payé
+          </Button>
+        )}
+        <Suspense fallback={
+          <Button type="button" variant="ghost" size="icon" {...details}>
+            <Ellipsis aria-hidden />
+          </Button>
+        }>
+          <DetailsButton {...details} />
+        </Suspense>
+      </div>
+      {open && (
+        <Modal title={`Détail de ${r.number}`} onClose={() => setOpen(false)}>
+          <div className="grid gap-3 wrap-anywhere">
+            <strong>{r.project}</strong>
+            <small>
+              {r.firm} · {r.client} · {r.direct ? "Commandé" : "Accepté"} le{" "}
+              {day(r.acceptedAt)}
+              {r.architectSignedAt &&
+                ` · contresigné le ${day(r.architectSignedAt)}`}
+            </small>
+            <Amount row={r} />
+            {r.status === "invoiced" && (
+              <>
+                <span>
+                  Facture {r.invoiceNumber} du {day(r.invoicedAt!)}
+                </span>
+                <PaymentForms row={r} />
+              </>
+            )}
+            {r.status !== "accepted" && (
+              <ShopifyOrder row={r} order={orders[r.quoteId]} />
+            )}
+            {r.status === "signed" && (
+              <>
+                {r.billing?.kind === "architect" &&
+                  (r.referralCredit > 0 || r.creditReserved) && (
+                    <CreditReservation row={r} />
+                  )}
+                <CancelOrder row={r} />
+              </>
+            )}
+          </div>
+        </Modal>
       )}
     </li>
+  );
+}
+
+function InvoiceList({ rows }: { rows: Row[] }) {
+  const { q, sort, direction, period } = useLoaderData<typeof loader>();
+  const nav = useNavigation();
+  const pending =
+    nav.location?.pathname === "/app/a-facturer"
+      ? new URLSearchParams(nav.location.search)
+      : null;
+  function sortBy(field: string, label: string) {
+    const active = (pending?.get("tri") ?? sort) === field;
+    const Icon = active
+      ? direction === "asc"
+        ? ArrowUp
+        : ArrowDown
+      : ArrowUpDown;
+    const next =
+      active && (pending?.get("ordre") ?? direction) === "desc"
+        ? "asc"
+        : "desc";
+    const term = pending?.get("q") ?? q;
+    return (
+      <Link
+        className="inline-flex items-center gap-1"
+        to={{
+          search: new URLSearchParams({
+            ...(term ? { q: term } : {}),
+            ...(period ? { facture: String(period) } : {}),
+            tri: field,
+            ordre: next,
+          }).toString(),
+        }}
+        preventScrollReset
+        aria-label={`Trier par ${label} · ${next === "asc" ? "croissant" : "décroissant"}`}
+      >
+        {label}
+        <Icon aria-hidden className="size-3" />
+      </Link>
+    );
+  }
+  return (
+    <>
+      <div className="billing-row billing-labels">
+        <span>Projet</span>
+        {sortBy("date", "Date")}
+        {sortBy("montant", "Montant HTVA")}
+        <span>Statut</span>
+      </div>
+      <ul className="m-0 list-none p-0">
+        {rows.map((r) => (
+          <InvoiceRow key={r.id} r={r} />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -583,9 +853,8 @@ function ReconcileForm() {
         />
       </label>
       <small className="muted">
-        Le choix du fichier lance la comparaison. Colonnes lues : numéro,
-        montant HTVA, statut, statut de paiement. Rien n’est modifié : les
-        écarts s’affichent sur chaque facture.
+        Numéro, montant HTVA, statut et paiement. Les écarts seront signalés
+        sans modifier les factures.
       </small>
       {f.data?.ok && <span className="success">{f.data.ok}</span>}
       {f.data?.error && <span className="error">{f.data.error}</span>}
@@ -594,72 +863,74 @@ function ReconcileForm() {
 }
 
 export default function ToInvoice() {
-  const { groups, q, found } = useLoaderData<typeof loader>();
+  const { groups, q, found, period, sort, direction } =
+    useLoaderData<typeof loader>();
+  const nav = useNavigation();
+  const loading =
+    nav.state === "loading" && nav.location?.pathname === "/app/a-facturer";
+  const next = loading ? new URLSearchParams(nav.location.search) : null;
+  const [importing, setImporting] = useState(false);
+  const sections = found
+    ? [
+        {
+          key: "results",
+          title: period ? `Facturé sur ${period} jours` : "Résultats",
+          page: found,
+        },
+      ]
+    : groups.filter((g) => g.page.total);
   return (
-    <main className="workspace">
+    <main className="workspace" aria-busy={loading}>
       <header className="list-header">
-        <div>
-          <h1>À facturer</h1>
-          <p>Devis acceptés en ligne, à facturer à l’architecte au prix pro.</p>
-        </div>
+        <h1>À facturer</h1>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => setImporting(true)}
+        >
+          Comparer un CSV
+        </Button>
       </header>
-      <section className="list-card invoice-tools">
-        <Form method="get" className="invoice-form" role="search">
-          <label>
-            Retrouver une facture émise
-            <input
-              name="q"
-              type="search"
-              defaultValue={q}
-              placeholder="N° de facture, devis, projet ou bureau"
-            />
-          </label>
-          <button>Rechercher</button>
-        </Form>
-        <ReconcileForm />
-      </section>
-      {found && (
-        <section className="list-card invoice-group">
-          <div className="invoice-group-head">
-            <h2>
-              Résultats pour « {q} »{" "}
-              <span className="muted">· {found.items.length}{found.more ? "+" : ""}</span>
-            </h2>
-            <p className="muted">
-              Toutes les factures émises, payées ou non, quelle que soit leur
-              date.
-            </p>
-          </div>
-          {found.items.length ? (
-            <ul className="invoice-list">
-              {found.items.map((r) => (
-                <InvoiceRow key={r.id} r={r} />
-              ))}
-            </ul>
-          ) : (
-            <p className="muted invoice-empty">
-              Aucune facture émise ne correspond.
-            </p>
-          )}
-          <VoirPlus page={found} />
-        </section>
+      {importing && (
+        <Modal title="Comparer un CSV" onClose={() => setImporting(false)}>
+          <ReconcileForm />
+        </Modal>
       )}
-      {groups.map((g) => (
-        <section key={g.key} className="list-card invoice-group">
-          <div className="invoice-group-head">
-            <h2>
-              {g.title} <span className="muted">· {g.page.total}</span>
-            </h2>
-            {g.help && <p className="muted">{g.help}</p>}
-          </div>
-          {g.page.items.length === 0 ? (
-            <p className="muted invoice-empty">Rien pour l’instant.</p>
+      <Form
+        method="get"
+        role="search"
+        className="flex max-w-md items-center gap-2"
+      >
+        <input type="hidden" name="tri" value={next?.get("tri") ?? sort} />
+        <input
+          type="hidden"
+          name="ordre"
+          value={next?.get("ordre") ?? direction}
+        />
+        {period && <input type="hidden" name="facture" value={period} />}
+        <Input
+          aria-label="Rechercher une facture ou un projet"
+          name="q"
+          type="search"
+          defaultValue={q}
+          key={q}
+          placeholder="Facture, projet ou client"
+        />
+        {loading && <span role="status">Recherche…</span>}
+        {(q || period) && (
+          <Link to={`?tri=${sort}&ordre=${direction}`}>Effacer</Link>
+        )}
+      </Form>
+      {!sections.length && <p>Rien à facturer.</p>}
+      {sections.map((g) => (
+        <section key={g.key} id={g.key} className="my-7 min-w-0">
+          <h2 className="mb-3">
+            {g.title} <small>{g.page.total ?? g.page.items.length}</small>
+          </h2>
+          {g.page.items.length ? (
+            <InvoiceList rows={g.page.items} />
           ) : (
-            <ul className="invoice-list">
-              {g.page.items.map((r) => (
-                <InvoiceRow key={r.id} r={r} />
-              ))}
-            </ul>
+            <p>Aucune facture trouvée.</p>
           )}
           <VoirPlus page={g.page} />
         </section>

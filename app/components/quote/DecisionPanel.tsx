@@ -1,8 +1,10 @@
+import { Disclosure } from "../Disclosure";
 import type { Vars } from "../../i18n/core";
 import { useEffect, useRef, useState } from "react";
 import { screenDay, INTL, type Lang } from "../../i18n/core";
 import { useFetcher } from "react-router";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { ConfirmDialog, ConfirmFormDialog } from "../ui/ConfirmDialog";
+import { DropdownMenuItem } from "../ui/dropdown-menu";
 import { RowMenu } from "../ui/RowMenu";
 import { money } from "../../domain/format";
 import type {
@@ -11,6 +13,9 @@ import type {
 } from "../../services/decision.server";
 import { splitName } from "../../domain/person";
 import { useT } from "../../i18n/react";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 export type Supplier = {
   legalName: string;
@@ -93,13 +98,14 @@ export function DecisionPanel({
         <blockquote className="decision-remark">{d.remark}</blockquote>
       )}
       {d.lines.length > 0 && (
-        <details className="decision-lines" open={d.status === "accepted"}>
-          <summary>
-            {d.direct
-              ? t("Sélection commandée")
-              : t("Vente finale acceptée par le client")}
+        <Disclosure
+          className="decision-lines"
+          defaultOpen={d.status === "accepted"}
+          title={<>
+            {d.direct ? t("Sélection commandée") : t("Vente finale acceptée par le client")}
             {t(" · {v1} HTVA", { v1: money(d.net) })}
-          </summary>
+          </>}
+        >
           <table>
             <tbody>
               {d.lines.map((l, i) => (
@@ -120,7 +126,7 @@ export function DecisionPanel({
               ? t("Les lignes retenues par le client. Vos modifications après l’envoi, plus bas, ne lui sont pas parvenues.")
               : t("Les lignes retenues par le client. Plus bas, l’offre envoyée avant son choix.")}
           </p>
-        </details>
+        </Disclosure>
       )}
       {d.status === "accepted" && signPreview?.kind === "architect" && (
           <div className="decision-cost">
@@ -150,21 +156,20 @@ export function DecisionPanel({
           </p>
           {canSign ? (
             <div className="decision-actions">
-              <button
+              <Button
                 type="button"
-                className="primary"
                 disabled={busy}
                 aria-busy={pending === "sign" || undefined}
                 onClick={() => setAsk("sign")}
               >
                 {pending === "sign" ? t("Contresignature en cours…") : t("Contresigner")}
-              </button>
+              </Button>
               {/* Constat 1 (15/12/2026) : « Rouvrir » annule l'accord du
                   client ; il quitte la rangée de « Contresigner ». */}
               <RowMenu label={t("Autres actions sur l’accord")}>
-                <button type="button" disabled={busy} onClick={() => setAsk("reopen")}>
+                <DropdownMenuItem disabled={busy} onSelect={() => setAsk("reopen")}>
                   {t("Rouvrir pour réviser")}
-                </button>
+                </DropdownMenuItem>
               </RowMenu>
             </div>
           ) : (
@@ -225,7 +230,7 @@ export function DecisionPanel({
         </p>
       )}
       {ask === "sign" && (
-        <ConfirmDialog
+        <ConfirmFormDialog
           title={t("Contresigner la commande ?")}
           confirmLabel={t("Contresigner")}
           busy={busy}
@@ -254,7 +259,7 @@ export function DecisionPanel({
               <div className="name-pair">
                 <label>
                   {t("Prénom")}
-                  <input
+                  <Input
                     name="firstName"
                     autoComplete="given-name"
                     defaultValue={splitName(signerName).first}
@@ -264,7 +269,7 @@ export function DecisionPanel({
                 </label>
                 <label>
                   {t("Nom")}
-                  <input
+                  <Input
                     name="lastName"
                     autoComplete="family-name"
                     defaultValue={splitName(signerName).last}
@@ -275,7 +280,7 @@ export function DecisionPanel({
               </div>
             )}
             <label className="decision-confirm">
-              <input type="checkbox" name="confirm" required />
+              <Checkbox name="confirm" required />
               <span>
                 {t("Je confirme la commande telle qu’acceptée par mon client et la transmets à Mikado Pro pour facturation.")}
               </span>
@@ -286,7 +291,7 @@ export function DecisionPanel({
               {failure}
             </p>
           )}
-        </ConfirmDialog>
+        </ConfirmFormDialog>
       )}
       {ask === "reopen" && (
         <ConfirmDialog

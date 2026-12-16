@@ -16,6 +16,8 @@ import {
 import { PageArt, pct, textStyle } from "./PageArt";
 import { inkPath } from "./ink";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { Textarea } from "~/components/ui/textarea";
 
 /** Sans avertissement au rendu serveur : la mesure se fait dans le navigateur. */
 const useLayoutEffect = typeof window === "undefined" ? useEffect : useClientLayoutEffect;
@@ -457,9 +459,9 @@ export function SheetEditor({
             )}
             <div className={`cn-sel-bar${box.y < 90 ? " below" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
               {selected.t === "text" && (
-                <button type="button" onClick={() => setEditing(selected)}>
+                <Button variant="secondary" type="button" onClick={() => setEditing(selected)}>
                   {tt("Modifier")}
-                </button>
+                </Button>
               )}
               {selectionActions(selected)}
             </div>
@@ -485,7 +487,7 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
     el?.setSelectionRange(el.value.length, el.value.length);
   }, []);
   return (
-    <textarea
+    <Textarea
       ref={ref}
       className="cn-text cn-text-edit"
       style={textStyle(item)}

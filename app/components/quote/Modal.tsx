@@ -1,60 +1,71 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { useT } from "../../i18n/react";
-import { LIBELLES } from "../../i18n/libelles";
+import { useRef, type ReactNode } from "react";
+import { cn } from "../../lib/utils";
+import { Dialog, DialogHeader, DialogContent, DialogTitle } from "../ui/dialog";
+
+export function useDialogOpener() {
+  const opener = useRef<HTMLElement | null>(null);
+  return {
+    onOpenAutoFocus() {
+      const item = document.activeElement;
+      const trigger = item?.closest('[role="menu"]')?.getAttribute("aria-labelledby");
+      opener.current = trigger
+        ? document.getElementById(trigger)
+        : item instanceof HTMLElement
+          ? item
+          : null;
+    },
+    onCloseAutoFocus(event: Event) {
+      const target = opener.current;
+      if (!target?.isConnected) return;
+      event.preventDefault();
+      const summary = target.closest("details:not([open])")?.querySelector("summary");
+      (summary ?? target).focus({ preventScroll: true });
+    },
+  };
+}
+
 export function Modal({
   title,
   children,
   onClose,
   wide = false,
-  className = "",
+  className,
 }: {
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
   className?: string;
 }) {
-  const { t } = useT();
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    // Élément qui a ouvert la fenêtre : il reprend le focus à la fermeture.
-    // SAFETY: l'élément actif d'une page est un élément HTML ou null.
-    const opener = document.activeElement as HTMLElement | null;
-    dialog?.showModal();
-    // Sur écran tactile on le laisse : le clavier masquerait la fenêtre.
-    if (matchMedia("(pointer: fine)").matches)
-      dialog
-        ?.querySelector<HTMLElement>(
-          'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(:disabled), textarea:not(:disabled)',
-        )
-        ?.focus();
-    return () => {
-      dialog?.close();
-      if (!opener?.isConnected) return;
-      const menu = opener.closest("details:not([open])");
-      (menu?.querySelector<HTMLElement>("summary") ?? opener).focus({
-        preventScroll: true,
-      });
-    };
-  }, []);
+  const focus = useDialogOpener();
   return (
-    <dialog
-      ref={ref}
-      className={
-        [wide ? "wide-dialog" : "", className].filter(Boolean).join(" ") ||
-        undefined
-      }
-      onCancel={onClose}
-      aria-label={title}
-    >
-      <header className="modal-head">
-        <h2>{title}</h2>
-        <button type="button" onClick={onClose} aria-label={t(LIBELLES.fermer)}>
-          {t(LIBELLES.fermer)}
-        </button>
-      </header>
-      {children}
-    </dialog>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className={cn(
+          "max-h-(--taille-92dvh) min-w-0 grid-cols-1 overflow-y-auto overscroll-contain border-0 text-sm max-sm:p-4",
+          wide && "sm:max-w-5xl",
+          className,
+        )}
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          focus.onOpenAutoFocus();
+          const box = event.currentTarget;
+          if (!(box instanceof HTMLElement)) return;
+          const field = matchMedia("(pointer: fine)").matches
+            ? box.querySelector<HTMLElement>(
+                'input:not([type="hidden"],[type="checkbox"],[type="radio"],:disabled,[readonly]),textarea:not(:disabled,[readonly])',
+              )
+            : null;
+          (field ?? box).focus({ preventScroll: true });
+        }}
+        onCloseAutoFocus={focus.onCloseAutoFocus}
+      >
+        <DialogHeader className="min-w-0 pr-6 text-left">
+          <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }

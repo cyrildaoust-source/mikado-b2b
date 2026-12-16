@@ -29,23 +29,6 @@
 .cn-head-actions form {
   display: contents;
 }
-.cn-attach-menu > summary.button::after {
-  display: none;
-}
-.cn-attach-menu > div form {
-  display: grid;
-  max-height: var(--taille-320);
-  overflow: auto;
-}
-.cn-menu-label {
-  padding: var(--espace-8) var(--espace-12) var(--espace-4);
-  color: var(--ink-3);
-  font-size: var(--texte-12);
-}
-.cn-menu-sep {
-  margin: var(--espace-4) var(--espace-moins-4);
-  border-top: var(--trait-1) solid var(--line);
-}
 .cn-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -204,15 +187,11 @@
     gap: var(--espace-20) var(--espace-16);
   }
   .cn-head-actions,
-  .cn-head-actions .button,
-  .cn-head-actions .action-menu,
+  .cn-head-actions button,
   .cn-search {
     width: 100%;
   }
-  .cn-head-actions .action-menu > summary {
-    justify-content: center;
-    width: 100%;
-  }
+
 }
 
 .cn-sheet {
@@ -363,29 +342,6 @@ body:has(.cn-editor) {
   padding-left: var(--espace-8);
   border-left: var(--trait-1) solid var(--line);
 }
-.pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input {
-  width: 100%;
-  min-height: 0;
-  height: var(--taille-24);
-  padding: 0 var(--espace-4);
-  border: var(--trait-1) solid transparent;
-  border-radius: var(--rayon-6);
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink);
-  font-size: var(--texte-15);
-  font-weight: var(--graisse-500);
-}
-@media (hover: hover) and (pointer: fine) {
-  .pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:hover {
-    border-color: var(--line);
-  }
-}
-.pro-app main.cn-editor .cn-title input.cn-title-input.cn-title-input.cn-title-input:focus {
-  border-color: var(--mikado);
-  background: var(--surface);
-}
-/* Projet rattaché : le numéro d'abord, le nom coupé à droite (constat 30). */
 .cn-editor .cn-project {
   display: flex;
   justify-content: flex-start;
@@ -443,8 +399,7 @@ body:has(.cn-editor) {
   display: inline-flex;
   gap: var(--espace-2);
 }
-.cn-editor button.cn-icon,
-.cn-editor summary.cn-icon {
+.cn-editor button.cn-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -467,25 +422,6 @@ body:has(.cn-editor) {
 .cn-editor .cn-icon:disabled {
   opacity: var(--opacite-0-35);
 }
-.cn-editor summary.cn-icon::after,
-.cn-editor summary.cn-tool::after {
-  display: none;
-}
-.cn-more > div a {
-  display: flex;
-  align-items: center;
-  min-height: var(--taille-36);
-  padding: 0 var(--espace-12);
-  border-radius: var(--radius-small, var(--rayon-6));
-  color: var(--ink);
-  text-decoration: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .cn-more > div a:hover {
-    background: var(--ground);
-  }
-}
-
 .cn-toolbar-row {
   display: flex;
   align-items: center;
@@ -501,11 +437,8 @@ body:has(.cn-editor) {
   align-items: center;
   gap: var(--espace-2);
   padding: var(--espace-2);
-  border-radius: var(--rayon-12);
-  background: var(--ground);
 }
-.cn-editor button.cn-tool,
-.cn-editor summary.cn-tool {
+.cn-editor button.cn-tool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -525,15 +458,6 @@ body:has(.cn-editor) {
     color: var(--ink);
   }
 }
-.cn-editor .cn-tool[aria-pressed="true"] {
-  background: var(--surface);
-  box-shadow: var(--ombre-4);
-  color: var(--mikado);
-}
-.cn-photo-menu > div {
-  right: auto;
-  left: 0;
-}
 .cn-finger {
   flex: none;
 }
@@ -547,39 +471,11 @@ body:has(.cn-editor) {
   min-width: 0;
   padding-left: var(--espace-8);
 }
-.cn-swatches,
-.cn-sizes {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--espace-2);
-}
-.cn-editor .cn-swatch,
-.cn-editor .cn-size {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--taille-34);
-  min-width: var(--taille-34);
-  height: var(--taille-34);
-  min-height: var(--taille-34);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ink);
-}
 .cn-swatch > span {
   width: var(--taille-20);
   height: var(--taille-20);
   border: var(--trait-1) solid var(--couleur-000000-a12);
   border-radius: 50%;
-}
-.cn-editor .cn-swatch[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 var(--espace-2) var(--ink);
-}
-.cn-editor .cn-size[aria-pressed="true"] {
-  background: var(--ground);
 }
 .cn-size-dot {
   border-radius: 50%;
@@ -677,14 +573,6 @@ body:has(.cn-editor) {
   margin-top: var(--espace-6);
   color: var(--ink-3);
   font-size: var(--texte-12);
-}
-.cn-page-menu > div {
-  top: auto;
-  bottom: calc(100% + var(--espace-4));
-}
-.cn-page-menu > div button[aria-pressed="true"] {
-  color: var(--mikado);
-  font-weight: var(--graisse-500);
 }
 .cn-editor .cn-add-page {
   display: flex;
@@ -931,8 +819,7 @@ body:has(.cn-editor) {
   .cn-zoom-value {
     display: none;
   }
-  .cn-editor button.cn-tool,
-  .cn-editor summary.cn-tool {
+  .cn-editor button.cn-tool {
     min-width: var(--taille-38);
     padding: 0 var(--espace-8);
   }
@@ -976,15 +863,19 @@ body:has(.cn-editor) {
 .cn-editor.cn-reading .cn-scroller {
   padding: var(--espace-12);
 }
+[role="menu"] .cn-phone-only,
+[role="menu"] .cn-narrow-only {
+  display: none;
+}
 @media (max-width: 599px) {
   .cn-editor button.cn-phone-only.cn-phone-only {
     display: inline-flex;
   }
-  .cn-editor .cn-more > div button.cn-phone-only.cn-phone-only {
-    display: flex;
+  [role="menu"] .cn-phone-only {
+    display: block;
   }
-  .cn-editor button.cn-finger.cn-finger {
-    display: none;
+  .cn-editor button.cn-finger {
+    display: none !important;
   }
   .cn-top .cn-status {
     font-size: var(--t-tiny);
@@ -999,8 +890,7 @@ body:has(.cn-editor) {
   .cn-toolbar-row > .cn-spacer {
     flex: 1 1 0;
   }
-  .cn-editor button.cn-tool,
-  .cn-editor summary.cn-tool {
+  .cn-editor button.cn-tool {
     min-width: var(--taille-34);
     padding: 0 var(--espace-6);
   }
@@ -1008,20 +898,16 @@ body:has(.cn-editor) {
     gap: 0;
   }
 }
-.cn-editor .cn-more > div button.cn-narrow-only {
-  display: none;
-}
 @media (max-width: 399px) {
   .cn-editor .cn-history button.cn-redo {
     display: none;
   }
-  .cn-editor .cn-more > div button.cn-narrow-only.cn-narrow-only {
-    display: flex;
+  [role="menu"] .cn-narrow-only {
+    display: block;
   }
 }
 @media (max-width: 359px) {
-  .cn-editor button.cn-tool,
-  .cn-editor summary.cn-tool {
+  .cn-editor button.cn-tool {
     min-width: var(--taille-32);
     padding: 0 var(--espace-5);
   }
@@ -1037,15 +923,6 @@ body:has(.cn-editor) {
   .pro-app input.cn-search {
     width: 100%;
   }
-}
-.cn-attach-menu > div button {
-  gap: var(--espace-12);
-  height: auto;
-  min-height: var(--taille-36);
-  max-width: min(var(--taille-420), calc(var(--taille-100vw) - var(--taille-32)));
-  overflow-wrap: anywhere;
-  text-align: left;
-  white-space: normal;
 }
 .cn-menu-when {
   margin-left: auto;

@@ -1,5 +1,4 @@
 [
-  "action-menu",
   "activity-funnel-track",
   "auth-card",
   "auth-page",
@@ -41,7 +40,6 @@
   "line-fixed-price",
   "list-header",
   "modal-actions",
-  "modal-head",
   "name-pair",
   "notice",
   "orders-lines",

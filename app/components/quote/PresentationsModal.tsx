@@ -8,6 +8,7 @@ import {
   IMAGE_LABELS,
   OPTION_LABELS,
   PRICE_LABELS,
+  isDocumentKind,
   optionsQuery,
   readOptions,
   type DocumentKind,
@@ -15,6 +16,9 @@ import {
   type OptionKey,
 } from "../../domain/documents";
 import { useT } from "../../i18n/react";
+import { Checkbox } from "~/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Button } from "~/components/ui/button";
 
 const STORE = "mikado.presentations";
 const BOOLEANS: OptionKey[] = [
@@ -137,31 +141,26 @@ export function PresentationsModal({
   const href = `/app/quotes/${quoteId}/documents?modele=${kind}&version=${version}${query ? `&${query}` : ""}`;
   const changed = query !== "";
   const choice = <T extends string>(
-    key: OptionKey,
+    key: "images" | "prices" | "groupBy",
     values: readonly T[],
     labels: Record<T, string>,
   ) => (
-    <div
-      className="presentation-option"
-      key={key}
-      role="radiogroup"
-      aria-label={OPTION_LABELS[key]}
-    >
+    <div className="presentation-option" key={key}>
       <span>{OPTION_LABELS[key]}</span>
-      <div className="segmented">
+      <RadioGroup
+        className="segmented inline-flex flex-wrap gap-1.5"
+        name={`${kind}-${key}`}
+        aria-label={OPTION_LABELS[key]}
+        value={o[key]}
+        onValueChange={(value) => set({ [key]: value })}
+      >
         {values.map((v) => (
           <label key={v} className={o[key] === v ? "on" : ""}>
-            <input
-              type="radio"
-              name={`${kind}-${key}`}
-              checked={o[key] === v}
-              // SAFETY: key est une clé de DocumentOptions et v une valeur proposée pour cette clé.
-              onChange={() => set({ [key]: v } as Partial<DocumentOptions>)}
-            />
+            <RadioGroupItem value={v} />
             {labels[v]}
           </label>
         ))}
-      </div>
+      </RadioGroup>
     </div>
   );
   return (
@@ -175,9 +174,13 @@ export function PresentationsModal({
         <p className="presentation-intro">
           {t("D’après {v1}.", { v1: versionLabel })}
         </p>
-        <div
+        <RadioGroup
           className="presentation-models"
-          role="radiogroup"
+          name="presentation-model"
+          value={kind}
+          onValueChange={(value) => {
+            if (isDocumentKind(value)) setKind(value);
+          }}
           aria-label={t("Modèle")}
         >
           {DOCUMENT_KINDS.map((k) => (
@@ -185,12 +188,7 @@ export function PresentationsModal({
               key={k}
               className={`presentation-model${k === kind ? " on" : ""}`}
             >
-              <input
-                type="radio"
-                name="presentation-model"
-                checked={k === kind}
-                onChange={() => setKind(k)}
-              />
+              <RadioGroupItem value={k} />
               <Thumb kind={k} />
               <strong>{DOCUMENT_MODELS[k].title}</strong>
               <small>
@@ -199,7 +197,7 @@ export function PresentationsModal({
               </small>
             </label>
           ))}
-        </div>
+        </RadioGroup>
         <fieldset className="presentation-options">
           <legend>{tx("Réglages · {title}", { title: model.title })}</legend>
           <div className="presentation-checks">
@@ -207,14 +205,10 @@ export function PresentationsModal({
               .filter((k) => BOOLEANS.includes(k))
               .map((k) => (
                 <label key={k}>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={Boolean(o[k])}
                     disabled={k === "subtotals" && o.prices !== "lines"}
-                    onChange={(e) =>
-                      // SAFETY: k est une clé booléenne de DocumentOptions.
-                      set({ [k]: e.target.checked } as Partial<DocumentOptions>)
-                    }
+                    onCheckedChange={(checked) => set({ [k]: checked === true })}
                   />
                   {OPTION_LABELS[k]}
                 </label>
@@ -259,28 +253,28 @@ export function PresentationsModal({
         ) : (
           <span className="presentation-status" />
         )}
-        <button
+        <Button variant="secondary"
           type="button"
           onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
           disabled={!changed}
         >
           {t("Réglages d’origine")}
-        </button>
+        </Button>
         {blocked ? (
           <>
-            <button type="button" disabled>
+            <Button variant="secondary" type="button" disabled>
               {t("Aperçu")}
-            </button>
-            <button type="button" className="primary" onClick={onPrepare}>
+            </Button>
+            <Button type="button" onClick={onPrepare}>
               {t("Figer la version")}
-            </button>
+            </Button>
           </>
         ) : (
           <>
             {canFreeze && (
-              <button type="button" onClick={onPrepare}>
+              <Button variant="secondary" type="button" onClick={onPrepare}>
                 {t("Figer la version")}
-              </button>
+              </Button>
             )}
             <a
               className="button"

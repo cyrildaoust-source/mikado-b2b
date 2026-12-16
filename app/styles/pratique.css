@@ -27,7 +27,7 @@
   display: inline-flex;
   margin: 0;
 }
-.pq-chip > input {
+.pq-chip > :is([role="checkbox"], [role="radio"]) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -54,13 +54,13 @@
     border-color: var(--mikado);
   }
 }
-.pq-chip > input:checked + span {
+.pq-chip:has(> [aria-checked="true"]) > span {
   border-color: var(--mikado);
   background: var(--mikado);
   color: var(--couleur-ffffff);
 }
-.pq-chip > input:focus-visible + span {
-  outline: var(--trait-2) solid var(--focus);
+.pq-chip:has(> :focus-visible) > span {
+  outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-2);
 }
 .pq-profession > label.pq-other,
@@ -161,39 +161,11 @@
   flex: none;
 }
 
-/* Onglets de Mon bureau : Identité, Paiement, Documents, Équipe. */
 .cabinet-tabs {
-  display: flex;
-  gap: var(--espace-4);
   max-width: min(100%, var(--taille-760));
-  margin: 0 0 var(--espace-20);
+  margin-bottom: var(--espace-20);
   overflow-x: auto;
-  border-bottom: var(--trait-1) solid var(--line);
   scrollbar-width: none;
-}
-.cabinet-tabs > button {
-  flex: none;
-  min-height: var(--touch);
-  margin: 0 0 var(--espace-moins-1);
-  padding: 0 var(--espace-14);
-  border: 0;
-  border-bottom: var(--trait-2) solid transparent;
-  border-radius: 0;
-  background: none;
-  color: var(--ink-2);
-  font-size: var(--t-body);
-  white-space: nowrap;
-  box-shadow: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .cabinet-tabs > button:hover {
-    color: var(--ink);
-  }
-}
-.cabinet-tabs > button[aria-selected="true"] {
-  border-bottom-color: var(--mikado);
-  color: var(--ink);
-  font-weight: var(--graisse-600);
 }
 .cabinet-page .cabinet-form {
   display: block;
@@ -215,21 +187,12 @@
 }
 .cabinet-panel > h2.cabinet-sub {
   margin-top: var(--espace-8);
-  padding-top: var(--espace-20);
-  border-top: var(--trait-1) solid var(--line);
 }
 .cabinet-panel > .cabinet-panel-lead {
   margin: 0;
 }
 .cabinet-docs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--taille-280)), 1fr));
-  gap: var(--espace-20);
-  align-items: start;
   max-width: var(--taille-760);
-}
-.cabinet-docs > .list-card {
-  margin: 0;
 }
 #cabinet-equipe {
   max-width: var(--taille-760);
