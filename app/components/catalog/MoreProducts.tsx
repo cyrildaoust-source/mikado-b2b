@@ -4,7 +4,7 @@ export function MoreProducts({ loading, disabled, error, load }: {
   loading: boolean;
   disabled?: boolean;
   error: string | null;
-  load: (retry: boolean) => void;
+  load: () => void;
 }) {
   const { t } = useT();
   const more = t("Afficher plus de produits");
@@ -13,7 +13,7 @@ export function MoreProducts({ loading, disabled, error, load }: {
       {error && <span className="visually-hidden" role="alert">{t(error)}</span>}
       <button
         type="button"
-        onClick={() => load(!!error)}
+        onClick={load}
         disabled={disabled || loading}
         title={error ? t(error) : undefined}
       >

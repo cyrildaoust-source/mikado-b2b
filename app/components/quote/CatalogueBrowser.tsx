@@ -185,11 +185,13 @@ export function CatalogueBrowser({
   }, [more.data, more.state]);
 
   const items = [...(data?.items || []), ...(extra?.items ?? [])];
-  const loadMore = (retry = false) => {
-    if (!cursor || more.state !== "idle" || (!retry && requested.current === cursor)) return;
+  const loadMore = (manual = false) => {
+    if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
     setPageError(null);
     requested.current = cursor;
-    more.load(url(query, cursor));
+    // Afficher l’état de chargement avant qu’une réponse très rapide
+    // puisse le remplacer. Sinon le volet peut garder la page précédente.
+    more.load(url(query, cursor), { flushSync: true });
   };
   useEffect(() => {
     const panel = pane.current;
@@ -205,11 +207,11 @@ export function CatalogueBrowser({
     );
     let root = compact.matches ? panel : list;
     let width = list.clientWidth;
-    const remember = () => {
+    const remember = (event?: Event) => {
       if (width !== list.clientWidth || compact.matches !== (root === panel)) return;
       // Un défilement direct jusqu’au bas du volet peut devancer la
       // notification de l’observateur. loadMore dédoublonne par page.
-      if (el && !pageError && root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1)
+      if (event && el && !pageError && root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1)
         loadMore();
       // Le défilement de restauration ne change pas le produit lu. Si
       // trois colonnes en remplacent deux, une autre carte peut passer
@@ -676,7 +678,7 @@ export function CatalogueBrowser({
         )}
         {nextPage && (
           <div key={nextPage} className="catalogue-more" ref={sentinel}>
-            <MoreProducts loading={more.state !== "idle"} disabled={!cursor} error={pageError} load={loadMore} />
+            <MoreProducts loading={more.state !== "idle"} disabled={!cursor} error={pageError} load={() => loadMore(true)} />
           </div>
         )}
       </div>

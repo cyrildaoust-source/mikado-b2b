@@ -516,11 +516,12 @@ export default function Catalogue() {
     if (recentGrids.size > 5) recentGrids.delete(recentGrids.keys().next().value!);
   }, [location.key, extra, userId]);
   const cursor = extra ? extra.next : next;
-  const loadMore = (retry = false) => {
-    // L'observateur peut se déclencher de nouveau avant le rendu du fetcher.
-    if (!cursor || more.state !== "idle" || (!retry && requested.current === cursor)) return;
+  const loadMore = (manual = false) => {
+    // Dédupliquer les notifications de l’observateur, sans bloquer un clic
+    // sur le bouton si la requête précédente n’a pas ajouté les produits.
+    if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
     requested.current = cursor;
-    more.load(`/app/catalogue${query(cursor)}`);
+    more.load(`/app/catalogue${query(cursor)}`, { flushSync: true });
   };
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -828,7 +829,7 @@ export default function Catalogue() {
           {/* Le bouton de chaque page cède sa place aux produits demandés. */}
           {cursor && (
             <div key={cursor} className="catalogue-more" ref={sentinel}>
-              <MoreProducts loading={more.state !== "idle"} error={pageError} load={loadMore} />
+              <MoreProducts loading={more.state !== "idle"} error={pageError} load={() => loadMore(true)} />
             </div>
           )}
         </div>
