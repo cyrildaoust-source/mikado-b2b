@@ -290,6 +290,7 @@ export async function restorePage(who: Who, id: string, pageId: string, index: n
 async function checkedPage(id: string, raw: FormValue | JsonInput) {
   const content = parsePage(raw);
   const json = encodePage(content);
+
   if (!json) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
   const photos = [...new Set(photoIds(content))];
   if (photos.length) {

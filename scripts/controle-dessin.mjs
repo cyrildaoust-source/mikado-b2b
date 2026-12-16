@@ -2,6 +2,7 @@
 // Ce parcours crée un carnet et manipule les éléments d'une planche de démo.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import sharp from "sharp";
 
 const base = new URL(process.argv[2] ?? "http://localhost:3001");
 
@@ -222,6 +223,35 @@ async function carnet() {
   console.log("Carnet OK · doigt, palette hors ligne, gomme, zoom, rotation, stylet et paume, sauvegarde, clavier");
 }
 
+// Sur une page dense, le repère doit garder sa couleur sous les doigts
+// pendant le pincement et après le retour au dessin éditable.
+async function repereSousLesDoigts(sheet, rgb) {
+  await sheet.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await nextFrame();
+  const before = await sheet.boundingBox();
+  const x = Math.round(before.x + before.width / 2);
+  const y = Math.round(before.y + before.width * 0.6);
+
+  const check = async () => {
+    await nextFrame();
+    const clip = { x: x - 2, y: y - 2, width: 4, height: 4 };
+    const pixels = await sharp(await page.screenshot({ clip })).removeAlpha().raw().toBuffer();
+    assert.ok(
+      pixels.every((channel, i) => Math.abs(channel - rgb[i % 3]) < 12),
+      `Le repère a changé sous les doigts (${pixels.subarray(0, 3).join(", ")})`,
+    );
+  };
+
+  await check();
+  await touch("Start", [x - 120, y], [x + 120, y]);
+  await touch("Move", [x - 144, y], [x + 144, y]);
+  await check();
+  assert.ok((await sheet.boundingBox()).width > before.width * 1.15);
+  await touch("End");
+  await check();
+  await button("Dézoomer").tap();
+}
+
 async function pagePleine() {
   // Remplir une deuxième feuille du carnet de test sans simuler 5 000 appuis.
   await rotate(768, 1024);
@@ -245,6 +275,8 @@ async function pagePleine() {
     pts: [10 * (i % 100), 10 * Math.floor(i / 100), 0.5],
   }));
 
+  items[0] = { ...items[0], size: 24, pts: [500, 600, 0.5] };
+
   const { version } = await request({ intent: "save-page", page: full.id, version: full.version, content: { v: 1, paper: "blank", items } });
   await page.reload({ waitUntil: "networkidle" });
   const sheets = page.locator(".cn-sheet-wrap");
@@ -254,6 +286,7 @@ async function pagePleine() {
   checkCenter(opening, await center());
   await rotate(768, 1024);
   const second = sheets.nth(1);
+  await repereSousLesDoigts(second, [29, 29, 31]);
   await second.tap({ position: { x: 100, y: 450 } });
   await page.getByText(/Cette page est trop chargée/).waitFor();
   assert.equal(await second.locator(".cn-ink path").count(), items.length);
@@ -315,6 +348,26 @@ async function pagePleine() {
   await third.locator(".cn-ink path").nth(2).waitFor();
   assert.equal(await second.locator(".cn-ink path").count(), 5000);
   console.log("Page pleine OK · récupération du brouillon et sauvegarde des deux pages après réouverture");
+
+  // Le surligneur jaune doit encore laisser transparaître le bleu de la photo.
+  const buffer = await sharp({ create: { width: 64, height: 64, channels: 3, background: "#22519a" } }).png().toBuffer();
+
+  const upload = await page.request.post(page.url() + "/api", {
+    multipart: { intent: "upload", file: { name: "bleu.png", mimeType: "image/png", buffer } },
+    headers: { origin: base.origin },
+  });
+
+  assert.ok(upload.ok(), `Ajout de la photo, HTTP ${upload.status()}`);
+  const { file } = await upload.json();
+  const { page: annotated } = await request({ intent: "add-page" });
+  const photo = { t: "photo", id: "bleu", file: file.id, x: 400, y: 500, w: 200, h: 200 };
+  const marker = { ...items[0], tool: "marker", color: "#ffd84d" };
+  const content = { v: 1, paper: "blank", items: [photo, marker, ...items.slice(1, 900)] };
+  await request({ intent: "save-page", page: annotated.id, version: annotated.version, content });
+  await page.reload({ waitUntil: "networkidle" });
+  await sheets.last().locator("img").evaluate((img) => img.decode());
+  await repereSousLesDoigts(sheets.last(), [34, 76, 106]);
+  console.log("Photo OK · couleur du surligneur pendant le pincement");
 }
 
 async function planche() {

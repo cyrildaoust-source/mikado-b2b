@@ -1,6 +1,7 @@
 import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { PAGE_H, PAGE_W, type InkItem, type PageContent, type PhotoItem, type TextItem } from "../../domain/carnet";
 import { inkPath } from "./ink";
+import { DENSE_INK, InkPreview } from "./InkPreview";
 
 export const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
@@ -53,7 +54,10 @@ export function PageArt({
 }) {
   const photos = content.items.filter((i): i is PhotoItem => i.t === "photo");
   const texts = content.items.filter((i): i is TextItem => i.t === "text");
+  const preview = paths && content.items.length - photos.length - texts.length > DENSE_INK;
+  const mixed = Boolean(preview && content.items.some((i) => i.t === "ink" && i.tool === "marker"));
   // Le zoom et l'état de la sauvegarde ne modifient aucun des traits.
+
   const strokes = useMemo(
     () => content.items.map((i) => i.t === "ink" ? <Ink key={i.id} item={i} paths={paths} /> : null),
     [content.items, paths],
@@ -79,6 +83,7 @@ export function PageArt({
           </div>
         ),
       )}
+      {preview && <InkPreview key={mixed ? "mixed" : "pen"} items={content.items} paths={paths} mixed={mixed} />}
       <svg className="cn-ink" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} aria-hidden="true">
         {strokes}
         <g ref={inkRef} />

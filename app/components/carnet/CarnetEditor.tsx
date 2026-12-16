@@ -27,6 +27,7 @@ import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
 import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
 import { useCarnetViewport } from "./useCarnetViewport";
 import { PageArt } from "./PageArt";
+import { DENSE_INK } from "./InkPreview";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
@@ -148,6 +149,7 @@ const TOOLS: { key: Tool; label: string }[] = [
   { key: "eraser", label: "Gomme" },
   { key: "text", label: "Texte" },
 ];
+
 const PHONE = `(max-width: ${jeton("--rupture-599")})`;
 
 export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quotes: Quote[] }) {
@@ -159,15 +161,19 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const [pages, setPages] = useState<Page[]>(notebook.pages);
   // Les points sont déjà dans les données du carnet. Sur les gros dessins,
   // ne pas expédier en plus les contours SVG (près de 6 Mo pour 5 000 traits).
+
   const [preparing, setPreparing] = useState(() => {
     let strokes = 0;
+
     for (const page of notebook.pages) {
       for (const item of page.content.items) {
-        if (item.t === "ink" && ++strokes > 400) return true;
+        if (item.t === "ink" && ++strokes > DENSE_INK) return true;
       }
     }
+
     return false;
   });
+
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
   const [files, setFiles] = useState<NotebookFileView[]>(notebook.files);
@@ -217,16 +223,19 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         const [pageId] = dirty.current;
         dirty.current.delete(pageId);
         const page = pagesRef.current.find((p) => p.id === pageId);
+
         if (!page || localOnly.current.has(pageId)) continue;
         setStatus((s) => (s.kind === "offline" ? s : { kind: "saving" }));
         try {
           const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content: page.content });
           setPages((all) => all.map((p) => (p.id === pageId ? { ...p, version } : p)));
           pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, version } : p));
+
           if (dirty.current.has(pageId) || localOnly.current.has(pageId)) {
             // Le brouillon a changé pendant la requête. Il part maintenant
             // de la version que le serveur vient d'accepter.
             const current = pagesRef.current.find((p) => p.id === pageId);
+
             if (current) stash(current, JSON.stringify(current.content));
           } else {
             try {
@@ -238,8 +247,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           const transient = e instanceof TypeError || !status || status >= 500;
           // Une annulation pendant l'envoi peut avoir remis la page au-delà
           // de la limite. Seules les pages encore synchronisables sont relancées.
+
           if (transient && localOnly.current.has(pageId)) continue;
           dirty.current.add(pageId);
+
           if (transient) {
             setStatus({ kind: "offline", text: "Hors ligne : gardé sur cet appareil" });
             clearTimeout(timer.current);
@@ -262,8 +273,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       if (!fits) {
         localOnly.current.add(pageId);
         dirty.current.delete(pageId);
+
         return;
       }
+
       localOnly.current.delete(pageId);
       dirty.current.add(pageId);
       setStatus((s) => (s.kind === "conflict" || s.kind === "error" || s.kind === "offline" ? s : { kind: "saving" }));
@@ -283,6 +296,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         const raw = localStorage.getItem(STASH(p.id));
         if (!raw) continue;
         const s = JSON.parse(raw);
+
         if (s.base === p.version) {
           const content: PageContent = s.content;
           const items = content.items.map((item) => item.t === "ink" ? finishStroke(item) : item);
@@ -318,10 +332,13 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       if (!page) return;
       const json = encodePage(content);
       const reducing = localOnly.current.has(pageId) && content.items.length < page.content.items.length;
+
       if (!json && !reducing) {
         setNotice({ text: "Cette page est trop chargée : continuez sur une nouvelle page." });
+
         return;
       }
+
       undo.current.push({ page: pageId, before: page.content, after: content });
       if (undo.current.length > 80) undo.current.shift();
       redo.current = [];
@@ -359,6 +376,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     setPreparing(false);
     setTouchy(coarse);
     // Une feuille neuve est prête à écrire dès son ouverture, même au téléphone.
+
     if (window.matchMedia(PHONE).matches && pagesRef.current.some((p) => p.content.items.length))
       setReading(true);
     try {
@@ -651,6 +669,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const styled = tool === "pen" || tool === "marker" || tool === "text";
   const documents = files.filter((f) => f.kind === "file");
   const pending = localOnly.current.size ? pages.findIndex((p) => localOnly.current.has(p.id)) : -1;
+
   const status: Status = pending >= 0 && (sync.kind === "saved" || sync.kind === "saving")
     ? { kind: "error", text: "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.", vars: { n: pending + 1 } }
     : sync;

@@ -299,9 +299,12 @@ export function MoodBoardEditor({
     // en premier. La rotation ne change pas la préférence enregistrée.
     const limit = jeton("--rupture-520");
     const compact = matchMedia(`(max-width: ${limit}) and (max-height: ${limit})`);
+
     const layout = () => {
       setSheetFull(false);
+
       if (compact.matches) return setLibraryOpen(false);
+
       try {
         const open = localStorage.getItem("mood-library");
         setLibraryOpen(open ? open === "1" : matchMedia("(pointer: fine)").matches || innerWidth <= 1000);
@@ -309,11 +312,15 @@ export function MoodBoardEditor({
         setLibraryOpen(true);
       }
     };
+
     layout();
+
     try {
       setHintSeen(localStorage.getItem("mood-aide-vue") === "1");
     } catch {}
+
     compact.addEventListener("change", layout);
+
     return () => compact.removeEventListener("change", layout);
   }, []);
   const closeHint = () => {
@@ -796,10 +803,13 @@ export function MoodBoardEditor({
     if (e.button !== 0) return;
     e.stopPropagation();
     // Un changement de page peut avoir démonté la cible avant le lâcher.
+
     if (gesture.current?.el?.isConnected) {
       e.preventDefault();
+
       return;
     }
+
     const rect = boardRef.current!.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
     const el = e.currentTarget.closest<HTMLElement>(".mood-item");
@@ -829,6 +839,7 @@ export function MoodBoardEditor({
   };
   const onItemMove = (e: ReactPointerEvent) => {
     const g = gesture.current;
+
     if (!g?.el || g.pointerId !== e.pointerId) return;
     const dx = (e.clientX - g.startX) / g.rect.width,
       dy = (e.clientY - g.startY) / g.rect.height;
@@ -854,22 +865,28 @@ export function MoodBoardEditor({
       g.el.style.height = `${next.h * 100}%`;
     }
   };
+
   const onItemUp = (e: ReactPointerEvent) => {
     const g = gesture.current;
+
     if (!g || g.pointerId !== e.pointerId) return;
     gesture.current = null;
+
     if (e.type !== "pointerup") {
       // Une interruption du système ne doit pas enregistrer un déplacement.
       if (g.el) {
         g.el.style.transition = "";
         g.el.style.transform = "";
+
         if (g.mode === "resize") {
           g.el.style.width = `${g.item.w * 100}%`;
           g.el.style.height = `${g.item.h * 100}%`;
         }
       }
+
       return;
     }
+
     const last = g.last;
     if (g.moved && last && g.el) {
       const el = g.el;
@@ -1859,6 +1876,7 @@ export function MoodBoardEditor({
                 aria-busy={preparing || undefined}
                 onPointerDown={(e) => {
                   if (gesture.current?.el?.isConnected) return;
+
                   if (
                     e.target === e.currentTarget ||
                     (e.target instanceof Element && e.target.hasAttribute("data-planche"))

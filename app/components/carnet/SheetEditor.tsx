@@ -88,10 +88,11 @@ export function SheetEditor({
   const gesture = useRef<
     | null
     | { kind: "ink"; pointer: number; item: InkItem; path: SVGPathElement; frame: number }
-    | { kind: "erase"; pointer: number; hit: Set<string> }
+    | { kind: "erase"; pointer: number; hit: Set<string>; strokes: { item: InkItem; bounds: Rect }[] }
     | { kind: "tap"; pointer: number; x: number; y: number; cx: number; cy: number; moved: boolean }
     | { kind: "move" | "resize"; pointer: number; x: number; y: number; item: Item; next: Item | null; frame: number }
   >(null);
+
   const at = (clientX: number, clientY: number, r = sheet.current!.getBoundingClientRect()) => {
     return { x: ((clientX - r.left) / r.width) * PAGE_W, y: ((clientY - r.top) / r.height) * PAGE_H };
   };
@@ -146,6 +147,7 @@ export function SheetEditor({
     const radius = reach(10);
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
+
       if (it.t === "ink" && inkHit(it, x, y, radius)) return it;
     }
     for (const kind of ["text", "photo"] as const)
@@ -193,28 +195,37 @@ export function SheetEditor({
 
   const cancelLive = () => {
     const g = gesture.current;
+
     if (g?.kind === "ink") {
       cancelAnimationFrame(g.frame);
       g.path.remove();
     }
+
     if (g?.kind === "erase") showStrokes(g.hit);
+
     if (g?.kind === "move" || g?.kind === "resize") {
       cancelAnimationFrame(g.frame);
       setMoving(null);
     }
+
     gesture.current = null;
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     // SAFETY: le pointerdown vient d'un élément de la feuille.
     if ((e.target as Element).closest(".cn-sel-bar, textarea")) return;
+
     if (e.pointerType === "pen") onPen();
+
     if (e.pointerType === "mouse" && e.button !== 0) return;
+
     if (e.pointerType === "touch") {
       if (!finger && drawing(tool)) return;
       cancelTouch.current = cancelLive;
     }
+
     const p = at(e.clientX, e.clientY);
+
     if (tool === "pen" || tool === "marker") {
       sheet.current?.setPointerCapture(e.pointerId);
       const s = style[tool];
@@ -237,9 +248,18 @@ export function SheetEditor({
       onSelect(null);
       return;
     }
+
     if (tool === "eraser") {
       sheet.current?.setPointerCapture(e.pointerId);
-      gesture.current = { kind: "erase", pointer: e.pointerId, hit: new Set() };
+      // Calculer une fois par geste la zone de chaque trait. Les points
+      // éloignés de la gomme n'ont ensuite plus besoin d'être parcourus.
+      const strokes = [];
+
+      for (const item of content.items) {
+        if (item.t === "ink") strokes.push({ item, bounds: inkBounds(item) });
+      }
+
+      gesture.current = { kind: "erase", pointer: e.pointerId, hit: new Set(), strokes };
       erase(p.x, p.y);
       return;
     }
@@ -261,39 +281,51 @@ export function SheetEditor({
     if (g?.kind !== "erase") return;
     // Seuls les traits touchés changent pendant le mouvement. Une seule
     // mise à jour de la page au lâcher, même si la gomme en traverse cent.
-    for (const it of content.items)
-      if (it.t === "ink" && !g.hit.has(it.id) && inkHit(it, x, y, radius)) {
-        g.hit.add(it.id);
-        paths.current.get(it.id)?.setAttribute("visibility", "hidden");
-      }
+
+    for (const { item, bounds } of g.strokes) {
+      if (x + radius < bounds.x || x - radius > bounds.x + bounds.w ||
+          y + radius < bounds.y || y - radius > bounds.y + bounds.h) continue;
+
+      if (g.hit.has(item.id) || !inkHit(item, x, y, radius)) continue;
+      g.hit.add(item.id);
+      paths.current.get(item.id)?.setAttribute("visibility", "hidden");
+    }
   };
 
   const addPoint = (item: InkItem, event: PointerEvent, rect: DOMRect) => {
     const p = at(event.clientX, event.clientY, rect);
     const pts = item.pts;
     const n = pts.length;
+
     if (Math.hypot(p.x - pts[n - 3], p.y - pts[n - 2]) < 0.6) return;
     pts.push(round1(p.x), round1(p.y), round2(item.pr ? event.pressure || pts[n - 1] : 0.5));
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gesture.current;
+
     if (!g || g.pointer !== e.pointerId) return;
+
     if (g.kind === "ink" || g.kind === "erase") {
       const rect = sheet.current!.getBoundingClientRect();
       const samples = e.nativeEvent.getCoalescedEvents?.();
       const events = samples?.length ? samples : [e.nativeEvent];
+
       if (g.kind === "erase") {
         const radius = (9 / rect.width) * PAGE_W;
+
         for (const ev of events) {
           const p = at(ev.clientX, ev.clientY, rect);
           erase(p.x, p.y, radius);
         }
+
         return;
       }
       // Garder tous les échantillons de pression, mais ne recalculer le
       // contour qu'une fois par image, même avec un stylet à 240 Hz.
+
       for (const ev of events) addPoint(g.item, ev, rect);
+
       if (!g.frame) g.frame = requestAnimationFrame(() => {
         g.frame = 0;
         g.path.setAttribute("d", inkPath(g.item, false));
@@ -307,6 +339,7 @@ export function SheetEditor({
     const p = at(e.clientX, e.clientY);
     const dx = p.x - g.x,
       dy = p.y - g.y;
+
     const orig = g.item;
     let next: Item;
     if (g.kind === "move") next = moveItem(orig, round1(dx), round1(dy));
@@ -316,6 +349,7 @@ export function SheetEditor({
     } else if (orig.t === "text") next = { ...orig, w: round1(Math.min(PAGE_W, Math.max(60, orig.w + dx))) };
     else return;
     g.next = next;
+
     if (!g.frame) g.frame = requestAnimationFrame(() => {
       g.frame = 0;
       setMoving(g.next);
@@ -324,10 +358,12 @@ export function SheetEditor({
 
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gesture.current;
+
     if (!g || g.pointer !== e.pointerId) return;
     gesture.current = null;
     if (g.kind === "ink") {
       cancelAnimationFrame(g.frame);
+
       if (e.type === "pointerup") addPoint(g.item, e.nativeEvent, sheet.current!.getBoundingClientRect());
       g.path.remove();
       onCommit(page.id, { ...content, items: [...content.items, finishStroke(g.item)] });
@@ -341,6 +377,7 @@ export function SheetEditor({
     if (g.kind === "move" || g.kind === "resize") {
       cancelAnimationFrame(g.frame);
       setMoving(null);
+
       if (g.next && content.items.includes(g.item)) onCommit(page.id, replaceItem(content, g.next));
       return;
     }
@@ -350,6 +387,7 @@ export function SheetEditor({
 
   const onPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
     const g = gesture.current;
+
     if (!g || g.pointer !== e.pointerId) return;
     if (g.kind === "ink" && g.item.pts.length > 6) {
       // Safari coupe parfois le geste en fin de trait : le trait reste.
@@ -388,6 +426,7 @@ export function SheetEditor({
 
   const grab = (kind: "move" | "resize") => (e: React.PointerEvent) => {
     if (!selected) return;
+
     if (e.pointerType === "touch") cancelTouch.current = cancelLive;
     e.stopPropagation();
     e.preventDefault();
@@ -469,11 +508,13 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
   useLayoutEffect(() => {
     const el = ref.current;
     const paper = el?.parentElement;
+
     if (!el || !paper) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
     // En bas de page, faire remonter le bloc de texte, jamais la feuille.
     const bottom = Math.max(0, PAGE_H - Math.ceil(el.offsetHeight * PAGE_H / paper.clientHeight));
+
     if (item.y > bottom) onChange({ ...item, y: bottom });
     else el.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [item, onChange]);

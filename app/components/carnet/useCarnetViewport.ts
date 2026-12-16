@@ -153,6 +153,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
       }
 
       pinch = null;
+      view.removeAttribute("data-pinching");
       center.current = anchorAt(view, middle(view));
       setZoom(level());
     };
@@ -195,6 +196,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
       cancelTouch.current = null;
       const point = span(touches);
       pinch = { start: point.distance, zoom: level(), anchor: anchorAt(view, point) };
+      view.setAttribute("data-pinching", "");
     };
 
     const move = (e: PointerEvent) => {
@@ -240,6 +242,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
 
     return () => {
       cancelAnimationFrame(frame);
+      view.removeAttribute("data-pinching");
       pen.current = null;
       cancelTouch.current = null;
       editor.removeEventListener("pointerdown", down, true);

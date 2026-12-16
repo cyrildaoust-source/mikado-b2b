@@ -114,12 +114,15 @@ export function parsePage(raw: FormValue | JsonInput): PageContent {
  * pression de chaque point retenu dans la limite acceptée par le serveur. */
 export function finishStroke(stroke: InkItem): InkItem {
   const count = stroke.pts.length / 3;
+
   if (count <= STROKE_MAX_POINTS) return stroke;
   const pts: number[] = [];
+
   for (let i = 0; i < STROKE_MAX_POINTS; i++) {
     const k = 3 * Math.round(i * (count - 1) / (STROKE_MAX_POINTS - 1));
     pts.push(stroke.pts[k], stroke.pts[k + 1], stroke.pts[k + 2]);
   }
+
   return { ...stroke, pts };
 }
 
@@ -127,6 +130,7 @@ export function finishStroke(stroke: InkItem): InkItem {
 export function encodePage(page: PageContent): string | null {
   if (page.items.length > PAGE_MAX_ITEMS) return null;
   const json = JSON.stringify(page);
+
   return json.length > PAGE_MAX_CHARS ? null : json;
 }
 
