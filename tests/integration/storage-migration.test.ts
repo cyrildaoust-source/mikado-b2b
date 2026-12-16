@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
+import { setImmediate } from "node:timers/promises";
 import { Prisma } from "@prisma/client";
 import db from "../../app/db.server";
 import { readFile } from "../../app/services/object-storage.server";
@@ -9,6 +10,44 @@ import { storage } from "../supabase-storage";
 
 const pdf = new TextEncoder().encode("%PDF-1.7\n");
 const photo = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x80, 0xff, 0xd9]);
+
+test("un échec termine le lot en cours, puis la reprise ne migre que les fichiers restants", async (t) => {
+  const http = storage(t);
+  let active = 0;
+  let peak = 0;
+
+  for (let i = 0; i < 4; i++) {
+    http.mock.mockImplementationOnce(async () => {
+      active++;
+      peak = Math.max(peak, active);
+      await setImmediate();
+      active--;
+
+      return Response.json({ id: "test-files", public: i === 0 });
+    }, i);
+  }
+
+  const field = storageFields.find((f) => f.model === "Revision");
+  assert.ok(field);
+  await db.$transaction(async (tx) => {
+    await tx.$executeRaw`CREATE TEMP TABLE "Revision" (id integer PRIMARY KEY, pdf bytea, "pdfPath" text) ON COMMIT DROP`;
+    await tx.$executeRaw`SET LOCAL search_path TO pg_temp`;
+    await tx.$executeRaw`INSERT INTO "Revision" (id, pdf) SELECT i, convert_to(i::text, 'UTF8') FROM generate_series(1, 11) i`;
+    await assert.rejects(migrateField(tx, field, "--apply"), /privé/);
+    assert.equal(peak, 4);
+    assert.equal(active, 0);
+
+    const done = await tx.$queryRaw<{ id: number }[]>`
+      SELECT id FROM "Revision" WHERE pdf IS NULL AND "pdfPath" IS NOT NULL ORDER BY id`;
+
+    assert.deepEqual(done, [{ id: 2 }, { id: 3 }, { id: 4 }]);
+
+    const total = { files: 11, bytes: 13, verified: 11, migrated: 0, pending: 0 };
+    assert.deepEqual(await migrateField(tx, field, "--verify"), { ...total, verified: 3, pending: 8 });
+    assert.deepEqual(await migrateField(tx, field, "--apply"), { ...total, migrated: 8 });
+    assert.deepEqual(await migrateField(tx, field, "--verify"), total);
+  });
+});
 
 test("migration des fichiers sur PostgreSQL, reprise et pagination des clés entières et texte", async (t) => {
   const http = storage(t);
