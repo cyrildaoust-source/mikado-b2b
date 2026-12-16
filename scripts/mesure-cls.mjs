@@ -2915,7 +2915,7 @@ if (ouvert) {
       try {
         await page.locator(".catalogue-pane .catalogue-item:has(.catalogue-sheet) .catalogue-photo").first().click();
         await page.locator(".product-summary [role=status]").waitFor();
-        await page.locator("dialog[open]").evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
+        await page.getByRole("dialog").filter({ has: page.locator(".product-summary") }).evaluate((d) => Promise.allSettled(d.getAnimations().map((a) => a.finished)));
         await page.waitForTimeout(700);
         initial = await positions();
         await take(page);

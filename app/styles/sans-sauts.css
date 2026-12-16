@@ -222,6 +222,9 @@ html.menus-places
     margin-left: auto;
     box-sizing: border-box;
     width: var(--taille-8-5em);
+    /* Réserver au filtre « Tous les designers » sa largeur et l’espace
+       entre les deux commandes, même quand « Tout effacer » est inactif. */
+    max-width: calc(100% - var(--taille-160) - var(--espace-8));
     padding: 0;
     justify-content: center;
   }
