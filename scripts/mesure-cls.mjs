@@ -2526,7 +2526,7 @@ await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut
   if (await status.inputValue() !== "archived") throw new Error("filtre des devis archivés perdu");
   await page.locator('.pro-nav-links a[href="/app/devis"]').first().click();
   await page.waitForURL(base + "/app/devis");
-  if (await status.inputValue() !== "all") throw new Error("filtre des devis archivés toujours actif");
+  await page.waitForFunction(() => document.querySelector(".list-toolbar select[name=status]")?.value === "all", null, { timeout: 5000 });
 });
 for (const term of ["xxyz", "EV8H"]) {
   await parcours(1440, 900, "/app/catalogue", `catalogue · recherche « ${term} » avec défilement rapide`, async (page, row) => {
