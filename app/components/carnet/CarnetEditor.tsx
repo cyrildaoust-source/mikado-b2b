@@ -217,7 +217,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         const [pageId] = dirty.current;
         dirty.current.delete(pageId);
         const page = pagesRef.current.find((p) => p.id === pageId);
-        if (!page) continue;
+        if (!page || localOnly.current.has(pageId)) continue;
         setStatus((s) => (s.kind === "offline" ? s : { kind: "saving" }));
         try {
           const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content: page.content });
@@ -234,9 +234,13 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             } catch {}
           }
         } catch (e) {
-          dirty.current.add(pageId);
           const status = e instanceof ApiError ? e.status : undefined;
-          if (e instanceof TypeError || !status || status >= 500) {
+          const transient = e instanceof TypeError || !status || status >= 500;
+          // Une annulation pendant l'envoi peut avoir remis la page au-delà
+          // de la limite. Seules les pages encore synchronisables sont relancées.
+          if (transient && localOnly.current.has(pageId)) continue;
+          dirty.current.add(pageId);
+          if (transient) {
             setStatus({ kind: "offline", text: "Hors ligne : gardé sur cet appareil" });
             clearTimeout(timer.current);
             timer.current = setTimeout(flush, 5000);

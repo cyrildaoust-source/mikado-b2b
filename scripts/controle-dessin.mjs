@@ -280,14 +280,39 @@ async function pagePleine() {
   const extra = second.locator(".cn-ink path").last();
   await extra.scrollIntoViewIfNeeded();
   const mark = await extra.boundingBox();
+  // Interrompre la sauvegarde une fois le brouillon de nouveau trop grand.
+  // Une panne de réseau ne doit pas le remettre en attente d'envoi.
+  const endpoint = page.url() + "/api";
+  let release;
+  const delayed = new Promise((resolve) => { release = resolve; });
+
+  await page.route(endpoint, async (route) => {
+    await delayed;
+    await route.fulfill({ status: 503, json: { error: "Indisponible" } });
+  }, { times: 1 });
+  const sending = page.waitForRequest(endpoint);
   await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await sending;
+  await button("Annuler").tap();
+  await warning.waitFor();
+  const failure = page.waitForResponse(endpoint);
+  release();
+  assert.equal((await failure).status(), 503);
+  await button("Stylo").tap();
+  const next = page.waitForResponse(endpoint);
+  await third.tap({ position: { x: 250, y: 460 } });
+  assert.equal((await next).status(), 200);
+  await button("Gomme").tap();
+  await extra.scrollIntoViewIfNeeded();
+  const again = await extra.boundingBox();
+  await page.touchscreen.tap(again.x + again.width / 2, again.y + again.height / 2);
   await page.locator(".cn-status.saved").waitFor();
   await button("Annuler").tap();
   await warning.waitFor();
   await button("Rétablir").tap();
   await page.locator(".cn-status.saved").waitFor();
   await page.reload({ waitUntil: "networkidle" });
-  await third.locator(".cn-ink path").nth(1).waitFor();
+  await third.locator(".cn-ink path").nth(2).waitFor();
   assert.equal(await second.locator(".cn-ink path").count(), 5000);
   console.log("Page pleine OK · récupération du brouillon et sauvegarde des deux pages après réouverture");
 }
