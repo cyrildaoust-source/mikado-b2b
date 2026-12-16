@@ -1,3 +1,7 @@
+import { FilePlus2, Images, SlidersHorizontal, Truck } from "lucide-react";
+import { ChoiceLists, ProductChoices, Quantity, useProductChoices } from "../components/catalog/ProductChoices";
+import { translateLead } from "../i18n/core";
+import { orderCards } from "../domain/catalog-order";
 import { Button } from "../components/ui/button";
 import { brandHref, brandQuotesHref, categoryHref, tagLabel } from "../domain/relations";
 import { linkedQuoteCount } from "../services/quotes.server";
@@ -231,8 +235,13 @@ type ExtraPage = Pick<Awaited<ReturnType<typeof loader>>, "items" | "next" | "er
 // différente. Garder les cinq dernières grilles dans cet onglet seulement.
 const recentGrids = new Map<string, ExtraPage>();
 
+// Une entrée d’historique conserve l’ouverture des filtres pour le retour de fiche.
+// Seules les clés aléatoires du routeur sont mémorisées, dans l’onglet courant.
+const expandedFilters = new Set<string>();
+
 export default function Catalogue() {
-  const { t: tt, tx } = useT();
+  const { t: tt, tx, lang } = useT();
+  const choices = useProductChoices();
   const {
     items,
     next,
@@ -254,7 +263,8 @@ export default function Catalogue() {
   const pieces = filters.rayon === "pieces";
   const location = useLocation();
   const navigation = useNavigation();
-  const target = new URLSearchParams(location.search).get(QUOTE_PARAM);
+  const quoteParam = new URLSearchParams(location.search).get(QUOTE_PARAM);
+  const target = quoteParam === "" ? NO_QUOTE : quoteParam;
   const nextParams = navigation.location?.pathname === location.pathname
     ? new URLSearchParams(navigation.location.search)
     : null;
@@ -293,7 +303,7 @@ export default function Catalogue() {
   })();
   // Devis cible dans l'adresse (audit architecte, constat 10) : deux onglets
   // ouverts sur deux devis ne se mélangent plus.
-  const keepQuote = catalogueLinks(nextTarget);
+  const keepQuote = catalogueLinks(nextTarget ?? (openQuote ? String(openQuote.id) : null));
   const navigate = useNavigate();
   const afterQuote = useRef<{ href: string; target: string }>();
   // Après « Tout effacer » ou un changement de rayon, les champs
@@ -324,6 +334,12 @@ export default function Catalogue() {
     void navigate({ search: params.toString() }, { replace: !changingShelf, preventScrollReset: !changingShelf });
   };
   const navigationType = useNavigationType();
+  const [advanced, setAdvanced] = useState(() => expandedFilters.has(location.key));
+  useEffect(() => {
+    if (advanced) expandedFilters.add(location.key);
+    else expandedFilters.delete(location.key);
+    if (expandedFilters.size > 40) expandedFilters.delete([...expandedFilters][0]);
+  }, [advanced, location.key]);
   // Les liens du même rayon changent les cases dès le clic. Au retour du
   // navigateur, la sélection est restaurée en même temps que la grille.
   const linked = nextFilters && !changingShelf && linkFilters.current ? nextFilters : null;
@@ -382,47 +398,67 @@ export default function Catalogue() {
     if (link.target === target) void navigate(link.href);
   }, [navigation.state, target, navigate]);
   // Le devis suit sur la fiche ouverte depuis une carte.
-  const linkedQuote = changingQuote ? nextTarget : openQuote?.id ?? (target === NO_QUOTE ? NO_QUOTE : null);
+  const linkedQuote = changingQuote ? nextTarget : openQuote?.id ?? (target ? NO_QUOTE : null);
   const devis = linkedQuote ? `${QUOTE_PARAM}=${linkedQuote}` : "";
   const dockTarget = changingQuote ? quotes.find((q) => String(q.id) === nextTarget)?.id : openQuote?.id;
   const selectedQuote = quotes.find((q) => q.id === openQuote?.id);
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
-  const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string }>();
+  const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string; lines?: string[] }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
   const [added, setAdded] = useState<{ title: string; product: string; where: string; quote: number } | null>(null);
   const [roomId, setRoomId] = useState("");
-  // Même règle que la fiche : la pièce choisie en dernier, sinon la dernière.
+  // Depuis le projet entier, proposer de choisir la pièce au moment de l'ajout.
   useEffect(() => {
     setRoomId(openQuote ? targetRoomId(openQuote.sections, readRoom(openQuote.id)) : "");
   }, [openQuote?.id]);
-  const room = openQuote?.sections.find((s) => s.id === roomId) ?? openQuote?.sections.at(-1);
+  const room = openQuote?.sections.find((s) => s.id === roomId);
   const lastRoom = room?.title || "";
   const chooseRoom = (id: string) => {
     if (!openQuote || addingBlocked) return;
+    choice.current++;
     setRoomId(id);
     saveRoom(openQuote.id, id);
   };
-  type Card = { id: string; numericId: string; title: string; variants: number };
+  type Card = { id: string; numericId: string; title: string; variants: number; qty?: string };
   const quickAdd = async (
     p: Card,
-    placement = room ? `section:${room.id}` : "end",
+    placement?: string,
     where = lastRoom ? tt("dans {room}", { room: lastRoom }) : "",
+    qty = "1",
   ) => {
     if (!openQuote || addingBlocked) return;
     const initialChoice = choice.current;
+    const distribute = choices.enabled && !placement;
+    let ids: string[] = [];
     const variant =
-      p.variants > 1
+      distribute || p.variants > 1
         ? await chooseFinish({
             numericId: p.numericId,
             title: p.title,
             variantId: p.id,
-            action: where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
+            action: !distribute && where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
+            destination: distribute ? {
+              project: openQuote.title, rooms: openQuote.sections, initial: room?.id, qty: Number(qty),
+              select: (picked, quantity) => { ids = picked; qty = String(quantity); },
+            } : undefined,
           })
         : p.id;
     if (!variant || initialChoice !== choice.current) return;
+    if (distribute) {
+      const names = openQuote.sections.filter((r) => ids.includes(r.id)).map((r) => r.title);
+      where = tt("dans {room}", { room: names.join(", ") || tt("À répartir") });
+    }
     setAdded({ title: p.title, product: p.numericId, where, quote: openQuote.id });
+    const data = new FormData();
+    data.set("variant", variant);
+    data.set("qty", qty);
+    data.set("quote", String(openQuote.id));
+    if (distribute) {
+      data.set("distribute", "1");
+      ids.forEach((id) => data.append("roomId", id));
+    } else data.set("placement", placement ?? (room ? `section:${room.id}` : "end"));
     adder.submit(
-      { variant, qty: "1", quote: String(openQuote.id), placement },
+      data,
       { method: "post", action: `/app/catalogue/${p.numericId}` },
     );
   };
@@ -446,7 +482,7 @@ export default function Catalogue() {
       if (!card) return;
       e.preventDefault();
       e.stopPropagation();
-      void quickAdd(card, placement, where);
+      void quickAdd(card, placement, where, card.qty);
       dragRef.current = null;
       setDragCard(null);
       setDropKey("");
@@ -468,11 +504,14 @@ export default function Catalogue() {
     toast(
       tt("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" }),
       d.line
-        ? () =>
-            undoer.submit(
-              { intent: "undo", quote, line: String(d.line) },
-              { method: "post", action: `/app/catalogue/${product}` },
-            )
+        ? () => {
+            const form = new FormData();
+            form.set("intent", "undo");
+            form.set("quote", quote);
+            form.set("line", String(d.line));
+            d.lines?.slice(1).forEach((id) => form.append("otherLine", id));
+            undoer.submit(form, { method: "post", action: `/app/catalogue/${product}` });
+          }
         : undefined,
     );
   }, [adder.state, adder.data]);
@@ -491,27 +530,6 @@ export default function Catalogue() {
   );
   const addedHere = added && added.quote === openQuote?.id && adder.state === "idle" && adder.data?.ok ? added.product : "";
 
-  const reset = (className: string) =>
-    filtered ? (
-      <Link
-        to={keepQuote(home)}
-        preventScrollReset
-        className={className}
-        onClick={(event) => {
-          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          // Une sélection faite avant la réponse doit partir de champs vides.
-          if (champ.current) champ.current.value = "";
-          setPicked({ key: selectionKey, marque: [], famille: [], designer: [], modele: "", stock: false });
-        }}
-      >
-        {tt("Tout effacer")}
-      </Link>
-    ) : (
-      <button type="button" className={`${className} is-empty`} disabled>
-        {tt("Tout effacer")}
-      </button>
-    );
-
   const query = (apres?: string) => `?${catalogSearch({ ...filters, after: apres })}`;
   /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
   const link = (change: { q?: string; model?: string }) =>
@@ -527,6 +545,7 @@ export default function Catalogue() {
   const filtered = !!(
     (navigation.formData && nextFilters && !changingShelf ? nextFilters.q : selection.q) ||
     filters.tag ||
+    selection.sort ||
     picked.marque.length ||
     picked.famille.length ||
     picked.designer.length ||
@@ -610,8 +629,33 @@ export default function Catalogue() {
   });
   // Aperçu du catalogue général. L'ouverture est mémorisée comme une page
   // supplémentaire pour retrouver la grille complète au retour d'une fiche.
-  const preview = !filtered && !pieces && !univers && !extra && items.length > 12;
-  const shown = preview ? items.slice(0, 12) : extra ? [...items, ...extra.items] : items;
+  const initialCount = choices.enabled ? 8 : 12;
+  const preview = !filters.sort && !filtered && !pieces && !univers && !extra && items.length > initialCount;
+  const shown = orderCards(preview ? items.slice(0, initialCount) : extra ? [...items, ...extra.items] : items, filters.sort);
+  const sortChoices = [
+    { id: "", title: tt("Pertinence") },
+    { id: "prix-asc", title: tt("Prix croissant"), detail: cursor ? tt("Produits chargés") : undefined },
+    { id: "prix-desc", title: tt("Prix décroissant"), detail: cursor ? tt("Produits chargés") : undefined },
+    { id: "delai", title: tt("Délai le plus court"), detail: tt("Produits chargés") },
+    { id: "finitions", title: tt("Le plus de finitions"), detail: tt("Produits chargés") },
+  ];
+  const reset = filtered ? (
+    <Link
+      to={keepQuote(home)}
+      preventScrollReset
+      className="catalogue-reset catalogue-head-reset"
+      onClick={(event) => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        // Une sélection faite avant la réponse doit partir de champs vides.
+        if (champ.current) champ.current.value = "";
+        setPicked({ key: selectionKey, marque: [], famille: [], designer: [], modele: "", stock: false });
+      }}
+    >
+      {tt("Tout effacer")}
+    </Link>
+  ) : null;
+
+  const filterCount = picked.marque.length + picked.famille.length + picked.designer.length + Number(picked.stock);
 
   return (
     <>
@@ -633,8 +677,9 @@ export default function Catalogue() {
         {brand && related > 0 && (
           <Link className="related-quotes" to={brandQuotesHref(brand)}>{tt("Devis liés")} · {related}</Link>
         )}
+        <ChoiceLists choices={choices} target={linkedQuote ? String(linkedQuote) : null} />
         <CataloguePriceMenu returnTo={withFilters} setError={setMenuError} />
-        {reset("catalogue-reset catalogue-head-reset")}
+        {reset}
       </header>
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
         <Link
@@ -684,8 +729,29 @@ export default function Catalogue() {
           defaultValue={filters.q}
           onChange={(e) => filter(e.currentTarget.form!, "q", 250)}
         />
+        <button type="button" className="filter-disclosure" aria-controls="catalogue-options" aria-expanded={advanced}
+          onClick={() => setAdvanced(!advanced)}>
+          <SlidersHorizontal size={16} aria-hidden="true" />
+          {tt("Filtres")}{filterCount > 0 && ` · ${filterCount}`}
+        </button>
+        <div className="catalogue-sort">
+          <input type="hidden" name="tri" value={selection.sort} />
+          <DockMenu kind="sort" label={tt("Trier par")} title={tt("Trier par")}
+            current={sortChoices.find((choice) => choice.id === selection.sort)?.title}
+            value={selection.sort} choices={sortChoices} setError={setMenuError}
+            onChange={(sort) => {
+              const form = champ.current?.form;
+              const input = form?.querySelector<HTMLInputElement>('input[name="tri"]');
+              if (!form || !input) return;
+              input.value = sort;
+              filter(form, "tri");
+            }}
+          />
+        </div>
+        <div id="catalogue-options" hidden={!advanced}>
         <Picker
           name="marque"
+          compact={tt("Marques")}
           all="Toutes les marques"
           plural="marques"
           options={facets.vendors.map((v) => ({ value: v, count: 0 }))}
@@ -694,6 +760,7 @@ export default function Catalogue() {
         />
         <Picker
           name="famille"
+          compact={tt("Catégories")}
           all="Toutes les catégories"
           plural="catégories"
           options={familyList.map((f) => ({
@@ -710,6 +777,7 @@ export default function Catalogue() {
         <Picker
           className="picker-designer"
           name="designer"
+          compact={tt("Designers")}
           all="Tous les designers"
           plural="designers"
           options={designers.map((d) => ({ value: d.name, count: d.count }))}
@@ -735,8 +803,10 @@ export default function Catalogue() {
             {tt("En stock")}
           </label>
         )}
-        {reset("catalogue-reset")}
+        </div>
       </Form>
+      {cursor && !!filters.sort &&
+        <p className="muted">{tt("Tri sur les produits chargés. Affichez la suite pour les inclure dans le tri.")}</p>}
       {brand && !model && !filters.q && !filters.types.length && familyList.length > 1 && (
         <nav className="related-paths" aria-label={tt("Catégories")}>
           {familyList.slice(0, 5).map((family) => (
@@ -791,6 +861,109 @@ export default function Catalogue() {
           <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
         </p>
       )}
+      {(openQuote || quotes.length > 0) && (
+        <div
+          className={`catalogue-dock${dragCard ? " dragging" : ""}`}
+          role="region"
+          aria-label={tt("Devis en cours")}
+        >
+          <div className="dock-pick dock-pick-quote">
+            <DockMenu
+              kind="quote"
+              setError={setMenuError}
+              title={tt("Changer de devis")}
+              label={tt("Projet")}
+              current={openQuote?.title}
+              placeholder={tt("Choisir…")}
+              value={openQuote ? String(openQuote.id) : ""}
+              onChange={(id) => {
+                if (id !== String(openQuote?.id) || changingQuote) chooseQuote(Number(id));
+              }}
+              clear={openQuote ? () => chooseQuote(null) : undefined}
+              choices={[
+                ...(openQuote ? [{
+                  id: String(openQuote.id),
+                  title: openQuote.title,
+                  detail: [selectedQuote?.customer, selectedQuote?.number, money(openQuote.total) + " HTVA"]
+                    .filter(Boolean)
+                    .join(" · "),
+                }] : []),
+                ...otherQuotes.map((q) => ({
+                  id: String(q.id),
+                  title: q.title,
+                  detail: [q.customer, q.number].filter(Boolean).join(" · "),
+                })),
+              ]}
+            />
+          </div>
+          {openQuote && openQuote.sections.length > 0 && (
+            <div className="dock-pick dock-pick-room">
+              <DockMenu
+                kind="room"
+                setError={setMenuError}
+                title={tt("Changer de pièce")}
+                label={tt("Pièce")}
+                current={room?.title || tt("Choisir à l’ajout")}
+                disabled={addingBlocked}
+                value={room?.id || "project"}
+                onChange={(id) => chooseRoom(id === "project" ? "" : id)}
+                choices={[{ id: "project", title: tt("Choisir à l’ajout"), detail: tt("Tout le projet") },
+                  ...openQuote.sections.map((section) => ({
+                  id: section.id,
+                  title: section.title,
+                  detail: section.groups.length
+                    ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
+                    : tt("Vide"),
+                }))]}
+              />
+            </div>
+          )}
+          <span className="dock-status" role="status">
+            {dragCard && openQuote ? (
+              <span className="dock-hint">
+                {tx("Déposez {gras} dans une pièce, à droite.", { gras: <b>{dragCard.title}</b> })}
+              </span>
+            ) : added ? (
+              adder.state !== "idle" ? (
+                <>{tx("Ajout de {title}…", { title: added.title })}</>
+              ) : adder.data?.error ? (
+                <span className="dock-error">{tt(adder.data.error)}</span>
+              ) : undoer.state !== "idle" ? (
+                <>{tt("Annulation…")}</>
+              ) : null
+            ) : openQuote ? null : (
+              <span className="dock-hint">
+                {tt("Choisissez le devis en cours pour y ajouter des produits.")}
+              </span>
+            )}
+          </span>
+          {openQuote && (
+            <span className="dock-total">
+              <strong
+                className={totalBump ? (totalBump % 2 ? "is-change" : "is-change-bis") : undefined}
+              >
+                <ChiffresRoulants texte={money(openQuote.total)} />
+              </strong>
+              <small>{tt("HTVA")}</small>
+            </span>
+          )}
+          {openQuote && !dockTarget ? (
+            <button type="button" disabled className="button primary dock-open">
+              {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
+            </button>
+          ) : openQuote && (
+            <Link to={`/app/quotes/${dockTarget}`} className="button primary dock-open">
+              {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
+            </Link>
+          )}
+        </div>
+      )}
+      {pieces && choices.enabled && (
+        <div className="service-note">
+          <span>{tt("Vous parcourez toutes les pièces détachées. Seules celles que vous ajoutez figurent au devis.")}</span>
+          <Link to={keepQuote(`/app/demandes?type=autre&piece=${encodeURIComponent(filters.q || "")}`)}>{tt("Demander une pièce introuvable")}</Link>
+        </div>
+      )}
       {items.length ? (
         <div key={shelf} className="catalogue-results">
           <CatalogueGrid
@@ -806,8 +979,9 @@ export default function Catalogue() {
                   if (addingBlocked) return e.preventDefault();
                   if (!openQuote || p.group) return;
                   e.dataTransfer.effectAllowed = "copy";
-                  dragRef.current = p;
-                  setDragCard(p);
+                  const qty = e.currentTarget.querySelector<HTMLInputElement>('input[name="qty"]')?.value;
+                  dragRef.current = { ...p, qty };
+                  setDragCard(dragRef.current);
                 }}
                 onDragEnd={() => {
                   dragRef.current = null;
@@ -816,30 +990,35 @@ export default function Catalogue() {
                 }}
               >
                 {openQuote && !p.group && (
-                  // Formulaire serveur (constat 19) : le + marche avant que le
-                  // JavaScript soit chargé ; il ajoute alors la finition affichée.
+                  // Avant le chargement du script, le serveur ouvre la fiche pour confirmer les choix.
                   <Form
                     method="post"
                     action={`/app/catalogue/${p.numericId}`}
                     className="catalogue-add-form"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      void quickAdd(p);
+                      void quickAdd(p, undefined, undefined, String(new FormData(e.currentTarget).get("qty") || 1));
                     }}
                   >
                     <input type="hidden" name="variant" value={p.id} />
-                    <input type="hidden" name="qty" value="1" />
+                    {choices.enabled ? <Quantity title={p.title} /> : <input type="hidden" name="qty" value="1" />}
                     <input type="hidden" name="quote" value={openQuote.id} />
                     <input type="hidden" name="placement" value={room ? `section:${room.id}` : "end"} />
+                    {choices.enabled && !room && <input type="hidden" name="room" value="project" />}
                     <input type="hidden" name="retour" value={`/app/catalogue${location.search}`} />
                     <button
                       // Le « + » devient une coche le temps du bandeau « Ajouté »
                       // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
                       className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
-                      aria-label={tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
+                      aria-label={choices.enabled
+                        ? [addedHere === p.numericId ? tt("Ajouté") : tt("Ajouter au devis"), p.title, openQuote.title, room?.title].filter(Boolean).join(" · ")
+                        : tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
                       title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
                       disabled={addingBlocked || adder.state !== "idle"}
                     >
+                      {choices.enabled && <span className="card-add-label" title={tt("Ajouter au devis")}>
+                        <FilePlus2 size={16} aria-hidden="true" />{addedHere === p.numericId ? tt("Ajouté") : tt("Ajouter")}
+                      </span>}
                       <span aria-hidden="true" className="catalogue-add-signe">
                         +
                       </span>
@@ -849,6 +1028,10 @@ export default function Catalogue() {
                     </button>
                   </Form>
                 )}
+                {!p.group && <ProductChoices choices={choices} id={p.numericId} title={p.title} />}
+                {!openQuote && !p.group && choices.enabled && (
+                  <Link className="card-choose" to={cardHref(p)}>{tt("Ajouter au devis")}</Link>
+                )}
                 <Link
                   className={p.group ? "catalogue-card is-group" : "catalogue-card"}
                   to={cardHref(p)}
@@ -857,6 +1040,11 @@ export default function Catalogue() {
                   onClick={p.group ? undefined : nommerPhoto}
                 >
                   <div className="catalogue-photo">
+                    {choices.enabled && !p.group && !!p.mediaCount && (
+                      <span className="media-count" title={tt("Photos et vidéos")}>
+                        <Images size={14} aria-hidden="true" />{p.mediaCount}
+                      </span>
+                    )}
                     {p.group && (
                       <span className="catalogue-versions">{tx("{count} versions", { count: p.group.count })}</span>
                     )}
@@ -892,9 +1080,13 @@ export default function Catalogue() {
                         <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} reserveViews />
                       </span>
                     </span>
-                    {/* Délai sur la fiche seulement (audit architecte, constat 15). */}
-                    {stocked && (
+                    {stocked ? (
                       <small className="catalogue-lead catalogue-instock">{tt("En stock")}</small>
+                    ) : choices.enabled && !p.group && (
+                      <small className="catalogue-lead" title={p.leadTime ? translateLead(lang, p.leadTime) : tt("Délai à confirmer")}>
+                        <Truck size={15} aria-hidden="true" />
+                        {p.leadTime ? translateLead(lang, p.leadTime.replace(/^Délai marque : /, "")) : tt("À confirmer")}
+                      </small>
                     )}
                   </div>
                 </Link>
@@ -905,9 +1097,14 @@ export default function Catalogue() {
           {/* Le bouton de chaque page cède sa place aux produits demandés. */}
           {preview ? (
             <ListActions>
-              <Button variant="secondary" type="button" onClick={() => {
+              <Button variant="secondary" type="button" onClick={(event) => {
                 beforeAppend();
                 setPages({ scope, key: location.key, items: [], next, error: null });
+                if (event.detail === 0) {
+                  requestAnimationFrame(() => {
+                    page.current?.querySelectorAll<HTMLAnchorElement>(".catalogue-item .catalogue-card")[initialCount]?.focus();
+                  });
+                }
               }}>
                 {tt("Voir plus")}
               </Button>
@@ -923,8 +1120,8 @@ export default function Catalogue() {
       ) : (
         !error && (
           <div className="empty-state">
-            <h2>{tt("Aucun produit trouvé")}</h2>
-            <p>{tt("Retirez un filtre ou changez de mot.")}</p>
+            <h2>{pieces && !filtered ? tt("Aucune pièce détachée disponible") : tt("Aucun produit trouvé")}</h2>
+            {filtered && <p>{tt("Retirez un filtre ou changez de mot.")}</p>}
             {filters.q && (
               <p className="muted">
                 {tx("Une marque vous manque ? {lien}", {
@@ -1001,102 +1198,6 @@ export default function Catalogue() {
             <p className="drop-hint">{tt("Hors total")}</p>
           </section>
         </aside>
-      )}
-      {(openQuote || quotes.length > 0) && (
-        <div
-          className={`catalogue-dock${dragCard ? " dragging" : ""}`}
-          role="region"
-          aria-label={tt("Devis en cours")}
-        >
-          <div className="dock-pick dock-pick-quote">
-            <DockMenu
-              kind="quote"
-              setError={setMenuError}
-              title={tt("Changer de devis")}
-              label={tt("Devis")}
-              current={openQuote?.title}
-              placeholder={tt("Choisir…")}
-              value={openQuote ? String(openQuote.id) : ""}
-              onChange={(id) => {
-                if (id !== String(openQuote?.id) || changingQuote) chooseQuote(Number(id));
-              }}
-              clear={openQuote ? () => chooseQuote(null) : undefined}
-              choices={[
-                ...(openQuote ? [{
-                  id: String(openQuote.id),
-                  title: openQuote.title,
-                  detail: [selectedQuote?.customer, selectedQuote?.number, money(openQuote.total) + " HTVA"]
-                    .filter(Boolean)
-                    .join(" · "),
-                }] : []),
-                ...otherQuotes.map((q) => ({
-                  id: String(q.id),
-                  title: q.title,
-                  detail: [q.customer, q.number].filter(Boolean).join(" · "),
-                })),
-              ]}
-            />
-          </div>
-          {openQuote && room && openQuote.sections.length > 0 && (
-            <div className="dock-pick dock-pick-room">
-              <DockMenu
-                kind="room"
-                setError={setMenuError}
-                title={tt("Changer de pièce")}
-                label={tt("Pièce")}
-                current={room.title}
-                disabled={addingBlocked}
-                value={room.id}
-                onChange={chooseRoom}
-                choices={openQuote.sections.map((section) => ({
-                  id: section.id,
-                  title: section.title,
-                  detail: section.groups.length
-                    ? (section.groups.length > 1 ? tt("{length} produits", { length: section.groups.length }) : tt("{length} produit", { length: section.groups.length }))
-                    : tt("Vide"),
-                }))}
-              />
-            </div>
-          )}
-          <span className="dock-status" role="status">
-            {dragCard && openQuote ? (
-              <span className="dock-hint">
-                {tx("Déposez {gras} dans une pièce, à droite.", { gras: <b>{dragCard.title}</b> })}
-              </span>
-            ) : added ? (
-              adder.state !== "idle" ? (
-                <>{tx("Ajout de {title}…", { title: added.title })}</>
-              ) : adder.data?.error ? (
-                <span className="dock-error">{tt(adder.data.error)}</span>
-              ) : undoer.state !== "idle" ? (
-                <>{tt("Annulation…")}</>
-              ) : null
-            ) : openQuote ? null : (
-              <span className="dock-hint">
-                {tt("Choisissez le devis en cours pour y ajouter des produits.")}
-              </span>
-            )}
-          </span>
-          {openQuote && (
-            <span className="dock-total">
-              <strong
-                className={totalBump ? (totalBump % 2 ? "is-change" : "is-change-bis") : undefined}
-              >
-                <ChiffresRoulants texte={money(openQuote.total)} />
-              </strong>
-              <small>{tt("HTVA")}</small>
-            </span>
-          )}
-          {openQuote && !dockTarget ? (
-            <button type="button" disabled className="button primary dock-open">
-              {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
-            </button>
-          ) : openQuote && (
-            <Link to={`/app/quotes/${dockTarget}`} className="button primary dock-open">
-              {tx("Ouvrir{el}", { el: <span className="dock-suffix">{tt("le devis")}</span> })}
-            </Link>
-          )}
-        </div>
       )}
     </main>
     {menuError && (

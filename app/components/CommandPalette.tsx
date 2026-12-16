@@ -10,11 +10,13 @@ export type PalettePage = { label: string; to: string; words?: string };
 
 export type Sources = {
   pages: PalettePage[];
+  quote?: string | null;
   canQuote: boolean;
 };
 
 export function useCommandPalette({
   enabled,
+  quote,
   mobile,
   pages,
   canQuote,
@@ -63,13 +65,13 @@ export function useCommandPalette({
         title={label}
         onFocus={() => void loadDialog()}
         onPointerEnter={() => void loadDialog()}
-        aria-label={collapsed ? label : undefined}
+        aria-label={mobile || collapsed ? t("Rechercher") : `${t("Rechercher")} ${shortcut}`}
         aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
       >
         {icon}
         {!collapsed && (
           <>
-            <span className="nav-label">{t("Rechercher")}</span>
+            <span className="nav-label">{t("Rechercher")}</span>{" "}
             {!mobile && <Kbd className="nav-search-key min-w-(--taille-44)" aria-hidden="true">{shortcut}</Kbd>}
           </>
         )}
@@ -77,7 +79,7 @@ export function useCommandPalette({
     ),
     dialog: open && (
       <Suspense fallback={<span className="sr-only" role="status">{t("Chargement…")}</span>}>
-        <PaletteDialog pages={pages} canQuote={canQuote} shortcut={shortcut} close={() => setOpen(false)} opener={opener} />
+        <PaletteDialog quote={quote} pages={pages} canQuote={canQuote} shortcut={shortcut} close={() => setOpen(false)} opener={opener} />
       </Suspense>
     ),
   };

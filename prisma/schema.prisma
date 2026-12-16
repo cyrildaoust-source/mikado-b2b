@@ -24,6 +24,7 @@ model Quote {
   conversion      Conversion?
   ownerId         Int?
   owner           User?            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  inspirations    Inspiration[]
   moodBoard       MoodBoard?
   moodImages      MoodImage[]
   notes           ProjectNote[]
@@ -145,6 +146,7 @@ model User {
   /// indépendant (audit, constat 61). Null : le compte prépare ses devis mais
   /// ne publie ni ne commande ni ne contresigne. Un collègue suit son bureau.
   identityVerifiedAt DateTime?           @default(now())
+  inspirations       Inspiration[]
   quotes             Quote[]
   invites            Invite[]
   passwordResets     PasswordReset[]
@@ -455,6 +457,25 @@ model BrandSetting {
   logo             Bytes?
   logoPath         String?
   updatedAt        DateTime @updatedAt
+}
+
+/// Référence visuelle indépendante des lignes facturées et des favoris produits.
+model Inspiration {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shop       String
+  quoteId    Int?
+  quote      Quote?   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  collection String
+  productId  String
+  imageKey   String
+  image      String
+  alt        String
+  createdAt  DateTime @default(now())
+
+  @@unique([shop, userId, collection, productId, imageKey])
+  @@index([quoteId])
 }
 
 model MoodBoard {

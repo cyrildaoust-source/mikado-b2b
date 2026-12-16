@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { ChoiceLists, ProductChoices, useProductChoices } from "../components/catalog/ProductChoices";
+import { catalogueTitle } from "../domain/dimensions";
 import { productQuotesHref, tagHref, tagLabel } from "../domain/relations";
 import { linkedQuoteCount } from "../services/quotes.server";
 import { Toggle } from "~/components/ui/toggle";
@@ -133,7 +136,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     related,
     category: product.productType ? categoryOfProduct(product) : "",
     quotes,
-    catalogueTarget: target ? String(target.id) : quoteParam(request) === NO_QUOTE ? NO_QUOTE : null,
+    catalogueTarget: target ? String(target.id) : quoteParam(request) !== null ? NO_QUOTE : null,
     panels,
     initial,
     lead,
@@ -165,7 +168,13 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
   if (!product) return { error: "Ce produit n'est plus au catalogue." };
   const form = await readForm(request),
-    target = String(form.get("quote") || "new");
+    target = String(form.get("quote") ?? "new");
+  if (!target || target === NO_QUOTE) return { ok: "", error: "Choisissez un devis." };
+  // Avant l’hydratation, « Ajouter » doit aussi laisser le choix de la finition et de la pièce.
+  if (form.has("retour") && c.user?.role === "architect") {
+    const search = new URLSearchParams({ devis: target, ajout: "1", variante: String(form.get("variant")).split("/").pop() || "" });
+    throw redirect(`/app/catalogue/${product.numericId}?${search}#product-add`);
+  }
   if (target === "new" && !canCreateQuotes(c))
     return {
       ok: "",
@@ -178,10 +187,11 @@ export async function action({ request, params }: ActionFunctionArgs) {
         owner: ownerScope(c),
         quoteId: Number(form.get("quote")),
         lineId: String(form.get("line")).slice(0, 100),
+        otherLines: z.array(z.string().uuid()).max(100).parse(form.getAll("otherLine")),
       });
       return { ok: "Ajout annulé.", error: "" };
     }
-    const { id, lineId } = await addToQuote({
+    const { id, lineId, lines } = await addToQuote({
       shop: c.shop,
       admin: c.admin,
       owner: ownerScope(c),
@@ -191,6 +201,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
       qty: Number(form.get("qty")),
       quoteId: target === "new" ? "new" : Number(target),
       placement: parsePlacement(placementFromForm(form)),
+      rooms: form.get("room") === "project" || form.get("distribute") === "1"
+        ? z.array(z.string().min(1).max(100)).max(100).parse(form.getAll("roomId")) : undefined,
     });
     // Bouton + du catalogue sans JavaScript : retour à la grille.
     const back = backTo(form.get("retour"));
@@ -202,6 +214,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       quote: id,
       quoteTitle: q?.title ?? "",
       line: lineId,
+      lines,
     };
   } catch (e) {
     if (e instanceof Response) throw e;
@@ -233,6 +246,8 @@ export default function Product() {
   const result: AddResult | undefined = useActionData<typeof action>();
   // Pages liées : marque, catégorie et designer (domain/relations.ts).
   const rayon = { pieces: product.sparePart };
+  const choices = useProductChoices();
+  const { name, size } = catalogueTitle(product.title);
   const designer = designerOf(product.specs);
   const [variantId, setVariantId] = useState(initial);
   const [qty, setQty] = useState(1);
@@ -383,7 +398,12 @@ export default function Product() {
                 <Link to={keepQuote(designerHref(designer, product.vendor, rayon))}>{tt("par {designer}", { designer })}</Link>
               )}
             </p>
-            <h1>{tidy(product.title)}</h1>
+            <h1>{tidy(name)}</h1>
+            {size && <p>{tidy(size)}</p>}
+            {choices.enabled && <div className="detail-selection">
+              <ProductChoices choices={choices} id={product.numericId} title={product.title} />
+              <ChoiceLists choices={choices} target={catalogueTarget} />
+            </div>}
             {!!(product.publicTags?.length || related) && (
               <div className="related-paths">
                 {product.publicTags?.map((tag) => (
@@ -441,6 +461,7 @@ export default function Product() {
             <div className="product-actions" ref={addBox}>
               {canAdd && variant && (
                 <AddToQuote
+                  requireChoice={catalogueTarget === NO_QUOTE}
                   panels={panels}
                   quotes={quotes}
                   variantId={variant.id}
@@ -495,7 +516,15 @@ export default function Product() {
                   +
                 </Button>
               </div>
-              <Button form="product-add">
+              <Button type="button" aria-controls="product-add" onClick={() => {
+                const panel = addBox.current?.querySelector("details.product-add");
+                if (!(panel instanceof HTMLDetailsElement)) return;
+                panel.open = true;
+                panel.scrollIntoView({ block: "center" });
+                requestAnimationFrame(() => {
+                  if (panel.open) panel.querySelector<HTMLElement>('[data-field="quote"], select[name="quote"]')?.focus({ preventScroll: true });
+                });
+              }}>
                 {tt("Ajouter")}
               </Button>
             </div>
@@ -536,7 +565,7 @@ export default function Product() {
           kinds={[asking]}
           product={{ id: product.numericId, title: variant && variant.title !== "Default Title" ? `${product.title} · ${variant.title}` : product.title }}
           quotes={quotes.map((q) => ({ id: q.id, title: q.title }))}
-          quote={panels[0] ? String(panels[0].id) : ""}
+          quote={catalogueTarget && catalogueTarget !== NO_QUOTE ? catalogueTarget : ""}
           onClose={() => setAsking(null)}
         />
       )}

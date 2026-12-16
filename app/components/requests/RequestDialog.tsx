@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
-import { useFetcher } from "react-router";
+import { useState } from "react";
+import { Link, useFetcher } from "react-router";
 import { Modal } from "../quote/Modal";
-import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { MODEL_REQUEST_FORMATS, isRequestKind, REQUEST_KINDS, type RequestKind } from "../../domain/request-options";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -12,8 +11,7 @@ import { Button } from "~/components/ui/button";
 
 /**
  * Formulaire commun pour écrire à Mikado Deco (audit architecte, constats 1
- * et 18) : type, produit, devis, message. La fenêtre dit à qui part la
- * demande ; l'envoi se confirme par un message passager.
+ * et 18) : type, produit, devis, message. La confirmation donne accès au suivi.
  */
 export function RequestDialog({
   kind: initialKind = "autre",
@@ -23,6 +21,7 @@ export function RequestDialog({
   quote = "",
   brand = "",
   message = "",
+  subject,
   onClose,
 }: {
   kind?: RequestKind;
@@ -33,22 +32,31 @@ export function RequestDialog({
   quote?: string;
   brand?: string;
   message?: string;
+  subject?: string;
   onClose: () => void;
 }) {
   const { t } = useT();
-  const toast = useToast();
-  const f = useFetcher<{ ok?: boolean; error?: string }>();
+  const f = useFetcher<{ ok?: boolean; id?: number; error?: string }>();
   const [kind, setKind] = useState<RequestKind>(initialKind);
   const offered = REQUEST_KINDS.filter((k) => !kinds || kinds.includes(k.key));
   const busy = f.state !== "idle";
-  useEffect(() => {
-    if (f.state === "idle" && f.data?.ok) {
-      toast(t("Demande envoyée à Mikado Pro."));
-      onClose();
-    }
-  }, [f.state, f.data]);
+  if (!busy && f.data?.ok) return (
+    <Modal title={t("Demande envoyée à Mikado Pro.")} onClose={onClose}>
+      <div role="status">
+        {product && <strong>{product.title}</strong>}
+        <p>{t("Mikado Pro vous répond dans Demandes et par e-mail.")}</p>
+        <p>{t("Première réponse visée sous un jour ouvré.")}</p>
+      </div>
+      <div className="modal-actions">
+        <Button type="button" variant="secondary" onClick={onClose}>{t("Fermer")}</Button>
+        <Button asChild>
+          <Link to={`/app/demandes#demande-r${f.data.id}`} onClick={onClose}>{t("Suivre ma demande")}</Link>
+        </Button>
+      </div>
+    </Modal>
+  );
   const title =
-    offered.length === 1 ? t(offered[0].label) : t("Écrire à Mikado Pro");
+    subject || (offered.length === 1 ? t(offered[0].label) : t("Écrire à Mikado Pro"));
   return (
     <Modal title={title} onClose={onClose}>
       <f.Form method="post" action="/app/demandes" className="request-form">
@@ -132,7 +140,8 @@ export function RequestDialog({
           />
         </label>
         <p className="muted request-to">
-          {t("Mikado Pro vous répond dans Demandes et par e-mail.")}
+          {t("Vous envoyez une demande à l’équipe Mikado Pro. Sa réponse arrivera par e-mail et dans Demandes.")}{" "}
+          {t("Première réponse visée sous un jour ouvré.")}
         </p>
         {f.data?.error && (
           <p className="error" role="alert">

@@ -5,6 +5,7 @@
  * livraison et les demandes d'échantillons, gardés dans leurs propres tables,
  * y apparaissent aussi. Fonctions pures, sans base ni réseau.
  */
+import { catalogueLinks, NO_QUOTE } from "./add-target";
 import { BRAND_NOTE_MAX, cleanBrand } from "./brand-request";
 import { MODEL_REQUEST_FORMATS, parseModelRequestFormats } from "./models3d";
 import type { FormValue } from "./form-value";
@@ -158,7 +159,9 @@ export function requestFeed(input: {
       statusLabel: requestStatusLabel(r.status),
       answer: r.answer,
       createdAt: r.createdAt.toISOString(),
-      href: r.productId ? `/app/catalogue/${r.productId}` : r.quoteId ? `/app/quotes/${r.quoteId}` : "",
+      href: r.productId
+        ? catalogueLinks(r.quoteId ? String(r.quoteId) : NO_QUOTE)(`/app/catalogue/${r.productId}`)
+        : r.quoteId ? `/app/quotes/${r.quoteId}` : "",
       who: r.who ?? "",
     })),
     ...input.issues.map((i): FeedRow => ({

@@ -509,6 +509,8 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
     animation-name: mvt-fondu !important;
   }
   [data-slot="skeleton"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="select-content"],
   .catalogue-photo,
   .dock-total strong,
   .catalogue-add-coche path {

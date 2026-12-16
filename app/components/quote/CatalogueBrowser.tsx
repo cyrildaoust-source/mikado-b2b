@@ -116,7 +116,7 @@ export function CatalogueBrowser({
       // Attendre que le volet soit fermé pour le rendre au déclencheur.
       const back = returnFocus.current;
       returnFocus.current = null;
-      if (back && overlay.matches) {
+      if (back && (overlay.matches || panel.contains(document.activeElement))) {
         const target = back.isConnected ? back : editor.querySelector<HTMLElement>(".catalogue-toggle");
         target?.focus({ preventScroll: true });
       }
@@ -206,7 +206,7 @@ export function CatalogueBrowser({
     }
 
     if (loaded.current === query) return;
-    const wide = matchMedia(`(min-width: ${jeton("--rupture-1001")})`);
+    if (!open) return;
     const load = () => {
       // Ne pas demander le module de la route si la première ouverture
       // se fait sans réseau. Le reprendre dès que le volet peut se remplir.
@@ -223,11 +223,9 @@ export function CatalogueBrowser({
       first.load(url(query));
     };
 
-    if (open || wide.matches) load();
-    else wide.addEventListener("change", load, { once: true });
+    load();
 
     return () => {
-      wide.removeEventListener("change", load);
       window.removeEventListener("online", load);
     };
   }, [query, open, aim, family]);
@@ -400,8 +398,8 @@ export function CatalogueBrowser({
   const filtered = !!(query.get("q") || vendors.length || types.length);
   const busy = first.state !== "idle";
 
-  const roomBanner = onTarget && roomList.length > 1 && (!alternative || alternative.mode === "room");
-  const destination = roomList.find((r) => r.id === room?.section) ?? roomList.at(-1);
+  const roomBanner = onTarget && roomList.length > 0 && (!alternative || alternative.mode === "room");
+  const destination = roomList.find((r) => r.id === room?.section);
   return (
     <>
     {open && <div className="pane-scrim" aria-hidden="true" onClick={onClose} />}
@@ -431,11 +429,11 @@ export function CatalogueBrowser({
           <ChoiceSelect
             inline
             label={tt("Ajouter dans")}
-            value={destination?.id}
-            options={roomList.map((r) => ({ value: r.id, label: r.title || tt("Produits") }))}
+            value={destination?.id || ""}
+            options={[{ value: "", label: tt("Choisir à l’ajout") }, ...roomList.map((r) => ({ value: r.id, label: r.title || tt("Produits") }))]}
             onChange={(id) => {
               const r = roomList.find((x) => x.id === id);
-              if (r) onTarget({ group: "", mode: "room", taken: [], section: r.id, name: r.title, quiet: true });
+              onTarget({ group: "", mode: "room", taken: [], section: r?.id || "", name: r?.title || "", quiet: true });
             }}
           />
         </div>
@@ -602,7 +600,7 @@ export function CatalogueBrowser({
                       variants: card.variants,
                       group: (pair || lot)?.group,
                       mode: (pair || lot)?.mode,
-                      section: pair || lot ? undefined : room?.section || roomList.at(-1)?.id,
+                      section: pair || lot ? undefined : room?.section,
                     },
                   }),
                 );
@@ -656,7 +654,7 @@ export function CatalogueBrowser({
                           ? tt("Ajouter en option")
                           : pair
                             ? tt("Proposer en alternative")
-                            : tt("Ajouter à la dernière pièce")
+                            : tt("Ajouter au devis")
                       }
                       onClick={() => add(p)}
                     >

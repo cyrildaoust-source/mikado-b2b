@@ -121,7 +121,7 @@ const counted = (values: string[]) => {
     .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, "fr"));
 };
 
-async function cardsFor(
+export async function cardsFor(
   admin: Admin | null,
   ids: string[],
   enStock: boolean,
@@ -215,6 +215,10 @@ export async function browseBrands(admin: Admin | null, filters: BrowseFilters) 
       ? g.members.map((m, i) => ({ lead: m, model: m.title, members: [m], versions: [g.versions[i]] }))
       : [];
     model = g ? { title: g.model, count: g.members.length } : { title: filters.model, count: 0 };
+  }
+  if (filters.sort?.startsWith("prix-")) {
+    const price = (group: (typeof groups)[number]) => Math.min(...group.members.map((p) => p.minPrice));
+    groups.sort((a, b) => (price(a) - price(b)) * (filters.sort === "prix-desc" ? -1 : 1));
   }
   const start = Math.max(Number(filters.after) || 0, 0);
   const end = start + CATALOG_PAGE;

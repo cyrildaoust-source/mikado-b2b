@@ -1,3 +1,4 @@
+import { useCatalogueLinks } from "../catalog/QuoteDestination";
 import { StatusBadge } from "~/components/StatusBadge";
 import { ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
@@ -337,6 +338,7 @@ export function DashboardView({
     })
     .replace(/^./, (c) => c.toUpperCase());
 
+  const keepQuote = useCatalogueLinks();
   return (
     <main className="workspace">
       <header className="dash-head">
@@ -383,7 +385,7 @@ export function DashboardView({
       {!quotes.length ? (
         <div className="empty-state">
           <p>{tt("Aucun devis pour l’instant.")}</p>
-          {canQuote && <Link to="/app/catalogue">{tt("Ouvrir le catalogue")}</Link>}
+          {canQuote && <Link to={keepQuote("/app/catalogue")}>{tt("Ouvrir le catalogue")}</Link>}
         </div>
       ) : (
         <>

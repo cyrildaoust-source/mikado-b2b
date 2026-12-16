@@ -1,5 +1,5 @@
 export function findDimensions(...texts: string[]) {
-  const re = /(?:[LlPpHhØø]\s*)?\d+(?:[.,]\d+)?\s*(?:[x×]\s*(?:[LlPpHh]\s*)?\d+(?:[.,]\d+)?\s*){1,2}(?:cm|mm|m)\b|[Øø]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/;
+  const re = /(?:(?<![A-Za-zÀ-ÿ0-9])[LlPpHhØø]\s*)?\d+(?:[.,]\d+)?\s*(?:[x×]\s*(?:[LlPpHh]\s*)?\d+(?:[.,]\d+)?\s*){1,2}(?:cm|mm|m)\b|[Øø]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/;
   for (const t of texts) {
     const m = t.replace(/<[^>]+>/g, " ").match(re);
     if (m) return m[0].replace(/\s+/g, " ").trim();

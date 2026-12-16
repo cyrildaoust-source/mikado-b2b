@@ -123,23 +123,33 @@ const shared = {
   "/app/quotes/3": {
     heading: /Montjoie/,
     primary: ".row-menu button[aria-label=Projet]",
-    compact: [".room-preview", 3],
+    compact: [".room-preview, .room-tile", 3],
     panel: [".quote-summary .disclosure", ".sumrow", /Produits retenus/],
-    async task(main) {
+    async task(main, admin) {
       await photos(main);
       const total = main.locator(".total-gross");
       await verify(total, /TVAC[\s\S]*29\s*197,36/);
       const before = await total.innerText();
-      assert.equal(await main.locator(".product-row").count(), 0);
+      if (admin) assert.equal(await main.locator(".product-row").count(), 0);
       const rooms = main.locator(".quote-lot");
 
       for (const [i, n] of [3, 2, 2].entries()) {
         const room = rooms.nth(i);
-        await room.locator(".room-preview").press("Enter");
+        const tile = main.locator(".room-tile").nth(i);
+        await (admin ? room.locator(".room-preview") : tile).press("Enter");
+        if (!admin) {
+          assert.equal(await tile.getAttribute("aria-pressed"), "true");
+          await verify(room);
+          assert.equal(await main.locator(".quote-lot:visible").count(), 1);
+          assert.equal(await main.locator(".gallery-product:visible").count(), n);
+          await main.locator(".product-view-list").press("Enter");
+          assert.equal(await main.locator(".product-row:visible").count(), n);
+        }
         const rows = room.locator(".product-row");
         await verify(rows.first().locator('input[type="number"]').first());
         assert.equal(await rows.count(), n);
         await fit(main);
+        if (!admin) continue;
         await verify(room.locator(".room-fold:focus"));
         await room.locator(".room-fold").press("Space");
         await verify(room.locator(".room-preview:focus"));
@@ -185,7 +195,7 @@ export const scenarios = {
     "/app/catalogue": {
       heading: /Catalogue/,
       primary: ".catalogue-filters input[type=search]",
-      compact: [".catalogue-item", 12],
+      compact: [".catalogue-item", 8],
       async unfold(main) {
         await more(main, ".catalogue-item", 34);
         const item = main.locator(".catalogue-item").last();
@@ -198,7 +208,7 @@ export const scenarios = {
         await verify(item, /Luce Cilindrica/);
       },
       async task(main) {
-        await verify(main.locator(".catalogue-add-form button").first());
+        await verify(main.locator(".catalogue-add-form .catalogue-add").first());
         const trigger = main.locator(".price-view-menu button").first();
         const page = main.page();
         await trigger.press("Enter");

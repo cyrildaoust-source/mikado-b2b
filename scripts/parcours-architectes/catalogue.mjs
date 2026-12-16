@@ -4,6 +4,8 @@ import { ouvrir } from "./ouvrir.mjs";
 const menuCategories = (page) => page.locator("details").filter({ has: page.locator('input[name="famille"]') });
 
 async function cibleTactile(cible) {
+  // Le positionnement de la liste interrompt son animation d’ouverture.
+  await cible.page().locator(".brand-picker[open] > .brand-picker-list.menu-placed").waitFor();
   assert.ok(await cible.evaluate((el) => {
     const r = el.getBoundingClientRect();
 
@@ -13,6 +15,8 @@ async function cibleTactile(cible) {
 }
 
 async function verifierListe(page, clavier = false) {
+  const filtres = page.locator(".filter-disclosure[aria-expanded=false]");
+  if (await filtres.isVisible()) await filtres.tap();
   const categories = menuCategories(page);
   const bouton = categories.locator("summary");
   const liste = categories.locator(".brand-picker-list");
@@ -62,6 +66,15 @@ export default async function catalogue(browser, base) {
 
   try { await verifierListe(page, true); } finally { await page.close(); }
 
+  // À 320 px, le compteur ne doit pas décaler Favoris pendant l’appui.
+  const mobile = await ouvrir(browser, base, "/app/catalogue", { width: 320, height: 880 });
+  try {
+    await mobile.locator(".save-product").first().tap();
+    const favoris = mobile.getByRole("button", { name: "Favoris · 1", exact: true });
+    await favoris.tap();
+    await mobile.getByRole("dialog", { name: "Favoris" }).waitFor();
+  } finally { await mobile.close(); }
+
   for (const [width, height] of [[568, 320], [844, 390]]) {
     const paysage = await ouvrir(browser, base, "/app/catalogue?famille=Canap%C3%A9s", { width, height, mobile: true });
 
@@ -95,6 +108,16 @@ export default async function catalogue(browser, base) {
 
   try {
     assert.equal(await grille.locator(".catalogue-card").count(), 5);
+    await grille.locator(".filter-disclosure").tap();
+    const fields = await grille.locator(
+      ".filter-disclosure, .catalogue-sort button, #catalogue-options summary, .catalogue-instock-toggle",
+    ).evaluateAll((controls) => controls.map((control) => {
+      const { left, right, height } = control.getBoundingClientRect();
+      return [Math.round(left), Math.round(right), Math.round(height)];
+    }));
+    assert.equal(fields.length, 6);
+    assert.deepEqual(fields.slice(2, 4), fields.slice(0, 2));
+    assert.deepEqual(fields.slice(4), fields.slice(0, 2));
     await bouton.tap();
     await cibleTactile(liste.locator(".picker-clear-all"));
     await bouton.tap();
@@ -127,7 +150,7 @@ export default async function catalogue(browser, base) {
     await effacer.tap();
     const suite = grille.getByText("Voir plus", { exact: true });
     await suite.waitFor();
-    assert.equal(await grille.locator(".catalogue-card").count(), 12);
+    assert.equal(await grille.locator(".catalogue-card").count(), 8);
     await suite.tap();
     await grille.locator(".catalogue-card").nth(13).waitFor({ state: "attached" });
     // Retenir la grille de destination. Tant que les anciennes cartes sont là,
@@ -148,6 +171,15 @@ export default async function catalogue(browser, base) {
     await grille.waitForFunction(() => document.querySelectorAll(".catalogue-card").length === 13);
     assert.equal(await bouton.getAttribute("title"), "Suspensions");
     assert.deepEqual(await selection(), ["Suspensions"]);
+    const tri = grille.locator(".catalogue-sort button");
+    await tri.tap();
+    await grille.getByRole("menuitemradio", { name: /Prix décroissant/ }).tap();
+    await grille.waitForURL((url) => url.searchParams.get("tri") === "prix-desc");
+    assert.deepEqual(await selection(), ["Suspensions"]);
+    await tri.tap();
+    assert.match(await grille.getByRole("menuitemradio", { checked: true }).innerText(), /Prix décroissant/);
+    await grille.getByRole("menuitemradio", { name: "Pertinence" }).tap();
+    await grille.waitForURL((url) => !url.searchParams.get("tri"));
   } finally {
     liberer();
     await grille.close();

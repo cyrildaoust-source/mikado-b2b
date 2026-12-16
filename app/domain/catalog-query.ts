@@ -8,6 +8,12 @@ import { universeOf } from "./categories";
  * paramètres gardent toujours le même ordre, pour que les adresses restent
  * identiques d'une page à l'autre.
  */
+export type CatalogSort = "prix-asc" | "prix-desc" | "delai" | "finitions" | "";
+
+function catalogSort(value: string | null): CatalogSort {
+  return value === "prix-asc" || value === "prix-desc" || value === "delai" || value === "finitions" ? value : "";
+}
+
 export type CatalogQuery = ReturnType<typeof parseCatalogQuery>;
 
 const list = (p: URLSearchParams, key: string, max: number) =>
@@ -19,6 +25,7 @@ export function parseCatalogQuery(p: URLSearchParams) {
   const tag = p.get("tag") || "";
 
   return {
+    sort: catalogSort(p.get("tri")),
     tag: tagLabel(tag) ? tag : "",
     vendors: list(p, "marque", 150),
     type: "",
@@ -47,6 +54,7 @@ export function catalogSearch(f: {
   designers?: string[];
   model?: string;
   after?: string;
+  sort?: CatalogSort;
 }) {
   const p = new URLSearchParams();
   if (f.rayon === "pieces") p.set("rayon", "pieces");
@@ -60,6 +68,7 @@ export function catalogSearch(f: {
   f.types?.forEach((t) => p.append("famille", t));
   f.designers?.forEach((d) => p.append("designer", d));
   if (f.model) p.set("modele", f.model);
+  if (f.sort) p.set("tri", f.sort);
   if (f.after) p.set("apres", f.after);
   return p;
 }

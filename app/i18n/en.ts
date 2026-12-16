@@ -1,5 +1,198 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Affecter à une pièce":
+    "Assign to a room",
+  "Produit déplacé dans {name}.":
+    "Product moved to {name}.",
+  "Voir le produit":
+    "View product",
+  "Aucun projet actif. Utilisez une liste personnelle.":
+    "No active projects. Use a personal list.",
+  "Aucune image trouvée.":
+    "No images found.",
+  "Cette image n’est plus disponible.":
+    "This image is no longer available.",
+  "Cette liste est privée. Vous pourrez aussi enregistrer l’image dans un projet.":
+    "This list is private. You can also save the image to a project.",
+  "Chargement impossible.":
+    "Unable to load images.",
+  "Choisir un projet":
+    "Choose a project",
+  "Copier ici":
+    "Copy here",
+  "Créer une liste":
+    "Create a list",
+  "Découvrir":
+    "Discover",
+  "Découvrir des inspirations":
+    "Find inspiration",
+  "Déjà enregistrée":
+    "Already saved",
+  "Déplacer ici":
+    "Move here",
+  "Enregistrer dans":
+    "Save to",
+  "Enregistrer une inspiration":
+    "Save inspiration",
+  "Enregistrez une image pour la retrouver ici. Le devis reste inchangé.":
+    "Save an image to see it here. Your quote stays unchanged.",
+  "Image enregistrée":
+    "Saved image",
+  "Image enregistrée dans « {name} ».":
+    "Image saved to “{name}”.",
+  "Image retirée.":
+    "Image removed.",
+  "Impossible de modifier la sélection. Réessayez.":
+    "Couldn’t update the selection. Try again.",
+  "Liste personnelle":
+    "Personal list",
+  "L’image sera disponible dans le mood board. Le devis reste inchangé.":
+    "The image will be available on the mood board. The quote stays unchanged.",
+  "Designers":
+    "Designers",
+  "Matière, ambiance…":
+    "Material, mood…",
+  "Matière, ambiance, marque…":
+    "Material, mood, brand…",
+  "Mes idées":
+    "My ideas",
+  "Mes listes":
+    "My lists",
+  "Nom de la liste":
+    "List name",
+  "Ouvrir le mood board":
+    "Open mood board",
+  "Ouvrir le projet":
+    "Open project",
+  "Par projet":
+    "By project",
+  "Parcourir librement":
+    "Browse freely",
+  "Rechercher une inspiration":
+    "Search inspiration",
+  "Retirer cette image de la sélection ?":
+    "Remove this image from the selection?",
+  "Retirer de la sélection":
+    "Remove from selection",
+  "Revenir au début":
+    "Back to the start",
+  "Tous les projets":
+    "All projects",
+  "Toutes les listes":
+    "All lists",
+  "Voir la suite":
+    "Next page",
+  "Aperçu client":
+    "Client preview",
+  "Inspirations":
+    "Inspiration",
+  "Affichage des produits":
+    "Product view",
+  "Liste":
+    "List",
+  "Galerie":
+    "Gallery",
+  "À répartir":
+    "Unassigned",
+  "Plusieurs pièces…":
+    "Multiple rooms…",
+  "Ajouter à {count} pièces":
+    "Add to {count} rooms",
+  "{qty} par pièce · {total} au total":
+    "{qty} per room · {total} in total",
+  "Inclus au devis. Vous pourrez choisir la pièce plus tard.":
+    "Included in the quote. You can choose a room later.",
+  "Choisir à l’ajout":
+    "Choose when adding",
+  "Cet aperçu n’envoie rien au client.":
+    "This preview sends nothing to the client.",
+  "Préparer le partage":
+    "Prepare to share",
+  "Pièce détachée":
+    "Spare part",
+  "Je recherche une pièce détachée pour {ref}":
+    "I am looking for a spare part for {ref}",
+  "Pièces du projet":
+    "Project rooms",
+  "Pièce vide":
+    "Empty room",
+  "Comparez jusqu’à quatre produits.":
+    "Compare up to four products.",
+  "Vos 60 favoris sont remplis.":
+    "You have reached the limit of 60 favourites.",
+  "Ce choix restera sur cette page uniquement.":
+    "This choice will only be kept on this page.",
+  "Retirer des favoris":
+    "Remove from favourites",
+  "Enregistrer dans les favoris":
+    "Save to favourites",
+  "Favoris · {title}":
+    "Favourites · {title}",
+  "Comparer · {title}":
+    "Compare · {title}",
+  "Comparer":
+    "Compare",
+  "Favoris":
+    "Favourites",
+  "Les favoris sont enregistrés sur cet appareil, séparément des devis et des échantillons.":
+    "Favourites are saved on this device, separately from quotes and samples.",
+  "Aucun produit sélectionné.":
+    "No products selected.",
+  "Délai à confirmer":
+    "Lead time to be confirmed",
+  "Produit indisponible":
+    "Product unavailable",
+  "Première réponse visée sous un jour ouvré.":
+    "We aim to reply within one working day.",
+  "Suivre ma demande":
+    "Track my request",
+  "Vous envoyez une demande à l’équipe Mikado Pro. Sa réponse arrivera par e-mail et dans Demandes.":
+    "Your request goes to the Mikado Pro team. You’ll receive a reply by email and in Requests.",
+  "Vous parcourez toutes les pièces détachées. Seules celles que vous ajoutez figurent au devis.":
+    "You’re browsing all spare parts. Only the parts you add will appear on your quote.",
+  "Demander une pièce introuvable":
+    "Request a missing part",
+  "Filtres":
+    "Filters",
+  "Trier par":
+    "Sort by",
+  "Pertinence":
+    "Relevance",
+  "Prix croissant":
+    "Price, low to high",
+  "Produits chargés":
+    "Loaded products",
+  "Prix décroissant":
+    "Price, high to low",
+  "Délai le plus court":
+    "Shortest lead time",
+  "Le plus de finitions":
+    "Most finishes",
+  "Tri sur les produits chargés. Affichez la suite pour les inclure dans le tri.":
+    "Sorting applies to loaded products. Load more to include them in the results.",
+  "Ajouté":
+    "Added",
+  "Photos et vidéos":
+    "Photos and videos",
+  "Panier d’échantillons":
+    "Sample basket",
+  "Sur la fiche produit, choisissez une finition puis « Échantillon ». Le panier est séparé du devis.":
+    "Choose a finish on the product page and select “Sample”. This basket is separate from the quote.",
+  "Voir le panier":
+    "View basket",
+  "Choisir des finitions":
+    "Choose finishes",
+  "Demandes envoyées":
+    "Sent requests",
+  "Vous n’avez pas encore envoyé de demande.":
+    "You haven’t sent any requests yet.",
+  "Ces finitions restent dans votre panier jusqu’à l’envoi de la demande. Votre devis reste inchangé.":
+    "These finishes stay in your basket until you send the request. Your quote stays unchanged.",
+  "Projets et devis":
+    "Projects and quotes",
+  "Toutes les pièces": "All rooms",
+  "Choisissez un devis.": "Choose a quote.",
+  "Aucune pièce détachée disponible": "No spare parts available",
   "Zoom": "Zoom",
   "Nouveau tableau blanc":
     "New whiteboard",
@@ -1974,8 +2167,6 @@ export const en = {
     "Add as option",
   "Proposer en alternative":
     "Propose as alternative",
-  "Ajouter à la dernière pièce":
-    "Add to last room",
   "Alternative":
     "Alternative",
   "Photo à venir":
@@ -2565,8 +2756,6 @@ export const en = {
     "Request {created} sent. You will get an email when ready.",
   "catalogue":
     "catalogue",
-  "Ma sélection":
-    "My selection",
   "En cours":
     "In progress",
   "Terminées":
@@ -2781,7 +2970,7 @@ export const en = {
     "Leave without saving?",
   "{title} ajouté{v1}":
     "{title} added{v1}",
-  "Vous touchez {REFERRAL_RATE} % des commandes des bureaux que vous parrainez, pendant {REFERRAL_MONTHS} mois.":
+  "{REFERRAL_RATE} % des commandes de vos filleuls pendant {REFERRAL_MONTHS} mois.":
     "You earn {REFERRAL_RATE}% of orders from studios you refer, for {REFERRAL_MONTHS} months.",
   "Demandes d’accès par parrainage et commissions de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).":
     "Referral access requests and {REFERRAL_RATE}% commissions ({REFERRAL_MONTHS} months).",
@@ -3549,8 +3738,6 @@ export const en = {
     "The architect receives the reply by email.",
   "Demandes d'échantillons":
     "Sample requests",
-  "Aucune demande. Ajoutez des finitions à votre {lien}.":
-    "No requests. Add finishes to your {lien}.",
   "sélection":
     "selection",
   "Demande {number} retirée. Mikado Pro est prévenu.":

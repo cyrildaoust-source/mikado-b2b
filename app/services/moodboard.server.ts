@@ -244,11 +244,29 @@ function palette() {
   return { photos, finishes, addPhoto, addFinish };
 }
 
+export async function projectInspirationPhotos(c: Context, quoteId: number): Promise<PaletteItem[]> {
+  if (!c.user?.id || c.user.role !== "architect") return [];
+
+  const photos = await db.inspiration.findMany({
+    where: {
+      userId: c.user.id, shop: c.shop, quoteId,
+      quote: { is: { shop: c.shop, ...ownerWhere(ownerScope(c)) } },
+    },
+    select: { image: true, alt: true },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return photos.map(({ image, alt }) => ({ src: image, alt, tag: "ambiance" }));
+}
+
 export async function boardSections(
   state: QuoteState,
   admin: Admin | null,
+  inspirations: PaletteItem[] = [],
 ): Promise<BoardSection[]> {
-  const sections = quoteSections(state);
+  const sections = quoteSections(state, { empty: inspirations.length > 0 });
+  if (!sections.length && inspirations.length)
+    sections.push({ id: "inspirations", title: "Inspirations", groups: [] });
   const variantIds = [
     ...new Set(
       state.groups
@@ -276,6 +294,10 @@ export async function boardSections(
       // Une autre version ou un recadrage de cette photo peut avoir changé de format.
       addPhoto({ src: line.image, alt: line.name, tag, ratio: ratios.get(line.image) });
     }
+
+    // Une image enregistrée pour le projet est disponible dans chaque pièce.
+    // Les produits conservent leur priorité dans la mise en page automatique.
+    inspirations.forEach(addPhoto);
 
     for (const { line } of lines) {
       const product = line.variantId && ambiance.get(line.variantId);

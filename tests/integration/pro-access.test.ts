@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
-import { emptyQuote } from "../../app/domain/quote";
+import { addRoom, emptyQuote, quoteSchema } from "../../app/domain/quote";
 import {
   assertQuoteAccess,
   createQuote,
@@ -93,6 +93,25 @@ test("chaque architecte ne voit que ses devis ; Mikado Deco voit tout", async ()
       quoteId: qa.id,
     }),
   );
+});
+
+test("répartition atomique et annulation du devis choisi", async () => {
+  const owner = await db.user.create({ data: { email: "rooms@test.be", name: "Rooms" } });
+  const a = crypto.randomUUID(), b = crypto.randomUUID();
+  const q = await createQuote(shop, addRoom(addRoom(emptyQuote(), "Salon", a), "Bureau", b), owner.id);
+  const product = demoProducts[0];
+  const opts = { shop, admin: null, owner: owner.id, ownerId: owner.id, product,
+    variantId: product.productVariants[0].id, qty: 3, quoteId: q.id };
+  const read = async () => quoteSchema.parse(JSON.parse((await getQuote(shop, q.id)).state));
+  await assert.rejects(() => addToQuote({ ...opts, rooms: [a, crypto.randomUUID()] }), /pièce/);
+  assert.equal((await read()).groups.length, 0);
+  const result = await addToQuote({ ...opts, rooms: [a, b] });
+  assert.deepEqual((await read()).groups.map((g) => [g.sectionId, g.items[0].qty]), [[a, 3], [b, 3]]);
+  const later = await addToQuote({ ...opts, rooms: [] });
+  await undoAdd({ shop, owner: owner.id, quoteId: q.id, lineId: result.lineId, otherLines: result.lines?.slice(1) });
+  const after = await read();
+  assert.equal(after.groups.length, 1);
+  assert.equal(after.groups[0].items[0].id, later.lineId);
 });
 
 test("une invitation sert une seule fois et fixe le mot de passe", async () => {

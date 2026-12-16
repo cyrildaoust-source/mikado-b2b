@@ -3,3 +3,6 @@
 @import "./ensemble.css" layer(mikado);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./shadcn.css";
+@import "./architecte.css";
+@import "./project-gallery.css";
+@import "./inspirations.css";

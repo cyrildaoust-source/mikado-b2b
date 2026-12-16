@@ -75,16 +75,15 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
  * Constat 17 : prix pro et marge réunis une seule fois, hors des lignes.
  * Privé : ni dans le PDF ni sur la page du client.
  */
-export function Financier({ state }: { state: QuoteState }) {
+export function Financier({ state, compact = false }: { state: QuoteState; compact?: boolean }) {
   const { t, money } = useT();
   const pro = useProPricing();
   if (!pro) return null;
   const sale = publicMerchandise(state);
   if (sale === 0) return null;
   const privateNote = t("Privé : jamais dans le PDF ni chez le client.");
-  return (
-    <div className="financier">
-      <h2 className="financier-title">
+  const title = (
+      <span className="financier-title">
         {t("Financier")}
         <span className="financier-lock" title={privateNote} role="img" aria-label={privateNote}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -96,7 +95,10 @@ export function Financier({ state }: { state: QuoteState }) {
             />
           </svg>
         </span>
-      </h2>
+      </span>
+  );
+  const prices = (
+    <>
       <div className="sumrow">
         <span>{t("Produits du catalogue, prix public HTVA")}</span>
         <span>{money(sale)}</span>
@@ -110,6 +112,8 @@ export function Financier({ state }: { state: QuoteState }) {
         </strong>
       </div>
       <ProjectMargin state={state} />
-    </div>
+    </>
   );
+  return compact ? <Disclosure className="financier" title={title}>{prices}</Disclosure>
+    : <div className="financier"><h2>{title}</h2>{prices}</div>;
 }

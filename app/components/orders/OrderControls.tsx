@@ -1,3 +1,4 @@
+import { useCatalogueLinks } from "../catalog/QuoteDestination";
 import { Link } from "react-router";
 import { StatusBadge } from "~/components/StatusBadge";
 import {
@@ -28,6 +29,7 @@ export function BrandLines({
   editable?: boolean;
 }) {
   const { t } = useT();
+  const keepQuote = useCatalogueLinks();
   if (!brand.lines.length)
     return <p className="muted orders-lines">{t("Retirée du devis depuis la commande.")}</p>;
   const receiving = Boolean(editable && quoteId && brand.orderedAt);
@@ -37,7 +39,7 @@ export function BrandLines({
         <li key={l.key}>
           <span className="orders-line-name">
             <span className="orders-qty">{l.qty} ×</span> {l.name}
-            {l.sku && <small> · <Link to={`/app/catalogue?marque=${encodeURIComponent(brand.vendor)}&q=${encodeURIComponent(l.sku)}`}>{l.sku}</Link></small>}
+            {l.sku && <small> · <Link to={keepQuote(`/app/catalogue?marque=${encodeURIComponent(brand.vendor)}&q=${encodeURIComponent(l.sku)}`)}>{l.sku}</Link></small>}
             {!receiving && l.received > 0 && l.received < l.qty && (
               <small className="orders-partial">
                 {" · "}

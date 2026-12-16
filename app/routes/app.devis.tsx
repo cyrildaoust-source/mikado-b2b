@@ -1,3 +1,4 @@
+import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { brandHref, customerQuotesHref } from "../domain/relations";
 import { getCatalogProduct } from "../services/catalog.server";
 import { ProjectPreview } from "../components/ProjectPreview";
@@ -167,6 +168,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
+  const keepQuote = useCatalogueLinks();
   const { t, tx, parts, lang, money } = useT();
 
   const { quotes, total, pagination, sort, counts, search, filter, relation, archived, archi, architects, demo, showOwner, canQuote } =
@@ -219,7 +221,7 @@ export default function Quotes() {
       )}
       {relation && (
         <div className="related-paths">
-          {relation.href ? <Link to={relation.href}>{relation.label}</Link> : <strong>{relation.label}</strong>}
+          {relation.href ? <Link to={keepQuote(relation.href)}>{relation.label}</Link> : <strong>{relation.label}</strong>}
           <Link to={base} aria-label={t("Voir tous les devis")}>{t("Tous les devis")} ×</Link>
         </div>
       )}

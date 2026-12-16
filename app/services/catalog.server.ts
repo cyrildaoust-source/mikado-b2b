@@ -45,6 +45,7 @@ export type CatalogCard = {
   minPrice: number;
   maxPrice: number;
   variants: number;
+  mediaCount?: number;
   leadTime: string | null;
   sparePart: boolean;
   stock?: number | null;
@@ -102,6 +103,7 @@ export type CatalogFilters = {
   tag?: string;
   ids?: string[];
   rayon?: Shelf;
+  sort?: import("../domain/catalog-query").CatalogSort;
   enStock?: boolean;
   univers?: Universe;
   universeTerms?: Record<"mobilier" | "luminaires", { types: string[]; ids: string[] }>;
@@ -170,6 +172,7 @@ export const cardFields = `id title vendor productType status tags
   featuredMedia { preview { image { url altText } } }
   priceRangeV2 { minVariantPrice { amount } maxVariantPrice { amount } }
   variantsCount { count }
+  mediaCount { count }
   totalInventory
   leadTime: metafield(namespace: "custom", key: "lead_time") { value }`;
 
@@ -188,6 +191,7 @@ export type RawCard = {
     maxVariantPrice: { amount: string };
   } | null;
   variantsCount: { count: number } | null;
+  mediaCount?: { count: number } | null;
   totalInventory?: number | null;
   leadTime?: { value: string } | null;
 };
@@ -206,6 +210,7 @@ export function card(p: RawCard, taxesIncluded: boolean, sourced: ReadonlySet<st
     minPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.minVariantPrice.amount, taxesIncluded) : NaN,
     maxPrice: p.priceRangeV2 ? netPrice(p.priceRangeV2.maxVariantPrice.amount, taxesIncluded) : NaN,
     variants: p.variantsCount?.count ?? 1,
+    mediaCount: p.mediaCount?.count,
     leadTime: leadTimeLabel(p.leadTime?.value, p.vendor, sourced),
     sparePart: isSparePart(p),
     stock: p.totalInventory ?? null,
@@ -753,6 +758,7 @@ function demo(
     minPrice: Math.min(...prices),
     maxPrice: Math.max(...prices),
     variants: productVariants.length,
+    mediaCount: 2,
     leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
     publicTags: /canapé|fauteuil/i.test(productType) ? ["Salon", "Tissu"]
       : /table|tabouret/i.test(productType) ? ["Salle à manger"] : tags.filter(tagLabel),
@@ -871,6 +877,8 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
         const { variant, exact } = searchedVariant(productVariants, q);
         return listedCard(c, variant, exact);
       });
+  if (filters.sort?.startsWith("prix-"))
+    all.sort((a, b) => (a.minPrice - b.minPrice) * (filters.sort === "prix-desc" ? -1 : 1));
   const start = Number(filters.after) || 0,
     end = start + CATALOG_PAGE;
   return {

@@ -1,0 +1,116 @@
+.inspiration-page .list-header, .scene-tools, .scene-context, .scene-paging, .scene-steppers, .scene-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espace-12);
+}
+.inspiration-page .list-header { justify-content: space-between; margin-bottom: var(--espace-12); }
+.inspiration-page .scene-search {
+  display: flex;
+  width: min(100%, var(--taille-400));
+  gap: var(--espace-8);
+  align-items: center;
+  margin: 0;
+}
+.inspiration-page .scene-search input { flex: 1; min-height: var(--touch); min-width: 0; margin: 0; }
+.scene-search button, .scene-search a, .scene-steppers button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+.scene-tabs {
+  display: flex;
+  gap: var(--espace-24);
+  border-bottom: var(--trait-1) solid var(--line);
+  margin-bottom: var(--espace-24);
+}
+.scene-tabs a, .scene-source, .scene-context a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  font-weight: var(--graisse-500);
+  color: var(--ink-2);
+}
+.scene-tabs a { border-bottom: var(--trait-2) solid transparent; }
+.scene-tabs a[aria-current] { color: var(--mikado); border-color: currentColor; }
+.scene-tools, .scene-context { margin-bottom: var(--espace-20); }
+.scene-picker { width: min(100%, var(--taille-400)); min-width: 0; margin-right: auto; }
+.scene-context a:last-child { color: var(--mikado); text-decoration: underline; }
+.scene-gallery {
+  column-count: 4;
+  column-gap: var(--espace-20);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.scene-gallery li { break-inside: avoid; margin: 0 0 var(--espace-20); padding: 0; }
+.scene-gallery .scene-open {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-field);
+  aspect-ratio: 4 / 5;
+  background: var(--field);
+}
+.scene-gallery li:nth-child(3n + 2) .scene-open { aspect-ratio: 5 / 4; }
+.scene-gallery li:nth-child(3n) .scene-open { aspect-ratio: 1; }
+.scene-open img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scene-bookmark {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: var(--espace-12);
+  right: var(--espace-12);
+  width: var(--touch);
+  aspect-ratio: 1;
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-field);
+}
+.scene-bookmark svg { width: var(--taille-20); height: var(--taille-20); }
+.scene-bookmark[data-saved=true] { color: var(--surface); background: var(--bleu-mikado-pro); }
+.scene-paging { justify-content: center; margin-block: var(--espace-24); }
+.scene-empty { display: grid; justify-items: center; gap: var(--espace-12); margin: var(--espace-48) auto; text-align: center; }
+.scene-dialog {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--espace-24);
+  align-items: center;
+}
+.scene-detail, .scene-save { display: grid; gap: var(--espace-16); min-width: 0; margin: 0; }
+.scene-detail img {
+  display: block;
+  border-radius: var(--radius-field);
+  background: var(--field);
+  width: 100%;
+  max-height: var(--taille-58svh);
+  object-fit: contain;
+}
+.scene-steppers { justify-content: center; }
+.scene-switch { display: flex; align-items: stretch; gap: var(--espace-4); }
+.scene-switch button { flex: 1 1 auto; min-width: 0; }
+.scene-switch [aria-pressed=true] { background: var(--field); color: var(--bleu-mikado-pro); outline: var(--trait-1) solid currentColor; outline-offset: 0; }
+.scene-save p { margin: 0; }
+.scene-actions button { min-height: var(--touch); flex: 1 1 auto; }
+@media (hover: hover) and (pointer: fine) {
+  .scene-tabs a:hover, .scene-source:hover, .scene-context a:hover { color: var(--mikado); }
+  .scene-gallery .scene-open:hover { outline: var(--trait-2) solid var(--mikado); outline-offset: var(--espace-3); }
+}
+@media (max-width: 1000px) {
+  .scene-gallery { column-count: 3; }
+}
+@media (max-width: 700px) {
+  .scene-gallery { column-count: 2; column-gap: var(--espace-12); }
+  .scene-gallery li { margin-bottom: var(--espace-12); }
+  .scene-tabs { gap: var(--espace-12); justify-content: space-between; margin-bottom: var(--espace-16); font-size: var(--t-body); }
+  .scene-bookmark { top: var(--espace-6); right: var(--espace-6); }
+  .scene-dialog { grid-template-columns: minmax(0, 1fr); gap: var(--espace-16); }
+  .scene-detail img { max-height: min(var(--taille-240), var(--taille-42svh)); }
+  .scene-detail, .scene-save { gap: var(--espace-8); }
+}

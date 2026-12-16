@@ -5,6 +5,7 @@ import {
   redirect,
   useFetcher,
   useLoaderData,
+  useLocation,
   useSearchParams,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -75,8 +76,8 @@ export async function action({ request }: ActionFunctionArgs) {
       return data({ error: "Seul un compte architecte écrit une demande." }, { status: 403 });
     const read = readRequest(form);
     if ("error" in read) return data({ error: read.error }, { status: 400 });
-    await createRequest(c.shop, c.user, ownerScope(c), read);
-    return { ok: true };
+    const id = await createRequest(c.shop, c.user, ownerScope(c), read);
+    return { ok: true, id };
   } catch (e) {
     if (e instanceof RequestRefused) return data(publicError(e, "demandes"), { status: 409 });
     throw e;
@@ -87,7 +88,14 @@ export default function Demandes() {
   const { t } = useT();
   const { feed, quotes, admin } = useLoaderData<typeof loader>();
   const [params, setParams] = useSearchParams();
-  const done = params.get("onglet") === "terminees";
+  const { hash } = useLocation();
+  const [anchor, setAnchor] = useState("");
+  useEffect(() => setAnchor(hash), [hash]);
+  const selected = anchor && feed.find((r) => anchor === `#demande-${r.key}`);
+  const done = selected ? selected.state === "done" : params.get("onglet") === "terminees";
+  useEffect(() => {
+    if (selected) document.getElementById(`demande-${selected.key}`)?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   // Lien direct (fiche introuvable, e-mail) : ?type=prix&produit=…&titre=…
   const asked = params.get("type");
   const [writing, setWriting] = useState(!admin && isRequestKind(asked));
@@ -110,6 +118,7 @@ export default function Demandes() {
           </Button>
         )}
       </header>
+      {!admin && <p className="service-note">{t("Mikado Pro vous répond dans Demandes et par e-mail.")} {t("Première réponse visée sous un jour ouvré.")}</p>}
       <nav className="requests-tabs" aria-label={t("Demandes")}>
         <Link to={tab("")} aria-current={done ? undefined : "page"} replace>
           {t("En cours")} <span className="muted">{open.length}</span>
@@ -138,11 +147,16 @@ export default function Demandes() {
               : undefined
           }
           quotes={quotes}
+          quote={String(quotes.find((q) => String(q.id) === params.get("devis"))?.id ?? "")}
+          subject={params.has("piece") ? t("Pièce détachée") : undefined}
+          kinds={params.has("piece") ? ["autre"] : undefined}
+          message={params.has("piece")
+            ? t("Je recherche une pièce détachée pour {ref}", { ref: params.get("piece")?.slice(0, 140) || "…" }) : ""}
           onClose={() => {
             setWriting(false);
             if (asked) {
               const p = new URLSearchParams(params);
-              ["type", "produit", "titre"].forEach((k) => p.delete(k));
+              ["type", "produit", "titre", "piece"].forEach((k) => p.delete(k));
               setParams(p, { replace: true });
             }
           }}

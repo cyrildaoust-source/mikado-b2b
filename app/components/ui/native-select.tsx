@@ -6,13 +6,22 @@ const NativeSelect = React.forwardRef<
   HTMLSelectElement,
   Omit<React.ComponentPropsWithoutRef<"select">, "size"> & { size?: "sm" | "default" }
 >(function NativeSelect({ className, size = "default", ...props }, ref) {
+  const control = React.useRef<HTMLSelectElement>(null)
+  React.useImperativeHandle(ref, () => control.current!, [])
+  const [Picker, setPicker] = React.useState<typeof import("../form/SelectFallback").SelectFallback>()
+  React.useEffect(() => {
+    if (props.multiple || CSS.supports("appearance", "base-select")) return
+    void import("../form/SelectFallback").then(({ SelectFallback }) => setPicker(() => SelectFallback))
+      .catch(() => { /* Le formulaire reste utilisable hors ligne. */ })
+  }, [props.multiple])
+  const enhanced = Picker && !props.multiple && control.current
   return (
     <span
       className="group/native-select relative inline-block w-full has-[select:disabled]:opacity-50"
       data-slot="native-select-wrapper"
     >
       <select
-        ref={ref}
+        ref={control}
         data-slot="native-select"
         data-size={size}
         className={cn(
@@ -22,12 +31,16 @@ const NativeSelect = React.forwardRef<
           className
         )}
         {...props}
+        aria-hidden={enhanced ? true : props["aria-hidden"]}
+        tabIndex={enhanced ? -1 : props.tabIndex}
       />
-      <ChevronDownIcon
+      {enhanced && Picker ? (
+        <Picker control={enhanced} size={size} />
+      ) : <ChevronDownIcon
         className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground opacity-50 select-none"
         aria-hidden="true"
         data-slot="native-select-icon"
-      />
+      />}
     </span>
   )
 })

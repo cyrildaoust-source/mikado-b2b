@@ -70,19 +70,22 @@ async function rooms(page, origin, reduced) {
   const order = () => page.locator(".quote-lot").evaluateAll((lots) => lots.map((el) => el.id));
   const initial = await order();
   assert.equal(initial.length, 3);
-  const preview = page.locator(".room-preview").first();
-  const fold = page.locator(".room-fold");
+  const preview = page.locator(".room-tile").first();
+  const all = page.locator(".room-current");
   const image = await preview.locator("img").first().getAttribute("src");
   await preview.press("Enter");
-  await page.locator(".room-fold:focus").waitFor();
-  const thumbnail = page.locator(".product-thumb").first();
+  await page.locator(".room-tile:focus[aria-pressed=true]").waitFor();
+  await page.locator(".gallery-product:visible").first().waitFor();
+  await page.locator(".product-view-list").press("Enter");
+  const thumbnail = page.locator(".product-thumb:visible").first();
   await thumbnail.evaluate((el) => el.decode());
   assert.equal(await thumbnail.getAttribute("src"), image);
-  await fold.press("Enter");
-  await page.locator(".room-preview:focus").waitFor();
+  await all.press("Enter");
+  assert.equal(await page.locator(".quote-lot:visible").count(), 3);
   await preview.click();
-  await fold.waitFor();
-  const move = page.locator(".room-move button").last();
+  assert.equal(await page.locator(".quote-lot:visible").count(), 1);
+  await page.locator(".product-view-list").press("Enter");
+  const move = page.locator(".quote-lot:visible .room-move button").last();
   await move.click();
   const undo = page.locator("[data-sonner-toast] [data-action]");
   await undo.waitFor();
@@ -242,6 +245,7 @@ export async function whiteboard(page, origin, mobile) {
 async function resizeCatalogue(page, origin) {
   await page.setViewportSize({ width: 2100, height: 980 });
   await page.goto(origin + "/app/quotes/3", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Ajouter des produits", exact: true }).first().click();
   const separator = page.locator(".quote-workspace [data-separator]");
   const panel = page.locator(".catalogue-pane");
   const grid = panel.locator(".catalogue-grid");

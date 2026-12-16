@@ -6,15 +6,22 @@ function hold(el: HTMLElement) {
   if (!width) return;
   const label = el.textContent;
   const kind = el.className;
+  const viewport = window.innerWidth;
+  const previous = el.style.minWidth;
   el.dataset.steady = "1";
-  el.style.minWidth = `${Math.ceil(width)}px`;
+  el.style.minWidth = `min(${Math.ceil(width)}px, 100%)`;
   let timer = 0;
   const release = () => {
     observer.disconnect();
+    window.removeEventListener("resize", onResize);
     window.clearTimeout(timer);
     delete el.dataset.steady;
-    el.style.minWidth = "";
+    el.style.minWidth = previous;
   };
+  const onResize = () => {
+    if (window.innerWidth !== viewport) release();
+  };
+  window.addEventListener("resize", onResize);
   const observer = new MutationObserver(() => {
     if (!el.isConnected || el.textContent === label || el.className !== kind) release();
   });

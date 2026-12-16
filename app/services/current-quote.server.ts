@@ -1,6 +1,6 @@
 import { ownerWhere, type OwnerScope } from "./context.server";
 import db from "../db.server";
-import { NO_QUOTE, QUOTE_PARAM } from "../domain/add-target";
+import { NO_QUOTE, QUOTE_PARAM, UNASSIGNED_ROOM } from "../domain/add-target";
 import {
   readState,
   extraKind,
@@ -15,9 +15,9 @@ import {
 
 export function quoteParam(request: Request): number | typeof NO_QUOTE | null {
   const value = new URL(request.url).searchParams.get(QUOTE_PARAM);
-  if (value === NO_QUOTE) return NO_QUOTE;
+  if (value === null) return null;
   const id = Number(value);
-  return value && Number.isSafeInteger(id) && id > 0 ? id : null;
+  return /^[1-9]\d*$/.test(value) && id <= 2147483647 ? id : NO_QUOTE;
 }
 
 /**
@@ -31,8 +31,8 @@ export async function currentQuotePanel(
 ) {
   const wanted = quoteParam(request);
   if (wanted === NO_QUOTE) return null;
-  const panel = await quotePanel(shop, wanted, owner);
-  if (panel) return panel;
+  // Un devis explicite devenu indisponible ne doit jamais rediriger les ajouts vers un autre client.
+  if (wanted !== null) return quotePanel(shop, wanted, owner);
   const recent = await db.quote.findFirst({
     where: {
       shop,
@@ -77,7 +77,7 @@ export async function quotePanel(
     number: q.number,
     title: q.title,
     total: totals(s).total,
-    sections: quoteSections(s, { empty: true }).map((section) => ({
+    sections: quoteSections(s, { empty: true }).filter((section) => section.id !== UNASSIGNED_ROOM).map((section) => ({
       id: section.id,
       title: section.title,
       groups: section.groups.map((g) => {

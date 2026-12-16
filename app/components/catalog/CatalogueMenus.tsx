@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { Button } from "../ui/button";
 import { DeferredMenu } from "../ui/DeferredMenu";
@@ -20,7 +21,12 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
   disabled?: boolean;
 }) {
   // Au chargement comme après ouverture, conserver le fond de la barre du catalogue.
-  const button = (
+  const button = options.kind === "sort" ? (
+    <Button type="button" variant="secondary" className="sort-field" aria-label={[label, current].join(" · ")}>
+      <span>{current}</span>
+      <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+    </Button>
+  ) : (
     <Button
       data-slot="button"
       type="button"
@@ -35,8 +41,20 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
     </Button>
   );
 
+  // Au doigt, le premier appui hors du menu le ferme sans activer le lien derrière.
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!touch || !open) return;
+    // Le menu est rendu dans un portail. Le reste de la page, masqué aux
+    // lecteurs d’écran par Radix, doit aussi quitter le parcours au clavier.
+    const page = document.querySelector<HTMLElement>(".pro-app");
+    if (!page || page.inert) return;
+    page.inert = true;
+    return () => { page.inert = false; };
+  }, [open, touch]);
   return (
-    <DeferredMenu trigger={button} modal={false} disabled={disabled} onErrorChange={setError}>
+    <DeferredMenu trigger={button} modal={touch} open={open} onOpenChange={setOpen} disabled={disabled} onErrorChange={setError}>
       <DockOptions {...options} />
     </DeferredMenu>
   );

@@ -4,7 +4,7 @@ import { ouvrir } from "./ouvrir.mjs";
 export default async function (browser, base) {
   const page = await ouvrir(browser, base, "/app/quotes/3");
   const titre = page.getByRole("textbox", { name: "Nom du projet" });
-  const liste = page.getByRole("link", { name: "Mes devis", exact: true });
+  const liste = page.getByRole("link", { name: "Projets et devis", exact: true });
   const enregistre = () => page.getByText(/^Enregistré le /).first().waitFor();
   const recharger = () => page.goto(base + "/app/quotes/3", { waitUntil: "networkidle", timeout: 20000 });
   const retour = async () => {

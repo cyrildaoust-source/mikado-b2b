@@ -144,37 +144,44 @@ body:has(.catalogue-dock) [data-sonner-toaster][data-y-position="bottom"] {
 
 /* Les formulaires utilisables sans script gardent leur sélection native. */
 @supports (appearance: base-select) {
+  select[data-slot="native-select"],
+  select[data-slot="native-select"]::picker(select) {
+    appearance: base-select;
+  }
+  select[data-slot="native-select"]::picker-icon {
+    display: none;
+  }
+  select[data-slot="native-select"]::picker(select) {
+    margin-block: var(--espace-4);
+    padding: var(--espace-6);
+    border: var(--trait-1) solid var(--line);
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
+  select[data-slot="native-select"] option {
+    min-height: var(--touch);
+    padding: var(--espace-8) var(--espace-12);
+    border-radius: var(--radius-small);
+    color: var(--ink);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   @media (hover: hover) and (pointer: fine) {
-    select[data-slot="native-select"],
-    select[data-slot="native-select"]::picker(select) {
-      appearance: base-select;
-    }
-    select[data-slot="native-select"]::picker-icon {
-      display: none;
-    }
-    select[data-slot="native-select"]::picker(select) {
-      margin-block: var(--espace-4);
-      padding: var(--espace-6);
-      border: var(--trait-1) solid var(--line);
-      border-radius: var(--rayon-12);
-      background: var(--surface);
-      box-shadow: var(--shadow-float);
-    }
-    select[data-slot="native-select"] option {
-      min-height: var(--taille-40);
-      padding: var(--espace-8) var(--espace-12);
-      border-radius: var(--radius-small);
-      color: var(--ink);
-      white-space: normal;
-      overflow-wrap: anywhere;
-    }
     select[data-slot="native-select"] option:hover {
       background: var(--field);
     }
-    select[data-slot="native-select"] option:checked {
-      background: var(--choix-fond);
-      color: var(--choix);
-      font-weight: var(--graisse-600);
-    }
   }
+  select[data-slot="native-select"] option:checked {
+    background: var(--choix-fond);
+    color: var(--choix);
+    font-weight: var(--graisse-600);
+  }
+}
+
+[data-slot="native-select-wrapper"] > select[aria-hidden="true"]:has(+ [data-slot="select-trigger"]) {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
 }
