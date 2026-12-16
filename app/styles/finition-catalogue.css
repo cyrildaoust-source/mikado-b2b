@@ -240,7 +240,7 @@
   display: flex;
   gap: var(--espace-8);
   align-items: center;
-  padding: var(--espace-8);
+  padding: calc(var(--control-pad) / 2);
   background: var(--surface);
   border-bottom: var(--trait-1) solid var(--line);
   font-size: var(--t-small);
