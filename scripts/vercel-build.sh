@@ -52,7 +52,29 @@ else
   export DATABASE_URL="${DATABASE_URL:-$direct}"
   run_step() { npx "$@"; }
 fi
+# Une autorisation de transfert ne s’applique qu’à une version de main.
+# Ne jamais lancer migrate deploy sur le projet vide avant la restauration.
+if [ "$VERCEL_ENV" = "production" ] && [ "${MIKADO_MIGRATION:-off}" != "off" ]; then
+  node --import tsx scripts/supabase-transfer.ts --validate
+  run_step prisma generate
+  if [ "$backend" = "supabase" ]; then
+    run_step react-router build
+  fi
+  (
+    if ! pg_dump --version 2>/dev/null | grep -q 'PostgreSQL) 18\.'; then
+      env -i PATH="$PATH" HOME=/tmp LANG=C dnf -y --disablerepo='*' --enablerepo=amazonlinux \
+        --setopt=amazonlinux.gpgcheck=1 --setopt=install_weak_deps=False install postgresql18
+    fi
+    node --import tsx scripts/supabase-transfer.ts
+  )
+  if [ "$backend" != "supabase" ]; then exec bash scripts/maintenance.sh; fi
+  exit 0
+fi
 run_step prisma generate
+if [ "$VERCEL_ENV" = "production" ] && [ "$backend" = "supabase" ] &&
+   [ -n "${DATABASE_NEON_PROJECT_ID:-}" ] && [ -n "${SUPABASE_PROJECT_REF:-}" ]; then
+  node --import tsx scripts/supabase-transfer.ts --active
+fi
 # La connexion du Marketplace seule ne déclenche jamais une écriture dans Supabase.
 # Signaler les réglages à corriger sans couper le site encore servi par Neon.
 if [ "$VERCEL_ENV" = "production" ] && [ "$backend" != "supabase" ] &&

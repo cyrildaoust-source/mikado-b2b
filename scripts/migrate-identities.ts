@@ -8,7 +8,7 @@ import { ensurePrivateBucket } from "../app/services/object-storage.server";
 type Identity = { id: string; confirmed: boolean; marker: string | null };
 type Lookup = (email: string) => Promise<Identity[]>;
 
-async function checkProject(db: PrismaClient) {
+export async function checkProject(db: PrismaClient) {
   const owner = (process.env.ADMIN_EMAIL || process.env.BOOTSTRAP_ADMIN_EMAIL)?.trim().toLowerCase();
   if (!owner || !(await db.user.findFirst({
     where: { role: "admin", active: true, email: owner, OR: [{ passwordHash: { not: null } }, { supabaseId: { not: null } }] },
