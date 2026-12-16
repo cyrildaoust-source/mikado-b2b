@@ -95,14 +95,18 @@ export async function deleteUpload(quoteId: number, id: string) {
 }
 
 type Swatch = { name: string; image: string; color: string; maker: string };
+type PhotoSize = { url: string; width: number | null; height: number | null };
 
 async function productPhotos(admin: Admin | null, variantIds: string[]) {
   const out = new Map<string, { photos: { url: string; alt: string }[]; swatches: Swatch[] }>();
-  if (!variantIds.length) return out;
+  const ratios = new Map<string, number>();
   if (!admin) {
     // Démonstration : les finitions deviennent des pastilles de couleur.
     const tones = [jeton("--couleur-b9a68a"), jeton("--couleur-6f7d72"), jeton("--couleur-3e4247"), jeton("--couleur-c8b9a6")];
-    for (const p of demoProducts)
+    for (const p of demoProducts) {
+      // Les devis de démo n’ont pas d’identifiant de variante. Leur catalogue
+      // fournit des vignettes carrées de 800 × 800, retrouvées par leur URL.
+      for (const photo of p.images) ratios.set(photo.url, 1);
       for (const v of p.productVariants)
         if (variantIds.includes(v.id))
           out.set(v.id, {
@@ -114,16 +118,18 @@ async function productPhotos(admin: Admin | null, variantIds: string[]) {
               maker: p.vendor,
             })),
           });
-    return out;
+    }
+    return { ambiance: out, ratios };
   }
   for (let start = 0; start < variantIds.length; start += 100) {
     const data = await gql<{
       nodes: ({
         id: string;
+        image: PhotoSize | null;
         product: {
           title: string;
           vendor: string;
-          media: { nodes: { image?: { url: string; altText: string | null } | null }[] };
+          media: { nodes: { image?: (PhotoSize & { altText: string | null }) | null }[] };
           options: {
             name: string;
             optionValues: {
@@ -135,15 +141,31 @@ async function productPhotos(admin: Admin | null, variantIds: string[]) {
       } | null)[];
     }>(
       admin,
-      `query MoodPhotos($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id product { title vendor media(first: 10) { nodes { ... on MediaImage { image { url altText } } } } options { name optionValues { name swatch { color image { image { url } } } } } } } } }`,
+      `query MoodPhotos($ids: [ID!]!) {
+        nodes(ids: $ids) {
+          ... on ProductVariant {
+            id
+            image { url width height }
+            product {
+              title vendor
+              media(first: 10) { nodes { ... on MediaImage { image { url altText width height } } } }
+              options { name optionValues { name swatch { color image { image { url } } } } }
+            }
+          }
+        }
+      }`,
       { ids: variantIds.slice(start, start + 100) },
     ).catch(() => ({ nodes: [] }));
     for (const n of data.nodes)
-      if (n?.product)
+      if (n?.product) {
+        // La variante choisie peut avoir sa propre photo, absente des dix premières.
+        const photos = n.product.media.nodes.map((m) => m.image);
+        for (const image of [n.image, ...photos])
+          if (image?.width && image.height) ratios.set(image.url, image.width / image.height);
         out.set(n.id, {
-          photos: n.product.media.nodes
-            .filter((m) => m.image?.url)
-            .map((m) => ({ url: m.image!.url, alt: m.image!.altText || n.product.title })),
+          photos: photos.flatMap((image) =>
+            image?.url ? [{ url: image.url, alt: image.altText || n.product.title }] : [],
+          ),
           swatches: n.product.options.flatMap((o) =>
             o.optionValues
               .filter((v) => v.swatch?.image?.image?.url || v.swatch?.color)
@@ -156,8 +178,9 @@ async function productPhotos(admin: Admin | null, variantIds: string[]) {
               .filter((v) => v.image || v.color),
           ),
         });
+      }
   }
-  return out;
+  return { ambiance: out, ratios };
 }
 
 const sameImage = (a: string, b: string) => a.split("?")[0] === b.split("?")[0];
@@ -176,7 +199,7 @@ export async function boardSections(
         .filter((id): id is string => !!id),
     ),
   ];
-  const ambiance = await productPhotos(admin, variantIds);
+  const { ambiance, ratios } = await productPhotos(admin, variantIds);
   const result = sections.map((section) => {
     const photos: PaletteItem[] = [];
     const add = (p: PaletteItem) => {
@@ -193,7 +216,10 @@ export async function boardSections(
     );
     for (const e of state.extras)
       if (e.parent && groupIds.has(e.parent)) lines.push({ line: e, tag: "option" });
-    for (const { line, tag } of lines) add({ src: line.image, alt: line.name, tag });
+    for (const { line, tag } of lines) {
+      // Une autre version ou un recadrage de cette photo peut avoir changé de format.
+      add({ src: line.image, alt: line.name, tag, ratio: ratios.get(line.image) });
+    }
     for (const { line } of lines)
       for (const a of (line.variantId && ambiance.get(line.variantId)?.photos) || [])
         add({ src: a.url, alt: a.alt, tag: "ambiance" });

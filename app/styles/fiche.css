@@ -21,6 +21,17 @@
 .pro-app[data-architecte] .product-info {
   font-family: "Inter", FicheSecours, var(--font);
 }
+/* Si la police préchargée arrive tard, garder le retour à la ligne du
+   premier affichage. Un changement de ligne du titre décalerait le prix. */
+@font-face {
+  font-family: FicheTitre;
+  src: url("@fontsource/inter/files/inter-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-display: optional;
+}
+.pro-app[data-architecte] .product-info h1 {
+  font-family: FicheTitre, FicheSecours, var(--police-9);
+}
 
 /* 1. Marque · catégorie · designer */
 .product-relations {

@@ -107,6 +107,7 @@ export function duplicatePage(b: Board): Board {
 export type PaletteItem = {
   src: string;
   alt: string;
+  ratio?: number;
   tag: "produit" | "alternative" | "option" | "ambiance" | "ajout" | "finition";
   maker?: string;
   color?: string;
@@ -120,6 +121,24 @@ export type BoardSection = {
   photos: PaletteItem[];
   finishes: PaletteItem[];
 };
+
+export function layoutPhotos(section: BoardSection) {
+  const picked = section.photos.filter((p) => p.tag === "produit" || p.tag === "option");
+  return picked.length ? picked : section.photos.slice(0, 6);
+}
+
+/** La première pièce peut être affichée dès le HTML si le catalogue fournit
+ * toutes les dimensions. Sinon l’éditeur mesure les photos avant la mise en page. */
+export function firstRoomBoard(sections: BoardSection[], saved: Board[], project: string) {
+  const room = sections.find((s) => s.key !== WHOLE_PROJECT);
+  if (!room || saved.some((b) => b.key === room.key)) return null;
+  const photos = [];
+  for (const { src, alt, ratio } of layoutPhotos(room).slice(0, 12)) {
+    if (ratio === undefined || !(ratio >= 0.1 && ratio <= 10)) return null;
+    photos.push({ src, alt, ratio });
+  }
+  return autoLayout(room.key, room.title, project, photos);
+}
 
 export const FULL_CROP: Crop = { x: 0, y: 0, w: 1, h: 1 };
 

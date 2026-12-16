@@ -1,9 +1,46 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { autoLayout, freeSpot, titleHeight, type BoardItem } from "../app/domain/moodboard";
+import {
+  autoLayout, firstRoomBoard, freeSpot, titleHeight, WHOLE_PROJECT,
+  type BoardItem, type BoardSection,
+} from "../app/domain/moodboard";
 
 const overlap = (a: BoardItem, b: BoardItem) =>
   a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+test("à l’ouverture la première pièce garde le cadrage des produits et des options", () => {
+  const room: BoardSection = {
+    key: "salon", title: "Salon", finishes: [],
+    photos: [
+      { src: "fauteuil", alt: "Fauteuil", tag: "produit", ratio: 0.6 },
+      { src: "variante", alt: "Velours", tag: "alternative" },
+      { src: "coussin", alt: "Coussin", tag: "option", ratio: 2 },
+    ],
+  };
+  const sections = [{ ...room, key: WHOLE_PROJECT }, room];
+  const first = firstRoomBoard(sections, [], "Appartement");
+  assert.ok(first);
+  const expected = autoLayout("salon", "Salon", "Appartement", [
+    { src: "fauteuil", alt: "Fauteuil", ratio: 0.6 },
+    { src: "coussin", alt: "Coussin", ratio: 2 },
+  ]);
+  const contents = (items: BoardItem[]) => items.map(({ id: _id, ...content }) => content);
+  assert.equal(first.key, "salon");
+  assert.deepEqual(contents(first.itemsBackToFront), contents(expected.itemsBackToFront));
+  assert.equal(firstRoomBoard(sections, [{ ...first, itemsBackToFront: [] }], "Appartement"), null);
+});
+
+test("les images sans dimensions attendent la mesure du navigateur, sauf hors de la grille", () => {
+  const room: BoardSection = {
+    key: "bureau", title: "Bureau", finishes: [],
+    photos: [{ src: "table", alt: "Table", tag: "produit" }],
+  };
+  assert.equal(firstRoomBoard([room], [], "Appartement"), null);
+  for (let i = 0; i < 12; i++)
+    room.photos.unshift({ src: String(i), alt: "Chaise", tag: "produit", ratio: 1 });
+  const first = firstRoomBoard([room], [], "Appartement");
+  assert.equal(first?.itemsBackToFront.filter((item) => item.kind === "photo").length, 12);
+});
 
 test("« Disposer automatiquement » garde les ajouts de l'architecte, sans chevauchement", () => {
   const extras: BoardItem[] = [

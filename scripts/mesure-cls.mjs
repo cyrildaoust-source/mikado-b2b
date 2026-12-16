@@ -1005,7 +1005,7 @@ async function measureLateFonts(w) {
 }
 
 if (fiche && pages.includes("/app/catalogue/:fiche")) {
-  for (const w of [390, 1024]) await measureLateFonts(w);
+  for (const w of [390, 414, 1024]) await measureLateFonts(w);
 }
 
 // 4. Sans script (ou avant qu'il soit chargé) : une liste ouverte se voit.

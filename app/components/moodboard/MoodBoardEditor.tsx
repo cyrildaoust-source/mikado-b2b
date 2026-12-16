@@ -54,6 +54,7 @@ import {
   freeSpot,
   isDark,
   keepInside,
+  layoutPhotos,
   libraryId,
   newId,
   photoHeight,
@@ -100,6 +101,7 @@ type Props = {
   client: string;
   sections: BoardSection[];
   mood: MoodState;
+  createdFirstRoom: boolean;
   uploads: Upload[];
   library?: LibraryEntry[];
   libraryTotals?: Record<string, number>;
@@ -235,6 +237,7 @@ export function MoodBoardEditor({
   client,
   sections,
   mood,
+  createdFirstRoom,
   uploads: initialUploads,
   library: libraryHead = [],
   libraryTotals,
@@ -523,10 +526,7 @@ export function MoodBoardEditor({
       background = jeton("--couleur-ffffff"),
       current: BoardItem[] = [],
     ) => {
-      let pick = s.photos.filter(
-        (p) => p.tag === "produit" || p.tag === "option",
-      );
-      if (!pick.length) pick = s.photos.slice(0, 6);
+      const pick = layoutPhotos(s);
       const photos = await Promise.all(
         // autoLayout ne dispose que les douze premières photos du devis.
         pick.slice(0, 12).map(async (p) => ({
@@ -552,7 +552,7 @@ export function MoodBoardEditor({
     [measure, project, client],
   );
 
-  const atOpen = useRef({ sections, boards: mood.boards, layoutFor, scheduleSave });
+  const atOpen = useRef({ sections, boards: mood.boards, createdFirstRoom, layoutFor, scheduleSave });
 
   useEffect(() => {
     const open = atOpen.current;
@@ -560,7 +560,10 @@ export function MoodBoardEditor({
       (s) =>
         s.key !== WHOLE_PROJECT && !open.boards.some((b) => b.key === s.key),
     );
-    if (!missing.length) return;
+    if (!missing.length) {
+      if (open.createdFirstRoom) open.scheduleSave(open.boards);
+      return;
+    }
     let alive = true;
     void Promise.all(missing.map((s) => open.layoutFor(s))).then((made) => {
       if (!alive) return;

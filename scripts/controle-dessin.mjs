@@ -660,10 +660,18 @@ async function planche() {
   await page.goto("/app/devis", { waitUntil: "networkidle" });
   const href = await page.locator('a[href^="/app/quotes/"]').first().getAttribute("href");
   assert.match(href, /^\/app\/quotes\/\d+$/);
+  const preview = await browser.newPage({ baseURL: base.origin, javaScriptEnabled: false });
+  await preview.goto(href + "/moodboard");
+  const firstPhotos = await preview.locator(".mbe-board .mood-photo img").evaluateAll(
+    (images) => images.filter((img) => img.naturalWidth && img.clientWidth).map((img) => img.alt),
+  );
+  await preview.close();
+  assert.ok(firstPhotos.length >= 2, "Les photos du devis doivent apparaître avant le chargement du script");
   await page.goto(href + "/moodboard", { waitUntil: "networkidle" });
   const board = page.locator(".mbe-board");
   const photos = board.locator(".mood-photo");
   await photos.nth(1).waitFor();
+  assert.deepEqual(await photos.locator("img").evaluateAll((images) => images.map((img) => img.alt)), firstPhotos);
   await rotate(390, 844);
 
   if (await page.locator(".mbe-library-closed").count()) await page.locator(".mbe-library-close").tap();

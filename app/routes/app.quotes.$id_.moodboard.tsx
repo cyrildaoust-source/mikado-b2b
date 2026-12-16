@@ -12,7 +12,7 @@ import {
 import { libraryShelf } from "../services/library.server";
 import { MoodBoardEditor } from "../components/moodboard/MoodBoardEditor";
 import { pageTitle } from "../domain/brand";
-import { libraryId } from "../domain/moodboard";
+import { firstRoomBoard, libraryId } from "../domain/moodboard";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Mood board ${data?.number || ""}`) },
@@ -61,6 +61,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     return m && !shown.has(key) ? [m] : [];
   });
   const library = [...shelf.head, ...placed];
+  const initial = firstRoomBoard(sections, mood.boards, state.project);
+  if (initial) mood.boards.push(initial);
   return {
     id,
     number: q.number || reference(id, q.createdAt),
@@ -68,6 +70,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     client: state.client,
     sections,
     mood,
+    createdFirstRoom: !!initial,
     uploads,
     library,
     libraryTotals: shelf.totals,
