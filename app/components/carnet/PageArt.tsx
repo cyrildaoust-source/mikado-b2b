@@ -14,9 +14,15 @@ export function textStyle(t: Pick<TextItem, "x" | "y" | "w" | "size" | "color">)
   };
 }
 
-const Ink = memo(function Ink({ item }: { item: InkItem }) {
+type Paths = Map<string, SVGPathElement>;
+
+const Ink = memo(function Ink({ item, paths }: { item: InkItem; paths?: Paths }) {
   return (
     <path
+      ref={paths && ((el) => {
+        if (el) paths.set(item.id, el);
+        else paths.delete(item.id);
+      })}
       d={inkPath(item)}
       fill={item.color}
       className={item.tool === "marker" ? "cn-marker" : undefined}
@@ -27,7 +33,7 @@ const Ink = memo(function Ink({ item }: { item: InkItem }) {
 export function PageArt({
   content,
   fileUrl,
-  hidden,
+  paths,
   editing,
   children,
   inkRef,
@@ -37,7 +43,7 @@ export function PageArt({
 }: {
   content: PageContent;
   fileUrl: (file: string) => string;
-  hidden?: Set<string>;
+  paths?: Paths;
   editing?: string | null;
   children?: ReactNode;
   inkRef?: Ref<SVGGElement>;
@@ -49,8 +55,8 @@ export function PageArt({
   const texts = content.items.filter((i): i is TextItem => i.t === "text");
   // Le zoom et l'état de la sauvegarde ne modifient aucun des traits.
   const strokes = useMemo(
-    () => content.items.map((i) => i.t === "ink" && !hidden?.has(i.id) ? <Ink key={i.id} item={i} /> : null),
-    [content.items, hidden],
+    () => content.items.map((i) => i.t === "ink" ? <Ink key={i.id} item={i} paths={paths} /> : null),
+    [content.items, paths],
   );
   return (
     <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`} data-apercu="">

@@ -222,6 +222,76 @@ async function carnet() {
   console.log("Carnet OK · doigt, palette hors ligne, gomme, zoom, rotation, stylet et paume, sauvegarde, clavier");
 }
 
+async function pagePleine() {
+  // Remplir une deuxième feuille du carnet de test sans simuler 5 000 appuis.
+  await rotate(768, 1024);
+
+  const request = (data) => page.evaluate(async (body) => {
+    const response = await fetch(location.pathname + "/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    if (!response.ok) throw Error(`Préparation de la page pleine, HTTP ${response.status}`);
+
+    return response.json();
+  }, data);
+
+  const { page: full } = await request({ intent: "add-page" });
+
+  const items = Array.from({ length: 5000 }, (_, i) => ({
+    t: "ink", tool: "pen", id: String(i), color: "#1d1d1f", size: 3,
+    pts: [10 * (i % 100), 10 * Math.floor(i / 100), 0.5],
+  }));
+
+  const { version } = await request({ intent: "save-page", page: full.id, version: full.version, content: { v: 1, paper: "blank", items } });
+  await page.reload({ waitUntil: "networkidle" });
+  const sheets = page.locator(".cn-sheet-wrap");
+  await sheets.nth(1).waitFor();
+  const opening = await center();
+  await rotate(1024, 768);
+  checkCenter(opening, await center());
+  await rotate(768, 1024);
+  const second = sheets.nth(1);
+  await second.tap({ position: { x: 100, y: 450 } });
+  await page.getByText(/Cette page est trop chargée/).waitFor();
+  assert.equal(await second.locator(".cn-ink path").count(), items.length);
+  await button("Nouvelle page").tap();
+  const third = sheets.nth(2);
+  await third.tap({ position: { x: 100, y: 400 } });
+  await page.locator(".cn-status.saved").waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  await third.locator(".cn-ink path").waitFor();
+
+  // Ancien brouillon à 5 001 éléments, encore présent dans le stockage du navigateur.
+  items.push({ ...items[0], id: "extra", pts: [500, 700, 0.5] });
+  await page.evaluate(({ id, base, items }) => {
+    localStorage.setItem("mikado-carnet-page:" + id, JSON.stringify({ base, content: { v: 1, paper: "blank", items } }));
+  }, { id: full.id, base: version, items });
+  await page.reload({ waitUntil: "networkidle" });
+  const warning = page.getByText(/Page 2 sur cet appareil uniquement/);
+  await warning.waitFor();
+  assert.equal(await second.locator(".cn-ink path").count(), items.length);
+  const saved = page.waitForResponse((response) => response.url().endsWith("/api") && response.ok());
+  await third.tap({ position: { x: 180, y: 460 } });
+  await saved;
+  await button("Gomme").tap();
+  const extra = second.locator(".cn-ink path").last();
+  await extra.scrollIntoViewIfNeeded();
+  const mark = await extra.boundingBox();
+  await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await page.locator(".cn-status.saved").waitFor();
+  await button("Annuler").tap();
+  await warning.waitFor();
+  await button("Rétablir").tap();
+  await page.locator(".cn-status.saved").waitFor();
+  await page.reload({ waitUntil: "networkidle" });
+  await third.locator(".cn-ink path").nth(1).waitFor();
+  assert.equal(await second.locator(".cn-ink path").count(), 5000);
+  console.log("Page pleine OK · récupération du brouillon et sauvegarde des deux pages après réouverture");
+}
+
 async function planche() {
   await page.goto("/app/devis", { waitUntil: "networkidle" });
   const href = await page.locator('a[href^="/app/quotes/"]').first().getAttribute("href");
@@ -264,6 +334,7 @@ async function planche() {
 
 try {
   await carnet();
+  await pagePleine();
   await planche();
   assert.deepEqual(errors, []);
 } finally {

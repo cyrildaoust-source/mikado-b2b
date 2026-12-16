@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect as useClientLayoutEffect, useRe
 import {
   PAGE_H,
   PAGE_W,
+  finishStroke,
   inkBounds,
   inkHit,
   moveItem,
@@ -81,7 +82,7 @@ export function SheetEditor({
   const content = page.content;
   const contentRef = useRef(content);
   contentRef.current = content;
-  const [erasing, setErasing] = useState<Set<string>>(new Set());
+  const paths = useRef(new Map<string, SVGPathElement>());
   const [editing, setEditing] = useState<TextItem | null>(null);
   const [box, setBox] = useState<Rect | null>(null);
   const gesture = useRef<
@@ -186,13 +187,17 @@ export function SheetEditor({
     }
   }, [tool, editing, commitText]);
 
+  const showStrokes = (ids: Set<string>) => {
+    for (const id of ids) paths.current.get(id)?.removeAttribute("visibility");
+  };
+
   const cancelLive = () => {
     const g = gesture.current;
     if (g?.kind === "ink") {
       cancelAnimationFrame(g.frame);
       g.path.remove();
     }
-    if (g?.kind === "erase") setErasing(new Set());
+    if (g?.kind === "erase") showStrokes(g.hit);
     if (g?.kind === "move" || g?.kind === "resize") {
       cancelAnimationFrame(g.frame);
       setMoving(null);
@@ -254,13 +259,13 @@ export function SheetEditor({
   const erase = (x: number, y: number, radius = reach(9)) => {
     const g = gesture.current;
     if (g?.kind !== "erase") return;
-    let changed = false;
+    // Seuls les traits touchés changent pendant le mouvement. Une seule
+    // mise à jour de la page au lâcher, même si la gomme en traverse cent.
     for (const it of content.items)
       if (it.t === "ink" && !g.hit.has(it.id) && inkHit(it, x, y, radius)) {
         g.hit.add(it.id);
-        changed = true;
+        paths.current.get(it.id)?.setAttribute("visibility", "hidden");
       }
-    if (changed) setErasing(new Set(g.hit));
   };
 
   const addPoint = (item: InkItem, event: PointerEvent, rect: DOMRect) => {
@@ -325,11 +330,11 @@ export function SheetEditor({
       cancelAnimationFrame(g.frame);
       if (e.type === "pointerup") addPoint(g.item, e.nativeEvent, sheet.current!.getBoundingClientRect());
       g.path.remove();
-      onCommit(page.id, { ...content, items: [...content.items, g.item] });
+      onCommit(page.id, { ...content, items: [...content.items, finishStroke(g.item)] });
       return;
     }
     if (g.kind === "erase") {
-      setErasing(new Set());
+      showStrokes(g.hit);
       if (g.hit.size) onCommit(page.id, { ...content, items: content.items.filter((i) => !g.hit.has(i.id)) });
       return;
     }
@@ -410,7 +415,7 @@ export function SheetEditor({
       <PageArt
         content={moving ? replaceItem(content, moving) : content}
         fileUrl={fileUrl}
-        hidden={erasing}
+        paths={paths.current}
         editing={editing?.id}
         inkRef={live}
         sheetRef={(el) => {

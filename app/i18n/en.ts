@@ -4832,6 +4832,8 @@ export const en = {
     "Incorrect email or password.",
   "Réponse illisible du serveur.":
     "Unreadable response from the server.",
+  "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.":
+    "Page {n} is only on this device. Remove some items to sync it.",
   "Hors ligne":
     "Offline",
   "Hors ligne : gardé sur cet appareil":

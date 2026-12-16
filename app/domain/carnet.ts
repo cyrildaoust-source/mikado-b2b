@@ -14,6 +14,8 @@ export const PAGE_H = 1414;
 
 export const MAX_PAGES = 200;
 export const MAX_FILES = 300;
+export const PAGE_MAX_ITEMS = 5_000;
+export const STROKE_MAX_POINTS = 10_000;
 /** Une page enregistrée tient dans une requête Vercel (4,5 Mo), avec de la marge. */
 export const PAGE_MAX_CHARS = 2_500_000;
 export const TITLE_MAX = 120;
@@ -54,7 +56,7 @@ const ink = z.object({
   color,
   size: num.min(1).max(80),
   pr: z.boolean().optional(),
-  pts: z.array(num).min(3).max(30_000).refine((p) => p.length % 3 === 0),
+  pts: z.array(num).min(3).max(3 * STROKE_MAX_POINTS).refine((p) => p.length % 3 === 0),
 });
 const text = z.object({
   t: z.literal("text"),
@@ -79,7 +81,7 @@ const item = z.discriminatedUnion("t", [ink, text, photo]);
 export const pageSchema = z.object({
   v: z.literal(1),
   paper: z.enum(["blank", "lines", "grid", "dots"]),
-  items: z.array(item).max(5_000),
+  items: z.array(item).max(PAGE_MAX_ITEMS),
 });
 
 export type InkItem = z.infer<typeof ink>;
@@ -106,6 +108,26 @@ export function parsePage(raw: FormValue | JsonInput): PageContent {
   const parsed = pageSchema.safeParse(text === null ? raw : decodeJson(text));
   if (!parsed.success) throw Error("Page illisible : rechargez le carnet.");
   return parsed.data;
+}
+
+/** Un très long trait reste un seul geste. Garder les extrémités et la
+ * pression de chaque point retenu dans la limite acceptée par le serveur. */
+export function finishStroke(stroke: InkItem): InkItem {
+  const count = stroke.pts.length / 3;
+  if (count <= STROKE_MAX_POINTS) return stroke;
+  const pts: number[] = [];
+  for (let i = 0; i < STROKE_MAX_POINTS; i++) {
+    const k = 3 * Math.round(i * (count - 1) / (STROKE_MAX_POINTS - 1));
+    pts.push(stroke.pts[k], stroke.pts[k + 1], stroke.pts[k + 2]);
+  }
+  return { ...stroke, pts };
+}
+
+/** Même limite avant l'historique local et avant l'écriture en base. */
+export function encodePage(page: PageContent): string | null {
+  if (page.items.length > PAGE_MAX_ITEMS) return null;
+  const json = JSON.stringify(page);
+  return json.length > PAGE_MAX_CHARS ? null : json;
 }
 
 /** Photos posées sur une page. */

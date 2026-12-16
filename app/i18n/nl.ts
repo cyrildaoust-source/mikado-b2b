@@ -4832,6 +4832,8 @@ export const nl = {
     "E-mailadres of wachtwoord onjuist.",
   "Réponse illisible du serveur.":
     "Onleesbaar antwoord van de server.",
+  "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.":
+    "Pagina {n} staat alleen op dit apparaat. Verwijder enkele onderdelen om te synchroniseren.",
   "Hors ligne":
     "Offline",
   "Hors ligne : gardé sur cet appareil":

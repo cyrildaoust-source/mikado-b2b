@@ -14,6 +14,8 @@ import {
   TEXT_SIZES,
   displayTitle,
   emptyPage,
+  encodePage,
+  finishStroke,
   newId,
   placePhoto,
   type PageContent,
@@ -50,6 +52,12 @@ type Step = { page: string; before: PageContent; after: PageContent };
 
 const STASH = (page: string) => `mikado-carnet-page:${page}`;
 const FINGER = "mikado-carnet-doigt";
+
+function stash(page: Page, json: string) {
+  try {
+    localStorage.setItem(STASH(page.id), `{"base":${page.version},"content":${json}}`);
+  } catch {}
+}
 
 /** Refus de l'API des carnets, avec son statut HTTP. */
 class ApiError extends KeyedError {
@@ -149,6 +157,17 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const navigate = useNavigate();
   const fileUrl = useMemo(() => fileUrlOf(id), [id]);
   const [pages, setPages] = useState<Page[]>(notebook.pages);
+  // Les points sont déjà dans les données du carnet. Sur les gros dessins,
+  // ne pas expédier en plus les contours SVG (près de 6 Mo pour 5 000 traits).
+  const [preparing, setPreparing] = useState(() => {
+    let strokes = 0;
+    for (const page of notebook.pages) {
+      for (const item of page.content.items) {
+        if (item.t === "ink" && ++strokes > 400) return true;
+      }
+    }
+    return false;
+  });
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
   const [files, setFiles] = useState<NotebookFileView[]>(notebook.files);
@@ -165,7 +184,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const [reading, setReading] = useState(false);
   const [readAt, setReadAt] = useState(0);
   const [selection, setSelection] = useState<Selection>(null);
-  const [status, setStatus] = useState<Status>({ kind: "saved" });
+  const [sync, setStatus] = useState<Status>({ kind: "saved" });
   const [notice, setNotice] = useState<Shown | null>(null);
   const [panel, setPanel] = useState<"" | "attach" | "files" | "style">("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -174,7 +193,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const undo = useRef<Step[]>([]);
   const redo = useRef<Step[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
-  const { zoom, setZoom, smaller, larger, step, cancelTouch } = useCarnetViewport(scroller, reading);
+  const { zoom, setZoom, smaller, larger, step, cancelTouch } = useCarnetViewport(scroller, reading, preparing);
   const sheets = useRef(new Map<string, HTMLDivElement>());
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -183,6 +202,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const photoMenu = useRef<HTMLDetailsElement>(null);
 
   const dirty = useRef(new Set<string>());
+  // Un ancien brouillon trop grand reste modifiable sur cet appareil sans
+  // empêcher les autres pages de se synchroniser.
+  const localOnly = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const saving = useRef(false);
   const halted = useRef(false);
@@ -201,7 +223,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content: page.content });
           setPages((all) => all.map((p) => (p.id === pageId ? { ...p, version } : p)));
           pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, version } : p));
-          if (!dirty.current.has(pageId)) {
+          if (dirty.current.has(pageId) || localOnly.current.has(pageId)) {
+            // Le brouillon a changé pendant la requête. Il part maintenant
+            // de la version que le serveur vient d'accepter.
+            const current = pagesRef.current.find((p) => p.id === pageId);
+            if (current) stash(current, JSON.stringify(current.content));
+          } else {
             try {
               localStorage.removeItem(STASH(pageId));
             } catch {}
@@ -227,7 +254,13 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   }, [id]);
 
   const schedule = useCallback(
-    (pageId: string) => {
+    (pageId: string, fits: boolean) => {
+      if (!fits) {
+        localOnly.current.add(pageId);
+        dirty.current.delete(pageId);
+        return;
+      }
+      localOnly.current.delete(pageId);
       dirty.current.add(pageId);
       setStatus((s) => (s.kind === "conflict" || s.kind === "error" || s.kind === "offline" ? s : { kind: "saving" }));
       clearTimeout(timer.current);
@@ -239,12 +272,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const latest = useRef({ flush, schedule });
   latest.current = { flush, schedule };
 
-  const stash = (page: Page, content: PageContent) => {
-    try {
-      localStorage.setItem(STASH(page.id), JSON.stringify({ base: page.version, content }));
-    } catch {}
-  };
-
   useEffect(() => {
     const restored: Page[] = [];
     for (const p of pagesRef.current) {
@@ -252,14 +279,17 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         const raw = localStorage.getItem(STASH(p.id));
         if (!raw) continue;
         const s = JSON.parse(raw);
-        if (s.base === p.version) restored.push({ ...p, content: s.content });
-        else localStorage.removeItem(STASH(p.id));
+        if (s.base === p.version) {
+          const content: PageContent = s.content;
+          const items = content.items.map((item) => item.t === "ink" ? finishStroke(item) : item);
+          restored.push({ ...p, content: { ...content, items } });
+        } else localStorage.removeItem(STASH(p.id));
       } catch {}
     }
     if (restored.length) {
       setPages((all) => all.map((p) => restored.find((r) => r.id === p.id) ?? p));
       pagesRef.current = pagesRef.current.map((p) => restored.find((r) => r.id === p.id) ?? p);
-      restored.forEach((p) => latest.current.schedule(p.id));
+      restored.forEach((p) => latest.current.schedule(p.id, encodePage(p.content) !== null));
       setNotice({ text: "Des traits pris hors ligne ont été repris de cet appareil." });
     }
     const onOnline = () => {
@@ -282,13 +312,19 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     (pageId: string, content: PageContent) => {
       const page = pagesRef.current.find((p) => p.id === pageId);
       if (!page) return;
+      const json = encodePage(content);
+      const reducing = localOnly.current.has(pageId) && content.items.length < page.content.items.length;
+      if (!json && !reducing) {
+        setNotice({ text: "Cette page est trop chargée : continuez sur une nouvelle page." });
+        return;
+      }
       undo.current.push({ page: pageId, before: page.content, after: content });
       if (undo.current.length > 80) undo.current.shift();
       redo.current = [];
       pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, content } : p));
       setPages(pagesRef.current);
-      stash(page, content);
-      schedule(pageId);
+      stash(page, json ?? JSON.stringify(content));
+      schedule(pageId, json !== null);
       setTick((t) => t + 1);
     },
     [schedule],
@@ -306,8 +342,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     pagesRef.current = pagesRef.current.map((p) => (p.id === step.page ? { ...p, content: step[key] } : p));
     setPages(pagesRef.current);
     setSelection(null);
-    stash(page, step[key]);
-    schedule(step.page);
+    const json = encodePage(step[key]);
+    stash(page, json ?? JSON.stringify(step[key]));
+    schedule(step.page, json !== null);
     setTick((t) => t + 1);
   };
   const doUndo = () => travel(undo, redo, "before");
@@ -315,6 +352,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   useEffect(() => {
     const coarse = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+    setPreparing(false);
     setTouchy(coarse);
     // Une feuille neuve est prête à écrire dès son ouverture, même au téléphone.
     if (window.matchMedia(PHONE).matches && pagesRef.current.some((p) => p.content.items.length))
@@ -417,6 +455,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     try {
       await api(id, { intent: "delete-page", page: pageId });
       dirty.current.delete(pageId);
+      localOnly.current.delete(pageId);
       try {
         localStorage.removeItem(STASH(pageId));
       } catch {}
@@ -607,6 +646,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const sizeLabels = tool === "text" ? [tt("Petit"), tt("Moyen"), tt("Grand")] : [tt("Fin"), tt("Moyen"), tt("Épais")];
   const styled = tool === "pen" || tool === "marker" || tool === "text";
   const documents = files.filter((f) => f.kind === "file");
+  const pending = localOnly.current.size ? pages.findIndex((p) => localOnly.current.has(p.id)) : -1;
+  const status: Status = pending >= 0 && (sync.kind === "saved" || sync.kind === "saving")
+    ? { kind: "error", text: "Page {n} sur cet appareil uniquement. Retirez des éléments pour la synchroniser.", vars: { n: pending + 1 } }
+    : sync;
   const statusText =
     status.kind === "saved" ? tt("Enregistré") : status.kind === "saving" ? tt("Enregistrement…") : tt(status.text || "", status.vars);
   const shownTitle = title.trim() || displayTitle("", notebook.createdAt);
@@ -919,9 +962,17 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
       <div
         ref={scroller}
         className="cn-scroller"
+        aria-busy={preparing}
         style={zoomStyle}
         onPointerDown={panel === "style" ? () => setPanel("") : undefined}
       >
+        {preparing && (
+          <section className="cn-page">
+            <PageArt content={emptyPage()} fileUrl={fileUrl} className="cn-preparing">
+              <span role="status">{tt("Chargement…")}</span>
+            </PageArt>
+          </section>
+        )}
         {reading &&
           shownPages.map((p) => (
             <section key={p.id} className="cn-page" aria-label={tt("Page {v1}", { v1: readAt + 1 })}>
@@ -930,7 +981,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
               </div>
             </section>
           ))}
-        {!reading && pages.map((p, n) => (
+        {!preparing && !reading && pages.map((p, n) => (
           <section key={p.id} className="cn-page" aria-label={tt("Page {v1}", { v1: n + 1 })}>
             <SheetEditor
               page={p}
@@ -999,7 +1050,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             </footer>
           </section>
         ))}
-        {!reading && (
+        {!preparing && !reading && (
           <button type="button" className="cn-add-page" onClick={() => addPage(null)}>
             <Svg>{icons.plus}</Svg> {" "}{tt("Nouvelle page")}
           </button>

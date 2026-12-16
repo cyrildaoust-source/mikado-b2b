@@ -228,6 +228,11 @@
   user-select: none;
   -webkit-touch-callout: none;
 }
+.cn-sheet.cn-preparing {
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
 .cn-sheet.paper-lines {
   background-image: linear-gradient(to bottom, transparent calc(var(--taille-4cqw) - var(--taille-1)), var(--couleur-dfe5ee) calc(var(--taille-4cqw) - var(--taille-1)));
   background-size: 100% var(--taille-4cqw);

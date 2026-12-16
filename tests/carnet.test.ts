@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import {
   PAGE_H,
   PAGE_W,
+  PAGE_MAX_ITEMS,
+  STROKE_MAX_POINTS,
+  encodePage,
+  finishStroke,
   cleanTitle,
   displayTitle,
   inkBounds,
@@ -23,6 +27,28 @@ test("gomme : un trait se touche près de son tracé, pas loin", () => {
   assert.ok(inkHit({ ...line, pts: [10, 10, 0.5] }, 12, 11, 2));
   assert.deepEqual(inkBounds(line), { x: -2, y: -2, w: 104, h: 4 });
   assert.deepEqual(moveItem(line, 5, 7).pts, [5, 7, 0.5, 105, 7, 0.5]);
+});
+
+test("un trait très long garde ses deux extrémités et leur pression après enregistrement", () => {
+  const pts = Array.from({ length: STROKE_MAX_POINTS + 8 }, (_, i) => [i / 20, 2, i % 2 ? 0.9 : 0.1]).flat();
+  const stroke = finishStroke({ ...line, pts });
+  const raw = encodePage({ v: 1, paper: "blank", items: [stroke] });
+  assert.ok(raw);
+  const [saved] = parsePage(raw).items;
+  assert.ok(saved.t === "ink");
+  assert.deepEqual(saved.pts.slice(0, 3), pts.slice(0, 3));
+  assert.deepEqual(saved.pts.slice(-3), pts.slice(-3));
+});
+
+test("une page pleine se relit et refuse le dépassement avant envoi", () => {
+  const items = Array.from({ length: PAGE_MAX_ITEMS }, (_, i) => ({ ...line, id: String(i) }));
+  const raw = encodePage({ v: 1, paper: "blank", items });
+  assert.ok(raw);
+  const saved = parsePage(raw);
+  assert.equal(saved.items.length, PAGE_MAX_ITEMS);
+  assert.equal(encodePage({ ...saved, items: [...saved.items, line] }), null);
+  const long = { ...line, pts: Array.from({ length: 3 * STROKE_MAX_POINTS }, () => 0.5) };
+  assert.equal(encodePage({ ...saved, items: Array.from({ length: 25 }, () => long) }), null);
 });
 
 test("photo posée : dans la page, proportions gardées", () => {

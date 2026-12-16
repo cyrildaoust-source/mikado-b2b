@@ -65,7 +65,7 @@ function span(touches: Map<number, Point>) {
   };
 }
 
-export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, reading: boolean) {
+export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, reading: boolean, preparing: boolean) {
   const [zoom, setZoom] = useState(1);
   const levels = reading ? READ_ZOOMS : ZOOMS;
   const cancelTouch = useRef<(() => void) | null>(null);
@@ -87,7 +87,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
   useClientLayoutEffect(() => {
     const view = scroller.current;
 
-    if (!view) return;
+    if (!view || preparing) return;
     let width = view.clientWidth;
     let height = view.clientHeight;
 
@@ -118,7 +118,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
       resize.disconnect();
       view.removeEventListener("scroll", remember);
     };
-  }, [scroller, reading]);
+  }, [scroller, reading, preparing]);
 
   // Un seul geste pour tout le carnet, même avec un doigt sur chaque page.
   // La capture précède les outils : un second doigt annule le trait provisoire

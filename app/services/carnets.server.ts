@@ -7,7 +7,7 @@ import {
   MAX_FILES,
   MAX_PAGES,
   PAGE_H,
-  PAGE_MAX_CHARS,
+  encodePage,
   PAGE_W,
   cleanTitle,
   emptyPage,
@@ -289,8 +289,8 @@ export async function restorePage(who: Who, id: string, pageId: string, index: n
 /** Contenu d'une page relu, borné, et dont chaque photo existe dans ce carnet. */
 async function checkedPage(id: string, raw: FormValue | JsonInput) {
   const content = parsePage(raw);
-  const json = JSON.stringify(content);
-  if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
+  const json = encodePage(content);
+  if (!json) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
   const photos = [...new Set(photoIds(content))];
   if (photos.length) {
     const known = await db.notebookFile.count({ where: { notebookId: id, id: { in: photos } } });
