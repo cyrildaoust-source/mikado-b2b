@@ -563,6 +563,8 @@ function ProNav({
           const { to, label, icon, children = [] } = item;
           const current = active(item);
           const parent = children.some(active);
+          // Garder les liens suivants à la même hauteur dans la barre latérale.
+          const expanded = current || parent || (to === "/app/catalogue" && !open);
           const state = current ? "active" : parent ? "parent-active" : "";
           return (
             <Fragment key={to}>
@@ -577,7 +579,7 @@ function ProNav({
                 <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">{icon}</svg>
                 <span className="nav-label">{label}</span>
               </Link>
-              {children.length > 0 && (current || parent) && (
+              {children.length > 0 && expanded && (
                 <NavSub aria-label={label}>
                   {children.map((page) => (
                     <Link
