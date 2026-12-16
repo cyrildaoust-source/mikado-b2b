@@ -1,5 +1,7 @@
 import test from "node:test";
-import { accessCheck } from "../scripts/check-production";
+import type { PrismaClient } from "@prisma/client";
+import { emptyQuote } from "../app/domain/quote";
+import { accessCheck, checkRecovery } from "../scripts/check-production";
 import assert from "node:assert/strict";
 import { authChecks, inspectPreview } from "../scripts/supabase-preflight";
 
@@ -25,4 +27,44 @@ test("le diagnostic de récupération est limité au commit autorisé de main en
     { VERCEL_ENV: "preview" }, { VERCEL_GIT_COMMIT_REF: "autre" }, { VERCEL: "0" },
     { MIKADO_ACCESS_CHECK: "off" }, { VERCEL_GIT_COMMIT_SHA: "c".repeat(40) },
   ]) assert.equal(accessCheck({ ...env, ...change }), false);
+});
+
+test("le contrôle distingue session, authentification et propriété directe sans publier de données privées", async (t) => {
+  const env = { ADMIN_EMAIL: "admin@example.org", SHOPIFY_SHOP: "test.myshopify.com", SESSION_SECRET: "x".repeat(32) };
+  for (const [key, value] of Object.entries(env)) {
+    const before = process.env[key];
+    process.env[key] = value;
+    t.after(() => { if (before === undefined) delete process.env[key]; else process.env[key] = before; });
+  }
+  const account = {
+    id: 8, email: "shop@example.org", account: "shop", linked: true, requested: true, usable: false,
+    session_opened: true, signed_in: false,
+  };
+  const quote = { ownerId: 8, status: "draft", state: JSON.stringify(emptyQuote()), _count: { revisions: 3 } };
+  const tx = {
+    $executeRaw: (sql: TemplateStringsArray) => assert.equal(sql.join(""), "SET TRANSACTION READ ONLY"),
+    $queryRaw: () => [account],
+    authThrottle: { findUnique: () => ({ lockedUntil: new Date(Date.now() + 60_000) }) },
+    quote: { findMany: ({ where }: { where: { shop: string } }) => {
+      assert.equal(where.shop, env.SHOPIFY_SHOP);
+      return [
+        { ...quote, number: "B", ownerId: 9 },
+        { ...quote, number: "A" },
+        { ...quote, number: "C", status: "archived", state: "invalide" },
+      ];
+    } },
+  };
+  const db = { $transaction: (read: (client: typeof tx) => unknown) => read(tx) } as unknown as PrismaClient;
+  assert.deepEqual(await checkRecovery(db, ["A", "B", "C", "D"]), {
+    accounts: [{
+      account: "shop", linked: true, requested: true, usable: false,
+      session_opened: true, signed_in: false, locked: true,
+    }],
+    quotes: [
+      { owned: true, listed: true, readable: true, revisions: 3 },
+      { owned: false, listed: true, readable: true, revisions: 3 },
+      { owned: true, listed: false, readable: false, revisions: 3 },
+      { owned: false, listed: false, readable: false, revisions: 0 },
+    ],
+  });
 });

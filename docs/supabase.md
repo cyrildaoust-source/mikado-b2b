@@ -16,7 +16,9 @@ Le contrôle manuel `npm run supabase:verify` vérifie les identités et relit l
 
 Les comptes transférés choisissent un nouveau mot de passe via [Mot de passe oublié](https://pro.mikadodeco.be/mot-de-passe-oublie). Le lien est individuel, à usage unique et valable une heure. Il ne faut jamais partager ce lien ni enregistrer les jetons dans les journaux. Une réponse de confirmation du formulaire ne prouve pas la réception du message.
 
-Pour diagnostiquer un incident, `MIKADO_ACCESS_CHECK` peut être réglé temporairement sur le SHA complet d’un déploiement de `main` en production. La ligne `MIKADO_ACCESS` indique si les accès administrateur et boutique sont associés à Auth, si une récupération a été demandée depuis la migration, si le dernier lien est encore utilisable et si une session a déjà été ouverte. Ce contrôle en lecture seule n’envoie aucun e-mail. Remettre la variable sur `off` après vérification.
+Pour diagnostiquer un incident en production, limiter `MIKADO_ACCESS_CHECK` au SHA complet du commit de `main` et à la seule commande `node --import tsx scripts/check-production.ts`. Le diagnostic fonctionne en lecture seule et n’envoie aucun e-mail. La ligne `MIKADO_ACCESS` indique l’association à Auth, l’état de la récupération et un éventuel verrou temporaire sur l’adresse. Une session Mikado (`session_opened`) peut suivre une réinitialisation. Seul `signed_in` indique que Supabase a enregistré une authentification après la création du compte et la dernière clôture de lien de récupération.
+
+On peut passer des numéros de devis en arguments. Le tableau `quotes` respecte leur ordre et précise si chaque devis de la boutique configurée appartient directement à l’unique compte shop, figure dans la liste active, est lisible et combien de révisions il contient. Le résultat ne contient ni adresse, ni contenu de devis, ni numéro. Ne pas laisser le diagnostic activé sur le projet.
 
 ## Préversion séparée
 
