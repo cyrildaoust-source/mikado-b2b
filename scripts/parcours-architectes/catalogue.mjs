@@ -64,6 +64,15 @@ export default async function catalogue(browser, base) {
 
   try { await verifierListe(page, true); } finally { await page.close(); }
 
+  // À 320 px, le compteur ne doit pas décaler Favoris pendant l’appui.
+  const mobile = await ouvrir(browser, base, "/app/catalogue", { width: 320, height: 880 });
+  try {
+    await mobile.locator(".save-product").first().tap();
+    const favoris = mobile.getByRole("button", { name: "Favoris · 1", exact: true });
+    await favoris.tap();
+    await mobile.getByRole("dialog", { name: "Favoris" }).waitFor();
+  } finally { await mobile.close(); }
+
   for (const [width, height] of [[568, 320], [844, 390]]) {
     const paysage = await ouvrir(browser, base, "/app/catalogue?famille=Canap%C3%A9s", { width, height, mobile: true });
 
