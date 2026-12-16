@@ -9,7 +9,9 @@ function hold(el: HTMLElement) {
   const viewport = window.innerWidth;
   const previous = el.style.minWidth;
   el.dataset.steady = "1";
-  el.style.minWidth = `min(${Math.ceil(width)}px, 100%)`;
+  // Arrondir au pixel supérieur peut renvoyer le bouton à la ligne entre
+  // l'appui et le relâchement, ce qui annule le clic.
+  el.style.minWidth = `min(${width}px, 100%)`;
   let timer = 0;
   const release = () => {
     observer.disconnect();

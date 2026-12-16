@@ -35,7 +35,7 @@ import type { Vars } from "../i18n/core";
 import { SignCard } from "./SignCard";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import * as ServerRadio from "./ui/radio-group";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
@@ -178,6 +178,10 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
 
 type Zoom = { src: string; name: string };
 
+// Garder toutes les propositions dans le HTML, même sans JavaScript.
+// Le navigateur charge les contrôles si le devis contient des alternatives.
+const RadioGroup = import.meta.env?.SSR ? ServerRadio.RadioGroup : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroup })));
+const RadioGroupItem = import.meta.env?.SSR ? ServerRadio.RadioGroupItem : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroupItem })));
 const PhotoZoom = lazy(() => import("./catalog/ProposalLightbox"));
 
 /** Virement de l'acompte : montant, compte, communication structurée (constat 3). */
@@ -423,60 +427,62 @@ export function ClientProposal({
               return (
                 <article key={g.id} className="cp-product">
                   {g.items.length > 1 ? (
-                    <RadioGroup
-                      asChild
-                      className="gap-0"
-                      name={`g-${g.id}`}
-                      value={g.selected}
-                      disabled={locked}
-                      onValueChange={(id) =>
-                        setChoices((c) => ({
-                          ...c,
-                          groups: { ...c.groups, [g.id]: id },
-                        }))
-                      }
-                    >
-                      <fieldset className="cp-choices">
-                        <legend>
-                          {locked
-                            ? t("Votre choix parmi {n} propositions", { n: g.items.length })
-                            : t("{n} propositions, à vous de choisir", { n: g.items.length })}
-                        </legend>
-                        {g.items.map((item) => {
-                          const diff =
-                            item.id === g.selected
-                              ? 0
-                              : fiscalTotals(
-                                  applyChoices(state, {
-                                    ...choices,
-                                    groups: { ...choices.groups, [g.id]: item.id },
-                                  }),
-                                ).gross - f.gross;
-                          return (
-                            <label
-                              key={item.id}
-                              className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
-                            >
-                              <RadioGroupItem value={item.id} />
-                              <Photo l={item} onZoom={setZoom} />
-                              <span className="cp-body">
-                                <span className="cp-name">
-                                  <ProductName name={item.name} />
-                                  <LotParts l={item} />
-                                  {item.id !== g.selected && diff !== 0 && (
-                                    <small>
-                                      {diff > 0 ? "+" : "−"}
-                                      {t("{amount} TVAC sur votre total", { amount: money(Math.abs(diff)) })}
-                                    </small>
-                                  )}
+                    <Suspense fallback={<p role="status">{t("Chargement…")}</p>}>
+                      <RadioGroup
+                        asChild
+                        className="gap-0"
+                        name={`g-${g.id}`}
+                        value={g.selected}
+                        disabled={locked}
+                        onValueChange={(id) =>
+                          setChoices((c) => ({
+                            ...c,
+                            groups: { ...c.groups, [g.id]: id },
+                          }))
+                        }
+                      >
+                        <fieldset className="cp-choices">
+                          <legend>
+                            {locked
+                              ? t("Votre choix parmi {n} propositions", { n: g.items.length })
+                              : t("{n} propositions, à vous de choisir", { n: g.items.length })}
+                          </legend>
+                          {g.items.map((item) => {
+                            const diff =
+                              item.id === g.selected
+                                ? 0
+                                : fiscalTotals(
+                                    applyChoices(state, {
+                                      ...choices,
+                                      groups: { ...choices.groups, [g.id]: item.id },
+                                    }),
+                                  ).gross - f.gross;
+                            return (
+                              <label
+                                key={item.id}
+                                className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
+                              >
+                                <RadioGroupItem value={item.id} />
+                                <Photo l={item} onZoom={setZoom} />
+                                <span className="cp-body">
+                                  <span className="cp-name">
+                                    <ProductName name={item.name} />
+                                    <LotParts l={item} />
+                                    {item.id !== g.selected && diff !== 0 && (
+                                      <small>
+                                        {diff > 0 ? "+" : "−"}
+                                        {t("{amount} TVAC sur votre total", { amount: money(Math.abs(diff)) })}
+                                      </small>
+                                    )}
+                                  </span>
+                                  <Price l={item} />
                                 </span>
-                                <Price l={item} />
-                              </span>
-                            </label>
-                          );
-                        })}
-                      </fieldset>
-                    </RadioGroup>
+                              </label>
+                            );
+                          })}
+                        </fieldset>
+                      </RadioGroup>
+                    </Suspense>
                   ) : (
                     <div className="cp-line">
                       <Photo l={chosen} onZoom={setZoom} />

@@ -1,30 +1,25 @@
 import { jeton } from "../design/jetons";
-import { useState, type CSSProperties } from "react";
+import { lazy, Suspense, useState, type CSSProperties } from "react";
 import { CheckCircle2, CircleAlert, Ellipsis, LayoutGrid } from "lucide-react";
 import { Link } from "react-router";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "./ui/accordion";
 import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import {
-  DropdownMenu,
+  DeferredMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
+} from "./ui/DeferredMenu";
 import { Input } from "./ui/input";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
-import { Modal } from "./quote/Modal";
+import { MarkModal } from "./MarkModal";
 
 import type { BrandSystem } from "../domain/brand-system";
 import site from "../assets/site.jpg";
 import siteMobile from "../assets/site-mobile.jpg";
+
+const DesignUsages = lazy(() => import("./shadcn-gallery/DesignUsages"));
 
 const lower = (s: string) =>
   s
@@ -113,35 +108,9 @@ export function DesignReview({
         )}
       </TabsContent>
       <TabsContent value="usage" className="min-w-0">
-        <Accordion type="multiple">
-          {items.map(({ name, selector, source, files, uses }) => (
-            <AccordionItem key={name} value={name} className="border-0">
-              <AccordionTrigger className="items-center gap-2 bg-transparent text-foreground">
-                <span className="mr-auto wrap-anywhere">{name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {uses} usage{uses > 1 ? "s" : ""}
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="wrap-anywhere">
-                <span className="text-sm">
-                  {source}
-                  {!pro && " · " + selector}
-                </span>
-                <ul className="m-0 list-none p-0 text-muted-foreground">
-                  {files.map((f) => (
-                    <li key={f}>{f}</li>
-                  ))}
-                </ul>
-                {!files.length && "Aucun usage direct."}
-                {pro && (
-                  <Button asChild variant="link" size="sm">
-                    <Link to={"/mark?composant=" + name}>Voir les états</Link>
-                  </Button>
-                )}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+        <Suspense fallback={<p role="status">Chargement…</p>}>
+          <DesignUsages items={items} pro={pro} />
+        </Suspense>
       </TabsContent>
       <TabsContent
         value="lint"
@@ -199,8 +168,8 @@ function ProPreview({ apercu }: { apercu: CSSProperties }) {
           >
             Rétablir
           </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <DeferredMenu
+            trigger={
               <Button
                 type="button"
                 size="icon"
@@ -209,7 +178,8 @@ function ProPreview({ apercu }: { apercu: CSSProperties }) {
               >
                 <Ellipsis aria-hidden />
               </Button>
-            </DropdownMenuTrigger>
+            }
+          >
             <DropdownMenuContent style={apercu} align="end">
               <DropdownMenuItem onSelect={() => setDialog(true)}>
                 Voir le projet
@@ -218,7 +188,7 @@ function ProPreview({ apercu }: { apercu: CSSProperties }) {
                 Vider le champ
               </DropdownMenuItem>
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DeferredMenu>
         </div>
       </div>
       <div className="flex min-w-0 flex-col justify-center gap-3">
@@ -253,14 +223,14 @@ function ProPreview({ apercu }: { apercu: CSSProperties }) {
         </RadioGroup>
       </div>
       {dialog && (
-        <Modal title={nom || "Projet"} onClose={() => setDialog(false)}>
+        <MarkModal title={nom || "Projet"} onClose={() => setDialog(false)}>
           <div className="flex flex-wrap justify-end gap-2" style={apercu}>
             <Button variant="secondary" onClick={() => setDialog(false)}>
               Annuler
             </Button>
             <Button onClick={() => setDialog(false)}>Terminer</Button>
           </div>
-        </Modal>
+        </MarkModal>
       )}
     </div>
   );

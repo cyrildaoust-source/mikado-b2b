@@ -69,7 +69,12 @@ export const PriceViewButton = forwardRef<HTMLButtonElement, Props>(function Pri
       className="shadow-none aria-busy:relative aria-busy:before:absolute aria-busy:before:right-3 aria-busy:before:mr-0 aria-busy:[&>svg]:invisible"
     >
       <span className="sr-only">{t("Prix affichés")}</span>
-      {inQuote && <span aria-hidden="true">{current === "pro" ? t("Prix pro") : t("Prix public")}</span>}
+      {inQuote && (
+        <span className="price-view-short" aria-hidden="true">
+          <span aria-hidden={current === "pro"}>{t("Prix public")}</span>
+          <span aria-hidden={current !== "pro"}>{t("Prix pro")}</span>
+        </span>
+      )}
       <span className={inQuote ? "price-view-current sr-only" : "price-view-current"}>
         <span>{chosen.label}</span>
         {choices.map((choice) => (

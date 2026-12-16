@@ -273,11 +273,7 @@
   margin: 0;
   line-height: var(--taille-20);
   color: var(--ink-2);
-  font-size: var(--t-body);
-}
-.catalogue > .catalogue-filters + .catalogue-stock-note {
-  position: relative;
-  bottom: var(--espace-6);
+  font-size: var(--t-meta);
 }
 .catalogue > .catalogue-stock-note + .catalogue-results > .catalogue-grid {
   padding-top: 0;

@@ -203,7 +203,9 @@ for (const [vue, base, pages] of targets) {
         serveurHtml: html.ms,
         serveurDonnees: data.ms,
         statut: html.status,
-        redirige: new URL(all[0].finalUrl).pathname !== path,
+        // Le chemin demandé peut contenir un onglet. Vérifier l'adresse
+        // complète à chaque passage, y compris si un paramètre disparaît.
+        redirige: all.some(({ finalUrl }) => new URL(finalUrl).href !== new URL(url).href),
       };
       results.push(row);
       const name = `${vue}-${row.page.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "accueil"}-${format}`;

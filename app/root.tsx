@@ -12,6 +12,7 @@ import critiqueCss from "./styles/critique.css?inline";
 import { editorFor, styleZone, type StyleZone } from "./lib/style-zone";
 import { jeton } from "./design/jetons";
 import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import cormorant from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2?url";
 import {
   Links,
   Meta,
@@ -158,6 +159,7 @@ export const config = { maxDuration: 60, memory: 2048 };
 
 export default function App() {
   const root = useRouteLoaderData<typeof loader>("root");
+  const quote = useRouteLoaderData<typeof import("./routes/app.quotes.$id").loader>("routes/app.quotes.$id");
   const nonce = useNonce();
   const lang = usePageLang();
   useDictionary(lang);
@@ -173,6 +175,7 @@ export default function App() {
         <meta name="color-scheme" content="light" />
         <Meta />
         {inline && <link rel="preload" as="font" type="font/woff2" href={inter} crossOrigin="anonymous" />}
+        {quote && !quote.admin && <link rel="preload" as="font" type="font/woff2" href={cormorant} crossOrigin="anonymous" />}
         {inline ? (
           <style id={`style-${inline}`} nonce={nonce} dangerouslySetInnerHTML={{ __html: editorStyles[inline] ?? "" }} />
         ) : outil ? (

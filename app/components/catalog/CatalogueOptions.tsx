@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import { useT } from "../../i18n/react";
 import {
   DropdownMenuContent,
@@ -15,12 +16,23 @@ export type Options = {
   clear?: () => void;
 };
 
-export function DockOptions({ kind, value, onChange, choices, clear }: Options) {
+export function DockOptions({ kind, value, onChange, choices, clear, barBottom, trigger }: Options & {
+  barBottom: number;
+  trigger: RefObject<HTMLButtonElement | null>;
+}) {
   const { t } = useT();
 
   return (
     <DropdownMenuContent
       side={kind === "sort" ? "bottom" : "top"}
+      collisionPadding={{ top: barBottom + 8, right: 8, bottom: 8, left: 8 }}
+      onCloseAutoFocus={(event) => {
+        // La barre du devis reste visible en défilant. Le focus automatique de
+        // Radix remonterait la page, même si la saisie a déjà repris ailleurs.
+        if (!trigger.current) return;
+        event.preventDefault();
+        if (document.activeElement === document.body) trigger.current.focus({ preventScroll: true });
+      }}
       align={kind === "sort" ? "end" : "start"}
       className={kind === "quote" ? "w-80" : kind === "sort" ? "w-72" : "w-64"}
       onPointerDownOutside={(event) => {

@@ -1963,7 +1963,12 @@ for (const w of [375, 1440]) {
       // Un clic Playwright recentre parfois le document sur la barre fixe.
       const box = await toggle.boundingBox();
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    } else await page.locator(".architect-pages .action-menu > summary").click();
+    } else {
+      // Même cas sur la barre fixe de bureau. Un clic au centre du bouton
+      // n’entraîne pas le défilement automatique de locator.click().
+      const box = await page.locator(".architect-pages .action-menu > summary").boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    }
     const nav = await toggle.isVisible() ? NAV_SHEET : ".architect-pages";
     await page.locator(`${nav} a[href*="rayon=pieces"]:visible`).first().click();
     await page.waitForURL((u) => u.searchParams.get("rayon") === "pieces");
@@ -2904,7 +2909,9 @@ await parcours(390, 680, "/app/catalogue", "catalogue · clavier tactile et list
 await parcours(1350, 1060, "/app/catalogue", "catalogue · retour de fiche dans une fenêtre moins haute", async (page) => {
   await page.locator(".catalogue-results .voir-plus button").click();
   const card = page.locator(".catalogue-card").nth(15);
-  await page.evaluate(() => window.scrollTo(0, 920));
+  // La hauteur de la rangée dépend des photos et des actions par produit.
+  // Placer la carte en vue avant de vérifier son accessibilité puis le retour.
+  await card.evaluate((a) => a.scrollIntoView({ block: "center", behavior: "instant" }));
   const href = await card.getAttribute("href");
   await checkCard(page, card, href);
   await card.click();

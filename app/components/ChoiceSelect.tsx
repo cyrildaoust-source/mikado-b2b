@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NativeSelect } from "./ui/native-select";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
 type Choice = { value: string; label: string; detail?: string };
 const fullLabel = (choice: Choice) => [choice.label, choice.detail].filter(Boolean).join(" · ");
@@ -19,8 +18,34 @@ export function ChoiceSelect({
   placeholder?: string;
   contentClassName?: string;
 }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const control = useRef<HTMLSelectElement>(null);
+  const [parts, setParts] = useState<typeof import("./ui/select")>();
+  useEffect(() => {
+    const field = control.current;
+
+    if (!field || !navigator.onLine) return;
+
+    let active = true;
+    const enhance = () => {
+      void import("./ui/select").then((ui) => {
+        if (!active) return;
+
+        // Conserver le sélecteur natif tant que l’utilisateur s’en sert.
+        if (document.activeElement === field) {
+          field.addEventListener("blur", () => setParts(ui), { once: true });
+        } else setParts(ui);
+      }).catch(() => { /* Le formulaire reste utilisable hors ligne. */ });
+    };
+    const details = field.closest("details:not([open])");
+
+    if (details) details.addEventListener("toggle", enhance, { once: true });
+    else enhance();
+
+    return () => {
+      active = false;
+      details?.removeEventListener("toggle", enhance);
+    };
+  }, []);
   const [local, setLocal] = useState<string>();
   const current = options.find((option) => option.value === (value ?? local)) ?? (placeholder ? undefined : options[0]);
   const choose = (next: string) => {
@@ -29,15 +54,17 @@ export function ChoiceSelect({
   };
 
   // La fiche produit doit aussi pouvoir envoyer son formulaire sans JavaScript.
-  if (name && !ready) {
+  if (!parts) {
     return (
-      <NativeSelect name={name} disabled={disabled} aria-label={label} aria-describedby={describedBy}
+      <NativeSelect ref={control} name={name} className="min-h-touch" disabled={disabled} aria-label={label} aria-describedby={describedBy}
         value={current?.value ?? ""} onChange={(event) => choose(event.target.value)}>
         {placeholder && <option value="" disabled>{placeholder}</option>}
         {options.map((item) => <option key={item.value} value={item.value}>{fullLabel(item)}</option>)}
       </NativeSelect>
     );
   }
+  const { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } = parts;
+
   return (
     <Select value={current ? "option:" + current.value : ""} onValueChange={(v) => choose(v.slice("option:".length))} disabled={disabled}>
       <SelectTrigger data-field={name} aria-label={label} aria-describedby={describedBy} title={current && fullLabel(current)}

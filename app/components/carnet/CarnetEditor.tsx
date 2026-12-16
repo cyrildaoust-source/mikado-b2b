@@ -1,4 +1,3 @@
-import { TooltipProvider } from "../ui/tooltip";
 import type { JsonInputObject } from "../../domain/json-tree";
 import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode } from "react";
 import { shownError, type Shown } from "../../lib/browser-error";
@@ -22,8 +21,8 @@ import type { NotebookFileView, NotebookView } from "../../services/carnets.serv
 import { fileUrl as fileUrlOf, projectLabel } from "./links";
 import { ChevronLeft, ChevronRight, Eye, Pencil, Plus } from "lucide-react";
 import { RowMenu } from "../ui/RowMenu";
-import { DropdownMenuItem, DropdownMenuSeparator } from "../ui/dropdown-menu";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { DropdownMenuItem, DropdownMenuSeparator } from "../ui/DeferredMenu";
+import { ConfirmDialog } from "../ui/LazyDialogs";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { useDialogFocus } from "../useDialogFocus";
@@ -555,30 +554,28 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         <span className={`cn-status ${status.kind}`} role="status">
           {!conflict && statusText}
         </span>
-        <TooltipProvider delayDuration={400}>
-          <RowMenu label={tt("Autres actions")} className="cn-more">
-            <DropdownMenuItem onSelect={() => setPanel("files")}>
-              {tx("Documents joints{v1}", { v1: documents.length ? ` (${documents.length})` : "" })}
+        <RowMenu label={tt("Autres actions")} className="cn-more">
+          <DropdownMenuItem onSelect={() => setPanel("files")}>
+            {tx("Documents joints{v1}", { v1: documents.length ? ` (${documents.length})` : "" })}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setPanel("attach")}>
+            {quote ? tt("Changer de projet") : tt("Rattacher à un projet")}
+          </DropdownMenuItem>
+          {quote && (
+            <DropdownMenuItem asChild>
+              <Link to={`/app/quotes/${quote.id}`}>{tt("Ouvrir le devis")}</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setPanel("attach")}>
-              {quote ? tt("Changer de projet") : tt("Rattacher à un projet")}
+          )}
+          {!reading && page && pages.length > 1 && (
+            <DropdownMenuItem disabled={status.kind !== "saved" || !!conflict} onSelect={() => deletePage(page.id)}>
+              {tt("Supprimer cette page")}
             </DropdownMenuItem>
-            {quote && (
-              <DropdownMenuItem asChild>
-                <Link to={`/app/quotes/${quote.id}`}>{tt("Ouvrir le devis")}</Link>
-              </DropdownMenuItem>
-            )}
-            {!reading && page && pages.length > 1 && (
-              <DropdownMenuItem disabled={status.kind !== "saved" || !!conflict} onSelect={() => deletePage(page.id)}>
-                {tt("Supprimer cette page")}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
-              {tt("Supprimer le carnet")}
-            </DropdownMenuItem>
-          </RowMenu>
-        </TooltipProvider>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
+            {tt("Supprimer le carnet")}
+          </DropdownMenuItem>
+        </RowMenu>
       </header>
 
       {unsafe >= 0 && <p className="cn-notice" role="alert">
@@ -641,11 +638,16 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
       <input ref={docs} type="file" accept={FILE_ACCEPT} multiple style={{ display: "none" }} onChange={(e) => { addDocs(e.target.files); e.target.value = ""; }} />
 
+      {/* L’avertissement de perte doit rester utilisable même sans réseau. */}
       {blocker.state === "blocked" && (
-        <ConfirmDialog title={tt("Quitter sans enregistrer ?")} confirmLabel={tt("Quitter")}
-          onConfirm={blocker.proceed} onClose={blocker.reset}>
-          {tt("Les modifications en cours seront perdues.")}
-        </ConfirmDialog>
+        <CarnetDialog labelledBy="cn-leave-title" alertMessageId="cn-leave-message" onClose={blocker.reset}>
+          <h2 id="cn-leave-title">{tt("Quitter sans enregistrer ?")}</h2>
+          <p id="cn-leave-message" className="cn-dialog-lede">{tt("Les modifications en cours seront perdues.")}</p>
+          <div className="modal-actions">
+            <Button type="button" variant="ghost" onClick={blocker.reset}>{tt("Annuler")}</Button>
+            <Button type="button" onClick={blocker.proceed}>{tt("Quitter")}</Button>
+          </div>
+        </CarnetDialog>
       )}
       {confirmDelete && (
         <ConfirmDialog
@@ -760,18 +762,21 @@ function CarnetDialog({
   labelledBy,
   onClose,
   initial,
+  alertMessageId,
   children,
 }: {
   labelledBy: string;
   onClose: () => void;
   initial?: string;
+  alertMessageId?: string;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box, onClose, initial);
   return (
-    <div className="cn-dialog-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="cn-dialog" role="dialog" aria-modal="true" aria-labelledby={labelledBy}>
+    <div className="cn-dialog-backdrop" onClick={(e) => !alertMessageId && e.target === e.currentTarget && onClose()}>
+      <div ref={box} className="cn-dialog" role={alertMessageId ? "alertdialog" : "dialog"} aria-modal="true"
+        aria-labelledby={labelledBy} aria-describedby={alertMessageId}>
         {children}
       </div>
     </div>

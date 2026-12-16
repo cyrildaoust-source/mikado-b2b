@@ -27,7 +27,7 @@ import {
 import { pageTitle } from "../domain/brand";
 import { proSystem, readWebSystem, tokenGroups, type BrandSystem } from "../domain/brand-system";
 import { DesignReview } from "../components/DesignReview";
-import { Modal } from "../components/quote/Modal";
+import { MarkModal } from "../components/MarkModal";
 import { Checkbox } from "../components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "../components/ui/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
@@ -471,7 +471,7 @@ export default function Mark() {
                   spacing={1}
                   aria-label="Identité à consulter"
                   value={system.id}
-                  className="max-w-full flex-wrap"
+                  className="max-w-full flex-wrap sm:flex-nowrap"
                   onValueChange={(id) => {
                     if (!id || id === system.id) return;
                     setQ("");
@@ -913,7 +913,7 @@ function Fenetre({
   titre: string;
   children: ReactNode;
 }) {
-  return ouverte ? <Modal title={titre} onClose={fermer}>{children}</Modal> : null;
+  return ouverte ? <MarkModal title={titre} onClose={fermer}>{children}</MarkModal> : null;
 }
 
 /** Une valeur de règle lisible, précédée de sa couleur quand c'en est une. */

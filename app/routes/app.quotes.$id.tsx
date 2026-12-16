@@ -51,10 +51,7 @@ import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
 import Editor from "../components/Editor";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
-import {
-  CatalogueBrowser,
-  type CatalogueTarget,
-} from "../components/quote/CatalogueBrowser";
+import type { CatalogueTarget } from "../components/quote/catalogue-drag";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QuoteWorkspace } from "../components/quote/QuoteWorkspace";
 import { readRoom, saveRoom } from "../lib/room-choice";
@@ -532,7 +529,37 @@ function Project() {
   const [rooms, setRooms] = useState(() =>
     quoteSections(initial, { empty: true }).map(({ id, title }) => ({ id, title })),
   );
+  // N’ouvrir le volet qu’une fois le catalogue disponible. Le conserver ensuite
+  // pour retrouver la recherche et la position de défilement à la réouverture.
   const [catalogue, setCatalogue] = useState(false);
+  const [CatalogueBrowser, setBrowser] = useState<typeof import("../components/quote/CatalogueBrowser").CatalogueBrowser>();
+  const [failed, setFailed] = useState(false);
+  const focusSearch = useRef(false);
+  useEffect(() => {
+    if (!catalogue || CatalogueBrowser) return;
+
+    let active = true;
+    const load = () => {
+      if (!navigator.onLine) {
+        setFailed(true);
+        return;
+      }
+
+      setFailed(false);
+      void import("../components/quote/CatalogueBrowser").then(
+        (m) => { if (active) setBrowser(() => m.CatalogueBrowser); },
+        () => { if (active) setFailed(true); },
+      );
+    };
+
+    load();
+    window.addEventListener("online", load);
+
+    return () => {
+      active = false;
+      window.removeEventListener("online", load);
+    };
+  }, [catalogue, CatalogueBrowser]);
   // Séparation déplaçable : largeur lue une fois, le glissé la garde ensuite.
   const [catalogueWidth] = useState(data.catalogueWidth);
   // Alternative ou option en cours : le catalogue ajoute sous ce produit.
@@ -566,14 +593,20 @@ function Project() {
     if (t?.quiet) return;
     if (t) {
       setCatalogue(true);
-      if (matchMedia("(pointer: fine)").matches)
-        requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLInputElement>('.catalogue-pane input[type="search"]')
-          ?.focus({ preventScroll: true }),
-      );
+      focusSearch.current = matchMedia("(pointer: fine)").matches;
     } else if (matchMedia(`(max-width: ${jeton("--rupture-1000")})`).matches) setCatalogue(false);
   };
+  useEffect(() => {
+    if (!catalogue) {
+      focusSearch.current = false;
+      return;
+    }
+    if (CatalogueBrowser && focusSearch.current) {
+      focusSearch.current = false;
+      document.querySelector<HTMLInputElement>('.catalogue-pane input[type="search"]')
+        ?.focus({ preventScroll: true });
+    }
+  });
   useEffect(() => {
     if (!catalogue) return;
     const onKey = (e: KeyboardEvent) => {
@@ -615,8 +648,8 @@ function Project() {
     <>
       <QuoteWorkspace
         initialWidth={catalogueWidth}
-        open={catalogue}
-        catalogue={
+        open={catalogue && !!CatalogueBrowser}
+        catalogue={CatalogueBrowser && (
           <>
             <button
               type="button"
@@ -639,12 +672,12 @@ function Project() {
               rooms={rooms.filter((r) => r.id !== UNASSIGNED_ROOM)}
             />
           </>
-        }
+        )}
       >
         <button
           type="button"
           className="catalogue-toggle"
-          aria-expanded={catalogue}
+          aria-expanded={catalogue && !!CatalogueBrowser}
           onClick={() => {
             if (catalogue) setAlternative(null);
             setCatalogue(!catalogue);
@@ -652,6 +685,11 @@ function Project() {
         >
           {catalogue ? tt("Fermer le catalogue") : tt("Catalogue")}
         </button>
+        {catalogue && !CatalogueBrowser && (
+          <p role={failed ? "alert" : "status"}>
+            {failed ? tt("Catalogue indisponible pour le moment. Réessayez dans un instant.") : tt("Chargement…")}
+          </p>
+        )}
         {editor}
       </QuoteWorkspace>
       <FinishChooserHost />

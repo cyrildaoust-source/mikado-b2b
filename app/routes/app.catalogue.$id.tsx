@@ -49,8 +49,7 @@ import { brandData } from "../services/brand-data.server";
 import { leadInfo, type LeadInfo } from "../domain/lead-source";
 import { catalogueLinks, NO_QUOTE, placementFromForm } from "../domain/add-target";
 import { sized, widths } from "../components/catalog/image";
-import { PhotoViewer } from "../components/catalog/PhotoViewer";
-import { photoDeCarte } from "../lib/mouvement";
+import { photoDeCarte } from "../lib/photo-catalogue";
 import { ProductDetails, designerOf } from "../components/catalog/Specs";
 import { brandHref, categoryHref, designerHref } from "../domain/relations";
 import { FinishPicker } from "../components/catalog/FinishPicker";
@@ -68,7 +67,9 @@ import { useT } from "../i18n/react";
 import type { SampleItemInput } from "../domain/samples";
 import { jeton } from "../design/jetons";
 import { Button } from "~/components/ui/button";
-import { RequestDialog } from "../components/ui/LazyDialogs";
+import { deferredDialog, RequestDialog } from "../components/ui/LazyDialogs";
+
+const PhotoViewer = deferredDialog(() => import("../components/catalog/PhotoViewer").then((m) => m.PhotoViewer));
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -135,6 +136,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     product.productVariants[0]?.id;
   return {
     product,
+    photoSizes: `(max-width: ${jeton("--rupture-820")}) ${jeton("--taille-100vw")}, ${jeton("--taille-700")}`,
     related,
     category: product.productType ? categoryOfProduct(product) : "",
     quotes,
@@ -240,7 +242,7 @@ function photoChargee(image: HTMLImageElement | null) {
 export default function Product() {
   const { t: tt, tx } = useT();
 
-  const { product, related, category, quotes, panels, catalogueTarget, initial, lead, sampleVariants, demo, canQuote, canSample, readOnly } =
+  const { product, photoSizes, related, category, quotes, panels, catalogueTarget, initial, lead, sampleVariants, demo, canQuote, canSample, readOnly } =
     useLoaderData<typeof loader>();
   // Envoi sans JavaScript : la page revient avec le résultat.
   const result: AddResult | undefined = useActionData<typeof action>();
@@ -327,7 +329,7 @@ export default function Product() {
                   onError={(e) => photoChargee(e.currentTarget)}
                   src={sized(photo.url, 1200)}
                   srcSet={widths(photo.url, [700, 1200])}
-                  sizes={`(max-width: ${jeton("--rupture-820")}) ${jeton("--taille-100vw")}, ${jeton("--taille-700")}`}
+                  sizes={photoSizes}
                   alt={photo.alt}
                 />
                 <span className="product-photo-zoom" aria-hidden="true">

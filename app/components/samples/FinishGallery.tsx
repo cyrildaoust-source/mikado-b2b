@@ -16,6 +16,7 @@ import { useT } from "../../i18n/react";
 import { fold } from "../../domain/search-fold";
 import { catalogueTitle } from "../../domain/dimensions";
 import { sampleItem, type FinishGroup } from "../../domain/sample-finishes";
+import { jeton } from "../../design/jetons";
 import type { loader } from "../../routes/app.echantillons";
 
 type Page = Awaited<ReturnType<typeof loader>>;
@@ -186,9 +187,10 @@ export function FinishGallery({
                 <p role="status">{t("Aucun résultat.")}</p>
               )}
               <ul className="mk-collection">
-                {page.catalogue.items.map((group) => (
+                {page.catalogue.items.map((group, rank) => (
                   <FinishCard
                     key={group.id}
+                    priority={rank < 2}
                     group={group}
                     basket={basket}
                     selected={selected}
@@ -219,10 +221,12 @@ export function FinishGallery({
 
 function FinishCard({
   group,
+  priority,
   basket,
   selected,
 }: {
   group: FinishGroup;
+  priority: boolean;
   basket: Basket;
   selected: Set<string>;
 }) {
@@ -245,9 +249,12 @@ function FinishCard({
             <img
               src={sized(group.image, 640)}
               srcSet={widths(group.image, [320, 640])}
-              sizes="auto"
+              sizes={priority
+                ? `(max-width: ${jeton("--rupture-820")}) ${jeton("--taille-46vw")}, (max-width: ${jeton("--rupture-1100")}) ${jeton("--taille-33vw")}, ${jeton("--taille-320")}`
+                : "auto"}
               alt=""
-              loading="lazy"
+              loading={priority ? "eager" : "lazy"}
+              {...(priority && { fetchpriority: "high" })}
             />
           )}
         </div>

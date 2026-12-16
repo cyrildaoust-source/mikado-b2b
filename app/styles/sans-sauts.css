@@ -3,10 +3,8 @@
 }
 /* Garder le bouton du menu à sa place quand le défilement passe de
    la page aux volets du devis. */
-@media (max-width: 1180px) {
-  html:has(.pro-app[data-architecte] .quote-workspace) {
-    scrollbar-gutter: stable;
-  }
+html:has(.pro-app[data-architecte] .quote-workspace) {
+  scrollbar-gutter: stable;
 }
 @media (min-width: 1181px) {
   .pro-app > main.workspace {
@@ -20,9 +18,14 @@
   position: sticky;
   top: var(--espace-80);
 }
+/* Garder le display des cartes dans la même couche que la pagination.
+   Une déclaration hors couche masquerait les règles de rangées incomplètes. */
+.pro-app[data-architecte] .catalogue-results .catalogue-grid .catalogue-item {
+  display: grid;
+}
 /* Tant que la suite arrive, attendre une rangée complète dès le premier
    affichage. La première rangée reste visible même si elle est incomplète.
-   Les seuils suivent les colonnes de .catalogue-grid dans outil.css. */
+   Les seuils suivent les colonnes de .catalogue-grid dans outil.css et architecte.css. */
 /* Au retour de fiche après rotation, préserver la rangée déjà consultée
    jusqu'à ce que le produit marqué ne soit plus le dernier. */
 .catalogue-results > .catalogue-grid:has(+ .catalogue-more):not(:has(> [data-reprise]:last-child)) {
@@ -44,8 +47,10 @@
     }
   }
   @media (min-width: 1360px) {
-    & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4),
-    & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4) ~ .catalogue-item {
+    .pro-app[data-architecte] & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3),
+    .pro-app[data-architecte] & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3) ~ .catalogue-item,
+    .pro-app:not([data-architecte]) & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4),
+    .pro-app:not([data-architecte]) & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4) ~ .catalogue-item {
       display: none;
     }
   }
@@ -123,7 +128,7 @@ html.menus-places
   width: 0;
   min-width: 100%;
 }
-.price-view-current > [aria-hidden="true"],
+:is(.price-view-current, .price-view-short) > [aria-hidden="true"],
 .price-view-note[aria-hidden="true"],
 .brand-picker > summary > .picker-label > .picker-label-ghost {
   visibility: hidden;
@@ -290,13 +295,13 @@ html.menus-places
 .price-view-menu > button {
   min-width: 0;
 }
-.price-view-menu > button > .price-view-current {
+.price-view-menu > button > :is(.price-view-current, .price-view-short) {
   display: inline-grid;
   min-width: 0;
   overflow: hidden;
   grid-template-columns: minmax(0, max-content);
 }
-.price-view-menu > button > .price-view-current > span {
+.price-view-menu > button > :is(.price-view-current, .price-view-short) > span {
   grid-area: 1 / 1;
   white-space: nowrap;
   min-width: 0;

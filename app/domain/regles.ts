@@ -15,13 +15,73 @@ import { z } from "zod";
 import jetonsJson from "../design/jetons.json";
 import composantsJson from "../design/composants.json";
 
-const jetonBrut = z.object({
-  variable: z.string(),
-  valeur: z.string(),
-  role: z.string().optional(),
-  groupe: z.string().optional(),
-});
-const BRUTS = z.object({ jetons: z.array(jetonBrut) }).parse(jetonsJson).jetons;
+// Ces deux fichiers versionnés sont validés à la compilation et sur le serveur.
+// L’éditeur utilise les mêmes données sans réembarquer Zod dans le navigateur.
+function lireSources() {
+  const jetonBrut = z.object({
+    variable: z.string(),
+    valeur: z.string(),
+    role: z.string().optional(),
+    groupe: z.string().optional(),
+  });
+  const jetons = z.object({ jetons: z.array(jetonBrut) }).parse(jetonsJson).jetons;
+  const etat = z.object({ cle: z.string(), nom: z.string(), alias: z.string().optional() });
+  const propriete = z.object({ cle: z.string(), nom: z.string(), css: z.string() });
+  const bouton = z.object({
+    cle: z.string(),
+    nom: z.string(),
+    classe: z.string(),
+    usage: z.string(),
+    note: z.string().optional(),
+    exemple: z.string().optional(),
+    /** « boutons » ou « composants » : la section de /mark qui la montre. */
+    section: z.string().optional(),
+    /** Mots qui la font trouver par la recherche (hover, inline…). */
+    alias: z.string().optional(),
+    etats: z.record(z.string(), z.record(z.string(), z.string())),
+  });
+  const mesure = z.object({
+    cle: z.string(),
+    nom: z.string(),
+    groupe: z.string(),
+    famille: z.string(),
+    apercu: z.string(),
+    exemple: z.string().optional(),
+    note: z.string().optional(),
+    echelle: z.array(z.string()).optional(),
+    /** Graisse avec laquelle ce texte s'affiche dans l'outil, pour l'aperçu. */
+    graisse: z.string().optional(),
+    /** Valeur des composants shadcn/ui quand elle diffère de celle d'origine : à trancher. */
+    shadcn: z.string().optional(),
+  });
+  const commun = z.object({ nom: z.string(), jeton: z.string(), usage: z.string() });
+  /** app/design/composants.json, lu une fois au chargement. */
+  const composants = z
+    .object({
+      etats: z.array(etat),
+      proprietes: z.array(propriete),
+      boutons: z.array(bouton),
+      communs: z.object({ focus: commun, desactive: commun }),
+      couleurs: z.record(
+        z.string(),
+        z.object({ nom: z.string(), groupe: z.string(), role: z.string(), encre: z.string().optional() }),
+      ),
+      paires: z.array(z.tuple([z.string(), z.string()])),
+      mesures: z.array(mesure),
+      liees: z.record(z.string(), z.array(z.string())),
+      noms: z.record(z.string(), z.string()),
+      fixes: z.array(z.object({ regle: z.string(), controle: z.string() })),
+    })
+    .parse(composantsJson);
+  return { jetons, composants };
+}
+
+type Sources = ReturnType<typeof lireSources>;
+const fichiers = { jetons: jetonsJson.jetons, composants: composantsJson };
+const { jetons: BRUTS, composants: COMPOSANTS }: Sources = import.meta.env?.SSR === false
+  // SAFETY: les fichiers importés sont ceux validés par lireSources lors du build (stylesDessin).
+  ? fichiers as typeof fichiers & Sources
+  : lireSources();
 const PAR_VARIABLE = new Map(BRUTS.map((j) => [j.variable, j.valeur]));
 
 /**
@@ -68,54 +128,6 @@ export type JetonCouleur = {
   encre?: string;
 };
 
-const etat = z.object({ cle: z.string(), nom: z.string(), alias: z.string().optional() });
-const propriete = z.object({ cle: z.string(), nom: z.string(), css: z.string() });
-const bouton = z.object({
-  cle: z.string(),
-  nom: z.string(),
-  classe: z.string(),
-  usage: z.string(),
-  note: z.string().optional(),
-  exemple: z.string().optional(),
-  /** « boutons » ou « composants » : la section de /mark qui la montre. */
-  section: z.string().optional(),
-  /** Mots qui la font trouver par la recherche (hover, inline…). */
-  alias: z.string().optional(),
-  etats: z.record(z.string(), z.record(z.string(), z.string())),
-});
-const mesure = z.object({
-  cle: z.string(),
-  nom: z.string(),
-  groupe: z.string(),
-  famille: z.string(),
-  apercu: z.string(),
-  exemple: z.string().optional(),
-  note: z.string().optional(),
-  echelle: z.array(z.string()).optional(),
-  /** Graisse avec laquelle ce texte s'affiche dans l'outil, pour l'aperçu. */
-  graisse: z.string().optional(),
-  /** Valeur des composants shadcn/ui quand elle diffère de celle d'origine : à trancher. */
-  shadcn: z.string().optional(),
-});
-const commun = z.object({ nom: z.string(), jeton: z.string(), usage: z.string() });
-/** app/design/composants.json, lu une fois au chargement. */
-const COMPOSANTS = z
-  .object({
-    etats: z.array(etat),
-    proprietes: z.array(propriete),
-    boutons: z.array(bouton),
-    communs: z.object({ focus: commun, desactive: commun }),
-    couleurs: z.record(
-      z.string(),
-      z.object({ nom: z.string(), groupe: z.string(), role: z.string(), encre: z.string().optional() }),
-    ),
-    paires: z.array(z.tuple([z.string(), z.string()])),
-    mesures: z.array(mesure),
-    liees: z.record(z.string(), z.array(z.string())),
-    noms: z.record(z.string(), z.string()),
-    fixes: z.array(z.object({ regle: z.string(), controle: z.string() })),
-  })
-  .parse(composantsJson);
 const LIBELLES = COMPOSANTS.couleurs;
 
 /** Familles de couleurs proposées pour chaque propriété d'un bouton (un gris de bordure peut servir de fond appuyé). */
@@ -144,9 +156,9 @@ export const JETONS: JetonCouleur[] = Object.entries(LIBELLES)
 /* ------------------------------------------------------------------ */
 /* Boutons                                                             */
 /* ------------------------------------------------------------------ */
-export type Etat = z.infer<typeof etat>;
-export type Propriete = z.infer<typeof propriete>;
-export type Bouton = z.infer<typeof bouton>;
+export type Etat = Sources["composants"]["etats"][number];
+export type Propriete = Sources["composants"]["proprietes"][number];
+export type Bouton = Sources["composants"]["boutons"][number];
 
 export const ETATS = COMPOSANTS.etats;
 export const PROPRIETES = COMPOSANTS.proprietes;
@@ -174,7 +186,7 @@ export const varBouton = (bouton: string, etat: string, prop: string) =>
 /* ------------------------------------------------------------------ */
 /* Mesures : typographie, tailles, rayons, espacements, ombres          */
 /* ------------------------------------------------------------------ */
-export type Mesure = z.infer<typeof mesure>;
+export type Mesure = Sources["composants"]["mesures"][number];
 export const MESURES = COMPOSANTS.mesures;
 export const GROUPES_MESURES = [...new Set(MESURES.map((m) => m.groupe))];
 

@@ -1,33 +1,38 @@
 import { z } from "zod";
 import { JETONS, MESURES, resoudre, type Surcharges } from "./regles";
 
-const count = z.number().int().nonnegative();
-const text = z.string().trim().min(1);
-const groups = z.enum(["colors", "typography", "spacing", "shape", "shadows"]);
-export const brandSystem = z.object({
-  id: z.enum(["web", "pro"]),
-  name: text,
-  tokens: z
-    .array(z.object({ group: groups, name: text, value: text, uses: count }))
-    .min(1),
-  components: z
-    .array(
-      z.object({
-        name: text,
-        source: text,
-        selector: text,
-        uses: count,
-        files: z.array(text),
-      }),
-    )
-    .min(1),
-  checks: z
-    .array(z.object({ name: text, ok: z.boolean(), detail: text }))
-    .min(1),
-});
+// Le profil externe est lu dans le loader et les outils d’export uniquement.
+function schemaProfil() {
+  const count = z.number().int().nonnegative();
+  const text = z.string().trim().min(1);
+  const groups = z.enum(["colors", "typography", "spacing", "shape", "shadows"]);
+  return z.object({
+    id: z.enum(["web", "pro"]),
+    name: text,
+    tokens: z
+      .array(z.object({ group: groups, name: text, value: text, uses: count }))
+      .min(1),
+    components: z
+      .array(
+        z.object({
+          name: text,
+          source: text,
+          selector: text,
+          uses: count,
+          files: z.array(text),
+        }),
+      )
+      .min(1),
+    checks: z
+      .array(z.object({ name: text, ok: z.boolean(), detail: text }))
+      .min(1),
+  });
+}
+
+export const brandSystem = /* @__PURE__ */ schemaProfil();
 
 export type BrandSystem = z.infer<typeof brandSystem>;
-export type TokenGroup = z.infer<typeof groups>;
+export type TokenGroup = BrandSystem["tokens"][number]["group"];
 
 export const tokenGroups = [
   ["colors", "couleurs", "Couleurs"],

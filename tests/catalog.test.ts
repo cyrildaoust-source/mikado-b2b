@@ -6,7 +6,9 @@ import {
   netPrice,
   visibilityQuery,
   demoProducts,
+  demoThumbnail,
 } from "../app/services/catalog.server";
+import { loader as illustration } from "../app/routes/demo.illustrations.$file";
 import { addLineToState } from "../app/services/catalog-quote.server";
 import {
   hashPassword,
@@ -17,6 +19,26 @@ import {
 } from "../app/services/auth.server";
 import { emptyQuote, lineSchema, selectedLines } from "../app/domain/quote";
 import { sized, widths } from "../app/components/catalog/image";
+
+test("les vignettes partagées restituent le SVG d’origine et restent limitées à la démo", async (t) => {
+  const mode = process.env.APP_DEMO_MODE;
+  t.after(() => {
+    if (mode === undefined) delete process.env.APP_DEMO_MODE;
+    else process.env.APP_DEMO_MODE = mode;
+  });
+  const image = demoProducts[0].image;
+  const path = demoThumbnail(image);
+  const get = (url: string) => illustration({ request: new Request(url, { method: "GET" }) });
+  const url = new URL(path, "http://localhost").href;
+  process.env.APP_DEMO_MODE = "false";
+  assert.throws(() => get(url), { status: 404 });
+  process.env.APP_DEMO_MODE = "true";
+  assert.throws(() => get(url + ".inconnu"), { status: 404 });
+  const response = get(url);
+  assert.match(response.headers.get("content-type") ?? "", /^image\/svg\+xml/);
+  assert.match(response.headers.get("cache-control") ?? "", /immutable/);
+  assert.equal(await response.text(), decodeURIComponent(image.slice(image.indexOf(",") + 1)));
+});
 
 test("sans réglage, les fiches actives et en brouillon sont visibles, jamais les archivées", () => {
   assert.equal(visibilityQuery([]), "(((status:active OR status:draft)))");

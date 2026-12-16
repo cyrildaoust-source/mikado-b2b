@@ -2600,6 +2600,12 @@ html:has(.quote-workspace) {
   .quote-pane {
     overflow: visible;
   }
+  /* Le défilement du tiroir ne doit pas entraîner le devis derrière lui. */
+  .quote-pane[inert] {
+    position: fixed;
+    inset: var(--nav-h) 0 0;
+    overflow: hidden;
+  }
   .catalogue-pane {
     position: fixed;
     z-index: var(--plan-45);
