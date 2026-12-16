@@ -5,6 +5,7 @@
  */
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
 @import "./jetons.css";
 @import "./regles.css";
 @media print {
@@ -252,6 +253,11 @@ input:not([type="checkbox"]):not([type="radio"]):focus, select:focus, textarea:f
 .signup-perks li::before { content: ""; position: absolute; left: var(--espace-2); top: var(--espace-4); width: var(--taille-16); height: var(--taille-16); border-radius: 50%; background: var(--mikado) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.2 4.8-4.8' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / var(--taille-16) no-repeat; }
 .auth-signup { margin: var(--espace-4) 0 0; text-align: center; font-size: var(--t-body); }
 .auth-signup a { color: var(--mikado); font-weight: var(--graisse-500); }
+.terms-page { align-items: flex-start; }
+.terms-card { max-width: var(--taille-680); width: 100%; line-height: var(--interligne-1-55); }
+.terms-card h2 { margin: var(--espace-24) 0 var(--espace-6); font-size: var(--t-section); }
+.terms-card ul { margin: 0 0 var(--espace-12); padding-left: var(--espace-20); }
+.terms-card li + li { margin-top: var(--espace-4); }
 .auth-terms { margin: 0; font-size: var(--t-small); color: var(--ink-3); }
 .auth-terms a { color: inherit; }
 @media (pointer: coarse) {
@@ -346,6 +352,7 @@ input[type="checkbox"]:not(.switch *), input[type="radio"] { width: var(--taille
 .pro-app > main { flex: 1 0 auto; width: 100%; }
 .auth-card label { display: grid; gap: var(--espace-6); }
 select:disabled, input:disabled, button:disabled { cursor: not-allowed; }
+.terms-card p a, .terms-card li a { display: inline-block; min-height: var(--taille-24); line-height: var(--interligne-24); }
 @media (max-width: 1180px) {
 .pro-app .pro-nav.pro-nav .pro-nav-toggle { width: var(--taille-84); min-width: var(--taille-84); padding-left: 0px; padding-right: 0px; }
 }
@@ -357,6 +364,11 @@ ul.signup-outcomes { padding-left: var(--espace-20); }
 .pro-app main { --field-border: var(--bouton-champ-filet); }
 html, body { font-variant-numeric: tabular-nums; }
 .ref-landing-intro > ul.signup-perks { margin: 0; padding-top: var(--espace-16); }
+.terms-card > h1 + * { margin-top: 0px; }
+.pro-app .product-row > label > .field-label, .pro-app .product-row > .line-fixed-price > .field-label, .pro-app .quote-lot .product-row .field-label, .pro-app .user-form > h2, .terms-card > h2, .cabinet-form fieldset.unframed > p.muted, .cabinet-logo > p.cabinet-logo-hint { margin-top: 0px; margin-bottom: 0px; }
+.terms-card > h2 { margin-top: var(--espace-16); }
+.terms-card > h1 { margin-top: var(--espace-16); }
+.terms-card > ul, .cabinet-form fieldset.unframed > button.primary { margin-top: 0px; margin-bottom: 0px; }
 .pro-app .pro-nav.pro-nav .account-menu[open] > summary.account-link { border-color: var(--bouton-navigation-survol-filet); box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-survol-filet); background: var(--bouton-navigation-survol-fond); color: var(--bouton-navigation-survol-texte); }
 @media (hover: hover) and (pointer: fine) {
 .pro-app .pro-nav.pro-nav .nav-collapse:hover, .pro-app .pro-nav.pro-nav .pro-brand:hover, .pro-app .pro-nav.pro-nav .pro-nav-links > a:not(.active):hover, .pro-app .pro-nav.pro-nav .nav-sub a:not(.active):hover, .pro-app .pro-nav.pro-nav .account-menu > a.account-link:hover, .pro-app .pro-nav.pro-nav .account-menu > summary.account-link:hover { border-color: var(--bouton-navigation-survol-filet); box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-navigation-survol-filet); background: var(--bouton-navigation-survol-fond); color: var(--bouton-navigation-survol-texte); }
