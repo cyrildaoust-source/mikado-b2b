@@ -1,13 +1,11 @@
 import type { Admin } from "./shopify-api.server";
 import type { SessionUser } from "./auth.server";
-import { supabaseDatabaseUrls, supabaseEnabled } from "./supabase-config.server";
+import { supabaseDatabaseUrls } from "./supabase-config.server";
 
 export function isDemo() {
   if (process.env.APP_DEMO_MODE !== "true") return false;
   if (process.env.VERCEL_ENV === "preview") {
-    if (supabaseEnabled()) supabaseDatabaseUrls(process.env);
-    else if (!process.env.PREVIEW_DATABASE_URL)
-      throw new Error("La préversion exige une base de test distincte.");
+    supabaseDatabaseUrls(process.env);
   } else if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
     throw new Error("Le mode de démonstration est interdit en production.");
   }

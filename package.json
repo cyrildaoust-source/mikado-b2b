@@ -30,7 +30,6 @@
     "predev:local": "npm run setup",
     "user:invite": "tsx scripts/invite-user.ts",
     "echantillons:remise-a-zero": "tsx scripts/remise-a-zero-echantillons.ts",
-    "supabase:postgres": "tsx scripts/migrate-postgres.ts",
     "supabase:auth": "tsx scripts/migrate-identities.ts",
     "supabase:storage": "tsx scripts/migrate-storage.ts",
     "supabase:verify": "npm run supabase:auth -- --verify && npm run supabase:storage -- --verify",
