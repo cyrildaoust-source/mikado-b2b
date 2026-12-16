@@ -80,10 +80,43 @@ function checkCenter(a, b) {
   assert.ok(delta < 2, `Le point de travail a bougé de ${delta.toFixed(1)} px`);
 }
 
+// Une visite directe sur réseau lent doit déjà montrer le papier et la
+// planche si le navigateur n'a reçu que le document et les images.
+async function premierAffichage(path, surface) {
+  const preview = await browser.newPage({
+    baseURL: base.origin, javaScriptEnabled: false, isMobile: true, hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    await preview.route("**/*", (route) =>
+      ["font", "stylesheet"].includes(route.request().resourceType()) ? route.abort() : route.continue(),
+    );
+    await preview.goto(path);
+    for (const [width, height] of [[280, 653], [390, 844], [820, 1180], [1440, 900]]) {
+      await preview.setViewportSize({ width, height });
+      const sheet = preview.locator(surface).first();
+      const box = await sheet.boundingBox();
+      assert.ok(box && box.width >= width * 0.4 && box.height > 100 && box.y < height - 100,
+        `${surface} inaccessible sans les ressources externes à ${width} px`);
+      assert.ok(await sheet.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 60));
+      }), `${surface} recouverte à ${width} px`);
+      assert.equal(await preview.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    }
+    return await preview.locator(".mbe-board .mood-photo img").evaluateAll(
+      (images) => images.filter((img) => img.naturalWidth && img.clientWidth).map((img) => img.alt),
+    );
+  } finally {
+    await preview.close();
+  }
+}
+
 async function carnet() {
   await page.goto("/app/carnets", { waitUntil: "networkidle" });
   await page.locator("button[value=create]").first().tap();
   await option("Stylo").waitFor();
+  await premierAffichage(page.url(), ".cn-sheet");
   await rotate(300, 568);
   const zoomButton = await button("Zoomer").boundingBox();
   assert.ok(zoomButton && zoomButton.x + zoomButton.width <= 300, "Le zoom dépasse du téléphone");
@@ -660,12 +693,7 @@ async function planche() {
   await page.goto("/app/devis", { waitUntil: "networkidle" });
   const href = await page.locator('a[href^="/app/quotes/"]').first().getAttribute("href");
   assert.match(href, /^\/app\/quotes\/\d+$/);
-  const preview = await browser.newPage({ baseURL: base.origin, javaScriptEnabled: false });
-  await preview.goto(href + "/moodboard");
-  const firstPhotos = await preview.locator(".mbe-board .mood-photo img").evaluateAll(
-    (images) => images.filter((img) => img.naturalWidth && img.clientWidth).map((img) => img.alt),
-  );
-  await preview.close();
+  const firstPhotos = await premierAffichage(href + "/moodboard", ".mbe-board");
   assert.ok(firstPhotos.length >= 2, "Les photos du devis doivent apparaître avant le chargement du script");
   await page.goto(href + "/moodboard", { waitUntil: "networkidle" });
   const board = page.locator(".mbe-board");
@@ -763,17 +791,24 @@ async function planche() {
 
   // Le devis doit apparaître à sa largeur définitive même si sa feuille de
   // style arrive après les données. Observer la première image à l'écran.
+  let styleRequests = 0;
   await page.route(/\.css(\?|$)/, async (route) => {
+    styleRequests++;
     await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.continue();
   });
   const firstFrame = page.waitForFunction(() => document.querySelector(".quote-title")?.getBoundingClientRect().width);
   await page.locator(`a[href="${href}"]:visible`).first().tap();
   const width = await (await firstFrame).jsonValue();
-  await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].every((link) => link.sheet));
+  assert.ok(styleRequests > 0, "La feuille du devis n’a pas été retardée");
+  await page.waitForFunction(() => document.querySelector('link[rel="stylesheet"]')?.sheet);
   await nextFrame();
   const title = await page.locator(".quote-title").first().boundingBox();
   assert.ok(title && Math.abs(title.width - width) <= 1, "Le titre du devis a bougé au retour de la planche");
+  await page.goBack();
+  await board.waitFor();
+  const restored = await board.boundingBox();
+  assert.ok(restored && restored.width >= 300 && restored.height >= 160, "La planche a perdu son cadre au retour");
   console.log("Retour au devis OK · titre stable même si les styles tardent");
 }
 

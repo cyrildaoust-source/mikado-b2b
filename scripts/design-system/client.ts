@@ -8,9 +8,7 @@ import { JETONS, jeton, type NomJeton } from "../../app/design/jetons";
 import { fichiers } from "./controle.mjs";
 import { RACINE } from "./jetons.mjs";
 
-function classesProjet() {
-  const tokens = new Set<string>();
-
+export function collectClasses(source: ts.SourceFile, tokens: Set<string>) {
   const collect = (node: ts.Node) => {
     if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) {
       for (const token of node.text.split(/\s+/)) if (token) tokens.add(token);
@@ -18,12 +16,16 @@ function classesProjet() {
 
     ts.forEachChild(node, collect);
   };
+  collect(source);
+}
 
+function classesProjet() {
+  const tokens = new Set<string>();
   for (const dir of ["components", "routes", "lib"]) {
     for (const file of fichiers(join(RACINE, "app", dir), [".tsx", ".ts"])) {
       if (file.endsWith(".server.ts")) continue;
       const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
-      collect(source);
+      collectClasses(source, tokens);
     }
   }
 

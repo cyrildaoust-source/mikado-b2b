@@ -4,11 +4,12 @@ import { useNonce } from "./lib/nonce";
 import { skipRevalidateWhenOffline } from "./lib/offline";
 import type { LoaderFunctionArgs, MiddlewareFunction } from "react-router";
 import ensembleCss from "./styles/racine.css?url";
-import dessinCss from "./styles/racine-dessin.css?url";
+import plancheCss from "./styles/racine-planche.css?inline";
+import carnetCss from "./styles/racine-carnet.css?inline";
 import clientCss from "./styles/racine-client.css?url";
 import entreeCss from "./styles/racine-entree.css?url";
 import critiqueCss from "./styles/critique.css?inline";
-import { styleZone, type StyleZone } from "./lib/style-zone";
+import { editorFor, styleZone, type StyleZone } from "./lib/style-zone";
 import { jeton } from "./design/jetons";
 import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import {
@@ -44,9 +45,16 @@ const STYLES = [ensembleCss];
 const criticalStyle = import.meta.env.SSR || import.meta.env.DEV
   ? `@layer theme, base, mikado, components, utilities; @layer mikado {${critiqueCss}}`
   : document.getElementById("critique")?.textContent ?? "";
-const SHEETS: Record<StyleZone, string> = {
+// Un dessin ouvert directement contient déjà sa feuille dans le document.
+// Au premier rendu client, réutiliser celle du serveur sans la livrer en JS.
+const editorStyles = import.meta.env.SSR
+  ? { planche: plancheCss, carnet: carnetCss }
+  : {
+      planche: document.getElementById("style-planche")?.textContent,
+      carnet: document.getElementById("style-carnet")?.textContent,
+    };
+const SHEETS: Record<Exclude<StyleZone, "dessin">, string> = {
   outil: ensembleCss,
-  dessin: dessinCss,
   client: clientCss,
   entree: entreeCss,
 };
@@ -56,24 +64,35 @@ const SHEETS: Record<StyleZone, string> = {
 export const clientMiddleware: MiddlewareFunction[] = [
   async ({ request, pattern }, next) => {
     const path = pattern.replace(/^\//, "");
+    const carnet = path === "app/carnets/:id";
+    const planche = path === "app/quotes/:id/moodboard";
     if (
       request.method !== "GET" ||
-      (path !== "app" && !path.startsWith("app/")) ||
+      (path !== "app" && !path.startsWith("app/") && path !== "connexion" && path !== "mark") ||
       path === "app/recherche" ||
-      path === "app/carnets/:id" ||
-      path === "app/quotes/:id/moodboard" ||
-      !document.querySelector(`link[rel="stylesheet"][href="${dessinCss}"]`)
+      (carnet && editorStyles.carnet) ||
+      (planche && editorStyles.planche) ||
+      (!document.querySelector("#style-planche,#style-carnet") &&
+        (!(carnet || planche) || document.querySelector(`link[rel="stylesheet"][href="${ensembleCss}"]`)))
     ) return next();
 
     const link = document.createElement("link");
     if (!link.relList.supports("preload")) return next();
     link.rel = "preload";
     link.as = "style";
-    link.href = ensembleCss;
+    link.href = path === "connexion" ? entreeCss : ensembleCss;
+    // Si le préchargement échoue ou reste en suspens, rendre la main au
+    // navigateur. Le lien stylesheet de la page reprendra le chargement.
+    if (request.signal.aborted) return next();
     const ready = new Promise<void>((resolve) => {
-      link.onload = link.onerror = () => resolve();
-      if (request.signal.aborted) return resolve();
-      request.signal.addEventListener("abort", () => resolve(), { once: true });
+      const finish = () => {
+        clearTimeout(timer);
+        request.signal.removeEventListener("abort", finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 5000);
+      link.onload = link.onerror = finish;
+      request.signal.addEventListener("abort", finish, { once: true });
     });
     document.head.appendChild(link);
     try {
@@ -86,15 +105,22 @@ export const clientMiddleware: MiddlewareFunction[] = [
 ];
 
 // En venant du devis la feuille complète contient déjà les deux éditeurs.
-// En arrivant directement sur un dessin, on charge seulement leur feuille.
+// En passant directement d'un éditeur à l'autre, la feuille complète prend le relais.
 function useZoneSheets() {
-  const zone = styleZone(useMatches().map((m) => m.id));
+  const routes = useMatches().map((m) => m.id);
+  const current = styleZone(routes);
+  const editor = editorFor(routes.at(-1));
+  const zone = editor && !editorStyles[editor] ? "outil" : current;
   const [seen, setSeen] = useState<StyleZone[]>([zone]);
   useEffect(() => {
     setSeen((s) => (s.includes(zone) ? s : [...s, zone]));
   }, [zone]);
   const active = seen.includes(zone) ? seen : [...seen, zone];
-  return active.filter((z) => z !== "dessin" || !active.includes("outil")).map((z) => SHEETS[z]);
+  // En revenant avec le bouton Précédent, le dessin reste habillé même si
+  // le réseau a coupé avant le chargement de la feuille du devis.
+  const inline = zone === "dessin" ? editor : null;
+  const sheets = inline ? [] : active.filter((z) => z !== "dessin").map((z) => SHEETS[z]);
+  return { sheets, inline } as const;
 }
 
 /**
@@ -135,8 +161,8 @@ export default function App() {
   const nonce = useNonce();
   const lang = usePageLang();
   useDictionary(lang);
-  const sheets = useZoneSheets();
-  const outil = sheets.find((href) => href === ensembleCss || href === dessinCss);
+  const { sheets, inline } = useZoneSheets();
+  const outil = sheets.find((href) => href === ensembleCss);
   useEffect(() => installSteadyButtons(), []);
   return (
     <html lang={lang}>
@@ -146,7 +172,10 @@ export default function App() {
         <meta name="theme-color" content={jeton("--couleur-ffffff")} />
         <meta name="color-scheme" content="light" />
         <Meta />
-        {outil ? (
+        {inline && <link rel="preload" as="font" type="font/woff2" href={inter} crossOrigin="anonymous" />}
+        {inline ? (
+          <style id={`style-${inline}`} nonce={nonce} dangerouslySetInnerHTML={{ __html: editorStyles[inline] ?? "" }} />
+        ) : outil ? (
           <link rel="stylesheet" href={outil} />
         ) : (
           <style id="critique" nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: criticalStyle }} />
@@ -154,7 +183,7 @@ export default function App() {
         {sheets.filter((href) => href !== outil).map((href) => (
           <link key={href} rel="preload" as="style" href={href} />
         ))}
-        <link rel="preload" as="font" type="font/woff2" href={inter} crossOrigin="anonymous" />
+        {!inline && <link rel="preload" as="font" type="font/woff2" href={inter} crossOrigin="anonymous" />}
         <Links nonce={nonce} />
       </head>
       <body>

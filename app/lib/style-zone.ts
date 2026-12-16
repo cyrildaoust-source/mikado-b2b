@@ -18,10 +18,16 @@ const ENTREE = new Set([
   "routes/suivi",
 ]);
 
+export function editorFor(route: string | undefined) {
+  if (route === "routes/app.carnets.$id") return "carnet";
+  if (route === "routes/app.quotes.$id_.moodboard") return "planche";
+  return null;
+}
+
 /** Zone de la page, d'après les routes affichées (la plus profonde décide). */
 export function styleZone(routeIds: string[]): StyleZone {
   const id = routeIds[routeIds.length - 1] ?? "";
-  if (id === "routes/app.carnets.$id" || id === "routes/app.quotes.$id_.moodboard") return "dessin";
+  if (editorFor(id)) return "dessin";
   if (id.startsWith("routes/d.")) return "client";
   return ENTREE.has(id) ? "entree" : "outil";
 }

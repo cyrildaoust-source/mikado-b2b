@@ -15,7 +15,7 @@ const interVariable: PostcssPlugin = {
   Once(root, { result }) {
     // Dans l'outil, une police arrivée tard ne doit pas faire passer le prix
     // sur une deuxième ligne, y compris au retour d'un éditeur de dessin.
-    const outil = /[/\\]racine(?:-dessin)?\.css(?:\?|$)/.test(result.opts.from ?? "");
+    const outil = /[/\\]racine(?:-planche|-carnet)?\.css(?:\?|$)/.test(result.opts.from ?? "");
     root.walkAtRules("font-face", (face) => {
       face.walkDecls("font-family", (decl) => {
         if (!/^["']?Inter Variable["']?$/.test(decl.value)) return;

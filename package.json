@@ -94,6 +94,7 @@
     "axe-core": "4.14.1",
     "oxlint": "1.98.0",
     "lighthouse": "^13.8.0",
+    "lightningcss": "1.33.0",
     "postcss": "^8.5.28",
     "prettier": "^3.9.8",
     "tsx": "^4.20.0",
