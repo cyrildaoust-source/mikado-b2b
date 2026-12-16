@@ -406,7 +406,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .mk-directory .brand-card:hover h2,
-  .mk-finishes .mk-switch nav a:hover,
+  .mk-finishes .mk-switch nav a:not([aria-current]):hover,
   .mk-finishes .mk-collection :is(h2, .mk-maker) a:hover,
   .mk-finishes .mk-guide a:hover {
     color: var(--directory-blue);
@@ -422,7 +422,7 @@
   .mk-finishes .mk-collection .mk-options button[aria-pressed="false"]:hover {
     background: var(--field);
   }
-  .mk-finishes .mk-switch a.mk-primary:hover {
+  .mk-finishes .mk-switch a.mk-primary:not([aria-current]):hover {
     background: var(--ink);
     color: var(--surface);
   }

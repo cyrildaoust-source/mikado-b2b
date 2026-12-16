@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 
-const jsonSchema = z.json();
+const jsonSchema = /* @__PURE__ */ z.json();
 const textSchema = z.string();
 const numberSchema = z.number();
 
