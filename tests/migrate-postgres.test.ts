@@ -55,7 +55,7 @@ test("copie PostgreSQL locale, vérification des droits et annulation avant vali
   const prefix = "mikado_test_" + randomBytes(6).toString("hex");
   const source = prefix + "_src", target = prefix + "_dst";
   const anon = target + "_anon", authenticated = target + "_authenticated", inherited = target + "_inherited";
-  const migrate = (apply = false) => migrateLocalPostgres(socket, source, target, apply, Number(port));
+  const migrate = (apply: boolean | "verify" = false) => migrateLocalPostgres(socket, source, target, apply, Number(port));
 
   function sql(database: string, input: string) {
     const { PATH, LD_LIBRARY_PATH } = process.env;
@@ -116,6 +116,13 @@ test("copie PostgreSQL locale, vérification des droits et annulation avant vali
       OR has_function_privilege('${anon}', 'public.referral_credit_frozen()', 'EXECUTE')
       OR has_sequence_privilege('${anon}', '"AuditLog_id_seq"', 'USAGE');`), "f");
     assert.throws(() => migrate(true), /déjà des tables/);
+    assert.equal(sql(target, `SELECT has_schema_privilege('${anon}', 'mikado_transfer', 'USAGE')
+      OR has_table_privilege('${authenticated}', 'mikado_transfer.receipt', 'SELECT');`), "f");
+    assert.match(migrate("verify"), /inchangée/);
+    sql(source, `UPDATE "Quote" SET title = 'Autre';`);
+    assert.throws(() => migrate("verify"), /correspond plus/);
+    sql(source, `UPDATE "Quote" SET title = 'Échantillon'; SELECT nextval('"AuditLog_id_seq"');`);
+    assert.throws(() => migrate("verify"), /correspond plus/);
   } finally {
     sql("postgres", `
       DROP DATABASE IF EXISTS ${source}; DROP DATABASE IF EXISTS ${target};

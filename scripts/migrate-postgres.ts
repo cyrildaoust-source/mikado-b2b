@@ -136,7 +136,18 @@ function fingerprint(tables: string[], sequences: string[]) {
   return `SELECT encode(sha256(convert_to(array_to_string(ARRAY[${parts.join(",")}], '|'), 'UTF8')), 'hex')`;
 }
 
-function migrate(source: Connection, target: Connection, apply: boolean, prefix = "") {
+// Le reçu privé est créé dans la transaction de restauration. Une reprise ne
+// peut donc viser qu’une copie validée de la source, restée inchangée depuis.
+function verifyReceipt(source: Connection, target: Connection) {
+  const { tables, sequences } = inventory(source);
+  const digest = query(source, `${canonical} ${fingerprint(tables, sequences)};`);
+  const receipt = query(target, "SELECT digest FROM mikado_transfer.receipt;");
+
+  if (!/^[a-f0-9]{64}$/.test(digest) || digest !== receipt)
+    throw Error("La source ne correspond plus à la copie.");
+}
+
+function migrate(source: Connection, target: Connection, apply: boolean, prefix = "", managed = false) {
   for (const tool of ["pg_dump", "pg_restore", "psql"]) {
     const version = run(tool, ["--version"]).match(/PostgreSQL\) (\d+)/);
 
@@ -205,7 +216,13 @@ function migrate(source: Connection, target: Connection, apply: boolean, prefix 
               OR has_any_column_privilege(r.oid,c.oid,'SELECT,INSERT,UPDATE,REFERENCES') END
         ) THEN RAISE EXCEPTION 'MIKADO_PUBLIC_ACCESS'; END IF;
         IF (${digest}) IS DISTINCT FROM '${expected}' THEN RAISE EXCEPTION 'MIKADO_DATA_CHANGED'; END IF;
-      END $$;`, { mode: 0o600 });
+      END $$;
+      ${managed ? `
+        CREATE SCHEMA mikado_transfer;
+        REVOKE ALL ON SCHEMA mikado_transfer FROM ${grantees};
+        CREATE TABLE mikado_transfer.receipt (digest text NOT NULL);
+        REVOKE ALL ON TABLE mikado_transfer.receipt FROM ${grantees};
+        INSERT INTO mikado_transfer.receipt VALUES ('${expected}');` : ""}`, { mode: 0o600 });
     run("psql", [...psql, "--single-transaction", "-f", before, "-f", sql, "-f", after], { ...target });
 
     return `Import vérifié. ${report}. Les écritures sur la source doivent rester suspendues jusqu’à la bascule.`;
@@ -214,12 +231,29 @@ function migrate(source: Connection, target: Connection, apply: boolean, prefix 
   }
 }
 
-export function migrateLocalPostgres(socket: string, source: string, target: string, apply = false, port = 5432) {
+export function transferDatabase(sourceUrl: string, phase: "dry-run" | "copy" | "verify") {
+  if (process.env.VERCEL_ENV !== "production") throw Error("Hors production.");
+  const source = remote(sourceUrl, true);
+  const target = remote(assertSupabaseTarget(), false);
+
+  if (phase === "verify") return verifyReceipt(source, target);
+  return migrate(source, target, phase === "copy", "", true);
+}
+
+export function migrateLocalPostgres(socket: string, source: string, target: string, apply: boolean | "verify" = false, port = 5432) {
   if (!/^\/[\w./-]+$/.test(socket) || ![source, target].every((db) => /^mikado_test_[a-z0-9_]{1,30}$/.test(db)))
     throw Error("Simulation réservée aux bases de test sur socket Unix local.");
   const local = { PGHOST: socket, PGPORT: String(port), PGUSER: "postgres" };
 
-  return migrate({ ...local, PGDATABASE: source }, { ...local, PGDATABASE: target }, apply, target + "_");
+  const from = { ...local, PGDATABASE: source }, to = { ...local, PGDATABASE: target };
+
+  if (apply === "verify") {
+    verifyReceipt(from, to);
+
+    return "Source inchangée.";
+  }
+
+  return migrate(from, to, apply, target + "_", true);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
