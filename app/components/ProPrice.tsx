@@ -23,18 +23,21 @@ export function usePriceView(): PriceView {
 
 export function CataloguePrice({
   cents,
+  unitGross,
   from = false,
   className = "",
   reserveViews = false,
 }: {
   cents: number;
+  unitGross?: number;
   from?: boolean;
   className?: string;
   reserveViews?: boolean;
 }) {
   const { t } = useT();
   const pro = useProPricing();
-  const shown = viewPrice(cents, usePriceView(), pro);
+  const shown = viewPrice(cents, usePriceView(), pro, unitGross);
+  const unit = unitGross === undefined ? "" : ` · ${t("l’unité")}`;
   return (
     <span className={`shown-price ${className}`}>
       <span>
@@ -42,18 +45,18 @@ export function CataloguePrice({
         {money(shown.cents)}
       </span>
       <small className={`shown-price-kind${shown.pending ? " pending" : ""}`}>
-        {t(shown.kind)}
+        {t(shown.kind)}{unit}
       </small>
       {reserveViews && PRICE_VIEWS.map((view) => {
         if (view === "pro" && !pro) return null;
-        const price = viewPrice(cents, view, pro);
+        const price = viewPrice(cents, view, pro, unitGross);
         if (price.kind === shown.kind) return null;
         // Seul le tarif choisi figure dans la page. Les zéros de même
         // largeur réservent aussi le chiffre ajouté lors du passage en TVAC.
         return (
           <span key={view} aria-hidden="true" className="price-reserve">
             <span>{money(price.cents).replace(/\d/g, "0")}</span>
-            <small className="shown-price-kind">{t(price.kind)}</small>
+            <small className="shown-price-kind">{t(price.kind)}{unit}</small>
           </span>
         );
       })}

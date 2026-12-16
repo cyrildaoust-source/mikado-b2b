@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useFetcher, useSearchParams } from "react-router";
 import { NEW_ROOM, targetRoomId, type QuoteChoice } from "../../domain/add-target";
 import { tidy } from "../../domain/typography";
@@ -30,7 +30,8 @@ export function AddToQuote({
   qty,
   onQty,
   canCreate,
-  onBlocked,
+  subtotal,
+  onStatus,
 }: {
   initialPanel: QuotePanel;
   quotes: QuoteChoice[];
@@ -38,7 +39,8 @@ export function AddToQuote({
   qty: number;
   onQty: (n: number) => void;
   canCreate: boolean;
-  onBlocked: (blocked: boolean) => void;
+  subtotal: ReactNode;
+  onStatus: (status: { blocked: boolean; product: boolean }) => void;
 }) {
   const { t } = useT();
   const toast = useToast();
@@ -84,7 +86,7 @@ export function AddToQuote({
   const kind = groups.length ? as : "produit";
   const busy = add.state !== "idle";
   const blocked = busy || missing || waiting;
-  useEffect(() => onBlocked(blocked), [blocked, onBlocked]);
+  useEffect(() => onStatus({ blocked, product: kind === "produit" }), [blocked, kind, onStatus]);
   // Pièce de l'ajout en cours, pour le message : elle peut changer ensuite.
   const sent = useRef({ room: "", title: "" });
   // Ajout réussi : message avec « Annuler », le panneau se referme, et le
@@ -253,6 +255,7 @@ export function AddToQuote({
             {quoteId === null ? t("Créer le devis") : t("Ajouter")}
           </button>
         </div>
+        {kind === "produit" && subtotal}
         {add.data?.error && add.state === "idle" && (
           <p role="alert" className="error">
             {t(add.data.error)}

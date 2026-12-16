@@ -2928,6 +2928,12 @@ export const en = {
     "on {date}",
   "entre le {start} et le {end}":
     "between {start} and {end}",
+  "l’unité":
+    "each",
+  "Prix à confirmer":
+    "Price to be confirmed",
+  "Pour {n} articles, hors livraison":
+    "For {n} items, excluding delivery",
   "HTVA · prix pro":
     "excl. VAT · trade price",
   "HTVA · prix pro à confirmer":

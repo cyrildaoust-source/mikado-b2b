@@ -8,7 +8,7 @@ import {
   withShopGrossPrices,
   type QuoteState,
 } from "../app/domain/quote";
-import { proBilling, publicMerchandise } from "../app/domain/pro";
+import { proBilling, productSubtotal, publicMerchandise, viewPrice } from "../app/domain/pro";
 
 const shopLine = (id: string, gross: number, qty = 1, discount = 0, fromShopGrossPrice = true) =>
   lineSchema.parse({
@@ -27,6 +27,34 @@ function quote(...items: QuoteState["groups"][number]["items"]) {
   }));
   return s;
 }
+
+test("fiche : prix public et remise pro arrondis sur la ligne, hors livraison", () => {
+  const pro = { discount: 12, className: "A", show: true };
+  for (const qty of [1, 2, 3, 10000]) {
+    for (const shopGross of [null, 5000, 5499, 5500]) {
+      const line = shopGross === null
+        ? lineSchema.parse({ id: "a", name: "a", qty, price: 1111, sourcePrice: 1111, discount: 0, vatRate: 21 })
+        : shopLine("a", shopGross, qty);
+      const variant = { price: line.price, taxable: true, shopGross };
+      const s = quote(line);
+      const { net, gross } = fiscalTotals(s);
+      assert.equal(productSubtotal(variant, qty, "htva", pro)?.cents, net);
+      assert.equal(productSubtotal(variant, qty, "tvac", pro)?.cents, gross);
+      assert.equal(productSubtotal(variant, qty, "pro", pro)?.cents, proBilling(s, 12).merchandisePro);
+      assert.equal(productSubtotal(variant, qty, "pro", null)?.cents, net);
+      if (qty === 1) assert.equal(viewPrice(line.price, "tvac", null, gross).cents, gross);
+    }
+  }
+});
+
+test("fiche : aucun sous-total incertain", () => {
+  const variant = { price: 1111, taxable: true, shopGross: null };
+  const pending = { discount: null, className: null, show: true };
+  assert.equal(productSubtotal(variant, 3, "pro", pending), null);
+  assert.equal(productSubtotal({ ...variant, taxable: false }, 3, "tvac", null), null);
+  assert.equal(productSubtotal({ ...variant, price: 0 }, 3, "htva", null), null);
+  for (const qty of [0, 2.5, 10001]) assert.equal(productSubtotal(variant, qty, "htva", null), null);
+});
 
 test("TVAC exact : deux chaises à 50 € font 100,00 €, pas 99,99 €", () => {
   assert.equal(fiscalTotals(quote(shopLine("a", 5000, 2))).gross, 10000);

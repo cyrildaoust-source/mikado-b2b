@@ -2928,6 +2928,12 @@ export const nl = {
     "op {date}",
   "entre le {start} et le {end}":
     "tussen {start} en {end}",
+  "l’unité":
+    "per stuk",
+  "Prix à confirmer":
+    "Prijs te bevestigen",
+  "Pour {n} articles, hors livraison":
+    "Voor {n} artikelen, exclusief levering",
   "HTVA · prix pro":
     "excl. btw · pro-prijs",
   "HTVA · prix pro à confirmer":

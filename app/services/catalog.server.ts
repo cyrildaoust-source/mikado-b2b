@@ -58,6 +58,8 @@ export type CatalogVariant = {
   title: string;
   sku: string;
   price: number;
+  shopGross: number | null;
+  taxable: boolean;
   options: { name: string; value: string }[];
   image: string;
 };
@@ -608,6 +610,7 @@ export async function getCatalogProduct(
               title: string;
               sku: string | null;
               price: string;
+              taxable: boolean;
               selectedOptions: { name: string; value: string }[];
               media: { nodes: { preview: { image: { url: string } | null } | null }[] };
             }[];
@@ -622,7 +625,7 @@ export async function getCatalogProduct(
         description
         media(first: 20) { nodes { ... on MediaImage { image { url altText } } } }
         options { name values }
-        variants(first: 100) { nodes { id title sku price selectedOptions { name value } media(first: 1) { nodes { preview { image { url } } } } } }
+        variants(first: 100) { nodes { id title sku price taxable selectedOptions { name value } media(first: 1) { nodes { preview { image { url } } } } } }
       }
     }`,
     { id: `gid://shopify/Product/${numericId}` },
@@ -640,6 +643,8 @@ export async function getCatalogProduct(
         title: v.title,
         sku: v.sku || "",
         price: netPrice(v.price, info.taxesIncluded),
+        shopGross: info.taxesIncluded ? cents(v.price) : null,
+        taxable: v.taxable,
         options: v.selectedOptions ?? [],
         image: v.media?.nodes[0]?.preview?.image?.url || "",
       }];
@@ -725,6 +730,8 @@ function demo(
     title: t,
     sku: sku || `DEMO-${n}-${i + 1}`,
     price,
+    shopGross: null,
+    taxable: true,
     options: [{ name: "Finition", value: t }],
     image: "",
   }));

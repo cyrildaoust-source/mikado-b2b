@@ -653,6 +653,42 @@
   flex: 1 1 0;
   min-width: 0;
 }
+.product-subtotal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--espace-8);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+}
+.product-subtotal strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 700px) {
+  .product-sticky:has(.product-subtotal) {
+    flex-wrap: wrap;
+  }
+  .product-sticky > .product-subtotal {
+    /* Le premier appui sur + ne déplace pas les commandes sous le doigt. */
+    order: -1;
+    flex-basis: 100%;
+  }
+  .product-sticky-what > span,
+  .product-sticky-what .shown-price > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .product-sticky-what .shown-price.inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--espace-4);
+    white-space: normal;
+  }
+  body:has(.product-sticky .product-subtotal) {
+    padding-bottom: calc(var(--taille-140) + env(safe-area-inset-bottom));
+  }
+}
 .product-actions > .product-sample {
   display: inline-flex;
   align-items: center;

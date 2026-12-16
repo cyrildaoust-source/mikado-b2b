@@ -10,7 +10,12 @@ import {
   redirect,
   useActionData,
   useLoaderData,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+  useParams,
   useRouteError,
+  useRouteLoaderData,
   isRouteErrorResponse,
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
@@ -37,7 +42,7 @@ import { publicMessage } from "../services/errors.server";
 import db from "../db.server";
 import { brandData } from "../services/brand-data.server";
 import { leadInfo, type LeadInfo } from "../domain/lead-source";
-import { catalogueLinks, NO_QUOTE, placementFromForm, quoteChoices } from "../domain/add-target";
+import { catalogueLinks, NO_QUOTE, placementFromForm, QUOTE_PARAM, quoteChoices } from "../domain/add-target";
 import { sized, widths } from "../components/catalog/image";
 import { PhotoViewer } from "../components/catalog/PhotoViewer";
 import { photoDeCarte } from "../lib/mouvement";
@@ -47,7 +52,9 @@ import { FinishPicker } from "../components/catalog/FinishPicker";
 import { PriceCategoriesTable } from "../components/catalog/PriceCategories";
 import { Models3dBlock } from "../components/catalog/Models3d";
 import { PriceViewMenu } from "../components/PriceViewMenu";
-import { CataloguePrice } from "../components/ProPrice";
+import { CataloguePrice, usePriceView, useProPricing } from "../components/ProPrice";
+import { money } from "../domain/format";
+import { productSubtotal } from "../domain/pro";
 import { pageTitle } from "../domain/brand";
 import { AddToQuote, type AddResult } from "../components/catalog/AddToQuote";
 import { SampleBasketPanel, useSampleBasket } from "../components/samples/SampleBasket";
@@ -231,7 +238,23 @@ export default function Product() {
   // ajout) reste en bas tant que le panneau d'ajout est hors de vue.
   const addBox = useRef<HTMLDivElement>(null);
   const [addVisible, setAddVisible] = useState(true);
-  const [addBlocked, setAddBlocked] = useState(false);
+  const [addStatus, setAddStatus] = useState({ blocked: false, product: true });
+  const view = usePriceView();
+  const pro = useProPricing();
+  const unitGross = variant && productSubtotal(variant, 1, "tvac", null)?.cents;
+  const unitPrice = (reserveViews = false) => unitGross === undefined
+    ? tt("Prix à confirmer")
+    : <CataloguePrice cents={variant.price} unitGross={unitGross} className="inline" reserveViews={reserveViews} />;
+  // Une alternative peut hériter de la quantité du groupe. Une option est hors total.
+  const subtotal = variant && qty > 1 && addStatus.product
+    ? productSubtotal(variant, qty, view, pro)
+    : null;
+  const subtotalRow = subtotal && (
+    <div className="product-subtotal" role="status">
+      <span>{tt("Pour {n} articles, hors livraison", { n: qty })}</span>
+      <strong>{money(subtotal.cents)} {tt(subtotal.kind)}</strong>
+    </div>
+  );
   useEffect(() => {
     const el = addBox.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -345,7 +368,7 @@ export default function Product() {
           {variant && (
             <div className="product-price-row">
               <p className="product-price">
-                <CataloguePrice cents={variant.price} className="inline" reserveViews />
+                {unitPrice(true)}
               </p>
               <PriceViewMenu />
             </div>
@@ -394,7 +417,8 @@ export default function Product() {
                   qty={qty}
                   onQty={setQty}
                   canCreate={canQuote}
-                  onBlocked={setAddBlocked}
+                  subtotal={subtotalRow}
+                  onStatus={setAddStatus}
                 />
               )}
               {variant && canSample && (
@@ -430,7 +454,7 @@ export default function Product() {
                   {variant.title === "Default Title" ? product.title : variant.title}
                 </strong>
                 <span>
-                  <CataloguePrice cents={variant.price} className="inline" />
+                  {unitPrice()}
                 </span>
               </div>
               <div className="stepper" role="group" aria-label={tt("Quantité")}>
@@ -442,9 +466,10 @@ export default function Product() {
                   +
                 </button>
               </div>
-              <button className="primary" form="product-add" disabled={addBlocked}>
+              <button className="primary" form="product-add" disabled={addStatus.blocked}>
                 {tt("Ajouter")}
               </button>
+              {subtotalRow}
             </div>
           )}
           {product.models3d && (
@@ -547,27 +572,31 @@ function LeadLine({ lead, onAsk }: { lead: LeadInfo; onAsk?: () => void }) {
   );
 }
 
-/**
- * Constat 06 : une fiche qui ne s'ouvre pas le dit, garde la recherche à un
- * clic et propose une demande de prix sur cette référence.
- */
 export function ErrorBoundary() {
   const { t } = useT();
   const error = useRouteError();
-  // Réponse d'authentification Shopify (HTML) : traitée par la page parente.
-  if (
-    isRouteErrorResponse(error) &&
-    rawText(error.data)?.includes("<")
-  )
-    throw error;
-  const id =
-    typeof window === "undefined"
-      ? ""
-      : location.pathname.split("/").pop() || "";
+  const app = useRouteLoaderData<typeof import("./app").loader>("routes/app");
+  const { id } = useParams();
+  const { search, state } = useLocation();
+  const navigate = useNavigate();
+  const navigation = useNavigationType();
   const status = isRouteErrorResponse(error) ? error.status : 500;
-  const detail =
-    (isRouteErrorResponse(error) ? rawText(error.data) : null) ??
-      "Cette fiche n'a pas pu s'afficher.";
+
+  // La page parente traite les refus d’accès et l’authentification Shopify.
+  if (status === 401 || status === 403 || (isRouteErrorResponse(error) && rawText(error.data)?.includes("<")))
+    throw error;
+
+  const quote = new URLSearchParams(search).get(QUOTE_PARAM);
+  const validQuote = quote && /^[1-9]\d*$/.test(quote) && Number.isSafeInteger(Number(quote));
+  const target = app?.canQuote && (quote === NO_QUOTE || validQuote) ? quote : null;
+  const canAsk = app?.canQuote && app.user && app.user.role !== "admin" && app.user.id > 0;
+  const product = id && /^\d{1,20}$/.test(id) ? `&produit=${id}` : "";
+  const detail = status === 502
+    ? t("Les données de cette fiche sont incomplètes dans Shopify.")
+    : status === 503
+      ? t("Shopify n'a pas répondu. Réessayez dans un instant.")
+      : t("Rechargez la page, ou prévenez Mikado Pro.");
+
   return (
     <main className="workspace error-page">
       <div className="error-card">
@@ -582,23 +611,31 @@ export function ErrorBoundary() {
         <p>
           {status === 404
             ? t("Produit retiré, ou lien incomplet.")
-            : t("{detail} Les autres fiches restent accessibles.", { detail })}
+            : t("{detail} Les autres fiches restent accessibles.", { detail })}{" "}
+          {navigation === "PUSH" && state === "catalogue" && (
+            <button type="button" className="text-button" onClick={() => navigate(-1)}>
+              {t("Revenir à la recherche")}
+            </button>
+          )}
         </p>
-        <div className="error-actions">
-          <button
-            type="button"
-            className="button primary"
-            onClick={() => history.back()}
-          >
-            {t("Revenir à la recherche")}
-          </button>
-          <a className="button" href={`/app/demandes?type=prix&produit=${encodeURIComponent(id)}`}>
-            {t("Demander un prix")}
-          </a>
-          <a className="button" href="/app/catalogue">
-            {t("Ouvrir le catalogue")}
-          </a>
-        </div>
+        <form method="get" action="/app/catalogue" role="search">
+          {target && <input type="hidden" name={QUOTE_PARAM} value={target} />}
+          <label>
+            {t("Rechercher un produit")}
+            <input type="search" name="q" maxLength={150} placeholder={t("Produit, designer…")} />
+          </label>
+          <div className="error-actions">
+            <button type="submit" className="button primary">{t("Rechercher")}</button>
+            {canAsk && (
+              <a className="button" href={`/app/demandes?type=prix${product}`}>
+                {t("Demander un prix")}
+              </a>
+            )}
+            <a className="button" href={catalogueLinks(target)("/app/catalogue")}>
+              {t("Ouvrir le catalogue")}
+            </a>
+          </div>
+        </form>
       </div>
     </main>
   );

@@ -766,6 +766,7 @@ export default function Catalogue() {
                       : `/app/catalogue/${p.numericId}?${[p.variants > 1 && !p.variantTitle ? "" : `variante=${p.variantNumericId}`, devis].filter(Boolean).join("&")}`
                   }
                   className={p.group ? "catalogue-card is-group" : "catalogue-card"}
+                  state={p.group ? undefined : "catalogue"}
                   draggable={p.group || addingBlocked ? false : undefined}
                   viewTransition={!p.group}
                   onClick={p.group ? undefined : nommerPhoto}
