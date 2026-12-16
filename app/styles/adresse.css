@@ -26,6 +26,13 @@
 .postal-country {
   grid-column: 1 / -1;
 }
+/* Laisser défiler la liste des pays sans faire remonter le formulaire
+   pour loger toutes les options lors de l’ouverture sur téléphone. */
+.postal-country select[data-slot="native-select"]::picker(select) {
+  max-height: min(var(--taille-42svh), var(--taille-280));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .postal-address [aria-invalid="true"] {
   box-shadow: inset 0 0 0 var(--espace-1) var(--error, var(--couleur-c0123c));
 }

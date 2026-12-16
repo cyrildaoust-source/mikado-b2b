@@ -99,7 +99,9 @@ export function CatalogueBrowser({
       return;
     }
     const trigger = document.activeElement;
-    returnFocus.current = trigger instanceof HTMLElement && editor.contains(trigger)
+    // Au premier montage, StrictMode peut rejouer l’effet avec le focus
+    // déjà dans le tiroir. Garder le déclencheur jusqu’à la fermeture.
+    returnFocus.current ??= trigger instanceof HTMLElement && editor.contains(trigger)
       ? trigger : editor.querySelector<HTMLElement>(".catalogue-toggle");
     const sync = () => {
       // En tiroir le devis passe en position fixe. Sauver sa position avant

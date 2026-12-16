@@ -845,8 +845,8 @@ export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE ===
   demo(112, "Visserie de table Épure", "Maison Exemple", "Vis de table", "DRAFT", jeton("--couleur-55606b"), [["Inox", 2400]], ["piece-de-rechange"]),
 ];
 
-// Les grilles partagent leurs vignettes entre pages. Les fiches et les documents
-// gardent le SVG embarqué, nécessaire pour les exports hors ligne.
+// Les grilles partagent leurs vignettes entre pages. La liste source conserve
+// le SVG original pour identifier et enregistrer les inspirations.
 export function demoThumbnail(image: string) {
   const key = createHash("sha256").update(image).digest("hex").slice(0, 20);
   return `/demo/illustrations/${key}.svg`;
@@ -883,7 +883,7 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
   const all = demoMatches(filters, rules)
       .map(({ description: _d, images: _i, options: _o, specs: _s, models3d: _m, priceCategories: _pc, productVariants, ...c }) => {
         const { variant, exact } = searchedVariant(productVariants, q);
-        return listedCard({ ...c, image: demoThumbnail(c.image) }, variant, exact);
+        return listedCard(c, variant, exact);
       });
   if (filters.sort?.startsWith("prix-"))
     all.sort((a, b) => (a.minPrice - b.minPrice) * (filters.sort === "prix-desc" ? -1 : 1));

@@ -31,6 +31,7 @@ import { openQuotes } from "../services/catalog-quote.server";
 import {
   brandFamilies,
   catalogFacets,
+  demoThumbnail,
   listCatalog,
   otherShelfCount,
 } from "../services/catalog.server";
@@ -110,7 +111,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const browse = filters.vendors.length > 0;
     const shopify = (f: typeof filters) =>
       listCatalog(c.admin, f).then((l) => {
-        const items: BrowseCard[] = l.items;
+        const items: BrowseCard[] = c.demo
+          ? l.items.map((item) => ({ ...item, image: demoThumbnail(item.image) }))
+          : l.items;
         return { ...l, items, ...noBrowseExtras() };
       });
     const read = async (f: typeof filters) => {

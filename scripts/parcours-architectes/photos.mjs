@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { ouvrir } from "./ouvrir.mjs";
-import { largeurPhoto } from "../mesure-photo.mjs";
+import { largeurPhoto, remplacerPhotosDemo } from "../mesure-photo.mjs";
 
 async function verifierDetail(page, session) {
   const ouvrir = page.locator(".product-photo-open");
@@ -125,10 +124,7 @@ export default async function photos(browser, base) {
       const ids = new Map();
       const simulerPhotos = async (route) => {
         const response = await route.fetch();
-        const photos = /data:image\/svg\+xml;charset=utf-8,[^"\\\s]*%3C%2Fsvg%3E|\/demo\/illustrations\/([0-9a-f]{20})\.svg/g;
-        const body = (await response.text()).replace(photos, (source, hash) => {
-          // La vignette externe et le SVG embarqué de la fiche ont la même identité.
-          const key = hash ?? createHash("sha256").update(source).digest("hex").slice(0, 20);
+        const body = remplacerPhotosDemo(await response.text(), (key) => {
           if (!ids.has(key)) ids.set(key, ids.size + 1);
           return `https://cdn.shopify.com/test/${ids.get(key)}.svg`;
         });
