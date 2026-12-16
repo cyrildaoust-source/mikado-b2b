@@ -32,7 +32,7 @@ const options = [
   },
 ];
 
-test("le panier garde la photo du modèle et la référence exacte du tissu sélectionné", () => {
+test("le panier garde la photo du modèle quand la finition n’a pas de photo", () => {
   const group = sampleGroup(product, models, options, true, "canape ecru");
   assert.equal(group.more, true);
   assert.equal(group.finishes.length, 1);
@@ -46,6 +46,13 @@ test("le panier garde la photo du modèle et la référence exacte du tissu sél
     finish: "Écru",
     sku: "C7",
   });
+});
+
+test("le panier utilise le visuel de la finition demandée", () => {
+  const finishes = [models[0], { ...models[1], image: "canape-olive.png" }];
+  const group = sampleGroup(product, finishes, options, false, "olive");
+  assert.equal(group.image, product.image);
+  assert.equal(sampleItem(group, group.finishes[0]).image, "canape-olive.png");
 });
 
 test("recherche par référence et absence de pastille si Shopify ne fournit pas de couleur valide", () => {

@@ -28,6 +28,7 @@ export type CatalogueCard = {
   numericId: string;
   title: string;
   variants?: number;
+  variantTitle?: string;
   group?: string;
   mode?: CatalogueTarget["mode"];
   section?: string;
@@ -598,6 +599,7 @@ export function CatalogueBrowser({
                       numericId: card.numericId,
                       title: card.title,
                       variants: card.variants,
+                      variantTitle: card.variantTitle,
                       group: (pair || lot)?.group,
                       mode: (pair || lot)?.mode,
                       section: pair || lot ? undefined : room?.section,

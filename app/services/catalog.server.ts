@@ -891,7 +891,12 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
 
 type SampleProduct = Pick<RawCard, "id" | "title" | "vendor" | "productType" | "tags" | "status" | "featuredMedia"> & {
   options: Parameters<typeof sampleGroup>[2];
-  variants: { nodes: Parameters<typeof sampleGroup>[1]; pageInfo: { hasNextPage: boolean } };
+  variants: {
+    nodes: (Parameters<typeof sampleGroup>[1][number] & {
+      media: { nodes: { image?: { url: string } | null }[] };
+    })[];
+    pageInfo: { hasNextPage: boolean };
+  };
 };
 
 /** Une page de références et de finitions, sans charger les fiches une à une. */
@@ -920,7 +925,10 @@ export async function listSampleFinishes(admin: Admin | null, q: string, after: 
         featuredMedia { preview { image { url altText } } }
         options { name optionValues { name swatch { color } } }
         variants(first: 24) {
-          nodes { id title sku selectedOptions { name value } }
+          nodes {
+            id title sku selectedOptions { name value }
+            media(first: 1) { nodes { ... on MediaImage { image { url } } } }
+          }
           pageInfo { hasNextPage }
         }
       }
@@ -932,7 +940,8 @@ export async function listSampleFinishes(admin: Admin | null, q: string, after: 
       .filter((p) => isVisible(p, rules) && !isSparePart(p) && p.variants.nodes.length)
       .map((p) => sampleGroup(
         { id: numeric(p.id), title: p.title, vendor: p.vendor, image: p.featuredMedia?.preview?.image?.url || "" },
-        p.variants.nodes, p.options, p.variants.pageInfo.hasNextPage, q,
+        p.variants.nodes.map(({ media, ...v }) => ({ ...v, image: media.nodes[0]?.image?.url })),
+        p.options, p.variants.pageInfo.hasNextPage, q,
       )),
     next: products.pageInfo.hasNextPage ? products.pageInfo.endCursor : null,
   };

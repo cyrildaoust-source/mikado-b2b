@@ -19,7 +19,7 @@ export type ProductsQuery = { productVariants: { nodes: Array<(
       & { product: (
         Pick<AdminTypes.Product, 'description' | 'productType' | 'vendor'>
         & { featuredMedia?: AdminTypes.Maybe<{ preview?: AdminTypes.Maybe<{ image?: AdminTypes.Maybe<Pick<AdminTypes.Image, 'url'>> }> }> }
-      ), image?: AdminTypes.Maybe<Pick<AdminTypes.Image, 'url'>> }
+      ), media: { nodes: Array<{ preview?: AdminTypes.Maybe<{ image?: AdminTypes.Maybe<Pick<AdminTypes.Image, 'url'>> }> }> } }
     )>, pageInfo: Pick<AdminTypes.PageInfo, 'hasNextPage' | 'endCursor'> } };
 
 export type VariantsQueryVariables = AdminTypes.Exact<{
@@ -32,7 +32,7 @@ export type VariantsQuery = { nodes: Array<AdminTypes.Maybe<(
     & { product: (
       Pick<AdminTypes.Product, 'description' | 'productType' | 'vendor'>
       & { featuredMedia?: AdminTypes.Maybe<{ preview?: AdminTypes.Maybe<{ image?: AdminTypes.Maybe<Pick<AdminTypes.Image, 'url'>> }> }> }
-    ), image?: AdminTypes.Maybe<Pick<AdminTypes.Image, 'url'>> }
+    ), media: { nodes: Array<{ preview?: AdminTypes.Maybe<{ image?: AdminTypes.Maybe<Pick<AdminTypes.Image, 'url'>> }> }> } }
   )>> };
 
 export type CustomersQueryVariables = AdminTypes.Exact<{
@@ -95,8 +95,8 @@ export type RecoverQuery = { draftOrders: { nodes: Array<Pick<AdminTypes.DraftOr
 
 interface GeneratedQueryTypes {
   "query Shop { shop { name currencyCode taxesIncluded } }": {return: ShopQuery, variables: ShopQueryVariables},
-  "query Products($query:String,$after:String) { productVariants(first:20,query:$query,after:$after) { nodes { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } image { url } } pageInfo { hasNextPage endCursor } } }": {return: ProductsQuery, variables: ProductsQueryVariables},
-  "query Variants($ids:[ID!]!) { nodes(ids:$ids) { ... on ProductVariant { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } image { url } } } }": {return: VariantsQuery, variables: VariantsQueryVariables},
+  "query Products($query:String,$after:String) { productVariants(first:20,query:$query,after:$after) { nodes { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } media(first: 1) { nodes { preview { image { url } } } } } pageInfo { hasNextPage endCursor } } }": {return: ProductsQuery, variables: ProductsQueryVariables},
+  "query Variants($ids:[ID!]!) { nodes(ids:$ids) { ... on ProductVariant { id displayName sku taxable price product { description productType vendor featuredMedia { preview { image { url } } } } media(first: 1) { nodes { preview { image { url } } } } } } }": {return: VariantsQuery, variables: VariantsQueryVariables},
   "query Customers($query:String,$after:String) { customers(first:20,query:$query,after:$after) { nodes { id displayName defaultEmailAddress { emailAddress } defaultAddress { address1 address2 city zip countryCodeV2 company firstName lastName } } pageInfo { hasNextPage endCursor } } }": {return: CustomersQuery, variables: CustomersQueryVariables},
   "query InspectDraft($id:ID!,$after:String) { draftOrder(id:$id) { id name totalPriceSet { presentmentMoney { amount currencyCode } } totalTaxSet { presentmentMoney { amount currencyCode } } lineItems(first:100,after:$after) { nodes { uuid quantity variant { id } discountedTotalSet { presentmentMoney { amount currencyCode } } } pageInfo { hasNextPage endCursor } } } }": {return: InspectDraftQuery, variables: InspectDraftQueryVariables},
   "query Recover($query:String!) { draftOrders(first:2,query:$query) { nodes { id name } } }": {return: RecoverQuery, variables: RecoverQueryVariables},

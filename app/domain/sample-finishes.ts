@@ -4,6 +4,7 @@ import { fold } from "./search-fold";
 type Finish = {
   id: string;
   sku: string | null;
+  image?: string;
   title: string;
   selectedOptions?: { name: string; value: string }[];
 };
@@ -15,7 +16,7 @@ export type FinishGroup = {
   title: string;
   image: string;
   more: boolean;
-  finishes: { id: string; finish: string; sku: string; color: string }[];
+  finishes: { id: string; finish: string; sku: string; color: string; image?: string }[];
 };
 
 export function sampleGroup(
@@ -38,6 +39,7 @@ export function sampleGroup(
       finish: v.title === "Default Title" ? "" : v.title,
       sku: v.sku || "",
       color: color || "",
+      ...(v.image && { image: v.image }),
     };
   });
   const terms = fold(query).split(" ").filter(Boolean);
@@ -53,7 +55,7 @@ export function sampleItem(group: FinishGroup, choice: FinishGroup["finishes"][n
     vendor: group.vendor,
     productId: group.id,
     title: group.title,
-    image: group.image,
+    image: choice.image || group.image,
     variantId: choice.id,
     finish: choice.finish,
     sku: choice.sku,

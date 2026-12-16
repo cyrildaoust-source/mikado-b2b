@@ -822,7 +822,7 @@ export default function Editor({
           select: (ids, quantity) => { target = { kind: "products", rooms: ids, quantity }; },
         } : undefined,
         title: card.title,
-        variantId: card.id,
+        variantId: (card.variants || 1) > 1 && !card.variantTitle ? undefined : card.id,
         taken: owner
           ? [...(g?.items || []), ...optionsOf(s, owner)].flatMap((l) =>
               l.variantId ? [l.variantId, l.name] : [l.name],

@@ -1,3 +1,4 @@
+import { coverVariant } from "../../domain/product-photos";
 import { catalogueTitle } from "../../domain/dimensions";
 import { Quantity } from "./ProductChoices";
 import { RoomAllocation } from "./RoomAllocation";
@@ -55,12 +56,11 @@ export default function FinishDialog({ req, onFinish }: {
         // SAFETY: la route des finitions renvoie un Loaded quand la réponse est ok.
         const loaded = d as Loaded;
         const taken = new Set(req.taken || []);
-        const free = loaded.variants.find((v) => !isTaken(v, loaded.title, taken));
+        const free = loaded.variants.filter((v) => !isTaken(v, loaded.title, taken));
         setValue((current) =>
-          loaded.variants.some((v) => v.id === current) &&
-          !isTaken(loaded.variants.find((v) => v.id === current)!, loaded.title, taken)
-            ? current
-            : free?.id || loaded.variants[0]?.id || "",
+          free.find((v) => v.id === current)?.id ||
+          coverVariant(loaded.image, free)?.id ||
+          free[0]?.id || loaded.variants[0]?.id || "",
         );
         setData(loaded);
       })
@@ -74,7 +74,7 @@ export default function FinishDialog({ req, onFinish }: {
   const taken = new Set(req.taken || []);
   const variant = data?.variants.find((v) => v.id === value);
   const used = !!variant && !!data && isTaken(variant, data.title, taken);
-  const image = data?.image || variant?.image || "";
+  const image = variant?.image || data?.image || "";
   const { name, size } = catalogueTitle(req.title);
 
   return (
@@ -111,7 +111,7 @@ export default function FinishDialog({ req, onFinish }: {
       ) : (
         <div className="finish-body">
           <div className="finish-photo">
-            {image && <img src={sized(image, 400)} alt={data.imageAlt} />}
+            {image && <img src={sized(image, 400)} alt={variant?.image && variant.title !== "Default Title" ? `${data.title} — ${variant.title}` : data.imageAlt} />}
           </div>
           <div className="finish-choice" role="group" aria-label={t("Finition de {title}", { title: req.title })}>
             {target && <div className="finish-count">
