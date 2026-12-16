@@ -1620,10 +1620,46 @@ export const en = {
     "Choose from photos",
   "Choisir des photos":
     "Choose photos",
+  "Stylo":
+    "Pen",
+  "Surligneur":
+    "Highlighter",
+  "Gomme":
+    "Eraser",
+  "Noir":
+    "Black",
+  "Bleu":
+    "Blue",
+  "Rouge":
+    "Red",
+  "Vert":
+    "Green",
+  "Jaune":
+    "Yellow",
+  "Rose":
+    "Pink",
+  "Fin":
+    "Thin",
+  "Moyen":
+    "Medium",
+  "Épais":
+    "Thick",
+  "Petit":
+    "Small",
+  "Grand":
+    "Large",
+  "Blanc":
+    "Blank",
+  "Lignes":
+    "Lined",
+  "Quadrillé":
+    "Grid",
+  "Points":
+    "Dots",
   "Couleur et épaisseur":
     "Colour and thickness",
-  "Le doigt dessine (deux doigts font défiler)":
-    "Finger draws (two fingers scroll)",
+  "Le doigt dessine (deux doigts pour déplacer et zoomer)":
+    "Finger draws (use two fingers to pan and zoom)",
   "Le doigt fait défiler, le stylet dessine":
     "Finger scrolls, stylus draws",
   "Doigt":
@@ -4796,6 +4832,8 @@ export const en = {
     "Incorrect email or password.",
   "Réponse illisible du serveur.":
     "Unreadable response from the server.",
+  "Hors ligne":
+    "Offline",
   "Hors ligne : gardé sur cet appareil":
     "Offline: kept on this device",
   "Enregistrement impossible.":

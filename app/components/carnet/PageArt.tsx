@@ -1,4 +1,4 @@
-import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
+import { memo, useMemo, type CSSProperties, type ReactNode, type Ref } from "react";
 import { PAGE_H, PAGE_W, type InkItem, type PageContent, type PhotoItem, type TextItem } from "../../domain/carnet";
 import { inkPath } from "./ink";
 
@@ -47,7 +47,11 @@ export function PageArt({
 }) {
   const photos = content.items.filter((i): i is PhotoItem => i.t === "photo");
   const texts = content.items.filter((i): i is TextItem => i.t === "text");
-  const inks = content.items.filter((i): i is InkItem => i.t === "ink");
+  // Le zoom et l'état de la sauvegarde ne modifient aucun des traits.
+  const strokes = useMemo(
+    () => content.items.map((i) => i.t === "ink" && !hidden?.has(i.id) ? <Ink key={i.id} item={i} /> : null),
+    [content.items, hidden],
+  );
   return (
     <div ref={sheetRef} className={`cn-sheet paper-${content.paper} ${className}`} data-apercu="">
       {photos.map((p) => (
@@ -70,7 +74,7 @@ export function PageArt({
         ),
       )}
       <svg className="cn-ink" viewBox={`0 0 ${PAGE_W} ${PAGE_H}`} aria-hidden="true">
-        {inks.map((i) => (hidden?.has(i.id) ? null : <Ink key={i.id} item={i} />))}
+        {strokes}
         <g ref={inkRef} />
       </svg>
       {children}

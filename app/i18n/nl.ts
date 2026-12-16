@@ -1620,10 +1620,46 @@ export const nl = {
     "Kiezen uit de foto's",
   "Choisir des photos":
     "Foto's kiezen",
+  "Stylo":
+    "Pen",
+  "Surligneur":
+    "Markeerstift",
+  "Gomme":
+    "Gum",
+  "Noir":
+    "Zwart",
+  "Bleu":
+    "Blauw",
+  "Rouge":
+    "Rood",
+  "Vert":
+    "Groen",
+  "Jaune":
+    "Geel",
+  "Rose":
+    "Roze",
+  "Fin":
+    "Dun",
+  "Moyen":
+    "Gemiddeld",
+  "Épais":
+    "Dik",
+  "Petit":
+    "Klein",
+  "Grand":
+    "Groot",
+  "Blanc":
+    "Blanco",
+  "Lignes":
+    "Gelijnd",
+  "Quadrillé":
+    "Geruit",
+  "Points":
+    "Stippen",
   "Couleur et épaisseur":
     "Kleur en dikte",
-  "Le doigt dessine (deux doigts font défiler)":
-    "De vinger tekent (met twee vingers scrollen)",
+  "Le doigt dessine (deux doigts pour déplacer et zoomer)":
+    "De vinger tekent (met twee vingers bewegen en zoomen)",
   "Le doigt fait défiler, le stylet dessine":
     "De vinger scrolt, de stylus tekent",
   "Doigt":
@@ -4796,6 +4832,8 @@ export const nl = {
     "E-mailadres of wachtwoord onjuist.",
   "Réponse illisible du serveur.":
     "Onleesbaar antwoord van de server.",
+  "Hors ligne":
+    "Offline",
   "Hors ligne : gardé sur cet appareil":
     "Offline: bewaard op dit toestel",
   "Enregistrement impossible.":

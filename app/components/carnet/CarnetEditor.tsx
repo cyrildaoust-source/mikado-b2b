@@ -23,6 +23,7 @@ import { FILE_ACCEPT, FILE_MAX_BYTES, PHOTO_MAX_SIDE, acceptedType, formatLabel,
 import type { NotebookFileView, NotebookView } from "../../services/carnets.server";
 import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
 import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
+import { useCarnetViewport } from "./useCarnetViewport";
 import { PageArt } from "./PageArt";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
@@ -139,10 +140,6 @@ const TOOLS: { key: Tool; label: string }[] = [
   { key: "eraser", label: "Gomme" },
   { key: "text", label: "Texte" },
 ];
-const ZOOMS = [1, 1.25, 1.5, 2, 2.5];
-// Lecture au téléphone (constat 30) : page à taille réelle (860 px), qu'on
-// réduit pour la voir entière ou qu'on agrandit ; le pincer reste libre.
-const READ_ZOOMS = [0.45, 0.7, 1, 1.5, 2];
 const PHONE = `(max-width: ${jeton("--rupture-599")})`;
 
 export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quotes: Quote[] }) {
@@ -165,7 +162,6 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const [textSize, setTextSize] = useState(1);
   const [finger, setFinger] = useState(true);
   const [touchy, setTouchy] = useState(false);
-  const [zoom, setZoom] = useState(1);
   const [reading, setReading] = useState(false);
   const [readAt, setReadAt] = useState(0);
   const [selection, setSelection] = useState<Selection>(null);
@@ -178,6 +174,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const undo = useRef<Step[]>([]);
   const redo = useRef<Step[]>([]);
   const scroller = useRef<HTMLDivElement>(null);
+  const { zoom, setZoom, smaller, larger, step, cancelTouch } = useCarnetViewport(scroller, reading);
   const sheets = useRef(new Map<string, HTMLDivElement>());
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -199,7 +196,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         dirty.current.delete(pageId);
         const page = pagesRef.current.find((p) => p.id === pageId);
         if (!page) continue;
-        setStatus({ kind: "saving" });
+        setStatus((s) => (s.kind === "offline" ? s : { kind: "saving" }));
         try {
           const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content: page.content });
           setPages((all) => all.map((p) => (p.id === pageId ? { ...p, version } : p)));
@@ -232,7 +229,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const schedule = useCallback(
     (pageId: string) => {
       dirty.current.add(pageId);
-      setStatus((s) => (s.kind === "conflict" || s.kind === "error" ? s : { kind: "saving" }));
+      setStatus((s) => (s.kind === "conflict" || s.kind === "error" || s.kind === "offline" ? s : { kind: "saving" }));
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, 700);
     },
@@ -281,15 +278,11 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     };
   }, []);
 
-  const preview = useCallback((pageId: string, content: PageContent) => {
-    setPages((all) => all.map((p) => (p.id === pageId ? { ...p, content } : p)));
-  }, []);
-
   const commit = useCallback(
-    (pageId: string, content: PageContent, before?: PageContent) => {
+    (pageId: string, content: PageContent) => {
       const page = pagesRef.current.find((p) => p.id === pageId);
       if (!page) return;
-      undo.current.push({ page: pageId, before: before ?? page.content, after: content });
+      undo.current.push({ page: pageId, before: page.content, after: content });
       if (undo.current.length > 80) undo.current.shift();
       redo.current = [];
       pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, content } : p));
@@ -323,7 +316,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   useEffect(() => {
     const coarse = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
     setTouchy(coarse);
-    if (window.matchMedia(PHONE).matches) setReading(true);
+    // Une feuille neuve est prête à écrire dès son ouverture, même au téléphone.
+    if (window.matchMedia(PHONE).matches && pagesRef.current.some((p) => p.content.items.length))
+      setReading(true);
     try {
       const saved = localStorage.getItem(FINGER);
       if (saved) setFinger(saved === "oui");
@@ -460,6 +455,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     scroller.current?.scrollTo(0, 0);
   };
   const startReading = () => {
+    menu.current?.removeAttribute("open");
     setSelection(null);
     setPanel("");
     setReadAt(Math.max(0, pagesRef.current.findIndex((p) => p.id === currentPage())));
@@ -608,12 +604,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const sizes = tool === "marker" ? MARKER_SIZES : tool === "text" ? TEXT_SIZES : PEN_SIZES;
   const size = tool === "marker" ? markerSize : tool === "text" ? textSize : penSize;
   const setSize = tool === "marker" ? setMarkerSize : tool === "text" ? setTextSize : setPenSize;
+  const sizeLabels = tool === "text" ? [tt("Petit"), tt("Moyen"), tt("Grand")] : [tt("Fin"), tt("Moyen"), tt("Épais")];
   const styled = tool === "pen" || tool === "marker" || tool === "text";
   const documents = files.filter((f) => f.kind === "file");
   const statusText =
     status.kind === "saved" ? tt("Enregistré") : status.kind === "saving" ? tt("Enregistrement…") : tt(status.text || "", status.vars);
   const shownTitle = title.trim() || displayTitle("", notebook.createdAt);
-  const zooms = reading ? READ_ZOOMS : ZOOMS;
   const canUndo = undo.current.some(present);
   const canRedo = redo.current.some(present);
   const shownPages = reading ? pages.slice(readAt, readAt + 1) : pages;
@@ -626,9 +622,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             key={c.value}
             type="button"
             className="cn-swatch"
-            aria-label={c.label}
+            aria-label={tt(c.label)}
             aria-pressed={color === c.value}
-            title={c.label}
+            title={tt(c.label)}
             onClick={() => setColor(c.value)}
           >
             <span style={{ background: c.value }} />
@@ -641,8 +637,8 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             key={s}
             type="button"
             className="cn-size"
-            aria-label={tool === "text" ? ["Petit", "Moyen", "Grand"][n] : ["Fin", "Moyen", "Épais"][n]}
-            title={tool === "text" ? ["Petit", "Moyen", "Grand"][n] : ["Fin", "Moyen", "Épais"][n]}
+            aria-label={sizeLabels[n]}
+            title={sizeLabels[n]}
             aria-pressed={size === n}
             onClick={() => setSize(n)}
           >
@@ -665,8 +661,8 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         type="button"
         className="cn-icon"
         aria-label={tt("Dézoomer")}
-        disabled={zoom <= zooms[0]}
-        onClick={() => setZoom(zooms[Math.max(0, zooms.indexOf(zoom) - 1)])}
+        disabled={smaller === undefined}
+        onClick={() => smaller !== undefined && step(smaller)}
       >
         <Svg>{icons.minus}</Svg>
       </button>
@@ -675,8 +671,8 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         type="button"
         className="cn-icon"
         aria-label={tt("Zoomer")}
-        disabled={zoom >= zooms[zooms.length - 1]}
-        onClick={() => setZoom(zooms[Math.min(zooms.length - 1, zooms.indexOf(zoom) + 1)])}
+        disabled={larger === undefined}
+        onClick={() => larger !== undefined && step(larger)}
       >
         <Svg>{icons.plus}</Svg>
       </button>
@@ -685,7 +681,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   const zoomStyle: CSSProperties & { "--zoom": number } = { "--zoom": zoom };
   return (
-    <main className={`cn-editor${reading ? " cn-reading" : ""}`} style={zoomStyle}>
+    <main className={`cn-editor${reading ? " cn-reading" : ""}`}>
       <header className="cn-top">
         <Link
           className="cn-back"
@@ -712,7 +708,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           <button
             type="button"
             className={`cn-project${quote ? "" : " none"}`}
-            title={quote ? projectLabel(quote) : undefined}
+            title={quote ? projectLabel(quote) : tt("Sans projet · Rattacher à un projet")}
             onClick={() => setPanel("attach")}
           >
             {quote ? (
@@ -721,19 +717,27 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
                 <span className="cn-project-name" data-coupe-admise="nom entier dans « Rattacher à un projet »">{quote.title}</span>
               </>
             ) : (
-              tt("Sans projet · Rattacher à un projet")
+              <>
+                <span className="cn-project-label">{tt("Sans projet · Rattacher à un projet")}</span>
+                <span className="cn-project-short">{tt("Sans projet")}</span>
+              </>
             )}
           </button>
         </div>
         <span className="cn-spacer" />
-        <span className={`cn-status ${status.kind}`} role="status">
-          {statusText}
+        <span className={`cn-status ${status.kind}`} role="status" title={statusText}>
+          {status.kind === "saved" || status.kind === "saving" ? (
+            <Svg>{status.kind === "saved" ? <path d="M3 10l5 5 9-10" /> : icons.more}</Svg>
+          ) : status.kind === "offline" && (
+            <span className="cn-offline-short" aria-hidden="true">{tt("Hors ligne")}</span>
+          )}
+          <span className="cn-status-text">{statusText}</span>
+          {status.kind === "conflict" && (
+            <button type="button" className="button" onClick={() => location.reload()}>
+              {tt("Recharger")}
+            </button>
+          )}
         </span>
-        {status.kind === "conflict" && (
-          <button type="button" className="button" onClick={() => location.reload()}>
-            {tt("Recharger")}
-          </button>
-        )}
         {!reading && (
           <span className="cn-history">
             <button type="button" className="cn-icon" onClick={doUndo} disabled={!canUndo} aria-label={tt("Annuler")} title={tt("Annuler")}>
@@ -769,9 +773,14 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             </button>
             {quote && <Link to={`/app/quotes/${quote.id}`}>{tt("Ouvrir le devis")}</Link>}
             {!reading && (
-              <button type="button" className="cn-narrow-only" disabled={!canRedo} onClick={doRedo}>
-                {tt("Rétablir")}
-              </button>
+              <>
+                <button type="button" className="cn-narrow-only" disabled={!canRedo} onClick={doRedo}>
+                  {tt("Rétablir")}
+                </button>
+                <button type="button" className="cn-narrow-only" onClick={startReading}>
+                  {tt("Lire")}
+                </button>
+              </>
             )}
             {touchy && !reading && (
               <button
@@ -834,9 +843,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
               type="button"
               className="cn-tool"
               aria-pressed={tool === t.key}
-              aria-label={t.label}
-              title={t.label}
+              aria-label={tt(t.label)}
+              title={tt(t.label)}
               onClick={() => {
+                setPanel("");
                 setTool(t.key);
                 if (t.key !== "select") setSelection(null);
               }}
@@ -885,7 +895,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             className="cn-tool cn-finger"
             aria-pressed={finger}
             aria-label={tt("Doigt")}
-            title={finger ? tt("Le doigt dessine (deux doigts font défiler)") : tt("Le doigt fait défiler, le stylet dessine")}
+            title={finger ? tt("Le doigt dessine (deux doigts pour déplacer et zoomer)") : tt("Le doigt fait défiler, le stylet dessine")}
             onClick={() => chooseFinger(!finger)}
           >
             <Svg size={20}>{icons.finger}</Svg>
@@ -906,7 +916,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         </p>
       )}
 
-      <div ref={scroller} className="cn-scroller">
+      <div
+        ref={scroller}
+        className="cn-scroller"
+        style={zoomStyle}
+        onPointerDown={panel === "style" ? () => setPanel("") : undefined}
+      >
         {reading &&
           shownPages.map((p) => (
             <section key={p.id} className="cn-page" aria-label={tt("Page {v1}", { v1: readAt + 1 })}>
@@ -922,10 +937,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
               tool={tool}
               style={style}
               finger={finger}
-              scroller={scroller}
+              cancelTouch={cancelTouch}
               selection={selection?.page === p.id ? selection : null}
               onSelect={setSelection}
-              onPreview={preview}
               onCommit={commit}
               onPen={onPen}
               fileUrl={fileUrl}
@@ -968,7 +982,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
                       aria-pressed={p.content.paper === paper.value}
                       onClick={() => setPaper(p.id, paper.value)}
                     >
-                      {paper.label}
+                      {tt(paper.label)}
                     </button>
                   ))}
                   <span className="cn-menu-sep" />

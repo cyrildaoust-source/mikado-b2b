@@ -337,6 +337,26 @@ html.menus-places
   padding-bottom: var(--espace-14);
 }
 
+/* Écran de téléphone à l'horizontale : les deux éditeurs gardent leur
+   propre retour (carnets ou devis) et rendent la hauteur du bandeau au dessin. */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 1180px) {
+  .pro-app.pro-app-editor:has(> :is(.cn-editor, .mbe)) > .pro-nav {
+    display: none;
+  }
+  .pro-app.pro-app-editor > :is(.cn-editor, .mbe) {
+    top: env(safe-area-inset-top);
+  }
+  .pro-app .mbe .mbe-top {
+    padding-block: var(--espace-4);
+    min-height: var(--taille-52);
+  }
+  .mbe .mbe-project {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 @media (min-width: 1001px) {
   .pro-app .brands-head > .brands-search {
     margin-top: 0;

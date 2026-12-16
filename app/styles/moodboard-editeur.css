@@ -298,7 +298,7 @@ body:has(.mbe) {
 .mbe.mbe-library-closed button.mbe-library-edge svg {
   transform: rotate(var(--angle-180deg));
 }
-@media (min-width: 1001px) {
+@media (min-width: 1001px), (orientation: landscape) and (min-width: 521px) {
   .mbe button.mbe-library-close {
     display: none;
   }
@@ -600,6 +600,30 @@ body:has(.mbe) {
   align-content: start;
   gap: var(--espace-10);
 }
+/* En saisie tactile, le champ garde une taille de lecture même si le
+   clavier réduit la planche. La composition est inchangée à la sortie. */
+.mbe .mood-item.editing {
+  position: absolute;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .mbe .mood-item.editing {
+    position: static;
+    --mbe-edit-size: var(--texte-16);
+    --mbe-edit-ink: var(--ink);
+  }
+  .mbe .mood-item.editing textarea {
+    position: absolute;
+    z-index: var(--plan-2);
+    inset: var(--espace-8);
+    width: calc(100% - var(--taille-16));
+    height: calc(100% - var(--taille-16));
+    padding: var(--compact-pad);
+    background: var(--surface);
+    border-radius: var(--radius-small);
+    box-shadow: var(--shadow-float);
+    touch-action: pan-y;
+  }
+}
 .mbe .mood-board.mbe-board {
   /* Place gardée sous la planche : vignettes des pages et aide. */
   width: min(var(--taille-100cqw), (var(--taille-100cqh) - var(--taille-112)) * 16 / 9);
@@ -845,7 +869,9 @@ body:has(.mbe) {
   }
 }
 
-@media (max-width: 1000px) {
+/* En paysage la bibliothèque reste latérale. En dessous de la planche
+   elle absorberait toute la hauteur du téléphone. */
+@media (max-width: 1000px) and (orientation: portrait), (max-width: 520px) {
   .mbe .mbe-body,
   .mbe.mbe-library-closed .mbe-body {
     grid-template-columns: minmax(0, 1fr);
@@ -858,7 +884,8 @@ body:has(.mbe) {
   .mbe .mbe-library,
   .mbe.mbe-library-closed .mbe-library {
     visibility: visible;
-    height: var(--taille-42svh);
+    /* Réserver la hauteur de la planche 16:9 et des vignettes. */
+    height: min(var(--taille-42svh), max(var(--taille-130), calc(var(--taille-100svh) - var(--nav-h) - var(--taille-260) - var(--taille-56-25vw))));
     border-top: var(--trait-1) solid var(--line);
     border-right: 0;
     border-radius: var(--rayon-14) var(--rayon-14) 0 0;
@@ -902,17 +929,23 @@ body:has(.mbe) {
   .mbe .mbe-library-head {
     padding-top: var(--espace-12);
   }
+}
+
+@media (max-width: 1000px) {
   .mbe .mbe-library-content .mood-photos {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--taille-112), 1fr));
     overflow: visible;
   }
+}
+
+@media (max-width: 1000px), (max-height: 600px) {
   .mbe .mbe-hint {
     display: none;
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 700px), (max-width: 900px) and (orientation: landscape) {
   .mbe .mbe-top {
     gap: var(--espace-4);
     height: var(--taille-52);
@@ -1225,42 +1258,65 @@ body:has(.mbe) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--espace-10);
   }
-  .mbe button.mbe-page,
-  .mbe button.mbe-page-add {
-    width: var(--taille-80);
-    height: var(--taille-45);
-  }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1000px), (max-height: 600px) {
   .mbe .mood-board.mbe-board {
     width: min(var(--taille-100cqw), (var(--taille-100cqh) - var(--taille-72)) * 16 / 9);
   }
 }
-@media (max-width: 700px) {
-  .mbe .mbe-canvas-area {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--espace-8);
-    overflow-y: auto;
-    container-type: normal;
-  }
-  .mbe .mood-board.mbe-board {
-    flex: none;
-    width: 100%;
-  }
-  .mbe .mbe-library,
+@media (max-width: 520px) and (max-height: 520px) {
   .mbe.mbe-library-closed .mbe-library {
-    /* Par défaut, la planche et ses pages restent entières au-dessus. */
-    height: max(var(--taille-140), calc(var(--taille-100svh) - var(--nav-h) - var(--taille-52) - var(--taille-45) - var(--taille-130) - var(--taille-56-25vw)));
+    display: none;
   }
-  .mbe.mbe-library-closed .mbe-library {
+  .mbe.mbe-library-closed button.mbe-library-edge {
+    display: grid;
+    width: var(--taille-28);
+  }
+  .mbe.mbe-library-closed .mbe-stage {
+    padding-left: var(--espace-32);
+  }
+  .mbe:not(.mbe-library-closed) .mbe-library {
+    grid-area: 1 / 1 / -1 / -1;
+    position: absolute;
+    inset: 0;
     height: auto;
+    z-index: var(--plan-6);
+  }
+  .mbe button.mbe-sheet-size {
+    display: none;
+  }
+  .mbe .mbe-library-head {
+    padding-block: var(--espace-2);
   }
 }
-
+@media (orientation: landscape) and (max-width: 1000px) {
+  .mbe .mbe-body {
+    --mbe-lib-w: var(--taille-200);
+  }
+  .mbe button.mbe-library-edge {
+    width: var(--taille-28);
+  }
+}
+@media (max-height: 600px), (max-width: 700px) {
+  .mbe .mbe-body > .mbe-stage {
+    padding-block: var(--espace-4);
+    gap: var(--espace-4);
+  }
+  .mbe .mbe-canvas-area {
+    gap: var(--espace-4);
+  }
+  .mbe button.mbe-page,
+  .mbe button.mbe-page-add {
+    width: var(--taille-80);
+    height: var(--control);
+    padding: 0;
+  }
+  .mbe .mood-board.mbe-board {
+    width: min(var(--taille-100cqw), (var(--taille-100cqh) - var(--control) - var(--taille-10)) * 16 / 9);
+  }
+}
 /* ——— Petit téléphone : l'historique passe dans ⋯, les « + » s'effacent ——— */
-@media (max-width: 420px) {
+@media (max-width: 420px), (orientation: landscape) and (max-width: 640px) {
   .mbe .mbe-history {
     display: none;
   }
@@ -1272,5 +1328,19 @@ body:has(.mbe) {
   }
   .mbe .mbe-tools > button > svg {
     display: none;
+  }
+}
+
+/* Clavier virtuel en paysage : garder l'éditeur de texte à l'écran. */
+@media (max-height: 300px) {
+  .mbe:has(.mood-item.editing) .mbe-rooms,
+  .mbe:has(.mood-item.editing) .mbe-pages {
+    display: none;
+  }
+  .mbe:has(.mood-item.editing) {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .mbe:has(.mood-item.editing) .mood-board.mbe-board {
+    width: min(var(--taille-100cqw), var(--taille-100cqh) * 16 / 9);
   }
 }

@@ -91,6 +91,7 @@ type Props = {
   libraryTotals?: Record<string, number>;
 };
 type Gesture = {
+  pointerId: number;
   id: string;
   mode: "move" | "resize";
   startX: number;
@@ -294,16 +295,26 @@ export function MoodBoardEditor({
   const toolsKind = item?.kind || "board";
 
   useEffect(() => {
+    // Si les deux panneaux ne tiennent pas ensemble, montrer la planche
+    // en premier. La rotation ne change pas la préférence enregistrée.
+    const limit = jeton("--rupture-520");
+    const compact = matchMedia(`(max-width: ${limit}) and (max-height: ${limit})`);
+    const layout = () => {
+      setSheetFull(false);
+      if (compact.matches) return setLibraryOpen(false);
+      try {
+        const open = localStorage.getItem("mood-library");
+        setLibraryOpen(open ? open === "1" : matchMedia("(pointer: fine)").matches || innerWidth <= 1000);
+      } catch {
+        setLibraryOpen(true);
+      }
+    };
+    layout();
     try {
-      const open = localStorage.getItem("mood-library");
-      setLibraryOpen(
-        open
-          ? open === "1"
-          : matchMedia("(pointer: fine)").matches || innerWidth <= 1000,
-      );
       setHintSeen(localStorage.getItem("mood-aide-vue") === "1");
-    } catch {
-    }
+    } catch {}
+    compact.addEventListener("change", layout);
+    return () => compact.removeEventListener("change", layout);
   }, []);
   const closeHint = () => {
     setHintSeen(true);
@@ -784,6 +795,11 @@ export function MoodBoardEditor({
     if (editing === it.id && mode === "move") return;
     if (e.button !== 0) return;
     e.stopPropagation();
+    // Un changement de page peut avoir démonté la cible avant le lâcher.
+    if (gesture.current?.el?.isConnected) {
+      e.preventDefault();
+      return;
+    }
     const rect = boardRef.current!.getBoundingClientRect();
     e.currentTarget.setPointerCapture(e.pointerId);
     const el = e.currentTarget.closest<HTMLElement>(".mood-item");
@@ -794,6 +810,7 @@ export function MoodBoardEditor({
       el.style.transform = `translate3d(${shown.x}px, ${shown.y}px, 0)`;
     }
     gesture.current = {
+      pointerId: e.pointerId,
       id: it.id,
       mode,
       startX: e.clientX - (mode === "move" ? shown.x : 0),
@@ -812,7 +829,7 @@ export function MoodBoardEditor({
   };
   const onItemMove = (e: ReactPointerEvent) => {
     const g = gesture.current;
-    if (!g?.el) return;
+    if (!g?.el || g.pointerId !== e.pointerId) return;
     const dx = (e.clientX - g.startX) / g.rect.width,
       dy = (e.clientY - g.startY) / g.rect.height;
     if (
@@ -837,10 +854,22 @@ export function MoodBoardEditor({
       g.el.style.height = `${next.h * 100}%`;
     }
   };
-  const onItemUp = () => {
+  const onItemUp = (e: ReactPointerEvent) => {
     const g = gesture.current;
+    if (!g || g.pointerId !== e.pointerId) return;
     gesture.current = null;
-    if (!g) return;
+    if (e.type !== "pointerup") {
+      // Une interruption du système ne doit pas enregistrer un déplacement.
+      if (g.el) {
+        g.el.style.transition = "";
+        g.el.style.transform = "";
+        if (g.mode === "resize") {
+          g.el.style.width = `${g.item.w * 100}%`;
+          g.el.style.height = `${g.item.h * 100}%`;
+        }
+      }
+      return;
+    }
     const last = g.last;
     if (g.moved && last && g.el) {
       const el = g.el;
@@ -1104,7 +1133,7 @@ export function MoodBoardEditor({
     return (
       <div
         key={it.id}
-        style={style}
+        style={isEditing ? { ...style, position: undefined } : style}
         className={`mood-item mood-${it.kind}${isSel ? " selected" : ""}${isEditing ? " editing" : ""}`}
         // Objet posé sur une planche à dessin : sa place et sa taille sont le
         // contenu (exception « essentielle » du critère 2.5.8), d'où un groupe
@@ -1126,6 +1155,7 @@ export function MoodBoardEditor({
         onPointerMove={onItemMove}
         onPointerUp={onItemUp}
         onPointerCancel={onItemUp}
+        onLostPointerCapture={onItemUp}
         onDoubleClick={() => it.kind === "text" && setEditing(it.id)}
       >
         {isEditing ? (
@@ -1142,8 +1172,8 @@ export function MoodBoardEditor({
             }
             onFocus={(e) => e.currentTarget.select()}
             style={{
-              fontSize: `${TEXT_STYLES[it.style].sizePctOfBoardWidth}cqw`,
-              color: it.color,
+              fontSize: `var(--mbe-edit-size, ${TEXT_STYLES[it.style].sizePctOfBoardWidth}cqw)`,
+              color: `var(--mbe-edit-ink, ${it.color})`,
               textAlign: it.align,
             }}
           />
@@ -1155,9 +1185,6 @@ export function MoodBoardEditor({
             className="mood-handle"
             aria-hidden
             onPointerDown={(e) => onItemDown(e, it, "resize")}
-            onPointerMove={onItemMove}
-            onPointerUp={onItemUp}
-            onPointerCancel={onItemUp}
           />
         )}
       </div>
@@ -1831,6 +1858,7 @@ export function MoodBoardEditor({
                 className={`mood-board mbe-board${dropping ? " drop-over" : ""}`}
                 aria-busy={preparing || undefined}
                 onPointerDown={(e) => {
+                  if (gesture.current?.el?.isConnected) return;
                   if (
                     e.target === e.currentTarget ||
                     (e.target instanceof Element && e.target.hasAttribute("data-planche"))
