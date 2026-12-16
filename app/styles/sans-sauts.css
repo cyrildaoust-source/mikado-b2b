@@ -1,6 +1,13 @@
 .pro-app > main.workspace {
   padding-top: var(--espace-32);
 }
+/* Garder le bouton du menu à sa place quand le défilement passe de
+   la page aux volets du devis. */
+@media (max-width: 1180px) {
+  html:has(.pro-app[data-architecte] .quote-workspace) {
+    scrollbar-gutter: stable;
+  }
+}
 @media (min-width: 1181px) {
   .pro-app > main.workspace {
     padding-top: var(--espace-40);

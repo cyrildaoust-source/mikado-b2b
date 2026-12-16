@@ -768,6 +768,12 @@ async function measureWidth(w) {
   }
   // Ouvrir une fiche depuis le catalogue, un devis depuis la liste : clic
   // sur la carte ou la ligne, sans recharger.
+  const header = () => page.locator(".pro-nav .mk-logo-mark, .pro-nav-toggle").evaluateAll((items) =>
+    items.flatMap((item) => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return [x, y, width, height];
+    }),
+  );
   for (const [list, sel] of [
     ["/app/catalogue", 'a[href^="/app/catalogue/"]:visible'],
     ["/app/devis", 'a[href^="/app/quotes/"]:visible'],
@@ -781,8 +787,12 @@ async function measureWidth(w) {
       continue;
     }
     const target = new URL(href, base);
-    const unusable = await navigate(link, target.pathname + target.search);
+    const before = await header();
+    let unusable = await navigate(link, target.pathname + target.search);
     await settle(page, 1500);
+    const after = await header();
+    if (!before.length || before.length !== after.length || before.some((v, i) => Math.abs(after[i] - v) > 1))
+      unusable ||= "logo ou bouton du menu déplacé";
     const s = await take(page);
     note({
       w,

@@ -31,13 +31,14 @@
 .pro-app .pro-nav .pro-brand .mk-logo {
   font-size: var(--texte-15);
 }
-/* Menu réduit aux icônes et éditeur de devis : la marque seule, centrée. */
+/* Le menu architecte conserve sa largeur dans l’éditeur de devis.
+   La marque seule reste réservée au menu réduit et à l’éditeur admin. */
 .pro-app .pro-nav.is-collapsed .pro-brand .mk-logo-mark,
-.pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-logo-mark {
+.pro-app:not([data-architecte]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-mark {
   height: var(--taille-12);
 }
 @media (min-width: 1181px) {
-  .pro-app:has(.quote-workspace) .pro-nav .pro-brand .mk-logo-pro {
+  .pro-app:not([data-architecte]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-pro {
     display: none;
   }
 }
