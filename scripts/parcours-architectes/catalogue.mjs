@@ -4,6 +4,8 @@ import { ouvrir } from "./ouvrir.mjs";
 const menuCategories = (page) => page.locator("details").filter({ has: page.locator('input[name="famille"]') });
 
 async function cibleTactile(cible) {
+  // Le positionnement de la liste interrompt son animation d’ouverture.
+  await cible.page().locator(".brand-picker[open] > .brand-picker-list.menu-placed").waitFor();
   assert.ok(await cible.evaluate((el) => {
     const r = el.getBoundingClientRect();
 
