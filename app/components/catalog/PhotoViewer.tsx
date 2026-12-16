@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
-import { useSwipePager } from "../gestures";
+import { currentX } from "../gestures";
+import { usePhotoZoom } from "./usePhotoZoom";
 import { Button } from "~/components/ui/button";
 
 type Photo = { url: string; alt?: string | null };
@@ -30,88 +31,44 @@ export function PhotoViewer({
   const { t } = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(false);
-  const [zoom, setZoom] = useState<{ height: number; top: number }>();
-  const activeZoom = fit ? undefined : zoom;
+  const [hd, setHd] = useState<{ url: string; ok: boolean }>();
   const count = images.length;
   const photo = images[index];
   const fallback = preview || (photo && sized(photo.url, 160));
   const go = (d: number) => onIndex((index + d + count) % count);
-  // La photo suit le doigt ; la suivante arrive du côté où on la tire.
-  const swipe = useSwipePager({
-    index,
-    count,
-    wrap: true,
-    target: () => viewport.current?.querySelector("img") ?? null,
-    onStep: go,
-  });
-
   useLayoutEffect(() => {
     const d = ref.current;
+
     if (d && !d.open) d.showModal();
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+
     return () => {
       document.body.style.overflow = prev;
     };
   }, []);
 
-  // Garder la photo entière si elle gagne déjà au moins la moitié du zoom
-  // possible. Sinon, utiliser aussi la marge du bouton et laisser défiler.
-  useLayoutEffect(() => {
-    const box = viewport.current;
-    const image = box?.querySelector("img");
-    const sheet = trigger.querySelector("img");
-    if (!box || !image || !sheet) return;
-    // Tant que la fiche et la HD chargent, la miniature détermine le cadrage.
-    const sample = sheet.naturalWidth ? sheet : new Image();
-    if (sample !== sheet) sample.src = fallback;
-    // L'arrondi des dimensions d'une autre résolution ne doit pas changer
-    // le mode de zoom d'une photo déjà visible.
-    let ratio: number | undefined;
-    const measure = () => {
-      const original = sample.naturalWidth ? sample : image;
-      if (original.naturalWidth) ratio ??= Math.min(1, original.naturalHeight / original.naturalWidth);
-      // Quand la fiche affiche la miniature en fond, son img est masqué.
-      const css = getComputedStyle(trigger);
-      const contentHeight = trigger.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
-      const sheetHeight = contentHeight * (ratio ?? 1);
-      const height = Math.round(Math.min(trigger.clientWidth, box.offsetWidth) * (ratio ?? 1));
-      const top = (height - box.clientHeight) / 2;
-      setZoom(box.clientHeight < (sheetHeight + height) / 2 && top > 0 ? { height, top } : undefined);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(trigger);
-    observer.observe(box);
-    sample.addEventListener("load", measure);
-    image.addEventListener("load", measure);
-    return () => {
-      observer.disconnect();
-      sample.removeEventListener("load", measure);
-      image.removeEventListener("load", measure);
-    };
-  }, [trigger, index, fallback]);
-
-  useLayoutEffect(() => {
-    if (viewport.current && activeZoom) viewport.current.scrollTop = activeZoom.top;
-  }, [activeZoom?.top, index]);
+  const { gestures, zoom, fit, cropped, detail } = usePhotoZoom(viewport, trigger, fallback, index, count, go);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (count < 2) return;
+      if (count < 2 || (detail && e.target === viewport.current)) return;
+
       if (e.key === "ArrowRight") go(1);
+
       if (e.key === "ArrowLeft") go(-1);
     };
+
     window.addEventListener("keydown", onKey);
+
     return () => window.removeEventListener("keydown", onKey);
   });
 
   if (!photo) return null;
 
-  // La photo visible sur la fiche, puis la miniature de chaque autre photo,
-  // suivent le même geste que la grande image pendant son chargement.
+  // La fiche peut finir de charger pendant ou après la requête HD.
   const full = sized(photo.url, 2000);
+  const resolution = hd?.url === full ? hd.ok : undefined;
 
   return (
     <dialog
@@ -131,11 +88,25 @@ export function PhotoViewer({
           </span>
         )}
         {actions && <div>{actions}</div>}
-        {zoom && (
-          <Button variant="secondary" type="button" onClick={() => setFit(!fit)}>
+        {cropped && (
+          <Button
+            variant="secondary"
+            type="button"
+            title={fit ? t("Zoomer") : t("Photo entière")}
+            onClick={() => zoom(fit ? 1 : "fit")}
+          >
             {fit ? t("Zoomer") : t("Dézoomer")}
           </Button>
         )}
+        <Button
+          variant="secondary"
+          type="button"
+          className="photo-viewer-detail"
+          aria-label={`${t("Zoom")} ×${detail ? 1 : 2}`}
+          onClick={() => zoom(detail ? 1 : 2)}
+        >
+          ×{detail ? 1 : 2}
+        </Button>
         <Button variant="secondary" type="button" onClick={() => ref.current?.close()}>
           {t(LIBELLES.fermer)}
         </Button>
@@ -145,40 +116,40 @@ export function PhotoViewer({
         onClick={(e) => {
           if (e.target === e.currentTarget) ref.current?.close();
         }}
-        {...swipe}
+        {...gestures}
       >
         <div
           ref={viewport}
           className="photo-viewer-scroll"
-          tabIndex={activeZoom ? 0 : undefined}
+          data-detail={detail || undefined}
+          tabIndex={detail || (cropped && !fit) ? 0 : undefined}
           role="region"
           aria-label={t("Photos de {title}", { title })}
         >
           <img
             key={photo.url}
-            src={full}
+            src={resolution === false ? fallback : full}
             style={{
-              backgroundImage: fallback !== full ? `url("${fallback}")` : undefined,
-              minHeight: activeZoom?.height,
+              backgroundImage: resolution === undefined && fallback !== full ? `url("${fallback}")` : undefined,
             }}
             onClick={(e) => {
               // Le cadre occupe toute la scène. Les marges de object-fit: contain
               // restent cliquables pour fermer la visionneuse.
               const img = e.currentTarget;
-              if (!img.naturalWidth || !img.naturalHeight) return;
+
+              // Pendant le balayage, un appui au centre peut tomber juste
+              // devant le bord de la photo qui arrive. Ce bord est temporaire.
+              if (!img.naturalWidth || !img.naturalHeight || currentX(img)) return;
               const r = img.getBoundingClientRect();
               const scale = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
               const x = Math.abs(e.clientX - r.left - r.width / 2);
               const y = Math.abs(e.clientY - r.top - r.height / 2);
+
               if (x > img.naturalWidth * scale / 2 || y > img.naturalHeight * scale / 2)
                 ref.current?.close();
             }}
-            onLoad={(e) => e.currentTarget.style.removeProperty("background-image")}
-            onError={(e) => {
-              const image = e.currentTarget;
-
-              if (image.getAttribute("src") !== fallback) image.src = fallback;
-            }}
+            onLoad={() => { if (resolution === undefined) setHd({ url: full, ok: true }); }}
+            onError={() => { if (resolution === undefined) setHd({ url: full, ok: false }); }}
             alt={photo.alt || title}
             draggable={false}
           />

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { firmIssue, firmProblem, firmSchema, storedFirmIssue, type FirmInput } from "../app/services/firm.server";
 import { boxNumber, formatAddress, parseLegacyAddress } from "../app/domain/postal-address";
-import { citiesFor } from "../app/services/postcodes.server";
+import { citiesFor, cityConflicts } from "../app/services/postcodes.server";
 
 const base = {
   name: "Atelier A",
@@ -35,6 +35,7 @@ test("adresse du bureau : contrôles avant l'enregistrement", () => {
   assert.equal(p({}), null);
   assert.match(p({ street: "Avenue Brugmann" })!, /numéro/);
   assert.match(p({ postalCode: "118" })!, /quatre chiffres/);
+  assert.match(p({ postalCode: "0000" })!, /0000 n'existe pas/);
   assert.match(p({ postalCode: "1001" })!, /n'existe pas en Belgique/);
   assert.match(p({ city: "" })!, /commune/);
   assert.equal(p({ country: "FR", postalCode: "75011", city: "Paris" }), null);
@@ -71,6 +72,14 @@ test("code postal belge : communes proposées", () => {
   assert.deepEqual(citiesFor("1180"), ["Uccle"]);
   assert.ok(citiesFor("4000").length > 1);
   assert.deepEqual(citiesFor("0000"), []);
+});
+
+test("communes belges : détecter une ancienne commune sans exclure les variantes de nom", () => {
+  assert.equal(cityConflicts("1050", "Uccle"), true);
+  assert.equal(cityConflicts("1050", "ixelles"), false);
+  assert.equal(cityConflicts("4000", "LIEGE"), false);
+  assert.equal(cityConflicts("4000", "Rocourt"), false);
+  assert.equal(cityConflicts("1180", "Ukkel"), false);
 });
 
 test("boîte saisie avec son libellé : pas de « bte bte »", () => {

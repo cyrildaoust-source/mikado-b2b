@@ -1,7 +1,7 @@
 import { Toggle } from "~/components/ui/toggle";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { NumberField } from "./NumberField";
-import { lineTotal, money, signedMoney, type Line } from "../../domain/quote";
+import { DecimalField, NumberField } from "./NumberField";
+import { lineTotal, type Line } from "../../domain/quote";
 import { onShopifyCdn, sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
@@ -43,7 +43,7 @@ export function LotRow({
   onPartInfo?: (part: NonNullable<Line["parts"]>[number]) => void;
   adding?: boolean;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, money, signedMoney } = useT();
   const parts = lot.parts ?? [];
   const nameRef = useRef<HTMLTextAreaElement>(null);
   const fallbackName = parts[0]?.name || "Lot";
@@ -143,14 +143,10 @@ export function LotRow({
       </div>
       <label>
         <span className="field-label">{t(LIBELLES.remise)}</span>
-        <NumberField
+        <DecimalField
           aria-label={t("Remise {name}", { name: lot.name })}
-          type="number"
-          min={0}
-          max={100}
-          step={1}
           value={lot.discount}
-          onChange={(e) => onChange({ discount: Number(e.target.value) })}
+          onValue={(next) => onChange({ discount: next })}
         />
       </label>
       <div className="line-amount">

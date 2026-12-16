@@ -13,6 +13,7 @@ import {
   acceptInvite,
   assertSameOrigin,
   findInvite,
+  passwordLinkHeaders,
   passwordProblem,
   requestNewInvite,
   startSession,
@@ -32,6 +33,8 @@ import { Input } from "~/components/ui/input";
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Invitation")) },
 ];
+
+export const headers = passwordLinkHeaders;
 
 export async function loader({ params }: LoaderFunctionArgs) {
   const invite = await findInvite(String(params.token));

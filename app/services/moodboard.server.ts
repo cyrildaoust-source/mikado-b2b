@@ -3,7 +3,8 @@ import { getUpload } from "./mood-image.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
-import db from "../db.server";
+import db, { lockQuote } from "../db.server";
+import { createHash } from "node:crypto";
 import { quoteSchema, quoteSections, type QuoteState } from "../domain/quote";
 import {
   BOARD_RATIO,
@@ -17,7 +18,6 @@ import {
   type Board,
   type BoardSection,
   type MaterialItem,
-  type MoodState,
   type PaletteItem,
   type PhotoItem,
   uploadId,
@@ -60,34 +60,42 @@ export async function getMoodQuote(c: Context, id: number) {
   return q;
 }
 
-export async function getMood(quoteId: number): Promise<MoodState> {
-  const row = await db.moodBoard.findUnique({
-    where: { quoteId },
-    select: { state: true },
-  });
+const revisionOf = (state: string) => createHash("sha256").update(state).digest("hex");
 
-  if (!row) return { boards: [] };
+function snapshot(row: { state: string } | null) {
+  if (!row) return { boards: [], revision: revisionOf("") };
   const parsed = moodSchema.safeParse(JSON.parse(row.state));
-  return parsed.success ? parsed.data : { boards: [] };
+  return { boards: parsed.success ? parsed.data.boards : [], revision: revisionOf(row.state) };
 }
 
-export async function saveMood(quoteId: number, raw: Received) {
+export async function getMood(quoteId: number) {
+  return snapshot(await db.moodBoard.findUnique({ where: { quoteId }, select: { state: true } }));
+}
+
+export async function saveMood(quoteId: number, raw: Received, revision: string) {
   const state = moodSchema.parse(raw);
-  const uploads = new Set(
-    (
-      await db.moodImage.findMany({ where: { quoteId }, select: { id: true } })
-    ).map((i) => i.id),
-  );
-  for (const b of state.boards)
-    for (const i of b.itemsBackToFront) {
-      const upload = i.kind === "photo" || i.kind === "material" ? uploadId(i.src) : null;
-      if (upload !== null && !uploads.has(upload)) throw Error("Une photo ajoutée n'est plus disponible.");
-    }
   const json = JSON.stringify(state);
-  await db.moodBoard.upsert({
-    where: { quoteId },
-    create: { quoteId, state: json },
-    update: { state: json },
+  return db.$transaction(async (tx) => {
+    // Le verrou du devis couvre aussi les deux premières ouvertures, quand
+    // aucune ligne MoodBoard n'existe encore.
+    await lockQuote(tx, quoteId);
+    const row = await tx.moodBoard.findUnique({ where: { quoteId } });
+    if (row?.state === json) return { ok: true, revision: revisionOf(json) };
+    if (revision !== revisionOf(row?.state ?? "")) return { ok: false, ...snapshot(row) };
+    const uploads = new Set(
+      (await tx.moodImage.findMany({ where: { quoteId }, select: { id: true } })).map((i) => i.id),
+    );
+    for (const b of state.boards)
+      for (const i of b.itemsBackToFront) {
+        const upload = i.kind === "photo" || i.kind === "material" ? uploadId(i.src) : null;
+        if (upload !== null && !uploads.has(upload)) throw Error("Une photo ajoutée n'est plus disponible.");
+      }
+    await tx.moodBoard.upsert({
+      where: { quoteId },
+      create: { quoteId, state: json },
+      update: { state: json },
+    });
+    return { ok: true, revision: revisionOf(json) };
   });
 }
 
@@ -100,18 +108,22 @@ export async function listUploads(quoteId: number) {
 }
 
 export async function deleteUpload(quoteId: number, id: string) {
-  await db.moodImage.deleteMany({ where: { quoteId, id } });
-  const mood = await getMood(quoteId);
   const src = `upload:${id}`;
-  const uses = (i: (typeof mood.boards)[number]["itemsBackToFront"][number]) =>
+  const uses = (i: Board["itemsBackToFront"][number]) =>
     (i.kind === "photo" || i.kind === "material") && i.src === src;
-  if (mood.boards.some((b) => b.itemsBackToFront.some(uses)))
-    await saveMood(quoteId, {
-      boards: mood.boards.map((b) => ({
+  await db.$transaction(async (tx) => {
+    await lockQuote(tx, quoteId);
+    await tx.moodImage.deleteMany({ where: { quoteId, id } });
+    const { boards } = snapshot(await tx.moodBoard.findUnique({ where: { quoteId } }));
+    if (!boards.some((b) => b.itemsBackToFront.some(uses))) return;
+    const state = JSON.stringify({
+      boards: boards.map((b) => ({
         ...b,
         itemsBackToFront: b.itemsBackToFront.filter((i) => !uses(i)),
       })),
     });
+    await tx.moodBoard.update({ where: { quoteId }, data: { state } });
+  });
 }
 
 type Swatch = { name: string; image: string; color: string; maker: string };
@@ -582,7 +594,7 @@ export async function moodPptx(
             h: 0.3,
             fontFace: "Inter",
             fontSize: pt(TEXT_STYLES.small.sizePctOfBoardWidth),
-            color: "5F5D58",
+            color: isDark(board.background) ? "D6D3CC" : "5F5D58",
             margin: 0,
             valign: "top",
           });

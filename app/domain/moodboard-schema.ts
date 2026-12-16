@@ -3,6 +3,7 @@ import { renameKeys } from "./legacy-keys";
 import { TEXTURE_SOURCE } from "./materials";
 import { LIBRARY_SOURCE } from "./library";
 import { jeton } from "../design/jetons";
+import { MAX_BOARD_TEXT } from "./moodboard";
 
 const fraction = z.number().min(-1).max(2);
 const size = z.number().min(0.02).max(1.5);
@@ -50,7 +51,7 @@ export const itemSchema = z.discriminatedUnion("kind", [
   z.object({
     ...base,
     kind: z.literal("text"),
-    text: z.string().max(2000),
+    text: z.string().max(MAX_BOARD_TEXT),
     style: z.enum(["title", "body", "small"]).default("body"),
     color: hex.default(jeton("--couleur-16181a")),
     align: z.enum(["left", "center", "right"]).default("left"),

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { COUNTRIES, type Address } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
+import type { Vars } from "../../i18n/core";
 import { useT } from "../../i18n/react";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
@@ -9,21 +10,25 @@ import { NativeSelect } from "~/components/ui/native-select";
 export function FirmAddress({
   initial,
   autoFocus,
+  checkingCity,
+  onPending,
+  issue,
 }: {
   initial: Address;
   autoFocus?: boolean;
+  checkingCity?: boolean;
+  onPending?: (pending: boolean) => void;
+  issue?: { message: string; vars?: Vars } | null;
 }) {
   const { t, tx } = useT();
   const [value, setValue] = useState(initial);
   const set = (patch: Partial<Address>) => setValue((v) => ({ ...v, ...patch }));
   const typed = useRef(false);
   const { cities, unknown } = usePostalCities(value.country, value.postalCode, (list) => {
-    if (typed.current)
-      setValue((v) =>
-        list.includes(v.city) ? v : { ...v, city: list.length === 1 ? list[0] : "" },
-      );
+    if (typed.current && list.length === 1)
+      setValue((v) => v.city ? v : { ...v, city: list[0] });
     typed.current = false;
-  });
+  }, onPending);
   const options = value.city && !cities.includes(value.city) ? [value.city, ...cities] : cities;
 
   return (
@@ -63,8 +68,9 @@ export function FirmAddress({
             name="postalCode"
             value={value.postalCode}
             onChange={(e) => {
-              typed.current = true;
-              set({ postalCode: e.target.value });
+              const postalCode = e.target.value;
+              typed.current = value.country === "BE" && postalCode.trim() !== value.postalCode.trim();
+              set({ postalCode, city: typed.current ? "" : value.city });
             }}
             maxLength={12}
             inputMode={value.country === "BE" ? "numeric" : "text"}
@@ -74,7 +80,7 @@ export function FirmAddress({
           />
         </label>
         <label className="postal-city">
-          {tx("Commune{v1}", { v1: cities.length > 1 ? (
+          {tx("Commune{v1}", { v1: !checkingCity && cities.length > 1 ? (
             <NativeSelect
               name="city"
               value={value.city}
@@ -94,7 +100,11 @@ export function FirmAddress({
               onChange={(e) => set({ city: e.target.value })}
               maxLength={100}
               autoComplete="address-level2"
-              placeholder={value.country === "BE" ? t("Uccle") : undefined}
+              aria-busy={checkingCity || undefined}
+              placeholder={
+                checkingCity ? t("Vérification…")
+                  : value.country === "BE" && !value.postalCode ? t("Uccle") : undefined
+              }
             />
           ) })}
         </label>
@@ -103,7 +113,10 @@ export function FirmAddress({
           <NativeSelect
             name="country"
             value={value.country}
-            onChange={(e) => set({ country: e.target.value })}
+            onChange={(e) => {
+              typed.current = false;
+              set({ country: e.target.value });
+            }}
             autoComplete="country"
           >
             {COUNTRIES.map(([code, name]) => (
@@ -114,7 +127,7 @@ export function FirmAddress({
           </NativeSelect>
         </label>
       </div>
-      {unknown && (
+      {issue ? <p role="alert" className="error">{t(issue.message, issue.vars)}</p> : unknown && (
         <p className="postal-check" role="status">
           {tx("Le code postal {postalCode} n'existe pas en Belgique.", { postalCode: value.postalCode })}
         </p>

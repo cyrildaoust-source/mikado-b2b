@@ -4,7 +4,8 @@
 // dans un nouveau devis.
 import { z } from "zod";
 import { decodeJson } from "./json-tree";
-import { quoteSchema, type QuoteState } from "./quote";
+import { localDraftSchema, quoteSections, type QuoteState } from "./quote";
+import { translate, type Lang } from "../i18n/core";
 
 export const DRAFT_PREFIX = "mikado-draft:";
 export const DRAFT_TTL = 7 * 24 * 3600 * 1000;
@@ -13,7 +14,7 @@ export type DraftEntry = { version: number; savedAt: number; state: QuoteState }
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
 /** Brouillon gardé : version et date en nombres, devis conforme au schéma. */
-const entrySchema = z.object({ version: z.number(), savedAt: z.number(), state: quoteSchema });
+const entrySchema = z.object({ version: z.number(), savedAt: z.number(), state: localDraftSchema });
 
 export function readEntry(store: Store | null, key: string): DraftEntry | null {
   let raw: string | null;
@@ -27,7 +28,8 @@ export function readEntry(store: Store | null, key: string): DraftEntry | null {
 }
 
 export function writeEntry(store: Store | null, key: string, entry: DraftEntry): boolean {
-  if (!store) return false;
+  // Ne pas remplacer une copie récupérable par une saisie impossible à relire.
+  if (!store || !entrySchema.safeParse(entry).success) return false;
   try {
     store.setItem(key, JSON.stringify(entry));
     return true;
@@ -80,25 +82,40 @@ export function classify(e: DraftEntry | null, version: number, current: QuoteSt
   return e.version < version ? ("conflict" as const) : ("none" as const);
 }
 
-export function draftDiff(local: QuoteState, saved: QuoteState): string[] {
+export function draftDiff(local: QuoteState, saved: QuoteState, lang: Lang = "fr"): string[] {
   const out: string[] = [];
   for (const [k, label] of [["project", "Projet"], ["client", "Client"], ["note", "Note"]] as const) {
     const a = String(local[k] ?? "");
     const b = String(saved[k] ?? "");
     if (a !== b) out.push(`${label} : « ${a || "vide"} » sur cet appareil, « ${b || "vide"} » enregistré`);
   }
-  const lines = (s: QuoteState) =>
-    new Map(
-      [...s.groups.flatMap((g) => g.items.map((i) => ({ ...i, piece: g.section }))), ...s.extras.map((e) => ({ ...e, piece: "" }))].map(
-        (l) => [l.id, l] as const,
+  const contents = (s: QuoteState) => {
+    const rooms = quoteSections(s, { empty: true });
+    const lines = rooms.flatMap((room) =>
+      room.groups.flatMap((g, index) =>
+        g.items.map((i) => ({ ...i, piece: room.title, position: index + 1 })),
       ),
     );
-  const a = lines(local),
-    b = lines(saved);
+    lines.push(...s.extras.map((e) => ({ ...e, piece: "", position: 0 })));
+    return {
+      order: rooms.map((room) => room.title).join(" → "),
+      lines: new Map(lines.map((l) => [l.id, l])),
+    };
+  };
+  const { order, lines: a } = contents(local);
+  const { order: savedOrder, lines: b } = contents(saved);
+  if (order !== savedOrder)
+    out.push(translate(lang, "Pièces sur cet appareil ({local}) et dans le devis enregistré ({saved})", {
+      local: order || "—", saved: savedOrder || "—",
+    }));
   for (const [id, l] of a) {
     const o = b.get(id);
     if (!o) out.push(`Seulement sur cet appareil : ${l.name}${l.piece ? ` (${l.piece})` : ""}`);
     else {
+      if (l.position && o.position && (l.piece !== o.piece || l.position !== o.position))
+        out.push(translate(lang, "{name} se trouve en position {position} dans « {room} » ici et en position {savedPosition} dans « {savedRoom} » dans le devis enregistré.", {
+          name: l.name, position: l.position, room: l.piece, savedPosition: o.position, savedRoom: o.piece,
+        }));
       if (o.qty !== l.qty) out.push(`${l.name} : quantité ${l.qty} ici, ${o.qty} enregistrée`);
       if (o.price !== l.price || o.discount !== l.discount) out.push(`${l.name} : prix ou remise différents`);
       if (o.name !== l.name) out.push(`${o.name} : désignation changée ici en « ${l.name} »`);

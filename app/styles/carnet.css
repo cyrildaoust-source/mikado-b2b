@@ -255,17 +255,16 @@
   font-weight: var(--graisse-400);
   color: inherit;
   display: block;
+  outline: var(--trait-1) dashed var(--mikado);
+  background: var(--couleur-ffffff);
 }
 .cn-text-edit {
   z-index: var(--plan-3);
   scroll-margin: var(--espace-12);
   min-height: var(--taille-1-35em);
-  max-height: 100%;
   overflow: auto;
   resize: none;
-  outline: var(--trait-1) dashed var(--mikado);
   outline-offset: var(--espace-0-6cqw);
-  background: var(--couleur-ffffff-a60);
   pointer-events: auto;
   -webkit-user-select: text;
   user-select: text;
@@ -449,6 +448,7 @@ body:has(.cn-editor) {
 .cn-status.error,
 .cn-status.conflict {
   color: var(--danger);
+  line-height: var(--interligne-1-4);
 }
 .cn-history {
   display: inline-flex;

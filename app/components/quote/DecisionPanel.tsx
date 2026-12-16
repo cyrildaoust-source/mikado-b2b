@@ -6,7 +6,6 @@ import { useFetcher } from "react-router";
 import { ConfirmDialog, ConfirmFormDialog } from "../ui/LazyDialogs";
 import { DropdownMenuItem } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
-import { money } from "../../domain/format";
 import type {
   CurrentDecision,
   SignPreview,
@@ -54,7 +53,7 @@ export function DecisionPanel({
   signerName: string;
   canSign: boolean;
 }) {
-  const { t, tx, lang } = useT();
+  const { t, tx, lang, money } = useT();
   const f = useFetcher<{ ok?: string; error?: string; vars?: Vars }>();
   const busy = f.state !== "idle";
   const pending = busy ? String(f.formData?.get("intent") ?? "") : "";

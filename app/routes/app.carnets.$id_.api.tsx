@@ -13,6 +13,7 @@ import {
   deleteFile,
   deleteNotebook,
   deletePage,
+  keepBothPages,
   photoToMoodBoard,
   renameNotebook,
   restorePage,
@@ -42,6 +43,8 @@ export async function action({ request, params }: ActionFunctionArgs) {
     switch (str("intent")) {
       case "save-page":
         return Response.json(await savePage(who, id, str("page"), Number(body.version), body.content));
+      case "keep-both":
+        return Response.json(await keepBothPages(who, id, str("page"), body.content, str("copyId") || undefined));
       case "add-page": {
         const paper: Paper = PAPERS.find((p) => p.value === body.paper)?.value ?? "blank";
         return Response.json({ page: await addPage(who, id, str("after") || null, paper) });

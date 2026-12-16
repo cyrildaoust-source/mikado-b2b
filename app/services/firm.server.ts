@@ -17,7 +17,7 @@ import {
   parseLegacyAddress,
   postalCodeValid,
 } from "../domain/postal-address";
-import { citiesFor } from "./postcodes.server";
+import { citiesFor, cityConflicts } from "./postcodes.server";
 import { translate } from "../i18n/core";
 import { KeyedError } from "../lib/keyed-error";
 
@@ -229,8 +229,8 @@ export async function completeFirm(userId: number, form: { get(name: string): Fo
 /** Refus d'enregistrement qui nomme le champ à corriger. */
 export class FirmIssueError extends KeyedError {
   constructor(
-    readonly field: FirmField,
     key: string,
+    readonly field: FirmField,
     vars?: Record<string, string>,
   ) {
     super(key, vars);
@@ -257,17 +257,17 @@ export function firmIssue(
         field: "street",
         message: "Ajoutez le numéro dans la rue, ou « s/n » si l'adresse n'en a pas.",
       };
+    if (f.country === "BE" && /^\d{4}$/.test(f.postalCode) && !citiesFor(f.postalCode).length)
+      return {
+        field: "postalCode",
+        message: "Le code postal {cp} n'existe pas en Belgique.",
+        vars: { cp: f.postalCode },
+      };
     if (!postalCodeValid(f.country, f.postalCode))
       return {
         field: "postalCode",
         message:
           f.country === "BE" ? "Le code postal belge a quatre chiffres." : "Vérifiez le code postal.",
-      };
-    if (f.country === "BE" && !citiesFor(f.postalCode).length)
-      return {
-        field: "postalCode",
-        message: "Le code postal {cp} n'existe pas en Belgique.",
-        vars: { cp: f.postalCode },
       };
     if (!f.city) return { field: "city", message: "Indiquez la commune." };
   }
@@ -306,14 +306,20 @@ export async function saveFirm(
   userId = await officeOwnerId(userId);
   const data: FirmInput & { vatActive?: boolean } = firmSchema.parse(raw);
   const issue = firmIssue(data);
-  if (issue) throw new FirmIssueError(issue.field, issue.message, issue.vars);
+  if (issue) throw new FirmIssueError(issue.message, issue.field, issue.vars);
   // Seul Mikado Deco change ce drapeau, depuis la fiche ouverte par « Accès ».
   if (vatActive !== undefined) data.vatActive = vatActive;
   if (lockIdentity) {
     const now = await db.firmProfile.findUnique({
       where: { userId },
-      select: { name: true, vat: true },
+      select: { name: true, vat: true, street: true, address: true, country: true, postalCode: true, city: true },
     });
+    // Une ancienne paire inchangée ne doit pas bloquer la correction du téléphone.
+    const previous = now && !now.street && now.address ? parseLegacyAddress(now.address) ?? now : now;
+    const changed = previous?.country !== data.country ||
+      previous.postalCode !== data.postalCode || previous.city !== data.city;
+    if (changed && data.country === "BE" && cityConflicts(data.postalCode, data.city))
+      throw new FirmIssueError("La commune ne correspond pas au code postal {cp}.", "city", { cp: data.postalCode });
     for (const k of IDENTITY_FIELDS) if (now?.[k]) data[k] = now[k];
   }
   await db.firmProfile.upsert({

@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { closest, fold, matches } from "../app/domain/search-fold";
+import { closest, fold, literalFold, matches, paletteTerm } from "../app/domain/search-fold";
+
+test("palette : clé stable après collage et conservation des références", () => {
+  assert.equal(paletteTerm("  Société ".normalize("NFD")), "Société");
+  assert.equal(literalFold("Été & AND-EV8H-001"), "ete & and-ev8h-001");
+  for (const suffix of [" fin", "🪑"]) {
+    const term = paletteTerm("a".repeat(99) + suffix);
+    assert.equal(paletteTerm(term), term);
+    assert.doesNotThrow(() => encodeURIComponent(term));
+  }
+});
 
 test("recherche de marque : ø, œ, accents et esperluette", () => {
   assert.ok(matches("Carl Hansen & Søn", "Carl Hansen & Son"));

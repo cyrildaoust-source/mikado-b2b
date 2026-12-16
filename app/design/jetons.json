@@ -1399,12 +1399,6 @@
       "role": ""
     },
     {
-      "variable": "--espace-26-4",
-      "valeur": "26.4px",
-      "groupe": "Espacements",
-      "role": ""
-    },
-    {
       "variable": "--espace-28",
       "valeur": "28px",
       "groupe": "Espacements",

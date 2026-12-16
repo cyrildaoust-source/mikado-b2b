@@ -190,7 +190,7 @@ function ItemContent({
               paddingTop: "0.4cqw",
               fontSize: `${TEXT_STYLES.small.sizePctOfBoardWidth}cqw`,
               lineHeight: jeton("--interligne-1-25"),
-              color: jeton("--couleur-5f5d58"),
+              color: dark ? jeton("--couleur-d6d3cc") : jeton("--couleur-5f5d58"),
               whiteSpace: "nowrap",
               overflow: "hidden",
               textOverflow: "ellipsis",

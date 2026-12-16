@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { money, type Line, type QuoteState } from "../../domain/quote";
+import type { Line, QuoteState } from "../../domain/quote";
 import { Modal } from "./Modal";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
@@ -30,7 +30,7 @@ export function ProductPicker({
   onClose: () => void;
   onSelect: (choice: PickerChoice) => void;
 }) {
-  const { t } = useT();
+  const { t, money } = useT();
   const [search, setSearch] = useState(""),
     [items, setItems] = useState<(Line | Customer)[]>([]),
     [selected, setSelected] = useState<Line[]>([]),

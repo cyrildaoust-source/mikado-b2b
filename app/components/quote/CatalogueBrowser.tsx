@@ -42,7 +42,6 @@ export type CatalogueTarget = {
   product?: { numericId: string; title: string; variants: number };
   refine?: boolean;
   quiet?: boolean;
-  rooms?: { id: string; title: string }[];
 };
 
 /** Carte en cours de glisser : lue par les zones de dépôt de l'éditeur.
@@ -79,7 +78,7 @@ export function CatalogueBrowser({
   alternative,
   onCancelAlternative,
   onTarget,
-  rooms: savedRooms = [],
+  rooms: roomList = [],
 }: {
   quoteId: number;
   onTarget?: (t: CatalogueTarget) => void;
@@ -104,10 +103,57 @@ export function CatalogueBrowser({
   } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pane = useRef<HTMLElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  useClientLayoutEffect(() => {
+    const panel = pane.current;
+    const editor = panel?.closest(".quote-workspace")?.querySelector<HTMLElement>(".quote-pane");
+    if (!panel || !editor) return;
+    const overlay = matchMedia(`(max-width: ${jeton("--rupture-1000")})`);
+    if (!open) {
+      // React rétablit le focus précédent après le nettoyage des effets.
+      // Attendre que le volet soit fermé pour le rendre au déclencheur.
+      const back = returnFocus.current;
+      returnFocus.current = null;
+      if (back && overlay.matches) {
+        const target = back.isConnected ? back : editor.querySelector<HTMLElement>(".catalogue-toggle");
+        target?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const trigger = document.activeElement;
+    returnFocus.current = trigger instanceof HTMLElement && editor.contains(trigger)
+      ? trigger : editor.querySelector<HTMLElement>(".catalogue-toggle");
+    const sync = () => {
+      editor.inert = overlay.matches;
+      if (overlay.matches && !panel.contains(document.activeElement)) {
+        const target = matchMedia("(pointer: fine)").matches ? champ.current : panel.querySelector<HTMLElement>(".pane-close");
+        target?.focus({ preventScroll: true });
+      }
+    };
+    const cycle = (event: KeyboardEvent) => {
+      if (!overlay.matches || event.key !== "Tab" || event.defaultPrevented ||
+          document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return;
+      const controls = [...panel.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href], summary, [tabindex]")]
+        .filter((el) => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[inert]") && el.getClientRects().length);
+      const start = event.shiftKey ? controls.at(-1) : controls[0];
+      const end = event.shiftKey ? controls[0] : controls.at(-1);
+      if (start && (document.activeElement === end || !panel.contains(document.activeElement))) {
+        event.preventDefault();
+        start.focus();
+      }
+    };
+    sync();
+    overlay.addEventListener("change", sync);
+    document.addEventListener("keydown", cycle);
+    return () => {
+      overlay.removeEventListener("change", sync);
+      document.removeEventListener("keydown", cycle);
+      editor.inert = false;
+    };
+  }, [open]);
   const familyName = categoryOf(alternative?.family || "");
   const family = familyName === OTHER_CATEGORY ? "" : familyName;
   const taken = new Set(alternative?.taken || []);
-  const roomList = alternative?.rooms?.length ? alternative.rooms : savedRooms;
   const room = alternative?.mode === "room" ? alternative : null;
   const lot = alternative?.mode === "lot" ? alternative : null;
   const pair =
@@ -221,6 +267,12 @@ export function CatalogueBrowser({
   const items = [...(data?.items || []), ...(extra?.items ?? [])];
   const loadMore = (manual = false) => {
     if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
+    // Maj+Tab peut faire défiler le volet jusqu'au bouton de pagination.
+    // Avant sa désactivation puis son retrait, garder le focus sur la
+    // dernière fiche lue. Tab rejoindra le premier produit ajouté.
+    if (sentinel.current?.contains(document.activeElement))
+      pane.current?.querySelector<HTMLElement>(".catalogue-item:last-child .catalogue-sheet")
+        ?.focus({ preventScroll: true });
     setPageError(null);
     requested.current = cursor;
     // Afficher l’état de chargement avant qu’une réponse très rapide
@@ -348,7 +400,8 @@ export function CatalogueBrowser({
 
   const roomBanner =
     alternative?.mode === "room" ||
-    (!alternative && Boolean(onTarget) && savedRooms.length > 1);
+    (!alternative && Boolean(onTarget) && roomList.length > 1);
+  const destination = roomList.find((r) => r.id === room?.section) ?? roomList.at(-1);
   return (
     <>
     {open && <div className="pane-scrim" aria-hidden="true" onClick={onClose} />}
@@ -376,7 +429,8 @@ export function CatalogueBrowser({
               <label className="room-switch">
                 {tt("Ajouter dans")}
                 <NativeSelect
-                  value={alternative?.section || roomList.at(-1)!.id}
+                  className="h-full min-h-touch text-transparent forced-colors:appearance-auto forced-colors:text-[ButtonText]"
+                  value={destination?.id}
                   onChange={(e) => {
                     const r = roomList.find((x) => x.id === e.target.value);
                     if (r)
@@ -384,7 +438,6 @@ export function CatalogueBrowser({
                         group: "",
                         mode: "room",
                         taken: [],
-                        rooms: roomList,
                         section: r.id,
                         name: r.title,
                         quiet: true,
@@ -397,6 +450,7 @@ export function CatalogueBrowser({
                     </option>
                   ))}
                 </NativeSelect>
+                <span aria-hidden="true">{destination?.title || tt("Produits")}</span>
               </label>
             ) : (
               <>
@@ -405,7 +459,7 @@ export function CatalogueBrowser({
             )}
           </p>
           {alternative && (
-            <Button variant="link" type="button" onClick={onCancelAlternative}>
+            <Button variant="link" className="min-h-8 px-2 py-0 pointer-coarse:min-h-touch" type="button" onClick={onCancelAlternative}>
               {tt("Terminé")}
             </Button>
           )}
@@ -573,7 +627,7 @@ export function CatalogueBrowser({
                       variants: card.variants,
                       group: (pair || lot)?.group,
                       mode: (pair || lot)?.mode,
-                      section: room ? room.section || "" : undefined,
+                      section: pair || lot ? undefined : room?.section || roomList.at(-1)?.id,
                     },
                   }),
                 );
@@ -681,6 +735,7 @@ export function CatalogueBrowser({
                           <CataloguePrice
                             cents={p.minPrice}
                             from={p.maxPrice > p.minPrice}
+                            reserveViews
                           />
                         </span>
                       </span>

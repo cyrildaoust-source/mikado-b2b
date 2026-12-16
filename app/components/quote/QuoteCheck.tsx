@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { signedMoney, type QuoteState } from "../../domain/quote";
+import type { QuoteState } from "../../domain/quote";
 import { checkQuote, checkSummary, type QuoteCheck, type Snapshot } from "../../domain/quote-check";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
@@ -73,7 +73,7 @@ export function QuoteCheckBanner({
   check: QuoteCheck | null;
   onOpen: () => void;
 }) {
-  const { t } = useT();
+  const { t, signedMoney } = useT();
   if (!check || (!check.counts.price && !check.counts.gone)) return null;
   const tone = check.counts.gone ? "is-gone" : "is-price";
   return (

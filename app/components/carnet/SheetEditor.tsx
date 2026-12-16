@@ -19,6 +19,7 @@ import {
 import { PageArt, pct, textStyle } from "./PageArt";
 import { InkPreview } from "./InkPreview";
 import { useClientLayoutEffect as useLayoutEffect, type InterruptGesture } from "./useCarnetViewport";
+import { textEditorStyle } from "../textEditorStyle";
 import { inkPath } from "./ink";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
@@ -471,6 +472,9 @@ export function SheetEditor({
       onPointerCancel={onPointerCancel}
       onLostPointerCapture={onPointerCancel}
       onDoubleClick={(e) => {
+        // Le champ agrandi peut recouvrir une autre note.
+        if (e.target instanceof HTMLTextAreaElement) return;
+
         const p = at(e.clientX, e.clientY);
         const hit = hitTest(p.x, p.y);
         if (hit?.t === "text" && (tool === "select" || tool === "text")) setEditing(hit);
@@ -532,7 +536,7 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
     // En bas de page, faire remonter le bloc de texte, jamais la feuille.
-    const bottom = Math.max(0, PAGE_H - Math.ceil(el.offsetHeight * PAGE_H / paper.clientHeight));
+    const bottom = Math.max(0, PAGE_H - Math.ceil(el.scrollHeight * PAGE_H / paper.clientHeight));
 
     if (item.y > bottom) onChange({ ...item, y: bottom });
     else el.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -542,12 +546,11 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
     el?.focus({ preventScroll: true });
     el?.setSelectionRange(el.value.length, el.value.length);
   }, []);
-  const style = textStyle(item);
   return (
     <Textarea
       ref={ref}
-      className="cn-text cn-text-edit"
-      style={{ ...style, fontSize: `max(var(--texte-16), ${style.fontSize})` }}
+      className="cn-text cn-text-edit min-h-(--taille-1-35em) rounded-none border-0 p-0 leading-(--interligne-1-35) shadow-none"
+      style={textEditorStyle(textStyle(item))}
       value={item.text}
       rows={1}
       aria-label={tt("Texte")}

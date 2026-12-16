@@ -8,7 +8,7 @@ phrase dans un document. Les tests (`tests/`) décrivent le comportement voulu.
 
 ## Pile
 
-React Router, SDK Shopify officiel, Prisma sur PostgreSQL (Neon via Vercel), PDF par
+React Router, SDK Shopify officiel, Prisma sur PostgreSQL (Supabase via Vercel), PDF par
 `@sparticuz/chromium` sur Vercel et le Chromium de Playwright ailleurs, e-mails par
 Resend. Node 22.
 

@@ -295,6 +295,11 @@ export default function Catalogue() {
     if (!destination) return apply(form, delay);
     const params = new URLSearchParams(destination);
     params.delete(name);
+    if (name === "marque") {
+      params.delete("famille");
+      params.delete("designer");
+      params.delete("modele");
+    }
     for (const value of new FormData(form).getAll(name))
       if (typeof value === "string" && value) params.append(name, value);
     params.delete("apres");
@@ -303,20 +308,25 @@ export default function Catalogue() {
       queued.href = `/app/catalogue?${params}`;
       return;
     }
-    void navigate({ search: params.toString() }, { preventScrollReset: !changingShelf });
+    void navigate({ search: params.toString() }, { replace: !changingShelf, preventScrollReset: !changingShelf });
   };
   const navigationType = useNavigationType();
+  // Les liens du même rayon changent les cases dès le clic. Au retour du
+  // navigateur, la sélection est restaurée en même temps que la grille.
+  const linked = nextFilters && !changingShelf && linkFilters.current ? nextFilters : null;
+  const selection = linked ?? filters;
+  const selectionKey = linked && navigation.location ? navigation.location.key : location.key;
   const defaults = {
-    marque: filters.vendors,
-    famille: filters.types,
-    designer: filters.designers,
-    modele: filters.model,
-    stock: stocked,
+    marque: selection.vendors,
+    famille: selection.types,
+    designer: selection.designers,
+    modele: selection.model,
+    stock: selection.enStock,
   };
-  const [picked, setPicked] = useState({ key: location.key, ...defaults });
-  if (picked.key !== location.key) {
+  const [picked, setPicked] = useState({ key: selectionKey, ...defaults });
+  if (picked.key !== selectionKey) {
     const restore = navigationType !== "REPLACE" || linkFilters.current;
-    setPicked({ ...(restore ? defaults : picked), key: location.key });
+    setPicked({ ...(restore ? defaults : picked), key: selectionKey });
   }
   const pick = (name: keyof typeof defaults, update: Partial<typeof defaults>) => {
     const form = champ.current?.form;
@@ -470,7 +480,17 @@ export default function Catalogue() {
 
   const reset = (className: string) =>
     filtered ? (
-      <Link to={keepQuote(home)} preventScrollReset className={className}>
+      <Link
+        to={keepQuote(home)}
+        preventScrollReset
+        className={className}
+        onClick={(event) => {
+          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          // Une sélection faite avant la réponse doit partir de champs vides.
+          if (champ.current) champ.current.value = "";
+          setPicked({ key: selectionKey, marque: [], famille: [], designer: [], modele: "", stock: false });
+        }}
+      >
         {tt("Tout effacer")}
       </Link>
     ) : (
@@ -492,12 +512,12 @@ export default function Catalogue() {
     })}`);
   const busy = navigation.state === "loading" && navigation.location.pathname === location.pathname;
   const filtered = !!(
-    filters.q ||
-    filters.vendors.length ||
-    filters.types.length ||
-    filters.designers.length ||
-    filters.model ||
-    stocked
+    (navigation.formData && nextFilters && !changingShelf ? nextFilters.q : selection.q) ||
+    picked.marque.length ||
+    picked.famille.length ||
+    picked.designer.length ||
+    picked.modele ||
+    picked.stock
   );
   const familyList = (
     families.length ? families : facets.types.map((type) => ({ type, count: 0 }))
@@ -838,7 +858,7 @@ export default function Catalogue() {
                             : p.variantTitle}
                       </span>
                       <span className="catalogue-price">
-                        <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} />
+                        <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} reserveViews />
                       </span>
                     </span>
                     {/* Délai sur la fiche seulement (audit architecte, constat 15). */}

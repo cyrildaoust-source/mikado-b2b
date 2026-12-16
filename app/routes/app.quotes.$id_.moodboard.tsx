@@ -69,6 +69,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     sections,
     mood,
     createdFirstRoom: !!initial,
+    revision: saved.revision,
     uploads,
     library,
     libraryTotals: shelf.totals,

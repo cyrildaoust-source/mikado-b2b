@@ -559,7 +559,7 @@ async function brouillonsCarnet() {
   await page.reload({ waitUntil: "networkidle" });
   const endpoint = page.url() + "/api";
   const draw = (n, x) => sheets.nth(n).tap({ position: { x, y: 180 } });
-  const copy = button("Copier sur une nouvelle page");
+  const copy = button("Conserver les deux versions");
   const loseReply = async (route) => {
     const reply = await route.fetch();
     if (!reply.ok()) return route.fulfill({ response: reply });

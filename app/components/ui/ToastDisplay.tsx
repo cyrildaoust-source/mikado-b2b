@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { XIcon } from "lucide-react";
 import { useT } from "../../i18n/react";
@@ -13,6 +13,7 @@ export default function ToastDisplay({ notice, reversible, dismiss }: {
   dismiss: (notice: Toast, undo: boolean) => void;
 }) {
   const { t } = useT();
+  const last = useRef<{ notice: Toast; id: string | number } | null>(null);
   useEffect(() => {
     const keyboard = reversible && !document.querySelector(".mbe, .cn-editor");
     // Un ancien toast peut terminer sa fermeture après son remplacement
@@ -23,6 +24,9 @@ export default function ToastDisplay({ notice, reversible, dismiss }: {
     };
     const undo = () => dismiss(notice, true);
     const id = toast(notice.message, {
+      // StrictMode rejoue l'effet. Seule la même notification garde son identifiant,
+      // deux gestes consécutifs pouvant avoir le même libellé.
+      id: last.current?.notice === notice ? last.current.id : undefined,
       duration: reversible ? UNDO_MS : 4000,
       onAutoClose: close,
       onDismiss: close,
@@ -55,6 +59,7 @@ export default function ToastDisplay({ notice, reversible, dismiss }: {
         onClick: undo,
       } : undefined,
     });
+    last.current = { notice, id };
 
     return () => {
       active = false;

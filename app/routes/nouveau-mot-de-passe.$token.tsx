@@ -11,6 +11,7 @@ import {
   assertSameOrigin,
   completePasswordReset,
   findPasswordReset,
+  passwordLinkHeaders,
   passwordProblem,
   startSession,
 } from "../services/auth.server";
@@ -27,8 +28,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
   { title: pageTitle(translate(langOfMatches(matches), "Nouveau mot de passe")) },
 ];
 
-// Le jeton est dans l'adresse : aucune page suivante ne doit le recevoir.
-export const headers = () => ({ "Referrer-Policy": "no-referrer" });
+export const headers = passwordLinkHeaders;
 
 export async function loader({ params }: LoaderFunctionArgs) {
   const reset = await findPasswordReset(String(params.token));

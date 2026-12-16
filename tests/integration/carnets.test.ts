@@ -15,6 +15,7 @@ import {
   getFile,
   getNotebook,
   importLegacy,
+  keepBothPages,
   listNotebooks,
   photoToMoodBoard,
   restorePage,
@@ -127,6 +128,48 @@ test("réponses perdues : la reprise ne double ni l'enregistrement ni la copie e
   await assert.rejects(restorePage(anne, id, copy, 1, dots, true), /existe déjà/);
   const notebook = await getNotebook(anne, id);
   assert.deepEqual(notebook.pages.map((p) => p.content.paper), ["grid", "lines"]);
+});
+
+test("conflit de carnet : conserver les deux versions sans toucher à la page d'origine", async () => {
+  const anne = await architect("Anne");
+  const bob = await architect("Bob");
+  const { id } = await createNotebook(anne, { shop });
+  const first = (await getNotebook(anne, id)).pages[0];
+  const page = await addPage(anne, id, null, "blank");
+  await deletePage(anne, id, first.id);
+  const original = emptyPage("grid");
+  const local = emptyPage("lines");
+  await savePage(anne, id, page.id, 0, original);
+  await assert.rejects(savePage(anne, id, page.id, 0, local), /autre appareil/);
+  await assert.rejects(keepBothPages(bob, id, page.id, local));
+  await assert.rejects(keepBothPages(anne, id, first.id, local), /supprimée/);
+  await assert.rejects(keepBothPages(anne, id, page.id, { ...local, items: [{}] }), /illisible/);
+  const kept = await keepBothPages(anne, id, page.id, local);
+  assert.deepEqual(kept.original, { id: page.id, version: 1, content: original });
+  assert.deepEqual((await getNotebook(anne, id)).pages, [
+    kept.original,
+    { id: kept.copy.id, version: 0, content: local },
+  ]);
+});
+
+test("copie après conflit : une réponse perdue ne duplique pas la page et la reprise relit l'original", async () => {
+  const anne = await architect("Anne");
+  const { id } = await createNotebook(anne, { shop });
+  const [first] = (await getNotebook(anne, id)).pages;
+  const last = await addPage(anne, id, null, "lines");
+  const copyId = "conflictcopypage0123456789";
+  const draft = emptyPage("dots");
+  const kept = await keepBothPages(anne, id, first.id, draft, copyId);
+  assert.deepEqual(kept.copy, { id: copyId, version: 0, index: 1 });
+  const newer = emptyPage("grid");
+  await savePage(anne, id, first.id, first.version, newer);
+  const retry = await keepBothPages(anne, id, first.id, draft, copyId);
+  assert.deepEqual(retry.copy, kept.copy);
+  assert.deepEqual(retry.original, { id: first.id, version: first.version + 1, content: newer });
+  await assert.rejects(keepBothPages(anne, id, first.id, draft, first.id), /inconnue/);
+  await savePage(anne, id, copyId, 0, emptyPage("blank"));
+  await assert.rejects(keepBothPages(anne, id, first.id, draft, copyId), /existe déjà/);
+  assert.deepEqual((await getNotebook(anne, id)).pages.map((p) => p.id), [first.id, copyId, last.id]);
 });
 
 test("ancien carnet du devis : recopié une fois dans un carnet rattaché", async () => {

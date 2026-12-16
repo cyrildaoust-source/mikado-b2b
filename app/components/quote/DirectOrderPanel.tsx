@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
-import { money } from "../../domain/format";
 import type { DirectOrderPreview } from "../../services/decision.server";
 import { useT } from "../../i18n/react";
 import type { Vars } from "../../i18n/core";
@@ -29,7 +28,7 @@ export type OrderResult = { ok?: string; error?: string; field?: string; vars?: 
  */
 export function DirectOrderPanel(props: DirectOrderProps) {
   const { preview: p, disabled } = props;
-  const { t, tx } = useT();
+  const { t, tx, money } = useT();
   const f = useFetcher<OrderResult>();
   const [open, setOpen] = useState(false);
 

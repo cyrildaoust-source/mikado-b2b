@@ -1,5 +1,4 @@
 import { useRouteLoaderData } from "react-router";
-import { money } from "../domain/format";
 import {
   PRICE_VIEWS,
   proPrice,
@@ -32,13 +31,14 @@ export function CataloguePrice({
   className?: string;
   reserveViews?: boolean;
 }) {
-  const { t } = useT();
+  const { t, money } = useT();
   const pro = useProPricing();
   const shown = viewPrice(cents, usePriceView(), pro);
+  const prefix = from ? t("dès ") : "";
   return (
     <span className={`shown-price ${className}`}>
       <span>
-        {from ? t("dès ") : ""}
+        {prefix}
         {money(shown.cents)}
       </span>
       <small className={`shown-price-kind${shown.pending ? " pending" : ""}`}>
@@ -52,7 +52,7 @@ export function CataloguePrice({
         // largeur réservent aussi le chiffre ajouté lors du passage en TVAC.
         return (
           <span key={view} aria-hidden="true" className="price-reserve">
-            <span>{money(price.cents).replace(/\d/g, "0")}</span>
+            <span>{prefix}{money(price.cents).replace(/\d/g, "0")}</span>
             <small className="shown-price-kind">{t(price.kind)}</small>
           </span>
         );
@@ -76,7 +76,7 @@ export function ProPrice({
   always?: boolean;
   compute?: (discount: number) => number;
 }) {
-  const { t } = useT();
+  const { t, money } = useT();
   const found = useProPricing();
   const pro = found && always ? { ...found, show: true } : found;
   if (!pro) return null;

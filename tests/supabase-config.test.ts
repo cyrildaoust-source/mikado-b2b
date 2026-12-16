@@ -14,16 +14,15 @@ const settings = {
 };
 
 const marketplace = {
-  ...settings,
-  VERCEL_ENV: "production",
+  MIKADO_BACKEND: "supabase", VERCEL_ENV: "production",
+  SUPABASE_URL: settings.SUPABASE_URL, SUPABASE_SECRET_KEY: settings.SUPABASE_SECRET_KEY,
+  SUPABASE_PUBLISHABLE_KEY: settings.SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_PROJECT_REF: "mikado",
   POSTGRES_HOST: "db.mikado.supabase.co",
   POSTGRES_POOLER_HOST: "aws-0-eu-west-1.pooler.supabase.com",
   POSTGRES_USER: "postgres",
   POSTGRES_DATABASE: "postgres",
   POSTGRES_PASSWORD: "exemple@#:%2F /?+",
-  DATABASE_URL: "postgresql://ancien-pooler.neon.tech/neondb",
-  DATABASE_URL_UNPOOLED: "postgresql://ancien.neon.tech/neondb",
 };
 
 const preview = {
@@ -33,13 +32,22 @@ const preview = {
   BETA_POSTGRES_POOLER_HOST: marketplace.POSTGRES_POOLER_HOST, BETA_POSTGRES_PASSWORD: "test+! ",
 };
 
-test("pas de bascule implicite, de cible mélangée, de connexion sans TLS ou de pool de transaction en migration", () => {
-  process.env.VERCEL_ENV = "production";
-  delete process.env.MIKADO_BACKEND;
-  assert.equal(supabaseEnabled(), false);
-  process.env.MIKADO_BACKEND = "erreur";
-  assert.throws(supabaseEnabled);
-  Object.assign(process.env, settings);
+test("seuls le développement et les tests peuvent utiliser PostgreSQL sans Supabase", () => {
+  for (const mode of [undefined, "", "postgres"]) {
+    const env = { MIKADO_BACKEND: mode };
+    assert.equal(supabaseEnabled(env), false);
+    assert.equal(supabaseEnabled({ ...env, VERCEL_ENV: "development" }), false);
+    assert.throws(() => supabaseEnabled({ ...env, VERCEL_ENV: "production" }));
+    assert.throws(() => supabaseEnabled({ ...preview, PREVIEW_MIKADO_BACKEND: mode, MIKADO_BACKEND: "supabase" }));
+    assert.throws(() => supabaseEnabled({ ...env, VERCEL: "1" }));
+  }
+  assert.throws(() => supabaseEnabled({ MIKADO_BACKEND: "erreur" }));
+});
+
+test("pas de cible mélangée, de connexion sans TLS ou de pool de transaction en migration", (t) => {
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  process.env = { ...settings, VERCEL_ENV: "production" };
   assert.equal(assertSupabaseTarget(), direct);
 
   for (const url of [pool.replace(".mikado", ".autre"), pool.replace("&pgbouncer=true", ""), direct.replace("db.", "db.autre."),
@@ -56,34 +64,27 @@ test("pas de bascule implicite, de cible mélangée, de connexion sans TLS ou de
   assert.equal(assertSupabaseTarget(), session);
 });
 
-test("les URL manuelles PREVIEW restent isolées de la production et de PREVIEW_POSTGRES", () => {
+test("la préversion refuse les anciennes variables même avec des URL Supabase valides", () => {
   const env = {
-    ...settings, VERCEL_ENV: "preview", APP_DEMO_MODE: "true", MAIL_SIMULATE: "true",
-    PREVIEW_MIKADO_BACKEND: "supabase", PREVIEW_POSTGRES_POOLER_HOST: "ancien.neon.tech",
-    PREVIEW_SUPABASE_PROJECT_REF: "demo", PREVIEW_POSTGRES_PASSWORD: "ancien",
-  };
-  assert.throws(() => supabaseDatabaseUrls(env));
-
-  const manual = {
-    ...env, PREVIEW_SUPABASE_URL: preview.BETA_SUPABASE_URL,
+    ...marketplace, VERCEL_ENV: "preview", APP_DEMO_MODE: "true", MAIL_SIMULATE: "true",
+    PREVIEW_MIKADO_BACKEND: "supabase", PREVIEW_SUPABASE_PROJECT_REF: "demo",
+    PREVIEW_SUPABASE_URL: preview.BETA_SUPABASE_URL,
     PREVIEW_SUPABASE_SECRET_KEY: preview.BETA_SUPABASE_SECRET_KEY,
     PREVIEW_SUPABASE_PUBLISHABLE_KEY: preview.BETA_SUPABASE_PUBLISHABLE_KEY,
     PREVIEW_DATABASE_URL: pool.replace("mikado", "demo"),
     PREVIEW_DATABASE_URL_UNPOOLED: direct.replace("mikado", "demo"),
   };
-  assert.match(supabaseDatabaseUrls(manual).DATABASE_URL_UNPOOLED, /db\.demo\./);
-  assert.throws(() => supabaseDatabaseUrls({ ...manual, PREVIEW_DATABASE_URL: pool }));
-  assert.throws(() => supabaseDatabaseUrls({ ...manual, BETA_SUPABASE_URL: preview.BETA_SUPABASE_URL }));
+  assert.throws(() => supabaseDatabaseUrls(env));
+  assert.throws(() => supabaseDatabaseUrls({ ...env, BETA_SUPABASE_URL: preview.BETA_SUPABASE_URL }));
 });
 
 test("la préversion Marketplace utilise exclusivement BETA pour la base, Auth et Storage", () => {
   const env = {
-    ...marketplace, ...preview, PREVIEW_DATABASE_URL: marketplace.DATABASE_URL,
-    PREVIEW_DATABASE_URL_UNPOOLED: marketplace.DATABASE_URL_UNPOOLED,
-    PREVIEW_POSTGRES_HOST: "ancien.neon.tech", PREVIEW_POSTGRES_PASSWORD: "ancien",
+    ...marketplace, ...preview, PREVIEW_DATABASE_URL: pool,
+    PREVIEW_DATABASE_URL_UNPOOLED: direct,
+    PREVIEW_POSTGRES_HOST: "ancien.invalid", PREVIEW_POSTGRES_PASSWORD: "ancien",
     PREVIEW_SUPABASE_SECRET_KEY: "ancien", SUPABASE_BUCKET: "production",
   };
-  assert.equal(supabaseEnabled({ ...env, PREVIEW_MIKADO_BACKEND: "" }), false);
   assert.deepEqual(supabaseConfig(env), {
     url: preview.BETA_SUPABASE_URL, secretKey: preview.BETA_SUPABASE_SECRET_KEY,
     publishableKey: preview.BETA_SUPABASE_PUBLISHABLE_KEY, bucket: "mikado-prive",
@@ -105,7 +106,7 @@ test("la préversion Marketplace utilise exclusivement BETA pour la base, Auth e
   assert.deepEqual(supabaseDatabaseUrls({ ...env, VERCEL_ENV: "production" }), supabaseDatabaseUrls(marketplace));
 });
 
-test("la démo Supabase fonctionne sans Neon, refuse une cible incomplète et reste interdite en production", async (t) => {
+test("la démo Supabase refuse une cible incomplète et reste interdite en production", async (t) => {
   const original = process.env;
   t.after(() => { process.env = original; });
   process.env = { ...preview, NODE_ENV: "production" };
@@ -115,11 +116,11 @@ test("la démo Supabase fonctionne sans Neon, refuse une cible incomplète et re
   assert.equal(demo.shop, "demo.local");
   await assert.rejects(() => context(new Request(request, { method: "POST" })),
     (error) => error instanceof Response && error.status === 403);
-  process.env.PREVIEW_DATABASE_URL = marketplace.DATABASE_URL;
+  process.env.PREVIEW_DATABASE_URL = pool;
   delete process.env.BETA_POSTGRES_PASSWORD;
   assert.throws(isDemo);
   delete process.env.PREVIEW_MIKADO_BACKEND;
-  assert.equal(isDemo(), true);
+  assert.throws(isDemo);
   delete process.env.PREVIEW_DATABASE_URL;
   assert.throws(isDemo);
   process.env = { ...preview, VERCEL_ENV: "production", NODE_ENV: "production" };
@@ -160,22 +161,37 @@ test("le Marketplace refuse un projet mélangé ou un pooler incomplet sans rév
   }
 });
 
-test("Prisma respecte la bascule explicite dans chaque environnement, même sans Neon", () => {
-  for (const config of [{ ...marketplace, MIKADO_BACKEND: "" }, { ...marketplace, MIKADO_BACKEND: "postgres" }, marketplace, preview]) {
-    const expected = supabaseEnabled(config) ? supabaseDatabaseUrls(config) : marketplace;
-
+test("Prisma utilise le pooler Supabase à chaque déploiement et conserve la base locale en développement", () => {
+  const local = {
+    DATABASE_URL: "postgresql://localhost/mikado",
+    DATABASE_URL_UNPOOLED: "postgresql://localhost/mikado",
+  };
+  for (const config of [local, marketplace, { ...marketplace, ...local }, preview]) {
+    const expected = supabaseEnabled(config) ? supabaseDatabaseUrls(config) : local;
     const env = {
       ...config,
       EXPECTED_URL: expected.DATABASE_URL, EXPECTED_SESSION: expected.DATABASE_URL_UNPOOLED,
     };
-
     const result = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
       import { withWakeTimeout } from "./app/db.server.ts";
       if (process.env.DATABASE_URL !== withWakeTimeout(process.env.EXPECTED_URL) ||
           process.env.DATABASE_URL_UNPOOLED !== process.env.EXPECTED_SESSION) process.exitCode = 1;
     `], { env, encoding: "utf8" });
-
     assert.equal(result.status, 0);
-    assert.doesNotMatch(result.stdout + result.stderr, /exemple|neon\.tech/);
+    assert.doesNotMatch(result.stdout + result.stderr, /exemple|postgresql:|sb_secret/);
+  }
+});
+
+test("une ancienne URL présente ne permet jamais de publier sans Supabase", () => {
+  const legacy = "postgresql://unused:secret@old.invalid/legacy";
+  for (const VERCEL_ENV of ["production", "preview"]) {
+    const result = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval",
+      'import "./app/db.server.ts"'], {
+      env: { VERCEL_ENV, DATABASE_URL: legacy, POSTGRES_URL: legacy, PREVIEW_DATABASE_URL: legacy },
+      encoding: "utf8",
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Supabase est désactivé/);
+    assert.doesNotMatch(result.stdout + result.stderr, /old\.invalid|postgresql:/);
   }
 });

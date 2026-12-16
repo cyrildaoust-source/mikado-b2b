@@ -197,6 +197,9 @@
 .cabinet-panel > .cabinet-panel-lead {
   margin: 0;
 }
+.cabinet-panel label > .error {
+  margin: 0;
+}
 .cabinet-docs {
   max-width: var(--taille-760);
 }
@@ -226,12 +229,28 @@
   color: var(--ink-2);
   font-size: var(--t-body);
 }
+/* Laisser la place au libellé d'enregistrement et à son indicateur dans les trois langues. */
+.cabinet-savebar > [data-slot="button"] {
+  min-width: min(100%, var(--taille-220));
+}
+/* Une nouvelle saisie peut faire réapparaître la barre avant la fin du message. */
+body:has(.cabinet-page) .app-toast {
+  top: calc(var(--espace-72) + env(safe-area-inset-top));
+  bottom: auto;
+}
 @media (max-width: 700px) {
   .cabinet-page .cabinet-panel {
     padding: var(--espace-16);
   }
-  .cabinet-savebar > button.primary {
+  .cabinet-savebar > [data-slot="button"] {
     flex: 1 1 100%;
+  }
+}
+/* En paysage avec le clavier ouvert, laisser la barre défiler sous le
+   formulaire pour dégager la place du champ et de son message. */
+@media (max-height: 300px) {
+  .cabinet-form:has(input:focus) .cabinet-savebar {
+    position: static;
   }
 }
 

@@ -24,7 +24,7 @@ import {
 } from "react-router";
 import { pageLangs, translate, type Lang } from "./i18n/core";
 import { requestLang } from "./i18n/lang.server";
-import { LangProvider } from "./i18n/react";
+import { LangProvider, useDictionary } from "./i18n/react";
 import { pageTitle, APP_NAME } from "./domain/brand";
 import { installSteadyButtons } from "./lib/steady-buttons";
 import { MesureVitesse } from "./components/MesureVitesse";
@@ -134,6 +134,7 @@ export default function App() {
   const root = useRouteLoaderData<typeof loader>("root");
   const nonce = useNonce();
   const lang = usePageLang();
+  useDictionary(lang);
   const sheets = useZoneSheets();
   const outil = sheets.find((href) => href === ensembleCss || href === dessinCss);
   useEffect(() => installSteadyButtons(), []);

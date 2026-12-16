@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useT } from "../i18n/react";
 import { LIBELLES } from "../i18n/libelles";
@@ -10,11 +10,11 @@ import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger 
 export function NavigationSheet({ open, setOpen, trigger, children }: {
   open: boolean;
   setOpen: (open: boolean) => void;
-  trigger: (ref: Ref<HTMLButtonElement>) => ReactNode;
+  trigger: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useT();
-  const button = useRef<HTMLButtonElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   // Le volet reste visible pendant sa sortie. Conserver les sous-rubriques
   // affichées au clic, même si la page de destination est déjà chargée.
   const links = useRef(children);
@@ -38,7 +38,7 @@ export function NavigationSheet({ open, setOpen, trigger, children }: {
   });
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>{trigger(button)}</SheetTrigger>
+      <SheetTrigger ref={menuButton} asChild>{trigger}</SheetTrigger>
       <SheetContent
         side="left"
         data-navigation=""
@@ -46,8 +46,9 @@ export function NavigationSheet({ open, setOpen, trigger, children }: {
         className="w-80 max-w-[calc(100%-var(--espace-32))] touch-pan-y gap-0 border-0 sm:max-w-80"
         showCloseButton={false}
         onCloseAutoFocus={(event) => {
+          // Le bouton est dans la barre fixe. Le recentrer remonte la page.
           event.preventDefault();
-          button.current?.focus({ preventScroll: true });
+          menuButton.current?.focus({ preventScroll: true });
         }}
         {...drawer}
       >

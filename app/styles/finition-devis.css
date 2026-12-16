@@ -569,7 +569,7 @@ dialog:has(> .picker-search) {
 
 /* 300 px : un prix à sept chiffres passe à la ligne au lieu d'être coupé */
 @container devis (max-width: 360px) {
-  .product-row > .line-fixed-price > span:nth-child(2) {
+  .quote-editor .product-row > .line-fixed-price > span:nth-child(2) {
     padding-right: 0;
     white-space: normal;
     overflow-wrap: anywhere;

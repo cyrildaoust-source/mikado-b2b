@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dropOnQuote } from "../app/domain/move";
-import { emptyQuote, lineSchema, type QuoteState } from "../app/domain/quote";
+import { emptyQuote, lineSchema, quoteSections, type QuoteState } from "../app/domain/quote";
 
 const line = (id: string, qty = 1) => lineSchema.parse({ id, name: id, qty, price: 100, discount: 0 });
 const group = (id: string, sectionId: string, ids: string[], qty = 1) => ({
@@ -34,6 +34,21 @@ test("un produit glissé sur une autre pièce y passe, en fin de pièce", () => 
   );
   assert.equal(s.groups[2].section, "Cuisine");
   assert.equal(s.groups[2].items.length, 2);
+});
+
+test("déplacer le premier produit conserve l'ordre des pièces aux lignes entrelacées", () => {
+  const s = state();
+  const [a, b, c] = s.groups;
+  s.groups = [a, c, b];
+  const moved = dropOnQuote(
+    s,
+    { kind: "group", groupId: a.id },
+    { kind: "section", sectionId: c.sectionId, title: c.section },
+  );
+  assert.deepEqual(quoteSections(moved).map((r) => [r.id, r.groups.map((g) => g.id)]), [
+    ["salon", ["g2"]],
+    ["cuisine", ["g3", "g1"]],
+  ]);
 });
 
 test("un produit glissé sur un autre devient son alternative, à sa quantité", () => {

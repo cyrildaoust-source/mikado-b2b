@@ -7,6 +7,7 @@ import { quoteSchema, emptyQuote, readState, totals, withShopGrossPrices, validi
 import type { QuoteSort } from "../domain/quote-list";
 import { isKeyOf } from "../domain/one-of";
 import { followUpCutoff } from "../domain/dashboard";
+import { literalFold } from "../domain/search-fold";
 import { LINE_SEARCH_MIN, storedState } from "../domain/line-search";
 import { ownerVatFranchise } from "./seller.server";
 import { MAX_PAGES } from "../lib/voir-plus";
@@ -17,6 +18,33 @@ export const QUOTES_PAGE = 25;
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
+
+function ownerSql(owner: OwnerScope) {
+  if (owner === null) return Prisma.sql`1=1`;
+  if (!Array.isArray(owner)) return Prisma.sql`q."ownerId"=${owner}`;
+  return owner.length ? Prisma.sql`q."ownerId" IN (${Prisma.join(owner)})` : Prisma.sql`FALSE`;
+}
+
+/** Palette : même périmètre que « Mes devis », sans charger les lignes ni les révisions.
+ * PostgreSQL décompose les accents comme literalFold, sans extension unaccent. */
+export async function paletteQuotes(shop: string, search: string, owner: OwnerScope, showOwner = false) {
+  const term = literalFold(search);
+  if (term.length < 2) return [];
+  const withOwner = showOwner && owner === null;
+  const byArchitect = withOwner
+    ? Prisma.sql`OR (u.role = 'architect' AND strpos(lower(regexp_replace(normalize(u.name, NFD), '[\u0300-\u036f]', '', 'g')), ${term}) > 0)`
+    : Prisma.empty;
+  return db.$queryRaw<{ id: number; number: string | null; title: string; customer: string; owner?: string | null }[]>`
+    SELECT q.id, q.number, q.title, q.customer ${withOwner ? Prisma.sql`, u.name AS "owner"` : Prisma.empty}
+    FROM "Quote" q
+    ${withOwner ? Prisma.sql`LEFT JOIN "User" u ON u.id = q."ownerId"` : Prisma.empty}
+    WHERE q.shop=${shop} AND ${ownerSql(owner)} AND q.status NOT IN ('archived', 'deleted')
+      AND (strpos(lower(q.number), ${term}) > 0
+        OR strpos(lower(regexp_replace(normalize(q.title, NFD), '[\u0300-\u036f]', '', 'g')), ${term}) > 0
+        OR strpos(lower(regexp_replace(normalize(q.customer, NFD), '[\u0300-\u036f]', '', 'g')), ${term}) > 0
+        ${byArchitect})
+    ORDER BY q."updatedAt" DESC, q.id DESC LIMIT 20`;
+}
 
 async function sortedQuoteIds(where: Prisma.Sql, sort: QuoteSort, limit: number) {
   if (sort === "date-asc" || sort === "date-desc") {
@@ -87,19 +115,12 @@ export async function listQuotes(
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
   };
 
-  const ownerSql =
-    owner === null
-      ? Prisma.sql`1=1`
-      : Array.isArray(owner)
-        ? Prisma.sql`q."ownerId" IN (${Prisma.join(owner.length ? owner : [-1])})`
-        : Prisma.sql`q."ownerId"=${owner}`;
-
   const lineSql =
     search.trim().length >= LINE_SEARCH_MIN
       ? Prisma.sql` OR q."lineSearch" ILIKE ${term} ESCAPE '\\' OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r."lineSearch" ILIKE ${term} ESCAPE '\\')`
       : Prisma.empty;
 
-  const base = Prisma.sql`q.shop=${shop} AND ${ownerSql} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql})`;
+  const base = Prisma.sql`q.shop=${shop} AND ${ownerSql(owner)} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql})`;
   const status = isKeyOf(states, filter) ? states[filter] : states.all;
 
   const [{ total, ...counts }] = await db.$queryRaw<{
@@ -289,6 +310,7 @@ export async function saveQuote(
   version: number,
   raw: Received,
   forceRevision = false,
+  { retry = false }: { retry?: boolean } = {},
 ) {
   const owner = await db.quote.findFirst({ where: { id, shop }, select: { ownerId: true } });
   const s = quoteSchema.parse({
@@ -297,16 +319,23 @@ export async function saveQuote(
     vatFranchise: await ownerVatFranchise(owner?.ownerId),
   });
   return db.$transaction(async (tx) => {
+    // Une relance peut atteindre le serveur avant la fin du premier envoi.
+    // Lire la version confirmée une fois la transaction précédente terminée.
+    await lockQuote(tx, id);
     const q = await tx.quote.findFirst({
-      where: { id, shop, version, status: "draft" },
+      where: { id, shop, status: "draft" },
       include: { conversion: true },
     });
-    if (!q) throw Error("Le devis a changé. Rechargez-le avant de modifier.");
+    // Réponse perdue après validation : seule la révision immédiatement
+    // suivante, strictement identique à l'envoi rejoué, peut être reconnue.
+    const replay = retry && !forceRevision && q?.version === version + 1 && q.state === JSON.stringify(s);
+    if (!q || (q.version !== version && !replay))
+      throw Error("Le devis a changé. Rechargez-le avant de modifier.");
     if (conversionLocks(q.conversion))
       throw Error(
         "Ce devis est verrouillé par sa conversion. Dupliquez-le pour un autre projet.",
       );
-    if (!forceRevision && q.state === JSON.stringify(s)) return version;
+    if (!forceRevision && q.state === JSON.stringify(s)) return q.version;
     await tx.quote.update({
       where: { id },
       data: {
@@ -325,33 +354,44 @@ export async function saveQuote(
     return version + 1;
   });
 }
+// Le rangement ne crée pas de révision. La date distingue deux passages
+// par le même statut, même si les écritures se suivent à la milliseconde.
+function nextStatusDate(previous: Date) {
+  return new Date(Math.max(Date.now(), previous.getTime() + 1));
+}
+
 export async function archiveQuote(
   shop: string,
   id: number,
   version: number,
   loss: { reason: LossReason | null; note: string } = { reason: null, note: "" },
+  expectedUpdatedAt?: number,
 ) {
   return db.$transaction(async (tx) => {
     await lockQuote(tx, id);
     const q = await tx.quote.findFirst({
-      where: { id, shop, version, status: { not: "deleted" } },
-      include: { conversion: true },
+      where: { id, shop, version, status: { notIn: ["archived", "deleted"] } },
+      select: { status: true, updatedAt: true, conversion: true },
     });
-    if (!q) throw Error("Le devis a changé. Rechargez la page.");
+    if (!q || (expectedUpdatedAt !== undefined && q.updatedAt.getTime() !== expectedUpdatedAt))
+      throw Error("Le devis a changé. Rechargez la page.");
     if (conversionPending(q.conversion))
       throw Error("Vérifiez la conversion avant archivage.");
     const lost = loss.reason && canDeclareLoss(q.status) ? loss : null;
+    const archivedAt = nextStatusDate(q.updatedAt);
     await tx.quote.update({
       where: { id },
       data: {
         status: "archived",
+        updatedAt: archivedAt,
         lostReason: lost?.reason ?? null,
         lostNote: lost?.note ?? "",
-        lostAt: lost ? new Date() : null,
+        lostAt: lost ? archivedAt : null,
       },
     });
-    // Archiver retire le lien client ; restaurer ne le rouvre pas.
-    await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    // « Annuler » reconnaît le lien fermé par cet archivage précis.
+    await tx.quoteShare.updateMany({ where: { quoteId: id, revokedAt: null }, data: { revokedAt: archivedAt } });
+    return archivedAt.getTime();
   });
 }
 export async function markSent(shop: string, id: number, version: number) {
@@ -433,25 +473,34 @@ export async function unarchiveQuote(
    * client fermé par cet archivage se rouvre. Une restauration plus tardive,
    * depuis le devis, ne le rouvre pas.
    */
-  { undo = false }: { undo?: boolean } = {},
+  { undo = false, expectedUpdatedAt }: { undo?: boolean; expectedUpdatedAt?: number } = {},
 ) {
-  const q = await getQuote(shop, id);
   await db.$transaction(async (tx) => {
     await lockQuote(tx, id);
-    const result = await tx.quote.updateMany({
+    const q = await tx.quote.findFirst({
       // Un devis mis à la corbeille avant le 15/12/2026 se restaure de même.
       where: { id, shop, version, status: { in: ["archived", "deleted"] } },
-      // Restauré, le devis n'est plus perdu.
-      data: { status: await businessStatus(tx, id), lostReason: null, lostNote: "", lostAt: null },
+      select: { updatedAt: true },
     });
-    if (!result.count) throw Error("Ce devis a changé. Rechargez-le.");
-    const archivedAt = new Date(q.updatedAt).getTime();
-    if (undo && Date.now() - archivedAt < UNDO_WINDOW_MS)
+    if (!q || (expectedUpdatedAt !== undefined && q.updatedAt.getTime() !== expectedUpdatedAt))
+      throw Error("Ce devis a changé. Rechargez-le.");
+    await tx.quote.update({
+      where: { id },
+      // Restauré, le devis n'est plus perdu.
+      data: {
+        status: await businessStatus(tx, id),
+        updatedAt: nextStatusDate(q.updatedAt),
+        lostReason: null,
+        lostNote: "",
+        lostAt: null,
+      },
+    });
+    if (undo && Date.now() - q.updatedAt.getTime() < UNDO_WINDOW_MS)
       await tx.quoteShare.updateMany({
         where: {
           quoteId: id,
           replacedAt: null,
-          revokedAt: { gte: new Date(archivedAt - 5000) },
+          revokedAt: q.updatedAt,
           expiresAt: { gt: new Date() },
         },
         data: { revokedAt: null },

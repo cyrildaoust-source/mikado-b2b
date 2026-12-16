@@ -8,11 +8,12 @@ import {
   type BasketAddResult,
 } from "../domain/sample-basket";
 import { parseSampleItems } from "../domain/samples";
-import { createSampleRequest } from "./samples.server";
+import { createSampleRequest, staleBasket } from "./samples.server";
 
 // Panier d'échantillons en base (audit architecte, constat 11, 15/12/2026).
 
 const fields = {
+  id: true,
   variantId: true,
   productId: true,
   vendor: true,
@@ -25,9 +26,14 @@ const fields = {
 export function listBasket(userId: number) {
   return db.sampleBasketItem.findMany({
     where: { userId },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: fields,
   });
+}
+
+// Une ligne est immuable. Retirer puis reprendre la même finition lui donne un nouvel id.
+export function basketVersion(items: { id: number }[]) {
+  return items.map((i) => i.id).join(",");
 }
 
 export async function addToBasket(userId: number, raw: JsonInput): Promise<BasketAddResult> {
@@ -61,14 +67,10 @@ export async function importToBasket(userId: number, raw: FormValue) {
 /** Le panier part en une demande, puis se vide. */
 export async function sendBasket(
   userId: number,
-  form: { project: FormValue; neededBy: FormValue; delivery: FormValue; note: FormValue },
+  form: { version: FormValue; project: FormValue; neededBy: FormValue; delivery: FormValue; note: FormValue },
 ) {
   const items = await listBasket(userId);
   if (!items.length) return { ok: false as const, error: "Aucun échantillon à demander." };
-  const r = await createSampleRequest(userId, { ...form, items });
-  if (!r.ok) return r;
-  await db.sampleBasketItem.deleteMany({
-    where: { userId, variantId: { in: items.map((i) => i.variantId) } },
-  });
-  return r;
+  if (basketVersion(items) !== form.version) return staleBasket;
+  return createSampleRequest(userId, { ...form, items }, items.map((i) => i.id));
 }

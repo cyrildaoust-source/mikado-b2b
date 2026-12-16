@@ -3,6 +3,16 @@
 // ramenés à une forme simple.
 const LIGATURES: ReadonlyMap<string, string> = new Map(Object.entries({ ø: "o", œ: "oe", æ: "ae", ß: "ss", ł: "l", đ: "d" }));
 
+/** Recherche littérale des références, titres et noms (ponctuation comprise). */
+export function literalFold(s: string) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+export function paletteTerm(s: string) {
+  // La même clé doit survivre à la limite du serveur et à l'encodage de l'URL.
+  return s.trim().normalize("NFC").slice(0, 100).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+}
+
 export function fold(s: string) {
   return s
     .toLowerCase()

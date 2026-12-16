@@ -4,6 +4,7 @@ import {
   WHOLE_PROJECT,
   blankPage,
   duplicatePage,
+  mergePages,
   projectPages,
   roomOf,
   restack,
@@ -53,4 +54,55 @@ test("les éléments vont de l'arrière vers l'avant : le premier plan est le de
   assert.deepEqual(restack(items, "a", "front").map((i) => i.id), ["b", "c", "a"]);
   assert.deepEqual(restack(items, "c", "back").map((i) => i.id), ["c", "a", "b"]);
   assert.deepEqual(restack(items, "inconnu", "front").map((i) => i.id), ["a", "b", "c"]);
+});
+
+test("deux onglets : les modifications de pages distinctes et l'ordre des ajouts sont conservés", () => {
+  const salon = page("salon"), chambre = page("chambre");
+  const here = { ...salon, itemsBackToFront: [swatch("a")] };
+  const there = { ...chambre, itemsBackToFront: [swatch("b")] };
+  const extra = blankPage("salon", "Variante");
+  const merged = mergePages([salon, chambre], [here, extra, chambre], [salon, there]);
+  assert.deepEqual(merged.boards, [here, extra, there]);
+  assert.equal(merged.copies.size, 0);
+});
+
+test("deux versions de la même page restent consultables après un conflit", () => {
+  const salon = page("salon");
+  const here = { ...salon, background: "#2b2e31" };
+  const there = { ...salon, itemsBackToFront: [swatch("b")] };
+  const merged = mergePages([salon], [here], [there]);
+  assert.equal(merged.boards.length, 2);
+  assert.deepEqual(merged.boards[0], there);
+  assert.equal(merged.boards[1].key, merged.copies.get("salon"));
+  assert.equal(roomOf(merged.boards[1]), "salon");
+  assert.equal(merged.boards[1].background, here.background);
+  assert.deepEqual(moodSchema.parse({ boards: merged.boards }).boards, merged.boards);
+});
+
+test("une suppression s'applique sauf si l'autre onglet a entre-temps modifié la page", () => {
+  const base = blankPage("salon", "Variante");
+  const edited = { ...base, background: "#2b2e31" };
+  assert.deepEqual(mergePages([base], [], [base]).boards, []);
+  assert.deepEqual(mergePages([base], [base], []).boards, []);
+  for (const merged of [mergePages([base], [], [edited]), mergePages([base], [edited], [])]) {
+    assert.deepEqual(merged.boards, [edited]);
+    assert.equal(merged.restored, true);
+  }
+});
+
+test("deux premières ouvertures créant le même contenu ne le dupliquent pas", () => {
+  const here = { ...page("salon"), itemsBackToFront: [swatch("a")] };
+  const there = { ...page("salon"), itemsBackToFront: [swatch("b")] };
+  assert.deepEqual(mergePages([], [here], [there]).boards, [here]);
+});
+
+test("un ordre de propriétés différent ne crée pas de copie, un autre ordre des calques en crée une", () => {
+  const first = swatch("a");
+  const second = { ...swatch("b"), x: 0.3 };
+  const here = { ...page("salon"), itemsBackToFront: [first, second] };
+  const { x, ...rest } = first;
+  const there = { ...page("salon"), itemsBackToFront: [{ ...rest, x }, second] };
+  assert.deepEqual(mergePages([], [here], [there]).boards, [here]);
+  there.itemsBackToFront.reverse();
+  assert.equal(mergePages([], [here], [there]).boards.length, 2);
 });

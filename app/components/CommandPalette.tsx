@@ -70,7 +70,7 @@ export function useCommandPalette({
         {!collapsed && (
           <>
             <span className="nav-label">{t("Rechercher")}</span>
-            {!mobile && <Kbd className="nav-search-key" aria-hidden="true">{shortcut}</Kbd>}
+            {!mobile && <Kbd className="nav-search-key min-w-(--taille-44)" aria-hidden="true">{shortcut}</Kbd>}
           </>
         )}
       </Button>

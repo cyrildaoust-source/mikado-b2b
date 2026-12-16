@@ -1,10 +1,13 @@
 import { errorFields } from "../domain/fields";
+import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../domain/form-messages";
 import { isOneOf } from "../domain/one-of";
 import {
   Form,
   Link,
   redirect,
   useActionData,
+  useBeforeUnload,
+  useBlocker,
   useFetcher,
   useLoaderData,
   useNavigation,
@@ -32,7 +35,7 @@ import { pageTitle } from "../domain/brand";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { useToast } from "../components/ui/Toast";
-import { RequestDialog } from "../components/ui/LazyDialogs";
+import { ConfirmDialog, RequestDialog } from "../components/ui/LazyDialogs";
 import { OfficeTeamCard } from "../components/account/OfficeTeam";
 import {
   inviteColleague,
@@ -49,6 +52,7 @@ import { langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import type { Vars } from "../i18n/core";
 import { settledOutcome, type Pending } from "../lib/fetcher-outcome";
+import { stickyBarBottom } from "../lib/barre";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Choice } from "../components/form/Choice";
@@ -201,7 +205,7 @@ export async function action({ request }: ActionFunctionArgs) {
     const back = t.own ? quoteReturn(String(form.get("retour") || "")) : null;
     if (back && !firmMissing(await getFirm(t.id)).length)
       return redirect(`${back}?pdf=1`);
-    return { ok: "Fiche enregistrée." };
+    return { ok: "Fiche enregistrée.", saved: true };
   } catch (e) {
     if (e instanceof FirmIssueError) return { ...publicError(e, "cabinet"), field: e.field };
     const message =
@@ -230,6 +234,24 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number][0];
 const sectionOf = (field: string): Section =>
   field === "iban" || field === "bic" ? "paiement" : "identite";
+
+// Le message fait partie du libellé. Le cadrer avec son champ dans la place
+// laissée par le bandeau, la barre d'enregistrement et le clavier virtuel.
+function showInvalidField(field: HTMLInputElement) {
+  const viewport = window.visualViewport;
+  const bar = field.form?.querySelector(".cabinet-savebar");
+  const top = Math.max(stickyBarBottom(), viewport?.offsetTop ?? 0);
+  const bottom = Math.min(
+    viewport ? viewport.offsetTop + viewport.height : window.innerHeight,
+    bar?.getBoundingClientRect().top ?? Infinity,
+  );
+  const group = (field.closest("label") ?? field).getBoundingClientRect();
+  if (group.top >= top && group.bottom <= bottom) return;
+  // S'il manque quelques pixels, garder en priorité la saisie et son message.
+  const start = group.height > bottom - top ? field.getBoundingClientRect().top : group.top;
+  const space = Math.max(0, bottom - top - (group.bottom - start));
+  window.scrollBy({ top: start - top - space / 2, behavior: "instant" });
+}
 
 /**
  * Retirer un fichier du bureau (logo, CGV) part tout de suite ; « Annuler »
@@ -317,6 +339,7 @@ export default function Cabinet() {
     useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
   const toast = useToast();
+  const [correctingAddress, setCorrectingAddress] = useState(false);
   // Le refus qui nomme un champ s'affiche sous ce champ ; sinon, celui déjà
   // présent dans la fiche enregistrée.
   const issue =
@@ -325,7 +348,7 @@ export default function Cabinet() {
       : result && "ok" in result
         ? null
         : stored;
-  const addressIssue = issue && ["street", "postalCode", "city"].includes(issue.field) ? issue : null;
+  const addressIssue = !correctingAddress && issue && ["street", "postalCode", "city"].includes(issue.field) ? issue : null;
   const bankIssue = issue && (issue.field === "iban" || issue.field === "bic") ? issue : null;
   const [legalForm, setLegalForm] = useState(firm.legalForm);
   const individual = legalForm === INDIVIDUAL;
@@ -338,14 +361,33 @@ export default function Cabinet() {
     if (isOneOf(SECTIONS.map(([k]) => k), asked)) return asked;
     return focus ? sectionOf(focus) : "identite";
   });
-  const [dirty, setDirty] = useState(false);
+  // Un changement de logo ou de PDF peut aussi faire avancer la version du bureau.
+  // Garder les champs montés tant que cette fiche n'a pas été enregistrée.
+  const [draftVersion, setDraftVersion] = useState<number | null>(null);
+  const dirty = draftVersion !== null;
+  const markDirty = () => setDraftVersion((version) => version ?? firm.version);
+  const [checkingCity, setCheckingCity] = useState(false);
+  const [invalid, setInvalid] = useState("");
   const [asking, setAsking] = useState(false);
   // SAFETY: locked est la liste des champs verrouillés du loader.
   const isLocked = (k: "name" | "vat") => (locked as string[]).includes(k);
-  const busy = useNavigation().state !== "idle";
+  const navigation = useNavigation();
+  const busy = navigation.state !== "idle";
+  const saving = navigation.formData?.get("intent") === "save";
   const removal = useRemoveWithUndo();
   const feedback = useRef<HTMLDivElement>(null);
-  useEffect(() => setDirty(false), [firm.version]);
+  const leave = useBlocker(({ currentLocation, nextLocation }) =>
+    who.own && dirty && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useBeforeUnload((event) => {
+    if (who.own && dirty) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
+  useEffect(() => {
+    if (leave.state === "blocked" && !dirty) leave.proceed();
+  }, [leave, dirty]);
   // Onglet ouvert par l'adresse ou par une erreur : visible dans la rangée qui défile.
   useEffect(() => {
     const tab = document.querySelector<HTMLElement>('.cabinet-tabs [aria-selected="true"]');
@@ -353,8 +395,26 @@ export default function Cabinet() {
     if (tab && row) row.scrollLeft = tab.offsetLeft - row.offsetLeft - 16;
   }, [section]);
   useEffect(() => {
-    if (!result) return;
+    if (!invalid) return;
+    // Le clavier peut réduire ou décaler la fenêtre après la prise de focus.
+    const reframe = () => {
+      const field = document.activeElement;
+      if (field instanceof HTMLInputElement && field.name === invalid) showInvalidField(field);
+    };
+    const viewport = window.visualViewport;
+    (viewport ?? window).addEventListener("resize", reframe);
+    viewport?.addEventListener("scroll", reframe);
+    return () => {
+      (viewport ?? window).removeEventListener("resize", reframe);
+      viewport?.removeEventListener("scroll", reframe);
+    };
+  }, [invalid]);
+  useEffect(() => {
+    // L'action répond avant la fin du rechargement. Un champ désactivé
+    // ne peut pas recevoir le focus de l'erreur.
+    if (!result || saving) return;
     if ("ok" in result) {
+      if ("saved" in result && result.saved) setDraftVersion(null);
       if (result.ok) toast(t(result.ok, "vars" in result ? result.vars : undefined));
       return;
     }
@@ -370,7 +430,7 @@ export default function Cabinet() {
         field.focus({ preventScroll: true });
       } else feedback.current?.scrollIntoView({ block: "center" });
     });
-  }, [result, toast, t]);
+  }, [result, saving, toast, t]);
   const suffix = who.own ? "" : `&compte=${who.id}`;
   const logoSrc = `/app/cabinet/logo?v=${firm.version}${suffix}`;
   const termsSrc = `/app/cabinet/conditions?v=${firm.version}${suffix}`;
@@ -448,13 +508,31 @@ export default function Cabinet() {
       <Form
         method="post"
         className="cabinet-form"
-        key={firm.version}
-        onChange={() => setDirty(true)}
+        key={draftVersion ?? firm.version}
+        onChange={(event) => {
+          markDirty();
+          if (addressIssue && event.target instanceof Element && event.target.closest(".postal-address"))
+            setCorrectingAddress(true);
+        }}
+        onSubmit={() => setCorrectingAddress(false)}
+        onInvalid={(event) => {
+          // La validation du navigateur précède l'action, même pour un champ masqué.
+          const field = event.currentTarget.querySelector<HTMLInputElement>("input:invalid");
+          if (!field) return;
+          event.preventDefault();
+          setSection(sectionOf(field.name));
+          setInvalid(field.name);
+          requestAnimationFrame(() => {
+            showInvalidField(field);
+            field.focus({ preventScroll: true });
+          });
+        }}
       >
+        <input type="hidden" name="intent" value="save" />
         {back && <input type="hidden" name="retour" value={back.to} />}
         <fieldset
           className="unframed [&_:is([data-slot=input],[data-slot=native-select])]:border-0 [&_:is([data-slot=input],[data-slot=native-select])]:bg-muted [&_:is([data-slot=input],[data-slot=native-select])]:shadow-none"
-          disabled={readOnly}
+          disabled={readOnly || saving}
         >
           <TabsContent
             className="list-card cabinet-panel"
@@ -467,7 +545,7 @@ export default function Cabinet() {
             </p>
             <Champ
               label="Forme juridique"
-              className="cabinet-legal-form [&_[data-slot=select-trigger]]:h-auto [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:whitespace-normal"
+              className="cabinet-legal-form [&_[data-slot=select-trigger]]:py-0 [&_[data-slot=select-value]]:line-clamp-none [&_[data-slot=select-value]]:whitespace-normal [&_[data-slot=select-value]]:leading-tight"
             >
               <Choice
                 name="legalForm"
@@ -475,9 +553,9 @@ export default function Cabinet() {
                 value={legalForm}
                 onValueChange={(value) => {
                   setLegalForm(value);
-                  setDirty(true);
+                  markDirty();
                 }}
-                disabled={readOnly}
+                disabled={readOnly || saving}
                 autoFocus={focus === "legalForm"}
               />
             </Champ>
@@ -569,12 +647,10 @@ export default function Cabinet() {
                 country: firm.country,
               }}
               autoFocus={focus === "street"}
+              checkingCity={checkingCity}
+              onPending={setCheckingCity}
+              issue={addressIssue}
             />
-            {addressIssue && (
-              <p role="alert" className="error">
-                {t(addressIssue.message, addressIssue.vars)}
-          </p>
-        )}
             {firm.address && !firm.street && (
               <p className="muted">
                 {tx("Ancienne adresse : « {v1} ». Reportez-la ci-dessus.", { v1: firm.address.replace(/\n/g, ", ") })}
@@ -588,7 +664,16 @@ export default function Cabinet() {
               </label>
               <label>
                 {t("E-mail")}
-                <Input name="email" type="email" autoComplete="email" defaultValue={firm.email} maxLength={250} />
+                <Input
+                  name="email" type="email" autoComplete="email" defaultValue={firm.email} maxLength={250}
+                  pattern={EMAIL_PATTERN}
+                  onChange={() => setInvalid("")}
+                  aria-invalid={invalid === "email" || undefined}
+                  aria-describedby={invalid === "email" ? "cabinet-email-error" : undefined}
+                />
+                {invalid === "email" && (
+                  <span id="cabinet-email-error" role="alert" className="error">{t(EMAIL_MESSAGE)}</span>
+                )}
               </label>
             </div>
             <label>
@@ -613,7 +698,13 @@ export default function Cabinet() {
                   type="url"
                   defaultValue={firm.salesTermsUrl}
                   maxLength={300}
+                  onChange={() => setInvalid("")}
+                  aria-invalid={invalid === "salesTermsUrl" || undefined}
+                  aria-describedby={invalid === "salesTermsUrl" ? "cabinet-url-error" : undefined}
                 />
+                {invalid === "salesTermsUrl" && (
+                  <span id="cabinet-url-error" role="alert" className="error">{t("Lien des conditions de vente : une adresse en https://.")}</span>
+                )}
               </label>
             )}
           </TabsContent>
@@ -658,8 +749,8 @@ export default function Cabinet() {
           {!readOnly && (dirty || pending) && (
             <div className="cabinet-savebar" role="region" aria-label={t("Enregistrer")}>
               <span>{dirty ? t("Modifications non enregistrées") : t("Fiche à compléter")}</span>
-              <Button name="intent" value="save" disabled={busy}>
-                {t("Enregistrer")}
+              <Button disabled={busy || checkingCity} aria-busy={saving || checkingCity || undefined}>
+                {saving ? t("Enregistrement…") : checkingCity ? t("Vérification…") : t("Enregistrer")}
               </Button>
             </div>
           )}
@@ -772,6 +863,17 @@ export default function Cabinet() {
           busy={busy}
         />
       </TabsContent>
+      {leave.state === "blocked" && dirty && (
+        <ConfirmDialog
+          title={t("Quitter sans enregistrer ?")}
+          confirmLabel={t("Abandonner les modifications")}
+          danger
+          onClose={leave.reset}
+          onConfirm={leave.proceed}
+        >
+          {t("Les modifications en cours seront perdues.")}
+        </ConfirmDialog>
+      )}
       {asking && (
         <RequestDialog
           message={`${t("Correction du nom ou du numéro d'entreprise du bureau :")} `}

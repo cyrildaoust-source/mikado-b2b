@@ -40,10 +40,11 @@ import { ProjectOrdersPanel } from "./orders/OrderControls";
 import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
-import { NumberField } from "./quote/NumberField";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { DecimalField, NumberField } from "./quote/NumberField";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Link,
+  useBlocker,
   useFetcher,
   useNavigation,
   useSubmit,
@@ -64,7 +65,6 @@ import {
   restoreLine,
   setChargeMode,
   setQuantity,
-  money,
   lineTotal,
   fiscalTotals,
   type QuoteState,
@@ -154,6 +154,8 @@ function takePdfRequest() {
   return true;
 }
 
+const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
 export default function Editor({
   q,
   initial,
@@ -161,6 +163,7 @@ export default function Editor({
   admin = true,
   catalogueTarget = null,
   onCatalogueTarget,
+  onRoomsChange,
   shop,
   actor,
   result,
@@ -210,6 +213,7 @@ export default function Editor({
   admin?: boolean;
   catalogueTarget?: CatalogueTarget | null;
   onCatalogueTarget?: (target: CatalogueTarget | null) => void;
+  onRoomsChange?: (rooms: { id: string; title: string }[]) => void;
   shop: string;
   actor: string | null;
   result?: {
@@ -230,7 +234,7 @@ export default function Editor({
    */
   handled: WeakSet<object>;
 }) {
-  const { t: tt, tx, parts, lang } = useT();
+  const { t: tt, tx, parts, lang, money } = useT();
   const draft = useDraft(
       initial,
       actor ? `mikado-draft:${shop}:${actor}:${q.id}` : null,
@@ -252,6 +256,14 @@ export default function Editor({
   const submit = useSubmit(),
     navigation = useNavigation(),
     navigate = useNavigate();
+  // Même protection pour le menu, le fil d'Ariane et le bouton Retour.
+  // Une action sur le devis et ses ancres restent accessibles.
+  const leave = useBlocker(
+    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
+  );
+  useEffect(() => {
+    if (leave.state === "blocked" && !dirty) leave.proceed();
+  }, [leave, dirty]);
   const [error, setError] = useState(""),
     [pdfWait, setPdfWait] = useState(""),
     [working, setWorking] = useState(false),
@@ -260,7 +272,6 @@ export default function Editor({
     [modal, setModal] = useState<
       | "client"
       | "pdf"
-      | "leave"
       | "archive"
       | "policy"
       | "convert"
@@ -277,12 +288,15 @@ export default function Editor({
     [newLot, setNewLot] = useState(false),
     [customer, setCustomer] = useState<Customer | null>(null),
     [zipBusy, setZipBusy] = useState(false),
-    // Page ouverte après « Quitter » : la liste des devis ou le mood board.
-    [leaveTo, setLeaveTo] = useState("/app"),
     [dragging, setDragging] = useState<DragSource | null>(null),
     [dropAt, setDropAt] = useState<string | null>(null),
     [coordsOpen, setCoordsOpen] = useState(false);
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
+  // Une confirmation périmée ne doit pas masquer le message de conflit
+  // ni permettre une seconde tentative sur un état différent.
+  useEffect(() => {
+    setModal((current) => current === "archive" ? null : current);
+  }, [q.updatedAt.getTime()]);
   const toast = useToast();
   // Constat 5 : sur un grand devis, les pièces sont repliées sauf la première ;
   // une pièce repliée ne dessine pas ses lignes.
@@ -308,7 +322,11 @@ export default function Editor({
       navigation.formData?.get("intent") === "prepare",
     legacy = s.schemaVersion === 1,
     locked = legacy || !quoteEditable(q),
-    sections = quoteSections(s, { empty: true });
+    sections = useMemo(() => quoteSections(s, { empty: true }), [s]);
+  // La liste « Ajouter dans » doit déjà contenir la nouvelle pièce au premier rendu.
+  useClientLayoutEffect(() => {
+    onRoomsChange?.(sections.map(({ id, title }) => ({ id, title })));
+  }, [sections, onRoomsChange]);
   const prepareStep = useEtapes(preparing, PREPARE_STEPS, 1800);
   const checker = useQuoteCheck(q.id, s, !locked);
   const [checkNote, setCheckNote] = useState("");
@@ -355,25 +373,52 @@ export default function Editor({
     // Retour du client repris : marqué par l'enregistrement qui porte ses choix.
     feedbackMark = useRef<FeedbackMark | null>(null),
     feedbackSent = useRef<FeedbackMark | null>(null),
-    autoSent = useRef<QuoteState | null>(null),
-    autoFailed = useRef<QuoteState | null>(null),
+    autoSent = useRef<{
+      revision: number;
+      version: number;
+      body: string;
+      pending: boolean;
+      previous: typeof autosave.data;
+    } | null>(null),
+    unconfirmed = useRef(false),
     auto = !locked,
-    [retryTick, setRetryTick] = useState(0);
+    [autoFailed, setAutoFailed] = useState<{ state: QuoteState; retry?: boolean } | null>(null);
+  const retrySave = () => {
+    setAutoFailed(null);
+    setError("");
+  };
+  const discard = () => {
+    unconfirmed.current = false;
+    retrySave();
+    draft.discard();
+  };
+  const failed = dirty && !autoSaving && autoFailed?.state === s;
+  useEffect(() => {
+    if (!failed || !autoFailed?.retry) return;
+    if (!navigator.onLine) {
+      window.addEventListener("online", retrySave, { once: true });
+      return () => window.removeEventListener("online", retrySave);
+    }
+    const t = setTimeout(retrySave, 4000);
+    return () => clearTimeout(t);
+  }, [failed, autoFailed]);
   const statusLabel = dirty
-    ? auto
+    ? auto && !failed
       ? tt("Enregistrement…")
       : tt("Modifications non enregistrées")
     : parts(commercialStatus(q));
   const statusChanged = useChangement(statusLabel) > 0;
   const offlineNotice = () => tt("La connexion a été interrompue. Votre saisie est gardée sur cet appareil et se réenregistre dès que la connexion revient.");
   useEffect(() => {
-    if (!auto || !dirty || autoSaving || busy || autoFailed.current === s)
+    if (!auto || !dirty || autoSaving || busy || failed)
       return;
-    const retry = () => setRetryTick((n) => n + 1);
     const t = setTimeout(() => {
+      // Le routeur peut encore afficher « idle » après submit. Ne jamais
+      // remplacer l'envoi en vol ni expédier un rendu déjà dépassé.
+      if (autoSent.current?.pending || draft.mark !== draft.revision()) return;
       const parsed = quoteSchema.safeParse(s);
       if (!parsed.success) {
-        autoFailed.current = s;
+        setAutoFailed({ state: s });
         reject(quoteIssues(s, parsed.error.issues));
         return;
       }
@@ -381,46 +426,53 @@ export default function Editor({
       // Dès la première saisie, le routeur peut devoir découvrir la route
       // avant le POST. Une panne à ce stade échapperait à l'action cliente.
       if (!navigator.onLine) {
+        setAutoFailed({ state: s, retry: true });
         setError(offlineNotice());
-        window.addEventListener("online", retry, { once: true });
         return;
       }
-      autoSent.current = s;
-      feedbackSent.current = feedbackMark.current;
+      // Si la réponse a été coupée, confirmer d'abord cet envoi exact.
+      // Les corrections faites entre-temps partiront ensuite de sa version.
+      const replay = unconfirmed.current ? autoSent.current : null;
+      autoSent.current = {
+        revision: replay?.revision ?? draft.mark,
+        version: replay?.version ?? draft.baseVersion(),
+        body: replay?.body ?? JSON.stringify(parsed.data),
+        pending: true,
+        previous: autosave.data,
+      };
+      if (!replay) feedbackSent.current = feedbackMark.current;
       autosave.submit(
         {
           intent: "save",
-          version: draft.baseVersion,
-          state: JSON.stringify(parsed.data),
-          ...feedbackMarkFields(feedbackMark.current),
+          version: autoSent.current.version,
+          state: autoSent.current.body,
+          ...(replay ? { retry: "1" } : {}),
+          ...feedbackMarkFields(feedbackSent.current),
         },
-        { method: "post" },
+        { method: "post", flushSync: true },
       );
     }, 700);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("online", retry);
-    };
-  }, [auto, dirty, autoSaving, busy, s, draft.baseVersion, retryTick]);
-  useEffect(() => {
-    if (autosave.state !== "idle" || !autosave.data) return;
+    return () => clearTimeout(t);
+  }, [auto, dirty, autoSaving, busy, s, failed, autosave.data]);
+  useClientLayoutEffect(() => {
+    const sent = autoSent.current;
+    if (!sent?.pending || autosave.state !== "idle" || !autosave.data || autosave.data === sent.previous) return;
+    sent.pending = false;
     if (autosave.data.error && (autosave.data.retry || autosave.data.offline)) {
-      autoFailed.current = autoSent.current;
+      setAutoFailed({ state: s, retry: true });
+      if (autosave.data.offline) unconfirmed.current = true;
       setError(autosave.data.offline ? offlineNotice() : tt(autosave.data.error));
-      const t = setTimeout(() => {
-        autoFailed.current = null;
-        setRetryTick((n) => n + 1);
-      }, 4000);
-      return () => clearTimeout(t);
+      return;
     }
+    unconfirmed.current = false;
     if (autosave.data.error) {
-      autoFailed.current = autoSent.current;
+      setAutoFailed({ state: s });
       setError(tt(autosave.data.error));
       return;
     }
     feedbackMark.current = pendingFeedbackMark(feedbackMark.current, feedbackSent.current, true);
-    if (autoSent.current === s) {
-      draft.saved();
+    if (sent.revision === draft.revision()) {
+      draft.saved(autosave.data.version);
       setError("");
     } else if (autosave.data.version !== undefined) {
       // La saisie a continué pendant l'envoi : la suite part de la version enregistrée.
@@ -477,14 +529,18 @@ export default function Editor({
       submit(
         {
           intent,
-          version: draft.baseVersion,
+          version: draft.baseVersion(),
           state: JSON.stringify(parsed.data),
           ...feedbackMarkFields(feedbackMark.current),
           ...extra,
         },
         { method: "post" },
       );
-    } else submit({ intent, version: q.version, ...extra }, { method: "post" });
+    } else {
+      const stamp: Record<string, number> =
+        intent === "archive" || intent === "unarchive" ? { updatedAt: q.updatedAt.getTime() } : {};
+      submit({ intent, version: q.version, ...stamp, ...extra }, { method: "post" });
+    }
   }
   // Geste réversible (constat 1) : un message avec « Annuler » qui défait ce
   // geste seul. Sans inverse propre, « Annuler » rend l'état d'avant tant que
@@ -535,6 +591,10 @@ export default function Editor({
     setPicker(null);
   }
   function add(items: Line[], target: Target, reversible = false) {
+    if (target.section && !sections.some((x) => x.id === target.section)) {
+      setError(tt("Cette pièce a été retirée. Choisissez une autre pièce avant d’ajouter le produit."));
+      return;
+    }
     const lines = items.map((i) => ({
       ...i,
       id: crypto.randomUUID(),
@@ -679,7 +739,8 @@ export default function Editor({
       const r = await fetch(url);
       const d = await r.json();
       if (!r.ok || !d.items?.length) throw new KeyedError(d.error || "Ce produit n’a pas pu être ajouté. Réessayez.", d.vars);
-      add(d.items, target, true);
+      // La pièce peut avoir été renommée ou retirée pendant la requête.
+      catalogueActions.current.add(d.items, target, true);
     } catch (e) {
       const shown = shownError(e, "Ce produit n’a pas pu être ajouté. Réessayez.");
       setError(tt(shown.text, shown.vars));
@@ -737,7 +798,6 @@ export default function Editor({
   function aimRoom(
     section?: { id: string; title: string },
     quiet = false,
-    rooms = sections.map((x) => ({ id: x.id, title: x.title })),
   ) {
     if (!onCatalogueTarget) return false;
     onCatalogueTarget({
@@ -747,7 +807,6 @@ export default function Editor({
       name: section?.title || "le devis",
       taken: [],
       quiet,
-      rooms,
     });
     return true;
   }
@@ -765,13 +824,13 @@ export default function Editor({
     )
       onCatalogueTarget?.({ ...catalogueTarget, name: targetLotName, quiet: true });
   }, [targetLotName, catalogueTarget, onCatalogueTarget]);
-  const addCardRef = useRef(addCard);
-  addCardRef.current = addCard;
+  const catalogueActions = useRef({ addCard, add });
+  catalogueActions.current = { addCard, add };
   useEffect(() => {
     const onAdd = (e: Event) => {
       // SAFETY: CATALOGUE_ADD n'est émis que par CatalogueBrowser, avec une CatalogueCard en détail.
       const card = (e as CustomEvent<CatalogueCard>).detail;
-      addCardRef.current(
+      catalogueActions.current.addCard(
         card,
         card.group && card.mode === "lot"
           ? { kind: "products", lot: card.group }
@@ -812,14 +871,6 @@ export default function Editor({
       setWorking(false);
       setPdfWait("");
     }
-  }
-  function move(groupId: string, direction: number) {
-    const groups = [...s.groups],
-      i = groups.findIndex((g) => g.id === groupId),
-      j = i + direction;
-    if (j < 0 || j >= groups.length) return;
-    [groups[i], groups[j]] = [groups[j], groups[i]];
-    change({ ...s, groups });
   }
   // Ref en plus de l'état : le navigateur peut envoyer dragover avant le rendu.
   const dragRef = useRef<DragSource | null>(null);
@@ -967,8 +1018,19 @@ export default function Editor({
     );
   }
 
-  const movingGroup = moving ? s.groups.find((g) => g.id === moving) : undefined;
-  const moveDialog = movingGroup && (
+  // Les lignes de plusieurs pièces peuvent être entrelacées dans un devis.
+  const movingRoom = moving ? sections.find((room) => room.groups.some((g) => g.id === moving)) : undefined;
+  const movingIndex = movingRoom?.groups.findIndex((g) => g.id === moving) ?? -1;
+  const movingGroup = movingRoom?.groups[movingIndex];
+  function move(step: -1 | 1) {
+    const neighbor = movingRoom?.groups[movingIndex + step];
+    if (!movingGroup || !neighbor) return;
+    change({
+      ...s,
+      groups: s.groups.map((g) => g === movingGroup ? neighbor : g === neighbor ? movingGroup : g),
+    });
+  }
+  const moveDialog = movingRoom && movingGroup && (
     <Modal
       title={tt("Déplacer {name}", { name: movingGroup.items[0].name })}
       onClose={() => setMoving(null)}
@@ -977,19 +1039,16 @@ export default function Editor({
         <label>
           {tt("Pièce")}
           <NativeSelect
-            value={movingGroup.sectionId}
+            value={movingRoom.id}
             onChange={(e) => {
               const target = sections.find((x) => x.id === e.target.value);
               if (!target) return;
               unfold(target.id);
-              change({
-                ...s,
-                groups: s.groups.map((x) =>
-                  x.id === movingGroup.id
-                    ? { ...x, sectionId: target.id, section: target.title }
-                    : x,
-                ),
-              });
+              change(dropOnQuote(
+                s,
+                { kind: "group", groupId: movingGroup.id },
+                { kind: "section", sectionId: target.id, title: target.title },
+              ));
             }}
           >
             {sections.map((x) => (
@@ -1002,15 +1061,15 @@ export default function Editor({
         <div className="button-row">
           <Button variant="secondary"
             type="button"
-            disabled={s.groups[0].id === movingGroup.id}
-            onClick={() => move(movingGroup.id, -1)}
+            disabled={movingIndex === 0}
+            onClick={() => move(-1)}
           >
             {tt("Monter")}
           </Button>
           <Button variant="secondary"
             type="button"
-            disabled={s.groups.at(-1)!.id === movingGroup.id}
-            onClick={() => move(movingGroup.id, 1)}
+            disabled={movingIndex === movingRoom.groups.length - 1}
+            onClick={() => move(1)}
           >
             {tt("Descendre")}
           </Button>
@@ -1427,15 +1486,13 @@ export default function Editor({
                 </label>
                 <label>
                   {tt("Prix HTVA")}
-                  <NumberField
+                  <DecimalField
+                    price
                     aria-label={tt("Prix {name}", { name: e.name })}
-                    type="number"
-                    min={0}
-                    step=".01"
                     value={e.price / 100}
-                    onChange={(ev) =>
+                    onValue={(next) =>
                       patch(e.id, {
-                        price: Math.round(Number(ev.target.value) * 100),
+                        price: Math.round(next * 100),
                         priceConfirmed: true,
                       })
                     }
@@ -1445,15 +1502,11 @@ export default function Editor({
             ) : (
               <label>
                 {tt("Pourcentage")}
-                <NumberField
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
+                <DecimalField
                   value={e.chargePercent}
-                  onChange={(ev) =>
+                  onValue={(next) =>
                     patch(e.id, {
-                      chargePercent: Number(ev.target.value),
+                      chargePercent: next,
                     })
                   }
                 />
@@ -1462,15 +1515,11 @@ export default function Editor({
             {e.chargePercent === null && (
               <label>
                 {tt("Remise %")}
-                <NumberField
+                <DecimalField
                   aria-label={tt("Remise {name}", { name: e.name })}
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
                   value={e.discount}
-                  onChange={(ev) =>
-                    patch(e.id, { discount: Number(ev.target.value) })
+                  onValue={(next) =>
+                    patch(e.id, { discount: next })
                   }
                 />
               </label>
@@ -1605,31 +1654,42 @@ export default function Editor({
     [s.firstName, s.lastName].flatMap((x) => x.trim() || []).join(" ") ||
     s.client.trim() ||
     tt("Votre client");
-  // Page du projet (mood board, carnet) : on prévient si la saisie n'est pas enregistrée.
-  const go = (to: string) => {
-    if (dirty) {
-      setLeaveTo(to);
-      setModal("leave");
-    } else navigate(to);
-  };
-  // L’avertissement doit aussi rester disponible si le réseau vient de couper.
-  const leave = modal === "leave" && (
-    <>
-      <p>{tt("Les modifications en cours seront perdues.")}</p>
-      <footer className="modal-actions">
-        <Button variant="secondary" onClick={() => setModal(null)}>{tt("Continuer le devis")}</Button>
-        <Button
-          variant="destructive"
-          onClick={() => {
-            draft.discard();
-            navigate(leaveTo);
-          }}
-        >
-          {tt("Quitter")}
-        </Button>
-      </footer>
-    </>
-  );
+  // La copie locale et l'annulation restent accessibles si le réseau
+  // coupe avant le chargement de la fenêtre.
+  let leaveDialog: ReactNode = null;
+  if (leave.state === "blocked" && dirty) {
+    const title = failed ? tt("Modifications non enregistrées") : tt("Enregistrement…");
+    const content = (
+      <>
+        <p role="status">
+          {failed ? error : tt("Le devis se fermera après l’enregistrement.")}
+        </p>
+        {failed && draft.storageError && (
+          <p role="alert">{tt("Impossible de garder une copie sur cet appareil.")}</p>
+        )}
+        <footer className="modal-actions">
+          <Button variant="secondary" onClick={leave.reset}>{tt("Continuer le devis")}</Button>
+          {failed && (
+            <>
+              <Button variant="destructive" onClick={discard}>{tt("Abandonner les modifications")}</Button>
+              {!draft.storageError && (
+                <Button onClick={() => {
+                  if (draft.keep()) leave.proceed();
+                }}>
+                  {tt("Garder une copie et quitter")}
+                </Button>
+              )}
+            </>
+          )}
+        </footer>
+      </>
+    );
+    leaveDialog = (
+      <Modal title={title} onClose={leave.reset} fallback={<><h2>{title}</h2>{content}</>}>
+        {content}
+      </Modal>
+    );
+  }
 
   // « Partager » : la version figée part ; un brouillon modifié se fige d'abord.
   const openShare = () => {
@@ -1683,17 +1743,7 @@ export default function Editor({
     <main className="workspace quote-editor">
       <Breadcrumb
         items={[
-          {
-            label: tt("Devis"),
-            to: "/app/devis",
-            onClick: (e) => {
-              if (dirty) {
-                e.preventDefault();
-                setLeaveTo("/app/devis");
-                setModal("leave");
-              }
-            },
-          },
+          { label: tt("Devis"), to: "/app/devis" },
           // Le nom du projet s'affiche en entier juste dessous, en titre :
           // le fil d'Ariane garde le numéro, qu'il ne coupe plus (10/12/2026).
           { label: q.number ?? s.project },
@@ -1716,7 +1766,7 @@ export default function Editor({
                 {statusLabel}
               </span>
             </StatusBadge>
-            <SyncLine confirmedAt={draft.lastSync} pending={dirty} failed={Boolean(error) && dirty} />
+            <SyncLine confirmedAt={draft.lastSync} pending={dirty} failed={failed} />
             <ShareStatus share={share} />
           </div>
         </div>
@@ -1739,10 +1789,10 @@ export default function Editor({
           >
             {active && (
               <>
-                <DropdownMenuItem onSelect={() => go(`/app/quotes/${q.id}/moodboard`)}>
+                <DropdownMenuItem onSelect={() => navigate(`/app/quotes/${q.id}/moodboard`)}>
                   {tt("Mood board")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => go(`/app/quotes/${q.id}/carnet`)}>
+                <DropdownMenuItem onSelect={() => navigate(`/app/quotes/${q.id}/carnet`)}>
                   {tt("Carnet")}
                 </DropdownMenuItem>
               </>
@@ -1967,15 +2017,15 @@ export default function Editor({
           </Button>
         </div>
       )}
-      {auto && dirty && autoFailed.current === s && (
+      {auto && failed && (
         <div className="save-strip">
           <span>{tt("Modifications non enregistrées")}</span>
           <div>
-            <Button variant="secondary" disabled={busy} onClick={draft.discard}>
+            <Button variant="secondary" disabled={busy} onClick={discard}>
               {tt("Abandonner")}
             </Button>
             {/* Constat 25 : un seul bouton plein, celui du PDF dans l'en-tête. */}
-            <Button variant="secondary" disabled={busy} onClick={() => send("save")}>
+            <Button variant="secondary" disabled={busy} onClick={retrySave}>
               {tt("Enregistrer")}
             </Button>
           </div>
@@ -2119,7 +2169,7 @@ export default function Editor({
                 id: crypto.randomUUID(),
                 name: String(data.get("name")),
                 detail: String(data.get("detail")),
-                price: Math.round(Number(data.get("price")) * 100),
+                price: Math.round(Number(String(data.get("price")).replace(",", ".")) * 100),
                 qty: 1,
                 discount: 0,
                 vatRate: 21,
@@ -2145,14 +2195,7 @@ export default function Editor({
             )}
             <label>
               {tt("Prix HTVA")}
-              <NumberField
-                name="price"
-                type="number"
-                min={0}
-                max={1000000}
-                step=".01"
-                required
-              />
+              <DecimalField price name="price" />
             </label>
             <label>
               {tt("Description")}
@@ -2190,11 +2233,7 @@ export default function Editor({
               undoable(tt("Modification appliquée."), next);
               // Le catalogue ajoute désormais dans cette pièce (Cyril, 06/12/2026) :
               // sans cela, « + » visait la dernière pièce affichée.
-              aimRoom(
-                { id, title },
-                true,
-                quoteSections(next, { empty: true }).map((x) => ({ id: x.id, title: x.title })),
-              );
+              aimRoom({ id, title }, true);
               requestAnimationFrame(() =>
                 document
                   .getElementById(`lot-${id}`)
@@ -2294,15 +2333,7 @@ export default function Editor({
           </footer>
         </Modal>
       )}
-      {leave && (
-        <Modal
-          title={tt("Quitter sans enregistrer ?")}
-          onClose={() => setModal(null)}
-          fallback={<><h2>{tt("Quitter sans enregistrer ?")}</h2>{leave}</>}
-        >
-          {leave}
-        </Modal>
-      )}
+      {leaveDialog}
       {modal === "check" && (
         <QuoteCheckDialog
           state={s}

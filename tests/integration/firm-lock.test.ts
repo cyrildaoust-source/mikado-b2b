@@ -1,9 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
-import { getFirm, lockedFields, saveFirm } from "../../app/services/firm.server";
+import { FirmIssueError, getFirm, lockedFields, saveFirm } from "../../app/services/firm.server";
 
 const blank = { name: "", legacyAddress: "", vat: "", phone: "", email: "", website: "" };
+
+test("bureau : refuser une nouvelle paire incohérente sans bloquer une ancienne fiche", async () => {
+  const u = await db.user.create({
+    data: { email: `firm-cp-${Date.now()}@test.be`, name: "Anne", role: "architect" },
+  });
+  const address = { ...blank, street: "Rue du test 2", postalCode: "1050", city: "Uccle" };
+  const save = (patch: Partial<typeof address> & { country?: string }) =>
+    saveFirm(u.id, { ...address, ...patch }, { lockIdentity: true });
+  await assert.rejects(save({}), (e) => e instanceof FirmIssueError && e.field === "city");
+  await db.firmProfile.create({ data: { userId: u.id, address: "Rue du test 2\n1050 Uccle" } });
+  await save({ phone: "2" });
+  assert.equal((await getFirm(u.id)).phone, "2");
+  await save({ city: "Ixelles" });
+  await assert.rejects(save({}), FirmIssueError);
+  assert.equal((await getFirm(u.id)).city, "Ixelles");
+  await save({ country: "FR", postalCode: "75001", city: "Paris" });
+  assert.equal((await getFirm(u.id)).city, "Paris");
+});
 
 test("identité figée pour l'architecte, coordonnées libres, Mikado Deco corrige", async () => {
   const u = await db.user.create({

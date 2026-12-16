@@ -102,18 +102,15 @@ export function PriceViewMenu({
           align="end"
           asChild
           onCloseAutoFocus={(event) => {
-            const button = menu.current;
-            if (!button || document.activeElement?.closest('[role="dialog"], [role="alertdialog"], dialog[open]')) {
+            // Pendant la fermeture, on peut déjà avoir défilé ou repris la saisie.
+            const box = menu.current?.getBoundingClientRect();
+            if (
+              !box ||
+              box.bottom <= stickyBarBottom() ||
+              box.top >= window.innerHeight ||
+              document.activeElement !== document.body
+            )
               event.preventDefault();
-              return;
-            }
-            // La fermeture peut finir après un défilement ou la réponse du serveur.
-            // Le retour du focus ne doit pas ramener le catalogue en haut.
-            const box = button.getBoundingClientRect();
-            if (box.bottom <= stickyBarBottom() || box.top >= window.innerHeight) {
-              event.preventDefault();
-              if (document.activeElement === document.body) button.focus({ preventScroll: true });
-            }
           }}
         >
           <div ref={setPanel}>

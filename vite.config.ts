@@ -12,10 +12,19 @@ import { stylesDessin } from "./scripts/styles-dessin";
 // l'interface. Garder le nom utilisé par le thème et le texte de la planche.
 const interVariable: PostcssPlugin = {
   postcssPlugin: "mikado-inter-variable",
-  Declaration: {
-    "font-family"(decl) {
-      if (/^["']?Inter Variable["']?$/.test(decl.value)) decl.value = "Inter";
-    },
+  Once(root, { result }) {
+    // Dans l'outil, une police arrivée tard ne doit pas faire passer le prix
+    // sur une deuxième ligne, y compris au retour d'un éditeur de dessin.
+    const outil = /[/\\]racine(?:-dessin)?\.css(?:\?|$)/.test(result.opts.from ?? "");
+    root.walkAtRules("font-face", (face) => {
+      face.walkDecls("font-family", (decl) => {
+        if (!/^["']?Inter Variable["']?$/.test(decl.value)) return;
+        decl.value = "Inter";
+        if (outil) face.walkDecls("font-display", (display) => {
+          display.value = "optional";
+        });
+      });
+    });
   },
 };
 

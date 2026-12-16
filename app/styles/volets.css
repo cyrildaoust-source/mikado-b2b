@@ -7,16 +7,36 @@
     display: none !important;
   }
 }
+.quote-workspace .skip-catalogue {
+  display: none;
+}
 @media (min-width: 1001px) {
-  .quote-workspace[data-initial="saved"] > [data-group] > [data-panel]:first-child {
+  .quote-workspace .skip-catalogue {
+    display: block;
+    position: absolute;
+    top: var(--espace-8);
+    right: var(--espace-16);
+    z-index: var(--plan-5);
+  }
+  .quote-workspace .skip-catalogue:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+  .quote-workspace > [data-group] > [data-panel]:first-child {
+    position: relative;
+  }
+  .quote-workspace[data-initial] > [data-group] > [data-panel]:first-child {
     min-width: var(--taille-300) !important;
     max-width: calc(100% - var(--taille-520) - var(--trait-1)) !important;
   }
-  /* Au montage, les volets remplacent les 33vw du serveur par des proportions.
-     Forcer flex-basis ajouterait ces 33vw à la part du catalogue. */
+  /* Avant la première mesure du volet, reproduire defaultCatalogueWidth
+     et réserver la largeur minimale du devis dès le rendu serveur. */
   .quote-workspace[data-initial="default"] > [data-group] > [data-panel]:first-child {
-    min-width: var(--taille-340) !important;
-    max-width: var(--taille-640) !important;
+    flex-grow: 0 !important;
+    flex-basis: clamp(var(--taille-340), var(--taille-33vw), var(--taille-640)) !important;
+  }
+  .quote-workspace[data-initial="default"] > [data-group] > [data-panel]:last-child {
+    flex-grow: 1 !important;
   }
   .catalogue-pane {
     height: 100%;

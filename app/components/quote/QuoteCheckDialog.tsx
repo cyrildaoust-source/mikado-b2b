@@ -2,7 +2,7 @@ import { Disclosure } from "../Disclosure";
 import { INTL, type Lang } from "../../i18n/core";
 import { useMemo, useState, type ReactNode } from "react";
 import type { QuoteCheckState } from "./QuoteCheck";
-import { money, signedMoney, totals, type QuoteState } from "../../domain/quote";
+import { totals, type QuoteState } from "../../domain/quote";
 import {
   applyCheck,
   type CheckChoice,
@@ -39,7 +39,7 @@ export function QuoteCheckDialog({
   onReplace?: (item: CheckItem) => void;
   onClose: () => void;
 }) {
-  const { t, tx, lang } = useT();
+  const { t, tx, lang, money, signedMoney } = useT();
   const { check, snapshot, demoSkus, loading, error } = checker;
   const [choices, setChoices] = useState<Record<string, CheckChoice>>({});
 

@@ -13,7 +13,7 @@ test("erreur montrée : un refus rédigé passe, une panne technique non", () =>
   console.error = () => {};
   try {
     assert.equal(publicMessage(prisma, "t"), TECHNICAL_MESSAGE);
-    assert.equal(publicMessage(Error("Can't reach database server at ep-x.neon.tech:5432"), "t"), TECHNICAL_MESSAGE);
+    assert.equal(publicMessage(Error("Can't reach database server at ep-x.example.test:5432"), "t"), TECHNICAL_MESSAGE);
     assert.equal(publicMessage(new SyntaxError("Unexpected token"), "t"), TECHNICAL_MESSAGE);
     assert.equal(publicMessage("texte", "t", "Repli."), "Repli.");
   } finally {

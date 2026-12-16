@@ -2,7 +2,6 @@ import { useRef } from "react";
 import type { FetcherWithComponents } from "react-router";
 import { ConfirmFormDialog } from "../ui/ConfirmDialog";
 import { supplierLine } from "./DecisionPanel";
-import { money } from "../../domain/format";
 import { splitName } from "../../domain/person";
 import { SALES_TERMS_URL } from "../../domain/legal";
 import { Optional } from "../Optional";
@@ -27,7 +26,7 @@ export function DirectOrderDialog({
   fetcher: FetcherWithComponents<OrderResult>;
   onClose: () => void;
 }) {
-  const { t, tx } = useT();
+  const { t, tx, money } = useT();
   const check = useVerification(f.data?.field, f.data?.error);
   const form = useRef<HTMLFormElement | null>(null);
   const busy = f.state !== "idle";
