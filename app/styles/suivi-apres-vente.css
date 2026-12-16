@@ -4,7 +4,7 @@
   margin: 0 0 var(--espace-16);
   padding: var(--espace-14) var(--espace-16);
   border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--surface);
 }
 .issues-panel-head {
@@ -15,7 +15,7 @@
 }
 .issues-panel h2 {
   margin: 0;
-  font-size: var(--texte-16);
+  font-size: var(--t-section);
 }
 .issues-panel > button {
   justify-self: start;
@@ -33,7 +33,7 @@
   padding: var(--espace-12) var(--espace-14);
   border: var(--trait-1) solid var(--line);
   border-left: var(--trait-3) solid var(--warn);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
 }
 .issues-item.is-progress {
   border-left-color: var(--info);
@@ -59,19 +59,19 @@
   display: block;
   max-width: min(var(--taille-260), 100%);
   max-height: var(--taille-200);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   object-fit: cover;
 }
 .issues-response {
   margin: 0;
   padding: var(--espace-8) var(--espace-12);
-  border-radius: var(--radius);
+  border-radius: var(--radius-field);
   background: var(--ground);
   white-space: pre-line;
 }
 .issues-response span {
   display: block;
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   color: var(--ink-2);
 }
 .issues-update,

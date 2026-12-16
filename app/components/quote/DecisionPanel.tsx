@@ -248,28 +248,32 @@ export function DecisionPanel({
             }}
           >
             <input type="hidden" name="seal" value={signPreview?.seal ?? ""} />
-            <div className="name-pair">
-              <label>
-                {t("Prénom")}
-                <input
-                  name="firstName"
-                  autoComplete="given-name"
-                  defaultValue={splitName(signerName).first}
-                  required
-                  maxLength={60}
-                />
-              </label>
-              <label>
-                {t("Nom")}
-                <input
-                  name="lastName"
-                  autoComplete="family-name"
-                  defaultValue={splitName(signerName).last}
-                  required
-                  maxLength={60}
-                />
-              </label>
-            </div>
+            {signPreview?.studioName ? (
+              <p>{t("Vous signez au nom de {studio}.", { studio: signPreview.studioName })}</p>
+            ) : (
+              <div className="name-pair">
+                <label>
+                  {t("Prénom")}
+                  <input
+                    name="firstName"
+                    autoComplete="given-name"
+                    defaultValue={splitName(signerName).first}
+                    required
+                    maxLength={60}
+                  />
+                </label>
+                <label>
+                  {t("Nom")}
+                  <input
+                    name="lastName"
+                    autoComplete="family-name"
+                    defaultValue={splitName(signerName).last}
+                    required
+                    maxLength={60}
+                  />
+                </label>
+              </div>
+            )}
             <label className="decision-confirm">
               <input type="checkbox" name="confirm" required />
               <span>

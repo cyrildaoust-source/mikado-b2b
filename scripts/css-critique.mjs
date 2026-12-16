@@ -21,15 +21,19 @@ const DYNAMIC =
 function collect(dynamic) {
   const re = new RegExp(dynamic.source, "g");
   const sheet = [...document.styleSheets].find((s) => /\/ensemble[-.]/.test(s.href || ""));
+  // Une ancienne copie en ligne peut fausser les mesures de la nouvelle.
+  const previous = document.getElementById("critique")?.sheet;
+  if (previous) previous.disabled = true;
   const kept = [];
   const visible = (el) => {
     if (el === document.documentElement || el === document.body) return true;
     const r = el.getBoundingClientRect();
-    return r.top < innerHeight && r.bottom >= 0;
+    return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0;
   };
   const matches = (selector) => {
-    // Le menu « Menu » s'ouvre sans JavaScript : ses règles viennent toutes.
-    if (/pro-nav/.test(selector)) return true;
+    // Le tiroir se charge avec navigation.css. Seule la barre est visible au départ.
+    if (/\.(menu-open|nav-sub-opening)\b/.test(selector)) return false;
+    if (/pro-nav|\.dash-head/.test(selector)) return true;
     for (const part of selector.split(/,(?![^(]*\))/)) {
       const plain = part.replace(re, "").trim() || "*";
       try {
@@ -44,6 +48,8 @@ function collect(dynamic) {
     [...rules].forEach((r, i) => {
       const at = [...path, i].join(".");
       if (r instanceof CSSStyleRule) {
+        // Déjà importés en tête de la feuille, pour que /mark reste la seule source.
+        if (r.selectorText === ":root" && (r.style.getPropertyValue("--paper") || r.style.getPropertyValue("--bouton-principal-fond"))) return;
         if (matches(r.selectorText)) kept.push(at);
       } else if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule || r.constructor.name === "CSSContainerRule") {
         walk(r.cssRules, [...path, i]);
@@ -98,7 +104,8 @@ for (const width of widths) {
 }
 const page = await browser.newPage();
 await page.goto(origin + "/app", { waitUntil: "networkidle" });
-const css = await page.evaluate(serialize, [...all]);
+// CSSOM explicite l’unité des marges nulles. Rétablir la notation des feuilles source.
+const css = (await page.evaluate(serialize, [...all])).replaceAll("margin: 0px;", "margin: 0;");
 await browser.close();
 
 const header = `/*
@@ -108,6 +115,8 @@ const header = `/*
  */
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-500.css";
+@import "./jetons.css";
+@import "./regles.css";
 `;
 writeFileSync(new URL("../app/styles/critique.css", import.meta.url), `${header}${css}\n`);
 console.log(`${all.size} règles, ${css.length} caractères`);

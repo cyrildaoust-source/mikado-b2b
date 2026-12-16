@@ -1,5 +1,5 @@
 import { type ActionFunctionArgs } from "react-router";
-import { context, isExternal, requireAdmin } from "../services/context.server";
+import { context, requireAdmin } from "../services/context.server";
 import { readForm } from "../services/form.server";
 import {
   DeliveryRefused,
@@ -13,7 +13,6 @@ import {
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   requireAdmin(c);
-  if (isExternal(c)) throw new Response("Réservé à Mikado Deco", { status: 403 });
   const form = await readForm(request);
   const id = Number(form.get("quote")),
     step = String(form.get("step") || ""),

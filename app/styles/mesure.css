@@ -14,9 +14,7 @@
 /* Noms de projet longs : liste des devis, devis récents de l'accueil, palier
    suivant, volet du devis ouvert, nom d'une ligne du devis, fil d'Ariane et
    en-tête du mood board ; consignes sous un champ. */
-.quote-table td > a,
-.dash-recent strong,
-.dash-welcome span,
+:is(.quote-table, .dash-table) td > a,
 .quote-panel header strong,
 .product-name .product-name-button,
 .breadcrumb a,
@@ -26,6 +24,6 @@ label .muted,
 .mbe :is(.hint-fine, .hint-coarse) {
   max-width: var(--mesure);
 }
-.quote-table td > a {
+:is(.quote-table, .dash-table) td > a {
   display: inline-block;
 }

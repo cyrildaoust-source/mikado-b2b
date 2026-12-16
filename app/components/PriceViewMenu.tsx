@@ -38,7 +38,7 @@ export function PriceViewMenu({
     if (!open || !panel || !page) return;
     // Seules les commandes sous la liste perdent leur cible tactile.
     const controls = page.querySelectorAll<HTMLElement>(
-      ".catalogue-filters > :not([inert]), .product-values > :not([inert])",
+      ".catalogue-shelves > :not([inert]), .catalogue-filters > :not([inert]), .product-values > :not([inert])",
     );
     const cover = () => {
       const box = panel.getBoundingClientRect();

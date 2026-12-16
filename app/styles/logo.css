@@ -6,9 +6,8 @@
  */
 .mk-logo {
   display: inline-flex;
-  /* Le bas du dessin (la ligne de base de « Mikado. ») se pose sur la
-     ligne de base de « Pro ». */
-  align-items: baseline;
+  align-items: center;
+  vertical-align: middle;
   gap: var(--espace-6);
   color: var(--ink);
   line-height: var(--interligne-1);
@@ -21,23 +20,32 @@
   height: var(--taille-18);
 }
 .mk-logo-pro {
-  color: var(--ink-3);
-  font-size: var(--texte-15);
-  font-weight: var(--graisse-500);
+  display: inline-flex;
+  align-items: center;
+  color: var(--bouton-principal-texte);
+  background: var(--bouton-principal-fond);
+  border-radius: var(--radius-small);
+  padding: var(--espace-4) var(--espace-6);
+  font-size: var(--t-small);
+  font-weight: var(--graisse-600);
   letter-spacing: 0;
 }
 
-/* Barre latérale ou barre du haut : le logo garde sa taille partout. */
-.pro-app .pro-nav .pro-brand .mk-logo {
-  font-size: var(--texte-15);
+@media (max-width: 359px) {
+  .pro-nav:has(.pro-new-quote) .mk-logo-mark {
+    height: var(--taille-12);
+  }
+  .pro-nav:has(.pro-new-quote) .mk-logo-pro {
+    padding: var(--espace-3) var(--espace-4);
+    font-size: var(--t-tiny);
+  }
 }
-/* Le menu architecte conserve sa largeur dans l’éditeur de devis.
-   La marque seule reste réservée au menu réduit et à l’éditeur admin. */
-.pro-app .pro-nav.is-collapsed .pro-brand .mk-logo-mark,
-.pro-app:not([data-architecte]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-mark {
-  height: var(--taille-12);
-}
+/* Menu réduit aux icônes et éditeur de devis : la marque seule, centrée. */
 @media (min-width: 1181px) {
+  .pro-app .pro-nav.is-collapsed .pro-brand .mk-logo-mark,
+  .pro-app:not([data-architecte]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-mark {
+    height: var(--taille-12);
+  }
   .pro-app:not([data-architecte]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-pro {
     display: none;
   }
@@ -48,5 +56,5 @@
   height: var(--taille-22);
 }
 .auth-card .auth-brand .mk-logo-pro {
-  font-size: var(--texte-17);
+  font-size: var(--t-body);
 }

@@ -1,14 +1,17 @@
 import { type Prisma, PrismaClient } from "@prisma/client";
-import { assertSupabaseTarget, supabaseEnabled } from "./services/supabase-config.server";
+import { configureSupabaseDatabase } from "./services/supabase-config.server";
 import { errorFields } from "./domain/fields";
 
-if (supabaseEnabled()) assertSupabaseTarget();
-process.env.DATABASE_URL ||= process.env.POSTGRES_URL;
-if (process.env.VERCEL_ENV === "preview") {
-  if (!process.env.PREVIEW_DATABASE_URL)
-    throw Error("Préversion sans base de test : reliez la base PREVIEW.");
-  process.env.DATABASE_URL = process.env.PREVIEW_DATABASE_URL;
-  process.env.DATABASE_URL_UNPOOLED = process.env.PREVIEW_DATABASE_URL_UNPOOLED || process.env.PREVIEW_DATABASE_URL;
+if (!configureSupabaseDatabase()) {
+  if (process.env.VERCEL_ENV === "preview") {
+    if (!process.env.PREVIEW_DATABASE_URL)
+      throw Error("Préversion sans base de test : reliez la base PREVIEW.");
+
+    process.env.DATABASE_URL = process.env.PREVIEW_DATABASE_URL;
+    process.env.DATABASE_URL_UNPOOLED = process.env.PREVIEW_DATABASE_URL_UNPOOLED || process.env.PREVIEW_DATABASE_URL;
+  } else if (!process.env.SUPABASE_PROJECT_REF && !process.env.POSTGRES_POOLER_HOST) {
+    process.env.DATABASE_URL ||= process.env.POSTGRES_URL;
+  }
 }
 
 /**

@@ -19,7 +19,7 @@
   border-radius: var(--pill);
   background: var(--bouton-selection-fond);
   color: var(--bouton-selection-texte);
-  font-size: var(--texte-12);
+  font-size: var(--t-small);
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-0-04em);
   cursor: pointer;
@@ -43,8 +43,8 @@
 }
 .lang-switch-full button {
   min-height: var(--taille-34);
-  padding: 0 var(--espace-16);
-  font-size: var(--texte-14);
+  padding: 0 var(--control-pad);
+  font-size: var(--t-body);
   letter-spacing: 0;
 }
 /* Pages publiques (connexion, inscription) : en haut à droite. */

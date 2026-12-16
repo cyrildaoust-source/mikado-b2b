@@ -1,6 +1,10 @@
+import { Link } from "react-router";
+import { Disclosure } from "../Disclosure";
 import { INTL, type Lang } from "../../i18n/core";
 import {
   PURCHASE_STEP_LABEL,
+  PURCHASE_PAGE_COUNT,
+  PURCHASE_PAGE_SIZE,
   type PurchaseStep,
   type PurchaseView,
   type SupplierBlock,
@@ -17,7 +21,8 @@ const day = (lang: Lang, iso: string) =>
       timeZone: TZ,
     },
   );
-const pieces = (n: number) => `${n} pièce${n > 1 ? "s" : ""}`;
+const pieces = (t: ReturnType<typeof useT>["t"], n: number) =>
+  n > 1 ? t("{n} pièces", { n }) : t("{n} pièce", { n });
 
 const TONE: Record<
   PurchaseStep,
@@ -35,8 +40,8 @@ function Order({ o }: { o: PurchaseView }) {
   return (
     <li>
       <s-badge tone={TONE[o.step]}>{t(PURCHASE_STEP_LABEL[o.step])}</s-badge>{" "}{tx("{gras} · {v1} le {v2} · {v3}{v4}", { gras: <b>{o.name}</b>, v1: o.step === "draft" ? t("créé") : t("commandé"), v2: day(lang, o.orderedAt), v3: o.step === "partial"
-        ? t("{accepted} sur {v2} reçues", { accepted: o.accepted, v2: pieces(o.ordered) })
-        : pieces(o.ordered), v4: o.arrivesAt &&
+        ? t("{accepted} sur {v2} reçues", { accepted: o.accepted, v2: pieces(t, o.ordered) })
+        : pieces(t, o.ordered), v4: o.arrivesAt &&
         o.step !== "draft" &&
         t(" · arrivée annoncée le {v1}", { v1: day(lang, o.arrivesAt) }) })}
     </li>
@@ -46,9 +51,10 @@ function Order({ o }: { o: PurchaseView }) {
 export function SupplierOrdersSection({ block }: { block: SupplierBlock }) {
   const { t } = useT();
   return (
-    <section className="list-card dash-section" aria-labelledby="dash-supplier">
+    <section className="dash-section" aria-labelledby="dash-supplier">
       <div className="dash-section-head">
         <h2 id="dash-supplier">{t("Commandes fournisseurs")}</h2>
+        <Link to="/app/commandes">{t("Commandes par marque")}</Link>
       </div>
       {block.state === "access" ? (
         <p className="dash-empty">
@@ -82,9 +88,9 @@ function SupplierBody({
     <>
       {missingTransfer > 0 && (
         <p className="dash-late" role="status">
-          {tx("{v1} : sur le bon, « Créer un transfert », sinon pas de réception.", { v1: missingTransfer > 1
-            ? t("{missingTransfer} bons commandés n'ont pas de transfert", { missingTransfer })
-            : t("Un bon commandé n'a pas de transfert") })}
+          {missingTransfer > 1
+            ? t("{n} transferts à créer dans Shopify avant réception.", { n: missingTransfer })
+            : t("Un transfert à créer dans Shopify avant réception.")}
         </p>
       )}
       {open.length > 0 && (
@@ -99,19 +105,19 @@ function SupplierBody({
           <tbody>
             {open.map((r) => (
               <tr key={r.supplier}>
-                <td data-label="Marque">
+                <td data-label={t("Marque")}>
                   <b>{r.supplier}</b>
                 </td>
-                <td data-label="Bons">
+                <td data-label={t("Bons")}>
                   <ul className="supplier-orders">
                     {r.orders.map((o) => (
                       <Order key={o.id} o={o} />
                     ))}
                   </ul>
                 </td>
-                <td data-label="À recevoir" className="dash-num">
+                <td data-label={t("À recevoir")} className="dash-num">
                   {r.pending ? (
-                    pieces(r.pending)
+                    pieces(t, r.pending)
                   ) : (
                     <span className="muted">—</span>
                   )}
@@ -121,18 +127,35 @@ function SupplierBody({
           </tbody>
         </table>
       )}
+      {block.projects.length > 0 && (
+        <Disclosure title={t("Bons par projet")} aside={block.projects.length}>
+          <ul className="supplier-orders">
+            {block.projects.map((p) => (
+              <li key={p.id}>
+                <Link to={`/app/commandes?projet=${p.id}`}>{p.title}</Link>{" · "}
+                {tx("{found}/{of} réf. sur un bon fournisseur ({v1}){v2}", {
+                  found: p.found, of: p.of, v1: p.orders.join(", "),
+                  v2: p.received > 0 && (p.received > 1
+                    ? t(" · {received} reçues", { received: p.received })
+                    : t(" · {received} reçue", { received: p.received })),
+                })}
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
       {received.length > 0 && (
-        <details className="supplier-received">
-          <summary>{tx("Derniers bons reçus ({length})", { length: received.length })}</summary>
+        <Disclosure title={t("Derniers bons reçus ({length})", { length: received.length })}>
           <ul className="supplier-orders">
             {received.map((o) => (
               <Order key={o.id} o={o} />
             ))}
           </ul>
-        </details>
+        </Disclosure>
       )}
       <p className="dash-note">
-        {tx("Lecture seule. Recevez dans Shopify (Produits › Transferts › Recevoir des articles).{v1}", { v1: block.truncated && t(" Seuls les 100 bons les plus récents sont lus.") })}
+        {t("Réception dans Shopify › Produits › Transferts.")}
+        {block.truncated && " " + t("Les {n} derniers bons sont affichés.", { n: PURCHASE_PAGE_SIZE * PURCHASE_PAGE_COUNT })}
       </p>
     </>
   );

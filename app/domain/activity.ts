@@ -52,8 +52,38 @@ export function duration(ms: number): string {
   return `${h} h ${String(m).padStart(2, "0")}`;
 }
 
-export const visitMs = (v: { startedAt: Date; lastSeenAt: Date }) =>
-  Math.max(0, v.lastSeenAt.getTime() - v.startedAt.getTime());
+type Visit = { startedAt: Date; lastSeenAt: Date };
+
+export function visitMs(v: Visit, since?: Date, until?: Date) {
+  const start = Math.max(v.startedAt.getTime(), since?.getTime() ?? -Infinity);
+  const end = Math.min(v.lastSeenAt.getTime(), until?.getTime() ?? Infinity);
+  return Math.max(0, end - start);
+}
+
+/** Estimation sur les visites existantes, de l'ouverture d'une page à la suivante
+ * ou au dernier signal de la visite. Une erreur interrompt aussi l'intervalle. */
+export function projectTimes(
+  visits: (Visit & { events: { kind: string; path: string; at: Date }[] })[],
+  since: Date,
+  now: Date,
+) {
+  const times = new Map<number, number>();
+  for (const { startedAt, lastSeenAt, events } of visits) {
+    const start = Math.max(startedAt.getTime(), since.getTime());
+    const end = Math.min(lastSeenAt.getTime(), now.getTime());
+    for (const [i, event] of events.entries()) {
+      if (event.kind !== "page") continue;
+      const match = /^\/app\/quotes\/(\d+)(?:\/(?:moodboard|carnet))?$/.exec(event.path);
+      if (!match) continue;
+      const id = Number(match[1]);
+      if (!Number.isSafeInteger(id) || id < 1) continue;
+      const next = events[i + 1]?.at.getTime() ?? end;
+      const elapsed = Math.min(end, next) - Math.max(start, event.at.getTime());
+      if (elapsed > 0) times.set(id, (times.get(id) ?? 0) + elapsed);
+    }
+  }
+  return times;
+}
 
 export const continues = (lastSeenAt: Date, now: Date) =>
   now.getTime() - lastSeenAt.getTime() < VISIT_GAP_MS;

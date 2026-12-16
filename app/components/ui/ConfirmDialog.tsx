@@ -32,12 +32,12 @@ export function ConfirmDialog({
     <Modal title={title} onClose={onClose} className="confirm-dialog">
       {children && <div className="confirm-dialog-body">{children}</div>}
       <div className="modal-actions">
-        <button type="button" className="secondary" onClick={onClose}>
+        <button type="button" onClick={onClose}>
           {cancelLabel ?? t("Annuler")}
         </button>
         <button
           type="button"
-          className={danger ? "primary danger" : "primary"}
+          className={danger ? "danger" : "primary"}
           disabled={busy}
           aria-busy={busy || undefined}
           onClick={onConfirm}

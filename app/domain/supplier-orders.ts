@@ -3,6 +3,9 @@
  * commandé sans transfert ne peut pas être reçu, l'outil le signale.
  */
 
+export const PURCHASE_PAGE_SIZE = 10;
+export const PURCHASE_PAGE_COUNT = 10;
+
 export type PurchaseShipment = {
   status: string;
   totalAcceptedQuantity: number;
@@ -186,7 +189,7 @@ export type SupplierBlock =
       state: "ok";
       summary: SupplierOrders;
       truncated: boolean;
-      projects: Record<number, ProjectPurchase>;
+      projects: (ProjectPurchase & { id: number; title: string })[];
     }
   | { state: "access" }
   | { state: "error" };

@@ -1,5 +1,5 @@
+import { useT } from "../../i18n/react";
 import { Link } from "react-router";
-import { useLang } from "../../i18n/react";
 import { orderDay } from "../orders/OrderControls";
 
 export type OpenIssue = {
@@ -15,30 +15,27 @@ export type OpenIssue = {
 };
 
 export function OpenIssuesSection({ issues }: { issues: OpenIssue[] }) {
-  const lang = useLang();
+  const { t, lang } = useT();
   if (!issues.length) return null;
   return (
-    <section className="list-card dash-section" aria-labelledby="dash-issues">
+    <section className="dash-section" aria-labelledby="dash-issues">
       <div className="dash-section-head">
-        <h2 id="dash-issues">Problèmes à la livraison</h2>
-        <p className="muted">
-          Signalés par les architectes, pas encore réglés. Répondez depuis le devis :
-          l'architecte reçoit un e-mail.
-        </p>
+        <h2 id="dash-issues">{t("Problèmes à la livraison")}</h2>
+        <p className="muted">{t("Répondez depuis le devis pour prévenir l’architecte par e-mail.")}</p>
       </div>
       <table className="dash-table">
         <thead>
           <tr>
-            <th>Projet</th>
-            <th>Problème</th>
-            <th>Statut</th>
-            <th>Signalé</th>
+            <th>{t("Projet")}</th>
+            <th>{t("Problème")}</th>
+            <th>{t("Statut")}</th>
+            <th>{t("Signalé")}</th>
           </tr>
         </thead>
         <tbody>
           {issues.map((i) => (
             <tr key={i.id}>
-              <td data-label="Projet">
+              <td data-label={t("Projet")}>
                 <Link to={`/app/quotes/${i.quoteId}#issues-panel-title`}>
                   {i.number || i.title}
                 </Link>
@@ -47,12 +44,12 @@ export function OpenIssuesSection({ issues }: { issues: OpenIssue[] }) {
                   {i.owner}
                 </small>
               </td>
-              <td data-label="Problème">
-                {i.kindLabel}
+              <td data-label={t("Problème")}>
+                {t(i.kindLabel)}
                 {i.product && <small>{i.product}</small>}
               </td>
-              <td data-label="Statut">{i.statusLabel}</td>
-              <td data-label="Signalé">{orderDay(lang, i.createdAt)}</td>
+              <td data-label={t("Statut")}>{t(i.statusLabel)}</td>
+              <td data-label={t("Signalé")}>{orderDay(lang, i.createdAt)}</td>
             </tr>
           ))}
         </tbody>

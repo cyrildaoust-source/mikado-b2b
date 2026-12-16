@@ -122,9 +122,6 @@ export default function App() {
           <link key={href} rel="preload" as="font" type="font/woff2" href={href} crossOrigin="anonymous" />
         ))}
         <Links />
-        {root?.regles ? (
-          <style id="regles-mark" nonce={nonce} dangerouslySetInnerHTML={{ __html: root.regles }} />
-        ) : null}
       </head>
       <body>
         <LangProvider lang={lang}>
@@ -135,6 +132,9 @@ export default function App() {
         {sheets.filter((href) => href !== ensembleCss).map((href) => (
           <link key={href} rel="stylesheet" href={href} />
         ))}
+        {root?.regles ? (
+          <style id="regles-mark" nonce={nonce} dangerouslySetInnerHTML={{ __html: root.regles }} />
+        ) : null}
         {root?.insights && <MesureVitesse />}
         <ScrollRestoration nonce={nonce} />
         <Scripts nonce={nonce} />

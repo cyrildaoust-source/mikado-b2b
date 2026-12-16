@@ -16,20 +16,21 @@ import {
   useRouteError,
   useRouteLoaderData,
 } from "react-router";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { canCreateQuotes, context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
-import { APP_NAME } from "../domain/brand";
+import { APP_NAME, STUDIO_NAME } from "../domain/brand";
+import { jeton } from "../design/jetons";
 import { Logo } from "../components/Logo";
 import { SHOWROOM_ENABLED } from "../domain/showroom";
 import { useT } from "../i18n/react";
 import { openMenus, useMenus } from "../components/useMenus";
 import { LIBELLES } from "../i18n/libelles";
-import { CommandPalette } from "../components/CommandPalette";
+import { CommandPalette, type PalettePage } from "../components/CommandPalette";
 import { useSwipeToClose } from "../components/gestures";
 
 const editorHandle = z.object({ editor: z.boolean().catch(false) }).catch({ editor: false });
@@ -115,13 +116,11 @@ function useActivity(enabled: boolean) {
 function AccountMenu({
   user,
   demo,
-  account,
   active,
   onOpen,
 }: {
   user: NavUser;
   demo: boolean;
-  account: boolean;
   active: boolean;
   onOpen?: () => void;
 }) {
@@ -137,22 +136,16 @@ function AccountMenu({
       <span className="account-initials" aria-hidden="true">
         {initials(user.name)}
       </span>
-      <span className="account-name">{user.name}</span>
+      <span className="account-name">{user.team ? STUDIO_NAME : user.name}</span>
     </>
   );
   const cls = `account-link${active ? " active" : ""}`;
   if (demo)
     return (
       <div className="account-menu account-static">
-        {account ? (
-          <Link to="/app/compte" className={cls} title={`${user.name} · ${t("Mon compte")}`}>
-            {identity}
-          </Link>
-        ) : (
-          <span className="account-link" title={user.name}>
-            {identity}
-          </span>
-        )}
+        <Link to="/app/compte" className={cls} title={`${user.name} · ${t("Mon compte")}`}>
+          {identity}
+        </Link>
       </div>
     );
   return (
@@ -175,11 +168,8 @@ function AccountMenu({
         }}
       >
         <div className="account-menu-links">
-          {account && <Link to="/app/compte">{t("Mon compte")}</Link>}
-          <SwitchView user={user} />
-          <Form method="post" action="/deconnexion">
-            <button>{t("Se déconnecter")}</button>
-          </Form>
+          <Link to="/app/compte">{t("Mon compte")}</Link>
+          <AccountActions user={user} />
         </div>
       </div>
     </details>
@@ -188,13 +178,24 @@ function AccountMenu({
 
 type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
 
-function SwitchView({ user }: { user: NavUser }) {
+function AccountActions({ user }: { user: NavUser }) {
   const { t } = useT();
-  if (!user || (user.role !== "admin" && !user.fromAdmin)) return null;
   return (
-    <Form method="post" action="/app/changer-de-vue">
-      <button>{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</button>
-    </Form>
+    <>
+      {user?.role === "admin" && (
+        <Form method="post" action="/app/changer-de-vue">
+          <button name="vue" value="studio">{t("Ouvrir Mikado Studio")}</button>
+        </Form>
+      )}
+      {(user?.role === "admin" || user?.fromAdmin) && (
+        <Form method="post" action="/app/changer-de-vue">
+          <button>{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</button>
+        </Form>
+      )}
+      <Form method="post" action="/deconnexion">
+        <button>{t("Se déconnecter")}</button>
+      </Form>
+    </>
   );
 }
 
@@ -232,7 +233,7 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
   );
 }
 
-const NO_PREFETCH = /^\/app\/matieres(\/|\?|$)/;
+const NO_PREFETCH = /^\/app\/(admin|a-facturer|activite|commandes|utilisateurs|parrainage|matieres)(\/|\?|$)/;
 
 function useNavPrefetch() {
   const [page, setPage] = useState<string | null>(null);
@@ -259,6 +260,11 @@ function useNavPrefetch() {
   };
 }
 
+type NavItem = PalettePage & {
+  icon: ReactNode;
+  children?: PalettePage[];
+};
+
 function ProNav({
   demo,
   user,
@@ -270,7 +276,6 @@ function ProNav({
   canQuote?: boolean;
   menuIcons?: boolean;
 }) {
-  const { t: tt } = useT();
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
   const { t } = useT();
@@ -281,6 +286,9 @@ function ProNav({
     document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax${secure}`;
   };
   useEffect(() => {
+    const desktop = window.matchMedia(`(min-width: ${jeton("--rupture-1181")})`);
+    const sync = () => setCollapsed(desktop.matches && /(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(document.cookie));
+    if (!desktop.matches) setCollapsed(false);
     // Ancien réglage gardé dans le navigateur : repris une fois, en témoin.
     try {
       const old = localStorage.getItem("mikado-menu");
@@ -289,6 +297,8 @@ function ProNav({
       if (old && !document.cookie.includes("mikado-menu=")) remember(old === "icones");
       if (document.cookie.includes("mikado-menu=")) localStorage.removeItem("mikado-menu");
     } catch {}
+    desktop.addEventListener("change", sync);
+    return () => desktop.removeEventListener("change", sync);
   }, []);
   const collapse = (next: boolean) => {
     setCollapsed(next);
@@ -307,12 +317,11 @@ function ProNav({
   const hereSearch = going ? going.search : search;
   const inPieces =
     here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
-  const inShelf = inPieces;
   const toggle = useRef<HTMLElement>(null);
   useEffect(() => {
     navReady = true;
   }, []);
-  useEffect(() => setOpen(false), [pathname, search]);
+  useEffect(() => setOpen(false), [pathname, search, admin]);
   useEffect(() => {
     if (!open) return;
     openMenus().forEach((menu) => (menu.open = false));
@@ -323,11 +332,10 @@ function ProNav({
       root.style.overflow = before;
     };
   }, [open]);
-  const nav = useNavigation();
   const creating =
-    nav.state !== "idle" &&
-    nav.formMethod === "POST" &&
-    !!nav.formAction?.startsWith("/app?index");
+    moving.state !== "idle" &&
+    moving.formMethod === "POST" &&
+    !!moving.formAction?.startsWith("/app?index");
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -362,46 +370,129 @@ function ProNav({
     onClose: () => setOpen(false),
   });
   const ahead = useNavPrefetch();
-  const account = demo ? t("Mode local · catalogue fictif") : user?.name;
-  // Pages de la palette ⌘K : celles du menu, selon le compte.
-  const palettePages = [
-    { label: t("Accueil"), to: "/app", words: "tableau de bord" },
-    { label: admin ? t("Devis") : t("Mes devis"), to: "/app/devis" },
-    ...(canQuote ? [{ label: t("Carnets"), to: "/app/carnets", words: "notes" }] : []),
-    ...(admin
-      ? [
-          { label: t("Commandes"), to: "/app/commandes" },
-          { label: t("À facturer"), to: "/app/a-facturer", words: "factures" },
-        ]
-      : []),
-    ...(canQuote || admin ? [{ label: t("Catalogue"), to: "/app/catalogue", words: "produits" }] : []),
-    { label: t("Marques"), to: "/app/marques" },
-    ...(canQuote
-      ? [
-          { label: t("Sélection"), to: "/app/selection", words: "favoris" },
-          { label: t("Échantillons"), to: "/app/echantillons" },
-        ]
-      : []),
-    ...(canQuote || admin
-      ? [{ label: t("Pièces détachées"), to: "/app/catalogue?rayon=pieces" }]
-      : []),
-    ...(admin
-      ? [
-          { label: t("Échantillons"), to: "/app/echantillons" },
-          { label: t("Matières"), to: "/app/matieres", words: "tissus" },
-          { label: t("Activité"), to: "/app/activite" },
-          { label: t("Accès"), to: "/app/utilisateurs", words: "utilisateurs comptes" },
-        ]
-      : []),
-    ...(user ? [{ label: tt("Parrainage"), to: "/app/parrainage" }] : []),
-    ...(user && !admin
-      ? [
-          { label: t("Mon compte"), to: "/app/compte", words: "profil" },
-          { label: t("Mon bureau"), to: "/app/cabinet", words: "logo conditions" },
-          { label: t("Ma pratique"), to: "/app/pratique" },
-        ]
-      : []),
+  const account = demo ? t("Mode local · catalogue fictif") : user?.team ? STUDIO_NAME : user?.name;
+  // Le menu et la recherche ⌘K partagent les mêmes destinations et les mêmes droits.
+  const items: NavItem[] = [
+    {
+      to: "/app",
+      label: t("Accueil"),
+      words: "tableau de bord",
+      icon: <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />,
+    },
+    {
+      to: "/app/devis",
+      label: admin ? t("Devis") : t("Mes devis"),
+      icon: (
+        <>
+          <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
+          <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
+        </>
+      ),
+    },
   ];
+  if (canQuote)
+    items.push({
+      to: "/app/carnets",
+      label: t("Carnets"),
+      words: "notes",
+      icon: (
+        <>
+          <path d="M3.5 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8z" />
+          <path d="M3.5 1.5v13M2 4.5h3M2 8h3M2 11.5h3M7 5h3.5" />
+        </>
+      ),
+    });
+  if (canQuote || admin) {
+    const catalogue: PalettePage[] = [{ to: "/app/marques", label: t("Marques") }];
+    if (canQuote) catalogue.push({ to: "/app/selection", label: t("Sélection"), words: "favoris" });
+    catalogue.push({ to: "/app/echantillons", label: t("Échantillons") });
+    catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
+    items.push({
+      to: "/app/catalogue",
+      label: t("Catalogue"),
+      words: "produits",
+      icon: (
+        <>
+          <rect x="2" y="2" width="5" height="5" rx="1" />
+          <rect x="9" y="2" width="5" height="5" rx="1" />
+          <rect x="2" y="9" width="5" height="5" rx="1" />
+          <rect x="9" y="9" width="5" height="5" rx="1" />
+        </>
+      ),
+      children: user ? catalogue : [],
+    });
+  }
+  if (user)
+    items.push({
+      to: "/app/demandes",
+      label: t("Demandes"),
+      icon: <path d="M2 3.5h12v7H6l-3 2.5v-2.5H2z" />,
+    });
+  if (SHOWROOM_ENABLED && (canQuote || admin))
+    items.push({
+      to: "/app/showroom",
+      label: admin ? t("Visites") : t("Showroom"),
+      icon: (
+        <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
+      ),
+    });
+  if (user)
+    items.push({
+      to: "/app/parrainage",
+      label: t("Parrainage"),
+      icon: (
+        <>
+          <rect x="2" y="6" width="12" height="8" rx="1" />
+          <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
+        </>
+      ),
+    });
+  if (admin)
+    items.push({
+      to: "/app/admin",
+      label: t("Administration"),
+      words: "gestion",
+      icon: (
+        <>
+          <rect x="2" y="2" width="12" height="12" rx="2" />
+          <path d="M5 10.5V8m3 2.5v-5m3 5V7" />
+        </>
+      ),
+      children: [
+        { to: "/app/commandes", label: t("Commandes"), words: "marques fournisseurs" },
+        { to: "/app/a-facturer", label: t("À facturer"), words: "factures" },
+        { to: "/app/activite", label: t("Activité"), words: "architectes visites temps" },
+        { to: "/app/utilisateurs", label: t("Accès"), words: "utilisateurs comptes" },
+        { to: "/app/matieres", label: t("Matières"), words: "tissus" },
+        { to: "/mark", label: t("Règles du design") },
+      ],
+    });
+  if (user)
+    items.push({
+      to: "/app/compte",
+      label: t("Mon compte"),
+      words: "profil",
+      icon: (
+        <>
+          <circle cx="8" cy="5.5" r="2.75" />
+          <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
+        </>
+      ),
+      children: admin
+        ? []
+        : [
+            { to: "/app/cabinet", label: t("Mon bureau"), words: "logo conditions" },
+            { to: "/app/pratique", label: t("Ma pratique") },
+          ],
+    });
+  const palettePages = items.flatMap((item) => [item, ...(item.children ?? [])]);
+  const active = ({ to }: PalettePage) => {
+    if (to === "/app") return here === to;
+    if (to === "/app/devis") return within(to, "/app/quotes");
+    if (to === "/app/catalogue") return within(to) && !inPieces;
+    if (to === "/app/catalogue?rayon=pieces") return inPieces;
+    return within(to);
+  };
   return (
     <nav
       ref={navRef}
@@ -468,203 +559,54 @@ function ProNav({
             }
           />
         )}
-        <NavLink to="/app" end title={t("Accueil")} className={() => (here === "/app" ? "active" : undefined)}>
-          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />
-          </svg>
-          <span className="nav-label">{t("Accueil")}</span>
-        </NavLink>
-        <NavLink
-          to="/app/devis"
-          title={admin ? t("Devis") : t("Mes devis")}
-          className={() => (within("/app/devis", "/app/quotes") ? "active" : undefined)}
-        >
-          <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
-            <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
-          </svg>
-          <span className="nav-label">{admin ? t("Devis") : t("Mes devis")}</span>
-        </NavLink>
-        {canQuote && (
-          <NavLink
-            to="/app/carnets"
-            title={t("Carnets")}
-            className={() => (within("/app/carnets") ? "active" : undefined)}
-          >
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3.5 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8z" />
-              <path d="M3.5 1.5v13M2 4.5h3M2 8h3M2 11.5h3M7 5h3.5" />
-            </svg>
-            <span className="nav-label">{t("Carnets")}</span>
-          </NavLink>
-        )}
-        {canQuote && SHOWROOM_ENABLED && (
-          <NavLink to="/app/showroom" title={t("Showroom")} className={() => (within("/app/showroom") ? "active" : undefined)}>
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
-            </svg>
-            <span className="nav-label">{t("Showroom")}</span>
-          </NavLink>
-        )}
-        {admin && (
-          <>
-            <NavLink
-              to="/app/commandes"
-              title={t("Commandes")}
-              className={() =>
-                within("/app/commandes")
-                  ? "active"
-                  : within("/app/a-facturer")
-                    ? "parent-active"
-                    : undefined
-              }
-            >
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M1.5 4.5 8 1.5l6.5 3v7L8 14.5l-6.5-3z" />
-                <path d="M1.5 4.5 8 7.5l6.5-3M8 7.5v7" />
-              </svg>
-              <span className="nav-label">{t("Commandes")}</span>
-            </NavLink>
-            {within("/app/commandes", "/app/a-facturer") && (
-              <NavSub aria-label={t("Commandes")}>
-                <NavLink to="/app/a-facturer" className={() => (within("/app/a-facturer") ? "active" : undefined)}>{t("À facturer")}</NavLink>
-              </NavSub>
-            )}
-          </>
-        )}
-        {(canQuote || admin) && (
-          <NavLink
-            to="/app/catalogue"
-            title={t("Catalogue")}
-            className={() =>
-              within("/app/catalogue") && !inShelf
-                ? "active"
-                : inShelf || within("/app/marques", "/app/matieres", "/app/selection") || (!admin && within("/app/echantillons"))
-                  ? "parent-active"
-                  : undefined
-            }
-          >
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="2" width="5" height="5" rx="1" />
-              <rect x="9" y="2" width="5" height="5" rx="1" />
-              <rect x="2" y="9" width="5" height="5" rx="1" />
-              <rect x="9" y="9" width="5" height="5" rx="1" />
-            </svg>
-            <span className="nav-label">{t("Catalogue")}</span>
-          </NavLink>
-        )}
-        {user && (!admin || within("/app/catalogue", "/app/marques", "/app/matieres", "/app/selection")) && (
-          <NavSub aria-label={t("Catalogue")}>
-            <NavLink to="/app/marques" className={() => (within("/app/marques") ? "active" : undefined)}>{t("Marques")}</NavLink>
-            {canQuote && <NavLink to="/app/selection" className={() => (within("/app/selection") ? "active" : undefined)}>{t("Sélection")}</NavLink>}
-            {canQuote && <NavLink to="/app/echantillons" className={() => (within("/app/echantillons") ? "active" : undefined)}>{t("Échantillons")}</NavLink>}
-            {admin && <NavLink to="/app/matieres" className={() => (within("/app/matieres") ? "active" : undefined)}>{t("Matières")}</NavLink>}
-            {(canQuote || admin) && <NavLink to="/app/catalogue?rayon=pieces" className={() => (inPieces ? "active" : undefined)}>{t("Pièces détachées")}</NavLink>}
-          </NavSub>
-        )}
-        {user && <NavLink to="/app/demandes" title={t("Demandes")} className={() => (within("/app/demandes") ? "active" : undefined)}><svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v7H6l-3 2.5v-2.5H2z" /></svg><span className="nav-label">{t("Demandes")}</span></NavLink>}
-        {admin && (
-          <>
-            <span className="nav-section">{t("Gestion")}</span>
-            <NavLink to="/app/echantillons" title={t("Échantillons")} className={() => (within("/app/echantillons") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="2" y="5" width="8" height="9" rx="1" />
-                <path d="M5 5V2.5h9V12h-4" />
-              </svg>
-              <span className="nav-label">{t("Échantillons")}</span>
-            </NavLink>
-            {SHOWROOM_ENABLED && (
-              <NavLink to="/app/showroom" title={t("Visites")} className={() => (within("/app/showroom") ? "active" : undefined)}>
-                <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
-                </svg>
-                <span className="nav-label">{t("Visites")}</span>
-              </NavLink>
-            )}
-            <NavLink to="/app/activite" title={t("Activité")} className={() => (within("/app/activite") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M1.5 8.5h3l2-5 3 9 2-4h3" />
-              </svg>
-              <span className="nav-label">{t("Activité")}</span>
-            </NavLink>
-            <NavLink to="/app/utilisateurs" title={t("Accès")} className={() => (within("/app/utilisateurs") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="6" cy="5.5" r="2.5" />
-                <path d="M1.5 13.5c.3-2.4 2.1-4 4.5-4s4.2 1.6 4.5 4M11 3.2a2.5 2.5 0 0 1 0 4.6M12.5 9.9c1.2.6 1.9 1.9 2 3.6" />
-              </svg>
-              <span className="nav-label">{t("Accès")}</span>
-            </NavLink>
-            <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <rect x="2" y="6" width="12" height="8" rx="1" />
-                <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
-              </svg>
-              <span className="nav-label">{tt("Parrainage")}</span>
-            </NavLink>
-            {/* Règles du design : couleurs et boutons de tout l'outil (14/12/2026). */}
-            <NavLink to="/mark" title={t("Règles du design")}>
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="8" cy="8" r="6" />
-                <path d="M8 2v12M2 8h6" />
-              </svg>
-              <span className="nav-label">{t("Règles du design")}</span>
-            </NavLink>
-          </>
-        )}
-        {user && !admin && (
-          <NavLink to="/app/parrainage" title={tt("Parrainage")} className={() => (within("/app/parrainage") ? "active" : undefined)}>
-            <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="2" y="6" width="12" height="8" rx="1" />
-              <path d="M1.5 4h13v2h-13zM8 4v10M8 4C7 2 5.5 1.5 4.8 2.2 4 3 5 4 8 4zm0 0c1-2 2.5-2.5 3.2-1.8C12 3 11 4 8 4z" />
-            </svg>
-            <span className="nav-label">{tt("Parrainage")}</span>
-          </NavLink>
-        )}
-        {/* Mon compte sur tous les comptes, Mikado Deco compris : la langue,
-            les conditions et les mentions légales y sont depuis que l'outil n'a
-            plus de pied de page (Cyril, 14/12/2026). */}
-        {user && (
-          <>
-            <NavLink
-              to="/app/compte"
-              title={t("Mon compte")}
-              className={() =>
-                within("/app/compte", "/app/cabinet", "/app/pratique") ? "nav-account active" : "nav-account"
-              }
-            >
-              <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="8" cy="5.5" r="2.75" />
-                <path d="M2.5 14c.4-2.9 2.6-4.75 5.5-4.75s5.1 1.85 5.5 4.75" />
-              </svg>
-              <span className="nav-label">{t("Mon compte")}</span>
-            </NavLink>
-            {!admin && within("/app/compte", "/app/cabinet", "/app/pratique") && (
-              <NavSub aria-label={t("Mon compte")}>
-                <NavLink to="/app/compte" end className={() => (within("/app/compte") ? "active" : undefined)}>
-                  {t("Profil")}
-                </NavLink>
-                <NavLink to="/app/cabinet" className={() => (within("/app/cabinet") ? "active" : undefined)}>{t("Mon bureau")}</NavLink>
-                <NavLink to="/app/pratique" className={() => (within("/app/pratique") ? "active" : undefined)}>{t("Ma pratique")}</NavLink>
-              </NavSub>
-            )}
-          </>
-        )}
+        {items.map((item) => {
+          const { to, label, icon, children = [] } = item;
+          const current = active(item);
+          const parent = children.some(active);
+          // Garder les liens suivants à la même hauteur dans la barre latérale.
+          const expanded = current || parent || (to === "/app/catalogue" && !open);
+          const state = current ? "active" : parent ? "parent-active" : "";
+          return (
+            <Fragment key={to}>
+              <Link
+                to={to}
+                title={label}
+                onClick={collapsed && children.length ? () => collapse(false) : undefined}
+                aria-label={label}
+                aria-current={current ? "page" : undefined}
+                className={to === "/app/compte" ? `nav-account ${state}` : state}
+              >
+                <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">{icon}</svg>
+                <span className="nav-label">{label}</span>
+              </Link>
+              {children.length > 0 && expanded && (
+                <NavSub aria-label={label}>
+                  {children.map((page) => (
+                    <Link
+                      key={page.to}
+                      to={page.to}
+                      aria-current={active(page) ? "page" : undefined}
+                      className={active(page) ? "active" : undefined}
+                    >
+                      {page.label}
+                    </Link>
+                  ))}
+                </NavSub>
+              )}
+            </Fragment>
+          );
+        })}
         {open && (
           <div className="pro-nav-account">
             <span className="muted">{account}</span>
-            {!demo && <SwitchView user={user} />}
-            {!demo && (
-              <Form method="post" action="/deconnexion">
-                <button>{t("Se déconnecter")}</button>
-              </Form>
-            )}
+            {!demo && <AccountActions user={user} />}
           </div>
         )}
       </div>
       <div className="pro-nav-end">
         {canQuote && (
           <Form method="post" action="/app?index" className="pro-new-quote">
-            <button aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
+            <button className="primary" aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
               <span>
                 {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
               </span>
@@ -674,7 +616,6 @@ function ProNav({
         <AccountMenu
           user={user}
           demo={demo}
-          account={!!user}
           active={within("/app/compte", "/app/cabinet", "/app/pratique")}
           onOpen={collapsed ? () => collapse(false) : undefined}
         />

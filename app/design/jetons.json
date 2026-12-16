@@ -25,18 +25,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-000000-a60-2",
-      "valeur": "rgba(0, 0, 0, 0.6)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-0b5cab",
-      "valeur": "#0b5cab",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-0d0d0d",
       "valeur": "#0d0d0d",
       "groupe": "Couleurs",
@@ -49,20 +37,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-1a1b25",
-      "valeur": "#1a1b25",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-1a3f8e",
       "valeur": "#1a3f8e",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-1a3f8e-a18",
-      "valeur": "rgba(26, 63, 142, 0.18)",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -145,12 +121,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-5d5d5a",
-      "valeur": "#5d5d5a",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-5f5d58",
       "valeur": "#5f5d58",
       "groupe": "Couleurs",
@@ -177,12 +147,6 @@
     {
       "variable": "--couleur-6b6e74",
       "valeur": "#6b6e74",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-6c7688",
-      "valeur": "#6c7688",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -271,12 +235,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-8a5312",
-      "valeur": "#8a5312",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-8a8577",
       "valeur": "#8a8577",
       "groupe": "Couleurs",
@@ -337,20 +295,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-1640a6",
-      "valeur": "#1640a6",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-2355e8",
       "valeur": "#2355e8",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-10327f",
-      "valeur": "#10327f",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -391,12 +337,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-30313d",
-      "valeur": "#30313d",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-55554f",
       "valeur": "#55554f",
       "groupe": "Couleurs",
@@ -423,18 +363,6 @@
     {
       "variable": "--couleur-111111-a32",
       "valeur": "rgba(17, 17, 17, 0.32)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-181814-a5",
-      "valeur": "rgba(24, 24, 20, 0.05)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-181814-a9",
-      "valeur": "rgba(24, 24, 20, 0.09)",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -469,12 +397,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-217005",
-      "valeur": "#217005",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-505058-a12",
       "valeur": "rgba(80, 80, 88, 0.12)",
       "groupe": "Couleurs",
@@ -493,26 +415,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-596171",
-      "valeur": "#596171",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-666666",
       "valeur": "#666666",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-686865",
-      "valeur": "#686865",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-737069",
-      "valeur": "#737069",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -531,12 +435,6 @@
     {
       "variable": "--couleur-a3a39c",
       "valeur": "#a3a39c",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-a33a2b",
-      "valeur": "#a33a2b",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -601,12 +499,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-b9c2cc",
-      "valeur": "#b9c2cc",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-b9ccff",
       "valeur": "#b9ccff",
       "groupe": "Couleurs",
@@ -621,12 +513,6 @@
     {
       "variable": "--couleur-b99268",
       "valeur": "#b99268",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-c4c0b8",
-      "valeur": "#c4c0b8",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -697,12 +583,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-cfcfcc",
-      "valeur": "#cfcfcc",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-cfcfcf",
       "valeur": "#cfcfcf",
       "groupe": "Couleurs",
@@ -739,12 +619,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-d8dee4",
-      "valeur": "#d8dee4",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-d9d4cb",
       "valeur": "#d9d4cb",
       "groupe": "Couleurs",
@@ -769,12 +643,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-dcdcd7",
-      "valeur": "#dcdcd7",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ddd1bc",
       "valeur": "#ddd1bc",
       "groupe": "Couleurs",
@@ -783,12 +651,6 @@
     {
       "variable": "--couleur-ddd5c6",
       "valeur": "#ddd5c6",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-ddd5c6-2",
-      "valeur": "rgb(221, 213, 198)",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -841,30 +703,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-e6e4df",
-      "valeur": "#e6e4df",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-e6e6e3",
-      "valeur": "#e6e6e3",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-e6e6e3-2",
-      "valeur": "rgb(230, 230, 227)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-e6ecfa",
-      "valeur": "#e6ecfa",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-e7ddcc",
       "valeur": "#e7ddcc",
       "groupe": "Couleurs",
@@ -913,18 +751,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-e9f2fc",
-      "valeur": "#e9f2fc",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-eaf7e4",
-      "valeur": "#eaf7e4",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ebe1d0",
       "valeur": "#ebe1d0",
       "groupe": "Couleurs",
@@ -943,12 +769,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-ebeef1",
-      "valeur": "#ebeef1",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ecece8",
       "valeur": "#ecece8",
       "groupe": "Couleurs",
@@ -957,24 +777,6 @@
     {
       "variable": "--couleur-eee9df",
       "valeur": "#eee9df",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-eee9df-2",
-      "valeur": "rgb(238, 233, 223)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-eef2f9",
-      "valeur": "#eef2f9",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-efefee",
-      "valeur": "#efefee",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1045,18 +847,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-f6f1e9",
-      "valeur": "#f6f1e9",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-f6f2ec",
-      "valeur": "#f6f2ec",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-f6f6f5",
       "valeur": "#f6f6f5",
       "groupe": "Couleurs",
@@ -1075,26 +865,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-fafaf8",
-      "valeur": "#fafaf8",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-fbf1ef",
-      "valeur": "#fbf1ef",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-fbf3e4",
       "valeur": "#fbf3e4",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-fdeef2",
-      "valeur": "#fdeef2",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1135,20 +907,8 @@
       "role": ""
     },
     {
-      "variable": "--couleur-ffffff-2",
-      "valeur": "rgb(255, 255, 255)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-ffffff-a8",
       "valeur": "rgba(255, 255, 255, 0.08)",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-ffffff-a8-2",
-      "valeur": "#ffffff14",
       "groupe": "Couleurs",
       "role": ""
     },
@@ -1351,12 +1111,6 @@
       "role": ""
     },
     {
-      "variable": "--espace-0-25em",
-      "valeur": "0.25em",
-      "groupe": "Espacements",
-      "role": ""
-    },
-    {
       "variable": "--espace-0-25rem",
       "valeur": "0.25rem",
       "groupe": "Espacements",
@@ -1399,20 +1153,8 @@
       "role": ""
     },
     {
-      "variable": "--espace-0-5rem",
-      "valeur": "0.5rem",
-      "groupe": "Espacements",
-      "role": ""
-    },
-    {
       "variable": "--espace-0-6cqw",
       "valeur": "0.6cqw",
-      "groupe": "Espacements",
-      "role": ""
-    },
-    {
-      "variable": "--espace-0-75rem",
-      "valeur": "0.75rem",
       "groupe": "Espacements",
       "role": ""
     },
@@ -1741,12 +1483,6 @@
       "role": ""
     },
     {
-      "variable": "--espace-38",
-      "valeur": "38px",
-      "groupe": "Espacements",
-      "role": ""
-    },
-    {
       "variable": "--espace-40",
       "valeur": "40px",
       "groupe": "Espacements",
@@ -1867,12 +1603,6 @@
       "role": ""
     },
     {
-      "variable": "--taille-moins-32",
-      "valeur": "-32px",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
       "variable": "--taille-0-18cqw",
       "valeur": "0.18cqw",
       "groupe": "Dimensions",
@@ -1939,12 +1669,6 @@
       "role": ""
     },
     {
-      "variable": "--taille-2-8em",
-      "valeur": "2.8em",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
       "variable": "--taille-3",
       "valeur": "3px",
       "groupe": "Dimensions",
@@ -1977,12 +1701,6 @@
     {
       "variable": "--taille-4",
       "valeur": "4px",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
-      "variable": "--taille-4-5em",
-      "valeur": "4.5em",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -2365,12 +2083,6 @@
       "role": ""
     },
     {
-      "variable": "--taille-68",
-      "valeur": "68px",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
       "variable": "--taille-70ch",
       "valeur": "70ch",
       "groupe": "Dimensions",
@@ -2631,12 +2343,6 @@
     {
       "variable": "--taille-220",
       "valeur": "220px",
-      "groupe": "Dimensions",
-      "role": ""
-    },
-    {
-      "variable": "--taille-232",
-      "valeur": "232px",
       "groupe": "Dimensions",
       "role": ""
     },
@@ -3187,12 +2893,6 @@
       "role": ""
     },
     {
-      "variable": "--texte-48",
-      "valeur": "48px",
-      "groupe": "Tailles de texte",
-      "role": ""
-    },
-    {
       "variable": "--graisse-400",
       "valeur": "400",
       "groupe": "Graisses",
@@ -3601,24 +3301,6 @@
       "role": ""
     },
     {
-      "variable": "--ombre-38",
-      "valeur": "rgba(17, 17, 17, 0.06) 0px 0px 0px 1px inset, rgba(17, 17, 17, 0.08) 0px 1px 2px",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-39",
-      "valeur": "rgba(17, 17, 17, 0.06) 0px 0px 0px 3px",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-42",
-      "valeur": "rgba(22, 24, 26, 0.2) 0px 1px 2px",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
       "variable": "--ombre-17",
       "valeur": "0 -6px 18px rgba(17, 17, 17, 0.08)",
       "groupe": "Ombres",
@@ -3643,12 +3325,6 @@
       "role": ""
     },
     {
-      "variable": "--ombre-40",
-      "valeur": "0 0 0 1px rgba(26, 27, 37, 0.06), 0 8px 24px rgba(26, 27, 37, 0.12)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
       "variable": "--ombre-18",
       "valeur": "0 0 0 1px rgba(138, 106, 61, 0.5)",
       "groupe": "Ombres",
@@ -3667,12 +3343,6 @@
       "role": ""
     },
     {
-      "variable": "--ombre-41",
-      "valeur": "0 1px 1px rgba(26, 27, 37, 0.06)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
       "variable": "--ombre-21",
       "valeur": "0 1px 2px rgba(0, 0, 0, 0.2)",
       "groupe": "Ombres",
@@ -3687,18 +3357,6 @@
     {
       "variable": "--ombre-37",
       "valeur": "0 1px 2px rgba(17, 17, 17, 0.06)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-20",
-      "valeur": "0 1px 2px rgba(22, 24, 26, 0.2)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-44",
-      "valeur": "0 1px 2px rgba(22, 24, 26, 0.06)",
       "groupe": "Ombres",
       "role": ""
     },
@@ -3735,12 +3393,6 @@
     {
       "variable": "--ombre-5",
       "valeur": "0 6px 18px rgba(16, 24, 40, 0.1)",
-      "groupe": "Ombres",
-      "role": ""
-    },
-    {
-      "variable": "--ombre-43",
-      "valeur": "0 10px 30px rgba(22, 24, 26, 0.12)",
       "groupe": "Ombres",
       "role": ""
     },
@@ -3807,12 +3459,6 @@
     {
       "variable": "--duree-0-3s",
       "valeur": "0.3s",
-      "groupe": "Durées",
-      "role": ""
-    },
-    {
-      "variable": "--duree-0-38s",
-      "valeur": "0.38s",
       "groupe": "Durées",
       "role": ""
     },
@@ -4159,12 +3805,6 @@
       "role": ""
     },
     {
-      "variable": "--plan-moins-1",
-      "valeur": "-1",
-      "groupe": "Plans (z-index)",
-      "role": ""
-    },
-    {
       "variable": "--plan-1",
       "valeur": "1",
       "groupe": "Plans (z-index)",
@@ -4276,12 +3916,6 @@
       "variable": "--plan-100",
       "valeur": "100",
       "groupe": "Plans (z-index)",
-      "role": ""
-    },
-    {
-      "variable": "--nombre-1",
-      "valeur": "1",
-      "groupe": "Nombres",
       "role": ""
     },
     {
@@ -4489,12 +4123,6 @@
       "role": ""
     },
     {
-      "variable": "--rupture-1101",
-      "valeur": "1101px",
-      "groupe": "Points de rupture",
-      "role": ""
-    },
-    {
       "variable": "--rupture-1180",
       "valeur": "1180px",
       "groupe": "Points de rupture",
@@ -4609,12 +4237,6 @@
       "role": ""
     },
     {
-      "variable": "--field-border",
-      "valeur": "transparent",
-      "groupe": "Filets",
-      "role": ""
-    },
-    {
       "variable": "--field-radius",
       "valeur": "var(--radius-field)",
       "groupe": "Formes",
@@ -4658,7 +4280,7 @@
     },
     {
       "variable": "--ink",
-      "valeur": "var(--couleur-0d0d0d)",
+      "valeur": "var(--couleur-16181a)",
       "groupe": "Encre",
       "role": "Texte principal et ce qui est sélectionné"
     },
@@ -4682,7 +4304,7 @@
     },
     {
       "variable": "--line",
-      "valeur": "var(--couleur-dcdcd7)",
+      "valeur": "var(--couleur-e6e6e4)",
       "groupe": "Filets",
       "role": "Filet courant"
     },
@@ -4694,7 +4316,7 @@
     },
     {
       "variable": "--line-strong",
-      "valeur": "var(--couleur-c6c6c0)",
+      "valeur": "var(--couleur-d9d9d9)",
       "groupe": "Filets",
       "role": ""
     },
@@ -4789,12 +4411,6 @@
       "role": "Action principale (= --mikado)"
     },
     {
-      "variable": "--primary-hover",
-      "valeur": "var(--mikado-hover)",
-      "groupe": "Marque",
-      "role": ""
-    },
-    {
       "variable": "--radius",
       "valeur": "var(--radius-field)",
       "groupe": "Formes",
@@ -4802,7 +4418,7 @@
     },
     {
       "variable": "--radius-card",
-      "valeur": "var(--rayon-14)",
+      "valeur": "var(--rayon-10)",
       "groupe": "Formes",
       "role": "Rayon des cartes"
     },
@@ -4814,7 +4430,7 @@
     },
     {
       "variable": "--radius-pill",
-      "valeur": "var(--rayon-8)",
+      "valeur": "var(--pill)",
       "groupe": "Formes",
       "role": ""
     },
@@ -4868,7 +4484,7 @@
     },
     {
       "variable": "--t-section",
-      "valeur": "var(--texte-15)",
+      "valeur": "var(--texte-16)",
       "groupe": "Texte",
       "role": ""
     },
@@ -4880,7 +4496,7 @@
     },
     {
       "variable": "--t-title",
-      "valeur": "var(--texte-22)",
+      "valeur": "var(--texte-26)",
       "groupe": "Texte",
       "role": ""
     },
@@ -4969,18 +4585,6 @@
       "role": ""
     },
     {
-      "variable": "--couleur-d2d2cd",
-      "valeur": "#d2d2cd",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
-      "variable": "--couleur-e1e1dd",
-      "valeur": "#e1e1dd",
-      "groupe": "Couleurs",
-      "role": ""
-    },
-    {
       "variable": "--couleur-0a2560",
       "valeur": "#0a2560",
       "groupe": "Couleurs",
@@ -4994,13 +4598,13 @@
     },
     {
       "variable": "--nav-survol",
-      "valeur": "var(--couleur-e1e1dd)",
+      "valeur": "var(--ground)",
       "groupe": "Fonds",
       "role": "Menu de gauche : rubrique sous la souris"
     },
     {
       "variable": "--nav-actif",
-      "valeur": "var(--couleur-d2d2cd)",
+      "valeur": "var(--mikado-soft)",
       "groupe": "Fonds",
       "role": "Menu de gauche : rubrique de la page en cours"
     },
@@ -5116,6 +4720,42 @@
       "variable": "--couleur-000000-a33",
       "valeur": "#00000055",
       "groupe": "Couleurs",
+      "role": ""
+    },
+    {
+      "variable": "--t-meta",
+      "valeur": "var(--texte-13)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--t-tiny",
+      "valeur": "var(--texte-11)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--t-display",
+      "valeur": "var(--texte-36)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--t-display-phone",
+      "valeur": "var(--texte-26)",
+      "groupe": "Texte",
+      "role": ""
+    },
+    {
+      "variable": "--shadow-sheet",
+      "valeur": "var(--ombre-3)",
+      "groupe": "Ombres et focus",
+      "role": ""
+    },
+    {
+      "variable": "--on-dark-hover",
+      "valeur": "var(--couleur-ffffff-a12)",
+      "groupe": "Fonds",
       "role": ""
     }
   ]

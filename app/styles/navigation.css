@@ -53,38 +53,38 @@
     display: flex;
     align-items: center;
     gap: var(--espace-10);
-    min-height: var(--taille-44);
+    min-height: var(--touch);
     margin: 0;
-    padding: 0 var(--espace-12);
-    border-radius: var(--rayon-8);
+    padding: 0 var(--compact-pad);
+    border-radius: var(--radius-field);
     background: none;
     box-shadow: none;
     color: var(--ink);
-    font-size: var(--texte-14);
+    font-size: var(--t-body);
     font-weight: var(--graisse-500);
     line-height: var(--interligne-1-2);
   }
-  /* Sous-pages : alignées sur le texte des rubriques (12 + 16 + 10). */
+  /* Sous-pages alignées sur le texte des rubriques. */
   .pro-nav.menu-open .pro-nav-links .nav-sub a {
-    padding-left: var(--espace-38);
+    padding-left: calc(var(--compact-pad) + var(--espace-26));
     color: var(--ink-2);
     font-weight: var(--graisse-400);
   }
   @media (hover: hover) and (pointer: fine) {
     .pro-nav.menu-open .pro-nav-links > a:not(.active):hover,
     .pro-nav.menu-open .pro-nav-links .nav-sub a:not(.active):hover {
-      background: var(--couleur-181814-a5);
+      background: var(--bouton-navigation-survol-fond);
     }
   }
   .pro-nav.menu-open .pro-nav-links > a.active,
   .pro-nav.menu-open .pro-nav-links .nav-sub a.active {
-    background: var(--couleur-181814-a9);
-    color: var(--ink);
+    background: var(--bouton-navigation-actif-fond);
+    color: var(--bouton-navigation-actif-texte);
   }
   .pro-nav.menu-open .nav-icon {
     display: block;
     flex: none;
-    color: var(--ink-2);
+    color: inherit;
   }
   /* Compte : séparé par un filet, avec le même pas que les entrées. */
   .pro-nav.menu-open .pro-nav-account {
@@ -154,10 +154,8 @@
 @media (max-width: 1180px) {
   .pro-nav.menu-open .pro-nav-links > .nav-search {
     width: auto;
-    height: var(--control);
-    min-height: var(--control);
-    margin: 0 var(--espace-8) var(--espace-10);
-    font-size: var(--texte-14);
+    margin: 0 0 var(--espace-10);
+    font-size: var(--t-body);
   }
   .pro-nav:not(.menu-open) .pro-nav-links > .nav-search .nav-search-key {
     display: none;

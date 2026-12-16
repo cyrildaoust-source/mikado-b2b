@@ -121,6 +121,6 @@ export function requireCanCreateQuotes(c: Context) {
 }
 
 export function requireAdmin(c: Context) {
-  if (c.user && c.user.role !== "admin")
+  if (c.user?.role !== "admin")
     throw new Response("Réservé à Mikado Deco", { status: 403 });
 }

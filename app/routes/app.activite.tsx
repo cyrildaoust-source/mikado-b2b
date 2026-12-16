@@ -2,7 +2,7 @@ import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
 import { activityOverview } from "../services/activity.server";
 import { WINDOW_DAYS, duration } from "../domain/activity";
-import { Steps, StepHalt, SignalBadges, seen } from "../components/activity/Activity";
+import { SignalBadges, seen } from "../components/activity/Activity";
 import { pageTitle } from "../domain/brand";
 import { adminJournal } from "../services/journal.server";
 import { JOURNAL_DAYS } from "../domain/journal";
@@ -25,7 +25,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     models3dUsage(c.shop, WINDOW_DAYS),
   ]);
   const { rows, ...rest } = overview;
-  const active = rows.filter((r) => r.active);
+  const active = rows
+    .filter((r) => r.active)
+    .sort((a, b) => (b.lastSeen?.getTime() ?? 0) - (a.lastSeen?.getTime() ?? 0))
+    .map(({ id, name, firm, email, signals, latestProject, lastSeen, visits, time }) => ({
+      id, name, office: firm || email, signals, latestProject, lastSeen, visits, time,
+    }));
   return {
     ...rest,
     journal: voirPlus(url, "journal").cut(journal.entries, journal.entries.length),
@@ -44,52 +49,98 @@ export default function Activity() {
       <header className="list-header">
         <div>
           <h1>Activité</h1>
-          <p>
-            Ce que font les architectes dans l'outil : connexions, temps passé,
-            étapes franchies et où elles s'arrêtent. Chiffres des {WINDOW_DAYS}{" "}
-            derniers jours. L'équipe Mikado Deco n'est pas suivie.
-          </p>
+          <p>Temps estimé d’après les visites des {WINDOW_DAYS} derniers jours.</p>
         </div>
       </header>
 
       <div className="dash-stats activity-stats">
         <div className="dash-stat">
-          <span>Architectes venues</span>
+          <span>Architectes actifs</span>
           <strong>
             {totals.seen}
             <em> / {totals.accounts}</em>
           </strong>
-          <small>au moins une visite en {WINDOW_DAYS} jours</small>
         </div>
         <div className="dash-stat">
           <span>Visites</span>
           <strong>{totals.visits}</strong>
-          <small>
-            {totals.visits
-              ? `${duration(totals.time / totals.visits)} en moyenne`
-              : "aucune visite"}
-          </small>
+          {totals.visits > 0 && <small>{duration(totals.time / totals.visits)} en moyenne</small>}
         </div>
         <div className="dash-stat">
-          <span>Temps passé</span>
+          <span>Temps estimé</span>
           <strong>{totals.time ? duration(totals.time) : "0 min"}</strong>
-          <small>toutes architectes</small>
         </div>
         <div className="dash-stat">
-          <span>Devis</span>
+          <span>Devis depuis l’ouverture</span>
           <strong>{totals.quotes}</strong>
-          <small>créés par les architectes</small>
         </div>
       </div>
 
-      <section className="list-card dash-section" aria-labelledby="act-journal">
+      <section className="dash-section" aria-labelledby="act-people">
+        <div className="dash-section-head">
+          <h2 id="act-people">Par architecte</h2>
+        </div>
+        {active.length ? (
+          <table className="dash-table activity-table">
+            <thead>
+              <tr>
+                <th>Architecte</th>
+                <th>Dernier projet modifié</th>
+                <th>Dernière visite</th>
+                <th>Temps total · {WINDOW_DAYS} j</th>
+              </tr>
+            </thead>
+            <tbody>
+              {active.map((r) => (
+                <tr key={r.id}>
+                  <td data-label="Architecte">
+                    <Link to={`/app/activite/${r.id}`}>{r.name}</Link>
+                    <small>{r.office}</small>
+                    <SignalBadges signals={r.signals} />
+                  </td>
+                  <td data-label="Dernier projet modifié">
+                    {r.latestProject ? (
+                      <>
+                        <Link to={`/app/quotes/${r.latestProject.id}`}>{r.latestProject.title}</Link>
+                        <small>{seen(r.latestProject.updatedAt)}</small>
+                      </>
+                    ) : "—"}
+                  </td>
+                  <td data-label="Dernière visite">
+                    {seen(r.lastSeen)}
+                    <small>{r.visits} visite{r.visits > 1 ? "s" : ""}</small>
+                  </td>
+                  <td data-label={`Temps total · ${WINDOW_DAYS} j`} className="dash-num">
+                    {r.time ? duration(r.time) : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="dash-empty">
+            Aucun compte architecte pour l'instant. Les accès se créent dans
+            « Accès ».
+          </p>
+        )}
+        <VoirPlus page={people} />
+        {retired.length > 0 && (
+          <p className="dash-note activity-retired">
+            Accès retirés :{" "}
+            {retired.map((r, i) => (
+              <span key={r.id}>
+                {i > 0 && ", "}
+                <Link to={`/app/activite/${r.id}`}>{r.name}</Link>
+              </span>
+            ))}
+          </p>
+        )}
+      </section>
+
+      <section className="dash-section" aria-labelledby="act-journal">
         <div className="dash-section-head">
           <h2 id="act-journal">Fil d'activité</h2>
-          <p className="muted">
-            Tout ce qui s'est passé ces {JOURNAL_DAYS} derniers jours, pour tous
-            les comptes : devis, liens client, ouvertures, retours,
-            acceptations, signatures, facturation. Un clic ouvre le devis.
-          </p>
+          <p className="muted">Tous les comptes · {JOURNAL_DAYS} derniers jours</p>
         </div>
         <Journal
           entries={journal.items}
@@ -98,13 +149,9 @@ export default function Activity() {
         <VoirPlus page={journal} />
       </section>
 
-      <section className="list-card dash-section" aria-labelledby="act-funnel">
+      <section className="dash-section" aria-labelledby="act-funnel">
         <div className="dash-section-head">
-          <h2 id="act-funnel">Parcours</h2>
-          <p className="muted">
-            Combien d'architectes ont franchi chaque étape. La chute entre deux
-            barres montre où elles s'arrêtent.
-          </p>
+          <h2 id="act-funnel">Parcours des architectes</h2>
         </div>
         <ol className="activity-funnel">
           {steps.map((s, i) => {
@@ -129,14 +176,9 @@ export default function Activity() {
         </ol>
       </section>
 
-      <section className="list-card dash-section" aria-labelledby="act-models">
+      <section className="dash-section" aria-labelledby="act-models">
         <div className="dash-section-head">
           <h2 id="act-models">Modèles 3D</h2>
-          <p className="muted">
-            Ouvertures du bouton « Ouvrir dans pCon » et demandes de fichiers
-            3D, ces {WINDOW_DAYS} derniers jours. Ces chiffres diront si une
-            licence pCon reliée au devis vaut la peine.
-          </p>
         </div>
         <div className="dash-stats activity-stats">
           <div className="dash-stat">
@@ -161,15 +203,12 @@ export default function Activity() {
         )}
       </section>
 
-      <section className="list-card dash-section" aria-labelledby="act-losses">
+      <section className="dash-section" aria-labelledby="act-losses">
         <div className="dash-section-head">
-          <h2 id="act-losses">Devis perdus et leurs motifs</h2>
+          <h2 id="act-losses">Devis perdus par motif</h2>
           <p className="muted">
-            Le motif que l'architecte choisit en archivant un devis qui n'a pas
-            abouti. Depuis le début : {losses.all.total} devis perdu
-            {losses.all.total > 1 ? "s" : ""}, dont {losses.recent.total} ces{" "}
-            {WINDOW_DAYS} derniers jours. Un devis archivé en « simple
-            rangement » n'est pas compté.
+            {losses.all.total} au total, dont {losses.recent.total} sur {WINDOW_DAYS} jours.
+            Les devis rangés sans motif de perte sont exclus.
           </p>
         </div>
         {losses.all.total ? (
@@ -221,67 +260,6 @@ export default function Activity() {
         ) : (
           <p className="dash-empty">
             Aucun devis perdu déclaré pour l'instant.
-          </p>
-        )}
-      </section>
-
-      <section className="list-card dash-section" aria-labelledby="act-people">
-        <div className="dash-section-head">
-          <h2 id="act-people">Par architecte</h2>
-        </div>
-        {active.length ? (
-          <table className="dash-table activity-table">
-            <thead>
-              <tr>
-                <th>Architecte</th>
-                <th>Dernière visite</th>
-                <th>Visites</th>
-                <th>Temps</th>
-                <th>Parcours</th>
-                <th>À regarder</th>
-              </tr>
-            </thead>
-            <tbody>
-              {active.map((r) => (
-                <tr key={r.id}>
-                  <td data-label="Architecte">
-                    <Link to={`/app/activite/${r.id}`}>{r.name}</Link>
-                    <small>{r.firm || r.email}</small>
-                  </td>
-                  <td data-label="Dernière visite">{seen(r.lastSeen)}</td>
-                  <td data-label="Visites" className="dash-num">
-                    {r.visits}
-                  </td>
-                  <td data-label="Temps" className="dash-num">
-                    {r.time ? duration(r.time) : "—"}
-                  </td>
-                  <td data-label="Parcours">
-                    <Steps steps={r.steps} reached={r.reached} />
-                    <StepHalt halt={r.halt} />
-                  </td>
-                  <td data-label="À regarder">
-                    <SignalBadges signals={r.signals} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <p className="dash-empty">
-            Aucun compte architecte pour l'instant. Les accès se créent dans
-            « Accès ».
-          </p>
-        )}
-        <VoirPlus page={people} />
-        {retired.length > 0 && (
-          <p className="dash-note activity-retired">
-            Accès retirés :{" "}
-            {retired.map((r, i) => (
-              <span key={r.id}>
-                {i > 0 && ", "}
-                <Link to={`/app/activite/${r.id}`}>{r.name}</Link>
-              </span>
-            ))}
           </p>
         )}
       </section>

@@ -600,10 +600,7 @@ export default function ToInvoice() {
       <header className="list-header">
         <div>
           <h1>À facturer</h1>
-          <p>
-            Les propositions acceptées en ligne par les clients des architectes.
-            Mikado Deco facture l’architecte au prix pro.
-          </p>
+          <p>Devis acceptés en ligne, à facturer à l’architecte au prix pro.</p>
         </div>
       </header>
       <section className="list-card invoice-tools">

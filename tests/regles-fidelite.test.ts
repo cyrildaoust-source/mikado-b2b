@@ -29,10 +29,11 @@ for (const b of BOUTONS)
       reperes.set(varBouton(b.cle, e.cle, p.cle), `rgb(${r}, ${g}, ${bl})`);
     }
 
-const PAGE = `<!doctype html><html><head><style>${feuille()}</style><style>
+const PAGE = `<!doctype html><html><head><style>${feuille("critique.css")}</style><style>${feuille()}</style><style>
 :root{${[...reperes].map(([k, v]) => `${k}:${v}`).join(";")}}
 *{transition:none!important;animation:none!important}
 </style></head><body><div class="pro-app"><main>
+<span class="mk-logo-pro">Pro</span>
 <button id="principal" class="primary">Créer</button>
 <a id="principal-lien" class="button primary" href="#x">Ouvrir</a>
 <button id="pdf" class="primary pdf-action">Préparer le PDF</button>
@@ -93,6 +94,13 @@ test("chaque bouton de l'outil affiche la règle de /mark dans chaque état", as
   try {
     const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
     await page.setContent(PAGE);
+    const marque = await page.$eval(".mk-logo-pro", (el) => {
+      const c = getComputedStyle(el);
+      return { fond: c.backgroundColor, texte: c.color };
+    });
+    for (const p of ["fond", "texte"] as const) {
+      assert.equal(marque[p], reperes.get(varBouton("principal", "repos", p)), `Logo Pro : ${p}`);
+    }
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("DOM.enable");
     await cdp.send("CSS.enable");

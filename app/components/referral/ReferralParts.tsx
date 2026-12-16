@@ -1,3 +1,4 @@
+import { CopyLink } from "../ui/CopyLink";
 import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Form, useNavigation, useSubmit } from "react-router";
@@ -311,36 +312,13 @@ export function ConfirmButton({
 /** Le lien, et les façons de l'envoyer. */
 export function ShareLink({ link, first }: { link: string; first: string }) {
   const { t } = useT();
-  const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare("share" in navigator), []);
   const message = `Bonjour, je travaille avec Mikado Pro pour mes projets : un catalogue de plus de 50 marques, des prix pro et des devis à notre nom. Voici mon lien pour demander ton accès : ${link}`;
   const subject = `${first ? `${first} t'invite` : "Invitation"} sur ${APP_NAME}`;
   return (
     <div>
-      <div className="ref-link">
-        <input
-          readOnly
-          aria-label={t("Votre lien de parrainage")}
-          value={link}
-          onFocus={(e) => e.target.select()}
-        />
-        <button
-          type="button"
-          className="primary"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(link);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 2500);
-            } catch {
-              setCopied(false);
-            }
-          }}
-        >
-          {copied ? t("Lien copié") : t("Copier le lien")}
-        </button>
-      </div>
+      <CopyLink link={link} referral />
       <div className="ref-share-buttons">
         <a
           className="button"
@@ -494,26 +472,5 @@ function Simulator() {
         </p>
       </div>
     </section>
-  );
-}
-
-export function CopyButton({ text }: { text: string }) {
-  const { t } = useT();
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setDone(true);
-          setTimeout(() => setDone(false), 2500);
-        } catch {
-          setDone(false);
-        }
-      }}
-    >
-      {done ? t("Lien copié") : t("Copier le lien")}
-    </button>
   );
 }

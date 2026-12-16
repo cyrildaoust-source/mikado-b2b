@@ -172,16 +172,16 @@ export async function currentUser(
   return found;
 }
 
-export function architectEmailOf(adminEmail: string) {
+export function architectEmailOf(adminEmail: string, studio = false) {
   const [local, domain] = normalizeEmail(adminEmail).split("@");
-  return `${local.split("+")[0]}+architecte@${domain}`;
+  return `${local.split("+")[0]}+${studio ? "studio" : "architecte"}@${domain}`;
 }
 
 async function adminBehind(
   adminId: number | undefined,
   version: number | undefined,
   binding: string | undefined,
-  architect: { email: string },
+  architect: { email: string; role: string; house: boolean },
 ) {
   if (adminId === undefined) return false;
   const a = await db.user.findUnique({ where: { id: adminId } });
@@ -193,7 +193,8 @@ async function adminBehind(
     authReady(a) &&
     (binding ?? "local") === sessionBinding(a) &&
     (version ?? 0) === a.sessionVersion &&
-    architect.email === architectEmailOf(a.email)
+    architect.role === "architect" &&
+    architect.email === architectEmailOf(a.email, architect.house)
   );
 }
 
@@ -204,7 +205,7 @@ async function architectCredentials(email: string) {
     : { passwordHash: await hashPassword(password) };
 }
 
-export async function switchToArchitect(request: Request, adminId: number) {
+export async function switchToArchitect(request: Request, adminId: number, studio = false) {
   const admin = await db.user.findUnique({ where: { id: adminId } });
   const session = await sessions().getSession(request.headers.get("Cookie"));
   if (
@@ -213,11 +214,12 @@ export async function switchToArchitect(request: Request, adminId: number) {
     (session.get("auth") ?? "local") !== sessionBinding(admin)
   )
     throw new Response("Réservé à Mikado Deco", { status: 403 });
-  const email = architectEmailOf(admin.email);
+  // Ne jamais partager les dossiers du compte architecte individuel en ouvrant le Studio.
+  const email = architectEmailOf(admin.email, studio);
   let user = await db.user.findUnique({ where: { email } });
-  if (user && (user.role !== "architect" || user.house))
+  if (user && (user.role !== "architect" || user.house !== studio || (studio && !user.active)))
     throw new Response(
-      `${email} n'est pas un accès architecte : corrigez-le dans Accès.`,
+      `Vérifiez le type et l’état du compte ${email} dans Accès.`,
       { status: 409 },
     );
   if (!user) {
@@ -226,11 +228,12 @@ export async function switchToArchitect(request: Request, adminId: number) {
         email,
         name: admin.name,
         role: "architect",
+        house: studio,
         identityVerifiedAt: new Date(),
         ...(await architectCredentials(email)),
       },
     });
-    await audit({ kind: "account.create", actor: `user:${admin.id}`, ref: user.id, detail: { house: false, fromAdmin: true } });
+    await audit({ kind: "account.create", actor: `user:${admin.id}`, ref: user.id, detail: { house: studio, fromAdmin: true } });
   } else if (!user.active || !authReady(user)) {
     const credentials = authReady(user) ? undefined : await architectCredentials(email);
     user = await db.user.update({
@@ -261,7 +264,7 @@ export async function switchToAdmin(request: Request) {
   session.unset("admin");
   session.unset("av");
   session.unset("adminAuth");
-  return redirect("/app", {
+  return redirect("/app/admin", {
     headers: { "Set-Cookie": await sessions().commitSession(session) },
   });
 }

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { emptyQuote, lineSchema, type QuoteState } from "../../app/domain/quote";
+import { supplierPurchases, supplierSummary } from "../../app/services/supplier-orders.server";
 import { createQuote, saveQuote } from "../../app/services/quotes.server";
 import { publishQuote } from "../../app/services/conversion.server";
 import { saveFirm } from "../../app/services/firm.server";
@@ -167,8 +168,11 @@ test("compte boutique : devis facturé au client, sans classe ; grille des mati�
     firstName: "Anne", lastName: "Dupont", terms: "on", firm: "on", remark: "",
     choices: JSON.stringify({}),
   });
-  await signDecision(shop, q.id, { id: u.id, role: "architect", name: u.name }, { name: "Mikado", confirm: "on", seal: (await signPreview(shop, q.id, { id: u.id, role: "architect", name: u.name }))?.seal ?? "" });
+  const me = { id: u.id, role: "architect", name: u.name };
+  await signDecision(shop, q.id, me, { confirm: "on", seal: (await signPreview(shop, q.id, me))?.seal ?? "" });
   const d = await db.quoteDecision.findFirstOrThrow({ where: { quoteId: q.id } });
+  assert.equal(d.architectName, "Mikado Studio");
+  assert.equal(d.architectUserId, u.id);
   assert.equal(JSON.parse(d.billing!).kind, "direct");
   setMailTransport(null);
 });
@@ -267,4 +271,25 @@ test("accès changé après accord : pas d'écriture en place", async () => {
   await assert.rejects(() => saveQuote(shop, q.id, cur.version, s), /a changé/);
   const after = await db.quote.findUniqueOrThrow({ where: { id: q.id } });
   assert.equal(after.state, cur.state);
+});
+
+test("administration : bons des articles retenus et livraisons comptées sans charger leur historique", async () => {
+  const localShop = "admin-" + shop;
+  const s = state();
+  s.groups[0].items[0].sku = "DEMO-301-1";
+  s.groups[0].items[1].sku = "DEMO-102-1";
+  const active = await createQuote(localShop, s);
+  const closed = await createQuote(localShop, s);
+  await createQuote(localShop, s);
+  await db.quote.update({ where: { id: active.id }, data: { status: "converted" } });
+  await db.quote.update({ where: { id: closed.id }, data: { status: "converted", deliveredAt: new Date() } });
+  const orders = await loadOrders(localShop, null, { delivered: 0 });
+  assert.equal(orders.deliveredTotal, 1);
+  assert.equal(orders.deliveredShown, 0);
+  assert.deepEqual(orders.projects.map((p) => p.quoteId), [active.id]);
+  const block = supplierSummary(await supplierPurchases(true), orders.projects);
+  assert.equal(block.state, "ok");
+  assert.deepEqual(block.projects, [
+    { id: active.id, title: s.project, found: 1, of: 1, received: 0, orders: ["#PO3"] },
+  ]);
 });

@@ -1,6 +1,14 @@
 import type { JsonInputObject } from "../domain/json-tree";
 import { shopifyTimeout, type Admin } from "./shopify-api.server";
-import type { PurchaseOrder } from "../domain/supplier-orders";
+import {
+  PURCHASE_PAGE_SIZE,
+  PURCHASE_PAGE_COUNT,
+  projectPurchase,
+  supplierOrders,
+  type PurchaseOrder,
+  type SupplierBlock,
+} from "../domain/supplier-orders";
+import type { ProjectOrders } from "./orders.server";
 
 // Shopify n'ouvre la lecture des bons qu'à partir de la version 2026-10 de
 // l'API Admin, avec les droits read_inventory_purchase_orders et
@@ -10,10 +18,7 @@ import type { PurchaseOrder } from "../domain/supplier-orders";
 
 export const PURCHASE_API_VERSION = "2026-10";
 
-const PAGE = 10;
-const PAGES = 10;
-
-const purchaseOrdersQuery = `query SupplierOrders($before: String) { inventoryPurchaseOrders(last: ${PAGE}, before: $before) { nodes { id name status dateCreated archivedAt origin { supplierName } lineItems(first: 50) { nodes { title variantTitle totalQuantity inventoryItem { sku } } } transfers(first: 3) { nodes { id name status totalQuantity shipments(first: 5) { nodes { status totalAcceptedQuantity totalReceivedQuantity tracking { arrivesAt } } } } } } pageInfo { hasPreviousPage startCursor } } }`;
+const purchaseOrdersQuery = `query SupplierOrders($before: String) { inventoryPurchaseOrders(last: ${PURCHASE_PAGE_SIZE}, before: $before) { nodes { id name status dateCreated archivedAt origin { supplierName } lineItems(first: 50) { nodes { title variantTitle totalQuantity inventoryItem { sku } } } transfers(first: 3) { nodes { id name status totalQuantity shipments(first: 5) { nodes { status totalAcceptedQuantity totalReceivedQuantity tracking { arrivesAt } } } } } } pageInfo { hasPreviousPage startCursor } } }`;
 export const supplierOrdersOperations = { purchaseOrdersQuery };
 
 type RawOrder = {
@@ -132,7 +137,7 @@ export async function readPurchaseOrders(
   let before: string | null = null,
     truncated = false;
   try {
-    for (let i = 0; i < PAGES; i++) {
+    for (let i = 0; i < PURCHASE_PAGE_COUNT; i++) {
       const data: Page = await page(admin, { before });
       const conn = data.inventoryPurchaseOrders;
       orders.push(...[...conn.nodes].reverse().map(toPurchaseOrder));
@@ -265,4 +270,23 @@ export function demoPurchaseOrders(now = new Date()): PurchaseOrder[] {
       transfers: [],
     },
   ];
+}
+
+export async function supplierPurchases(demo: boolean): Promise<SupplierOrdersResult> {
+  if (demo) return { state: "ok", orders: demoPurchaseOrders(), truncated: false };
+  const { standaloneAdmin } = await import("./admin-client.server");
+  return readPurchaseOrders(standaloneAdmin(PURCHASE_API_VERSION));
+}
+
+export function supplierSummary(result: SupplierOrdersResult, projects: ProjectOrders[]): SupplierBlock {
+  if (result.state !== "ok") return result;
+  return {
+    state: "ok",
+    summary: supplierOrders(result.orders),
+    truncated: result.truncated,
+    projects: projects.flatMap((p) => {
+      const match = projectPurchase(p.brands.flatMap((b) => b.lines.map((l) => l.sku)), result.orders);
+      return match ? [{ id: p.quoteId, title: p.title, ...match }] : [];
+    }),
+  };
 }

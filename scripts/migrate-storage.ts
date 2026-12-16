@@ -62,28 +62,20 @@ export async function migrateField(db: Prisma.TransactionClient, field: Field, m
   const mime = field.mime ? identifier(field.mime) : Prisma.sql`'application/pdf'::text`;
   const required = field.model === "LibraryMaterial" ? Prisma.sql`"remote" IS NULL` : Prisma.sql`${!!field.required}`;
   const count = { files: 0, bytes: 0, verified: 0, migrated: 0, pending: 0 };
-  let after = Prisma.empty;
 
-  for (;;) {
-    const [row] = await db.$queryRaw<FileRow[]>`
-      SELECT ${key} AS id, ${bytes} AS bytes, ${path} AS path, ${mime} AS mime
-      FROM ${table}
-      WHERE (${bytes} IS NOT NULL OR ${path} IS NOT NULL OR ${required}) ${after}
-      ORDER BY ${key} LIMIT 1`;
-
-    if (!row) break;
-    after = Prisma.sql`AND ${key} > ${row.id}`;
+  async function migrateRow(row: FileRow) {
     const checked = await checkFile(field.model.toLowerCase(), row, mode);
     count.files++;
     count.bytes += checked.size;
 
     if (checked.path) count.verified++;
 
-    if (!row.bytes) continue;
+    if (!row.bytes) return;
 
     if (mode === "--verify" || !checked.path) {
       count.pending++;
-      continue;
+
+      return;
     }
 
     // Une mise à jour concurrente du fichier ne doit jamais perdre ses octets.
@@ -98,7 +90,29 @@ export async function migrateField(db: Prisma.TransactionClient, field: Field, m
     count.migrated++;
   }
 
-  return count;
+  let after = Prisma.empty;
+
+  for (;;) {
+    // Au plus quatre fichiers en mémoire et quatre transferts en parallèle.
+    const rows = await db.$queryRaw<FileRow[]>`
+      SELECT ${key} AS id, ${bytes} AS bytes, ${path} AS path, ${mime} AS mime
+      FROM ${table}
+      WHERE (${bytes} IS NOT NULL OR ${path} IS NOT NULL OR ${required}) ${after}
+      ORDER BY ${key} LIMIT 4`;
+
+    const last = rows.at(-1);
+
+    if (!last) return count;
+
+    // Terminer les écritures déjà lancées avant de fermer Prisma en cas d’échec.
+    const results = await Promise.allSettled(rows.map(migrateRow));
+
+    for (const result of results) {
+      if (result.status === "rejected") throw result.reason;
+    }
+
+    after = Prisma.sql`AND ${key} > ${last.id}`;
+  }
 }
 
 async function main(args: string[]) {

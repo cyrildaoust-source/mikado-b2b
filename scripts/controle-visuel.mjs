@@ -114,8 +114,13 @@ const ATTENDUS = {
   "/connexion": /connexion|mot de passe|aanmelden|wachtwoord|sign in|password/i,
 };
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
-const ETATS_ADMIN = [["/app/marques", null, ".brand-edit-open"]];
-const PAGES_ADMIN = ["/app", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
+const ETATS_ADMIN = [
+  ["/app/marques", null, ".brand-edit-open"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".user-table .row-menu > summary"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".access-create > summary"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".class-card > summary"],
+];
+const PAGES_ADMIN = ["/app", "/app/admin", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
 
 const only = args.pages ? args.pages.split(",") : null;
 const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
@@ -147,6 +152,16 @@ function inspect() {
     if (e.closest("dialog:not([open]), details:not([open]) > :not(summary), [hidden], .visually-hidden, .sr-only")) return false;
     return true;
   };
+  for (const badge of document.querySelectorAll(".mk-logo-pro")) {
+    if (!visible(badge)) continue;
+    const mark = badge.closest(".mk-logo").querySelector(".mk-logo-mark");
+    const center = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.top + r.height / 2;
+    };
+    if (Math.abs(center(mark) - center(badge)) > 1)
+      out.push(["logo", "le cadre Pro est décalé par rapport au logo Mikado"]);
+  }
   const textRects = (root) => {
     const rects = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -650,6 +665,10 @@ for (const [role, base, pages] of targets) {
       if (await page.locator(".error-page").count()) { defaut("page-erreur", "page d'erreur de l'outil affichée", `${role} ${path}`, f); continue; }
       const arrived = new URL(page.url()).pathname;
       if (arrived !== path.split("?")[0]) { defaut("redirection", `renvoyé vers ${arrived}`, `${role} ${path}`, f); continue; }
+      if (role === "admin" && path === "/app/activite" && !only) {
+        const profile = await page.locator('.activity-table a[href^="/app/activite/"]').evaluateAll((links) => links[0]?.getAttribute("href"));
+        if (profile) visits.push([profile, null]);
+      }
       const text = await page.locator("body").innerText().catch(() => "");
       if (ATTENDUS[path] && !ATTENDUS[path].test(text)) defaut("attendu", `contenu attendu absent (${ATTENDUS[path]})`, `${role} ${path}`, f);
       if (!(await page.locator("h1:visible, h2:visible").count().catch(() => 0))) defaut("attendu", "aucun titre visible", `${role} ${path}`, f);

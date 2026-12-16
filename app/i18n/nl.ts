@@ -542,6 +542,10 @@ export const nl = {
     "Terug naar het beheer",
   "Ouvrir le compte architecte":
     "Architectenaccount openen",
+  "Ouvrir Mikado Studio":
+    "Mikado Studio openen",
+  "Vous signez au nom de {studio}.":
+    "Je ondertekent namens {studio}.",
   "Mode local · catalogue fictif":
     "Lokale modus · fictieve catalogus",
   "Navigation principale":
@@ -564,6 +568,24 @@ export const nl = {
     "Notitieboeken",
   "Showroom":
     "Showroom",
+  "Administration":
+    "Beheer",
+  "Bons par projet":
+    "Bestelbonnen per project",
+  "Projets récents":
+    "Recente projecten",
+  "Toute l’activité":
+    "Alle activiteit",
+  "Temps estimé · {n} j":
+    "Geschatte tijd · {n} d.",
+  "Aucun projet en cours.":
+    "Geen lopende projecten.",
+  "moins d'une minute":
+    "minder dan een minuut",
+  "À livrer":
+    "Te leveren",
+  "Livrés":
+    "Geleverd",
   "Commandes":
     "Bestellingen",
   "À facturer":
@@ -574,8 +596,6 @@ export const nl = {
     "Materialen",
   "Pièces détachées":
     "Wisselstukken",
-  "Gestion":
-    "Beheer",
   "Visites":
     "Bezoeken",
   "Activité":
@@ -734,8 +754,8 @@ export const nl = {
     "Bestelling simuleren excl. btw (€)",
   "Ex. 5000":
     "Bv. 5000",
-  "Elle compterait pour {v1}{v2}, soit {v3} sur 12 mois. {v4}":
-    "Ze zou meetellen voor {v1}{v2}, samen {v3} over 12 maanden. {v4}",
+  "Elle compterait pour {v1}{v2}, soit {v3} sur {months} mois. {v4}":
+    "Ze zou meetellen voor {v1}{v2}, samen {v3} over {months} maanden. {v4}",
   " (bonus de bienvenue)":
     " (welkomstbonus)",
   "Statut {name} atteint, {v2} de remise.":
@@ -746,14 +766,14 @@ export const nl = {
     "Nog geen status",
   "Avancement vers le statut {name}":
     "Voortgang naar de status {name}",
-  "Encore {v1} HTVA. Vous êtes à {v2} sur 12 mois.":
-    "Nog {v1} excl. btw. U zit op {v2} over 12 maanden.",
+  "Encore {v1} HTVA. Vous êtes à {v2} sur {months} mois.":
+    "Nog {v1} excl. btw. U zit op {v2} over {months} maanden.",
   "Vous êtes à la remise la plus haute.":
     "U hebt de hoogste korting.",
-  "{v1} HTVA sur les 15 derniers mois.":
-    "{v1} excl. btw over de laatste 15 maanden.",
-  "Bonjour{v1}{v2}":
-    "Hallo{v1}{v2}",
+  "{v1} HTVA sur les {months} derniers mois.":
+    "{v1} excl. btw over de laatste {months} maanden.",
+  "Bonjour, {name}":
+    "Hallo, {name}",
   "Il manque {v1} pour vos PDF. {lien}":
     "Voor uw pdf's ontbreekt {v1}. {lien}",
   "Deux minutes sur votre pratique : {lien}":
@@ -772,6 +792,20 @@ export const nl = {
     "{accepted} van {v2} ontvangen",
   " · arrivée annoncée le {v1}":
     " · aankomst verwacht op {v1}",
+  "Problèmes à la livraison":
+    "Leveringsproblemen",
+  "Répondez depuis le devis pour prévenir l’architecte par e-mail.":
+    "Antwoord via de offerte om de architect per e-mail te informeren.",
+  "Problème":
+    "Probleem",
+  "{n} transferts à créer dans Shopify avant réception.":
+    "Maak vóór ontvangst {n} overdrachten aan in Shopify.",
+  "Un transfert à créer dans Shopify avant réception.":
+    "Maak vóór ontvangst één overdracht aan in Shopify.",
+  "Réception dans Shopify › Produits › Transferts.":
+    "Ontvang artikelen in Shopify › Producten › Overdrachten.",
+  "Les {n} derniers bons sont affichés.":
+    "De laatste {n} inkooporders worden getoond.",
   "Commandes fournisseurs":
     "Bestellingen bij leveranciers",
   "Accès aux bons de commande refusé. Acceptez la mise à jour de l’app dans l’admin Shopify, puis rechargez.":
@@ -780,12 +814,6 @@ export const nl = {
     "Shopify antwoordde niet. Herlaad de pagina.",
   "Aucun bon de commande. Créez-le dans Shopify (Produits › Bons de commande) le jour de la commande.":
     "Geen inkooporders. Maak ze in Shopify (Producten › Inkooporders) op de dag van bestelling.",
-  "{v1} : sur le bon, « Créer un transfert », sinon pas de réception.":
-    "{v1}: op de order ‘Overdracht maken’, anders geen ontvangst.",
-  "{missingTransfer} bons commandés n'ont pas de transfert":
-    "{missingTransfer} bestelde inkooporders hebben geen overdracht",
-  "Un bon commandé n'a pas de transfert":
-    "Eén bestelde inkooporder heeft geen overdracht",
   "Marque":
     "Merk",
   "Bons":
@@ -794,10 +822,6 @@ export const nl = {
     "Te ontvangen",
   "Derniers bons reçus ({length})":
     "Laatst ontvangen orders ({length})",
-  "Lecture seule. Recevez dans Shopify (Produits › Transferts › Recevoir des articles).{v1}":
-    "Alleen-lezen. Ontvang in Shopify (Producten › Overdrachten › Artikelen ontvangen).{v1}",
-  " Seuls les 100 bons les plus récents sont lus.":
-    " Enkel de 100 recentste orders worden gelezen.",
   "Ajouter dans {gras}":
     "Toevoegen aan {gras}",
   "Lot {gras}{el}":
@@ -1708,16 +1732,10 @@ export const nl = {
     "Uw offertes per status",
   "Devis ouverts":
     "Open offertes",
-  "brouillons et modifications":
-    "concepten en wijzigingen",
   "En attente du client":
     "Wacht op de klant",
-  "aucun devis envoyé":
-    "geen offerte verstuurd",
   "Acceptés":
     "Aanvaard",
-  "aucun accord":
-    "geen akkoord",
   "À relancer":
     "Op te volgen",
   "À faire":
@@ -1758,8 +1776,8 @@ export const nl = {
     "Vanaf de bevestiging",
   "Tous les devis":
     "Alle offertes",
-  "Calculé sur les 300 derniers devis.":
-    "Berekend op de laatste 300 offertes.",
+  "Calculé sur les {n} derniers devis.":
+    "Berekend op de laatste {n} offertes.",
   "Texte de la planche":
     "Tekst van de plaat",
   "Disposition":
@@ -3739,20 +3757,18 @@ export const nl = {
     "{n} dagen geleden verstuurd, geen antwoord",
   "PDF prêt : à envoyer au client":
     "Pdf klaar: te versturen naar de klant",
-  "Brouillon à compléter":
-    "Concept aan te vullen",
   "{n} produits sans délai":
     "{n} producten zonder termijn",
   "{n} produit sans délai":
     "{n} product zonder termijn",
   "Remise garantie jusqu'au {v1}.":
     "Korting gegarandeerd tot {v1}.",
-  "Statut acquis 12 mois.":
-    "Status 12 maanden verworven.",
+  "Statut acquis {months} mois.":
+    "Status {months} maanden verworven.",
   "×2 sur votre premier devis accepté avant le {v1}.":
     "×2 op uw eerste aanvaarde offerte vóór {v1}.",
-  "×2 sur votre premier devis accepté dans les 60 jours.":
-    "×2 op uw eerste offerte die binnen 60 dagen wordt aanvaard.",
+  "×2 sur votre premier devis accepté dans les {days} jours.":
+    "×2 op uw eerste offerte die binnen {days} dagen wordt aanvaard.",
   "{name} à {v1}":
     "{name} vanaf {v1}",
   "remise la plus haute":
@@ -3763,8 +3779,6 @@ export const nl = {
     "waarvan {v1} klaar om te versturen",
   "dont {v1} à contresigner":
     "waarvan {v1} mede te ondertekenen",
-  "Rien à faire.":
-    "Niets te doen.",
   "Commandes en cours":
     "Lopende bestellingen",
   "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
