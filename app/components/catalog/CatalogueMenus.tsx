@@ -21,7 +21,12 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
   disabled?: boolean;
 }) {
   // Au chargement comme après ouverture, conserver le fond de la barre du catalogue.
-  const button = (
+  const button = options.kind === "sort" ? (
+    <Button type="button" variant="secondary" className="sort-field" aria-label={[label, current].join(" · ")}>
+      <span>{current}</span>
+      <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+    </Button>
+  ) : (
     <Button
       data-slot="button"
       type="button"

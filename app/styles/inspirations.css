@@ -8,11 +8,11 @@
 .inspiration-page .scene-search {
   display: flex;
   width: min(100%, var(--taille-400));
-  gap: var(--espace-4);
+  gap: var(--espace-8);
   align-items: center;
   margin: 0;
 }
-.inspiration-page .scene-search input { flex: 1; min-width: 0; margin: 0; }
+.inspiration-page .scene-search input { flex: 1; min-height: var(--touch); min-width: 0; margin: 0; }
 .scene-search button, .scene-search a, .scene-steppers button {
   min-width: var(--touch);
   min-height: var(--touch);

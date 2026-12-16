@@ -1,6 +1,5 @@
 import { FilePlus2, Images, SlidersHorizontal, Truck } from "lucide-react";
 import { ChoiceLists, ProductChoices, Quantity, useProductChoices } from "../components/catalog/ProductChoices";
-import { ChoiceSelect } from "../components/ChoiceSelect";
 import { translateLead } from "../i18n/core";
 import { orderCards } from "../domain/catalog-order";
 import { Button } from "../components/ui/button";
@@ -531,27 +530,6 @@ export default function Catalogue() {
   );
   const addedHere = added && added.quote === openQuote?.id && adder.state === "idle" && adder.data?.ok ? added.product : "";
 
-  const reset = (className: string) =>
-    filtered ? (
-      <Link
-        to={keepQuote(home)}
-        preventScrollReset
-        className={className}
-        onClick={(event) => {
-          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          // Une sélection faite avant la réponse doit partir de champs vides.
-          if (champ.current) champ.current.value = "";
-          setPicked({ key: selectionKey, marque: [], famille: [], designer: [], modele: "", stock: false });
-        }}
-      >
-        {tt("Tout effacer")}
-      </Link>
-    ) : (
-      <button type="button" className={`${className} is-empty`} disabled>
-        {tt("Tout effacer")}
-      </button>
-    );
-
   const query = (apres?: string) => `?${catalogSearch({ ...filters, after: apres })}`;
   /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
   const link = (change: { q?: string; model?: string }) =>
@@ -654,6 +632,29 @@ export default function Catalogue() {
   const initialCount = choices.enabled ? 8 : 12;
   const preview = !filters.sort && !filtered && !pieces && !univers && !extra && items.length > initialCount;
   const shown = orderCards(preview ? items.slice(0, initialCount) : extra ? [...items, ...extra.items] : items, filters.sort);
+  const sortChoices = [
+    { id: "", title: tt("Pertinence") },
+    { id: "prix-asc", title: tt("Prix croissant"), detail: cursor ? tt("Produits chargés") : undefined },
+    { id: "prix-desc", title: tt("Prix décroissant"), detail: cursor ? tt("Produits chargés") : undefined },
+    { id: "delai", title: tt("Délai le plus court"), detail: tt("Produits chargés") },
+    { id: "finitions", title: tt("Le plus de finitions"), detail: tt("Produits chargés") },
+  ];
+  const reset = filtered ? (
+    <Link
+      to={keepQuote(home)}
+      preventScrollReset
+      className="catalogue-reset catalogue-head-reset"
+      onClick={(event) => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        // Une sélection faite avant la réponse doit partir de champs vides.
+        if (champ.current) champ.current.value = "";
+        setPicked({ key: selectionKey, marque: [], famille: [], designer: [], modele: "", stock: false });
+      }}
+    >
+      {tt("Tout effacer")}
+    </Link>
+  ) : null;
+
   const filterCount = picked.marque.length + picked.famille.length + picked.designer.length + Number(picked.stock);
 
   return (
@@ -678,7 +679,7 @@ export default function Catalogue() {
         )}
         <ChoiceLists choices={choices} target={linkedQuote ? String(linkedQuote) : null} />
         <CataloguePriceMenu returnTo={withFilters} setError={setMenuError} />
-        {reset("catalogue-reset catalogue-head-reset")}
+        {reset}
       </header>
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
         <Link
@@ -735,14 +736,9 @@ export default function Catalogue() {
         </button>
         <div className="catalogue-sort">
           <input type="hidden" name="tri" value={selection.sort} />
-          <ChoiceSelect label={tt("Trier par")} value={selection.sort}
-            options={[
-              { value: "", label: tt("Pertinence") },
-              { value: "prix-asc", label: tt("Prix croissant"), detail: cursor ? tt("Produits chargés") : undefined },
-              { value: "prix-desc", label: tt("Prix décroissant"), detail: cursor ? tt("Produits chargés") : undefined },
-              { value: "delai", label: tt("Délai le plus court"), detail: tt("Produits chargés") },
-              { value: "finitions", label: tt("Le plus de finitions"), detail: tt("Produits chargés") },
-            ]}
+          <DockMenu kind="sort" label={tt("Trier par")} title={tt("Trier par")}
+            current={sortChoices.find((choice) => choice.id === selection.sort)?.title}
+            value={selection.sort} choices={sortChoices} setError={setMenuError}
             onChange={(sort) => {
               const form = champ.current?.form;
               const input = form?.querySelector<HTMLInputElement>('input[name="tri"]');
@@ -755,6 +751,7 @@ export default function Catalogue() {
         <div id="catalogue-options" hidden={!advanced}>
         <Picker
           name="marque"
+          compact={tt("Marques")}
           all="Toutes les marques"
           plural="marques"
           options={facets.vendors.map((v) => ({ value: v, count: 0 }))}
@@ -763,6 +760,7 @@ export default function Catalogue() {
         />
         <Picker
           name="famille"
+          compact={tt("Catégories")}
           all="Toutes les catégories"
           plural="catégories"
           options={familyList.map((f) => ({
@@ -779,6 +777,7 @@ export default function Catalogue() {
         <Picker
           className="picker-designer"
           name="designer"
+          compact={tt("Designers")}
           all="Tous les designers"
           plural="designers"
           options={designers.map((d) => ({ value: d.name, count: d.count }))}
@@ -804,7 +803,6 @@ export default function Catalogue() {
             {tt("En stock")}
           </label>
         )}
-        {reset("catalogue-reset")}
         </div>
       </Form>
       {cursor && !!filters.sort &&

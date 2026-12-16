@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Form, Link, useFetcher, useLoaderData, useNavigate, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { ArrowRight, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import db from "../db.server";
 import { pageTitle } from "../domain/brand";
 import { langOfMatches, translate } from "../i18n/core";
+import { useAideCourte } from "../components/useAideCourte";
 import { useT } from "../i18n/react";
 import { changeInspiration, discover, inspirationAccess } from "../services/inspiration.server";
 import { ChoiceSelect } from "../components/ChoiceSelect";
@@ -82,6 +83,9 @@ function browse(target: string, search = "", after?: string) {
 export default function Inspirations() {
   const { t } = useT();
   const { projects, project, saved, page, selected, suggested, section, q, after } = useLoaderData<typeof loader>();
+  const searchField = useRef<HTMLInputElement>(null);
+  const hint = t("Matière, ambiance, marque…");
+  useAideCourte(searchField, [hint, t("Matière, ambiance…"), t("Rechercher…")], section + q);
   const [scene, setScene] = useState<Scene | null>(null);
   const navigate = useNavigate();
   const choose = (v: string) => navigate(v ? address(v) : section === "lists" ? "/app/inspirations?liste" : "/app/inspirations?projet");
@@ -108,8 +112,8 @@ export default function Inspirations() {
         {page ? (
           <Form method="get" className="scene-search">
             {target && <input type="hidden" name="pour" value={target} />}
-            <Input type="search" name="q" maxLength={100} key={q} defaultValue={q}
-              aria-label={t("Rechercher une inspiration")} placeholder={t("Matière, ambiance, marque…")} />
+            <Input ref={searchField} type="search" name="q" maxLength={100} key={q} defaultValue={q}
+              aria-label={t("Rechercher une inspiration")} placeholder={hint} />
             {q && (
               <Button variant="ghost" size="icon" asChild>
                 <Link to={explore} aria-label={t("Tout effacer")}><X aria-hidden="true" /></Link>

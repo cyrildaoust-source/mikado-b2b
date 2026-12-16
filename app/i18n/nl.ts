@@ -48,6 +48,10 @@ export const nl = {
     "Persoonlijke lijst",
   "L’image sera disponible dans le mood board. Le devis reste inchangé.":
     "De afbeelding wordt beschikbaar op het moodboard. De offerte blijft ongewijzigd.",
+  "Designers":
+    "Ontwerpers",
+  "Matière, ambiance…":
+    "Materiaal, sfeer…",
   "Matière, ambiance, marque…":
     "Materiaal, sfeer, merk…",
   "Mes idées":

@@ -7,7 +7,7 @@ import { catalogueLinks } from "../../domain/add-target";
 import { Button } from "../ui/button";
 import { brandHref } from "../../domain/relations";
 import { CataloguePrice } from "../ProPrice";
-import { Modal } from "../quote/Modal";
+import { Modal } from "../ui/LazyDialogs";
 import { useToast } from "../ui/Toast";
 import { CatalogueTitle } from "./CatalogueGrid";
 import { sized } from "./image";

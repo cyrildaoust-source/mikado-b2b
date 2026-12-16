@@ -98,6 +98,15 @@ export default async function catalogue(browser, base) {
   try {
     assert.equal(await grille.locator(".catalogue-card").count(), 5);
     await grille.locator(".filter-disclosure").tap();
+    const fields = await grille.locator(
+      ".filter-disclosure, .catalogue-sort button, #catalogue-options summary, .catalogue-instock-toggle",
+    ).evaluateAll((controls) => controls.map((control) => {
+      const { left, right, height } = control.getBoundingClientRect();
+      return [Math.round(left), Math.round(right), Math.round(height)];
+    }));
+    assert.equal(fields.length, 6);
+    assert.deepEqual(fields.slice(2, 4), fields.slice(0, 2));
+    assert.deepEqual(fields.slice(4), fields.slice(0, 2));
     await bouton.tap();
     await cibleTactile(liste.locator(".picker-clear-all"));
     await bouton.tap();
@@ -151,6 +160,15 @@ export default async function catalogue(browser, base) {
     await grille.waitForFunction(() => document.querySelectorAll(".catalogue-card").length === 13);
     assert.equal(await bouton.getAttribute("title"), "Suspensions");
     assert.deepEqual(await selection(), ["Suspensions"]);
+    const tri = grille.locator(".catalogue-sort button");
+    await tri.tap();
+    await grille.getByRole("menuitemradio", { name: /Prix décroissant/ }).tap();
+    await grille.waitForURL((url) => url.searchParams.get("tri") === "prix-desc");
+    assert.deepEqual(await selection(), ["Suspensions"]);
+    await tri.tap();
+    assert.match(await grille.getByRole("menuitemradio", { checked: true }).innerText(), /Prix décroissant/);
+    await grille.getByRole("menuitemradio", { name: "Pertinence" }).tap();
+    await grille.waitForURL((url) => !url.searchParams.get("tri"));
   } finally {
     liberer();
     await grille.close();

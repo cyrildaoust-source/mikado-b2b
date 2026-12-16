@@ -1,4 +1,15 @@
 /* Devis architecte. Le choix de la pièce et le mode de lecture sont indépendants. */
+@media (min-width: 1001px) {
+  /* Centrer les commandes sur la première ligne du titre, sans le statut. */
+  .pro-app[data-architecte] .quote-header .header-actions {
+    align-self: flex-start;
+    padding-top: var(--espace-10);
+  }
+}
+@media (max-width: 700px) {
+  .pro-app[data-architecte] :is(.header-actions, .section-toolbar > div) { gap: var(--espace-12); }
+  .pro-app[data-architecte] .section-toolbar > div > button { min-height: var(--touch); }
+}
 .project-room-header {
   display: flex;
   justify-content: space-between;
@@ -52,7 +63,7 @@
 .project-product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--taille-220)), 1fr));
-  gap: var(--espace-24) var(--espace-20);
+  gap: var(--espace-24);
   padding-block: var(--espace-8);
 }
 .gallery-entry {

@@ -8,10 +8,10 @@ import {
 } from "../ui/DeferredMenu";
 
 export type Options = {
-  kind: "quote" | "room";
+  kind: "quote" | "room" | "sort";
   value: string;
   onChange: (id: string) => void;
-  choices: { id: string; title: string; detail: string }[];
+  choices: { id: string; title: string; detail?: string }[];
   clear?: () => void;
 };
 
@@ -20,9 +20,9 @@ export function DockOptions({ kind, value, onChange, choices, clear }: Options) 
 
   return (
     <DropdownMenuContent
-      side="top"
-      align="start"
-      className={kind === "quote" ? "w-80" : "w-64"}
+      side={kind === "sort" ? "bottom" : "top"}
+      align={kind === "sort" ? "end" : "start"}
+      className={kind === "quote" ? "w-80" : kind === "sort" ? "w-72" : "w-64"}
       onPointerDownOutside={(event) => {
         if (event.detail.originalEvent.pointerType !== "touch") return;
         // Radix ferme le menu dès pointerdown. Sans cela, le clic simulé du
@@ -39,7 +39,7 @@ export function DockOptions({ kind, value, onChange, choices, clear }: Options) 
           <DropdownMenuRadioItem key={id} value={id}>
             <span className="grid">
               {title}
-              <small className="text-muted-foreground">{detail}</small>
+              {detail && <small className="text-muted-foreground">{detail}</small>}
             </span>
           </DropdownMenuRadioItem>
         ))}

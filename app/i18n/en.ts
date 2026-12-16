@@ -48,6 +48,10 @@ export const en = {
     "Personal list",
   "L’image sera disponible dans le mood board. Le devis reste inchangé.":
     "The image will be available on the mood board. The quote stays unchanged.",
+  "Designers":
+    "Designers",
+  "Matière, ambiance…":
+    "Material, mood…",
   "Matière, ambiance, marque…":
     "Material, mood, brand…",
   "Mes idées":

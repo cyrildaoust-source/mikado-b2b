@@ -12,6 +12,7 @@ export function Picker({
   className,
   name,
   all,
+  compact,
   plural,
   options: available,
   selected,
@@ -22,6 +23,7 @@ export function Picker({
   className?: string;
   name: string;
   all: string;
+  compact?: string;
   plural: string;
   options: { value: string; count: number; group?: string; keywords?: string[] }[];
   selected: string[];
@@ -80,7 +82,9 @@ export function Picker({
         onClick={disabled ? (e) => e.preventDefault() : undefined}
       >
         <span className="picker-label">
-          <span>{label}</span>
+          <span>{!selected.length && compact ? (
+            <><span className="picker-full">{label}</span><span className="picker-short">{compact}</span></>
+          ) : label}</span>
           <span
             className="picker-label-ghost"
             aria-hidden="true"
