@@ -6,7 +6,7 @@ import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import type { Vars } from "../../i18n/core";
 import { Link, useBlocker, useNavigate } from "react-router";
-import { z } from "zod";
+import equal from "fast-deep-equal";
 import {
   MARKER_COLORS,
   MARKER_SIZES,
@@ -18,7 +18,6 @@ import {
   emptyPage,
   encodePage,
   newId,
-  pageSchema,
   placePhoto,
   restoreDraftItem,
   type PageContent,
@@ -51,17 +50,6 @@ import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
-
-/** Fichier renvoyé par l'API après un envoi. */
-const fileSchema = z.object({
-  id: z.string(),
-  kind: z.string(),
-  mime: z.string(),
-  name: z.string(),
-  size: z.number(),
-  width: z.number().nullable(),
-  height: z.number().nullable(),
-}) satisfies z.ZodType<NotebookFileView>;
 
 type Page = { id: string; version: number; content: PageContent; editorKey?: string };
 const editorKey = (page: Page) => page.editorKey ?? page.id;
@@ -413,12 +401,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         const source = { key: STASH(p.id), raw };
         drafts.current.set(p.id, source);
         if (s.base !== p.version) {
-          // Une réponse perdue ne doit pas créer deux copies. Le schéma
-          // remet les champs des traits dans le même ordre que le serveur.
+          // Une réponse perdue peut laisser un brouillon déjà enregistré.
+          // L’ordre des propriétés diffère entre le dessin local et la version du serveur.
           const copy = pagesRef.current.find((other) => other.id === s.copyId);
-          const parsed = pageSchema.safeParse(draft);
-          const json = parsed.success && JSON.stringify(parsed.data);
-          if (json && (JSON.stringify(p.content) === json || (copy && JSON.stringify(copy.content) === json))) {
+          if (equal(p.content, draft) || (copy && equal(copy.content, draft))) {
             clearDraft(p.id);
             continue;
           }
@@ -727,6 +713,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   /* ——— Photos et documents ——— */
   const uploadOne = async (file: File) => {
+    const { fileSchema } = await import("./upload-schema");
     const body = new FormData();
     body.set("intent", "upload");
     body.set("file", file);

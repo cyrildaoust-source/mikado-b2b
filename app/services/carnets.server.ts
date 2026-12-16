@@ -12,14 +12,13 @@ import {
   cleanTitle,
   emptyPage,
   newId,
-  parsePage,
   photoIds,
-  readPage,
   round1,
   type Item,
   type PageContent,
   type Paper,
 } from "../domain/carnet";
+import { parsePage, readPage } from "../domain/carnet-schema";
 import { FILE_MAX_BYTES, acceptedType, contentMatches, fileKind, safeName } from "../domain/notebook";
 import { MAX_UPLOADS } from "../domain/moodboard";
 import { imageSize } from "./image-size";

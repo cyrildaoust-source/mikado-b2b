@@ -4,7 +4,6 @@ import {
   WHOLE_PROJECT,
   blankPage,
   duplicatePage,
-  moodSchema,
   projectPages,
   roomOf,
   restack,
@@ -12,6 +11,7 @@ import {
   type Board,
   type BoardItem,
 } from "../app/domain/moodboard";
+import { moodSchema } from "../app/domain/moodboard-schema";
 
 const swatch = (id: string): BoardItem => ({ id, kind: "color", x: 0, y: 0, w: 0.1, h: 0.1, color: "#000000", label: "" });
 

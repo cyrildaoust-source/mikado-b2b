@@ -4,11 +4,13 @@
  * rattache plus tard à un devis, ou jamais. Règles communes au navigateur et
  * au serveur.
  */
-import { rawText, type FormValue } from "./form-value";
-import { decodeJson, type JsonInput } from "./json-tree";
-import { z } from "zod";
+import type { FormValue } from "./form-value";
+import type { JsonInput } from "./json-tree";
+import type { InkItem, Item, PageContent } from "./carnet-schema";
 import { jeton } from "../design/jetons";
 import { PAGE_W, PAGE_H, TITLE_MAX, inkRadius } from "./carnet-card";
+
+export type { InkItem, Item, PageContent, PhotoItem, TextItem } from "./carnet-schema";
 export { PAGE_W, PAGE_H, TITLE_MAX, displayTitle, updatedLabel } from "./carnet-card";
 
 export const MAX_PAGES = 200;
@@ -18,9 +20,9 @@ export const STROKE_MAX_POINTS = 10_000;
 /** Une page enregistrée tient dans une requête Vercel (4,5 Mo), avec de la marge. */
 export const PAGE_MAX_CHARS = 2_500_000;
 export const TEXT_MAX = 5_000;
-const PHOTO_MIN = 20;
-const PHOTO_MAX_W = 4 * PAGE_W;
-const PHOTO_MAX_H = 4 * PAGE_H;
+export const PHOTO_MIN = 20;
+export const PHOTO_MAX_W = 4 * PAGE_W;
+export const PHOTO_MAX_H = 4 * PAGE_H;
 
 export const PAPERS = [
   { value: "blank", label: "Blanc" },
@@ -46,70 +48,7 @@ export const PEN_SIZES = [3, 5, 9] as const;
 export const MARKER_SIZES = [16, 26, 40] as const;
 export const TEXT_SIZES = [20, 28, 40] as const;
 
-const num = z.number().finite();
-const color = z.string().regex(/^#[0-9a-f]{6}$/i);
-const id = z.string().min(1).max(40);
-
-const ink = z.object({
-  t: z.literal("ink"),
-  id,
-  tool: z.enum(["pen", "marker"]),
-  color,
-  size: num.min(1).max(80),
-  pr: z.boolean().optional(),
-  pts: z.array(num).min(3).max(3 * STROKE_MAX_POINTS).refine((p) => p.length % 3 === 0),
-});
-const text = z.object({
-  t: z.literal("text"),
-  id,
-  x: num,
-  y: num,
-  w: num.min(40).max(PAGE_W),
-  text: z.string().max(TEXT_MAX),
-  size: num.min(8).max(120),
-  color,
-});
-const photo = z.object({
-  t: z.literal("photo"),
-  id,
-  file: id,
-  x: num,
-  y: num,
-  w: num.min(PHOTO_MIN).max(PHOTO_MAX_W),
-  h: num.min(PHOTO_MIN).max(PHOTO_MAX_H),
-});
-const item = z.discriminatedUnion("t", [ink, text, photo]);
-export const pageSchema = z.object({
-  v: z.literal(1),
-  paper: z.enum(["blank", "lines", "grid", "dots"]),
-  items: z.array(item).max(PAGE_MAX_ITEMS),
-});
-
-export type InkItem = z.infer<typeof ink>;
-export type TextItem = z.infer<typeof text>;
-export type PhotoItem = z.infer<typeof photo>;
-export type Item = z.infer<typeof item>;
-export type PageContent = z.infer<typeof pageSchema>;
-
 export const emptyPage = (paper: Paper = "blank"): PageContent => ({ v: 1, paper, items: [] });
-
-export function readPage(raw: string): PageContent {
-  if (!raw) return emptyPage();
-  try {
-    const parsed = pageSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : emptyPage();
-  } catch {
-    return emptyPage();
-  }
-}
-
-/** Page envoyée par le navigateur : refusée si elle n'est pas conforme. */
-export function parsePage(raw: FormValue | JsonInput): PageContent {
-  const text = rawText(raw);
-  const parsed = pageSchema.safeParse(text === null ? raw : decodeJson(text));
-  if (!parsed.success) throw Error("Page illisible : rechargez le carnet.");
-  return parsed.data;
-}
 
 /** Un très long trait reste un seul geste. Garder les extrémités et la
  * pression de chaque point retenu dans la limite acceptée par le serveur. */
@@ -205,7 +144,8 @@ export function photoSize(width: number, height: number, requestedWidth: number)
 export function restoreDraftItem(item: Item): Item {
   if (item.t === "ink") return finishStroke(item);
 
-  if (item.t !== "photo" || photo.safeParse(item).success) return item;
+  if (item.t !== "photo") return item;
+  if (item.w >= PHOTO_MIN && item.w <= PHOTO_MAX_W && item.h >= PHOTO_MIN && item.h <= PHOTO_MAX_H) return item;
 
   return { ...item, ...photoSize(item.w, item.h, item.w) };
 }

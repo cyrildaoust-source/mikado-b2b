@@ -53,6 +53,16 @@ const option = (name) => page.getByRole("radio", { name, exact: true });
 const paper = page.locator(".cn-sheet").first();
 const ink = page.locator(".cn-ink path");
 
+async function ajouterPhoto(input, photos, saved) {
+  const before = await photos.count();
+  const buffer = await sharp({ create: { width: 120, height: 80, channels: 3, background: "#ae7362" } }).png().toBuffer();
+  await input.setInputFiles({ name: "terre-cuite.png", mimeType: "image/png", buffer });
+  await photos.nth(before).waitFor();
+  await saved.waitFor({ state: "attached" });
+  await page.reload({ waitUntil: "networkidle" });
+  assert.equal(await photos.count(), before + 1, "La photo ajoutée manque après rechargement");
+}
+
 const center = async () => {
   await nextFrame();
   const view = await page.locator(".cn-scroller").boundingBox();
@@ -74,6 +84,10 @@ async function carnet() {
   await page.goto("/app/carnets", { waitUntil: "networkidle" });
   await page.locator("button[value=create]").first().tap();
   await option("Stylo").waitFor();
+  await rotate(300, 568);
+  const zoomButton = await button("Zoomer").boundingBox();
+  assert.ok(zoomButton && zoomButton.x + zoomButton.width <= 300, "Le zoom dépasse du téléphone");
+  await rotate(320, 568);
   const initial = await paper.boundingBox();
   await page.locator(".cn-project").tap();
   await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).tap({ timeout: 5000 });
@@ -379,6 +393,7 @@ async function carnet() {
   const remove = await button("Retirer").boundingBox();
   assert.ok(remove.x >= 0 && remove.x + remove.width <= 375, "Action de sélection hors écran");
 
+  await ajouterPhoto(page.locator('input[accept^="image/jpeg"]'), paper.locator(".cn-photo"), page.locator(".cn-status.saved"));
   console.log("Carnet OK · doigt, palette hors ligne, gomme, zoom, rotation, stylet et paume, sauvegarde, clavier");
 }
 
@@ -708,6 +723,8 @@ async function planche() {
   await nextFrame();
   assert.equal(await board.locator(".mood-item.selected").count(), 0, "La fermeture du clavier a intercepté la validation");
 
+  await rotate(390, 844);
+  await ajouterPhoto(page.getByLabel("Photos à ajouter"), photos, page.locator(".mbe-status.saved"));
   console.log("Planche OK · rotation du téléphone et de la tablette, déplacement avec un deuxième contact");
 }
 

@@ -17,7 +17,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { Link } from "react-router";
-import { z } from "zod";
+import type { Upload } from "../../domain/moodboard-schema";
 import { BoardView } from "./BoardView";
 import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
@@ -93,8 +93,6 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 
-const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
-type Upload = z.infer<typeof uploadSchema>;
 type Props = {
   id: number;
   number: string;
@@ -1066,6 +1064,7 @@ export function MoodBoardEditor({
     setBusy("upload");
     setMessage(null);
     try {
+      const { uploadSchema } = await import("../../domain/moodboard-schema");
       for (const f of files.filter((f) => f.type.startsWith("image/"))) {
         const body = new FormData();
         body.set("intent", "upload");

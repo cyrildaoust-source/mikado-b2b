@@ -10,7 +10,6 @@ import {
   frameRatio,
   isDark,
   materialCaption,
-  moodSchema,
   sized,
   sourceRatio,
   sourceRef,
@@ -25,6 +24,7 @@ import {
   visibleCrop,
   WHOLE_PROJECT,
 } from "../domain/moodboard";
+import { moodSchema } from "../domain/moodboard-schema";
 import { BoardView } from "../components/moodboard/BoardView";
 import { TEXTURE_SOURCE } from "../domain/materials";
 import { LIBRARY_SOURCE } from "../domain/library";

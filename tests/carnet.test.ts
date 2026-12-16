@@ -12,14 +12,13 @@ import {
   inkBounds,
   inkHit,
   moveItem,
-  parsePage,
   photoSize,
   placePhoto,
-  readPage,
   restoreDraftItem,
   updatedLabel,
   type InkItem,
 } from "../app/domain/carnet";
+import { parsePage, readPage } from "../app/domain/carnet-schema";
 
 const line: InkItem = { t: "ink", id: "a", tool: "pen", color: "#1d1d1f", size: 4, pts: [0, 0, 0.5, 100, 0, 0.5] };
 

@@ -982,27 +982,6 @@ body:has(.cn-editor) {
     display: block;
   }
 }
-@media (max-width: 359px) {
-  .cn-tools [data-slot="toggle-group-item"] {
-    max-width: var(--taille-32);
-    min-width: 0;
-  }
-  .cn-toolbar-row {
-    padding-inline: var(--espace-4);
-    gap: var(--espace-2);
-  }
-  .cn-editor .cn-style-toggle {
-    width: var(--taille-32);
-    min-width: var(--taille-32);
-  }
-  .cn-editor button.cn-tool {
-    min-width: var(--taille-32);
-    padding: 0 var(--espace-5);
-  }
-  .cn-top .cn-back {
-    padding: 0 var(--espace-4);
-  }
-}
 .pro-app input.cn-search {
   width: min(var(--taille-320), 100%);
   margin: 0;
@@ -1040,7 +1019,11 @@ body:has(.cn-editor) {
 
 @media (pointer: coarse) {
   .cn-top {
-    height: var(--taille-64);
+    height: calc(var(--taille-64) + var(--trait-1));
+  }
+  .cn-top .cn-back {
+    justify-content: center;
+    min-width: var(--taille-44);
   }
   .cn-top .cn-title input,
   .cn-editor .cn-project {
@@ -1065,9 +1048,37 @@ body:has(.cn-editor) {
     padding-inline: var(--espace-4);
   }
 }
-@media (pointer: coarse) and (max-width: 359px) {
+@media (max-width: 359px) {
+  .cn-tools [data-slot="toggle-group-item"] {
+    max-width: var(--taille-32);
+    min-width: 0;
+  }
+  .cn-editor .cn-style-toggle {
+    width: var(--taille-32);
+    min-width: var(--taille-32);
+  }
+  .cn-editor button.cn-tool {
+    min-width: var(--taille-32);
+    padding: 0 var(--espace-5);
+  }
   .cn-editor .cn-zoom button.cn-icon {
     width: var(--taille-34);
     min-width: var(--taille-34);
+  }
+  .cn-toolbar-row {
+    /* Les neuf commandes tiennent dans 300 px. Seuls les dix espaces se resserrent. */
+    --cn-gap: clamp(0px, (var(--taille-100vw) - var(--taille-300)) / 10, var(--espace-2));
+    padding-inline: var(--espace-4);
+  }
+  .cn-toolbar-row,
+  .cn-zoom {
+    gap: var(--cn-gap);
+  }
+  .cn-tools [data-slot="toggle-group"] {
+    /* L'utilitaire d'espacement du groupe prend normalement le dessus. */
+    gap: var(--cn-gap) !important;
+  }
+  .cn-tools {
+    padding-inline: var(--cn-gap);
   }
 }

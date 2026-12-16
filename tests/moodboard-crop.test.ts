@@ -4,13 +4,13 @@ import {
   BOARD_RATIO,
   applyCrop,
   frameRatio,
-  itemSchema,
   replacePhoto,
   sourceRatio,
   visibleCrop,
   type MaterialItem,
   type PhotoItem,
 } from "../app/domain/moodboard";
+import { itemSchema } from "../app/domain/moodboard-schema";
 
 const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ≠ ${b}`);
 const photo: PhotoItem = { id: "p", kind: "photo", src: "upload:abcdefghijkl", alt: "Salon", ratio: 4 / 3, x: 0.1, y: 0.1, w: 0.3, h: (0.3 * BOARD_RATIO) / (4 / 3) };

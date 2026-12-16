@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { emptyQuote } from "../../app/domain/quote";
-import { emptyPage, readPage } from "../../app/domain/carnet";
+import { emptyPage } from "../../app/domain/carnet";
+import { readPage } from "../../app/domain/carnet-schema";
 import { createQuote } from "../../app/services/quotes.server";
 import {
   addFile,
