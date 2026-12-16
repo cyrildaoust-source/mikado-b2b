@@ -686,8 +686,14 @@ function Project() {
           {catalogue ? tt("Fermer le catalogue") : tt("Catalogue")}
         </button>
         {catalogue && !CatalogueBrowser && (
-          <p role={failed ? "alert" : "status"}>
+          <p className="catalogue-loading" role={failed ? "alert" : "status"}>
             {failed ? tt("Catalogue indisponible pour le moment. Réessayez dans un instant.") : tt("Chargement…")}
+            {failed && (
+              <button type="button" className="text-button" onClick={() => {
+                setCatalogue(false);
+                setAlternative(null);
+              }}>{tt("Fermer")}</button>
+            )}
           </p>
         )}
         {editor}
