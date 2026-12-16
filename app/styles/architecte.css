@@ -88,8 +88,16 @@
   color: var(--mikado);
   background: color-mix(in srgb, var(--mikado) 9%, var(--surface));
 }
+.architect-pages .action-menu {
+  position: relative;
+  height: 100%;
+  display: grid;
+  align-items: center;
+}
 .architect-pages .action-menu > div {
-  position: fixed;
+  position: absolute;
+  top: calc(100% + var(--espace-6));
+  right: 0;
   min-width: var(--taille-240);
   max-height: calc(var(--taille-100svh) - var(--nav-h) - var(--espace-16));
   overflow-y: auto;
