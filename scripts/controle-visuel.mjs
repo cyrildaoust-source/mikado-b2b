@@ -117,9 +117,9 @@ const ATTENDUS = {
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
 const ETATS_ADMIN = [
   ["/app/marques", null, ".brand-edit-open"],
-  ["/app/utilisateurs", ["ordi", "tel-320"], ".user-table button[aria-label^='Gérer l’accès']"],
-  ["/app/utilisateurs", ["ordi", "tel-320"], ".list-header button"],
-  ["/app/utilisateurs", ["ordi", "tel-320"], "[data-slot=accordion-trigger]"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".access-people .row-menu > button"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".access-create > [data-slot=collapsible-trigger]"],
+  ["/app/utilisateurs", ["ordi", "tel-320"], ".class-card > [data-slot=collapsible-trigger]"],
 ];
 const PAGES_ADMIN = ["/app", "/app/admin", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
 
@@ -675,7 +675,8 @@ for (const [role, base, pages] of targets) {
       const arrived = new URL(page.url()).pathname;
       if (arrived !== path.split("?")[0]) { defaut("redirection", `renvoyé vers ${arrived}`, `${role} ${path}`, f); continue; }
       if (role === "admin" && path === "/app/activite" && !only) {
-        const profile = await page.locator('.activity-table a[href^="/app/activite/"]').evaluateAll((links) => links[0]?.getAttribute("href"));
+        const profile = await page.locator('.activity-people a[href^="/app/activite/"]').evaluateAll((links) => links[0]?.getAttribute("href"));
+
         if (profile) visits.push([profile, null]);
       }
       const text = await page.locator("body").innerText().catch(() => "");

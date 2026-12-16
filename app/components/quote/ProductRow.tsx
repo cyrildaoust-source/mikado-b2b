@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { translateLead } from "../../i18n/core";
 import { DecimalField, NumberField } from "./NumberField";
 import { lineTotal, type Line } from "../../domain/quote";
-import { safeImage } from "../QuoteDocument";
+import { documentImage } from "../../domain/document-image";
 import { sized } from "../catalog/image";
 import { isCataloguePrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
@@ -56,6 +56,14 @@ export function ProductRow({
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
+  const image = documentImage(i.image);
+  const thumbnail = image ? (
+    <img className="product-thumb" src={sized(image, 160)} alt="" />
+  ) : (
+    <span className="product-placeholder" aria-hidden="true">
+      ◇
+    </span>
+  );
   return (
     <div
       className={`product-row ${base ? "alternative-row" : ""}${
@@ -88,21 +96,9 @@ export function ProductRow({
             aria-label={t("Voir la fiche de {name}", { name: i.name })}
             tabIndex={-1}
           >
-            {safeImage(i.image) ? (
-              <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
-            ) : (
-              <span className="product-placeholder" aria-hidden="true">
-                ◇
-              </span>
-            )}
+            {thumbnail}
           </button>
-        ) : safeImage(i.image) ? (
-          <img className="product-thumb" src={sized(safeImage(i.image), 160)} alt="" />
-        ) : (
-          <span className="product-placeholder" aria-hidden="true">
-            ◇
-          </span>
-        )}
+        ) : thumbnail}
         <div className="product-name">
           {info ? (
             <button

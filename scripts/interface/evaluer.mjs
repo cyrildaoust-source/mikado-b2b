@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import axeCore from "axe-core";
+import { chromium } from "playwright";
+import { mesure } from "./mesure.mjs";
+import { fit, reveal, scenarios } from "./parcours.mjs";
+
+const axe = axeCore.source;
+const reference = JSON.parse(readFileSync(new URL("./avant.json", import.meta.url), "utf8"));
+const formats = [390, 820, 1440];
+const rounds = 3;
+const dir = "test-results/interface";
+const units = (m) => m.mots + m.commandes;
+
+async function audit(page) {
+  await page.evaluate(axe);
+
+  const violations = await page.evaluate(async () => {
+    const { violations } = await window.axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+      resultTypes: ["violations"],
+    });
+
+    return violations
+      .filter((v) => ["serious", "critical"].includes(v.impact))
+      .map((v) => [v.id, v.nodes.slice(0, 3).map((n) => n.target)]);
+  });
+
+  assert.deepEqual(violations, [], "axe " + JSON.stringify(violations));
+}
+
+async function screen(page, url, role, width, path, scenario, round) {
+  const name = `${role}-${width}-${path.slice(1).replaceAll("/", "-")}`;
+  const errors = [];
+  const before = reference[role][width][path];
+  const checks = {};
+  const record = (e) => errors.push(e.message);
+
+  const badResponse = (r) => {
+    if (r.status() >= 400 && new URL(r.url()).origin === url)
+      errors.push(`HTTP ${r.status()} · ${new URL(r.url()).pathname}`);
+  };
+
+  page.on("response", badResponse);
+  page.on("pageerror", record);
+
+  const check = async (label, run) => {
+    try {
+      await run();
+      checks[label] = true;
+    } catch (e) {
+      checks[label] = false;
+      errors.push(label + " · " + e.message.slice(0, 450));
+    }
+  };
+
+  const main = page.locator("main");
+  const admin = role === "admin";
+  let after;
+
+  try {
+    const res = await page.goto(url + path, { waitUntil: "load" });
+    await main.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await check("route", () => {
+      assert.equal(res.status(), 200);
+      assert.equal(page.url(), url + path);
+      assert.equal(res.request().redirectedFrom(), null);
+    });
+    await check("rôle", async () => {
+      assert.equal(await page.locator(".pro-app").count(), 1);
+      assert.equal(await page.locator(".pro-app[data-architecte]").count(), admin ? 0 : 1);
+      assert.equal(await page.locator(".pro-new-quote").count(), admin ? 0 : 1);
+    });
+    await check("contenu", async () => {
+      const title = main.locator("h1");
+      assert(await title.isVisible());
+      const field = title.locator("textarea");
+      assert.match(
+        (await field.count()) ? await field.inputValue() : await title.innerText(),
+        scenario.heading,
+      );
+      assert.equal(await main.locator("[role=alert]:visible").count(), 0);
+      assert.equal(await main.locator("table, [role=table]").count(), 0);
+    });
+    await check("action", async () => {
+      const control = main.locator(scenario.primary).first();
+      await control.click({ trial: true });
+      await control.focus();
+      assert(await control.evaluate((el) => el === document.activeElement));
+    });
+    await page.evaluate(() => {
+      document.activeElement.blur();
+      window.scrollTo(0, 0);
+    });
+    await check("aperçu", async () => {
+      const [selector, n] = scenario.compact;
+      assert.equal(await main.locator(selector).count(), n, selector);
+    });
+    await check("largeur", () => fit(main));
+    after = await main.evaluate(mesure);
+
+    if (round === 1) await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
+    await check("accessibilité", () => audit(page));
+    await check("ouverture", () =>
+      scenario.unfold ? scenario.unfold(main) : reveal(main, ...scenario.panel),
+    );
+    await check("parcours", () => scenario.task(main, admin, audit));
+    checks["texte divisé par deux"] = 2 * after.mots <= before.mots;
+
+    if (2 * units(after) > units(before)) errors.push("Plus de la moitié de la densité initiale");
+  } catch (e) {
+    errors.push(e.message.slice(0, 450));
+  } finally {
+    page.off("pageerror", record);
+    page.off("response", badResponse);
+  }
+
+  const score = Object.values(checks).filter(Boolean).length;
+  // Chaque écran doit réduire de moitié mots + commandes. Le dixième
+  // point distingue les écrans qui ont aussi divisé le texte seul par deux.
+  const passed = !errors.length && score >= 9 && !!after && 2 * units(after) <= units(before);
+
+  if (!passed) {
+    console.error(name, score, errors);
+    await page.screenshot({ path: `${dir}/echec-${round}-${name}.png` }).catch(() => {});
+  }
+
+  return { path, before, after, checks, score, errors, passed };
+}
+
+export async function evaluate(urls) {
+  assert.deepEqual(Object.keys(scenarios).sort(), ["admin", "architecte"]);
+  assert.deepEqual(Object.keys(reference).sort(), Object.keys(scenarios).sort());
+  mkdirSync(dir, { recursive: true });
+  const browser = await chromium.launch();
+  const report = [];
+
+  try {
+    for (let round = 1; round <= rounds; round++) {
+      const views = await Promise.all(
+        Object.entries(scenarios).map(async ([role, pages]) => {
+          const results = [];
+
+          for (const width of formats) {
+            assert.deepEqual(Object.keys(pages).sort(), Object.keys(reference[role][width]).sort());
+
+            const page = await browser.newPage({
+              locale: "fr-BE",
+              viewport: { width, height: 900 },
+              reducedMotion: "reduce",
+            });
+
+            page.setDefaultTimeout(8000);
+            page.setDefaultNavigationTimeout(12000);
+            const screens = [];
+
+            for (const [path, scenario] of Object.entries(pages)) {
+              screens.push(await screen(page, urls[role], role, width, path, scenario, round));
+            }
+
+            await page.close();
+            const before = screens.reduce((sum, s) => sum + units(s.before), 0);
+            const after = screens.reduce((sum, s) => sum + (s.after ? units(s.after) : Infinity), 0);
+            const min = Math.min(...screens.map((s) => s.score));
+            const passed = 2 * after <= before && screens.every((s) => s.passed);
+            console.log(
+              `Tour ${round} · ${role} ${width}px · ${before} → ${after} · baisse ${(100 - (100 * after) / before).toFixed(1)} % · minimum ${min}/10 · ${passed ? "OK" : "ÉCHEC"}`,
+            );
+            results.push({ role, width, before, after, min, screens, passed });
+          }
+
+          return results;
+        }),
+      );
+
+      report.push(views.flat());
+      writeFileSync(`${dir}/rapport.json`, JSON.stringify(report, null, 2) + "\n");
+
+      if (views.flat().some((v) => !v.passed))
+        throw Error("Tour refusé. Corriger les écrans en échec avant de relancer.");
+    }
+  } finally {
+    await browser.close();
+  }
+}

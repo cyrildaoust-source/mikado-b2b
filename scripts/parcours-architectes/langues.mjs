@@ -4,7 +4,12 @@ import { ouvrir } from "./ouvrir.mjs";
 export default async function langues(browser, base) {
   const page = await ouvrir(browser, base, "/app/compte");
 
+  const afficherLangue = async (onglet) => {
+    const bouton = onglet.locator("#account-language > [data-slot=collapsible-trigger]");
+    if (await bouton.getAttribute("aria-expanded") === "false") await bouton.click();
+  };
   const choisir = async (onglet, langue) => {
+    await afficherLangue(onglet);
     await Promise.all([
       onglet.waitForNavigation({ waitUntil: "networkidle" }),
       onglet.getByRole("combobox").selectOption(langue),
@@ -25,6 +30,7 @@ export default async function langues(browser, base) {
 
     try {
       await autre.goto(base + "/app/compte", { waitUntil: "networkidle" });
+      await afficherLangue(autre);
       assert.equal(await autre.getByRole("combobox").inputValue(), "nl");
       await choisir(autre, "en");
     } finally {
@@ -34,7 +40,9 @@ export default async function langues(browser, base) {
     await page.getByTitle(/· Mijn account$/).click();
     await page.getByRole("heading", { name: "My account" }).waitFor();
     assert.match(await page.title(), /^My account/);
+    await afficherLangue(page);
     assert.equal(await page.getByRole("combobox").inputValue(), "en");
+    await page.getByRole("button", { name: /Your tier/ }).click();
     assert.match(await texte(), /€20,000\.00/);
 
     await page.getByRole("link", { name: "My quotes" }).click();

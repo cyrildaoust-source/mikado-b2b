@@ -52,7 +52,7 @@ async function vendorIndex(admin: Admin | null, vendor: string): Promise<IndexIt
         vendor: p.vendor,
         productType: p.productType,
         designer: p.designer || "",
-        tags: p.sparePart ? ["piece-de-rechange"] : [],
+        tags: p.sparePart ? ["piece-de-rechange", ...(p.publicTags ?? [])] : p.publicTags ?? [],
         status: p.status,
         minPrice: p.minPrice,
         stock: p.stock ?? 0,
@@ -67,6 +67,7 @@ async function vendorIndex(admin: Admin | null, vendor: string): Promise<IndexIt
         products: {
           nodes: (Omit<IndexItem, "designer" | "minPrice" | "stock"> & {
             designer: { value: string } | null;
+            mikadoDesigner: { value: string } | null;
             totalInventory: number | null;
             priceRangeV2: { minVariantPrice: { amount: string } } | null;
           })[];
@@ -78,7 +79,8 @@ async function vendorIndex(admin: Admin | null, vendor: string): Promise<IndexIt
           products(first: 200, after: $after, query: $query, sortKey: TITLE) {
             nodes { id title vendor productType tags status totalInventory
               priceRangeV2 { minVariantPrice { amount } }
-              designer: metafield(namespace: "custom", key: "designer") { value } }
+              designer: metafield(namespace: "custom", key: "designer") { value }
+              mikadoDesigner: metafield(namespace: "mikado", key: "designer") { value } }
             pageInfo { hasNextPage endCursor }
           }
         }`,
@@ -93,7 +95,7 @@ async function vendorIndex(admin: Admin | null, vendor: string): Promise<IndexIt
             productType: p.productType,
             tags: p.tags,
             status: p.status,
-            designer: p.designer?.value || "",
+            designer: p.designer?.value || p.mikadoDesigner?.value || "",
             minPrice: p.priceRangeV2
               ? netPrice(p.priceRangeV2.minVariantPrice.amount, info.taxesIncluded)
               : NaN,
@@ -178,6 +180,7 @@ export async function browseBrands(admin: Admin | null, filters: BrowseFilters) 
   const pieces = shelfOf(filters.rayon) === "pieces";
   const shelf = all
     .filter((p) => isSparePart(p) === pieces)
+    .filter((p) => !filters.tag || p.tags.includes(filters.tag))
     .filter((p) => !filters.enStock || p.stock > 0)
     .filter((p) => !filters.univers || universeOfCategory(categoryOfProduct(p)) === filters.univers);
   const q = (filters.q || "").trim();

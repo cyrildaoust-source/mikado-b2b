@@ -1,3 +1,5 @@
+import { decodeHTML } from "entities";
+import { supplierPage } from "./html-text";
 /*
  * Tissus Dedar (dedar.com) : coloris lus sur la fiche publique d'un produit.
  * Chaque coloris y est une vignette « bc-swatch » de cdn.dedar.com dont le
@@ -18,22 +20,15 @@ export type DedarSwatch = {
   tint?: string;
 };
 
-const decode = (s: string) =>
-  s
-    .replace(/&amp;/g, "&")
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&#x27;/g, "'")
-    .trim();
+const decode = (s: string) => decodeHTML(s).trim();
 
 export function dedarSwatches(html: string): DedarSwatch[] {
   const out: DedarSwatch[] = [];
   const seen = new Set<string>();
-  for (const tag of html.match(/<img\b[^>]*>/gi) || []) {
-    const src = tag.match(/\bsrc="(https:\/\/cdn\.dedar\.com\/bc-swatch-\d+-[a-f0-9]+\.(?:jpe?g|png|webp))[^"]*"/i);
-    const alt = tag.match(/\balt="([^"]*)"/i);
-    if (!src || !alt) continue;
-    const label = decode(alt[1]);
+  for (const { attribs } of supplierPage(html)("img[alt][src]")) {
+    const src = attribs.src.match(/^(https:\/\/cdn\.dedar\.com\/bc-swatch-\d+-[a-f0-9]+\.(?:jpe?g|png|webp))(?:[?#]|$)/i);
+    if (!src) continue;
+    const label = decode(attribs.alt);
     const m = label.match(/^(.*?)\s+([0-9]{2,4}[A-Z]?)$/);
     if (!m || seen.has(src[1])) continue;
     seen.add(src[1]);

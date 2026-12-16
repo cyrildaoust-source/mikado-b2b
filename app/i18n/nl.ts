@@ -1,5 +1,46 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Zoom": "Zoom",
+  "Nouveau tableau blanc":
+    "Nieuw whiteboard",
+  "Tableaux blancs du projet":
+    "Whiteboards van het project",
+  "Questions · {answered}/{total}":
+    "Vragen · {answered}/{total}",
+  "Supprimer cette page":
+    "Deze pagina verwijderen",
+  "Continuer":
+    "Doorgaan",
+  "Commencer":
+    "Beginnen",
+  "Retour":
+    "Terug",
+  "Suivant":
+    "Volgende",
+  "Visible par Mikado Pro seulement.":
+    "Alleen Mikado Pro ziet je antwoorden.",
+  "Mes projets":
+    "Mijn projecten",
+  "{v1} prêts à envoyer":
+    "{v1} klaar om te verzenden",
+  "{v1} prêt à envoyer":
+    "{v1} klaar om te verzenden",
+  "{v1} à contresigner":
+    "{v1} te medeondertekenen",
+  "{n} jours sans réponse":
+    "{n} dagen zonder antwoord",
+  "PDF prêt · R{n}":
+    "PDF klaar · R{n}",
+  "PDF prêt":
+    "PDF klaar",
+  "Ambiance":
+    "Sfeer",
+  "Ajoutée":
+    "Toegevoegd",
+  "Devis liés":
+    "Gekoppelde offertes",
+  "Simuler mes commissions":
+    "Mijn commissies simuleren",
   "Notifications": "Meldingen",
   "remise {n} %":
     "korting {n} %",
@@ -797,8 +838,6 @@ export const nl = {
     "Leveringsproblemen",
   "Répondez depuis le devis pour prévenir l’architecte par e-mail.":
     "Antwoord via de offerte om de architect per e-mail te informeren.",
-  "Problème":
-    "Probleem",
   "{n} transferts à créer dans Shopify avant réception.":
     "Maak vóór ontvangst {n} overdrachten aan in Shopify.",
   "Un transfert à créer dans Shopify avant réception.":
@@ -817,8 +856,6 @@ export const nl = {
     "Geen inkooporders. Maak ze in Shopify (Producten › Inkooporders) op de dag van bestelling.",
   "Marque":
     "Merk",
-  "Bons":
-    "Orders",
   "À recevoir":
     "Te ontvangen",
   "Derniers bons reçus ({length})":
@@ -1335,10 +1372,6 @@ export const nl = {
     "Zonder levering",
   "Choisissez votre profession, ou « Autre » pour la préciser.":
     "Kies je beroep of kies ‘Andere’ en vul je beroep in.",
-  "Ouverts":
-    "Open",
-  "Autres statuts":
-    "Andere statussen",
   "Plus récents d’abord":
     "Nieuwste eerst",
   "Plus anciens d’abord":
@@ -1379,10 +1412,8 @@ export const nl = {
     "Alle architecten",
   "Rechercher":
     "Zoeken",
-  "Client · architecte":
-    "Klant · architect",
-  "Statut · lien client":
-    "Status · klantenlink",
+  "Contact et conditions":
+    "Contact en voorwaarden",
   "Statut":
     "Status",
   "Dernière activité":
@@ -1635,8 +1666,6 @@ export const nl = {
     "Voorlopige Shopify-bestelling maken",
   "Couleur":
     "Kleur",
-  "Épaisseur":
-    "Dikte",
   "Retour aux carnets":
     "Terug naar de notitieboeken",
   "Titre du carnet":
@@ -1649,40 +1678,12 @@ export const nl = {
     "Ander project",
   "Supprimer le carnet":
     "Notitieboek verwijderen",
-  "Outils":
-    "Hulpmiddelen",
-  "Ajouter une photo":
-    "Een foto toevoegen",
   "Photo":
     "Foto",
-  "Prendre une photo":
-    "Een foto nemen",
-  "Choisir dans les photos":
-    "Kiezen uit de foto's",
-  "Choisir des photos":
-    "Foto's kiezen",
-  "Couleur et épaisseur":
-    "Kleur en dikte",
-  "Le doigt dessine (deux doigts font défiler)":
-    "De vinger tekent (met twee vingers scrollen)",
-  "Le doigt fait défiler, le stylet dessine":
-    "De vinger scrolt, de stylus tekent",
-  "Doigt":
-    "Vinger",
-  "Zoom":
-    "Zoom",
   "Dézoomer":
     "Uitzoomen",
   "Zoomer":
     "Inzoomen",
-  "Page {v1} : papier, ajouter, supprimer":
-    "Pagina {v1}: papier, toevoegen, verwijderen",
-  "Papier":
-    "Papier",
-  "Insérer une page après":
-    "Een pagina erna invoegen",
-  "Supprimer la page":
-    "Pagina verwijderen",
   "Nouvelle page":
     "Nieuwe pagina",
   "Documents joints":
@@ -1695,8 +1696,6 @@ export const nl = {
     "Een document bijvoegen",
   "Texte":
     "Tekst",
-  "Écrire…":
-    "Schrijven…",
   "Commandes par marque":
     "Bestellingen per merk",
   "Démonstration · données et délais fictifs":
@@ -1723,8 +1722,6 @@ export const nl = {
     "Te doen",
   "Envoyé":
     "Verstuurd",
-  "Commande":
-    "Bestelling",
   "Délai annoncé":
     "Aangekondigde termijn",
   "Arrivée chez Mikado":
@@ -2468,8 +2465,6 @@ export const nl = {
     "Waarschuwen onder deze marge (%)",
   "Ex. 15":
     "Bv. 15",
-  "Nouveau carnet":
-    "Nieuw notitieboek",
   "Carnets affichés":
     "Getoonde notitieboeken",
   "Carnet, projet, client":
@@ -2684,8 +2679,6 @@ export const nl = {
     "Nog geen antwoorden.",
   "Parlez-nous de votre pratique":
     "Vertel ons over uw praktijk",
-  " {answered} réponses sur {total}.":
-    " {answered} antwoorden van {total}.",
   "Vos marques favorites":
     "Uw favoriete merken",
   "Ex. Kvadrat, Vitra, Flos":
@@ -3736,10 +3729,6 @@ export const nl = {
     "Geldig tot over {n} dagen",
   "Fin de validité demain":
     "Geldig tot morgen",
-  "Envoyé il y a {n} jours, sans réponse":
-    "{n} dagen geleden verstuurd, geen antwoord",
-  "PDF prêt : à envoyer au client":
-    "Pdf klaar: te versturen naar de klant",
   "{n} produits sans délai":
     "{n} producten zonder termijn",
   "{n} produit sans délai":
@@ -3758,10 +3747,6 @@ export const nl = {
     "hoogste korting",
   "Aucun devis pour l’instant.":
     "Nog geen offertes.",
-  "dont {v1} prêts à envoyer":
-    "waarvan {v1} klaar om te versturen",
-  "dont {v1} à contresigner":
-    "waarvan {v1} mede te ondertekenen",
   "Commandes en cours":
     "Lopende bestellingen",
   "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
@@ -3848,8 +3833,6 @@ export const nl = {
     "De overzichten van alle peters worden vastgelegd. Er vertrekt geen bericht.",
   "Connexion à {app}":
     "Aanmelden bij {app}",
-  "dont {v1} prêt à envoyer":
-    "waarvan {v1} klaar om te versturen",
   // Lot D : bureau, compte, inscription
   "Inviter {name} ?":
     "{name} uitnodigen?",
@@ -3909,10 +3892,6 @@ export const nl = {
     "Taal van de tool en uw e-mails",
   "Privé. Alerte quand votre marge passe sous ce seuil.":
     "Privé. Melding wanneer uw marge onder deze drempel zakt.",
-  "Deux minutes, surtout des cases à cocher. Visible par Mikado Pro seulement.":
-    "Twee minuten, vooral aankruisen. Alleen zichtbaar voor Mikado Pro.",
-  "Visible par Mikado Pro seulement.{v1}":
-    "Alleen zichtbaar voor Mikado Pro.{v1}",
   "En ouvrant votre accès, vous acceptez les {lien}, suivi compris.":
     "Door uw toegang te openen, aanvaardt u de {lien}, opvolging inbegrepen.",
   "Vérifiez-le, ou {lien}.":
@@ -3923,8 +3902,6 @@ export const nl = {
     "Fiche opgeslagen.",
   "Logo enregistré.":
     "Logo opgeslagen.",
-  "Réponse enregistrée.":
-    "Antwoord opgeslagen.",
   "Alerte de marge retirée.":
     "Margemelding verwijderd.",
   "Accès retiré. Ses devis restent dans le bureau.":
@@ -4210,8 +4187,6 @@ export const nl = {
     "‘{name}’ verwijderd.",
   "Enregistré":
     "Opgeslagen",
-  "Le doigt dessine":
-    "Tekenen met de vinger",
   "Pages":
     "Pagina's",
   "Page précédente":
@@ -4434,8 +4409,6 @@ export const nl = {
     ", versie R{publishedNumber}",
   "Aucune version lisible. Écrivez à Mikado Pro.":
     "Geen leesbare versie. Schrijf naar Mikado Pro.",
-  "PDF prêt : envoyez la version R{n}":
-    "Pdf klaar: verstuur versie R{n}",
   "Version figée. Son PDF est disponible.":
     "Versie vastgelegd. De pdf is beschikbaar.",
   "Voir mes demandes":
@@ -4833,8 +4806,6 @@ export const nl = {
     "Offline: bewaard op dit toestel",
   "Enregistrement impossible.":
     "Opslaan niet mogelijk.",
-  "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.":
-    "Stylus gedetecteerd: met de vinger scrolt u nu door de pagina's. De knop ‘Vinger’ wijzigt dat.",
   "Page non ajoutée.":
     "Pagina niet toegevoegd.",
   "Page non supprimée.":
@@ -4908,8 +4879,6 @@ export const nl = {
     "‘{name}’: formaat niet aanvaard.",
   "Document illisible.":
     "Document onleesbaar.",
-  "Envoi des photos {n}/{total}…":
-    "Foto's verzenden {n}/{total}…",
   "Envoi de la photo…":
     "Foto verzenden…",
   "Envoi de « {name} »…":

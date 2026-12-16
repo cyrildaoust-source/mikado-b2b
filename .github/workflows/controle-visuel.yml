@@ -42,12 +42,16 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/mikado_controle
       - name: Contrôle visuel (toutes les largeurs, noms longs)
         run: bash scripts/controle-visuel-complet.sh
+      - name: Parcours admin et architecte (trois passages stricts)
+        run: npm run eval:interface -- --built
       - name: Rapport
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: controle-visuel
-          path: controle-visuel.txt
+          path: |
+            controle-visuel.txt
+            test-results/interface/
           if-no-files-found: ignore
 
   architectes:

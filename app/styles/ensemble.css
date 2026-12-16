@@ -38,6 +38,7 @@
 @import "./volets.css";
 /* Bloc repliable unique : en-tête en texte, sans fond au survol (14/12/2026). */
 @import "./disclosure.css";
+@import "./apercus.css";
 /* « Voir plus » sous les listes paginées (14/12/2026). */
 @import "./voir-plus.css";
 /* Mobile natif : toucher, survol, encoche et champs sur téléphone et tablette (14/12/2026). */

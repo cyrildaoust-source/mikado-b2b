@@ -267,10 +267,6 @@ dialog:has(> .picker-search) {
     flex: 1 1 100%;
   }
 }
-
-.quote-table th {
-  white-space: nowrap;
-}
 .pagination .button[aria-disabled="true"] {
   display: inline-flex;
   align-items: center;

@@ -377,10 +377,13 @@ test("recherche paginée, statut et restauration des archives", async () => {
     assert.equal(first.total, 27);
     assert.equal(first.quotes.length, 25);
     assert.equal(first.more, true);
-    // « Voir plus » : deux tranches, depuis le début.
-    assert.equal(second.quotes.length, 27);
+    assert.equal(second.quotes.length, 2);
     assert.equal(second.more, false);
-    assert.deepEqual(second.quotes.slice(0, 25).map((q) => q.id), first.quotes.map((q) => q.id));
+    assert.equal(second.pagination.current, 2);
+    assert.equal(second.pagination.count, 2);
+    assert.deepEqual([...first.quotes, ...second.quotes].map((q) => q.id), [...ids].reverse());
+    const last = await listQuotes(shop, "Recherche", "all", 999);
+    assert.deepEqual(last.quotes.map((q) => q.id), second.quotes.map((q) => q.id));
     assert.equal((await listQuotes("other.local", "Recherche")).total, 0);
     await archiveQuote(shop, ids[0], 1);
     assert.equal((await listQuotes(shop, "Recherche", "archived")).total, 1);

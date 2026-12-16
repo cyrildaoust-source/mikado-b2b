@@ -91,3 +91,14 @@ test("questionnaire : rempli ou remis à plus tard, il ne s'ouvre plus de lui-m�
   await db.user.delete({ where: { id: a.id } });
   assert.equal(await db.practiceProfile.count({ where: { userId: a.id } }), 0);
 });
+
+test("Ma pratique : reprise après une étape et édition isolée des préférences", async () => {
+  const user = await db.user.create({ data: { email: mail(), name: "Chloé", role: "architect" } });
+  await savePractice(user.id, { profession: "architecte" }, false);
+  assert.equal(await practicePending(user), true);
+  await savePractice(user.id, { teamSize: "2-5" }, false);
+  await savePractice(user.id, { styles: ["japandi"] });
+  await savePractice(user.id, { styles: [] });
+  assert.equal(await practicePending(user), false);
+  assert.deepEqual((await getPractice(user.id)).practice, { ...EMPTY_PRACTICE, profession: "architecte", teamSize: "2-5" });
+});

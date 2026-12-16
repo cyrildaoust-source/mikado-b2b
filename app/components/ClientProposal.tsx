@@ -1,5 +1,5 @@
 import { clientLeadText, type DeliveryEstimate } from "../domain/lead-time";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Form, useLocation, useNavigation } from "react-router";
 import {
   chosen as chosenItem,
@@ -32,7 +32,6 @@ import { Champ, useVerification } from "./form/Champ";
 import { OrderAddressFields } from "./quote/OrderAddressFields";
 import { useT } from "../i18n/react";
 import type { Vars } from "../i18n/core";
-import { LIBELLES } from "../i18n/libelles";
 import { SignCard } from "./SignCard";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -179,37 +178,7 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
 
 type Zoom = { src: string; name: string };
 
-function PhotoZoom({ zoom, onClose }: { zoom: Zoom | null; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const { t } = useT();
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (zoom && !d.open) d.showModal();
-    if (!zoom && d.open) d.close();
-  }, [zoom]);
-  return (
-    <dialog
-      ref={ref}
-      className="cp-zoom"
-      aria-label={zoom?.name}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      {zoom && (
-        <figure>
-          <img src={sized(zoom.src, 1800)} alt={zoom.name} />
-          <figcaption>{zoom.name}</figcaption>
-        </figure>
-      )}
-      <button type="button" className="cp-zoom-close" onClick={onClose}>
-        {t(LIBELLES.fermer)}
-      </button>
-    </dialog>
-  );
-}
+const PhotoZoom = lazy(() => import("./catalog/ProposalLightbox"));
 
 /** Virement de l'acompte : montant, compte, communication structurée (constat 3). */
 type PayTransfer = {
@@ -1009,7 +978,7 @@ export function ClientProposal({
         {seller?.legal?.map((l) => <span key={l}>{l}</span>)}
       </footer>
 
-      <PhotoZoom zoom={zoom} onClose={() => setZoom(null)} />
+      {zoom && <Suspense fallback={null}><PhotoZoom {...zoom} onClose={() => setZoom(null)} /></Suspense>}
     </div>
     </PriceModeContext.Provider>
   );

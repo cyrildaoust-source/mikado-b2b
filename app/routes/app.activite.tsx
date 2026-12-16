@@ -1,3 +1,6 @@
+import { initials } from "../domain/account";
+import { BrandLink } from "../components/catalog/BrandLink";
+import { Disclosure } from "../components/Disclosure";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
 import { activityOverview } from "../services/activity.server";
@@ -8,8 +11,9 @@ import { adminJournal } from "../services/journal.server";
 import { JOURNAL_DAYS } from "../domain/journal";
 import { Journal } from "../components/activity/Journal";
 import { models3dUsage } from "../services/models3d-usage.server";
-import { voirPlus } from "../lib/voir-plus";
-import { VoirPlus } from "../components/VoirPlus";
+import { numberedPage } from "../lib/pagination";
+import { useListPreview } from "../components/VoirPlus";
+import { PageLinks } from "../components/ui/PageLinks";
 
 export const meta = () => [{ title: pageTitle("Activité") }];
 
@@ -19,8 +23,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const [overview, journal, models3d] = await Promise.all([
     activityOverview(c.shop),
-    // Tout le fil de la période est calculé en mémoire ; l'écran n'en reçoit
-    // qu'une tranche, « Voir plus » donne la suivante (14/12/2026).
+    // Une seule page de la période est envoyée au navigateur.
     adminJournal(c.shop, { limit: Infinity }),
     models3dUsage(c.shop, WINDOW_DAYS),
   ]);
@@ -33,17 +36,22 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }));
   return {
     ...rest,
-    journal: voirPlus(url, "journal").cut(journal.entries, journal.entries.length),
-    active: voirPlus(url, "architectes").cut(active, active.length),
+    journal: numberedPage(url, "journal", journal.entries),
+    active: numberedPage(url, "architectes", active),
+    showJournal: url.searchParams.has("journal"),
+    showPeople: url.searchParams.has("architectes"),
     retired: rows.filter((r) => !r.active).map((r) => ({ id: r.id, name: r.name })),
     models3d,
   };
 }
 
 export default function Activity() {
-  const { active: people, retired, funnel: steps, totals, journal, losses, models3d } =
+  const { active: people, showJournal, showPeople, retired, funnel: steps, totals, journal, losses, models3d } =
     useLoaderData<typeof loader>();
-  const active = people.items;
+
+  const preview = useListPreview(people.items, 4, people.total, showPeople);
+  const active = preview.items;
+
   return (
     <main className="workspace activity-page">
       <header className="list-header">
@@ -60,6 +68,9 @@ export default function Activity() {
             {totals.seen}
             <em> / {totals.accounts}</em>
           </strong>
+          <div className="activity-funnel-track" aria-hidden="true">
+            <span style={{ width: `${totals.accounts ? totals.seen / totals.accounts * 100 : 0}%` }} />
+          </div>
         </div>
         <div className="dash-stat">
           <span>Visites</span>
@@ -81,49 +92,40 @@ export default function Activity() {
           <h2 id="act-people">Par architecte</h2>
         </div>
         {active.length ? (
-          <table className="dash-table activity-table">
-            <thead>
-              <tr>
-                <th>Architecte</th>
-                <th>Dernier projet modifié</th>
-                <th>Dernière visite</th>
-                <th>Temps total · {WINDOW_DAYS} j</th>
-              </tr>
-            </thead>
-            <tbody>
-              {active.map((r) => (
-                <tr key={r.id}>
-                  <td data-label="Architecte">
-                    <Link to={`/app/activite/${r.id}`}>{r.name}</Link>
-                    <small>{r.office}</small>
-                    <SignalBadges signals={r.signals} />
-                  </td>
-                  <td data-label="Dernier projet modifié">
-                    {r.latestProject ? (
-                      <>
-                        <Link to={`/app/quotes/${r.latestProject.id}`}>{r.latestProject.title}</Link>
-                        <small>{seen(r.latestProject.updatedAt)}</small>
-                      </>
-                    ) : "—"}
-                  </td>
-                  <td data-label="Dernière visite">
-                    {seen(r.lastSeen)}
-                    <small>{r.visits} visite{r.visits > 1 ? "s" : ""}</small>
-                  </td>
-                  <td data-label={`Temps total · ${WINDOW_DAYS} j`} className="dash-num">
-                    {r.time ? duration(r.time) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="record-list activity-people" id="architectes" tabIndex={-1}>
+            {active.map((r) => (
+              <li key={r.id}>
+                <div>
+                  <span className="person-mark" aria-hidden="true">{initials(r.name)}</span>
+                  <Link className="person-link" to={`/app/activite/${r.id}`}>{r.name}</Link>
+                  <small>{r.office}</small>
+                  <SignalBadges signals={r.signals} />
+                </div>
+                <div>
+                  {r.latestProject ? (
+                    <>
+                      <Link to={`/app/quotes/${r.latestProject.id}`}>{r.latestProject.title}</Link>
+                      <small>{seen(r.latestProject.updatedAt)}</small>
+                    </>
+                  ) : "—"}
+                </div>
+                <div>
+                  <span className="record-caption">Dernière visite</span>{seen(r.lastSeen)}
+                  <small>{r.visits} visite{r.visits > 1 ? "s" : ""}</small>
+                </div>
+                <div className="dash-num">
+                  <span className="record-caption">{WINDOW_DAYS} j</span>{r.time ? duration(r.time) : "—"}
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
           <p className="dash-empty">
             Aucun compte architecte pour l'instant. Les accès se créent dans
             « Accès ».
           </p>
         )}
-        <VoirPlus page={people} />
+        {preview.short || people.count === 1 ? preview.toggle : <PageLinks page={people} target="architectes" label="Par architecte" />}
         {retired.length > 0 && (
           <p className="dash-note activity-retired">
             Accès retirés :{" "}
@@ -137,22 +139,16 @@ export default function Activity() {
         )}
       </section>
 
-      <section className="dash-section" aria-labelledby="act-journal">
-        <div className="dash-section-head">
-          <h2 id="act-journal">Fil d'activité</h2>
+      <Disclosure className="overview-panel" id="act-journal" key={String(showJournal)} title="Fil d'activité" aside={journal.total} defaultOpen={showJournal} tabIndex={-1}>
           <p className="muted">Tous les comptes · {JOURNAL_DAYS} derniers jours</p>
-        </div>
         <Journal
           entries={journal.items}
           empty={`Rien ces ${JOURNAL_DAYS} derniers jours.`}
         />
-        <VoirPlus page={journal} />
-      </section>
+        <PageLinks page={journal} target="act-journal" label="Fil d’activité" />
+      </Disclosure>
 
-      <section className="dash-section" aria-labelledby="act-funnel">
-        <div className="dash-section-head">
-          <h2 id="act-funnel">Parcours des architectes</h2>
-        </div>
+      <Disclosure className="overview-panel" id="act-funnel" title="Parcours des architectes">
         <ol className="activity-funnel">
           {steps.map((s, i) => {
             const share = totals.accounts ? s.count / totals.accounts : 0;
@@ -174,12 +170,9 @@ export default function Activity() {
             );
           })}
         </ol>
-      </section>
+      </Disclosure>
 
-      <section className="dash-section" aria-labelledby="act-models">
-        <div className="dash-section-head">
-          <h2 id="act-models">Modèles 3D</h2>
-        </div>
+      <Disclosure className="overview-panel" id="act-models" title="Modèles 3D" aside={models3d.requests + models3d.pconOpens}>
         <div className="dash-stats activity-stats">
           <div className="dash-stat">
             <span>Ouvertures pCon</span>
@@ -198,19 +191,18 @@ export default function Activity() {
         {models3d.pconByVendor.length > 0 && (
           <p className="dash-note">
             Par marque :{" "}
-            {models3d.pconByVendor.map((v) => `${v.vendor} (${v.opens})`).join(", ")}
+            {models3d.pconByVendor.map((v, i) => (
+              <span key={v.vendor}>{i > 0 && " · "}<BrandLink vendor={v.vendor} /> ({v.opens})</span>
+            ))}
           </p>
         )}
-      </section>
+      </Disclosure>
 
-      <section className="dash-section" aria-labelledby="act-losses">
-        <div className="dash-section-head">
-          <h2 id="act-losses">Devis perdus par motif</h2>
+      <Disclosure className="overview-panel" id="act-losses" title="Devis perdus par motif" aside={losses.all.total}>
           <p className="muted">
             {losses.all.total} au total, dont {losses.recent.total} sur {WINDOW_DAYS} jours.
             Les devis rangés sans motif de perte sont exclus.
           </p>
-        </div>
         {losses.all.total ? (
           <>
             <ol className="activity-funnel loss-funnel">
@@ -230,39 +222,29 @@ export default function Activity() {
                 </li>
               ))}
             </ol>
-            <table className="dash-table loss-table">
-              <thead>
-                <tr>
-                  <th>Devis</th>
-                  <th>Architecte</th>
-                  <th>Motif</th>
-                  <th>Le</th>
-                </tr>
-              </thead>
-              <tbody>
-                {losses.latest.map((l) => (
-                  <tr key={l.id}>
-                    <td data-label="Devis">
-                      <Link to={`/app/quotes/${l.id}`}>{l.number || l.title}</Link>
-                      {l.number && <small>{l.title}</small>}
-                    </td>
-                    <td data-label="Architecte">{l.owner}</td>
-                    <td data-label="Motif">
-                      {l.reason}
-                      {l.note && <small>« {l.note} »</small>}
-                    </td>
-                    <td data-label="Le" className="dash-num">{seen(l.at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="record-list lost-projects">
+              {losses.latest.map((l) => (
+                <li key={l.id}>
+                  <div>
+                    <Link to={`/app/quotes/${l.id}`}>{l.number || l.title}</Link>
+                    {l.number && <small>{l.title}</small>}
+                  </div>
+                  <div>{l.ownerId ? <Link to={`/app/activite/${l.ownerId}`}>{l.owner}</Link> : l.owner}</div>
+                  <div>
+                    {l.reason}
+                    {l.note && <small>« {l.note} »</small>}
+                  </div>
+                  <div className="dash-num">{seen(l.at)}</div>
+                </li>
+              ))}
+            </ul>
           </>
         ) : (
           <p className="dash-empty">
             Aucun devis perdu déclaré pour l'instant.
           </p>
         )}
-      </section>
+      </Disclosure>
     </main>
   );
 }

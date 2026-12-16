@@ -1,3 +1,5 @@
+import { ProjectPreview } from "./ProjectPreview";
+import { projectImages } from "../domain/project-images";
 import { StatusBadge } from "~/components/StatusBadge";
 import { ChevronRight } from "lucide-react";
 import { shownError } from "../lib/browser-error";
@@ -19,7 +21,8 @@ import {
 } from "../i18n/core";
 import { FranchiseContext } from "./quote/Margin";
 import { clientLeadText, quoteDelivery } from "../domain/lead-time";
-import { useChangement, useEtapes } from "../lib/mouvement";
+import { followRooms } from "./quote/roomMotion";
+import { reveal, useChangement, useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
 import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
@@ -335,12 +338,15 @@ export default function Editor({
     setModal((current) => current === "archive" ? null : current);
   }, [q.updatedAt.getTime()]);
   const toast = useToast();
-  // Constat 5 : sur un grand devis, les pièces sont repliées sauf la première ;
-  // une pièce repliée ne dessine pas ses lignes.
+  // En lecture seule le fieldset est désactivé : ses lignes restent lisibles.
+  // Une pièce vide ou unique reste prête à remplir.
+
   const [folded, setFolded] = useState<Set<string>>(() => {
     const all = quoteSections(draft.state, { empty: true });
-    const lines = all.reduce((n, x) => n + x.groups.length, 0);
-    return new Set(lines > 40 ? all.slice(1).map((x) => x.id) : []);
+
+    if (all.length < 2 || !quoteEditable(q) || draft.state.schemaVersion === 1) return new Set();
+
+    return new Set(all.filter((x) => x.groups.length).map((x) => x.id));
   });
   const unfold = (id: string) =>
     setFolded((f) => {
@@ -349,6 +355,26 @@ export default function Editor({
       next.delete(id);
       return next;
     });
+
+  function toggleRoom(id: string, pointer: boolean) {
+    const opening = folded.has(id);
+    if (opening) unfold(id);
+    else setFolded((current) => new Set(current).add(id));
+    // L’aperçu et le bouton dans l’en-tête se remplacent dans le DOM.
+    requestAnimationFrame(() => {
+      const button = document.getElementById(`lot-${id}`)?.querySelector<HTMLButtonElement>("[data-room-toggle]");
+      if (!button || button.ariaExpanded !== String(opening)) return;
+      if (document.activeElement === document.body) button.focus({ preventScroll: true });
+      if (pointer) reveal(opening ? document.getElementById(`lot-lignes-${id}`) : button, opening ? "open" : "close");
+    });
+  }
+  function shiftRoom(index: number, direction: -1 | 1, pointer: boolean) {
+    const room = sections[index];
+    const adjacent = sections[index + direction];
+    if (!room || !adjacent) return;
+    if (pointer) followRooms(room.id, adjacent.id);
+    undoable(tt("Modification appliquée."), moveRoom(s, room.id, direction));
+  }
   // Produit dont on règle la place (pièce, ordre, quantités) : fenêtre « Déplacer ».
   const [moving, setMoving] = useState<string | null>(null);
   // Fiche client : erreurs posées sous les champs (Cyril, 13/12/2026).
@@ -518,6 +544,13 @@ export default function Editor({
   function reject(issues: QuoteIssue[]) {
     const byLine: Record<string, string> = {};
     for (const i of issues) if (i.lineId && !byLine[i.lineId]) byLine[i.lineId] = i.message;
+
+    for (const section of sections) {
+      if (section.groups.some((g) =>
+        [...g.items, ...optionsOf(s, g.id)].some((line) => byLine[line.id]),
+      )) unfold(section.id);
+    }
+
     setLineErrors(byLine);
     const general = issues.flatMap((i) => (i.lineId ? [] : [tt(i.message)]));
     const names = [...s.groups.flatMap((g) => g.items), ...s.extras].flatMap((l) => (byLine[l.id] ? [l.name] : []));
@@ -648,6 +681,10 @@ export default function Editor({
         return;
       }
       const next = (previous: QuoteState) => addToLot(previous, target.lot!, lines);
+      const group = s.groups.find((g) => g.items.some((i) => i.id === lotId));
+
+      if (group) unfold(group.sectionId);
+
       if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
       else change(next);
       setPicker(null);
@@ -733,6 +770,13 @@ export default function Editor({
       else groups.push(...newGroups);
       return fillRoom({ ...previous, groups }, sectionId);
     };
+
+    const destination = owner
+      ? s.groups.find((group) => group.id === owner)?.sectionId
+      : target.section || (!target.extra && !target.sectionTitle && sections.at(-1)?.id);
+
+    if (destination) unfold(destination);
+
     if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
     else change(next);
     setPicker(null);
@@ -1186,29 +1230,31 @@ export default function Editor({
             title: section.title,
           })}
         >
+          {folded.has(section.id) && !locked && section.groups.length > 0 ? (
+            <button type="button" className="text-button room-preview" data-room-toggle=""
+              title={tt("Ouvrir la pièce {title}", { title: section.title || tt("Produits") })}
+              aria-expanded={false} onClick={(event) => toggleRoom(section.id, event.detail > 0)}>
+              <ProjectPreview images={projectImages(section.groups)} />
+              <span>
+                <strong>{section.title || tt("Produits")}</strong>
+                <small>{tt("Produits")} · {section.groups.length}</small>
+              </span>
+              <span>{tx("{v1} HTVA", { v1: money(section.groups.reduce((n, g) => n + lineTotal(chosen(g)), 0)) })}</span>
+            </button>
+          ) : (
+          <>
           <div className="lot-heading">
-            {section.groups.length > 0 && (
+            {section.groups.length > 0 && !locked && (
               <button
                 type="button"
                 className="text-button room-fold"
                 data-room-toggle=""
-                aria-expanded={!folded.has(section.id)}
+                aria-expanded={true}
                 aria-controls={`lot-lignes-${section.id}`}
-                aria-label={
-                  folded.has(section.id)
-                    ? tt("Ouvrir la pièce {title}", { title: section.title })
-                    : tt("Replier la pièce {title}", { title: section.title })
-                }
-                onClick={() =>
-                  setFolded((f) => {
-                    const next = new Set(f);
-                    if (next.has(section.id)) next.delete(section.id);
-                    else next.add(section.id);
-                    return next;
-                  })
-                }
+                aria-label={tt("Replier la pièce {title}", { title: section.title })}
+                onClick={(event) => toggleRoom(section.id, event.detail > 0)}
               >
-                <span aria-hidden="true">{folded.has(section.id) ? "▸" : "▾"}</span>
+                <span aria-hidden="true">▾</span>
               </button>
             )}
             <TitreChamp
@@ -1249,7 +1295,7 @@ export default function Editor({
                   disabled={sectionIndex === 0}
                   aria-label={tt("Monter la pièce {title}", { title: section.title })}
                   hint={tt("Monter la pièce")}
-                  onClick={() => undoable(tt("Modification appliquée."), moveRoom(s, section.id, -1))}
+                  onClick={(event) => shiftRoom(sectionIndex, -1, event.detail > 0)}
                 >
                   ↑
                 </TooltipButton>
@@ -1257,7 +1303,7 @@ export default function Editor({
                   disabled={sectionIndex === sections.length - 1}
                   aria-label={tt("Descendre la pièce {title}", { title: section.title })}
                   hint={tt("Descendre la pièce")}
-                  onClick={() => undoable(tt("Modification appliquée."), moveRoom(s, section.id, 1))}
+                  onClick={(event) => shiftRoom(sectionIndex, 1, event.detail > 0)}
                 >
                   ↓
                 </TooltipButton>
@@ -1288,11 +1334,7 @@ export default function Editor({
               </span>
             )}
           </div>
-          {section.groups.length > 0 &&
-            (!folded.has(section.id) ||
-              section.groups.some((g) =>
-                [...g.items, ...optionsOf(s, g.id)].some((l) => lineErrors[l.id]),
-              )) && (
+          {section.groups.length > 0 && (
           <div id={`lot-lignes-${section.id}`}>
           <div className="line-head" aria-hidden="true">
             <span>{tt("Produit")}</span>
@@ -1428,6 +1470,8 @@ export default function Editor({
               {tt("Ajouter un produit")}
             </button>
           </div>
+          </>
+          )}
         </div>
       ))}
       <button
@@ -2034,7 +2078,7 @@ export default function Editor({
               reste en prix public HTVA, comme les lignes. */}
           {sections.length > 0 && (
             <nav className="devis-sommaire" aria-label={tt("Sommaire des pièces")}>
-              {sections.length > 1 &&
+              {sections.length > 1 && sections.some((section) => !folded.has(section.id) || locked) &&
                 sections.map((section) => (
                   <a
                     key={section.id}

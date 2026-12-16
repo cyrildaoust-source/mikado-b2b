@@ -14,16 +14,14 @@ export function PriceCategoriesTable({
   return (
     <section className="price-categories" aria-labelledby="price-categories-title">
       <h2 id="price-categories-title">{categories.title}</h2>
-      <table>
-        <tbody>
-          {categories.rows.map((r, i) => (
-            <tr key={r.label} aria-current={i === current ? "true" : undefined}>
-              <th scope="row">{r.label.replace(/\s+catégorie\s+/i, " cat. ")}</th>
-              <td>{r.materials.map(noHyphenBreak).join(", ")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="record-list material-options">
+        {categories.rows.map((r, i) => (
+          <li key={r.label} aria-current={i === current ? "true" : undefined}>
+            <strong>{r.label.replace(/\s+catégorie\s+/i, " cat. ")}</strong>
+            <div>{r.materials.map(noHyphenBreak).join(", ")}</div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

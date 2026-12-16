@@ -7,7 +7,6 @@
 import { rawText, type FormValue } from "./form-value";
 import { decodeJson, type JsonInput } from "./json-tree";
 import { z } from "zod";
-import { jeton } from "../design/jetons";
 import { PAGE_W, PAGE_H, TITLE_MAX } from "./carnet-card";
 export { PAGE_W, PAGE_H, TITLE_MAX, displayTitle, updatedLabel } from "./carnet-card";
 
@@ -24,22 +23,6 @@ export const PAPERS = [
   { value: "dots", label: "Points" },
 ] as const;
 export type Paper = (typeof PAPERS)[number]["value"];
-
-export const PEN_COLORS = [
-  { value: jeton("--couleur-1d1d1f"), label: "Noir" },
-  { value: jeton("--mikado"), label: "Bleu" },
-  { value: jeton("--couleur-b42318"), label: "Rouge" },
-  { value: jeton("--couleur-2e6b3a"), label: "Vert" },
-] as const;
-export const MARKER_COLORS = [
-  { value: jeton("--couleur-ffd84d"), label: "Jaune" },
-  { value: jeton("--couleur-8fe3a0"), label: "Vert" },
-  { value: jeton("--couleur-ff9ecb"), label: "Rose" },
-  { value: jeton("--mikado-clair"), label: "Bleu" },
-] as const;
-export const PEN_SIZES = [3, 5, 9] as const;
-export const MARKER_SIZES = [16, 26, 40] as const;
-export const TEXT_SIZES = [20, 28, 40] as const;
 
 const num = z.number().finite();
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -74,10 +57,28 @@ const photo = z.object({
   h: num.min(20).max(4 * PAGE_H),
 });
 const item = z.discriminatedUnion("t", [ink, text, photo]);
+// Garder les propriétés natives (liaisons, flèches, groupes, etc.). Seules
+// les références des photos sont autorisées, les fichiers restent privés.
+const boardElement = z.object({
+  type: z.enum(["rectangle", "diamond", "ellipse", "text", "line", "arrow", "freedraw", "image", "frame", "magicframe", "embeddable"]),
+  id: z.string().min(1).max(128),
+  x: num, y: num, width: num, height: num,
+  fileId: id.regex(/^[a-zA-Z0-9_-]+$/).nullable().optional(),
+  link: z.string().max(4096).refine((value) => /^(?:https?:\/\/|mailto:|#|\/(?!\/))/i.test(value)).nullable().optional(),
+}).catchall(z.json()).refine((e) => e.type !== "image" || !!e.fileId);
+
+const scene = z.object({
+  elements: z.array(boardElement).max(5_000),
+  viewBackgroundColor: z.string().regex(/^#[0-9a-f]{3,8}$/i),
+  gridModeEnabled: z.boolean(),
+  preview: z.string().max(180_000).regex(/^data:image\/(?:webp|png);base64,[a-zA-Z0-9+/]+=*$/).optional(),
+});
+
 export const pageSchema = z.object({
   v: z.literal(1),
   paper: z.enum(["blank", "lines", "grid", "dots"]),
   items: z.array(item).max(5_000),
+  scene: scene.optional(),
 });
 
 export type InkItem = z.infer<typeof ink>;
@@ -108,10 +109,11 @@ export function parsePage(raw: FormValue | JsonInput): PageContent {
 
 /** Photos posées sur une page. */
 export function photoIds(page: PageContent) {
+  if (page.scene) return page.scene.elements.flatMap((e) => e.type === "image" && e.fileId ? [e.fileId] : []);
   return page.items.flatMap((i) => (i.t === "photo" ? [i.file] : []));
 }
 
-export const isBlank = (page: PageContent) => page.items.length === 0;
+export const isBlank = (page: PageContent) => (page.scene?.elements ?? page.items).length === 0;
 
 export const cleanTitle = (t: FormValue | JsonInput) =>
   String(t ?? "")
@@ -119,58 +121,7 @@ export const cleanTitle = (t: FormValue | JsonInput) =>
     .trim()
     .slice(0, TITLE_MAX);
 
-function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
-  const dx = bx - ax,
-    dy = by - ay;
-  const len = dx * dx + dy * dy;
-  const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-}
-
-export function inkHit(item: InkItem, x: number, y: number, radius: number) {
-  const r = radius + item.size / 2;
-  const p = item.pts;
-  if (p.length === 3) return Math.hypot(x - p[0], y - p[1]) <= r;
-  for (let i = 3; i < p.length; i += 3)
-    if (segmentDistance(x, y, p[i - 3], p[i - 2], p[i], p[i + 1]) <= r) return true;
-  return false;
-}
-
-export function inkBounds(item: InkItem) {
-  let x0 = Infinity,
-    y0 = Infinity,
-    x1 = -Infinity,
-    y1 = -Infinity;
-  for (let i = 0; i < item.pts.length; i += 3) {
-    x0 = Math.min(x0, item.pts[i]);
-    y0 = Math.min(y0, item.pts[i + 1]);
-    x1 = Math.max(x1, item.pts[i]);
-    y1 = Math.max(y1, item.pts[i + 1]);
-  }
-  const m = item.size / 2;
-  return { x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m };
-}
-
-export function moveItem<T extends Item>(item: T, dx: number, dy: number): T {
-  if (item.t === "ink")
-    return { ...item, pts: item.pts.map((v, i) => (i % 3 === 0 ? v + dx : i % 3 === 1 ? v + dy : v)) };
-  return { ...item, x: item.x + dx, y: item.y + dy };
-}
-
 export const round1 = (v: number) => Math.round(v * 10) / 10;
-export const round2 = (v: number) => Math.round(v * 100) / 100;
-
-export function placePhoto(width: number, height: number, index = 0) {
-  const ratio = height / Math.max(1, width);
-  let w = Math.min(600, PAGE_W - 120);
-  let h = w * ratio;
-  if (h > PAGE_H * 0.6) {
-    h = PAGE_H * 0.6;
-    w = h / ratio;
-  }
-  const shift = (index % 5) * 40;
-  return { x: round1((PAGE_W - w) / 2 + shift), y: round1(120 + shift), w: round1(w), h: round1(h) };
-}
 
 export function newId() {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);

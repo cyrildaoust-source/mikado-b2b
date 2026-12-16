@@ -10,11 +10,12 @@ import { followUpCutoff } from "../domain/dashboard";
 import { literalFold } from "../domain/search-fold";
 import { LINE_SEARCH_MIN, storedState } from "../domain/line-search";
 import { ownerVatFranchise } from "./seller.server";
-import { MAX_PAGES } from "../lib/voir-plus";
+import { PAR_PAGE } from "../lib/voir-plus";
+import { pageWindow } from "../lib/pagination";
 import { conversionLocks, conversionPending, LIVE_DECISION_STATUS } from "../domain/quote-status";
 
 /** Devis par tranche dans la liste « Devis ». */
-export const QUOTES_PAGE = 25;
+export const QUOTES_PAGE = PAR_PAGE;
 
 const brusselsYear = (d = new Date()) =>
   Number(d.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }).slice(0, 4));
@@ -46,13 +47,53 @@ export async function paletteQuotes(shop: string, search: string, owner: OwnerSc
     ORDER BY q."updatedAt" DESC, q.id DESC LIMIT 20`;
 }
 
-async function sortedQuoteIds(where: Prisma.Sql, sort: QuoteSort, limit: number) {
+export type QuoteRelation = {
+  vendor?: string;
+  customer?: string;
+  product?: { vendor: string; productVariants: { id: string; sku: string }[] };
+};
+
+// L'ancien devis sans identifiant Shopify se retrouve par la référence de la
+// même marque. Une variante identifiée garde la priorité, même si le SKU change.
+function linked(relation: QuoteRelation) {
+  const { customer, vendor, product } = relation;
+
+  if (customer) return Prisma.sql`q.customer = ${customer}`;
+
+  if (!vendor && !product) return Prisma.sql`true`;
+  let match = Prisma.sql`l.vendor = ${vendor?.trim() || ""}`;
+
+  if (product) {
+    const ids = product.productVariants.map((v) => v.id).filter(Boolean);
+    const skus = product.productVariants.map((v) => v.sku.trim()).filter(Boolean);
+    const exact = ids.length ? Prisma.sql`l."variantId" IN (${Prisma.join(ids)})` : Prisma.sql`false`;
+
+    const legacy = skus.length && product.vendor.trim()
+      ? Prisma.sql`l."variantId"='' AND l.vendor=${product.vendor.trim()} AND l.sku IN (${Prisma.join(skus)})`
+      : Prisma.sql`false`;
+
+    match = Prisma.sql`(${exact}) OR (${legacy})`;
+  }
+
+  return Prisma.sql`EXISTS (SELECT 1 FROM "QuoteCatalogLink" l WHERE l."quoteId"=q.id AND (${match}))`;
+}
+
+export async function linkedQuoteCount(shop: string, owner: OwnerScope, relation: QuoteRelation) {
+  const [count] = await db.$queryRaw<{ n: bigint }[]>(Prisma.sql`
+    SELECT count(*) AS n FROM "Quote" q
+    WHERE q.shop=${shop} AND ${ownerSql(owner)} AND q.status NOT IN ('archived', 'deleted')
+    AND ${linked(relation)}`);
+
+  return Number(count.n);
+}
+
+async function sortedQuoteIds(where: Prisma.Sql, sort: QuoteSort, offset: number) {
   if (sort === "date-asc" || sort === "date-desc") {
     const direction = sort === "date-asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
 
     const rows = await db.$queryRaw<{ id: number }[]>(
       Prisma.sql`SELECT q.id FROM "Quote" q WHERE ${where}
-        ORDER BY q."updatedAt" ${direction}, q.id ${direction} LIMIT ${limit}`,
+        ORDER BY q."updatedAt" ${direction}, q.id ${direction} LIMIT ${QUOTES_PAGE} OFFSET ${offset}`,
     );
 
     return rows.map(({ id }) => id);
@@ -83,7 +124,7 @@ async function sortedQuoteIds(where: Prisma.Sql, sort: QuoteSort, limit: number)
 
       return sign * (a.amount - b.amount);
     })
-    .slice(0, limit)
+    .slice(offset, offset + QUOTES_PAGE)
     .map(({ id }) => id);
 }
 
@@ -91,10 +132,11 @@ export async function listQuotes(
   shop: string,
   search = "",
   filter = "all",
-  /** Tranches affichées (« Voir plus »). */
+  /** Page numérotée, bornée après filtrage. */
   page = 1,
   owner: OwnerScope = null,
   sort: QuoteSort = "date-desc",
+  relation: QuoteRelation = {},
 ) {
   const term = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
 
@@ -111,6 +153,7 @@ export async function listQuotes(
     draft: Prisma.sql`q.status = 'draft' AND NOT EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL)`,
     ready: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" IS NULL)`,
     sent: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" IS NOT NULL)`,
+    ongoing: Prisma.sql`q.status = 'draft' AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
     open: Prisma.sql`q.status = 'draft' AND NOT EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" IS NOT NULL)`,
     relance: Prisma.sql`q.status = 'draft' AND EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r.version=q.version AND r."publishedNumber" IS NOT NULL AND r."pdfGeneratedAt" IS NOT NULL AND r."sentAt" < ${followUpCutoff(new Date())}) AND NOT EXISTS(SELECT 1 FROM "Conversion" c WHERE c."quoteId"=q.id AND (c.status IN ('creating', 'uncertain') OR c."orderStatus" IN ('creating', 'uncertain')))`,
   };
@@ -120,7 +163,7 @@ export async function listQuotes(
       ? Prisma.sql` OR q."lineSearch" ILIKE ${term} ESCAPE '\\' OR EXISTS(SELECT 1 FROM "Revision" r WHERE r."quoteId"=q.id AND r."publishedNumber" IS NOT NULL AND r."lineSearch" ILIKE ${term} ESCAPE '\\')`
       : Prisma.empty;
 
-  const base = Prisma.sql`q.shop=${shop} AND ${ownerSql(owner)} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql})`;
+  const base = Prisma.sql`q.shop=${shop} AND ${ownerSql(owner)} AND ${linked(relation)} AND (q.title ILIKE ${term} ESCAPE '\\' OR q.customer ILIKE ${term} ESCAPE '\\' OR q.number ILIKE ${term} ESCAPE '\\'${lineSql})`;
   const status = isKeyOf(states, filter) ? states[filter] : states.all;
 
   const [{ total, ...counts }] = await db.$queryRaw<{
@@ -139,13 +182,8 @@ export async function listQuotes(
       COUNT(*) FILTER (WHERE ${states.archived})::int AS archived
     FROM "Quote" q WHERE ${base}`);
 
-  const pages = Math.min(
-    Math.max(1, Math.floor(page) || 1),
-    MAX_PAGES,
-    Math.max(1, Math.ceil(total / QUOTES_PAGE)),
-  );
-
-  const ids = await sortedQuoteIds(Prisma.sql`${base} AND ${status}`, sort, pages * QUOTES_PAGE);
+  const pagination = { ...pageWindow(page, total), key: "page" };
+  const ids = await sortedQuoteIds(Prisma.sql`${base} AND ${status}`, sort, pagination.offset);
 
   const quotes = await db.quote.findMany({
     where: { shop, ...ownerWhere(owner), id: { in: ids } },
@@ -176,7 +214,7 @@ export async function listQuotes(
   const rank = new Map(ids.map((id, i) => [id, i]));
   quotes.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
 
-  return { quotes, total, counts, pages, more: total > quotes.length };
+  return { quotes, total, counts, pagination, more: pagination.current < pagination.count };
 }
 
 export async function getQuote(shop: string, id: number) {

@@ -1,3 +1,4 @@
+import { useDebouncedValue } from "@mantine/hooks";
 import { useEffect, useRef, useState } from "react";
 import { useFetcher, useLocation, useNavigate, useSubmit } from "react-router";
 import { XIcon } from "lucide-react";
@@ -64,12 +65,11 @@ function PaletteSearch({
   const remote = term.length >= 2;
   const found = remote && data?.term === term ? data : undefined;
 
+  const [debounced] = useDebouncedValue(term, 200);
   useEffect(() => {
-    if (!remote) return;
-    const timer = setTimeout(() => void load(`/app/recherche?q=${encodeURIComponent(term)}`), 200);
-
-    return () => clearTimeout(timer);
-  }, [term, remote, load]);
+    if (debounced.length >= 2 && term === debounced)
+      void load(`/app/recherche?q=${encodeURIComponent(debounced)}`);
+  }, [term, debounced, load]);
 
   const words = (fold(term) || literalFold(term)).split(" ");
 

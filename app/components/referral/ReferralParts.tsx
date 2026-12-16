@@ -1,3 +1,4 @@
+import { Disclosure } from "../Disclosure";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { CopyLink } from "../ui/CopyLink";
 import { INTL, type Lang } from "../../i18n/core";
@@ -49,9 +50,6 @@ export function ReferralSections({ data }: { data: ReferralData }) {
       <section className="ref-hero" aria-label={t("Votre lien et vos commissions")}>
         <div className="ref-hero-share">
           <h2>{t("Votre lien personnel")}</h2>
-          <p className="ref-hero-text">
-            {t("Le bureau demande son accès. Accepté, il devient votre filleul.")}
-          </p>
           <ShareLink link={data.link} first={data.first} />
         </div>
         <dl className="ref-hero-stats">
@@ -80,6 +78,10 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         </dl>
       </section>
 
+      <Disclosure id="ref-how" className="overview-panel" title={t("Comment ça marche")}>
+          <p className="ref-hero-text">
+            {t("Le bureau demande son accès. Accepté, il devient votre filleul.")}
+          </p>
       <ol className="ref-steps" aria-label={t("Comment ça marche")}>
         <li>
           <span className="ref-step-n">1</span>
@@ -96,6 +98,7 @@ export function ReferralSections({ data }: { data: ReferralData }) {
           </span>
         </li>
       </ol>
+      </Disclosure>
 
       <section className="list-card" aria-labelledby="ref-list-title">
         <div className="ref-section-head">
@@ -141,7 +144,9 @@ export function ReferralSections({ data }: { data: ReferralData }) {
         </section>
       )}
 
-      <Simulator />
+      <Disclosure id="ref-commission" className="overview-panel" title={t("Simuler mes commissions")}>
+        <Simulator />
+      </Disclosure>
     </>
   );
 }

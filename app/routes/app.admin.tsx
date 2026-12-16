@@ -1,4 +1,8 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
+import { Progress } from "../components/ui/Progress";
+import { Disclosure } from "../components/Disclosure";
+import { ProjectPreview } from "../components/ProjectPreview";
+import { useListPreview } from "../components/VoirPlus";
 import { OpenIssuesSection } from "../components/dashboard/OpenIssues";
 import { AdminHome } from "../components/dashboard/AdminHome";
 import { Button } from "../components/ui/button";
@@ -57,6 +61,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export default function Administration() {
   const { counts, demo, daily, issues, recent } = useLoaderData<typeof loader>();
   const { t, stamp } = useT();
+  const projects = useListPreview(recent, 3, recent.length);
+
   return (
     <main className="workspace">
       <header className="dash-head">
@@ -64,12 +70,15 @@ export default function Administration() {
         {demo && <span className="demo-ribbon">{t("Démonstration · données et délais fictifs")}</span>}
         <Button asChild><Link to="/app/a-facturer">{t("À facturer")}</Link></Button>
       </header>
-      <AdminHome {...daily} />
-      <nav className="dash-stats" aria-label={t("Commandes")}>
+      <Disclosure className="overview-panel" id="admin-daily" title={t("Activité")} aside={daily.today}>
+        <AdminHome {...daily} />
+      </Disclosure>
+      <nav className="dash-stats operation-stages" aria-label={t("Commandes")}>
         {ORDER_VIEWS.map(({ key, label }) => (
           <Link className="dash-stat" to={`/app/commandes?vue=${key}`} key={key}>
             <span>{t(label)}</span>
             <strong>{counts[key]}</strong>
+            <Progress aria-label={t(label)} value={counts[key]} max={Math.max(1, ...Object.values(counts))} />
           </Link>
         ))}
       </nav>
@@ -80,31 +89,26 @@ export default function Administration() {
           <Link to="/app/activite">{t("Toute l’activité")}</Link>
         </div>
         {recent.length ? (
-          <table className="dash-table">
-            <thead>
-              <tr>
-                <th>{t("Projet")}</th>
-                <th>{t("Architecte")}</th>
-                <th>{t("Temps estimé · {n} j", { n: WINDOW_DAYS })}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {recent.map((q) => (
-                <tr key={`${q.id}-${q.architect.id}`}>
-                  <td>
-                    <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
-                    <small>{stamp(q.updatedAt)}</small>
-                  </td>
-                  <td data-label={t("Architecte")}>
-                    <Link to={`/app/activite/${q.architect.id}`}>{q.architect.name}</Link>
-                  </td>
-                  <td data-label={t("Temps estimé · {n} j", { n: WINDOW_DAYS })} className="dash-num">
-                    {q.time ? t(duration(q.time)) : "—"}
-                  </td>
-                </tr>
+          <>
+            <ul className="dash-todo-list">
+              {projects.items.map((q) => (
+                <li key={`${q.id}-${q.architect.id}`} className="dash-task">
+                  <Link className="recent-project" to={`/app/quotes/${q.id}`}>
+                    <ProjectPreview images={q.images} />
+                    <strong>{q.title}</strong>
+                  </Link>
+                  <Link to={`/app/activite/${q.architect.id}`}>{q.architect.name}</Link>
+                  <Disclosure title={<>{t("Détails")}<span className="visually-hidden"> {q.title}</span></>}>
+                    <time dateTime={q.updatedAt.toISOString()}>{stamp(q.updatedAt)}</time>
+                    <small>
+                      {t("Temps estimé · {n} j", { n: WINDOW_DAYS })} · {q.time ? t(duration(q.time)) : "—"}
+                    </small>
+                  </Disclosure>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+            {projects.toggle}
+          </>
         ) : (
           <p className="dash-empty">{t("Aucun projet en cours.")}</p>
         )}

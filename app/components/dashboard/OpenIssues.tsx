@@ -23,37 +23,27 @@ export function OpenIssuesSection({ issues }: { issues: OpenIssue[] }) {
         <h2 id="dash-issues">{t("Problèmes à la livraison")}</h2>
         <p className="muted">{t("Répondez depuis le devis pour prévenir l’architecte par e-mail.")}</p>
       </div>
-      <table className="dash-table">
-        <thead>
-          <tr>
-            <th>{t("Projet")}</th>
-            <th>{t("Problème")}</th>
-            <th>{t("Statut")}</th>
-            <th>{t("Signalé")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {issues.map((i) => (
-            <tr key={i.id}>
-              <td data-label={t("Projet")}>
-                <Link to={`/app/quotes/${i.quoteId}#issues-panel-title`}>
-                  {i.number || i.title}
-                </Link>
-                <small>
-                  {i.number ? `${i.title} · ` : ""}
-                  {i.owner}
-                </small>
-              </td>
-              <td data-label={t("Problème")}>
-                {t(i.kindLabel)}
-                {i.product && <small>{i.product}</small>}
-              </td>
-              <td data-label={t("Statut")}>{t(i.statusLabel)}</td>
-              <td data-label={t("Signalé")}>{orderDay(lang, i.createdAt)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="record-list issue-stream">
+        {issues.map((i) => (
+          <li key={i.id}>
+            <div>
+              <Link to={`/app/quotes/${i.quoteId}#issues-panel-title`}>
+                {i.number || i.title}
+              </Link>
+              <small>
+                {i.number ? `${i.title} · ` : ""}
+                {i.owner}
+              </small>
+            </div>
+            <div>
+              {t(i.kindLabel)}
+              {i.product && <small>{i.product}</small>}
+            </div>
+            <div>{t(i.statusLabel)}</div>
+            <div><span className="record-caption">{t("Signalé")}</span>{orderDay(lang, i.createdAt)}</div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

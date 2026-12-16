@@ -134,7 +134,8 @@ function SpecValue({ spec, vendor, keepQuote }: SpecLinks & { spec: Spec }) {
       </a>
     );
   if (spec.key && DESIGNER_KEYS.includes(spec.key))
-    return <Link to={keepQuote(designerHref(spec.value))}>{spec.value}</Link>;
+    return <Link to={keepQuote(designerHref(spec.value, vendor))}>{spec.value}</Link>;
+
   if (spec.key && COLLECTION_KEYS.includes(spec.key))
     return <Link to={keepQuote(collectionHref(vendor, spec.value))}>{spec.value}</Link>;
   return <>{spec.value}</>;

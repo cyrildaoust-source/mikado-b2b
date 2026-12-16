@@ -1,7 +1,8 @@
 // Constat 31 (audit du 15/12/2026) : le dossier complet d'un projet contient
 // un tableur lisible, montants en euros, à la place des fichiers JSON en
 // centimes. Même format que les bordereaux : UTF-8 avec BOM, « ; », CRLF.
-import { csvCell, sheetRows } from "./site-sheet";
+import { csvRows } from "./csv";
+import { sheetRows } from "./site-sheet";
 import { fiscalTotals, type QuoteState } from "./quote";
 
 export type ExportRevision = {
@@ -101,5 +102,5 @@ export function projectCsv(
         d.invoicedAt ? "" : "Pas encore facturé",
       ]);
   }
-  return "﻿" + [COLUMNS, ...rows].map((l) => l.map(csvCell).join(";")).join("\r\n") + "\r\n";
+  return csvRows([COLUMNS, ...rows]);
 }

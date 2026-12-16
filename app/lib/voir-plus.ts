@@ -1,9 +1,10 @@
 /**
- * Pagination « Voir plus » commune à toutes les listes (Cyril, 14/12/2026 :
+ * Pagination « Voir plus » des listes à chargement progressif (Cyril, 14/12/2026 :
  * « beaucoup de listes sont sans fin, et si j'ai 200 lignes de journal ? »).
  *
+ * Pour les résultats numérotés à total connu, voir pagination.ts.
  * Une liste montre une première tranche ; « Voir plus » ajoute la suivante en
- * dessous. Le nombre de tranches affichées vit dans l'adresse (`?journal=3`),
+ * dessous. Le nombre de tranches affichées vit dans l'adresse (`?liste=3`),
  * lu par le loader, qui ne demande à la base que ces lignes plus une, pour
  * savoir s'il en reste. Pas de cache à côté du loader : après une action sur
  * une ligne, la liste revalidée garde ses tranches ; recharger la page ou

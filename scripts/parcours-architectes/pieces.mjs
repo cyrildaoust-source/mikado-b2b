@@ -5,12 +5,20 @@ export default async function (browser, base) {
   const page = await ouvrir(browser, base, "/app/quotes/3");
   const bouton = (name) => page.getByRole("button", { name, exact: true });
   const enregistré = () => page.getByText(/^Enregistré le /).waitFor();
-  const pièces = () => page.getByRole("textbox", { name: /^Nom de la pièce / })
-    .evaluateAll((champs) => champs.map((c) => c.value));
+  const pièces = async () => {
+    const total = await page.locator(".room-preview").count();
+    for (let i = 0; i < total; i++) {
+      // Chaque ouverture remplace le bouton par le contenu de la pièce.
+      await page.locator(".room-preview").first().press("Enter");
+    }
+    return page.getByRole("textbox", { name: /^Nom de la pièce / })
+      .evaluateAll((champs) => champs.map((c) => c.value));
+  };
   const lignes = () => page.getByRole("button", { name: /^Autres actions pour / })
     .evaluateAll((menus) => menus.map((m) => m.getAttribute("aria-label")));
   try {
     const ordre = await pièces();
+    assert.equal(ordre.length, 3);
     const [première, deuxième, ...suite] = await lignes();
     const chemin = page.getByRole("navigation", { name: "Fil d'Ariane" });
     const numéro = chemin.locator('[aria-current="page"]');

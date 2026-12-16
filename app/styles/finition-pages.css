@@ -69,44 +69,7 @@
 .empty-state form {
   margin: 0;
 }
-
-.user-table .user-name {
-  display: block;
-  font-weight: var(--graisse-500);
-}
-.user-table td small {
-  overflow-wrap: anywhere;
-}
 /* « Fiche bureau », « Pratique » : des cibles de 24 px au moins (WCAG 2.5.8). */
-.user-table td small > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--taille-24);
-}
-.user-table td,
-.user-table th {
-  vertical-align: middle;
-}
-.user-table td {
-  height: var(--taille-64);
-  padding-top: var(--espace-8);
-  padding-bottom: var(--espace-8);
-}
-.quote-table.user-table td:nth-child(4),
-.user-table th:nth-child(4) {
-  text-align: right;
-}
-.quote-table.user-table td:nth-child(2) {
-  white-space: nowrap;
-}
-.user-table tr.is-off td:first-child,
-.user-table tr.is-off td:nth-child(2) {
-  color: var(--ink-3);
-}
-.user-table .row-menu {
-  display: inline-block;
-  text-align: left;
-}
 .list-card.access-create {
   border: 0;
   overflow: visible;
@@ -149,49 +112,6 @@
 }
 .invite-link button {
   flex: none;
-}
-
-@media (max-width: 900px) {
-  .user-table thead {
-    display: none;
-  }
-  .user-table,
-  .user-table tbody {
-    display: block;
-  }
-  .user-table tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--espace-6) var(--espace-12);
-    padding: var(--espace-14) var(--espace-16);
-    border-bottom: var(--trait-1) solid var(--line);
-  }
-  .user-table tbody tr:last-child {
-    border-bottom: 0;
-  }
-  .user-table td,
-  .quote-table.user-table td {
-    display: block;
-    height: auto;
-    padding: 0;
-    border: 0;
-    text-align: left;
-  }
-  .quote-table.user-table td:not(:last-child) {
-    grid-column: 1;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .quote-table.user-table td:last-child {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: start;
-    text-align: right;
-  }
-  .quote-table.user-table td:nth-child(4):empty {
-    display: none;
-  }
 }
 @media (max-width: 700px) {
   .list-card > .user-form {
@@ -522,35 +442,16 @@
   outline: var(--trait-2) solid var(--ink);
   outline-offset: var(--espace-2);
 }
-.cp-zoom {
-  width: min(var(--taille-92vw), var(--taille-900));
-  max-height: var(--taille-92dvh);
-  padding: var(--espace-16);
-  border: 0;
-  border-radius: var(--radius-field);
-  background: var(--surface);
-}
-.cp-zoom::backdrop {
+.cp-zoom-caption {
+  position: absolute;
+  bottom: var(--espace-16);
+  max-width: 90%;
+  padding: var(--espace-6) var(--espace-12);
   background: var(--couleur-000000-a60);
-}
-.cp-zoom figure {
-  display: grid;
-  gap: var(--espace-8);
-  margin: 0;
-}
-.cp-zoom img {
-  width: 100%;
-  max-height: calc(var(--taille-92dvh) - var(--taille-120));
-  object-fit: contain;
+  color: var(--couleur-ffffff);
   border-radius: var(--radius-small);
-  background: var(--ground);
-}
-.cp-zoom figcaption {
-  font-weight: var(--graisse-500);
-}
-.cp-zoom-close {
-  margin-top: var(--espace-12);
-  width: 100%;
+  text-align: center;
+  pointer-events: none;
 }
 .cp-accepted p {
   margin: 0;

@@ -266,30 +266,50 @@ export function readPractice(
   };
 }
 
-export function practiceProgress(p: Practice) {
-  const keys = keysOf(PRACTICE_QUESTIONS);
-  const answered = keys.filter((k) => {
-    const v = p[k];
-    return Array.isArray(v) ? v.length > 0 : Boolean(v);
-  }).length;
-  return { answered: answered + (p.profession ? 1 : 0), total: keys.length + 1 };
+export const PRACTICE_STEPS = ["profession", ...keysOf(PRACTICE_QUESTIONS)] as const;
+export type PracticeField = (typeof PRACTICE_STEPS)[number] | "brands" | "instagram" | "comment";
+
+export function practiceStep(search: URLSearchParams) {
+  const welcome = search.has("bienvenue");
+  const guided = welcome || search.has("parcours");
+  const fields: readonly PracticeField[] = guided
+    ? PRACTICE_STEPS
+    : [...PRACTICE_STEPS, "brands", "instagram", "comment"];
+  const field = fields.find((k) => k === search.get("question")) ?? (guided ? "profession" : null);
+  return { welcome, guided, field };
 }
 
-export function practiceSummary(p: Practice): { label: string; value: string }[] {
+// Limiter la mise à jour à la question affichée, y compris si toutes les cases
+// ont été décochées. Les réponses enregistrées dans un autre onglet sont intactes.
+export function readAnswer(field: PracticeField, form: FormData): Partial<Practice> {
+  const input = new FormData();
+  for (const key of [field, field + "Other"])
+    for (const value of form.getAll(key)) input.append(key, value);
+  const p = readPractice(input, { professionRequired: field === "profession" });
+  if (field === "profession") return { profession: p.profession, professionOther: p.professionOther };
+  if (field === "source") return { source: p.source, sourceOther: p.sourceOther };
+  return { [field]: p[field] };
+}
+
+export function practiceProgress(p: Practice) {
+  return { answered: PRACTICE_STEPS.filter((k) => p[k].length).length, total: PRACTICE_STEPS.length };
+}
+
+export function answerText(p: Practice, k: PracticeField, translate: (label: string) => string) {
+  if (k === "profession") return p.profession === "autre" ? p.professionOther : translate(professionLabel(p.profession));
+  if (k === "brands" || k === "instagram" || k === "comment") return p[k];
+  if (k === "source" && p.source === "autre" && p.sourceOther) return p.sourceOther;
+  const v = p[k];
+  return (Array.isArray(v) ? v : v ? [v] : [])
+    .map((c) => translate(labelOf(PRACTICE_QUESTIONS[k].choices, c)))
+    .filter(Boolean).join(", ");
+}
+
+export function practiceSummary(p: Practice, translate = (s: string) => s): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
-  if (p.profession)
-    rows.push({ label: "Profession", value: professionLabel(p.profession, p.professionOther) });
-  for (const k of keysOf(PRACTICE_QUESTIONS)) {
-    const q = PRACTICE_QUESTIONS[k];
-    const v = p[k];
-    const list = (Array.isArray(v) ? v : v ? [v] : [])
-      .map((c) =>
-        k === "source" && c === "autre" && p.sourceOther
-          ? p.sourceOther
-          : labelOf(q.choices, c),
-      )
-      .filter(Boolean);
-    if (list.length) rows.push({ label: q.short, value: list.join(", ") });
+  for (const k of PRACTICE_STEPS) {
+    const value = answerText(p, k, translate);
+    if (value) rows.push({ label: k === "profession" ? "Profession" : PRACTICE_QUESTIONS[k].short, value });
   }
   if (p.brands) rows.push({ label: "Marques prescrites", value: p.brands });
   if (p.instagram) rows.push({ label: "Instagram", value: p.instagram });

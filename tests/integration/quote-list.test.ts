@@ -13,7 +13,7 @@ function draft(price: number) {
   });
 }
 
-test("devis : le tri global précède les tranches cumulatives, données illisibles en dernier", async () => {
+test("devis : le tri global précède la pagination, données illisibles en dernier", async () => {
   const shop = "tri-devis.local";
   const amounts = Array.from({ length: QUOTES_PAGE + 2 }, (_, i) => i + 1);
   await db.quote.createMany({
@@ -27,10 +27,13 @@ test("devis : le tri global précède les tranches cumulatives, données illisib
   const second = await listQuotes(shop, "", "all", 2, null, "montant-asc");
   assert.deepEqual(first.quotes.map((q) => q.title), amounts.slice(0, QUOTES_PAGE).map(String));
   assert.equal(first.more, true);
-  assert.deepEqual(second.quotes.map((q) => q.title), [...amounts.map(String), "Illisible"]);
+  assert.equal(second.quotes.length, 3);
+  assert.deepEqual([...first.quotes, ...second.quotes].map((q) => q.title), [...amounts.map(String), "Illisible"]);
   assert.equal(second.more, false);
+  const top = await listQuotes(shop, "", "all", 1, null, "montant-desc");
   const descending = await listQuotes(shop, "", "all", 2, null, "montant-desc");
-  assert.deepEqual(descending.quotes.map((q) => q.title), [...amounts.map(String).reverse(), "Illisible"]);
+  assert.equal(top.quotes.length, QUOTES_PAGE);
+  assert.deepEqual([...top.quotes, ...descending.quotes].map((q) => q.title), [...amounts.map(String).reverse(), "Illisible"]);
   assert.equal((await listQuotes(shop, "", "all", 1, null, "date-asc")).quotes[0].title, "1");
   assert.equal((await listQuotes(shop)).quotes[0].title, "Illisible");
 });

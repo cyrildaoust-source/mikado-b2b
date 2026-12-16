@@ -154,11 +154,6 @@
 .notice.offer-drift p {
   margin: 0;
 }
-
-.loss-table td small {
-  display: block;
-  color: var(--ink-2);
-}
 .loss-funnel .activity-funnel-drop {
   color: var(--ink-2);
 }

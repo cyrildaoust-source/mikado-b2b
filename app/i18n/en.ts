@@ -1,5 +1,46 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Zoom": "Zoom",
+  "Nouveau tableau blanc":
+    "New whiteboard",
+  "Tableaux blancs du projet":
+    "Project whiteboards",
+  "Questions · {answered}/{total}":
+    "Questions · {answered}/{total}",
+  "Supprimer cette page":
+    "Delete this page",
+  "Continuer":
+    "Continue",
+  "Commencer":
+    "Start",
+  "Retour":
+    "Back",
+  "Suivant":
+    "Next",
+  "Visible par Mikado Pro seulement.":
+    "Only Mikado Pro can see your answers.",
+  "Mes projets":
+    "My projects",
+  "{v1} prêts à envoyer":
+    "{v1} ready to send",
+  "{v1} prêt à envoyer":
+    "{v1} ready to send",
+  "{v1} à contresigner":
+    "{v1} to countersign",
+  "{n} jours sans réponse":
+    "{n} days without a reply",
+  "PDF prêt · R{n}":
+    "PDF ready · R{n}",
+  "PDF prêt":
+    "PDF ready",
+  "Ambiance":
+    "Setting",
+  "Ajoutée":
+    "Uploaded",
+  "Devis liés":
+    "Related quotes",
+  "Simuler mes commissions":
+    "Estimate my commissions",
   "Notifications": "Notifications",
   "remise {n} %":
     "{n}% discount",
@@ -797,8 +838,6 @@ export const en = {
     "Delivery issues",
   "Répondez depuis le devis pour prévenir l’architecte par e-mail.":
     "Reply from the quote to notify the architect by email.",
-  "Problème":
-    "Issue",
   "{n} transferts à créer dans Shopify avant réception.":
     "Create {n} transfers in Shopify before receiving the items.",
   "Un transfert à créer dans Shopify avant réception.":
@@ -817,8 +856,6 @@ export const en = {
     "No purchase orders. Create one in Shopify (Products › Purchase orders) on the order day.",
   "Marque":
     "Brand",
-  "Bons":
-    "Orders",
   "À recevoir":
     "To receive",
   "Derniers bons reçus ({length})":
@@ -1335,10 +1372,6 @@ export const en = {
     "No delivery",
   "Choisissez votre profession, ou « Autre » pour la préciser.":
     "Choose your profession or select “Other” and specify it.",
-  "Ouverts":
-    "Open",
-  "Autres statuts":
-    "Other statuses",
   "Plus récents d’abord":
     "Newest first",
   "Plus anciens d’abord":
@@ -1379,10 +1412,8 @@ export const en = {
     "All architects",
   "Rechercher":
     "Search",
-  "Client · architecte":
-    "Client · architect",
-  "Statut · lien client":
-    "Status · client link",
+  "Contact et conditions":
+    "Contact and terms",
   "Statut":
     "Status",
   "Dernière activité":
@@ -1635,8 +1666,6 @@ export const en = {
     "Create Shopify draft order",
   "Couleur":
     "Colour",
-  "Épaisseur":
-    "Thickness",
   "Retour aux carnets":
     "Back to notebooks",
   "Titre du carnet":
@@ -1649,40 +1678,12 @@ export const en = {
     "Change project",
   "Supprimer le carnet":
     "Delete notebook",
-  "Outils":
-    "Tools",
-  "Ajouter une photo":
-    "Add a photo",
   "Photo":
     "Photo",
-  "Prendre une photo":
-    "Take a photo",
-  "Choisir dans les photos":
-    "Choose from photos",
-  "Choisir des photos":
-    "Choose photos",
-  "Couleur et épaisseur":
-    "Colour and thickness",
-  "Le doigt dessine (deux doigts font défiler)":
-    "Finger draws (two fingers scroll)",
-  "Le doigt fait défiler, le stylet dessine":
-    "Finger scrolls, stylus draws",
-  "Doigt":
-    "Finger",
-  "Zoom":
-    "Zoom",
   "Dézoomer":
     "Zoom out",
   "Zoomer":
     "Zoom in",
-  "Page {v1} : papier, ajouter, supprimer":
-    "Page {v1}: paper, add, delete",
-  "Papier":
-    "Paper",
-  "Insérer une page après":
-    "Insert a page after",
-  "Supprimer la page":
-    "Delete page",
   "Nouvelle page":
     "New page",
   "Documents joints":
@@ -1695,8 +1696,6 @@ export const en = {
     "Attach a document",
   "Texte":
     "Text",
-  "Écrire…":
-    "Write…",
   "Commandes par marque":
     "Orders by brand",
   "Démonstration · données et délais fictifs":
@@ -1723,8 +1722,6 @@ export const en = {
     "To do",
   "Envoyé":
     "Sent",
-  "Commande":
-    "Order",
   "Délai annoncé":
     "Stated lead time",
   "Arrivée chez Mikado":
@@ -2468,8 +2465,6 @@ export const en = {
     "Alert below this margin (%)",
   "Ex. 15":
     "E.g. 15",
-  "Nouveau carnet":
-    "New notebook",
   "Carnets affichés":
     "Notebooks shown",
   "Carnet, projet, client":
@@ -2684,8 +2679,6 @@ export const en = {
     "No answers yet.",
   "Parlez-nous de votre pratique":
     "Tell us about your practice",
-  " {answered} réponses sur {total}.":
-    " {answered} of {total} answered.",
   "Vos marques favorites":
     "Your go-to brands",
   "Ex. Kvadrat, Vitra, Flos":
@@ -3736,10 +3729,6 @@ export const en = {
     "Validity ends in {n} days",
   "Fin de validité demain":
     "Validity ends tomorrow",
-  "Envoyé il y a {n} jours, sans réponse":
-    "Sent {n} days ago, no reply",
-  "PDF prêt : à envoyer au client":
-    "PDF ready: to send to the client",
   "{n} produits sans délai":
     "{n} products without lead time",
   "{n} produit sans délai":
@@ -3758,10 +3747,6 @@ export const en = {
     "highest discount",
   "Aucun devis pour l’instant.":
     "No quotes yet.",
-  "dont {v1} prêts à envoyer":
-    "{v1} ready to send",
-  "dont {v1} à contresigner":
-    "{v1} to countersign",
   "Commandes en cours":
     "Orders in progress",
   "Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.":
@@ -3848,8 +3833,6 @@ export const en = {
     "Every referrer's statement is locked. No message is sent.",
   "Connexion à {app}":
     "Sign in to {app}",
-  "dont {v1} prêt à envoyer":
-    "{v1} ready to send",
   // Lot D : bureau, compte, inscription
   "Inviter {name} ?":
     "Invite {name}?",
@@ -3909,10 +3892,6 @@ export const en = {
     "Language of the tool and your emails",
   "Privé. Alerte quand votre marge passe sous ce seuil.":
     "Private. Alerts you when your margin falls below this threshold.",
-  "Deux minutes, surtout des cases à cocher. Visible par Mikado Pro seulement.":
-    "Two minutes, mostly tick boxes. Visible to Mikado Pro only.",
-  "Visible par Mikado Pro seulement.{v1}":
-    "Visible to Mikado Pro only.{v1}",
   "En ouvrant votre accès, vous acceptez les {lien}, suivi compris.":
     "By opening your access, you accept the {lien}, including usage tracking.",
   "Vérifiez-le, ou {lien}.":
@@ -3923,8 +3902,6 @@ export const en = {
     "Details saved.",
   "Logo enregistré.":
     "Logo saved.",
-  "Réponse enregistrée.":
-    "Answer saved.",
   "Alerte de marge retirée.":
     "Margin alert removed.",
   "Accès retiré. Ses devis restent dans le bureau.":
@@ -4210,8 +4187,6 @@ export const en = {
     "“{name}” removed.",
   "Enregistré":
     "Saved",
-  "Le doigt dessine":
-    "Draw with finger",
   "Pages":
     "Pages",
   "Page précédente":
@@ -4434,8 +4409,6 @@ export const en = {
     ", version R{publishedNumber}",
   "Aucune version lisible. Écrivez à Mikado Pro.":
     "No readable version. Write to Mikado Pro.",
-  "PDF prêt : envoyez la version R{n}":
-    "PDF ready: send version R{n}",
   "Version figée. Son PDF est disponible.":
     "Version locked. Its PDF is available.",
   "Voir mes demandes":
@@ -4833,8 +4806,6 @@ export const en = {
     "Offline: kept on this device",
   "Enregistrement impossible.":
     "Could not save.",
-  "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.":
-    "Stylus detected: your finger now scrolls the pages. The ‘Finger’ button changes this.",
   "Page non ajoutée.":
     "Page not added.",
   "Page non supprimée.":
@@ -4908,8 +4879,6 @@ export const en = {
     "‘{name}’: format not accepted.",
   "Document illisible.":
     "Document unreadable.",
-  "Envoi des photos {n}/{total}…":
-    "Uploading photos {n}/{total}…",
   "Envoi de la photo…":
     "Uploading the photo…",
   "Envoi de « {name} »…":

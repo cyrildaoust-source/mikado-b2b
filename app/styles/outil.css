@@ -1795,59 +1795,6 @@ dialog > p {
   width: auto;
   margin: 0;
 }
-.quote-table {
-  width: 100%;
-}
-.quote-table th,
-.quote-table td {
-  padding: 0 var(--espace-16);
-  text-align: left;
-  border-bottom: var(--trait-1) solid var(--line);
-}
-.quote-table th {
-  height: var(--taille-40);
-  background: var(--paper);
-  font-size: var(--t-small);
-  font-weight: var(--graisse-500);
-  color: var(--ink-3);
-}
-.quote-table td {
-  height: var(--taille-60);
-}
-.quote-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-.quote-table td:nth-child(4),
-.quote-table th:nth-child(4) {
-  text-align: right;
-  white-space: nowrap;
-}
-.quote-table td small {
-  display: block;
-  margin-top: var(--espace-2);
-  color: var(--ink-3);
-}
-.quote-table[aria-busy="true"] {
-  opacity: var(--opacite-0-55);
-  transition: opacity var(--duree-0-2s);
-}
-.quote-table:not(.brand-table) tbody tr {
-  position: relative;
-}
-.quote-table td:first-child a {
-  font-weight: var(--graisse-500);
-  color: var(--ink);
-}
-.quote-table:not(.brand-table) td:first-child a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .quote-table:not(.brand-table) tbody tr:hover {
-    background: var(--paper);
-  }
-}
 /* Mes devis (constat 9) : un nom saisi passe à la ligne au lieu de pousser
    le tableau hors de l'écran ; le titre tient sur deux lignes, en entier
    dans le devis qu'il ouvre ; les deux dernières colonnes gardent leur largeur. */

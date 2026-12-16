@@ -97,7 +97,7 @@ export default function Carnets() {
         <h1>{t("Carnets")}</h1>
         <Form method="post" className="cn-head-actions">
           <Button name="intent" value="create" disabled={creating}>
-            {creating ? t("Ouverture…") : t("Nouveau carnet")}
+            {creating ? t("Ouverture…") : t("Nouveau tableau blanc")}
           </Button>
         </Form>
       </header>

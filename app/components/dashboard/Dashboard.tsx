@@ -2,9 +2,15 @@ import { StatusBadge } from "~/components/StatusBadge";
 import { ChevronDown } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import { INTL, type Lang } from "../../i18n/core";
+import { customerQuotesHref } from "../../domain/relations";
 import { tidy } from "../../domain/typography";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Swatch } from "./Swatch";
+import { Progress as ProgressBar } from "../ui/Progress";
+import { Link, useLocation } from "react-router";
+import { ListActions } from "../VoirPlus";
+import { Disclosure } from "../Disclosure";
+import { ProjectPreview } from "../ProjectPreview";
 import { ActivityFeed, type Feed } from "../account/ActivityFeed";
 import { money } from "../../domain/format";
 import { REFERRAL_MONTHS, REFERRAL_RATE } from "../../domain/referral";
@@ -25,6 +31,7 @@ import type {
 } from "../../services/dashboard.server";
 import { useT } from "../../i18n/react";
 import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 const ORDER_LIMIT = 12;
 const TZ = "Europe/Brussels";
@@ -64,12 +71,12 @@ function TodoText({ todo }: { todo: Todo }) {
         <>{t("Fin de validité demain")}</>
       );
     case "follow-up":
-      return <>{t("Envoyé il y a {n} jours, sans réponse", { n: days })}</>;
+      return <>{t("{n} jours sans réponse", { n: days })}</>;
     case "send":
       return q.revision ? (
-        <>{t("PDF prêt : envoyez la version R{n}", { n: q.revision })}</>
+        <>{t("PDF prêt · R{n}", { n: q.revision })}</>
       ) : (
-        <>{t("PDF prêt : à envoyer au client")}</>
+        <>{t("PDF prêt")}</>
       );
     case "complete":
       return null;
@@ -99,8 +106,8 @@ function Who({ q, admin }: { q: DashboardQuote; admin: boolean }) {
   const { t } = useT();
   return (
     <>
-      {q.customer || t("Client à choisir")}
-      {admin && q.owner && <small>{q.owner}</small>}
+      {q.customer ? <Link to={customerQuotesHref(q.customer)}>{q.customer}</Link> : t("Client à choisir")}
+      {admin && q.owner && q.ownerId && <small><Link to={`/app/activite/${q.ownerId}`}>{q.owner}</Link></small>}
     </>
   );
 }
@@ -136,7 +143,9 @@ function Project({ q }: { q: DashboardQuote }) {
   const { t } = useT();
   return (
     <>
-      <Link to={`/app/quotes/${q.id}`}>{tidy(q.title)}</Link>
+      <Link className="project-open" to={`/app/quotes/${q.id}`}>
+        <ProjectPreview images={q.images} /><strong>{tidy(q.title)}</strong>
+      </Link>
       <small>
         {q.number}
         {q.editing && t(" · nouvelle version en cours")}
@@ -177,26 +186,6 @@ function TierPromise({ tier }: { tier: ClassStatus }) {
         </p>
       ) : null}
     </>
-  );
-}
-
-const MATERIALS = ["lin", "chene", "travertin", "laiton", "marbre"];
-export function materialOf(name: string) {
-  const n = name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-  return MATERIALS.find((m) => n.includes(m)) ?? null;
-}
-export function Swatch({ name, small }: { name: string; small?: boolean }) {
-  const m = materialOf(name);
-  return (
-    <span
-      className={`mat mat-${m ?? "autre"}${small ? " mat-small" : ""}`}
-      aria-hidden="true"
-    >
-      {!m && name.trim().charAt(0).toUpperCase()}
-    </span>
   );
 }
 
@@ -258,16 +247,11 @@ function TierCard({ tier }: { tier: ClassStatus }) {
       <CollapsibleContent forceMount className="dash-status-panel data-[state=closed]:hidden">
         {next ? (
           <>
-            <div
+            <ProgressBar
               className="dash-tier-bar"
-              role="progressbar"
               aria-label={t("Avancement vers le statut {name}", { name: next.name })}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(tier.progress * 100)}
-            >
-              <span style={{ width: `${Math.max(2, tier.progress * 100)}%` }} />
-            </div>
+              value={Math.round(tier.progress * 100)}
+            />
             <p className="dash-status-note">
               {tx("Encore {v1} HTVA. Vous êtes à {v2} sur {months} mois.", { months: WINDOW_MONTHS, v1: money(tier.remaining), v2: money(tier.volume) })}
             </p>
@@ -325,8 +309,25 @@ export function DashboardView({
     )
     .slice(0, ORDER_LIMIT);
   const { items: todo, more, toSign } = todos(quotes);
+  const [allTasks, setAllTasks] = useState(false);
+  const { hash } = useLocation();
+  // Les actions urgentes restent visibles même quand il y en a plus de trois.
+  const limit = Math.max(3, todo.filter((item) => item.rank <= 2).length);
   const accepted = counts.accepted + counts.ordered;
+  const openCount = counts.draft + counts.ready;
+
+  const inProgress = quotes.reduce((sum, q) =>
+    q.stage === "draft" || q.stage === "ready" || q.stage === "sent" ? sum + q.total : sum, 0);
+
+  const totalCount = openCount + counts.sent + accepted;
+  const share = (n: number) => totalCount ? 100 * n / totalCount : 0;
   const todayIso = new Date().toISOString().slice(0, 10);
+
+  const late = ordered.some((q) =>
+    q.arrival && q.arrival.to < todayIso && q.delivery !== "Livrée" &&
+    q.progress?.step !== "arrived" && q.progress?.step !== "delivered",
+  );
+
   const today = new Date()
     .toLocaleDateString(INTL[lang], {
       weekday: "long",
@@ -345,6 +346,7 @@ export function DashboardView({
           </h1>
           <p className="dash-today">{today}</p>
         </div>
+        {tier && <TierCard tier={tier} />}
         {demo && <span className="demo-ribbon">{tt("Démonstration · données et délais fictifs")}</span>}
         {admin && !canQuote && (
           <Link className="button primary" to="/app/admin">
@@ -372,7 +374,6 @@ export function DashboardView({
           {tx("Deux minutes sur votre pratique : {lien}", { lien: <Link to="/app/pratique?bienvenue=1">{tt("Répondre")}</Link> })}
         </p>
       )}
-      {tier && <TierCard tier={tier} />}
       {data.shopifyError && (
         <p className="notice">
           {tt("Shopify n’a pas répondu. Rechargez la page.")}
@@ -386,48 +387,53 @@ export function DashboardView({
         </div>
       ) : (
         <>
-          <nav className="dash-stats" aria-label={tt("Vos devis par statut")}>
-            <Link
-              to={`/app/devis?status=${counts.ready ? "open" : "draft"}`}
-              className="dash-stat"
-            >
-              <span>{tt("Devis ouverts")}</span>
-              <strong>{counts.draft + counts.ready}</strong>
-              {counts.ready > 0 && (
-                <small>
-                  {counts.ready > 1
-                    ? tt("dont {v1} prêts à envoyer", { v1: counts.ready })
-                    : tt("dont {v1} prêt à envoyer", { v1: counts.ready })}
-                </small>
-              )}
+          <nav className="portfolio" aria-label={tt("Vos devis par statut")}>
+            <Link className="portfolio-value" to="/app/devis?status=ongoing">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="42" stroke="var(--line)" />
+                <circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--mikado)"
+                  strokeDasharray={`${share(counts.sent)} 100`} />
+                <circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--ok)"
+                  strokeDashoffset={-share(counts.sent)} strokeDasharray={`${share(accepted)} 100`} />
+              </svg>
+              <span>{tt("Devis en cours")} · {openCount + counts.sent}</span>
+              <strong>{money(inProgress)}</strong>
+              <small>{tt("HTVA")}</small>
             </Link>
-            <Link to="/app/devis?status=sent" className="dash-stat">
-              <span>{tt("En attente du client")}</span>
-              <strong>{counts.sent}</strong>
-              {counts.sent > 0 && <small>{tt("{v1} HTVA", { v1: money(data.sentTotal) })}</small>}
-            </Link>
-            <Link to="/app/devis?status=accepted" className="dash-stat">
-              <span>{tt("Acceptés")}</span>
-              <strong>{accepted}</strong>
-              {accepted > 0 && (
-                <small>
-                  {toSign
-                    ? tt("dont {v1} à contresigner", { v1: toSign })
-                    : tt("{v1} HTVA", { v1: money(data.orderedTotal) })}
-                </small>
-              )}
-            </Link>
-            <Link
-              to="/app/devis?status=relance"
-              className={data.followUps ? "dash-stat dash-stat-alert" : "dash-stat"}
-            >
-              <span>{tt("À relancer")}</span>
-              <strong>{data.followUps}</strong>
-              {data.followUps > 0 && (
-                <small>{tt("{FOLLOW_UP_DAYS} jours sans réponse", { FOLLOW_UP_DAYS })}</small>
-              )}
-            </Link>
+            <div className="portfolio-stages">
+              <Link to="/app/devis?status=open">
+                <span>{tt("Devis ouverts")}</span>
+                <strong>{openCount}</strong>
+                <small>{tt("{v1} HTVA", { v1: money(inProgress - data.sentTotal) })}</small>
+              </Link>
+              <Link to="/app/devis?status=sent">
+                <span>{tt("En attente du client")}</span>
+                <strong>{counts.sent}</strong>
+                <small>{tt("{v1} HTVA", { v1: money(data.sentTotal) })}</small>
+              </Link>
+              <Link to="/app/devis?status=accepted">
+                <span>{tt("Acceptés")}</span>
+                <strong>{accepted}</strong>
+                <small>{tt("{v1} HTVA", { v1: money(data.orderedTotal) })}</small>
+              </Link>
+            </div>
           </nav>
+          <div className="portfolio-actions">
+            {data.followUps > 0 && (
+              <Link className="dash-late" to="/app/devis?status=relance"
+                title={tt("{FOLLOW_UP_DAYS} jours sans réponse", { FOLLOW_UP_DAYS })}>
+                {tt("À relancer")} · {data.followUps}
+              </Link>
+            )}
+            {counts.ready > 0 && (
+              <Link to="/app/devis?status=ready">
+                {counts.ready > 1
+                  ? tt("{v1} prêts à envoyer", { v1: counts.ready })
+                  : tt("{v1} prêt à envoyer", { v1: counts.ready })}
+              </Link>
+            )}
+            {toSign > 0 && <Link to="/app/devis?status=accepted">{tt("{v1} à contresigner", { v1: toSign })}</Link>}
+          </div>
 
           {todo.length > 0 && (
             <section className="dash-section" aria-labelledby="dash-todo">
@@ -435,11 +441,12 @@ export function DashboardView({
                 <h2 id="dash-todo">{tt("À faire")}</h2>
                 {more && <Link to="/app/devis">{tt("Tous les devis")}</Link>}
               </div>
-              <ul className="dash-todo-list">
-                {todo.map((x) => (
+              <ul className="dash-todo-list" id="dash-tasks">
+                {todo.slice(0, allTasks ? todo.length : limit).map((x) => (
                   <li key={`${x.q.id}-${x.kind}`}>
                     <Link to={`/app/quotes/${x.q.id}`} className="dash-task">
-                      <span>
+                      <ProjectPreview images={x.q.images} />
+                      <span className="task-copy">
                         <strong>{tidy(x.q.title)}</strong>
                         {x.q.customer && <small>{x.q.customer}</small>}
                         <TodoText todo={x} />
@@ -450,108 +457,101 @@ export function DashboardView({
                   </li>
                 ))}
               </ul>
+              {todo.length > limit && (
+                <ListActions shown={allTasks ? todo.length : limit} total={todo.length}>
+                  <Button variant="secondary" type="button" aria-controls="dash-tasks" aria-expanded={allTasks}
+                    onClick={() => setAllTasks(!allTasks)}>
+                    {allTasks ? tt("Réduire") : tt("Voir plus")}
+                  </Button>
+                </ListActions>
+              )}
             </section>
           )}
 
           {ordered.length > 0 && (
-            <section className="dash-section" aria-labelledby="dash-orders">
-              <div className="dash-section-head">
-                <h2 id="dash-orders">{tt("Commandes en cours")}</h2>
-              </div>
-              <table className="dash-table dash-orders">
-                <thead>
-                  <tr>
-                    <th>{tt("Projet")}</th>
-                    <th>{tt("Client")}</th>
-                    <th>{tt("Commande")}</th>
-                    <th>{tt("Délai annoncé")}</th>
-                    <th>{tt("Arrivée chez Mikado")}</th>
-                    <th>{tt("Suivi")}</th>
-                    <th>{tt("Total HTVA")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ordered.map((q) => (
-                    <tr key={q.id}>
-                      <td data-label={tt("Projet")}>
-                        <Project q={q} />
-                      </td>
-                      <td data-label={tt("Client")}>
-                        <Who q={q} admin={admin} />
-                      </td>
-                      <td data-label={tt("Commande")}>
-                        <StatusBadge
-                          tone={
-                            q.delivery === "Livrée"
-                              ? "success"
-                              : q.delivery === "Commande annulée"
-                                ? "critical"
-                                : undefined
-                          }
-                        >
-                          {q.confirmed
-                            ? q.delivery ? tt(q.delivery) : tt("Confirmée")
-                            : q.stage === "ordered"
-                              ? tt("Provisoire")
-                              : q.decision?.direct
-                                ? tt("Commandé directement")
-                                : q.decision?.status === "invoiced"
-                                  ? tt("Facturé")
-                                  : tt("Contresigné")}
-                        </StatusBadge>
-                        <small>
-                          {q.orderName}
-                          {q.orderedAt && ` · ${day(lang, q.orderedAt)}`}
-                        </small>
-                      </td>
-                      <td data-label={tt("Délai annoncé")}>
-                        <LeadText q={q} />
-                      </td>
-                      <td data-label={tt("Arrivée chez Mikado")}>
-                        {q.delivery === "Livrée" ||
-                        q.progress?.step === "delivered" ? (
-                          tt("Livrée")
-                        ) : q.progress?.step === "arrived" ? (
-                          tt("Arrivée")
-                        ) : q.arrival ? (
-                          <>
-                            {day(lang, q.arrival.from) === day(lang, q.arrival.to)
-                              ? tt("Vers le {v1}", { v1: day(lang, q.arrival.to) })
-                              : tt("Du {v1} au {v2}", { v1: day(lang, q.arrival.from), v2: day(lang, q.arrival.to) })}
-                            {q.arrival.to < todayIso ? (
-                              <small className="dash-late">
-                                {tt("date passée : à confirmer avec Mikado Pro")}
-                              </small>
-                            ) : (
-                              q.leadMissing > 0 && (
-                                <small>{tt("estimation partielle")}</small>
-                              )
-                            )}
-                          </>
-                        ) : q.confirmed ? (
-                          <span className="muted">
-                            {q.lead === "sur demande"
-                              ? tt("Sur demande")
-                              : tt("À confirmer")}
-                          </span>
-                        ) : (
-                          <span className="muted">{tt("Dès la confirmation")}</span>
-                        )}
-                      </td>
-                      <td data-label={tt("Suivi")}>
-                        <Progress q={q} admin={admin} />
-                      </td>
-                      <td data-label={tt("Total HTVA")} className="dash-num">
-                        {money(q.total)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <Disclosure className="overview-panel" id="dash-orders" title={tt("Commandes en cours")}
+              aside={ordered.length} defaultOpen={late}>
+              <ul className="record-list delivery-list">
+                {ordered.map((q) => (
+                  <li key={q.id}>
+                    <div>
+                      <Project q={q} />
+                    </div>
+                    <div>
+                      <Who q={q} admin={admin} />
+                    </div>
+                    <div>
+                      <StatusBadge
+                        tone={
+                          q.delivery === "Livrée"
+                            ? "success"
+                            : q.delivery === "Commande annulée"
+                              ? "critical"
+                              : undefined
+                        }
+                      >
+                        {q.confirmed
+                          ? q.delivery ? tt(q.delivery) : tt("Confirmée")
+                          : q.stage === "ordered"
+                            ? tt("Provisoire")
+                            : q.decision?.direct
+                              ? tt("Commandé directement")
+                              : q.decision?.status === "invoiced"
+                                ? tt("Facturé")
+                                : tt("Contresigné")}
+                      </StatusBadge>
+                      <small>
+                        {q.orderName}
+                        {q.orderedAt && ` · ${day(lang, q.orderedAt)}`}
+                      </small>
+                    </div>
+                    <div><span className="record-caption">{tt("Délai annoncé")}</span>
+                      <LeadText q={q} />
+                    </div>
+                    <div><span className="record-caption">{tt("Arrivée chez Mikado")}</span>
+                      {q.delivery === "Livrée" ||
+                      q.progress?.step === "delivered" ? (
+                        tt("Livrée")
+                      ) : q.progress?.step === "arrived" ? (
+                        tt("Arrivée")
+                      ) : q.arrival ? (
+                        <>
+                          {day(lang, q.arrival.from) === day(lang, q.arrival.to)
+                            ? tt("Vers le {v1}", { v1: day(lang, q.arrival.to) })
+                            : tt("Du {v1} au {v2}", { v1: day(lang, q.arrival.from), v2: day(lang, q.arrival.to) })}
+                          {q.arrival.to < todayIso ? (
+                            <small className="dash-late">
+                              {tt("date passée : à confirmer avec Mikado Pro")}
+                            </small>
+                          ) : (
+                            q.leadMissing > 0 && (
+                              <small>{tt("estimation partielle")}</small>
+                            )
+                          )}
+                        </>
+                      ) : q.confirmed ? (
+                        <span className="muted">
+                          {q.lead === "sur demande"
+                            ? tt("Sur demande")
+                            : tt("À confirmer")}
+                        </span>
+                      ) : (
+                        <span className="muted">{tt("Dès la confirmation")}</span>
+                      )}
+                    </div>
+                    <div><span className="record-caption">{tt("Suivi")}</span>
+                      <Progress q={q} admin={admin} />
+                    </div>
+                    <div className="dash-num"><span className="record-caption">{tt("Total HTVA")}</span>
+                      {money(q.total)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
               <p className="dash-note">
                 {tt("Délai du produit le plus lent, en jours ouvrés. Mikado Pro confirme la date.")}
               </p>
-            </section>
+            </Disclosure>
           )}
         </>
       )}
@@ -560,7 +560,12 @@ export function DashboardView({
           {tt("Calculé sur les {n} derniers devis.", { n: DASHBOARD_QUOTE_LIMIT })}
         </p>
       )}
-      {feed && (feed.total > 0 || feed.actor) && <ActivityFeed feed={feed} admin={admin} />}
+      {feed && (feed.total > 0 || feed.actor) && (
+        <Disclosure className="overview-panel" id="activite" key={[feed.actor, feed.pages, hash].join("/")} title={tt("Ce qui se passe")}
+          aside={feed.total} defaultOpen={Boolean(feed.actor) || feed.pages > 1 || hash === "#activite"}>
+          <ActivityFeed feed={feed} admin={admin} />
+        </Disclosure>
+      )}
       {!admin && !demo && !house && (
         <Link to="/app/parrainage" className="ref-teaser">
           <span>

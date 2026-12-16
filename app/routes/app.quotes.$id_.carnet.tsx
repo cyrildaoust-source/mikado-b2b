@@ -105,7 +105,7 @@ export default function QuoteCarnets() {
           )}
           <Form method="post">
             <Button name="intent" value="create" disabled={busy}>
-              {t("Nouveau carnet")}
+              {t("Nouveau tableau blanc")}
             </Button>
           </Form>
         </div>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link, useLocation, useNavigation } from "react-router";
 import { nextSearch, type Tranche } from "../lib/voir-plus";
 import { useT } from "../i18n/react";
@@ -48,4 +49,42 @@ export function VoirPlus({
       </span>
     </div>
   );
+}
+
+export function ListActions({ children, shown, total }: { children: ReactNode; shown?: number; total?: number }) {
+  const { t } = useT();
+
+  return (
+    <div className="voir-plus">
+      {children}
+      {shown !== undefined && total !== undefined && (
+        <span className="voir-plus-compte" role="status">{t("{shown} sur {total}", { shown, total })}</span>
+      )}
+    </div>
+  );
+}
+
+/** Première vue d'une liste paginée. L'adresse conserve la liste ouverte au
+ * retour d'une fiche. Les listes longues passent ensuite à la pagination numérotée. */
+export function useListPreview<T>(items: T[], limit: number, total: number, full = false) {
+  const { t } = useT();
+  const { pathname, search } = useLocation();
+  const params = new URLSearchParams(search);
+  const expanded = params.has("liste");
+  const short = !full && items.length > limit && !expanded;
+
+  if (expanded) params.delete("liste");
+  else params.set("liste", "complete");
+
+  return {
+    items: short ? items.slice(0, limit) : items,
+    short,
+    toggle: !full && items.length > limit && (
+      <ListActions shown={short ? limit : items.length} total={total}>
+        <Link className="button" to={{ pathname, search: params.toString() }} preventScrollReset replace>
+          {expanded ? t("Réduire") : t("Voir plus")}
+        </Link>
+      </ListActions>
+    ),
+  };
 }

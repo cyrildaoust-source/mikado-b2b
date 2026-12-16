@@ -6,6 +6,8 @@ import { KeyedError } from "../../lib/keyed-error";
 import { useNonce } from "../../lib/nonce";
 import {
   memo,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -22,8 +24,7 @@ import { z } from "zod";
 import { BoardView } from "./BoardView";
 import { textEditorStyle } from "../textEditorStyle";
 import { Modal } from "../quote/Modal";
-import { CropDialog } from "./CropDialog";
-import { Presenter } from "./Presenter";
+import { AlignLeft, AlignCenter, AlignRight, Undo2, Redo2, Trash2 } from "lucide-react";
 import { useToast } from "../ui/Toast";
 import {
   DropdownMenuGroup,
@@ -164,68 +165,12 @@ const ALIGNS = [
   { value: "right", label: "Aligner à droite" },
 ] as const;
 
+const CropDialog = lazy(() => import("./CropDialog").then(m => ({ default: m.CropDialog })));
+const Presenter = lazy(() => import("./Presenter").then(m => ({ default: m.Presenter })));
+
 function AlignIcon({ align }: { align: "left" | "center" | "right" }) {
-  const widths = [14, 9, 14, 7];
-  return (
-    <svg className="icone-16"
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {widths.map((w, n) => {
-        const x =
-          align === "left" ? 1 : align === "right" ? 15 - w : (16 - w) / 2;
-        return (
-          <rect
-            key={n}
-            x={x}
-            y={2 + n * 3.4}
-            width={w}
-            height="1.4"
-            rx="0.7"
-            fill="currentColor"
-          />
-        );
-      })}
-    </svg>
-  );
-}
-function HistoryIcon({ redo }: { redo?: boolean }) {
-  return (
-    <svg className="icone-16"
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      focusable="false"
-      style={redo ? { transform: "scaleX(-1)" } : undefined}
-    >
-      <path
-        d="M5.5 3 2.5 6l3 3M2.8 6H10a3.5 3.5 0 0 1 0 7H6.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-function TrashIcon() {
-  return (
-    <svg className="icone-16"
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.6 8.5h6.8l.6-8.5M6.7 7v3.5M9.3 7v3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  const Align = { left: AlignLeft, center: AlignCenter, right: AlignRight }[align];
+  return <Align className="icone-16" aria-hidden="true" />;
 }
 const MAX_SIDE = 2000;
 
@@ -297,12 +242,13 @@ export function MoodBoardEditor({
   const [uploads, setUploads] = useState(initialUploads);
   const [status, setStatus] = useState<"saved" | "saving" | "error">("saved");
   const [message, setMessage] = useState<
-    (Shown & { tone: "error" | "ok"; save?: boolean }) | null
+    (Shown & { tone: "error"; save?: boolean }) | null
   >(null);
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [dropping, setDropping] = useState(false);
+  const [photoTag, setPhotoTag] = useState<PaletteItem["tag"] | null>(null);
   const [shelf, setShelf] = useState<"photos" | "matieres">("photos");
   const materialInput = useRef<HTMLInputElement>(null);
   const [libraryQuery, setLibraryQuery] = useState("");
@@ -368,12 +314,6 @@ export function MoodBoardEditor({
   useEffect(() => {
     if (replacing && selected !== replacing) setReplacing(null);
   }, [selected, replacing]);
-
-  useEffect(() => {
-    if (message?.tone !== "ok") return;
-    const t = setTimeout(() => setMessage(null), 6000);
-    return () => clearTimeout(t);
-  }, [message]);
 
   const resolve = useCallback(
     (src: string) => boardImagePath(id, src, 800) ?? sized(src, 1200),
@@ -655,7 +595,7 @@ export function MoodBoardEditor({
       ),
     }));
     setSelected(itemId);
-    setMessage({ tone: "ok", text: "Photo remplacée, dans le même cadre." });
+    toast(tt("Photo remplacée, dans le même cadre."));
   };
   const addPhoto = async (
     p: { src: string; alt: string },
@@ -1146,7 +1086,7 @@ export function MoodBoardEditor({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      setMessage({ tone: "ok", text: "{name} est téléchargé.", vars: { name } });
+      toast(tt("{name} est téléchargé.", { name }));
     } catch (e) {
       setMessage({ tone: "error", ...shownError(e, "Export impossible.") });
     } finally {
@@ -1162,6 +1102,9 @@ export function MoodBoardEditor({
       tag: "ajout" as const,
     })),
   ];
+
+  const activeTag = palette.some((p) => p.tag === photoTag) ? photoTag : null;
+  const visiblePhotos = activeTag ? palette.filter((p) => p.tag === activeTag) : palette;
 
   const renderItem = (
     it: BoardItem,
@@ -1384,7 +1327,7 @@ export function MoodBoardEditor({
         aria-label={tt("Annuler")}
         aria-keyshortcuts="Control+z Meta+z"
       >
-        <HistoryIcon />
+        <Undo2 className="icone-16" aria-hidden="true" />
       </TooltipButton>
       <TooltipButton
         className="mbe-icon"
@@ -1394,7 +1337,7 @@ export function MoodBoardEditor({
         aria-label={tt("Rétablir")}
         aria-keyshortcuts="Control+Shift+z Meta+Shift+z"
       >
-        <HistoryIcon redo />
+        <Redo2 className="icone-16" aria-hidden="true" />
       </TooltipButton>
     </>
   );
@@ -1464,6 +1407,9 @@ export function MoodBoardEditor({
             <RowMenu label={tt("Autres actions")} className="mbe-top-menu">
               <DropdownMenuItem asChild>
                 <Link to={quoteLink}>{tx("Devis {number}", { number })}</Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to={quoteLink + "/carnet"}>{tt("Tableaux blancs du projet")}</Link>
               </DropdownMenuItem>
               <DropdownMenuGroup className="mbe-top-menu-history">
                 <DropdownMenuItem disabled={!past.length} onSelect={undo}>{tt("Annuler")}</DropdownMenuItem>
@@ -1610,7 +1556,10 @@ export function MoodBoardEditor({
                             </DropdownMenuRadioItem>
                           ))}
                         </DropdownMenuRadioGroup>
-                        <DropdownMenuLabel>{tt("Planche")}</DropdownMenuLabel>
+                        <DropdownMenuItem asChild>
+                <Link to={quoteLink + "/carnet"}>{tt("Tableaux blancs du projet")}</Link>
+              </DropdownMenuItem>
+              <DropdownMenuLabel>{tt("Planche")}</DropdownMenuLabel>
                         <DropdownMenuItem
                           className="flex-col items-start justify-center gap-0"
                           disabled={preparing}
@@ -1833,7 +1782,7 @@ export function MoodBoardEditor({
                     onClick={removeSelected}
                     title={tt("Retirer de la planche (Suppr)")}
                   >
-                    <TrashIcon />
+                    <Trash2 className="icone-16" aria-hidden="true" />
                     <span className="mbe-label">{tt("Retirer")}</span>
                   </button>
                 )}
@@ -1862,11 +1811,10 @@ export function MoodBoardEditor({
             )}
             {message && (
               <p
-                role={message.tone === "error" ? "alert" : "status"}
-                className={`mood-message mbe-message ${message.tone === "error" ? "error" : "success"}`}
+                role="alert"
+                className="mood-message mbe-message error"
               >
                 <span>{tt(message.text, message.vars)}</span>
-                {message.tone === "error" && (
                   <span className="mood-message-actions">
                     {message.save && (
                       <Button variant="link"
@@ -1886,7 +1834,6 @@ export function MoodBoardEditor({
                       {tt(LIBELLES.fermer)}
                     </Button>
                   </span>
-                )}
               </p>
             )}
 
@@ -2093,9 +2040,14 @@ export function MoodBoardEditor({
                       ? tt("Envoi en cours…")
                       : tt("Importer des photos")}
                   </button>
+                  {activeTag && (
+                    <Button variant="link" type="button" onClick={() => setPhotoTag(null)}>
+                      {tt(TAGS[activeTag])} · {visiblePhotos.length} ×
+                    </Button>
+                  )}
                   {palette.length > 0 ? (
                     <ul className="mood-photos">
-                      {palette.map((p) => {
+                      {visiblePhotos.map((p) => {
                         const u =
                           p.tag === "ajout"
                             ? uploads.find((x) => `upload:${x.id}` === p.src)
@@ -2126,12 +2078,14 @@ export function MoodBoardEditor({
                                 alt=""
                                 loading="lazy"
                               />
-                              <span className={`mood-tag tag-${p.tag}`}>
-                                {TAGS[p.tag]}
-                              </span>
                               <span className="mood-photo-name">
                                 {p.alt || tt("Photo")}
                               </span>
+                            </button>
+                            <button type="button" className={`mood-tag tag-${p.tag}`}
+                              aria-pressed={activeTag === p.tag}
+                              onClick={() => setPhotoTag(activeTag === p.tag ? null : p.tag)}>
+                              {tt(TAGS[p.tag])}
                             </button>
                             {u &&
                               (confirmDelete === u.id ? (
@@ -2323,6 +2277,7 @@ export function MoodBoardEditor({
           </div>
         </Modal>
       )}
+      <Suspense fallback={null}>
       {cropItem &&
         (cropItem.kind === "photo" || cropItem.kind === "material") && (
           <CropDialog
@@ -2358,6 +2313,7 @@ export function MoodBoardEditor({
           }}
         />
       )}
+      </Suspense>
     </main>
     </Tabs>
   );

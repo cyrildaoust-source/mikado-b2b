@@ -51,3 +51,6 @@ controle-visuel.txt
 /vitesse-rapports/
 /poids-js.json
 /poids-js.txt
+
+# Cache du schéma public, types générés versionnés
+/types/admin-*.schema.json

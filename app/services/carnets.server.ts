@@ -125,7 +125,10 @@ export async function listNotebooks(
   });
   return rows.map(({ pages, owner, _count, ...n }) => {
     const first = pages[0];
-    const cover = first && first.content.length < 400_000 ? readPage(first.content) : emptyPage();
+    const cover = first ? readPage(first.content) : emptyPage();
+    // La liste ne transporte jamais les données d'édition d'un tableau.
+    if (cover.scene) cover.scene.elements = [];
+    else if (first?.content.length >= 400_000) cover.items = [];
     const last = first && first.updatedAt > n.updatedAt ? first.updatedAt : n.updatedAt;
     return {
       ...n,
@@ -182,7 +185,8 @@ export async function getNotebook(who: Who, id: string) {
     author: owner?.name ?? "",
     createdAt: n.createdAt.toISOString(),
     updatedAt: n.updatedAt.toISOString(),
-    pages: pages.map((p) => ({ id: p.id, version: p.version, content: readPage(p.content) })),
+    // Une page mal formée ne doit pas être remplacée par une feuille vide.
+    pages: pages.map((p) => ({ id: p.id, version: p.version, content: p.content ? parsePage(p.content) : emptyPage() })),
   };
 }
 export type NotebookView = Awaited<ReturnType<typeof getNotebook>>;
@@ -293,7 +297,7 @@ async function checkedPage(id: string, raw: FormValue | JsonInput) {
   if (json.length > PAGE_MAX_CHARS) throw Error("Cette page est trop chargée : continuez sur une nouvelle page.");
   const photos = [...new Set(photoIds(content))];
   if (photos.length) {
-    const known = await db.notebookFile.count({ where: { notebookId: id, id: { in: photos } } });
+    const known = await db.notebookFile.count({ where: { notebookId: id, kind: "photo", id: { in: photos } } });
     if (known !== photos.length) throw Error("Une photo de la page n'existe plus. Rechargez le carnet.");
   }
   return json;

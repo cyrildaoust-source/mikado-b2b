@@ -1,3 +1,6 @@
+import { createElement as element } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Button, Head, Img, Link, Preview } from "react-email";
 import { APP_NAME } from "../domain/brand";
 import { safeLogo, type Seller } from "../domain/seller";
 import { jeton } from "../design/jetons";
@@ -70,7 +73,9 @@ function footerHtml(sender: MailSender | undefined, meta: string[]) {
     ...meta.map(html),
     escapeHtml(name),
     ...(email
-      ? [`<a href="mailto:${escapeHtml(email)}" style="color:${MUTE};text-decoration:underline;">${escapeHtml(email)}</a>`]
+      ? [renderToStaticMarkup(element(Link, {
+          href: `mailto:${email}`, style: { color: MUTE, textDecoration: "underline" },
+        }, email))]
       : []),
   ].join(" · ");
 }
@@ -120,10 +125,19 @@ function block(b: MailBlock, next?: MailBlock, prev?: MailBlock): string {
             `<tr><td style="padding:${jeton("--espace-12")} 0;border-bottom:${jeton("--trait-1")} solid ${LINE};font:${jeton("--texte-14")}/${jeton("--interligne-1-45")} ${FONT};color:${INK};">${html(i)}</td></tr>`,
         )
         .join("")}</table></td></tr>`;
-    case "button":
-      // Bouton « à l'épreuve des balles » : le fond est sur la cellule, Outlook
-      // le garde même sans coins arrondis.
-      return `<tr><td class="mk-pad" style="${pad}padding-top:${jeton("--espace-4")};padding-bottom:${jeton("--espace-22")};"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MIKADO}" style="border-radius:${jeton("--rayon-999")};background:${MIKADO};"><a href="${escapeHtml(b.href)}" target="_blank" style="display:inline-block;padding:${jeton("--espace-13")} ${jeton("--espace-26")};font:${jeton("--graisse-600")} ${jeton("--texte-14")}/${jeton("--interligne-1-2")} ${FONT};color:${jeton("--couleur-ffffff")};text-decoration:none;border-radius:${jeton("--rayon-999")};">${html(b.label)}</a></td></tr></table></td></tr>`;
+    case "button": {
+      // La cellule conserve le fond sur Outlook Windows. React Email calcule
+      // les espaces et les marges propres à ce client.
+      const button = element(Button, {
+        href: b.href,
+        style: {
+          padding: `${jeton("--espace-13")} ${jeton("--espace-26")}`,
+          font: `${jeton("--graisse-600")} ${jeton("--texte-14")}/${jeton("--interligne-1-2")} ${FONT}`,
+          backgroundColor: MIKADO, color: jeton("--couleur-ffffff"), borderRadius: jeton("--rayon-999"),
+        },
+      }, b.label);
+      return `<tr><td class="mk-pad" style="${pad}padding-top:${jeton("--espace-4")};padding-bottom:${jeton("--espace-22")};"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MIKADO}" style="border-radius:${jeton("--rayon-999")};background:${MIKADO};">${renderToStaticMarkup(button)}</td></tr></table></td></tr>`;
+    }
     case "note":
       return `<tr><td class="mk-pad" style="${pad}padding-bottom:${jeton("--espace-22")};font:${jeton("--texte-13-5")}/${jeton("--interligne-1-55")} ${FONT};color:${MUTE};">${html(b.text)}</td></tr>`;
     case "code":
@@ -141,8 +155,11 @@ function logoImage(sender?: MailSender) {
 }
 
 function headerHtml(c: MailContent, logo: boolean) {
-  if (logo)
-    return `<img src="cid:logo" alt="${escapeHtml(c.sender!.name)}" height="40" style="display:block;height:${jeton("--taille-40")};width:auto;max-width:${jeton("--taille-200")};border:0;">`;
+  if (logo && c.sender)
+    return renderToStaticMarkup(element(Img, {
+      src: "cid:logo", alt: c.sender.name, height: 40,
+      style: { height: jeton("--taille-40"), width: "auto", maxWidth: jeton("--taille-200") },
+    }));
   // Un bureau sans logo : son nom est déjà dans l'expéditeur et le pied.
   if (c.sender) return "";
   return `<span style="font:600 ${jeton("--texte-16")}/1.2 ${FONT};color:${INK};">${WORDMARK}</span>`;
@@ -151,11 +168,16 @@ function headerHtml(c: MailContent, logo: boolean) {
 export function renderMailHtml(c: MailContent, logo = false): string {
   const meta = (c.meta ?? []).filter((m): m is string => Boolean(m));
   const head = headerHtml(c, logo);
+  const documentHead = element(Head, null,
+    element("meta", { name: "viewport", content: "width=device-width,initial-scale=1" }),
+    element("meta", { name: "color-scheme", content: "light" }),
+    element("meta", { name: "supported-color-schemes", content: "light" }),
+    element("title", null, c.title),
+    element("style", null, `@media (max-width:${jeton("--rupture-620")}){.mk-card{width:100%!important}.mk-pad{padding-left:${jeton("--espace-22")}!important;padding-right:${jeton("--espace-22")}!important}.mk-h{font-size:${jeton("--texte-22")}!important}.mk-outer{padding:${jeton("--espace-12")} ${jeton("--espace-6")}!important}}`),
+  );
   return `<!DOCTYPE html>
-<html lang="${c.lang ?? "fr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${escapeHtml(c.title)}</title>
-<style>@media (max-width:${jeton("--rupture-620")}){.mk-card{width:100%!important}.mk-pad{padding-left:${jeton("--espace-22")}!important;padding-right:${jeton("--espace-22")}!important}.mk-h{font-size:${jeton("--texte-22")}!important}.mk-outer{padding:${jeton("--espace-12")} ${jeton("--espace-6")}!important}}</style>
-</head><body style="margin:0;padding:0;background:${jeton("--couleur-f1f1ef")};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(c.preheader)}&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<html lang="${c.lang ?? "fr"}">${renderToStaticMarkup(documentHead)}<body style="margin:0;padding:0;background:${jeton("--couleur-f1f1ef")};">
+${renderToStaticMarkup(element(Preview, {useTitleTag: false, children: c.preheader}))}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${jeton("--couleur-f1f1ef")};"><tr><td class="mk-outer" align="center" style="padding:${jeton("--espace-28")} ${jeton("--espace-12")};">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" class="mk-card" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${jeton("--taille-600")};background:${jeton("--couleur-ffffff")};border-radius:${jeton("--rayon-6")};">

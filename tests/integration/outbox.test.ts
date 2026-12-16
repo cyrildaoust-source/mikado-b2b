@@ -152,9 +152,30 @@ test("Resend : 200 sans identifiant n'est pas un envoi", async () => {
     // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
     globalThis.fetch = (async () => new Response("{}", { status: 200 })) as typeof fetch;
     assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: false, reason: "no-id" });
-    // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
-    globalThis.fetch = (async () => new Response(JSON.stringify({ id: "em_1" }), { status: 200 })) as typeof fetch;
-    assert.deepEqual(await sendMail({ to: ["x@example.test"], subject: "s", text: "t" }), { sent: true, id: "em_1" });
+    let request: RequestInit | undefined;
+    globalThis.fetch = async (_, options) => {
+      request = options;
+      return Response.json({ id: "em_1" });
+    };
+    const mail = {
+      to: ["x@example.test"], subject: "s", text: "t", html: '<img src="cid:logo">',
+      replyTo: "reply@example.test", idempotencyKey: "test-42",
+      attachments: [{ filename: "devis.pdf", content: Buffer.from("pdf") }],
+      inline: [{ filename: "logo.png", content: Buffer.from("logo"), contentId: "logo" }],
+    };
+    assert.deepEqual(await sendMail(mail), { sent: true, id: "em_1" });
+    assert.equal(new Headers(request?.headers).get("idempotency-key"), mail.idempotencyKey);
+    assert.ok(request?.signal instanceof AbortSignal);
+    const payload = JSON.parse(String(request?.body));
+    assert.equal(payload.reply_to, mail.replyTo);
+    assert.deepEqual(payload.attachments, [
+      { filename: "devis.pdf", content: Buffer.from("pdf").toString("base64") },
+      { filename: "logo.png", content: Buffer.from("logo").toString("base64"), content_id: "logo" },
+    ]);
+    globalThis.fetch = async () => Response.json({ name: "rate_limit_exceeded", message: "Too many requests" }, { status: 429 });
+    assert.deepEqual(await sendMail(mail), { sent: false, reason: "http-429" });
+    globalThis.fetch = async () => { throw Error("offline"); };
+    assert.deepEqual(await sendMail(mail), { sent: false, reason: "network" });
   } finally {
     globalThis.fetch = keep.fetch;
     console.error = quiet;

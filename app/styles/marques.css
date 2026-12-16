@@ -48,8 +48,21 @@
 .brand-card.is-hidden .brand-cover > * {
   opacity: var(--opacite-0-45);
 }
-/* Vignette de marque : le logo sur fond blanc. Sans logo, pas de vignette :
-   le nom est déjà le titre de la carte (constat 26). */
+/* Le logo fourni par la marque ou une de ses pièces visibles au catalogue. */
+.brand-cover:has(.brand-product) {
+  padding: 0;
+  overflow: hidden;
+  border: none;
+}
+.brand-product {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+.brand-product[src^="data:image/svg+xml"] {
+  object-fit: fill;
+}
 .brand-cover {
   display: grid;
   place-items: center;
@@ -130,7 +143,7 @@
   flex-wrap: wrap;
   gap: var(--espace-6);
 }
-.brand-link {
+.brand-links .brand-link {
   display: inline-flex;
   align-items: center;
   gap: var(--espace-6);
@@ -144,7 +157,7 @@
   text-decoration: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  .brand-link:hover {
+  .brand-links .brand-link:hover {
     background: var(--mikado, var(--couleur-1a3f8e));
     color: var(--surface);
   }
@@ -333,7 +346,7 @@
   }
 }
 @media (pointer: coarse) {
-  .brand-link {
+  .brand-links .brand-link {
     min-height: var(--taille-40);
   }
 }
@@ -369,7 +382,7 @@
 .brand-demand .disclosure {
   margin-top: var(--espace-16);
 }
-.brand-demand-table td small {
-  display: block;
+.brand-demand summary {
+  cursor: pointer;
   color: var(--ink-2);
 }

@@ -72,10 +72,6 @@ export function Picker({
       onToggle={(e) => {
         setSearchAtOpen(e.currentTarget.open ? options.length > 8 : null);
         if (!e.currentTarget.open) return setFind("");
-        // Saisie directe à l'ouverture, sauf au doigt : le clavier du
-        // téléphone cacherait la liste avant qu'on la voie.
-        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches)
-          search.current?.focus({ preventScroll: true });
       }}
     >
       <summary

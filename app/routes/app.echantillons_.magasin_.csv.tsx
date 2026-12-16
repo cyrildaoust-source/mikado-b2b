@@ -1,7 +1,8 @@
+import { stockCsv } from "../domain/csv";
 import { redirect, type LoaderFunctionArgs } from "react-router";
 import { canCreateQuotes, context } from "../services/context.server";
 import { listStock, vendorProposals } from "../services/sample-stock.server";
-import { norm, parseKind, stockCsv, stockKey } from "../domain/sample-stock";
+import { norm, parseKind, stockKey } from "../domain/sample-stock";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);

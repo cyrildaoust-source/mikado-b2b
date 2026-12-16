@@ -104,6 +104,7 @@ for (const width of widths) {
   await page.close();
 }
 await browser.close();
+css = css.replaceAll("margin: 0px;", "margin: 0;").replaceAll("border-radius: 0px;", "border-radius: 0;");
 
 const header = `/*
  * Feuille critique, générée par scripts/css-critique.mjs (constat 19) : ne

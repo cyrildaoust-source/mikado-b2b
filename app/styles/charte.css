@@ -391,20 +391,19 @@ input[type="file"]::file-selector-button {
 /* Actions encore en noir dans les feuilles d'écran                    */
 /* ------------------------------------------------------------------ */
 @media (hover: hover) and (pointer: fine) {
-  .class-table .row-actions button.primary:not(:hover, :active), .cp a.cp-to-accept:not(:hover, :active), .cp-to-accept:not(:hover, :active) {
+  .cp a.cp-to-accept:not(:hover, :active), .cp-to-accept:not(:hover, :active) {
     border-color: var(--bouton-principal-filet);
     background: var(--bouton-principal-fond);
     color: var(--bouton-principal-texte);
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .class-table .row-actions button.primary:hover:not(:disabled, :active), .cp a.cp-to-accept:hover:not(:active) {
+  .cp a.cp-to-accept:hover:not(:active) {
     border-color: var(--bouton-principal-survol-filet);
     background: var(--bouton-principal-survol-fond);
     color: var(--bouton-principal-survol-texte);
   }
 }
-.class-table .row-actions button.primary:active:not(:disabled),
 .cp a.cp-to-accept:active {
   border-color: var(--bouton-principal-appuye-filet);
   background: var(--bouton-principal-appuye-fond);

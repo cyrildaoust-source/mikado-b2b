@@ -23,14 +23,30 @@ export const brandHref = (vendor: string, where?: Where) =>
 export const categoryHref = (vendor: string, category: string, where?: Where) =>
   `${brandHref(vendor, where)}&famille=${q(category)}`;
 
-/** Tous les produits d'un designer, toutes marques confondues. */
-export const designerHref = (designer: string) =>
-  `/app/catalogue?designer=${q(designer)}`;
+/** La fiche connaît la marque dont l’index contient le designer. */
+export const designerHref = (designer: string, vendor?: string, where?: Where) =>
+  `${vendor ? brandHref(vendor, where) + "&" : base(where)}designer=${q(designer)}`;
 
 /** Collection d'une marque : le catalogue n'a pas de filtre « collection »,
  * la recherche dans la marque retrouve ses produits par leur nom. */
 export const collectionHref = (vendor: string, collection: string) =>
   `${brandHref(vendor)}&q=${q(collection)}`;
+
+export const tagHref = (tag: string, where?: Where) => `${base(where)}tag=${q(tag)}`;
+export const brandQuotesHref = (vendor: string) => `/app/devis?marque=${q(vendor)}`;
+export const productQuotesHref = (product: string) => `/app/devis?produit=${q(product)}`;
+export const customerQuotesHref = (customer: string) => `/app/devis?client=${q(customer)}`;
+
+// Ne jamais publier les balises internes (comptabilité, flux Shopify, campagnes).
+// Les tags éditoriaux portent un préfixe public ou appartiennent à ce vocabulaire.
+export function tagLabel(raw: string) {
+  if (!raw || raw.length > 100) return "";
+  const publicTag = /^(?:public|style|matière|couleur|pièce|collection)\s*:\s*(.+)$/iu.exec(raw);
+
+  if (publicTag) return publicTag[1].trim();
+
+  return /^(?:intérieur|extérieur|salon|chambre|bureau|salle à manger|terrasse|jardin|cuisine|bois|chêne|verre|lin|cuir|laiton|marbre|métal|travertin|tissu|velours|céramique|outdoor|indoor|scandinave|contemporain|vintage)$/iu.test(raw) ? raw : "";
+}
 
 /** Métachamps qui nomment une autre page : le designer et la collection. */
 export const DESIGNER_KEYS = ["custom.designer", "mikado.designer"];

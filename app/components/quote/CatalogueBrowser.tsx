@@ -6,6 +6,7 @@ import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
+import { BrandLink } from "../catalog/BrandLink";
 import { CatalogueGrid, CatalogueSkeleton } from "../catalog/CatalogueGrid";
 import { Picker } from "../catalog/Picker";
 import { MoreProducts } from "../catalog/MoreProducts";
@@ -674,13 +675,12 @@ export function CatalogueBrowser({
                         />
                       ) : (
                         <span className="catalogue-nophoto">
-                          {p.vendor}
                           <small>{tt("Photo à venir")}</small>
                         </span>
                       )}
                     </div>
                     <div className="catalogue-meta">
-                      <small>{p.vendor}</small>
+                      <small><BrandLink vendor={p.vendor} quoteId={quoteId} /></small>
                       <button
                         type="button"
                         className="catalogue-sheet"

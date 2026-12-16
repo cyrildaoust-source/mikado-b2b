@@ -44,6 +44,7 @@ export default async function prix(browser, base) {
     await page.getByText("Client et conditions", { exact: true }).click();
     await saisir(page.getByLabel("Acompte %"), "32,01");
     await relire();
+    await page.locator(".quote-summary").getByRole("button", { name: "Paiement" }).click();
     const total = await recap();
     assert.match(total, /1 250,00 €/);
     assert.match(total, /32,01 %\s+400,13 €/);

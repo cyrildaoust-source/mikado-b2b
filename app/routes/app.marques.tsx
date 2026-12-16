@@ -1,3 +1,6 @@
+import { brandHref, brandQuotesHref } from "../domain/relations";
+import { BrandLink } from "../components/catalog/BrandLink";
+import { sized } from "../components/catalog/image";
 import { Disclosure } from "../components/Disclosure";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -77,7 +80,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       return {
         ...brandPage(vendor, row, usualLeadTimes[vendor]),
         count: covers[vendor]?.count ?? 0,
-        // Logo posé par Mikado Deco ; sans logo, la carte n'a pas de vignette (constat 26).
+        image: covers[vendor]?.image || "",
         logo: row?.logoMime
           ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
           : null,
@@ -169,8 +172,7 @@ export default function Brands() {
       </header>
       {admin && (
         <p className="muted brands-admin-note">
-          Vous voyez aussi les marques masquées. Les architectes ne voient que les
-          marques visibles. Rien n'est modifié dans Shopify ni sur le site public.
+          Les marques masquées restent visibles ici pour l’équipe.
         </p>
       )}
       {shown.length === 0 ? (
@@ -239,37 +241,27 @@ type DemandRow = ReturnType<typeof useLoaderData<typeof loader>>["demand"][numbe
 function BrandDemand({ rows }: { rows: DemandRow[] }) {
   const missing = rows.filter((r) => !r.inCatalogue);
   const present = rows.filter((r) => r.inCatalogue && (r.quoted || r.requested || r.cited));
-  const table = (list: DemandRow[]) => (
-    <table className="dash-table brand-demand-table">
-      <thead>
-        <tr>
-          <th>Marque</th>
-          <th className="dash-num">Demandée</th>
-          <th className="dash-num">Citée</th>
-          <th className="dash-num">Devisée</th>
-          <th className="dash-num">Commandée</th>
-        </tr>
-      </thead>
-      <tbody>
-        {list.map((r) => (
-          <tr key={r.brand}>
-            <td data-label="Marque">
-              {r.brand}
-              {r.notes.map((n) => (
-                <small key={n}>« {n} »</small>
-              ))}
-            </td>
-            <td data-label="Demandée" className="dash-num">{r.requested || "—"}</td>
-            <td data-label="Citée" className="dash-num">{r.cited || "—"}</td>
-            <td data-label="Devisée" className="dash-num">
-              {r.quoted || "—"}
-              {r.quotedOff > 0 && r.inCatalogue && <small>dont {r.quotedOff} hors catalogue</small>}
-            </td>
-            <td data-label="Commandée" className="dash-num">{r.ordered || "—"}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+
+  const mentions = (list: DemandRow[]) => (
+    <ul className="record-list brand-mentions">
+      {list.map((r) => (
+        <li key={r.brand}>
+          <div>
+            {r.inCatalogue ? <BrandLink vendor={r.brand} /> : r.brand}
+            {r.notes.map((n) => (
+              <small key={n}>« {n} »</small>
+            ))}
+          </div>
+          <div className="dash-num"><span className="record-caption">Demandée</span>{r.requested || "—"}</div>
+          <div className="dash-num"><span className="record-caption">Citée</span>{r.cited || "—"}</div>
+          <div className="dash-num"><span className="record-caption">Devisée</span>
+            {r.quoted ? <Link to={brandQuotesHref(r.brand)}>{r.quoted}</Link> : "—"}
+            {r.quotedOff > 0 && r.inCatalogue && <small>dont {r.quotedOff} hors catalogue</small>}
+          </div>
+          <div className="dash-num"><span className="record-caption">Commandée</span>{r.ordered || "—"}</div>
+        </li>
+      ))}
+    </ul>
   );
   return (
     <section className="list-card brand-demand" aria-labelledby="brand-demand-title">
@@ -282,9 +274,9 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
         dernières. Comptes Mikado Studio exclus.
       </p>
       <h3>Absentes du catalogue</h3>
-      {missing.length ? table(missing) : <p className="dash-empty">Aucune pour l'instant.</p>}
+      {missing.length ? mentions(missing) : <p className="dash-empty">Aucune pour l'instant.</p>}
       <Disclosure title={<>Au catalogue ({present.length})</>}>
-        {present.length ? table(present) : <p className="dash-empty">Rien encore.</p>}
+        {present.length ? mentions(present) : <p className="dash-empty">Rien encore.</p>}
       </Disclosure>
     </section>
   );
@@ -292,15 +284,17 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
 
 function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const { t } = useT();
-  const catalogueHref = `/app/catalogue?marque=${encodeURIComponent(b.vendor)}`;
+  const catalogueHref = brandHref(b.vendor);
   const count = b.count;
-  // Constat 26 : le nom une seule fois ; une vignette seulement pour un vrai logo.
-  const cover = Boolean(b.logo);
+  const cover = Boolean(b.logo || b.image);
+
   return (
     <li className={`brand-card${b.visible ? "" : " is-hidden"}${cover ? "" : " brand-card-bare"}`}>
       {cover && (
         <Link to={catalogueHref} className="brand-cover" tabIndex={-1} aria-hidden="true">
-          {b.logo && <BrandMark logo={b.logo} />}
+          {b.logo ? <BrandMark logo={b.logo} /> : (
+            <img className="brand-product" src={sized(b.image, 480)} alt="" loading="lazy" />
+          )}
         </Link>
       )}
       <div className="brand-body">

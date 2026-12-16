@@ -1,6 +1,10 @@
+import { brandHref, customerQuotesHref } from "../domain/relations";
+import { getCatalogProduct } from "../services/catalog.server";
+import { ProjectPreview } from "../components/ProjectPreview";
+import { projectImages } from "../domain/project-images";
+import { Disclosure } from "../components/Disclosure";
 import { tidy } from "../domain/typography";
-import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, LoaderCircle, Search } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
 import { useToast } from "../components/ui/Toast";
@@ -24,21 +28,19 @@ import {
   readState,
   totals,
 } from "../domain/quote";
-import { commercialStatus } from "../domain/quote-status";
 import { shopInfo } from "../services/shopify-api.server";
-import { FOLLOW_UP_DAYS } from "../domain/dashboard";
+import { FOLLOW_UP_DAYS, stage } from "../domain/dashboard";
 import { pageTitle } from "../domain/brand";
 import { linkState } from "../domain/journal";
 import { LinkLine } from "../components/activity/Journal";
 import { LINE_SEARCH_MIN, lineHits, mergeHits } from "../domain/line-search";
 import { INTL, langOfMatches, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { VoirPlus } from "../components/VoirPlus";
-import { pagesOf } from "../lib/voir-plus";
-import { nextQuoteSort, quoteListFilters, quoteListHref, QUOTE_SORTS, type QuoteColumn } from "../domain/quote-list";
-import { Badge } from "~/components/ui/badge";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "~/components/ui/dropdown-menu";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "~/components/ui/table";
+import { useListPreview } from "../components/VoirPlus";
+import { PageLinks } from "../components/ui/PageLinks";
+import { commercialStatus } from "../domain/quote-status";
+import { quoteListFilters } from "../domain/quote-list";
+import { StatusBadge } from "../components/StatusBadge";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 import { Button } from "~/components/ui/button";
@@ -51,12 +53,24 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const u = new URL(request.url);
   const admin = c.user?.role === "admin";
   const { search, filter, sort, archi } = quoteListFilters(u.searchParams, admin);
-  const page = pagesOf(u.searchParams, "page");
+  const page = Number(u.searchParams.get("page"));
   const scope = ownerScope(c) ?? archi;
   // Après « Archiver », retour sur la liste avec « Annuler » (constat 23,
   // 15/12/2026 ; la corbeille a disparu).
   const archivedId = Number(u.searchParams.get("archive")) || 0;
-  const result = await listQuotes(c.shop, search, filter, page, scope, sort);
+  const productId = u.searchParams.get("produit");
+  const product = productId ? await getCatalogProduct(c.admin, productId, { specs: false, cached: true }) : null;
+
+  if (productId && !product) throw new Response("Produit introuvable", { status: 404 });
+  const vendor = u.searchParams.get("marque")?.trim().slice(0, 250);
+  const customer = u.searchParams.get("client")?.trim().slice(0, 250);
+
+  const relation = product
+    ? { field: "produit", value: product.numericId, label: product.title, href: `/app/catalogue/${product.numericId}` }
+    : customer ? { field: "client", value: customer, label: customer, href: "" }
+    : vendor ? { field: "marque", value: vendor, label: vendor, href: brandHref(vendor) } : null;
+
+  const result = await listQuotes(c.shop, search, filter, page, scope, sort, product ? { product } : { vendor, customer });
   const ids = result.quotes.map((q) => q.id);
   const [architects, sent, archived] = await Promise.all([
     admin
@@ -97,14 +111,17 @@ export async function loader({ request }: LoaderFunctionArgs) {
   };
   return {
     ...result,
+    relation,
     quotes: result.quotes.map((q) => {
       const final = q.decisions[0]?.net;
-      const state = final == null ? readState(q.state) : null;
+      const state = readState(q.state);
       const unreadable = final == null && !state;
       return {
         ...q,
         owner: admin ? q.owner?.name ?? null : undefined,
         lineSearch: undefined,
+        statusFilter: stage(q),
+        images: projectImages(state?.groups ?? []),
         state: undefined,
         shares: undefined,
         link: linkState(q.shares),
@@ -151,9 +168,10 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 export default function Quotes() {
   const { t, tx, parts, lang, money } = useT();
-  const loaded = useLoaderData<typeof loader>();
-  const { quotes, total, counts, pages, more, search, archived, architects, demo, showOwner, canQuote } = loaded;
-  const result = useActionData<typeof action>();
+
+  const { quotes, total, pagination, sort, counts, search, filter, relation, archived, archi, architects, demo, showOwner, canQuote } =
+      useLoaderData<typeof loader>(),
+    result = useActionData<typeof action>();
   // Devis qui vient d'être archivé : message « Annuler » 10 s, puis
   // l'adresse perd ?archive pour qu'un rechargement ne le répète pas.
   const restorer = useFetcher<{ ok?: string; error?: string; vars?: Record<string, string> }>();
@@ -178,75 +196,14 @@ export default function Quotes() {
   // Recherche et filtre s'appliquent seuls, sans bouton Rechercher.
   const { page, apply } = useStableFilters();
   const navigation = useNavigation();
-  const base = useLocation().pathname;
-  const busy = navigation.state === "loading" && navigation.location.pathname === base;
-
-  const { filter, sort, archi } = busy
-    ? quoteListFilters(new URLSearchParams(navigation.location.search), showOwner)
-    : loaded;
-
-  const [query, setQuery] = useState(search);
-  const searchInput = useRef<HTMLInputElement>(null);
-  const prompts = [t("Projet, client, n°, référence, marque"), t("Projet, client…"), t("Rechercher…")];
-  useAideCourte(searchInput, prompts);
-
-  useEffect(() => {
-    if (document.activeElement !== searchInput.current) setQuery(search);
-  }, [search]);
-
-  const current = { search: query, filter, sort, archi };
-
-  const views = [
-    ["all", t("Tous"), t("Tous les devis actifs")],
-    ["open", t("Ouverts"), t("Ouverts · non envoyés")],
-    ["sent", t("Envoyés")],
-    ["accepted", t("Acceptés"), t("Acceptés ou commandés")],
-    ["archived", t("Archivés")],
-  ] as const;
-
-  const secondary = [
-    ["draft", t("Brouillons et modifications")],
-    ["ready", t("Prêts à envoyer · non envoyés")],
-    ...(showOwner ? [
-      ["unopened", t("Lien jamais ouvert par le client")],
-      ["viewed", t("Lien ouvert · pas encore accepté")],
-    ] as const : []),
-    ["relance", t("À relancer · {FOLLOW_UP_DAYS} jours sans réponse", { FOLLOW_UP_DAYS })],
-    ["ordered", t("Commandes créées")],
-  ] as const;
-
-  const activeSecondary = secondary.find(([key]) => key === filter);
-  const sortField = sort.startsWith("date") ? t("Date") : t("Total HTVA");
-
-  const sortLabels = {
-    "date-desc": t("Plus récents d’abord"),
-    "date-asc": t("Plus anciens d’abord"),
-    "montant-desc": t("Total HTVA décroissant"),
-    "montant-asc": t("Total HTVA croissant"),
-  };
-
-  function sortHeader(column: QuoteColumn, label: string) {
-    const active = sort.startsWith(column);
-    const asc = sort.endsWith("asc");
-    const Arrow = active ? (asc ? ArrowUp : ArrowDown) : ArrowUpDown;
-    const next = nextQuoteSort(sort, column);
-
-    return (
-      <TableHead scope="col" className="text-right text-xs" aria-sort={active ? (asc ? "ascending" : "descending") : undefined}>
-        <Link
-          to={quoteListHref({ ...current, sort: next })}
-          replace
-          preventScrollReset
-          title={sortLabels[next]}
-          className="inline-flex min-h-9 items-center gap-1 rounded-sm text-inherit no-underline hover:text-primary focus-visible:ring-2 focus-visible:ring-inset"
-        >
-          {label}
-          <Arrow aria-hidden="true" className={active ? "size-3.5 text-primary" : "size-3.5 text-muted-foreground"} />
-        </Link>
-      </TableHead>
-    );
-  }
-
+  const location = useLocation();
+  const base = location.pathname;
+  const preview = useListPreview(quotes, 5, total, Boolean(search || archi || relation || filter !== "all" || pagination.current > 1 || new URLSearchParams(location.search).has("page")));
+  // Petit téléphone : texte d'aide raccourci plutôt que coupé.
+  const champ = useRef<HTMLInputElement>(null);
+  useAideCourte(champ, [t("Projet, client, n°, référence, marque"), t("Projet, client…"), t("Rechercher…")]);
+  const busy =
+    navigation.state === "loading" && navigation.location?.pathname === base;
   return (
     <main ref={page} className="workspace devis-page">
       <header className="list-header">
@@ -260,154 +217,119 @@ export default function Quotes() {
           {t(result.error)}
         </p>
       )}
+      {relation && (
+        <div className="related-paths">
+          {relation.href ? <Link to={relation.href}>{relation.label}</Link> : <strong>{relation.label}</strong>}
+          <Link to={base} aria-label={t("Voir tous les devis")}>{t("Tous les devis")} ×</Link>
+        </div>
+      )}
       <div className="list-card">
-        <nav className="mb-3 flex flex-wrap items-center gap-1" aria-label={t("Statut du devis")}>
-          {views.map(([key, label, title]) => (
-            <Button asChild key={key} variant={filter === key ? "secondary" : "ghost"} size="sm"
-              className="h-9 gap-1 border-transparent px-2 text-xs shadow-none aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary sm:gap-1.5 sm:px-2.5 sm:text-sm">
-              <Link
-                to={quoteListHref({ ...current, filter: key })}
-                preventScrollReset
-                aria-current={filter === key ? "page" : undefined}
-                title={title}
-              >
-                {label}
-                <span className="text-xs tabular-nums">{counts[key]}</span>
-              </Link>
-            </Button>
-          ))}
-          <DropdownMenu modal={false}>
-            <DropdownMenuTrigger asChild>
-              <Button variant={activeSecondary ? "secondary" : "ghost"} size="sm" data-active={activeSecondary ? "" : undefined}
-                className="h-auto min-h-9 max-w-full gap-1 border-transparent py-1 text-xs shadow-none data-active:bg-primary/10 data-active:font-semibold data-active:text-primary sm:text-sm">
-                {activeSecondary?.[1] ?? (
-                  <>
-                    <span className="sm:hidden">{t("Plus")}</span>
-                    <span className="hidden sm:block">{t("Autres statuts")}</span>
-                  </>
-                )}
-                {activeSecondary && !busy && <span className="text-xs tabular-nums">{total}</span>}
-                <ChevronDown aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {secondary.map(([key, label]) => (
-                <DropdownMenuItem key={key} asChild>
-                  <Link
-                    to={quoteListHref({ ...current, filter: key })}
-                    aria-current={filter === key ? "page" : undefined}
-                    preventScrollReset
-                  >
-                    {label}
-                    {filter === key && <Check className="ml-auto" aria-hidden="true" />}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </nav>
         <Form
           method="get"
-          role="search"
           className="list-toolbar"
-          onSubmit={(event) => {
-            event.preventDefault();
-            apply(event.currentTarget);
+          onSubmit={(e) => {
+            // Entrée : même envoi que la frappe, sans remonter en haut.
+            e.preventDefault();
+            apply(e.currentTarget);
           }}
         >
-          {filter !== "all" && <input type="hidden" name="status" value={filter} />}
-          {sort !== "date-desc" && <input type="hidden" name="tri" value={sort} />}
-          <div className="relative min-w-0 flex-1 max-w-90">
-            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" role="status">
-              {busy ? (
-                <>
-                  <LoaderCircle aria-hidden="true" className="size-4 text-primary motion-safe:animate-spin" />
-                  <span className="sr-only">{t("Chargement…")}</span>
-                </>
-              ) : <Search aria-hidden="true" className="size-4" />}
-            </span>
-            <Input
-              ref={searchInput}
-              type="search"
-              className="border-transparent pl-9 shadow-none"
-              onChange={(e) => {
-                setQuery(e.currentTarget.value);
-                apply(e.currentTarget.form, 250);
-              }}
-              name="q"
-              maxLength={150}
-              aria-label={t("Rechercher un devis")}
-              placeholder={prompts[0]}
-              value={query}
-            />
-          </div>
-          <div className="devis-mobile-sort">
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <Button type="button" variant="ghost" title={sortLabels[sort]}>
-                  <span className="sr-only">{t("Trier les devis")}</span>
-                  {sortField}
-                  {sort.endsWith("asc") ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {QUOTE_SORTS.map((choice) => (
-                  <DropdownMenuItem key={choice} asChild>
-                    <Link
-                      to={quoteListHref({ ...current, sort: choice })}
-                      replace
-                      preventScrollReset
-                      aria-current={sort === choice ? "true" : undefined}
-                    >
-                      {sortLabels[choice]}
-                      {sort === choice && <Check className="ml-auto" aria-hidden="true" />}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+          {relation && <input type="hidden" name={relation.field} value={relation.value} />}
+          <Input
+            type="search"
+            onChange={(e) => apply(e.currentTarget.form, 250)}
+            name="q"
+            aria-label={t("Rechercher un devis")}
+            placeholder={t("Projet, client, n°, référence, marque")}
+            ref={champ}
+            defaultValue={search}
+          />
+          <NativeSelect
+            name="status"
+            aria-label={t("Statut du devis")}
+            defaultValue={filter}
+            onChange={(e) => apply(e.currentTarget.form)}
+          >
+            <option value="all">{t("Tous les devis actifs")} · {counts.all}</option>
+            <option value="ongoing">{t("Devis en cours")}</option>
+            <option value="open">{t("Ouverts · non envoyés")} · {counts.open}</option>
+            <option value="draft">{t("Brouillons et modifications")}</option>
+            <option value="ready">{t("Prêts à envoyer · non envoyés")}</option>
+            <option value="sent">{t("Envoyés")} · {counts.sent}</option>
+            {showOwner && <option value="unopened">{t("Lien jamais ouvert par le client")}</option>}
+            {showOwner && <option value="viewed">{t("Lien ouvert · pas encore accepté")}</option>}
+            <option value="relance">{tx("À relancer · {FOLLOW_UP_DAYS} jours sans réponse", { FOLLOW_UP_DAYS: FOLLOW_UP_DAYS })}</option>
+            <option value="accepted">{t("Acceptés ou commandés")} · {counts.accepted}</option>
+            <option value="ordered">{t("Commandes créées")}</option>
+            <option value="archived">{t("Archivés")} · {counts.archived}</option>
+          </NativeSelect>
+          <NativeSelect
+            name="tri"
+            aria-label={t("Trier les devis")}
+            defaultValue={sort}
+            onChange={(e) => apply(e.currentTarget.form)}
+          >
+            <option value="date-desc">{t("Plus récents d’abord")}</option>
+            <option value="date-asc">{t("Plus anciens d’abord")}</option>
+            <option value="montant-desc">{t("Total HTVA décroissant")}</option>
+            <option value="montant-asc">{t("Total HTVA croissant")}</option>
+          </NativeSelect>
           {showOwner && architects.length > 0 && (
-            <div className="devis-owner min-w-0">
-              <NativeSelect
-                name="archi"
-                className="border-transparent shadow-none"
-                aria-label={t("Architecte")}
-                defaultValue={archi ?? ""}
-                onChange={(e) => apply(e.currentTarget.form)}
-              >
-                <option value="">{t("Tous les architectes")}</option>
-                {architects.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
+            <NativeSelect
+              name="archi"
+              aria-label={t("Architecte")}
+              defaultValue={archi ?? ""}
+              onChange={(e) => apply(e.currentTarget.form)}
+            >
+              <option value="">{t("Tous les architectes")}</option>
+              {architects.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </NativeSelect>
           )}
           <noscript>
             <Button variant="secondary">{t("Rechercher")}</Button>
           </noscript>
         </Form>
         {quotes.length ? (
-          <Table className="quote-table devis-list [&_td]:border-0 max-sm:[&_td]:px-0 max-sm:[&_td]:py-1" aria-busy={busy}>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead scope="col" className="pl-0 text-xs">{t("Projet")}</TableHead>
-                <TableHead scope="col" className="text-xs">{showOwner ? t("Client · architecte") : t("Client")}</TableHead>
-                <TableHead scope="col" className="text-xs">{showOwner ? t("Statut · lien client") : t("Statut")}</TableHead>
-                {sortHeader("montant", t("Total HTVA"))}
-                {sortHeader("date", t("Dernière activité"))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {quotes.map((q) => (
-                <TableRow key={q.id} className="border-border/50">
-                  <TableCell className="pl-0 whitespace-normal">
-                    <Link to={`/app/quotes/${q.id}`} className="no-underline hover:underline" title={tidy(q.title)} data-coupe-admise="nom entier dans le devis">
-                      {tidy(q.title)}
+          <ul className="project-list" id="devis" tabIndex={-1} aria-busy={busy}>
+            {preview.items.map((q) => (
+              <li key={q.id}>
+                <Link className="project-open" to={`/app/quotes/${q.id}`}>
+                  <ProjectPreview images={q.images} />
+                  <strong>{tidy(q.title)}</strong>
+                </Link>
+                <span>
+                  {q.statusFilter && q.statusFilter !== "check" ? (
+                    <Link className="quote-status-link" to={`${base}?status=${q.statusFilter}`}>
+                      <StatusBadge tone={/^(Prêt|Accepté|Commandé|Contresigné|Facturé)/.test(commercialStatus(q)) ? "success" : "info"}>
+                        {parts(commercialStatus(q))}
+                      </StatusBadge>
                     </Link>
-                    <small>{q.number}</small>
+                  ) : <Link to={`/app/quotes/${q.id}`}>{parts(commercialStatus(q))}</Link>}
+                  {showOwner && <LinkLine link={q.link} />}
+                </span>
+                <span className="project-price">
+                  {q.total === null ? (
+                    <small className="danger-text">{t("Données illisibles, à réparer")}</small>
+                  ) : (
+                    tx("{v1} HTVA", { v1: money(q.total) })
+                  )}
+                  {q.final && <small>{t("Vente finale acceptée")}</small>}
+                </span>
+                <Disclosure
+                  title={<>{t("Détails")}<span className="visually-hidden"> {tidy(q.title)}</span></>}
+                  key={String(total === 1 && Boolean(search || archi))}
+                  defaultOpen={total === 1 && Boolean(search || archi)}
+                >
+                  <dl>
+                    <div><dt>{t("Devis")}</dt><dd><Link to={`/app/quotes/${q.id}`}>{q.number}</Link></dd></div>
+                    <div><dt>{t("Client")}</dt><dd>{q.customer ? <Link to={customerQuotesHref(q.customer)}>{q.customer}</Link> : t("Client à choisir")}</dd></div>
+                    {showOwner && q.owner && <div><dt>{t("Architecte")}</dt><dd><Link to={`/app/activite/${q.ownerId}`}>{q.owner}</Link></dd></div>}
+                    <div><dt>{t("Dernière activité")}</dt><dd>{new Date(q.updatedAt).toLocaleDateString(INTL[lang])}</dd></div>
+                  </dl>
+                </Disclosure>
                     {q.hits && (
                       <ul className="line-hits">
                         {q.hits.hits.map((h) => (
@@ -419,42 +341,16 @@ export default function Quotes() {
                         {q.hits.more > 0 && <li>{(q.hits.more > 1 ? tx("et {more} autres lignes", { more: q.hits.more }) : tx("et {more} autre ligne", { more: q.hits.more }))}</li>}
                       </ul>
                     )}
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    {q.customer || t("Client à choisir")}
-                    {showOwner && q.owner && <small>{q.owner}</small>}
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    <Badge
-                      variant="secondary"
-                      className={
-                        /^(Prêt|Accepté|Commandé|Contresigné|Facturé)/.test(commercialStatus(q))
-                          ? "rounded-md whitespace-normal bg-(--ok-bg) text-(--ok)"
-                          : "rounded-md whitespace-normal"
-                      }
-                    >
-                      {parts(commercialStatus(q))}
-                    </Badge>
-                    {showOwner && <LinkLine link={q.link} />}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums" title={q.final ? t("Vente finale acceptée") : undefined}>
-                    {q.total === null ? (
-                      <small className="danger-text">{t("Données illisibles, à réparer")}</small>
-                    ) : (
-                      money(q.total)
-                    )}
-                    {q.final && <span className="sr-only">{t("Vente finale acceptée")}</span>}
-                  </TableCell>
-                  <TableCell className="text-right text-xs text-muted-foreground tabular-nums md:text-sm md:text-foreground">{new Date(q.updatedAt).toLocaleDateString(INTL[lang])}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </li>
+            ))}
+          </ul>
         ) : (
-          <EmptyList filters={{ search, filter, sort, archi }} canQuote={canQuote} />
+          <EmptyList search={search} filter={filter} canQuote={canQuote} />
         )}
         {total > 0 && (
-          <VoirPlus page={{ items: quotes, key: "page", pages, more, total }} />
+          preview.short || pagination.count === 1
+            ? preview.toggle
+            : <PageLinks page={pagination} target="devis" label={showOwner ? t("Devis") : t("Mes devis")} />
         )}
       </div>
     </main>
@@ -476,31 +372,36 @@ const EMPTY: ReadonlyMap<string, string> = new Map(Object.entries({
 }));
 
 function EmptyList({
-  filters,
+  search,
+  filter,
   canQuote,
 }: {
-  filters: ReturnType<typeof quoteListFilters>;
+  search: string;
+  filter: string;
   canQuote: boolean;
 }) {
   const { t, tx } = useT();
-  const { search, filter } = filters;
+  const base = useLocation().pathname;
   if (search)
     return (
       <div className="empty-state">
         <h2>{tx("Aucun devis pour « {search} »", { search })}</h2>
         <p>{t("Essayez un client ou une référence.")}</p>
-        <Button asChild variant="secondary">
-          <Link to={quoteListHref({ ...filters, search: "" })}>{t("Effacer la recherche")}</Link>
-        </Button>
+        <Link
+          className="button"
+          to={filter === "all" ? base : `${base}?status=${filter}`}
+        >
+          {t("Effacer la recherche")}
+        </Link>
       </div>
     );
   if (filter !== "all") {
     return (
       <div className="empty-state">
         <p>{t(EMPTY.get(filter) || "Aucun devis.")}</p>
-        <Button asChild variant="secondary">
-          <Link to={quoteListHref({ ...filters, filter: "all" })}>{t("Voir tous les devis")}</Link>
-        </Button>
+        <Link className="button" to={base}>
+          {t("Voir tous les devis")}
+        </Link>
       </div>
     );
   }

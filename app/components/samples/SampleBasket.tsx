@@ -275,7 +275,7 @@ export function SampleBasketList({
           <ul className="sample-basket-recap">
             {review.items.map((i) => (
               <li key={i.variantId}>
-                {i.vendor} · {tidy(i.title)}
+                <BrandLink vendor={i.vendor} /> · {tidy(i.title)}
                 {i.finish ? ` · ${i.finish}` : ""}
               </li>
             ))}

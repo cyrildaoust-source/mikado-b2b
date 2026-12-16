@@ -1,36 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  PAGE_H,
-  PAGE_W,
-  cleanTitle,
-  displayTitle,
-  inkBounds,
-  inkHit,
-  moveItem,
-  parsePage,
-  placePhoto,
-  readPage,
-  updatedLabel,
-  type InkItem,
+  cleanTitle, displayTitle, isBlank, parsePage, photoIds, readPage, updatedLabel,
 } from "../app/domain/carnet";
 
-const line: InkItem = { t: "ink", id: "a", tool: "pen", color: "#1d1d1f", size: 4, pts: [0, 0, 0.5, 100, 0, 0.5] };
+test("Excalidraw : les éléments restent modifiables et les anciennes pages lisibles", () => {
+  const rectangle = { id: "box", type: "rectangle", x: 8, y: 1, width: 100, height: 50, groupIds: ["a"] };
+  const image = { ...rectangle, id: "img", type: "image", fileId: "private-photo" };
+  const scene = { elements: [rectangle, image], viewBackgroundColor: "#ffffff", gridModeEnabled: false };
+  const content = { v: 1, paper: "blank", items: [], scene };
+  const page = parsePage(JSON.stringify(content));
 
-test("gomme : un trait se touche près de son tracé, pas loin", () => {
-  assert.ok(inkHit(line, 50, 3, 2));
-  assert.ok(!inkHit(line, 50, 20, 2));
-  assert.ok(inkHit({ ...line, pts: [10, 10, 0.5] }, 12, 11, 2));
-  assert.deepEqual(inkBounds(line), { x: -2, y: -2, w: 104, h: 4 });
-  assert.deepEqual(moveItem(line, 5, 7).pts, [5, 7, 0.5, 105, 7, 0.5]);
-});
+  assert.deepEqual(page, content);
+  assert.deepEqual(photoIds(page), ["private-photo"]);
+  assert.equal(isBlank(page), false);
 
-test("photo posée : dans la page, proportions gardées", () => {
-  const p = placePhoto(4000, 3000);
-  assert.equal(p.w, 600);
-  assert.equal(p.h, 450);
-  const tall = placePhoto(1000, 4000);
-  assert.ok(tall.h <= PAGE_H * 0.6 + 0.1 && tall.x + tall.w <= PAGE_W);
+  for (const change of [{ fileId: "../other" }, { link: "javascript:alert(1)" }, { type: "iframe" }])
+    assert.throws(() => parsePage({ ...content, scene: { ...scene, elements: [{ ...image, ...change }] } }));
+
+  const ink = { t: "ink", id: "a", tool: "pen", color: "#1d1d1f", size: 4, pts: [0, 0, 0.5, 100, 0, 0.5] };
+
+  assert.deepEqual(parsePage({ v: 1, paper: "dots", items: [ink] }).items, [ink]);
 });
 
 test("page : contenu vérifié, page illisible ouverte vide", () => {

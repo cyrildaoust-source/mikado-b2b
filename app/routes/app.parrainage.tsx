@@ -1,3 +1,4 @@
+import { Disclosure } from "../components/Disclosure";
 import { CopyLink } from "../components/ui/CopyLink";
 import { professionLabel } from "../domain/practice";
 import { useState } from "react";
@@ -419,16 +420,8 @@ function AdminView({ data }: { data: AdminData }) {
         )}
       </section>
 
-      <section
-        className="list-card ref-statements"
-        aria-labelledby="ref-make-title"
-      >
-        <div className="ref-section-head">
-          <h2 id="ref-make-title">{t("Relevés")}</h2>
-          <span className="muted">
-            {tx("{v1} acquis, pas encore relevés", { v1: money(data.totals.open) })}
-          </span>
-        </div>
+      <Disclosure className="list-card ref-statements" id="ref-make-title" title={t("Relevés")}
+        aside={tx("{v1} acquis, pas encore relevés", { v1: money(data.totals.open) })}>
         <p className="muted">
           {t("Un relevé ajoute au crédit de chaque parrain les commissions des factures payées jusqu’à la date choisie. Une commission n’entre que sur un relevé ; un avoir ultérieur passe en négatif sur le suivant. En cours d’année, l’outil déduit le crédit seul.")}
         </p>
@@ -462,7 +455,7 @@ function AdminView({ data }: { data: AdminData }) {
             </ConfirmDialog>
           )}
         </Form>
-      </section>
+      </Disclosure>
 
       <section className="list-card" aria-labelledby="ref-groups-title">
         <div className="ref-section-head">
@@ -509,18 +502,12 @@ function AdminView({ data }: { data: AdminData }) {
         <VoirPlus page={data.groups} />
       </section>
 
-      <section
-        className="list-card ref-link-form"
-        aria-labelledby="ref-link-title"
-      >
-        <div className="ref-section-head">
-          <h2 id="ref-link-title">{t("Relier un compte existant")}</h2>
-        </div>
+      <Disclosure className="list-card ref-link-form" id="ref-link-title" title={t("Relier un compte existant")}>
         <p className="muted">
           {tx("Pour un bureau venu sans le lien. Les {REFERRAL_MONTHS} mois partent de l’ouverture du compte.", { REFERRAL_MONTHS: REFERRAL_MONTHS })}
         </p>
         <LinkForm architects={data.architects} busy={busy} result={result} />
-      </section>
+      </Disclosure>
     </main>
   );
 }

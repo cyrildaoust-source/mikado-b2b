@@ -5,7 +5,6 @@
 :root {
   /* Couleurs */
   --couleur-000000: #000000;
-  --couleur-000000-a12: rgba(0, 0, 0, 0.12);
   --couleur-000000-a15: rgba(0, 0, 0, 0.15);
   --couleur-000000-a60: rgb(0 0 0 / 0.6);
   --couleur-1a1a1a: #1a1a1a;
@@ -15,7 +14,6 @@
   --couleur-1d1d1f: #1d1d1f;
   --couleur-2b2b2b: #2b2b2b;
   --couleur-2b2e31: #2b2e31;
-  --couleur-2e6b3a: #2e6b3a;
   --couleur-2f2f2f: #2f2f2f;
   --couleur-2f6b4a: #2f6b4a;
   --couleur-3e4a3e: #3e4a3e;
@@ -44,7 +42,6 @@
   --couleur-8a7f70: #8a7f70;
   --couleur-8a8577: #8a8577;
   --couleur-8d8a83: #8d8a83;
-  --couleur-8fe3a0: #8fe3a0;
   --couleur-9a5b00: #9a5b00;
   --couleur-9a968e: #9a968e;
   --couleur-9aa39a: #9aa39a;
@@ -85,7 +82,6 @@
   --couleur-b9a68a: #b9a68a;
   --couleur-b9ad9b: #b9ad9b;
   --couleur-b9b4aa: #b9b4aa;
-  --couleur-b9ccff: #b9ccff;
   --couleur-b42318: #b42318;
   --couleur-b99268: #b99268;
   --couleur-c6c6c0: #c6c6c0;
@@ -99,7 +95,6 @@
   --couleur-cccccc: #cccccc;
   --couleur-cfc6b8: #cfc6b8;
   --couleur-cfcfcb: #cfcfcb;
-  --couleur-cfcfcf: #cfcfcf;
   --couleur-d5d9df: #d5d9df;
   --couleur-d6d3cc: #d6d3cc;
   --couleur-d8bb7e: #d8bb7e;
@@ -148,13 +143,9 @@
   --couleur-fbf3e4: #fbf3e4;
   --couleur-fdf0ee: #fdf0ee;
   --couleur-fdf3e2: #fdf3e2;
-  --couleur-ff9ecb: #ff9ecb;
-  --couleur-ffb4ab: #ffb4ab;
-  --couleur-ffd84d: #ffd84d;
   --couleur-ffffff: #ffffff;
   --couleur-ffffff-a8: rgba(255, 255, 255, 0.08);
   --couleur-ffffff-a10: rgba(255, 255, 255, 0.1);
-  --couleur-ffffff-a14: rgba(255, 255, 255, 0.14);
   --couleur-ffffff-a18: rgba(255, 255, 255, 0.18);
   --couleur-ffffff-a22: rgba(255, 255, 255, 0.22);
   --couleur-ffffff-a30: rgba(255, 255, 255, 0.3);
@@ -176,7 +167,6 @@
   --espace-moins-7: -7px;
   --espace-moins-8: -8px;
   --espace-moins-9: -9px;
-  --espace-moins-11: -11px;
   --espace-moins-12: -12px;
   --espace-moins-14: -14px;
   --espace-moins-16: -16px;
@@ -190,7 +180,6 @@
   --espace-0-45em: 0.45em;
   --espace-0-5em: 0.5em;
   --espace-0-5mm: 0.5mm;
-  --espace-0-6cqw: 0.6cqw;
   --espace-1mm: 1mm;
   --espace-1: 1px;
   --espace-1-2mm: 1.2mm;
@@ -355,9 +344,9 @@
   --taille-88vw: 88vw;
   --taille-92dvh: 92dvh;
   --taille-92: 92px;
-  --taille-92vw: 92vw;
   --taille-95: 95px;
   --taille-96: 96px;
+  --taille-100cqi: 100cqi;
   --taille-100cqh: 100cqh;
   --taille-100cqw: 100cqw;
   --taille-100dvh: 100dvh;
@@ -412,7 +401,6 @@
   --taille-720: 720px;
   --taille-760: 760px;
   --taille-800: 800px;
-  --taille-860: 860px;
   --taille-900: 900px;
   --taille-920: 920px;
   --taille-960: 960px;
@@ -526,7 +514,6 @@
   --rayon-4: 4px;
   --rayon-5: 5px;
   --rayon-6: 6px;
-  --rayon-7: 7px;
   --rayon-8: 8px;
   --rayon-9: 9px;
   --rayon-10: 10px;
@@ -556,7 +543,6 @@
   --ombre-36: 0 0 0 1px rgba(17, 17, 17, 0.05), 0 12px 32px rgba(17, 17, 17, 0.1);
   --ombre-18: 0 0 0 1px rgba(138, 106, 61, 0.5);
   --ombre-34: 0 0 0 3px rgba(17, 17, 17, 0.06);
-  --ombre-14: 0 0 0 9999px rgba(22, 24, 26, 0.55);
   --ombre-6: 0 1px 2px rgba(16, 24, 40, 0.06);
   --ombre-37: 0 1px 2px rgba(17, 17, 17, 0.06);
   --ombre-4: 0 1px 3px rgba(16, 24, 40, 0.14);
@@ -643,7 +629,6 @@
   --plan-1: 1;
   --plan-2: 2;
   --plan-3: 3;
-  --plan-4: 4;
   --plan-5: 5;
   --plan-6: 6;
   --plan-10: 10;
@@ -662,7 +647,6 @@
   /* Nombres */
   --nombre-1-3: 1.3;
   --nombre-1-4: 1.4;
-  --nombre-1-5: 1.5;
   --nombre-1-6: 1.6;
   --nombre-2: 2;
   --nombre-14: 14;
@@ -672,8 +656,6 @@
   --rupture-360: 360px;
   --rupture-374: 374px;
   --rupture-380: 380px;
-  --rupture-399: 399px;
-  --rupture-400: 400px;
   --rupture-420: 420px;
   --rupture-480: 480px;
   --rupture-520: 520px;
@@ -747,7 +729,6 @@
   --mikado-hover: var(--couleur-1b45c9);
   --mikado-ring: color-mix(in srgb, var(--bouton-focus) 18%, transparent);
   --mikado-soft: var(--couleur-e8eefd);
-  --mikado-clair: var(--couleur-b9ccff);
   /* Mouvement */
   --mvt-courbe: var(--courbe-4);
   --mvt-entree: var(--duree-200ms);
@@ -840,8 +821,6 @@
   --t-tiny: var(--texte-11);
   --t-display: var(--texte-36);
   --t-display-phone: var(--texte-26);
-  /* Ombres et focus */
-  --shadow-sheet: var(--ombre-3);
   /* Rayons */
   --radius-shadcn: var(--rayon-10);
   /* Plans (z-index) */

@@ -26,12 +26,6 @@ export function withReceived(lines: Omit<OrderLine, "received">[], raw: string):
   });
 }
 
-export function receivedOf(b: { lines: OrderLine[] }) {
-  const total = b.lines.reduce((s, l) => s + l.qty, 0);
-  const received = b.lines.reduce((s, l) => s + l.received, 0);
-  return { received, total, partial: received > 0 && received < total };
-}
-
 export function goods(s: QuoteState): Line[] {
   const service = new Set(services(s).map((e) => e.id));
   return selectedLines(s).filter((l) => !l.deliveryFee && !service.has(l.id));

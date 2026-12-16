@@ -1,4 +1,4 @@
-import { decodeEntities } from "./html-text";
+import { decodeEntities as decode, supplierPage } from "./html-text";
 
 /*
  * Tissus Rubelli (rubelli.com) : la liste « textiles » donne les fiches, et
@@ -12,26 +12,29 @@ export const RUBELLI_IMAGE = /^https:\/\/cdn\.rubelli\.com\/A\d{2,6}_\d{3}\/\d{2
 
 export type RubelliColour = { collection: string; colour: string; image: string };
 
-const decode = decodeEntities;
-
 export function rubelliListing(html: string): string[] {
   const out = new Set<string>();
-  for (const m of html.matchAll(/href="https:\/\/www\.rubelli\.com\/en\/([a-z0-9-]+-\d{4,6})\/?"/g)) out.add(m[1]);
+  for (const el of supplierPage(html)("a[href]")) {
+    const slug = el.attribs.href.match(/^https:\/\/www\.rubelli\.com\/en\/([^/]+)\/?$/)?.[1];
+    if (slug && RUBELLI_SLUG.test(slug)) out.add(slug);
+  }
   return [...out];
 }
 
 export function rubelliColours(html: string): RubelliColour[] {
   const out: RubelliColour[] = [];
   const seen = new Set<string>();
-  const tags = html.match(/<img\b[^>]*>/gi) || [];
-  const named = tags.filter((t) => decode(t.match(/\balt="([^"]*)"/i)?.[1] || "").includes(" - "));
+  const tags = supplierPage(html)("img[alt]").toArray().map(({ attribs }) => ({
+    src: attribs.src, lazy: attribs["data-src"], label: decode(attribs.alt),
+  }));
+  const named = tags.filter((t) => t.label.includes(" - "));
+  const image = /^https:\/\/cdn\.rubelli\.com\/A(\d{2,6})_(\d{3})\/\1_(\d{1,3})\.\d+x\d+c\.jpg$/i;
   for (const tag of named.length ? named : tags) {
-    const src = tag.match(/\b(?:data-)?src="https:\/\/cdn\.rubelli\.com\/A(\d{2,6})_(\d{3})\/\1_(\d{1,3})\.\d+x\d+c\.jpg"/i);
-    const alt = tag.match(/\balt="([^"]*)"/i);
-    if (!src || !alt) continue;
+    const src = image.exec(tag.lazy) ?? image.exec(tag.src);
+    if (!src) continue;
     const [, code, padded, num] = src;
     if (seen.has(padded)) continue;
-    const label = decode(alt[1]);
+    const label = tag.label;
     const dash = label.lastIndexOf(" - ");
     const collection = dash > 0 ? label.slice(0, dash).trim() : label;
     const tint = dash > 0 ? label.slice(dash + 3).trim() : "";

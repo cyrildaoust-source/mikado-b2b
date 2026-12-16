@@ -1,7 +1,8 @@
+import { csvCell, sheetCsv } from "../app/domain/csv";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyQuote, lineSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
-import { csvCell, findDimensions, sheetCsv, sheetRows, splitFinish } from "../app/domain/site-sheet";
+import { findDimensions, sheetRows, splitFinish } from "../app/domain/site-sheet";
 
 const l = (id: string, name: string, extra: Partial<Line> = {}) =>
   lineSchema.parse({

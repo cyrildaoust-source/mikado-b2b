@@ -1,3 +1,4 @@
+import { Disclosure } from "../components/Disclosure";
 import { useEffect, useState } from "react";
 import {
   Form,
@@ -16,7 +17,7 @@ import { PasswordField } from "../components/PasswordField";
 import { context } from "../services/context.server";
 import { architectStatus } from "../services/classes.server";
 import { percent } from "../domain/dashboard";
-import { Swatch } from "../components/dashboard/Dashboard";
+import { Swatch } from "../components/dashboard/Swatch";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { pageTitle } from "../domain/brand";
@@ -110,7 +111,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
   const [open, setOpen] = useState(Boolean(error));
   return (
     <section className="account-block" aria-labelledby="password-title">
-      <h2 id="password-title">{t("Mot de passe")}</h2>
+      <h2 id="password-title" className="visually-hidden">{t("Mot de passe")}</h2>
       {changed && !open && (
         <p role="status" className="success">
           {t("Mot de passe changé. Autres appareils déconnectés.")}
@@ -219,8 +220,8 @@ function MarginAlert({ value, editable }: { value: number | null; editable: bool
   }, [data, toast, t]);
   const error = data && "marginError" in data && data.marginError ? t(data.marginError, "marginVars" in data ? data.marginVars : undefined) : "";
   return (
-    <section className="account-block account-margin" aria-labelledby="margin-title">
-      <h2 id="margin-title">{t("Alerte de marge")}</h2>
+    <Disclosure className="account-block account-margin" id="margin-title"
+      title={t("Alerte de marge")} aside={value === null ? null : `${value} %`} defaultOpen={Boolean(error)}>
       <p className="muted">{t("Privé. Alerte quand votre marge passe sous ce seuil.")}</p>
       {editable ? (
         <fetcher.Form method="post" className="account-margin-form">
@@ -249,12 +250,12 @@ function MarginAlert({ value, editable }: { value: number | null; editable: bool
       ) : (
         <p>{value === null ? t("Aucun seuil.") : t("Alerte sous {marginAlert} %.", { marginAlert: value })}</p>
       )}
-    </section>
+    </Disclosure>
   );
 }
 
 export default function Account() {
-  const { t, tx, money } = useT();
+  const { t, tx, money, lang } = useT();
   const d = useLoaderData<typeof loader>();
   const current = d.tier?.current ?? null;
   const next = d.tier?.next ?? null;
@@ -274,16 +275,14 @@ export default function Account() {
           </p>
         </section>
 
-        {!d.admin && <section className="account-block" aria-labelledby="lang-title">
-          <h2 id="lang-title">{t("Langue")}</h2>
+        {!d.admin && <Disclosure className="account-block" id="account-language" title={t("Langue")} aside={LANG_NAMES[lang]}>
           <LangSelect />
-        </section>}
+        </Disclosure>}
 
         <PasswordBlock email={d.email} changed={d.changed} />
 
         {d.tier && (
-          <section className="account-block">
-            <h2>{t("Votre statut")}</h2>
+          <Disclosure className="account-block" title={t("Votre statut")} aside={current?.name}>
             <div className="account-class-now">
               {current && <Swatch name={current.name} small />}
               <strong>{current ? current.name : t("Pas encore de statut")}</strong>
@@ -296,14 +295,14 @@ export default function Account() {
             ) : (
               <p>{t("Vous êtes à la remise la plus haute.")}</p>
             )}
-          </section>
+          </Disclosure>
         )}
 
         {!d.admin && <MarginAlert value={d.marginAlert} editable={d.marginEditable} />}
         {/* L'outil n'a plus de pied de page (Cyril, 14/12/2026 : « sur un
             logiciel pro, pas besoin des conditions et de la langue en bas de
             toutes les pages ») : tout est ici, avec la langue plus haut. */}
-        <section className="account-block">
+        <Disclosure className="account-block" id="account-legal" title={t("Contact et conditions")}>
           <h2>Mikado Deco</h2>
           <p>
             {t("Rue du Doyenné 75, 1180 Uccle")}
@@ -333,7 +332,7 @@ export default function Account() {
               </a>
             </li>
           </ul>
-        </section>
+        </Disclosure>
 
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">

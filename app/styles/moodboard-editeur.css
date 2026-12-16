@@ -594,49 +594,16 @@ body:has(.mbe) {
   object-fit: fill;
   pointer-events: none;
 }
-.mbe-crop-box {
-  position: absolute;
-  box-shadow: var(--ombre-14);
-  outline: var(--trait-2) solid var(--couleur-ffffff);
-  cursor: move;
-  touch-action: none;
-}
 .mbe-crop-frame {
   overflow: hidden;
 }
-.mbe-crop-handle {
-  position: absolute;
-  width: var(--taille-44);
-  height: var(--taille-44);
-  touch-action: none;
+.mbe-crop-area .ReactCrop__child-wrapper {
+  height: 100%;
+  width: 100%;
 }
-.mbe-crop-handle::after {
-  content: "";
-  position: absolute;
-  inset: var(--espace-14);
-  border: var(--trait-2) solid var(--brass);
-  border-radius: var(--radius-pill);
-  background: var(--couleur-ffffff);
-}
-.mbe-crop-handle.nw {
-  top: var(--espace-moins-22);
-  left: var(--espace-moins-22);
-  cursor: nwse-resize;
-}
-.mbe-crop-handle.ne {
-  top: var(--espace-moins-22);
-  right: var(--espace-moins-22);
-  cursor: nesw-resize;
-}
-.mbe-crop-handle.sw {
-  bottom: var(--espace-moins-22);
-  left: var(--espace-moins-22);
-  cursor: nesw-resize;
-}
-.mbe-crop-handle.se {
-  right: var(--espace-moins-22);
-  bottom: var(--espace-moins-22);
-  cursor: nwse-resize;
+.mbe-crop-area .ReactCrop__crop-selection {
+  animation: none;
+  outline: var(--trait-2) solid var(--couleur-ffffff);
 }
 .mbe-crop-note {
   margin: 0;
@@ -661,6 +628,18 @@ body:has(.mbe) {
   overflow: clip;
 }
 .mbe-present-stage {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.mbe-present-track {
+  display: flex;
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+.mbe-present-slide {
+  flex: 0 0 100%;
+  min-width: 0;
   display: grid;
   place-items: center;
   min-height: 0;

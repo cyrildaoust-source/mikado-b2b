@@ -1,3 +1,4 @@
+import { tagLabel } from "./relations";
 import { shelfOf } from "./spare-parts";
 import { universeOf } from "./categories";
 
@@ -15,7 +16,10 @@ const list = (p: URLSearchParams, key: string, max: number) =>
 export function parseCatalogQuery(p: URLSearchParams) {
   // Pièces détachées : un catalogue à part (Cyril, 10/12/2026).
   const rayon = shelfOf(p.get("rayon"));
+  const tag = p.get("tag") || "";
+
   return {
+    tag: tagLabel(tag) ? tag : "",
     vendors: list(p, "marque", 150),
     type: "",
     types: list(p, "famille", 150),
@@ -37,6 +41,7 @@ export function catalogSearch(f: {
   univers?: string;
   enStock?: boolean;
   q?: string;
+  tag?: string;
   vendors?: string[];
   types?: string[];
   designers?: string[];
@@ -47,6 +52,9 @@ export function catalogSearch(f: {
   if (f.rayon === "pieces") p.set("rayon", "pieces");
   if (f.univers) p.set("univers", f.univers);
   if (f.enStock) p.set("stock", "1");
+
+  if (f.tag) p.set("tag", f.tag);
+
   if (f.q) p.set("q", f.q);
   f.vendors?.forEach((v) => p.append("marque", v));
   f.types?.forEach((t) => p.append("famille", t));

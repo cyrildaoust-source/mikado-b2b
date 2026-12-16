@@ -220,7 +220,7 @@ export function AdminHome({
         </ul>
         <VoirPlus page={todos} />
       </section>
-        <Disclosure
+        <Disclosure id="supplier-orders"
           title={
             receiving?.count
               ? `${receiving.count} bon${receiving.count > 1 ? "s" : ""} à recevoir dans Shopify`

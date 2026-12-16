@@ -1,5 +1,7 @@
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
-import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useState, type CSSProperties } from "react";
+import ReactCrop from "react-image-crop";
+import "react-image-crop/dist/ReactCrop.css";
 import { Modal } from "../quote/Modal";
 import { FULL_CROP, clampCrop, visibleCrop, type Crop } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
@@ -12,8 +14,6 @@ const RATIOS = [
   { label: "3:4", value: 3 / 4 },
   { label: "16:9", value: 16 / 9 },
 ] as const;
-
-type Drag = { mode: "move" | "nw" | "ne" | "sw" | "se"; x: number; y: number; start: Crop; rect: DOMRect };
 
 export function CropDialog({
   src,
@@ -33,9 +33,6 @@ export function CropDialog({
   const { t } = useT();
   const [ratio, setRatio] = useState<number>(frame ?? 0);
   const [c, setC] = useState<Crop>(() => (frame ? visibleCrop(crop, frame, source) : clampCrop(crop || FULL_CROP)));
-  const drag = useRef<Drag | null>(null);
-  const area = useRef<HTMLDivElement>(null);
-
   const fit = (r: number, from: Crop = c): Crop => {
     if (!r) return from;
     const cx = from.x + from.w / 2,
@@ -49,77 +46,26 @@ export function CropDialog({
     return clampCrop({ x: cx - w / 2, y: cy - h / 2, w, h });
   };
 
-  const down = (e: ReactPointerEvent, mode: Drag["mode"]) => {
-    e.stopPropagation();
-    e.preventDefault();
-    // SAFETY: currentTarget est la zone de recadrage, un élément HTML.
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { mode, x: e.clientX, y: e.clientY, start: c, rect: area.current!.getBoundingClientRect() };
-  };
-  const move = (e: ReactPointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    const dx = (e.clientX - d.x) / d.rect.width,
-      dy = (e.clientY - d.y) / d.rect.height;
-    const s = d.start;
-    if (d.mode === "move") {
-      setC(clampCrop({ ...s, x: s.x + dx, y: s.y + dy }));
-      return;
-    }
-    const left = d.mode === "nw" || d.mode === "sw",
-      top = d.mode === "nw" || d.mode === "ne";
-    const ax = left ? s.x + s.w : s.x,
-      ay = top ? s.y + s.h : s.y;
-    let w = Math.min(left ? ax : 1 - ax, Math.max(0.05, s.w + (left ? -dx : dx))),
-      h = Math.min(top ? ay : 1 - ay, Math.max(0.05, s.h + (top ? -dy : dy)));
-    if (ratio) {
-      h = (w * source) / ratio;
-      const maxH = top ? ay : 1 - ay;
-      if (h > maxH) {
-        h = maxH;
-        w = (h * ratio) / source;
-      }
-    }
-    setC({ x: left ? ax - w : ax, y: top ? ay - h : ay, w, h });
-  };
-  const up = () => (drag.current = null);
-
   const whole = c.x < 0.001 && c.y < 0.001 && c.w > 0.999 && c.h > 0.999;
   return (
     <Modal title={t("Recadrer")} onClose={onClose} wide>
       <div className="mbe-crop">
         <div className="mbe-crop-frame">
-          <div
-            ref={area}
+          <ReactCrop
             className="mbe-crop-area"
-            // SAFETY: propriété personnalisée CSS (--r), absente du type CSSProperties.
+            // SAFETY: --r conserve les proportions de l’image dans la fenêtre.
             style={{ aspectRatio: String(source), "--r": source } as CSSProperties}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={up}
+            crop={{ unit: "%", x: c.x * 100, y: c.y * 100, width: c.w * 100, height: c.h * 100 }}
+            aspect={ratio || undefined}
+            keepSelection
+            minWidth={12}
+            minHeight={12}
+            onChange={(_, percent) => setC(clampCrop({
+              x: percent.x / 100, y: percent.y / 100, w: percent.width / 100, h: percent.height / 100,
+            }))}
           >
-            <img src={src} alt="" draggable={false} />
-            <div
-              className="mbe-crop-box"
-              style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%` }}
-              onPointerDown={(e) => down(e, "move")}
-              onPointerMove={move}
-              onPointerUp={up}
-              onPointerCancel={up}
-              role="presentation"
-            >
-              {(["nw", "ne", "sw", "se"] as const).map((k) => (
-                <span
-                  key={k}
-                  className={`mbe-crop-handle ${k}`}
-                  onPointerDown={(e) => down(e, k)}
-                  onPointerMove={move}
-                  onPointerUp={up}
-                  onPointerCancel={up}
-                />
-              ))}
-            </div>
-          </div>
+            <img src={src} alt={t("Recadrer")} draggable={false} />
+          </ReactCrop>
         </div>
         {frame ? (
           <p className="muted mbe-crop-note">{t("Choisissez la partie de la photo à montrer.")}</p>

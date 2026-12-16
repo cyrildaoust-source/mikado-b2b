@@ -148,54 +148,6 @@ select {
   min-width: var(--taille-220);
   margin-left: auto;
 }
-.quote-table {
-  width: 100%;
-  border-top: var(--trait-1) solid var(--line);
-}
-.quote-table th {
-  padding: var(--espace-8) var(--espace-12);
-  background: none;
-  border-bottom: var(--trait-1) solid var(--line);
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  font-weight: var(--graisse-600);
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
-}
-.quote-table td {
-  padding: var(--espace-10) var(--espace-12);
-  border-bottom: var(--trait-1) solid var(--line);
-  font-size: var(--t-body);
-  vertical-align: middle;
-}
-.quote-table th:first-child,
-.quote-table td:first-child {
-  padding-left: 0;
-}
-.quote-table th:last-child,
-.quote-table td:last-child {
-  padding-right: 0;
-}
-.quote-table tbody tr:last-child td {
-  border-bottom: var(--trait-1) solid var(--line);
-}
-.quote-table td:first-child a {
-  font-weight: var(--graisse-600);
-  text-decoration: none;
-}
-.quote-table td small {
-  font-size: var(--t-small);
-  color: var(--ink-3);
-}
-@media (hover: hover) and (pointer: fine) {
-  .quote-table:not(.brand-table) tbody tr:hover {
-    background: var(--ground);
-    box-shadow:
-    var(--espace-moins-12) 0 0 var(--ground),
-    var(--espace-12) 0 0 var(--ground);
-  }
-}
 .pagination {
   padding: var(--espace-12) 0 0;
   border-top: 0;

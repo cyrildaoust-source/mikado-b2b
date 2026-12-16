@@ -1875,6 +1875,7 @@ for (const w of [375, 1440]) {
   });
 }
 await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture au clavier après une fiche", async (page, row) => {
+  await page.locator(".catalogue-results .voir-plus button").click();
   const card = page.locator(".catalogue-card:not(.is-group)").nth(12);
   await card.focus();
   await page.waitForTimeout(300);
@@ -2777,6 +2778,7 @@ await parcours(390, 680, "/app/catalogue", "catalogue · clavier tactile et list
 });
 
 await parcours(1350, 1060, "/app/catalogue", "catalogue · retour de fiche dans une fenêtre moins haute", async (page) => {
+  await page.locator(".catalogue-results .voir-plus button").click();
   const card = page.locator(".catalogue-card").nth(15);
   await page.evaluate(() => window.scrollTo(0, 920));
   const href = await card.getAttribute("href");
@@ -2947,6 +2949,10 @@ if (pages.includes("/app/catalogue") && fiche) {
   for (const w of [390, 1440]) {
     await parcours(w, 844, "/app/catalogue", "catalogue · deux retours à la même carte", async (page, row) => {
       const cards = page.locator(".catalogue-grid .catalogue-card");
+      const preview = page.locator(".catalogue-results .voir-plus button");
+
+      if (await preview.isVisible()) await preview.click();
+
       while (await cards.count() < 30 && await page.locator(".catalogue-more").count()) {
         const n = await cards.count();
         await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));

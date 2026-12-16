@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BoardView } from "./BoardView";
 import type { Board, BoardItem } from "../../domain/moodboard";
 import { useT } from "../../i18n/react";
-import { useSwipePager } from "../gestures";
+import useEmblaCarousel from "embla-carousel-react";
 
 export function Presenter({
   slides,
@@ -16,27 +16,28 @@ export function Presenter({
   onClose: (lastKey?: string) => void;
 }) {
   const { t: tt } = useT();
-  const [index, setIndex] = useState(Math.min(start, slides.length - 1));
+  const initial = useRef(Math.min(start, slides.length - 1)).current;
+  const [index, setIndex] = useState(initial);
+  const [viewport, api] = useEmblaCarousel({
+    startIndex: initial,
+    breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } },
+  });
   const [idle, setIdle] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const tap = useRef<{ x: number; y: number } | null>(null);
   const current = slides[index];
   const close = () => onClose(current?.key);
-  const go = (step: number) => setIndex((i) => Math.min(slides.length - 1, Math.max(0, i + step)));
-  // La planche suit le doigt et résiste à la première et à la dernière pièce.
-  const swipe = useSwipePager({
-    index,
-    count: slides.length,
-    wrap: false,
-    target: () => root.current?.querySelector<HTMLElement>(".mbe-present-board") ?? null,
-    onStep: go,
-  });
+  const go = (step: number) => step > 0 ? api?.scrollNext() : api?.scrollPrev();
+  useEffect(() => {
+    if (!api) return;
+    const select = () => setIndex(api.selectedScrollSnap());
+    api.on("select", select).on("reInit", select);
+    return () => { api.off("select", select).off("reInit", select); };
+  }, [api]);
 
   useEffect(() => {
     const el = root.current;
+    const opener = document.activeElement;
     el?.focus();
-    // SAFETY: l'élément actif d'une page est un élément HTML ou null.
-    const opener = document.activeElement as HTMLElement | null;
     const wasFull = !!document.fullscreenElement;
     if (!wasFull && el?.requestFullscreen) el.requestFullscreen().catch(() => {});
     const onChange = () => {
@@ -47,7 +48,7 @@ export function Presenter({
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-      opener?.focus?.({ preventScroll: true });
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
   }, []);
   const fullOnce = useRef(false);
@@ -82,31 +83,16 @@ export function Presenter({
         }
         setIdle(false);
       }}
-      onPointerDown={(e) => {
-        tap.current = { x: e.clientX, y: e.clientY };
-        swipe.onPointerDown(e);
-      }}
-      onPointerMove={(e) => {
-        if (e.pointerType === "mouse") setIdle(false);
-        swipe.onPointerMove(e);
-      }}
-      onPointerCancel={swipe.onPointerCancel}
-      onClickCapture={swipe.onClickCapture}
-      onPointerUp={(e) => {
-        const s = tap.current;
-        tap.current = null;
-        if (swipe.onPointerUp(e) || !s) return;
-        // Un toucher sur la planche montre ou cache les commandes.
-        if (
-          Math.abs(e.clientX - s.x) < 10 &&
-          Math.abs(e.clientY - s.y) < 10 &&
-          !(e.target instanceof Element && e.target.closest("button"))
-        )
-          setIdle((v) => !v);
-      }}
+      onPointerMove={(e) => { if (e.pointerType === "mouse") setIdle(false); }}
     >
-      <div className="mbe-present-stage">
-        <BoardView board={current.board} resolve={resolve} className="mbe-present-board" />
+      <div ref={viewport} className="mbe-present-stage" onClick={() => setIdle(v => !v)}>
+        <div className="mbe-present-track">
+          {slides.map(({key, board}, i) => (
+            <div className="mbe-present-slide" key={key} aria-hidden={i !== index}>
+              {Math.abs(i - index) <= 1 && <BoardView board={board} resolve={resolve} className="mbe-present-board" />}
+            </div>
+          ))}
+        </div>
       </div>
       <div className="mbe-present-bar">
         <button

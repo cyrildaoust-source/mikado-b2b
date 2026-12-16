@@ -2,6 +2,10 @@
   align-items: flex-start;
   gap: var(--espace-16);
 }
+.activity-page .list-header p:has(a) {
+  display: block;
+  overflow-wrap: anywhere;
+}
 .activity-page .list-header p {
   max-width: var(--mesure);
 }
@@ -127,9 +131,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--espace-4);
-}
-.activity-table td:first-child small {
-  overflow-wrap: anywhere;
 }
 .activity-retired {
   padding: var(--espace-12) var(--espace-20) var(--espace-16);
@@ -260,10 +261,6 @@
   .activity-retired {
     padding: var(--espace-12) var(--espace-16) var(--espace-16);
   }
-  .activity-table td:nth-child(2),
-  .activity-visits td:nth-child(n + 4) {
-    grid-column: 1 / -1;
-  }
 }
 
 .terms-page {
@@ -295,9 +292,6 @@
 }
 .auth-terms a {
   color: inherit;
-}
-.activity-visits th:last-child {
-  text-align: left;
 }
 .activity-stat-text span {
   font-size: inherit;
@@ -379,9 +373,6 @@
 }
 .link-cell small {
   color: var(--ink-3);
-}
-.activity-projects td:nth-child(2) {
-  overflow-wrap: normal;
 }
 .link-line {
   display: block;

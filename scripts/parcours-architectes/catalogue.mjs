@@ -125,6 +125,10 @@ export default async function catalogue(browser, base) {
 
     await grille.keyboard.press("Escape");
     await effacer.tap();
+    const suite = grille.getByText("Voir plus", { exact: true });
+    await suite.waitFor();
+    assert.equal(await grille.locator(".catalogue-card").count(), 12);
+    await suite.tap();
     await grille.locator(".catalogue-card").nth(13).waitFor({ state: "attached" });
     // Retenir la grille de destination. Tant que les anciennes cartes sont là,
     // aucune catégorie ne doit être annoncée si les cases sont encore vides.

@@ -1,3 +1,5 @@
+import { brandHref, brandQuotesHref, categoryHref, tagLabel } from "../domain/relations";
+import { linkedQuoteCount } from "../services/quotes.server";
 import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useToast } from "../components/ui/Toast";
@@ -33,6 +35,7 @@ import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { CatalogueGrid, CatalogueSkeleton } from "../components/catalog/CatalogueGrid";
 import { Picker } from "../components/catalog/Picker";
+import { ListActions } from "../components/VoirPlus";
 import { MoreProducts } from "../components/catalog/MoreProducts";
 import { useStableFilters } from "../components/useStableFilters";
 import { useAideCourte } from "../components/useAideCourte";
@@ -120,7 +123,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       }
       return b;
     };
-    const [first, facets, families, quotes, openQuote, elsewhere, usual] = await Promise.all([
+
+    const [first, facets, families, quotes, openQuote, elsewhere, usual, related] = await Promise.all([
       read(filters),
       page ? noFacets() : catalogFacets(c.admin),
       page || browse
@@ -132,6 +136,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
       page || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
       loadUsualLeadTimes(),
+      !page && filters.vendors.length === 1
+        ? linkedQuoteCount(c.shop, ownerScope(c), { vendor: filters.vendors[0] }) : 0,
     ]);
     const hint =
       filters.q && !first.items.length && !page
@@ -144,6 +150,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const corrected = hint && list.items.length ? hint : null;
     return {
       ...list,
+      related,
       items: withUsualLead(list.items, usual),
       hint: corrected ? null : hint,
       corrected,
@@ -175,6 +182,7 @@ function unavailable(filters: ReturnType<typeof parseCatalogQuery>, demo: boolea
     filters,
     openQuote: null,
     quotes,
+    related: 0,
     elsewhere: 0,
     demo,
     error: "Catalogue indisponible pour le moment. Réessayez dans un instant.",
@@ -243,6 +251,7 @@ export default function Catalogue() {
     openQuote,
     quotes,
     elsewhere,
+    related,
     demo,
     error,
   } = useLoaderData<typeof loader>();
@@ -279,6 +288,9 @@ export default function Catalogue() {
   const otherShelf = (() => {
     const p = new URLSearchParams();
     if (!pieces) p.set("rayon", "pieces");
+
+    if (filters.tag) p.set("tag", filters.tag);
+
     if (filters.q) p.set("q", filters.q);
     filters.vendors.forEach((v) => p.append("marque", v));
     return `/app/catalogue?${p}`;
@@ -513,6 +525,7 @@ export default function Catalogue() {
   const busy = navigation.state === "loading" && navigation.location.pathname === location.pathname;
   const filtered = !!(
     (navigation.formData && nextFilters && !changingShelf ? nextFilters.q : selection.q) ||
+    filters.tag ||
     picked.marque.length ||
     picked.famille.length ||
     picked.designer.length ||
@@ -522,6 +535,12 @@ export default function Catalogue() {
   const familyList = (
     families.length ? families : facets.types.map((type) => ({ type, count: 0 }))
   ).filter((f) => !univers || universeOfCategory(f.type) === univers);
+
+  const brand = filters.vendors.length === 1 ? filters.vendors[0] : "";
+
+  const cardHref = (p: BrowseCard) => p.group
+    ? link({ model: p.group.model })
+    : `/app/catalogue/${p.numericId}?${[p.variants > 1 && !p.variantTitle ? "" : `variante=${p.variantNumericId}`, devis].filter(Boolean).join("&")}`;
 
   const shelf = query();
   const more = useFetcher<typeof loader>();
@@ -588,7 +607,11 @@ export default function Catalogue() {
     io.observe(el);
     return () => io.disconnect();
   });
-  const shown = extra ? [...items, ...extra.items] : items;
+  // Aperçu du catalogue général. L'ouverture est mémorisée comme une page
+  // supplémentaire pour retrouver la grille complète au retour d'une fiche.
+  const preview = !filtered && !pieces && !univers && !extra && items.length > 12;
+  const shown = preview ? items.slice(0, 12) : extra ? [...items, ...extra.items] : items;
+
   return (
     <>
     <main
@@ -605,7 +628,10 @@ export default function Catalogue() {
       }}
     >
       <header className="catalogue-head">
-        <h1>{pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue")}</h1>
+        <h1>{brand || tagLabel(filters.tag) || (pieces ? tt("Pièces détachées") : univers ? UNIVERSE_LABELS[univers] : tt("Catalogue"))}</h1>
+        {brand && related > 0 && (
+          <Link className="related-quotes" to={brandQuotesHref(brand)}>{tt("Devis liés")} · {related}</Link>
+        )}
         <PriceViewMenu returnTo={withFilters} />
         {reset("catalogue-reset catalogue-head-reset")}
       </header>
@@ -644,6 +670,7 @@ export default function Catalogue() {
           filter(e.currentTarget, "q");
         }}
       >
+        {filters.tag && <input type="hidden" name="tag" value={filters.tag} />}
         {target && <input type="hidden" name={QUOTE_PARAM} value={target} />}
         {pieces && <input type="hidden" name="rayon" value="pieces" />}
         {univers && <input type="hidden" name="univers" value={univers} />}
@@ -709,6 +736,15 @@ export default function Catalogue() {
         )}
         {reset("catalogue-reset")}
       </Form>
+      {brand && !model && !filters.q && !filters.types.length && familyList.length > 1 && (
+        <nav className="related-paths" aria-label={tt("Catégories")}>
+          {familyList.slice(0, 5).map((family) => (
+            <Link key={family.type} to={keepQuote(categoryHref(brand, family.type, { pieces }))}>
+              {family.type} · {family.count}
+            </Link>
+          ))}
+        </nav>
+      )}
       {model && (
         <nav className="catalogue-model" aria-label={tt("Versions du modèle")}>
           <Link to={link({ model: "" })} className="text-button">
@@ -813,12 +849,8 @@ export default function Catalogue() {
                   </Form>
                 )}
                 <Link
-                  to={
-                    p.group
-                      ? link({ model: p.group.model })
-                      : `/app/catalogue/${p.numericId}?${[p.variants > 1 && !p.variantTitle ? "" : `variante=${p.variantNumericId}`, devis].filter(Boolean).join("&")}`
-                  }
                   className={p.group ? "catalogue-card is-group" : "catalogue-card"}
+                  to={cardHref(p)}
                   draggable={p.group || addingBlocked ? false : undefined}
                   viewTransition={!p.group}
                   onClick={p.group ? undefined : nommerPhoto}
@@ -838,13 +870,11 @@ export default function Catalogue() {
                       />
                     ) : (
                       <span className="catalogue-nophoto">
-                        {p.vendor}
                         <small>{tt("Photo à venir")}</small>
                       </span>
                     )}
                   </div>
                   <div className="catalogue-meta">
-                    <small>{p.vendor}</small>
                     <strong title={p.title}>{tidy(p.title)}</strong>
                     <span className="catalogue-row">
                       <span
@@ -867,11 +897,21 @@ export default function Catalogue() {
                     )}
                   </div>
                 </Link>
+                <Link className="brand-link" to={keepQuote(brandHref(p.vendor, { pieces }))} draggable={false}>{p.vendor}</Link>
               </li>
             ))}
           </CatalogueGrid>
           {/* Le bouton de chaque page cède sa place aux produits demandés. */}
-          {cursor && (
+          {preview ? (
+            <ListActions>
+              <Button variant="secondary" type="button" onClick={() => {
+                beforeAppend();
+                setPages({ scope, key: location.key, items: [], next, error: null });
+              }}>
+                {tt("Voir plus")}
+              </Button>
+            </ListActions>
+          ) : cursor && (
             <div key={cursor} className="catalogue-more" ref={sentinel}>
               <MoreProducts loading={more.state !== "idle"} error={pageError} load={() => loadMore(true)} />
             </div>

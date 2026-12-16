@@ -35,6 +35,7 @@ export type ProjectOrders = {
   title: string;
   customer: string;
   owner: string | null;
+  ownerId?: number | null;
   since: string | null;
   deliveredAt: string | null;
   access: string[];
@@ -188,6 +189,7 @@ async function finish(
       title: q.title,
       customer: q.customer,
       owner: q.owner?.name ?? null,
+      ownerId: q.ownerId,
       since: since?.toISOString() ?? null,
       deliveredAt: q.deliveredAt?.toISOString() ?? null,
       access,

@@ -1,3 +1,4 @@
+import { useToast } from "../components/ui/Toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLoaderData, useRevalidator, type LoaderFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
@@ -15,7 +16,7 @@ import {
   type LibraryEntry,
 } from "../domain/library";
 
-import { listZip, mimeOf, readZipEntry, zipImages } from "../domain/zip";
+import { mimeOf, zipImages } from "../domain/zip";
 import { pageTitle } from "../domain/brand";
 import { useConfirmation } from "../components/Confirmation";
 import { Button } from "~/components/ui/button";
@@ -92,19 +93,14 @@ export default function Materials() {
   const [pending, setPending] = useState<Pending[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const toast = useToast();
+  const [message, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState<Record<string, number>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [kvadrat, setKvadrat] = useState("");
   const [loading, setLoading] = useState(false);
   const [dropping, setDropping] = useState(false);
-
-  useEffect(() => {
-    if (message?.tone !== "ok") return;
-    const t = setTimeout(() => setMessage(null), 8000);
-    return () => clearTimeout(t);
-  }, [message]);
 
   const pendingRef = useRef(pending);
   pendingRef.current = pending;
@@ -119,7 +115,7 @@ export default function Materials() {
       const p = parseKvadratProduct(kvadrat);
       z.arrayBuffer()
         .then((b) => openZip(b, p?.number || "", p?.collection || ""))
-        .catch((e) => setMessage({ tone: "error", text: errorText(e, "Archive illisible.") }));
+        .catch((e) => setError(errorText(e, "Archive illisible.")));
     }
     files = files.filter((f) => !/\.zip$/i.test(f.name));
     if (!files.length) return;
@@ -134,16 +130,16 @@ export default function Materials() {
       })),
     ]);
     if (images.length < files.length)
-      setMessage({ tone: "error", text: "Certains fichiers ne sont pas des photos JPEG, PNG ou WebP : ils sont ignorés." });
+      setError("Certains fichiers ne sont pas des photos JPEG, PNG ou WebP : ils sont ignorés.");
   }
 
   async function openZip(buf: ArrayBuffer, product: string, collection: string) {
-    const images = zipImages(listZip(buf)).slice(0, 300);
+    const images = await zipImages(buf);
     if (!images.length) throw Error("L'archive ne contient aucune photo JPEG, PNG ou WebP.");
     const items: Pending[] = [];
     for (const [i, e] of images.entries()) {
       const name = e.name.split("/").pop() || e.name;
-      const file = new File([await readZipEntry(buf, e)], name, { type: mimeOf(name) });
+      const file = new File([e.data], name, { type: mimeOf(name) });
       const parsed = parseSwatchName(name);
       items.push({
         key: `${Date.now()}-z${i}-${name}`,
@@ -160,22 +156,19 @@ export default function Materials() {
   async function loadKvadrat() {
     const p = parseKvadratProduct(kvadrat);
     if (!p) {
-      setMessage({ tone: "error", text: "Collez l'adresse de la fiche Kvadrat ou son numéro de produit (ex. 1000)." });
+      setError("Collez l'adresse de la fiche Kvadrat ou son numéro de produit (ex. 1000).");
       return;
     }
     setLoading(true);
-    setMessage(null);
+    setError(null);
     try {
       const r = await fetch(`/app/matieres/kvadrat/${p.number}`);
       if (!r.ok) throw Error((await r.text()) || "Pack d'images indisponible.");
       const n = await openZip(await r.arrayBuffer(), p.number, p.collection);
       setMaker("Kvadrat");
-      setMessage({
-        tone: "ok",
-        text: `${plural(n, "photo chargée", "photos chargées")}. Vérifiez la collection et le coloris, retirez les photos d'ambiance, puis ajoutez.`,
-      });
+      toast(`${plural(n, "photo chargée", "photos chargées")}. Vérifiez les coloris avant l’ajout.`);
     } catch (e) {
-      setMessage({ tone: "error", text: errorText(e, "Pack d'images indisponible.") });
+      setError(errorText(e, "Pack d'images indisponible."));
     } finally {
       setLoading(false);
     }
@@ -183,7 +176,7 @@ export default function Materials() {
 
   async function send() {
     setBusy(true);
-    setMessage(null);
+    setError(null);
     setProgress(0);
     let done = 0;
     const failed: Pending[] = [];
@@ -205,14 +198,9 @@ export default function Materials() {
     }
     setPending(failed);
     setBusy(false);
-    setMessage(
-      failed.length
-        ? {
-            tone: "error",
-            text: `${plural(done, "matière ajoutée", "matières ajoutées")}, ${failed.length} en erreur : voir la liste.`,
-          }
-        : { tone: "ok", text: `${plural(done, "matière ajoutée", "matières ajoutées")} à la bibliothèque ${maker}.` },
-    );
+    const count = plural(done, "matière ajoutée", "matières ajoutées");
+    if (failed.length) setError(`${count}, ${failed.length} en erreur : voir la liste.`);
+    else toast(`${count} à la bibliothèque ${maker}.`);
     revalidator.revalidate();
   }
 
@@ -231,15 +219,11 @@ export default function Materials() {
     ids.forEach((id) => body.append("id", id));
     try {
       await post(body);
-      setMessage({
-        tone: "ok",
-        text: all
-          ? `${label[0].toUpperCase()}${label.slice(1)} sont retirées de la bibliothèque.`
-          : `${label} : matière retirée de la bibliothèque.`,
-      });
+      setError(null);
+      toast(all ? `${label[0].toUpperCase()}${label.slice(1)} sont retirées de la bibliothèque.` : `${label} : matière retirée de la bibliothèque.`);
       revalidator.revalidate();
     } catch (e) {
-      setMessage({ tone: "error", text: errorText(e, "Retrait impossible.") });
+      setError(errorText(e, "Retrait impossible."));
     }
   }
 
@@ -252,7 +236,7 @@ export default function Materials() {
       setEditing(null);
       revalidator.revalidate();
     } catch (e) {
-      setMessage({ tone: "error", text: errorText(e, "Enregistrement impossible.") });
+      setError(errorText(e, "Enregistrement impossible."));
     }
   }
 
@@ -266,16 +250,9 @@ export default function Materials() {
       </header>
 
       {message && (
-        <p
-          role={message.tone === "error" ? "alert" : "status"}
-          className={`mood-message ${message.tone === "error" ? "error" : "success"}`}
-        >
-          <span>{message.text}</span>
-          {message.tone === "error" && (
-            <Button variant="link" type="button" onClick={() => setMessage(null)}>
-              Fermer
-            </Button>
-          )}
+        <p role="alert" className="mood-message error">
+          <span>{message}</span>
+          <Button variant="link" type="button" onClick={() => setError(null)}>Fermer</Button>
         </p>
       )}
 
@@ -374,63 +351,49 @@ export default function Materials() {
 
         {pending.length > 0 && (
           <>
-            <table className="library-table">
-              <thead>
-                <tr>
-                  <th>
-                    <span className="visually-hidden">Photo</span>
-                  </th>
-                  <th>Collection</th>
-                  <th>Coloris</th>
-                  <th>
-                    <span className="visually-hidden">Retirer</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {pending.map((p) => (
-                  <tr key={p.key}>
-                    <td>
-                      <img className="library-thumb" src={p.preview} alt="" />
-                    </td>
-                    <td>
-                      <Input
-                        aria-label={`Collection de ${p.file.name}`}
-                        placeholder="Collection"
-                        value={p.collection}
-                        onChange={(e) =>
-                          setPending((cur) => cur.map((x) => (x.key === p.key ? { ...x, collection: e.target.value } : x)))
-                        }
-                      />
-                      {p.error && <small className="library-error">{p.error}</small>}
-                    </td>
-                    <td>
-                      <Input
-                        aria-label={`Coloris de ${p.file.name}`}
-                        placeholder="Coloris"
-                        value={p.colour}
-                        onChange={(e) =>
-                          setPending((cur) => cur.map((x) => (x.key === p.key ? { ...x, colour: e.target.value } : x)))
-                        }
-                      />
-                    </td>
-                    <td>
-                      <Button variant="link"
-                        type="button"
-                        disabled={busy}
-                        aria-label={`Retirer ${p.file.name} de la liste`}
-                        onClick={() => {
-                          URL.revokeObjectURL(p.preview);
-                          setPending((cur) => cur.filter((x) => x.key !== p.key));
-                        }}
-                      >
-                        Retirer
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="record-list material-import">
+              {pending.map((p) => (
+                <li key={p.key}>
+                  <div>
+                    <img className="library-thumb" src={p.preview} alt="" />
+                  </div>
+                  <div>
+                    <Input
+                      aria-label={`Collection de ${p.file.name}`}
+                      placeholder="Collection"
+                      value={p.collection}
+                      onChange={(e) =>
+                        setPending((cur) => cur.map((x) => (x.key === p.key ? { ...x, collection: e.target.value } : x)))
+                      }
+                    />
+                    {p.error && <small className="library-error">{p.error}</small>}
+                  </div>
+                  <div>
+                    <Input
+                      aria-label={`Coloris de ${p.file.name}`}
+                      placeholder="Coloris"
+                      value={p.colour}
+                      onChange={(e) =>
+                        setPending((cur) => cur.map((x) => (x.key === p.key ? { ...x, colour: e.target.value } : x)))
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Button variant="link"
+                      type="button"
+                      disabled={busy}
+                      aria-label={`Retirer ${p.file.name} de la liste`}
+                      onClick={() => {
+                        URL.revokeObjectURL(p.preview);
+                        setPending((cur) => cur.filter((x) => x.key !== p.key));
+                      }}
+                    >
+                      Retirer
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
             <div className="library-import-row">
               <Button type="button" disabled={busy || !maker.trim()} onClick={() => void send()}>
                 {busy
@@ -504,7 +467,7 @@ export default function Materials() {
                             true,
                           ),
                         )
-                        .catch((e) => setMessage({ tone: "error", text: errorText(e, "Retrait impossible.") }))
+                        .catch((e) => setError(errorText(e, "Retrait impossible.")))
                     }
                   >
                     Tout retirer
