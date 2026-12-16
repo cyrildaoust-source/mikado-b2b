@@ -68,6 +68,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     client: state.client,
     sections,
     mood,
+    revision: saved.revision,
     uploads,
     library,
     libraryTotals: shelf.totals,

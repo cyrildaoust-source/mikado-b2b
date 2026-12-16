@@ -70,7 +70,7 @@ export function nommerPhoto(e: { currentTarget: Element }) {
   img?.style.setProperty("view-transition-name", PHOTO_FICHE);
   // La taille que la carte a vraiment chargée (300, 450 ou 600 px selon
   // l'écran) : la fiche la reprend comme photo d'attente, déjà en cache.
-  photoCarte = img?.currentSrc || null;
+  photoCarte = img?.complete && img.naturalWidth > 0 ? img.currentSrc : null;
 }
 
 let photoCarte: string | null = null;

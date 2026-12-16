@@ -2,7 +2,7 @@ import { Disclosure } from "../Disclosure";
 import { translateLead } from "../../i18n/core";
 import { useEffect, useState, type ReactNode } from "react";
 import { Modal } from "./Modal";
-import { money, type Line } from "../../domain/quote";
+import type { Line } from "../../domain/quote";
 import { publicUnitPrice } from "../../domain/pro";
 import type { SpecGroup } from "../../domain/specs";
 import { safeImage } from "../QuoteDocument";
@@ -45,7 +45,7 @@ export function ProductInfo({
   price?: ReactNode;
   action?: ReactNode;
 }) {
-  const { t, lang } = useT();
+  const { t, lang, money } = useT();
   const [info, setInfo] = useState<Info | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "none" | "error">(
     line.variantId || line.sku ? "loading" : "none",

@@ -56,7 +56,7 @@ import {
   CatalogueBrowser,
   type CatalogueTarget,
 } from "../components/quote/CatalogueBrowser";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { QuoteWorkspace } from "../components/quote/QuoteWorkspace";
 import { readCatalogueWidth } from "../domain/catalogue-width";
 import { useFetchers } from "react-router";
@@ -242,7 +242,10 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
     requireAdmin(c);
   try {
     if (intent === "unarchive") {
-      await unarchiveQuote(c.shop, id, version, { undo: form.get("undo") === "1" });
+      await unarchiveQuote(c.shop, id, version, {
+        undo: form.get("undo") === "1",
+        expectedUpdatedAt: Number(form.get("updatedAt")),
+      });
       return { ok: "Devis restauré." };
     }
     // Constat 13 (15/12/2026) : les champs de « Mon bureau » qui manquent au
@@ -343,6 +346,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         id,
         version,
         isExternal(c) ? externalState(parsed) : parsed,
+        false,
+        { retry: form.get("retry") === "1" },
       );
       await markFeedbackAfterSave(c.shop, id, form);
       return { ok: "Devis enregistré.", version: saved };
@@ -457,9 +462,9 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       // dans les devis perdus.
       const rawMotive = form.get("motive");
       const motive = rawMotive === "lost" || rawMotive === "mistake" ? rawMotive : "done";
-      await archiveQuote(c.shop, id, version, archiveLoss(form));
+      const archivedAt = await archiveQuote(c.shop, id, version, archiveLoss(form), Number(form.get("updatedAt")));
       await audit({ kind: "quote.archive", shop: c.shop, actor: c.actor, ref: id, detail: { motive } });
-      return redirect(`/app/devis?archive=${id}`);
+      return redirect(`/app/devis?archive=${id}&archivedAt=${archivedAt}`);
     }
     if (intent === "preview") {
       await previewConversion(c.shop, id, version, c.admin);
@@ -524,16 +529,29 @@ function QuotePage() {
   const editorKey = useKeyRemountedOnOutsideVersion(data.q);
   // Résultats déjà traités : ils survivent au remontage de l'éditeur.
   const [handled] = useState(() => new WeakSet<object>());
-  // Pièces du devis enregistré, pour choisir la pièce depuis le catalogue.
-  const rooms = useMemo(() => {
+  // Après le premier affichage, le catalogue suit les pièces du brouillon,
+  // y compris entre la modification et l'enregistrement automatique.
+  const [rooms, setRooms] = useState(() => {
     const state = readState(data.q.state);
     return state ? quoteSections(state, { empty: true }).map((x) => ({ id: x.id, title: x.title })) : [];
-  }, [data.q.state]);
+  });
   const [catalogue, setCatalogue] = useState(false);
   // Séparation déplaçable : largeur lue une fois, le glissé la garde ensuite.
   const [catalogueWidth] = useState(data.catalogueWidth);
   // Alternative ou option en cours : le catalogue ajoute sous ce produit.
   const [alternative, setAlternative] = useState<CatalogueTarget | null>(null);
+  const syncRooms = useCallback((next: typeof rooms) => {
+    setRooms((prev) =>
+      prev.length === next.length && prev.every((r, i) => r.id === next[i].id && r.title === next[i].title)
+        ? prev : next,
+    );
+    setAlternative((current) => {
+      if (current?.mode !== "room" || !current.section) return current;
+      const room = next.find((r) => r.id === current.section);
+      if (!room) return null;
+      return current.name === room.title ? current : { ...current, name: room.title };
+    });
+  }, []);
   const chooseAlternative = (t: CatalogueTarget | null) => {
     if (t?.refine) {
       setAlternative((cur) =>
@@ -560,7 +578,7 @@ function QuotePage() {
         e.key !== "Escape" ||
         e.defaultPrevented ||
         !matchMedia(`(max-width: ${jeton("--rupture-1000")})`).matches ||
-        document.querySelector("dialog[open], .catalogue-pane details[open]")
+        document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], .catalogue-pane details[open]')
       )
         return;
       setCatalogue(false);
@@ -587,6 +605,7 @@ function QuotePage() {
       handled={handled}
       catalogueTarget={alternative}
       onCatalogueTarget={chooseAlternative}
+      onRoomsChange={syncRooms}
     />
   );
   return (
@@ -595,18 +614,28 @@ function QuotePage() {
         initialWidth={catalogueWidth}
         open={catalogue}
         catalogue={
-          <CatalogueBrowser
-            quoteId={data.q.id}
-            open={catalogue}
-            onClose={() => {
-              setCatalogue(false);
-              setAlternative(null);
-            }}
-            alternative={alternative}
-            onCancelAlternative={() => chooseAlternative(null)}
-            onTarget={chooseAlternative}
-            rooms={rooms}
-          />
+          <>
+            <button
+              type="button"
+              className="skip-catalogue"
+              onClick={(event) => event.currentTarget.closest(".quote-workspace")
+                ?.querySelector<HTMLElement>(".quote-title .titre-champ")?.focus()}
+            >
+              {tt("Aller au devis")}
+            </button>
+            <CatalogueBrowser
+              quoteId={data.q.id}
+              open={catalogue}
+              onClose={() => {
+                setCatalogue(false);
+                setAlternative(null);
+              }}
+              alternative={alternative}
+              onCancelAlternative={() => chooseAlternative(null)}
+              onTarget={chooseAlternative}
+              rooms={rooms}
+            />
+          </>
         }
       >
         <button

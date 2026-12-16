@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 
 // Une image en object-fit: contain peut rétrécir alors que son cadre s’élargit.
-async function largeurPhoto(image) {
+export async function largeurPhoto(image) {
   return image.evaluate(async (img) => {
     await img.decode();
     const r = img.getBoundingClientRect();
@@ -24,15 +24,18 @@ export async function mesurePhotoPaysage(page) {
   const image = viewer.locator(".photo-viewer-stage img");
   const agrandie = await largeurPhoto(image);
   // Sur téléphone, gagner seulement quelques pixels reste imperceptible.
-  if (agrandie < fiche * 1.04)
+  if (agrandie < fiche * 1.15)
     throw new Error(`« Agrandir » en paysage passe de ${Math.round(fiche)} à ${Math.round(agrandie)} px`);
 
   const entiere = () => image.evaluate((img) => {
     const r = img.getBoundingClientRect();
-    const cadre = img.closest(".photo-viewer-stage").getBoundingClientRect();
+    const cadre = img.closest(".photo-viewer-scroll").getBoundingClientRect();
+    const w = Math.min(r.width, r.height * img.naturalWidth / img.naturalHeight);
     const h = Math.min(r.height, r.width * img.naturalHeight / img.naturalWidth);
+    const gauche = r.x + (r.width - w) / 2;
     const haut = r.y + (r.height - h) / 2;
-    return haut >= cadre.top - 1 && haut + h <= cadre.bottom + 1;
+    return gauche >= cadre.left - 1 && gauche + w <= cadre.right + 1
+      && haut >= cadre.top - 1 && haut + h <= cadre.bottom + 1;
   });
   if (!(await entiere())) {
     await viewer.getByRole("button", { name: /^(Dézoomer|Zoom out|Uitzoomen)$/ }).tap();
@@ -65,7 +68,7 @@ export async function mesurePhotoPaysage(page) {
 // images se sont effectivement succédé et de comparer leurs bords à l'écran.
 async function cadre(page, photo, grande) {
   const clip = await photo.boundingBox();
-  const png = await page.screenshot({ clip, animations: "disabled" });
+  const png = await page.screenshot({ clip, animations: "allow" });
   const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 
   let gauche = info.width,
@@ -200,6 +203,31 @@ export async function mesurePhoto(browser, base, w, panne = false) {
     // Le navigateur peut encore dessiner la carte en surimpression.
     await page.waitForFunction(() => !document.documentElement.matches(":active-view-transition"));
     await page.mouse.move(1, 1);
+    // Suivre également les images intermédiaires, même si une transition
+    // se termine exactement à son point de départ avant la seconde capture.
+    const watch = await photo.locator("img").evaluateHandle((img) => {
+      const first = img.getBoundingClientRect();
+      let frame, peak = 0;
+      const measure = () => {
+        const rect = img.getBoundingClientRect();
+        if (rect.width && rect.height && first.width && first.height)
+          for (const edge of ["left", "right", "top", "bottom"])
+            peak = Math.max(peak, Math.abs(rect[edge] - first[edge]));
+      };
+      const sample = () => {
+        measure();
+        frame = requestAnimationFrame(sample);
+      };
+      // Le texte alternatif peut changer le cadre avant que React masque
+      // l'image en erreur, entre deux rafraîchissements.
+      img.addEventListener("error", measure, true);
+      sample();
+      return () => {
+        cancelAnimationFrame(frame);
+        img.removeEventListener("error", measure, true);
+        return Math.round(peak);
+      };
+    });
     const avant = await cadre(page, photo, false);
     await photo.hover();
     const survol = await cadre(page, photo, false);
@@ -212,7 +240,9 @@ export async function mesurePhoto(browser, base, w, panne = false) {
       if (!failed) throw new Error("échec réseau non reproduit");
     }
     const apres = await cadre(page, photo, !panne);
-    const ecart = Math.max(...avant.map((bord, i) => Math.abs(bord - apres[i])));
+    const pic = await watch.evaluate((stop) => stop());
+    await watch.dispose();
+    const ecart = Math.max(pic, ...avant.map((bord, i) => Math.abs(bord - apres[i])));
 
     if (ecart > 2) throw new Error(`la photo se déplace de ${ecart}px à son chargement`);
     if (panne) {

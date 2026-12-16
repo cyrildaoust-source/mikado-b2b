@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import {
   addToBasket,
+  basketVersion,
   importToBasket,
   listBasket,
   removeFromBasket,
@@ -37,17 +38,44 @@ test("panier d'échantillons : gardé en base, repris du navigateur, envoyé pui
   assert.equal(await addToBasket(u.id, item(1)), "already");
   assert.equal(await importToBasket(u.id, JSON.stringify([item(1), item(2)])), 1);
   await removeFromBasket(u.id, item(2).variantId);
-  assert.deepEqual((await listBasket(u.id)).map((i) => i.title), ["Tissu 1"]);
-  const sent = await sendBasket(u.id, { project: "Villa", neededBy: "", delivery: "magasin", note: "" });
+  const basket = await listBasket(u.id);
+  assert.deepEqual(basket.map((i) => i.title), ["Tissu 1"]);
+  const form = { version: basketVersion(basket), project: "Villa", neededBy: "", delivery: "magasin", note: "" };
+  const sent = await sendBasket(u.id, form);
   assert.ok(sent.ok);
   assert.deepEqual(await listBasket(u.id), []);
   const r = await db.sampleRequest.findFirstOrThrow({ where: { userId: u.id }, include: { items: true } });
   assert.equal(r.project, "Villa");
   assert.deepEqual(r.items.map((i) => i.variantId), [item(1).variantId]);
-  assert.deepEqual(await sendBasket(u.id, { project: "", neededBy: "", delivery: "", note: "" }), {
+  assert.deepEqual(await sendBasket(u.id, form), {
     ok: false,
     error: "Aucun échantillon à demander.",
   });
+});
+
+test("deux onglets qui confirment le même panier ne créent qu’une demande", async () => {
+  const u = await architect("deux-onglets");
+  await addToBasket(u.id, item(1));
+  const version = basketVersion(await listBasket(u.id));
+  const form = { version, project: "Villa", neededBy: "", delivery: "magasin", note: "" };
+  const sent = await Promise.all([sendBasket(u.id, form), sendBasket(u.id, form)]);
+  assert.equal(sent.filter((r) => r.ok).length, 1);
+  assert.equal(await db.sampleRequest.count({ where: { userId: u.id } }), 1);
+  assert.deepEqual(await listBasket(u.id), []);
+});
+
+test("panier : une autre finition à nombre égal impose un nouveau récapitulatif", async () => {
+  const u = await architect("panier-modifie");
+  await addToBasket(u.id, item(1));
+  const version = basketVersion(await listBasket(u.id));
+  await removeFromBasket(u.id, item(1).variantId);
+  await addToBasket(u.id, item(2));
+  const form = { version, project: "", neededBy: "", delivery: "envoi", note: "" };
+  const result = await sendBasket(u.id, form);
+  assert.ok(!result.ok && "stale" in result);
+  assert.equal((await sendBasket(u.id, { ...form, version: null })).ok, false);
+  assert.equal(await db.sampleRequest.count({ where: { userId: u.id } }), 0);
+  assert.deepEqual((await listBasket(u.id)).map((i) => i.variantId), [item(2).variantId]);
 });
 
 test("demandes : écrite, listée avec les échantillons, réponse relue", async () => {

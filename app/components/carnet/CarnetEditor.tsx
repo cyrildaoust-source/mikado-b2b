@@ -14,9 +14,11 @@ import {
   PEN_COLORS,
   PEN_SIZES,
   TEXT_SIZES,
+  cleanTitle,
   displayTitle,
   emptyPage,
   newId,
+  pageSchema,
   placePhoto,
   type PageContent,
   type Paper,
@@ -60,11 +62,28 @@ const fileSchema = z.object({
 
 type Page = { id: string; version: number; content: PageContent };
 type Quote = { id: number; number: string | null; title: string; customer: string; updatedAt: string };
-type Status = { kind: "saved" | "saving" | "offline" | "error" | "conflict"; text?: string; vars?: Shown["vars"] };
-type Step = { page: string; before: PageContent; after: PageContent };
+type Status = { kind: "saved" | "saving" | "offline" | "error"; text?: string; vars?: Shown["vars"] };
+type Step = { page: string; before: PageContent; after: PageContent; group?: symbol };
 
 const STASH = (page: string) => `mikado-carnet-page:${page}`;
 const FINGER = "mikado-carnet-doigt";
+const draftSchema = z.object({ base: z.number().int().nonnegative(), content: pageSchema });
+
+function stash(page: Page, content: PageContent) {
+  try {
+    localStorage.setItem(STASH(page.id), JSON.stringify({ base: page.version, content }));
+  } catch {}
+}
+
+function clearDraft(page: Page) {
+  try {
+    const key = STASH(page.id);
+    // Un autre onglet peut avoir préparé sa propre saisie entre-temps.
+    const raw = localStorage.getItem(key);
+    if (!raw) return;
+    if (raw === JSON.stringify({ base: page.version, content: page.content })) localStorage.removeItem(key);
+  } catch {}
+}
 
 /** Refus de l'API des carnets, avec son statut HTTP. */
 class ApiError extends KeyedError {
@@ -172,6 +191,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   pagesRef.current = pages;
   const [files, setFiles] = useState<NotebookFileView[]>(notebook.files);
   const [title, setTitle] = useState(notebook.title);
+  const savedTitle = useRef(notebook.title);
+  const titleQueue = useRef(Promise.resolve());
+  const [titlePending, setTitlePending] = useState(false);
   const [quote, setQuote] = useState(notebook.quote);
   const [tool, setTool] = useState<Tool>("pen");
   const [penColor, setPenColor] = useState<string>(PEN_COLORS[0].value);
@@ -203,6 +225,8 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const saving = useRef(false);
   const halted = useRef(false);
+  const conflicts = useRef(new Set<string>());
+  const [copying, setCopying] = useState(false);
 
   const flush = useCallback(async () => {
     if (saving.current || halted.current) return;
@@ -218,21 +242,24 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           const { version } = await api(id, { intent: "save-page", page: pageId, version: page.version, content: page.content });
           setPages((all) => all.map((p) => (p.id === pageId ? { ...p, version } : p)));
           pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, version } : p));
-          if (!dirty.current.has(pageId)) {
-            try {
-              localStorage.removeItem(STASH(pageId));
-            } catch {}
-          }
+          const next = pagesRef.current.find((p) => p.id === pageId);
+          if (next && dirty.current.has(pageId)) stash(next, next.content);
+          else clearDraft(page);
         } catch (e) {
-          dirty.current.add(pageId);
           const status = e instanceof ApiError ? e.status : undefined;
+          if (status === 409) {
+            conflicts.current.add(pageId);
+            dirty.current.delete(pageId);
+            continue;
+          }
+          dirty.current.add(pageId);
           if (e instanceof TypeError || !status || status >= 500) {
             setStatus({ kind: "offline", text: "Hors ligne : gardé sur cet appareil" });
             clearTimeout(timer.current);
             timer.current = setTimeout(flush, 5000);
           } else {
             halted.current = true;
-            setStatus({ kind: status === 409 ? "conflict" : "error", ...shownError(e, "Enregistrement impossible.") });
+            setStatus({ kind: "error", ...shownError(e, "Enregistrement impossible.") });
           }
           return;
         }
@@ -245,8 +272,9 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   const schedule = useCallback(
     (pageId: string) => {
+      if (conflicts.current.has(pageId)) return;
       dirty.current.add(pageId);
-      setStatus((s) => (s.kind === "conflict" || s.kind === "error" ? s : { kind: "saving" }));
+      setStatus((s) => (s.kind === "error" ? s : { kind: "saving" }));
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, 700);
     },
@@ -256,34 +284,43 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const latest = useRef({ flush, schedule });
   latest.current = { flush, schedule };
 
-  const stash = (page: Page, content: PageContent) => {
-    try {
-      localStorage.setItem(STASH(page.id), JSON.stringify({ base: page.version, content }));
-    } catch {}
-  };
-
+  const draftsRead = useRef(false);
   useEffect(() => {
+    // Au second passage de l'effet, pagesRef contient déjà les brouillons.
+    // Les comparer à eux-mêmes effacerait les copies encore en conflit.
+    if (draftsRead.current) return;
+    draftsRead.current = true;
     const restored: Page[] = [];
     for (const p of pagesRef.current) {
       try {
         const raw = localStorage.getItem(STASH(p.id));
         if (!raw) continue;
-        const s = JSON.parse(raw);
-        if (s.base === p.version) restored.push({ ...p, content: s.content });
-        else localStorage.removeItem(STASH(p.id));
+        const s = draftSchema.parse(JSON.parse(raw));
+        if (JSON.stringify(s.content) === JSON.stringify(p.content)) {
+          localStorage.removeItem(STASH(p.id));
+          continue;
+        }
+        if (s.base !== p.version) conflicts.current.add(p.id);
+        const draft = { ...p, version: s.base, content: s.content };
+        restored.push(draft);
+        // Le schéma peut avoir remis les propriétés dans un autre ordre.
+        stash(draft, draft.content);
       } catch {}
     }
     if (restored.length) {
       setPages((all) => all.map((p) => restored.find((r) => r.id === p.id) ?? p));
       pagesRef.current = pagesRef.current.map((p) => restored.find((r) => r.id === p.id) ?? p);
       restored.forEach((p) => latest.current.schedule(p.id));
-      setNotice({ text: "Des traits pris hors ligne ont été repris de cet appareil." });
+      if (!conflicts.current.size) setNotice({ text: "Brouillon repris." });
     }
+  }, []);
+
+  useEffect(() => {
     const onOnline = () => {
       if (dirty.current.size) latest.current.flush();
     };
     const onLeave = (e: BeforeUnloadEvent) => {
-      if (dirty.current.size || saving.current) e.preventDefault();
+      if (dirty.current.size || saving.current || conflicts.current.size) e.preventDefault();
     };
     window.addEventListener("online", onOnline);
     window.addEventListener("beforeunload", onLeave);
@@ -300,10 +337,12 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   }, []);
 
   const commit = useCallback(
-    (pageId: string, content: PageContent, before?: PageContent) => {
+    (pageId: string, content: PageContent, before?: PageContent, group?: symbol) => {
       const page = pagesRef.current.find((p) => p.id === pageId);
       if (!page) return;
-      undo.current.push({ page: pageId, before: before ?? page.content, after: content });
+      const last = undo.current.at(-1);
+      if (group && last?.group === group && last.page === pageId) last.after = content;
+      else undo.current.push({ page: pageId, before: before ?? page.content, after: content, group });
       if (undo.current.length > 80) undo.current.shift();
       redo.current = [];
       pagesRef.current = pagesRef.current.map((p) => (p.id === pageId ? { ...p, content } : p));
@@ -333,6 +372,37 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   };
   const doUndo = () => travel(undo, redo, "before");
   const doRedo = () => travel(redo, undo, "after");
+
+  const conflict = pages.find((p) => conflicts.current.has(p.id));
+  const keepBoth = async () => {
+    if (!conflict || copying) return;
+    setCopying(true);
+    try {
+      const { original, copy } = await api(id, { intent: "keep-both", page: conflict.id, content: conflict.content });
+      const current = pagesRef.current.find((p) => p.id === conflict.id) ?? conflict;
+      const local = { id: copy.id, version: copy.version, content: current.content };
+      const next = pagesRef.current.map((p) => (p.id === conflict.id ? original : p));
+      next.push(local);
+      pagesRef.current = next;
+      setPages(next);
+      conflicts.current.delete(conflict.id);
+      // Les corrections en cours et l'historique restent sur la copie locale.
+      for (const step of [...undo.current, ...redo.current]) if (step.page === conflict.id) step.page = local.id;
+      if (current.content !== conflict.content) {
+        stash(local, local.content);
+        schedule(local.id);
+      }
+      clearDraft(current);
+      setSelection(null);
+      goTo(next.length - 1);
+      requestAnimationFrame(() => sheets.current.get(local.id)?.scrollIntoView({ block: "start" }));
+      setNotice({ text: "Votre version a été ajoutée en fin de carnet." });
+    } catch (e) {
+      setNotice(shownError(e, "Page non ajoutée."));
+    } finally {
+      setCopying(false);
+    }
+  };
 
   useEffect(() => {
     const coarse = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
@@ -436,6 +506,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     try {
       await api(id, { intent: "delete-page", page: pageId });
       dirty.current.delete(pageId);
+      conflicts.current.delete(pageId);
       try {
         localStorage.removeItem(STASH(pageId));
       } catch {}
@@ -476,7 +547,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const startReading = () => {
     setSelection(null);
     setPanel("");
-    setReadAt(Math.max(0, pagesRef.current.findIndex((p) => p.id === currentPage())));
+    goTo(pagesRef.current.findIndex((p) => p.id === currentPage()));
     setZoom(1);
     setReading(true);
   };
@@ -575,13 +646,24 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
     }
   };
 
-  const saveTitle = async (value: string) => {
-    if (value.trim() === notebook.title.trim() && value === title) return;
-    try {
-      await api(id, { intent: "rename", title: value });
-    } catch (e) {
-      setNotice(shownError(e, "Titre non enregistré."));
-    }
+  const saveTitle = (value: string) => {
+    const name = cleanTitle(value);
+    setTitle(name);
+    // Deux validations rapides doivent aussi partir dans l'ordre A → B → A.
+    const pending = titleQueue.current.then(async () => {
+      if (name === savedTitle.current) return;
+      try {
+        await api(id, { intent: "rename", title: name });
+        savedTitle.current = name;
+      } catch (e) {
+        setNotice(shownError(e, "Titre non enregistré."));
+        setTitle((current) => current === name ? savedTitle.current : current);
+      }
+    });
+    titleQueue.current = pending;
+    pending.then(() => {
+      if (titleQueue.current === pending) setTitlePending(false);
+    });
   };
 
   const attach = async (quoteId: number | null) => {
@@ -624,8 +706,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
   const setSize = tool === "marker" ? setMarkerSize : tool === "text" ? setTextSize : setPenSize;
   const styled = tool === "pen" || tool === "marker" || tool === "text";
   const documents = files.filter((f) => f.kind === "file");
-  const statusText =
-    status.kind === "saved" ? tt("Enregistré") : status.kind === "saving" ? tt("Enregistrement…") : tt(status.text || "", status.vars);
+  const statusText = status.kind === "saved" && !titlePending ? tt("Enregistré") : tt("Enregistrement…");
   const shownTitle = title.trim() || displayTitle("", notebook.createdAt);
   const zooms = reading ? READ_ZOOMS : ZOOMS;
   const canUndo = undo.current.some(present);
@@ -726,7 +807,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
             placeholder={displayTitle("", notebook.createdAt)}
             aria-label={tt("Titre du carnet")}
             maxLength={120}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              setTitlePending(true);
+            }}
             onBlur={(e) => saveTitle(e.target.value)}
             // SAFETY: l'événement vient de cet input.
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
@@ -748,13 +832,10 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           </button>
         </div>
         <span className="cn-spacer" />
-        <span className={`cn-status ${status.kind}`} role="status">
-          {statusText}
-        </span>
-        {status.kind === "conflict" && (
-          <Button variant="secondary" type="button" onClick={() => location.reload()}>
-            {tt("Recharger")}
-          </Button>
+        {!conflict && !status.text && (
+          <span className={`cn-status ${status.kind}`} role="status">
+            {statusText}
+          </span>
         )}
         {!reading && (
           <span className="cn-history">
@@ -801,6 +882,17 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
+
+      {conflict ? (
+        <div className="cn-warning" role="alert">
+          <span>{tt("La page {n} a été modifiée ailleurs. Ajoutez votre version en fin de carnet.", { n: pages.indexOf(conflict) + 1 })}</span>
+          <Button variant="secondary" type="button" onClick={keepBoth} disabled={copying}>
+            {copying ? tt("Enregistrement…") : tt("Conserver les deux versions")}
+          </Button>
+        </div>
+      ) : status.text && (
+        <div className={`cn-warning ${status.kind}`} role="status">{tt(status.text, status.vars)}</div>
+      )}
 
       {reading ? (
         <div className="cn-toolbar-row">
@@ -980,7 +1072,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
                     {tt("Insérer une page après")}
                   </DropdownMenuItem>
                   {pages.length > 1 && (
-                    <DropdownMenuItem variant="destructive" onSelect={() => deletePage(p.id)}>
+                    <DropdownMenuItem variant="destructive" disabled={conflicts.current.has(p.id)} onSelect={() => deletePage(p.id)}>
                       {tt("Supprimer la page")}
                     </DropdownMenuItem>
                   )}

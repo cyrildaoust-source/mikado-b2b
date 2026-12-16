@@ -5,6 +5,7 @@ import { canCreateQuotes, context } from "../services/context.server";
 import { readForm } from "../services/form.server";
 import {
   addToBasket,
+  basketVersion,
   importToBasket,
   listBasket,
   removeFromBasket,
@@ -23,7 +24,8 @@ async function who(request: Request) {
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  return { items: await listBasket(await who(request)) };
+  const items = await listBasket(await who(request));
+  return { items, version: basketVersion(items) };
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -46,12 +48,13 @@ export async function action({ request }: ActionFunctionArgs) {
   }
   if (intent === "send") {
     const r = await sendBasket(userId, {
+      version: form.get("version"),
       project: form.get("project"),
       neededBy: form.get("before"),
       delivery: form.get("delivery"),
       note: form.get("note"),
     });
-    if (!r.ok) return data({ error: r.error }, { status: 400 });
+    if (!r.ok) return data({ error: r.error }, { status: "stale" in r ? 409 : 400 });
     return { ok: true, sent: sampleNumber(r.id) };
   }
   throw new Response("Action inconnue", { status: 400 });

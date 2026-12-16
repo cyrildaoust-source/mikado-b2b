@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { useFetcher, useNavigate, useSubmit } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useFetcher, useLocation, useNavigate, useSubmit } from "react-router";
 import { XIcon } from "lucide-react";
-import { fold } from "../domain/search-fold";
+import { catalogueLinks, QUOTE_PARAM } from "../domain/add-target";
+import { fold, literalFold, paletteTerm } from "../domain/search-fold";
 import { useT } from "../i18n/react";
 import type { SearchResult } from "../routes/app.recherche";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "./ui/command";
@@ -16,6 +17,7 @@ export default function PaletteDialog({ pages, canQuote, shortcut, close, opener
   opener: MutableRefObject<HTMLElement | null>;
 }) {
   const { t } = useT();
+
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent
@@ -42,59 +44,25 @@ export default function PaletteDialog({ pages, canQuote, shortcut, close, opener
 
 function PaletteSearch({
   shortcut,
-  ...props
+  pages,
+  canQuote,
+  close,
 }: Sources & { shortcut: string; close: () => void }) {
   const { t } = useT();
   const [query, setQuery] = useState("");
-  const term = query.trim();
+  const term = paletteTerm(query);
+  const enterFor = useRef<string | null>(null);
+  const location = useLocation();
 
-  return (
-    <Command
-      shouldFilter={false}
-      vimBindings={false}
-      label={t("Rechercher")}
-      loop
-      className="h-auto max-h-(--taille-76dvh) min-w-0"
-    >
-      <div className="flex shrink-0 items-center border-b border-border">
-        <CommandInput
-          placeholder={t("Page, devis, client, produit…")}
-          value={query}
-          onValueChange={setQuery}
-          maxLength={100}
-        />
-        <DialogClose
-          aria-label={t("Fermer")}
-          className="flex size-11 shrink-0 items-center justify-center bg-transparent p-0 text-muted-foreground sm:pointer-fine:hidden"
-        >
-          <XIcon className="size-4" aria-hidden="true" />
-        </DialogClose>
-      </div>
-      <Results key={term} term={term} {...props} />
-      <div className="hidden shrink-0 items-center h-11 gap-4 border-t border-border px-4 text-xs text-muted-foreground sm:pointer-fine:flex">
-        <Shortcut keys="↑↓" label={t("Choisir")} />
-        <Shortcut keys="↵" label={t("Ouvrir{el}", { el: "" })} />
-        <Shortcut keys={shortcut} label={t("Fermer")} />
-      </div>
-    </Command>
-  );
-}
+  const target = location.pathname.match(/^\/app\/quotes\/(\d+)(?:\/|$)/)?.[1]
+    ?? new URLSearchParams(location.search).get(QUOTE_PARAM);
 
-function Shortcut({ keys, label }: { keys: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1">
-      <Kbd className="min-w-6 px-1.5">{keys}</Kbd>
-      {label.toLocaleLowerCase()}
-    </span>
-  );
-}
-
-function Results({ term, pages, canQuote, close }: Sources & { term: string; close: () => void }) {
-  const { t } = useT();
+  const keepQuote = catalogueLinks(target);
   const navigate = useNavigate();
   const submit = useSubmit();
-  const { load, data: found } = useFetcher<SearchResult>();
+  const { load, data } = useFetcher<SearchResult>();
   const remote = term.length >= 2;
+  const found = remote && data?.term === term ? data : undefined;
 
   useEffect(() => {
     if (!remote) return;
@@ -103,7 +71,7 @@ function Results({ term, pages, canQuote, close }: Sources & { term: string; clo
     return () => clearTimeout(timer);
   }, [term, remote, load]);
 
-  const words = fold(term).split(" ");
+  const words = (fold(term) || literalFold(term)).split(" ");
 
   const match = (text: string) => {
     const value = fold(text);
@@ -125,76 +93,144 @@ function Results({ term, pages, canQuote, close }: Sources & { term: string; clo
   const quotes = found?.quotes ?? [];
   const customers = found?.customers ?? [];
   const products = found?.products ?? [];
-  const catalogue = products.length > 0 || (remote && !busy && !quotes.length && !customers.length);
+  const empty = !create && !links.length && !quotes.length && !customers.length && !products.length;
+  const catalogue = products.length > 0 || (found && !quotes.length && !customers.length);
 
-  const go = (to: string) => () => {
+  const quotePath = (id: number) => `/app/quotes/${id}`;
+  const customerPath = (name: string) => `/app/devis?q=${encodeURIComponent(name)}`;
+
+  const productPath = (p: SearchResult["products"][number]) =>
+    keepQuote(`/app/catalogue/${p.numericId}${p.variantNumericId ? `?variante=${p.variantNumericId}` : ""}`);
+
+  const go = (to: string) => {
     close();
     void navigate(to);
   };
 
+  // Entrée pendant la frappe attend la bonne réponse. La recherche dans le
+  // catalogue reste un choix explicite quand rien ne correspond.
+  useEffect(() => {
+    if (!found || enterFor.current !== term) return;
+    enterFor.current = null;
+
+    if (quotes.length) go(quotePath(quotes[0].id));
+    else if (customers.length) go(customerPath(customers[0]));
+    else if (products.length) go(productPath(products[0]));
+  }, [term, found]);
+
   return (
-    <CommandList label={t("Résultats")} aria-busy={busy} className="min-h-0 max-h-(--taille-560) overscroll-contain p-1.75">
-      {create && (
-        <CommandGroup heading={t("Actions")}>
-          <CommandItem
-            value="new-quote"
-            onSelect={() => {
-              close();
-              void submit(null, { method: "post", action: "/app?index" });
-            }}
-          >
-            {t("Nouveau devis")}
-          </CommandItem>
-        </CommandGroup>
-      )}
-      {links.length > 0 && (
-        <CommandGroup heading={t("Pages")}>
-          {links.map(({ to, label }) => (
-            <CommandItem key={to} value={`page-${to}`} onSelect={go(to)}>
-              {label}
+    <Command
+      shouldFilter={false}
+      vimBindings={false}
+      label={t("Rechercher")}
+      loop
+      className="h-auto max-h-(--taille-76dvh) min-w-0"
+    >
+      <div className="flex shrink-0 items-center border-b border-border">
+        <CommandInput
+          placeholder={t("Page, devis, client, produit…")}
+          value={query}
+          onValueChange={(value) => {
+            enterFor.current = null;
+            setQuery(value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing && busy && empty) {
+              e.preventDefault();
+              enterFor.current = term;
+            }
+          }}
+          maxLength={100}
+        />
+        <DialogClose
+          aria-label={t("Fermer")}
+          aria-keyshortcuts="Escape"
+          onKeyDown={(e) => {
+            // Le raccourci Entrée de la liste ne doit pas intercepter le bouton.
+            if (e.key === "Enter") e.stopPropagation();
+          }}
+          className="flex size-11 shrink-0 items-center justify-center bg-transparent p-0 text-muted-foreground"
+        >
+          <XIcon className="size-4" aria-hidden="true" />
+        </DialogClose>
+      </div>
+      <CommandList key={term} label={t("Résultats")} aria-busy={busy} className="min-h-0 max-h-(--taille-560) overscroll-contain p-1.75">
+        {create && (
+          <CommandGroup heading={t("Actions")}>
+            <CommandItem
+              value="new-quote"
+              onSelect={() => {
+                close();
+                void submit(null, { method: "post", action: "/app?index" });
+              }}
+            >
+              {t("Nouveau devis")}
             </CommandItem>
-          ))}
-        </CommandGroup>
-      )}
-      {quotes.length > 0 && (
-        <CommandGroup heading={t("Devis")}>
-          {quotes.map((q) => (
-            <CommandItem key={q.id} value={`quote-${q.id}`} onSelect={go(`/app/quotes/${q.id}`)}>
-              <ResultText
-                label={q.title || t("Sans titre")}
-                hint={[q.number, q.customer, q.owner].filter(Boolean).join(" · ")}
-              />
+          </CommandGroup>
+        )}
+        {links.length > 0 && (
+          <CommandGroup heading={t("Pages")}>
+            {links.map(({ to, label }) => (
+              <CommandItem key={to} value={`page-${to}`} onSelect={() => go(to.startsWith("/app/catalogue") ? keepQuote(to) : to)}>
+                {label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {quotes.length > 0 && (
+          <CommandGroup heading={t("Devis")}>
+            {quotes.map((q) => (
+              <CommandItem key={q.id} value={`quote-${q.id}`} onSelect={() => go(quotePath(q.id))}>
+                <ResultText
+                  label={q.title || t("Sans titre")}
+                  hint={[q.number, q.customer, q.owner].filter(Boolean).join(" · ")}
+                />
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {customers.length > 0 && (
+          <CommandGroup heading={t("Clients")}>
+            {customers.map((name) => (
+              <CommandItem key={name} value={`customer-${name}`} onSelect={() => go(customerPath(name))}>
+                <ResultText label={name} hint={t("Ses devis")} />
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {catalogue && (
+          <CommandGroup heading={t("Produits")}>
+            {products.map((p) => (
+              <CommandItem key={p.numericId} value={`product-${p.numericId}`} onSelect={() => go(productPath(p))}>
+                <ResultText label={p.title} hint={[p.vendor, p.variantTitle].filter(Boolean).join(" · ")} />
+              </CommandItem>
+            ))}
+            <CommandItem value="catalogue-search" onSelect={() => go(keepQuote(`/app/catalogue?q=${encodeURIComponent(term)}`))}>
+              {t("Chercher « {q} » dans le catalogue", { q: term })}
             </CommandItem>
-          ))}
-        </CommandGroup>
-      )}
-      {customers.length > 0 && (
-        <CommandGroup heading={t("Clients")}>
-          {customers.map((name) => (
-            <CommandItem key={name} value={`customer-${name}`} onSelect={go(`/app/devis?q=${encodeURIComponent(name)}`)}>
-              <ResultText label={name} hint={t("Ses devis")} />
-            </CommandItem>
-          ))}
-        </CommandGroup>
-      )}
-      {catalogue && (
-        <CommandGroup heading={t("Produits")}>
-          {products.map((p) => (
-            <CommandItem key={p.numericId} value={`product-${p.numericId}`} onSelect={go(`/app/catalogue/${p.numericId}`)}>
-              <ResultText label={p.title} hint={p.vendor} />
-            </CommandItem>
-          ))}
-          <CommandItem value="catalogue-search" onSelect={go(`/app/catalogue?q=${encodeURIComponent(term)}`)}>
-            {t("Chercher « {q} » dans le catalogue", { q: term })}
-          </CommandItem>
-        </CommandGroup>
-      )}
-      {(busy || (!remote && !create && !links.length)) && (
-        <div role="status" className="break-words px-2 py-4 text-center text-sm text-muted-foreground">
-          {busy ? t("Recherche en cours") : t("Aucun résultat pour « {q} »", { q: term })}
-        </div>
-      )}
-    </CommandList>
+          </CommandGroup>
+        )}
+        {(busy || empty) && (
+          <div role="status" className="break-words px-2 py-4 text-center text-sm text-muted-foreground">
+            {busy ? t("Recherche en cours") : t("Aucun résultat pour « {q} »", { q: term })}
+          </div>
+        )}
+      </CommandList>
+      <div className="hidden shrink-0 items-center h-11 gap-4 border-t border-border px-4 text-xs text-muted-foreground sm:pointer-fine:flex">
+        <Shortcut keys="↑↓" label={t("Choisir")} />
+        <Shortcut keys="↵" label={t("Ouvrir{el}", { el: "" })} />
+        <Shortcut keys={shortcut} label={t("Fermer")} />
+      </div>
+    </Command>
+  );
+}
+
+function Shortcut({ keys, label }: { keys: string; label: string }) {
+  return (
+    <span className="flex items-center gap-1">
+      <Kbd className="min-w-6 px-1.5">{keys}</Kbd>
+      {label.toLocaleLowerCase()}
+    </span>
   );
 }
 

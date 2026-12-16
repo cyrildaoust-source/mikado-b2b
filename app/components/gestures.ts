@@ -167,8 +167,9 @@ export function useSwipePager({
 
   const end = (e: ReactPointerEvent, cancel: boolean) => {
     const s = g.current;
+    if (!s || s.id !== e.pointerId) return false;
     g.current = null;
-    if (!s || s.id !== e.pointerId || s.axis !== "x") return false;
+    if (s.axis !== "x") return false;
     swiped.current = true;
     const el = target();
     if (!el) return true;
@@ -186,16 +187,18 @@ export function useSwipePager({
 
   return {
     onPointerDown(e: ReactPointerEvent) {
+      if (!e.isPrimary) {
+        const el = target();
+        if (el && g.current?.axis === "x") settle(el, 0, SNAP_BACK);
+        g.current = null;
+        return;
+      }
       swiped.current = false;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (e.target instanceof Element && e.target.closest("button, a, input, textarea, select")) return;
-      const el = target();
-      // Attrapée en vol : elle repart d'où elle est, sans saut.
-      const base = el ? currentX(el) : 0;
-      if (el) track(el, base);
       const v = velocityTracker();
-      v.add(base);
-      g.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base, offset: base, axis: null, v };
+      v.add(0);
+      g.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, base: 0, offset: 0, axis: null, v };
     },
     onPointerMove(e: ReactPointerEvent) {
       const s = g.current;
@@ -205,14 +208,19 @@ export function useSwipePager({
       if (!s.axis) {
         if (Math.hypot(dx, dy) < SLOP) return;
         s.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-        if (s.axis === "x") e.currentTarget.setPointerCapture?.(e.pointerId);
+        // Un simple toucher ou un défilement laisse la photo finir sa course.
+        if (s.axis === "x") {
+          const el = target();
+          s.base = el ? currentX(el) : 0;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+        }
       }
       if (s.axis !== "x") return;
       const raw = s.base + dx;
       const min = canStep(1) ? -Infinity : 0,
         max = canStep(-1) ? Infinity : 0;
       s.offset = rubberBand(raw, min, max);
-      s.v.add(s.offset);
+      s.v.add(s.offset - s.base);
       const el = target();
       if (el) track(el, s.offset);
     },

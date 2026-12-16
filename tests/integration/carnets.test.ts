@@ -14,6 +14,7 @@ import {
   getFile,
   getNotebook,
   importLegacy,
+  keepBothPages,
   listNotebooks,
   photoToMoodBoard,
   restorePage,
@@ -105,6 +106,28 @@ test("carnet libre : sans projet, pages, photos, puis rattaché à un devis", as
   assert.equal((await getNotebook(anne, n.id)).quote, null);
   await assert.rejects(getNotebook(admin, n.id));
   assert.ok(await getFile(anne, n.id, photo.id));
+});
+
+test("conflit de carnet : conserver les deux versions sans toucher à la page d'origine", async () => {
+  const anne = await architect("Anne");
+  const bob = await architect("Bob");
+  const { id } = await createNotebook(anne, { shop });
+  const first = (await getNotebook(anne, id)).pages[0];
+  const page = await addPage(anne, id, null, "blank");
+  await deletePage(anne, id, first.id);
+  const original = emptyPage("grid");
+  const local = emptyPage("lines");
+  await savePage(anne, id, page.id, 0, original);
+  await assert.rejects(savePage(anne, id, page.id, 0, local), /autre appareil/);
+  await assert.rejects(keepBothPages(bob, id, page.id, local));
+  await assert.rejects(keepBothPages(anne, id, first.id, local), /supprimée/);
+  await assert.rejects(keepBothPages(anne, id, page.id, { ...local, items: [{}] }), /illisible/);
+  const kept = await keepBothPages(anne, id, page.id, local);
+  assert.deepEqual(kept.original, { id: page.id, version: 1, content: original });
+  assert.deepEqual((await getNotebook(anne, id)).pages, [
+    kept.original,
+    { id: kept.copy.id, version: 0, content: local },
+  ]);
 });
 
 test("ancien carnet du devis : recopié une fois dans un carnet rattaché", async () => {

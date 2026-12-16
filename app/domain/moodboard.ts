@@ -5,6 +5,7 @@ import { LIBRARY_SOURCE } from "./library";
 import { jeton } from "../design/jetons";
 
 export const MAX_UPLOADS = 60;
+export const MAX_BOARD_TEXT = 2000;
 
 export const BOARD_RATIO = 16 / 9;
 export const WHOLE_PROJECT = "projet";
@@ -71,7 +72,7 @@ export const itemSchema = z.discriminatedUnion("kind", [
   z.object({
     ...base,
     kind: z.literal("text"),
-    text: z.string().max(2000),
+    text: z.string().max(MAX_BOARD_TEXT),
     style: z.enum(["title", "body", "small"]).default("body"),
     color: hex.default(jeton("--couleur-16181a")),
     align: z.enum(["left", "center", "right"]).default("left"),
@@ -191,6 +192,50 @@ export function duplicatePage(b: Board): Board {
     room,
     itemsBackToFront: b.itemsBackToFront.map((i) => ({ ...i, id: newId() })),
   };
+}
+
+/** Une autre fenêtre a enregistré depuis la lecture. Ne reporter que les
+ * modifications locales, en gardant les deux pages si elles ont divergé. */
+export function mergePages(base: Board[], local: Board[], remote: Board[]) {
+  const before = new Map(base.map((b) => [b.key, b]));
+  const here = new Set(local.map((b) => b.key));
+  // Deux premières ouvertures créent chacune les mêmes éléments avec des
+  // identifiants aléatoires. Comparer leur contenu dans l'ordre des calques.
+  const content = (b?: Board) => b && JSON.stringify(
+    boardSchema.parse(b),
+    (key, value) => key === "id" ? undefined : value,
+  );
+  const copies = new Map<string, string>();
+  let restored = false;
+  const boards = remote.filter((b) => {
+    if (here.has(b.key) || !before.has(b.key)) return true;
+    if (content(b) === content(before.get(b.key))) return false;
+    restored = true; // suppression locale, modification distante
+    return true;
+  });
+  let after = -1;
+  for (const b of local) {
+    const index = boards.findIndex((other) => other.key === b.key);
+    const original = content(before.get(b.key));
+    const current = content(b);
+    if (index >= 0) after = index;
+    if (current === original) continue;
+    if (index < 0) {
+      if (original) restored = true; // modification locale, suppression distante
+      boards.splice(++after, 0, b);
+      continue;
+    }
+    const saved = content(boards[index]);
+    if (saved === original || saved === current) {
+      boards[index] = b;
+    } else {
+      const room = roomOf(b);
+      const key = pageKey(room);
+      copies.set(b.key, key);
+      boards.splice(++after, 0, { ...b, key, room });
+    }
+  }
+  return { boards, copies, restored };
 }
 
 export type PaletteItem = {

@@ -650,6 +650,8 @@ label.button.is-busy:has(> input[type="file"]) {
   cursor: zoom-in;
 }
 button.product-photo-open img {
+  /* En cas d'échec, le texte alternatif garde le cadre de la photo. */
+  display: block;
   width: 100%;
   height: 100%;
 }
@@ -710,6 +712,11 @@ dialog.photo-viewer::backdrop {
   font-size: var(--t-meta);
   font-variant-numeric: tabular-nums;
 }
+.photo-viewer .photo-viewer-detail {
+  min-width: var(--touch);
+  padding-inline: var(--compact-pad);
+  font-variant-numeric: tabular-nums;
+}
 .photo-viewer-stage {
   position: relative;
   display: grid;
@@ -717,7 +724,7 @@ dialog.photo-viewer::backdrop {
   min-height: 0;
   padding: var(--espace-24) var(--espace-72);
   overflow: hidden;
-  touch-action: pan-y;
+  touch-action: none;
   user-select: none;
 }
 .photo-viewer-scroll {
@@ -725,7 +732,15 @@ dialog.photo-viewer::backdrop {
   height: 100%;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  touch-action: pan-y;
+  overflow-anchor: none;
+  touch-action: none;
+}
+.photo-viewer-scroll[data-detail] {
+  overflow: auto;
+  cursor: grab;
+}
+.photo-viewer-scroll[data-detail]:active {
+  cursor: grabbing;
 }
 .photo-viewer-stage img {
   display: block;
@@ -767,6 +782,9 @@ dialog.photo-viewer::backdrop {
   object-fit: contain;
 }
 @media (max-width: 700px) {
+  .photo-viewer > header button {
+    padding-inline: var(--compact-pad);
+  }
   .photo-viewer-stage {
     padding: var(--espace-12);
   }
@@ -812,6 +830,7 @@ dialog.photo-viewer::backdrop {
   .photo-viewer > header {
     flex-wrap: wrap;
     justify-content: flex-end;
+    column-gap: var(--espace-8);
     row-gap: var(--espace-4);
   }
   .photo-viewer-title {

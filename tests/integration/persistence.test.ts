@@ -149,6 +149,15 @@ function mock(
     },
   };
 }
+test("les nouvelles tentatives simultanées d’un même envoi confirment une seule révision", async () => {
+  const { id, version } = await createQuote(shop, state());
+  const s = { ...state(), project: "Même envoi" };
+  const versions = await Promise.all(
+    Array.from({ length: 4 }, () => saveQuote(shop, id, version, s, false, { retry: true })),
+  );
+  assert.deepEqual(versions, Array(4).fill(version + 1));
+  assert.equal(await db.revision.count({ where: { quoteId: id } }), 2);
+});
 test("isolation, concurrence, snapshots et archivage", async () => {
   const q = await createQuote(shop, state());
   try {
@@ -157,6 +166,13 @@ test("isolation, concurrence, snapshots et archivage", async () => {
     s.project = "Modifié";
     await saveQuote(shop, q.id, 1, s);
     await assert.rejects(() => saveQuote(shop, q.id, 1, s));
+    // Une réponse perdue permet de reconnaître l'envoi exact, jamais
+    // d'appliquer une autre saisie depuis la version dépassée.
+    assert.equal(await saveQuote(shop, q.id, 1, s, false, { retry: true }), 2);
+    await assert.rejects(
+      () => saveQuote(shop, q.id, 1, { ...s, project: "Concurrent" }, false, { retry: true }),
+      /a changé/,
+    );
     const r = await db.revision.findUniqueOrThrow({
       where: { quoteId_version: { quoteId: q.id, version: 1 } },
     });

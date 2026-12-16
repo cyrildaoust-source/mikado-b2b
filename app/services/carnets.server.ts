@@ -238,7 +238,7 @@ async function insertPage(
   for (const p of pages.slice(at).reverse())
     await tx.notebookPage.update({ where: { id: p.id }, data: { position: p.position + 1 } });
   const page = await tx.notebookPage.create({
-    data: { ...data, notebookId: id, position: at },
+    data: { ...data, notebookId: id, position: (pages[at - 1]?.position ?? -1) + 1 },
     select: { id: true, version: true },
   });
   await tx.notebook.update({ where: { id }, data: { updatedAt: new Date() } });
@@ -300,6 +300,21 @@ async function checkedPage(id: string, raw: FormValue | JsonInput) {
 }
 
 export class Conflict extends KeyedError {}
+
+/** Garde la page de l'autre appareil intacte et ajoute le brouillon en fin de carnet. */
+export async function keepBothPages(who: Who, id: string, pageId: string, raw: FormValue | JsonInput) {
+  await assertNotebook(who, id);
+  const content = await checkedPage(id, raw);
+  return db.$transaction(async (tx) => {
+    const original = await tx.notebookPage.findFirst({
+      where: { id: pageId, notebookId: id },
+      select: { id: true, version: true, content: true },
+    });
+    if (!original) throw Error("Cette page a été supprimée. Rechargez le carnet.");
+    const copy = await insertPage(tx, id, null, { content });
+    return { original: { ...original, content: readPage(original.content) }, copy };
+  });
+}
 
 /**
  * Enregistre une page. `version` est celle que le navigateur a lue : si un

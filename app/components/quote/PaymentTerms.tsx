@@ -7,7 +7,6 @@ import {
   paymentText,
   setDeliveryFee,
   DELIVERY_OPTIONS,
-  money,
   lineTotal,
   DELIVERY_WISH_NOTE,
   accessMissing,
@@ -16,6 +15,7 @@ import {
 } from "../../domain/quote";
 import { isOneOf } from "../../domain/one-of";
 import { useT } from "../../i18n/react";
+import { DecimalField } from "./NumberField";
 import { Disclosure } from "../Disclosure";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
 import { NativeSelect } from "~/components/ui/native-select";
@@ -43,7 +43,7 @@ export function PaymentTerms({
   onChange: (s: QuoteState) => void;
   hint?: string;
 }) {
-  const { t, tx, lang } = useT();
+  const { t, tx, lang, money } = useT();
   const fee = s.extras.find((e) => e.deliveryFee && e.selected);
   const deliveryChoice = fee ? String(fee.chargePercent) : "none";
   const value =
@@ -109,16 +109,9 @@ export function PaymentTerms({
       {s.payment === "deposit" && (
         <label>
           {t("Acompte %")}
-          <Input
-            type="number"
-            inputMode="numeric"
-            min="0"
-            max="100"
-            step=".01"
-            value={s.depositPercent ?? ""}
-            onChange={(e) => {
-              const depositPercent =
-                e.target.value === "" ? null : Number(e.target.value);
+          <DecimalField
+            value={s.depositPercent ?? undefined}
+            onValue={(depositPercent) => {
               onChange({
                 ...s,
                 depositPercent,

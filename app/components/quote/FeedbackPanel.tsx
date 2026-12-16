@@ -1,7 +1,6 @@
 import { Disclosure } from "../Disclosure";
 import { useState } from "react";
 import { INTL, type Lang } from "../../i18n/core";
-import { money } from "../../domain/format";
 import type { QuoteState } from "../../domain/quote";
 import { feedbackChanges } from "../../domain/feedback";
 import type { QuoteFeedbackView } from "../../services/feedback.server";
@@ -28,7 +27,7 @@ function FeedbackItem({
   disabled: boolean;
   onPreview: (fb: QuoteFeedbackView) => void;
 }) {
-  const { t, tx, lang } = useT();
+  const { t, tx, lang, money } = useT();
   return (
     <article className="feedback-item">
       <div className="decision-head">

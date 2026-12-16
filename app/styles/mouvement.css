@@ -547,10 +547,12 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   /* Panneau de dépôt et tiroir du catalogue sur tablette : ils apparaissent
      en place, sans glisser. Chevrons des volets : ils basculent d'un coup. */
   .drop-panel,
-  .drop-panel.open,
+  .drop-panel.open {
+    transition-property: opacity, visibility;
+  }
   .catalogue-pane,
   .catalogue-open .catalogue-pane {
-    transition-property: opacity, visibility;
+    transition: none;
   }
   summary::before,
   summary::after,

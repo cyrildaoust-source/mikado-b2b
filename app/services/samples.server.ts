@@ -58,10 +58,17 @@ type SampleForm = {
   note: FormValue;
 };
 
+export const staleBasket = {
+  ok: false,
+  stale: true,
+  error: "Votre sélection a changé. Vérifiez les échantillons avant de réessayer.",
+} as const;
+
 export async function createSampleRequest(
   userId: number,
   form: SampleForm,
-): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
+  basketIds?: number[],
+): Promise<{ ok: true; id: number } | { ok: false; error: string; stale?: true }> {
   const items = parseSampleItems(form.items);
   if (!items.length) return { ok: false, error: "Cochez au moins une finition." };
   const since = new Date(Date.now() - 86400000);
@@ -72,17 +79,30 @@ export async function createSampleRequest(
       error: "Vous avez déjà envoyé dix demandes aujourd'hui. Écrivez à shop@mikadodeco.be si c'est urgent.",
     };
   const clean = (v: FormValue, max: number) => (rawText(v) ?? "").trim().slice(0, max);
-  const request = await db.sampleRequest.create({
-    data: {
-      userId,
-      project: clean(form.project, 120),
-      neededBy: parseNeededBy(form.neededBy),
-      delivery: parseDelivery(form.delivery),
-      note: clean(form.note, 1000),
-      items: { create: items },
-    },
-    include: { items: true, user: { select: { name: true, email: true } } },
+  const request = await db.$transaction(async (tx) => {
+    if (basketIds) {
+      // Deux onglets peuvent confirmer simultanément la même sélection.
+      // Seul le premier peut la consommer. Un échec rend les lignes au panier.
+      const current = await tx.$queryRaw<{ id: number }[]>`
+        SELECT id FROM "SampleBasketItem" WHERE "userId" = ${userId}
+        ORDER BY "createdAt", id FOR UPDATE`;
+      if (current.length !== basketIds.length || current.some((row, i) => row.id !== basketIds[i]))
+        return null;
+      await tx.sampleBasketItem.deleteMany({ where: { userId, id: { in: basketIds } } });
+    }
+    return tx.sampleRequest.create({
+      data: {
+        userId,
+        project: clean(form.project, 120),
+        neededBy: parseNeededBy(form.neededBy),
+        delivery: parseDelivery(form.delivery),
+        note: clean(form.note, 1000),
+        items: { create: items },
+      },
+      include: { items: true, user: { select: { name: true, email: true } } },
+    });
   });
+  if (!request) return staleBasket;
   await audit({ kind: "samples.request", ref: request.id, detail: { items: items.length } });
   const mail = renderMail({
     preheader: `${items.length} échantillon${items.length > 1 ? "s" : ""} à préparer`,

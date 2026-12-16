@@ -1643,8 +1643,6 @@ export const nl = {
     "Titel van het notitieboek",
   "Sans projet · Rattacher à un projet":
     "Zonder project · Aan een project koppelen",
-  "Recharger":
-    "Opnieuw laden",
   "Rétablir":
     "Opnieuw",
   "Changer de projet":
@@ -2718,6 +2716,8 @@ export const nl = {
     "Op te sturen",
   "Projet (facultatif)":
     "Project (optioneel)",
+  "À recevoir avant le":
+    "Te ontvangen vóór",
   "À recevoir avant le (facultatif)":
     "Te ontvangen vóór (optioneel)",
   "Message (facultatif)":
@@ -4833,8 +4833,6 @@ export const nl = {
     "Offline: bewaard op dit toestel",
   "Enregistrement impossible.":
     "Opslaan niet mogelijk.",
-  "Des traits pris hors ligne ont été repris de cet appareil.":
-    "Lijnen die offline getekend zijn, zijn van dit toestel overgenomen.",
   "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.":
     "Stylus gedetecteerd: met de vinger scrolt u nu door de pagina's. De knop ‘Vinger’ wijzigt dat.",
   "Page non ajoutée.":
@@ -5056,4 +5054,44 @@ export const nl = {
     "Met Prisma 6 vereist de pooler in transactiemodus de instelling pgbouncer=true.",
   "URL de migration absente.":
     "De migratie-URL ontbreekt.",
+  "Le devis se fermera après l’enregistrement.":
+    "De offerte sluit zodra deze is opgeslagen.",
+  "Impossible de garder une copie sur cet appareil.":
+    "Op dit apparaat kon geen kopie worden opgeslagen.",
+  "Abandonner les modifications":
+    "Wijzigingen verwerpen",
+  "Garder une copie et quitter":
+    "Kopie bewaren en afsluiten",
+  "Saisie non appliquée. Deux décimales maximum.":
+    "Waarde niet toegepast. Gebruik maximaal twee decimalen.",
+  "Saisissez un pourcentage entre 0 et 100.":
+    "Voer een percentage tussen 0 en 100 in.",
+  "Saisissez une valeur.":
+    "Voer een waarde in.",
+  "Votre sélection a changé. Vérifiez les échantillons avant de réessayer.":
+    "Uw selectie is gewijzigd. Controleer de stalen en probeer het opnieuw.",
+  "Cette pièce a été retirée. Choisissez une autre pièce avant d’ajouter le produit.":
+    "Deze ruimte is verwijderd. Kies een andere ruimte voordat u het product toevoegt.",
+  "Pièces sur cet appareil ({local}) et dans le devis enregistré ({saved})":
+    "Ruimtes op dit apparaat ({local}) en in de opgeslagen offerte ({saved})",
+  "{name} se trouve en position {position} dans « {room} » ici et en position {savedPosition} dans « {savedRoom} » dans le devis enregistré.":
+    "{name} staat hier op positie {position} in ‘{room}’ en in de opgeslagen offerte op positie {savedPosition} in ‘{savedRoom}’.",
+  "La page {n} a été modifiée ailleurs. Ajoutez votre version en fin de carnet.":
+    "Pagina {n} is elders gewijzigd. Voeg uw versie toe aan het einde van het notitieboek.",
+  "Conserver les deux versions":
+    "Beide versies behouden",
+  "Votre version a été ajoutée en fin de carnet.":
+    "Uw versie is toegevoegd aan het einde van het notitieboek.",
+  "Deux versions de la même page ont été conservées sur des pages séparées.":
+    "Beide versies van deze pagina zijn op afzonderlijke pagina’s bewaard.",
+  "Une page modifiée dans un autre onglet a été conservée malgré sa suppression.":
+    "Een verwijderde pagina is bewaard omdat ze in een ander tabblad is gewijzigd.",
+  "Texte trop long. Collez-le en blocs de {n} caractères maximum.":
+    "Tekst te lang. Plak de tekst in blokken van maximaal {n} tekens.",
+  "Limite de {n} caractères atteinte.":
+    "De limiet van {n} tekens is bereikt.",
+  "La commune ne correspond pas au code postal {cp}.":
+    "De gemeente komt niet overeen met postcode {cp}.",
+  "Aller au devis":
+    "Naar de offerte",
 } satisfies Record<string, string>;

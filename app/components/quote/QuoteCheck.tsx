@@ -2,7 +2,7 @@ import { Disclosure } from "../Disclosure";
 import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { z } from "zod";
-import { money, signedMoney, totals, type QuoteState } from "../../domain/quote";
+import { totals, type QuoteState } from "../../domain/quote";
 import {
   applyCheck,
   checkQuote,
@@ -88,7 +88,7 @@ export function QuoteCheckBanner({
   check: QuoteCheck | null;
   onOpen: () => void;
 }) {
-  const { t } = useT();
+  const { t, signedMoney } = useT();
   if (!check || (!check.counts.price && !check.counts.gone)) return null;
   const tone = check.counts.gone ? "is-gone" : "is-price";
   return (
@@ -136,7 +136,7 @@ export function QuoteCheckDialog({
   onReplace?: (item: CheckItem) => void;
   onClose: () => void;
 }) {
-  const { t, tx, lang } = useT();
+  const { t, tx, lang, money, signedMoney } = useT();
   const { check, snapshot, demoSkus, loading, error } = checker;
   const [choices, setChoices] = useState<Record<string, CheckChoice>>({});
   const choose = (id: string, c: CheckChoice) =>

@@ -1,3 +1,4 @@
+import { literalFold } from "../domain/search-fold";
 import { rankBySearch } from "../domain/search-rank";
 import { createHash } from "node:crypto";
 import { DEMO_REEL } from "./demo-catalogue-reel";
@@ -824,7 +825,7 @@ export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE ===
 ];
 
 function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
-  const q = (filters.q || "").toLowerCase().trim();
+  const words = literalFold(filters.q || "").split(/\s+/).filter(Boolean);
   const types = chosenTypes(filters);
   const pieces = shelfOf(filters.rayon) === "pieces";
   return demoProducts
@@ -841,8 +842,10 @@ function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
       )
       // Chaque mot cherché doit se trouver, comme dans la recherche Shopify
       .filter((p) => {
-        const text = `${p.title} ${p.vendor} ${p.productType} ${p.productVariants.map((v) => v.sku).join(" ")}`.toLowerCase();
-        return q.split(/\s+/).filter(Boolean).every((w) => text.includes(w));
+        if (!words.length) return true;
+        const variants = p.productVariants.map((v) => `${v.sku} ${finish(v.title)}`).join(" ");
+        const text = literalFold(`${p.title} ${p.vendor} ${p.productType} ${variants}`);
+        return words.every((w) => text.includes(w));
       });
 }
 

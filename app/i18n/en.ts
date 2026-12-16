@@ -1643,8 +1643,6 @@ export const en = {
     "Notebook title",
   "Sans projet · Rattacher à un projet":
     "No project · Link to a project",
-  "Recharger":
-    "Reload",
   "Rétablir":
     "Redo",
   "Changer de projet":
@@ -2720,6 +2718,8 @@ export const en = {
     "Project (optional)",
   "À recevoir avant le (facultatif)":
     "Needed by (optional)",
+  "À recevoir avant le":
+    "Needed by",
   "Message (facultatif)":
     "Message (optional)",
   "Visite au showroom":
@@ -4833,8 +4833,6 @@ export const en = {
     "Offline: kept on this device",
   "Enregistrement impossible.":
     "Could not save.",
-  "Des traits pris hors ligne ont été repris de cet appareil.":
-    "Strokes drawn offline have been restored from this device.",
   "Stylet détecté : le doigt fait maintenant défiler les pages. Le bouton « Doigt » le change.":
     "Stylus detected: your finger now scrolls the pages. The ‘Finger’ button changes this.",
   "Page non ajoutée.":
@@ -5056,4 +5054,44 @@ export const en = {
     "With Prisma 6, the transaction pooler requires pgbouncer=true.",
   "URL de migration absente.":
     "The migration URL is missing.",
+  "Le devis se fermera après l’enregistrement.":
+    "The quote will close once it has been saved.",
+  "Impossible de garder une copie sur cet appareil.":
+    "A copy could not be saved on this device.",
+  "Abandonner les modifications":
+    "Discard changes",
+  "Garder une copie et quitter":
+    "Keep a copy and leave",
+  "Saisie non appliquée. Deux décimales maximum.":
+    "Value not applied. Use up to two decimal places.",
+  "Saisissez un pourcentage entre 0 et 100.":
+    "Enter a percentage between 0 and 100.",
+  "Saisissez une valeur.":
+    "Enter a value.",
+  "Votre sélection a changé. Vérifiez les échantillons avant de réessayer.":
+    "Your selection has changed. Check the samples before trying again.",
+  "Cette pièce a été retirée. Choisissez une autre pièce avant d’ajouter le produit.":
+    "This room has been removed. Choose another room before adding the product.",
+  "Pièces sur cet appareil ({local}) et dans le devis enregistré ({saved})":
+    "Rooms on this device ({local}) and in the saved quote ({saved})",
+  "{name} se trouve en position {position} dans « {room} » ici et en position {savedPosition} dans « {savedRoom} » dans le devis enregistré.":
+    "{name} is in position {position} in “{room}” here and in position {savedPosition} in “{savedRoom}” in the saved quote.",
+  "La page {n} a été modifiée ailleurs. Ajoutez votre version en fin de carnet.":
+    "Page {n} was edited elsewhere. Add your version to the end of the notebook.",
+  "Conserver les deux versions":
+    "Keep both versions",
+  "Votre version a été ajoutée en fin de carnet.":
+    "Your version was added to the end of the notebook.",
+  "Deux versions de la même page ont été conservées sur des pages séparées.":
+    "Both versions of this page were kept on separate pages.",
+  "Une page modifiée dans un autre onglet a été conservée malgré sa suppression.":
+    "A deleted page was kept because it was edited in another tab.",
+  "Texte trop long. Collez-le en blocs de {n} caractères maximum.":
+    "Text too long. Paste it in blocks of up to {n} characters.",
+  "Limite de {n} caractères atteinte.":
+    "The limit of {n} characters has been reached.",
+  "La commune ne correspond pas au code postal {cp}.":
+    "The municipality does not match postcode {cp}.",
+  "Aller au devis":
+    "Skip to quote",
 } satisfies Record<string, string>;

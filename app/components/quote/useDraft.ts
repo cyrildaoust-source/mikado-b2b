@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useBeforeUnload } from "react-router";
 import {
   quoteSchema,
@@ -43,9 +43,10 @@ export function useDraft(
   version: number,
   savedAt: string | null = null,
 ) {
-  const [state, setState] = useState(() =>
-      quoteSchema.parse(JSON.parse(initial)),
-    ),
+  const [{ state, mark }, setEdit] = useState(() => ({
+      state: quoteSchema.parse(JSON.parse(initial)),
+      mark: 0,
+    })),
     [dirty, setDirty] = useState(false),
     [recovery, setRecovery] = useState<Found | null>(null),
     [conflict, setConflict] = useState<Found | null>(null),
@@ -54,10 +55,15 @@ export function useDraft(
   // Compte des modifications : « Annuler » sait si le devis a bougé depuis un geste.
   const revision = useRef(0);
   const own = useRef<string | null>(null);
+  // « Annuler » peut rappeler change après la fin d'un enregistrement.
+  const latestVersion = useRef(version);
   const editedFromVersion = useRef<number | null>(null);
-  const baseVersion = editedFromVersion.current ?? version;
+  // Lire au départ de la requête, même si le minuteur a été créé
+  // dans le rendu qui vient de recevoir la réponse précédente.
+  const baseVersion = () => editedFromVersion.current ?? latestVersion.current;
   const scannedBase = useRef<string | null>(null);
   useEffect(() => {
+    latestVersion.current = version;
     if (!base) return;
     own.current = `${base}:${tabId()}`;
     const recoverOwnCopy = scannedBase.current !== base;
@@ -73,31 +79,47 @@ export function useDraft(
       removeEntry(store, key);
     }
   }, [base, version]);
+  const keep = useCallback(() => {
+    if (!dirty || editedFromVersion.current === null) return false;
+    const ok = !!own.current && writeEntry(storage(), own.current, {
+      version: editedFromVersion.current, savedAt: Date.now(), state,
+    });
+    setStorageError(!ok);
+    return ok;
+  }, [dirty, state]);
   useEffect(() => {
-    if (!dirty || !own.current) return;
-    const key = own.current;
-    const t = setTimeout(() => {
-      setStorageError(!writeEntry(storage(), key, { version: editedFromVersion.current ?? version, savedAt: Date.now(), state }));
-    }, 300);
-    return () => clearTimeout(t);
-  }, [state, dirty, version]);
+    if (!dirty) return;
+    const t = setTimeout(keep, 300);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("pagehide", keep);
+    };
+  }, [dirty, keep, version]);
   useBeforeUnload((e) => {
-    if (dirty) {
+    if (dirty && editedFromVersion.current !== null) {
+      keep();
       e.preventDefault();
       e.returnValue = "";
     }
   });
   function change(next: QuoteState | ((s: QuoteState) => QuoteState)) {
-    if (editedFromVersion.current === null) editedFromVersion.current = version;
-    revision.current += 1;
-    setState((s) => repriceExtras(next instanceof Function ? next(s) : next));
+    if (editedFromVersion.current === null) editedFromVersion.current = latestVersion.current;
+    // La révision voyage avec le contenu, même si React diffère son rendu.
+    const mark = ++revision.current;
+    setEdit(({ state }) => ({
+      state: repriceExtras(next instanceof Function ? next(state) : next),
+      mark,
+    }));
     setDirty(true);
   }
   const dropOwn = () => own.current && removeEntry(storage(), own.current);
   return {
     state,
+    mark,
     dirty,
     change,
+    keep,
     recovery: recovery?.state ?? null,
     conflict,
     storageError,
@@ -116,10 +138,12 @@ export function useDraft(
     },
     baseVersion,
     rebase: (v: number) => {
+      latestVersion.current = v;
       editedFromVersion.current = v;
       setLastSync(new Date().toISOString());
     },
-    saved: () => {
+    saved: (v = version) => {
+      latestVersion.current = v;
       editedFromVersion.current = null;
       setDirty(false);
       setLastSync(new Date().toISOString());
@@ -127,8 +151,7 @@ export function useDraft(
     },
     discard: () => {
       editedFromVersion.current = null;
-      revision.current += 1;
-      setState(quoteSchema.parse(JSON.parse(initial)));
+      setEdit({ state: quoteSchema.parse(JSON.parse(initial)), mark: ++revision.current });
       setDirty(false);
       dropOwn();
     },

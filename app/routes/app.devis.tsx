@@ -24,7 +24,6 @@ import {
   readState,
   totals,
 } from "../domain/quote";
-import { money } from "../domain/format";
 import { commercialStatus } from "../domain/quote-status";
 import { shopInfo } from "../services/shopify-api.server";
 import { FOLLOW_UP_DAYS } from "../domain/dashboard";
@@ -77,7 +76,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     Number.isSafeInteger(archivedId) && archivedId > 0
       ? db.quote.findFirst({
           where: { id: archivedId, shop: c.shop, status: "archived", ...ownerWhere(ownerScope(c)) },
-          select: { id: true, title: true, version: true },
+          select: { id: true, title: true, version: true, updatedAt: true },
         })
       : null,
   ]);
@@ -117,7 +116,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     }),
     search,
     filter,
-    archived,
+    archived: archived?.updatedAt.getTime() === Number(u.searchParams.get("archivedAt")) ? archived : null,
     archi,
     sort,
     architects,
@@ -151,7 +150,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 }
 export default function Quotes() {
-  const { t, tx, parts, lang } = useT();
+  const { t, tx, parts, lang, money } = useT();
   const loaded = useLoaderData<typeof loader>();
   const { quotes, total, counts, pages, more, search, archived, architects, demo, showOwner, canQuote } = loaded;
   const result = useActionData<typeof action>();
@@ -163,10 +162,11 @@ export default function Quotes() {
     if (!archived) return;
     const url = new URL(window.location.href);
     url.searchParams.delete("archive");
+    url.searchParams.delete("archivedAt");
     window.history.replaceState(window.history.state, "", url);
     toast(t("Devis « {v1} » archivé.", { v1: archived.title || t("Sans titre") }), () =>
       restorer.submit(
-        { intent: "unarchive", undo: "1", version: String(archived.version) },
+        { intent: "unarchive", undo: "1", version: String(archived.version), updatedAt: String(archived.updatedAt.getTime()) },
         { method: "post", action: `/app/quotes/${archived.id}` },
       ),
     );

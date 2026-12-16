@@ -14,6 +14,7 @@ import {
   type TextItem,
 } from "../../domain/carnet";
 import { PageArt, pct, textStyle } from "./PageArt";
+import { textEditorStyle } from "../textEditorStyle";
 import { inkPath } from "./ink";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
@@ -65,7 +66,7 @@ export function SheetEditor({
   selection: Selection;
   onSelect: (s: Selection) => void;
   onPreview: (page: string, content: PageContent) => void;
-  onCommit: (page: string, content: PageContent, before?: PageContent) => void;
+  onCommit: (page: string, content: PageContent, before?: PageContent, group?: symbol) => void;
   onPen: () => void;
   fileUrl: (file: string) => string;
   sheetRef: (el: HTMLDivElement | null) => void;
@@ -137,34 +138,28 @@ export function SheetEditor({
     };
   }, []);
 
-  const lastText = useRef("");
-  const commitText = useCallback(
-    (t: TextItem | null) => {
-      if (!t) return;
-      const key = `${t.id}:${t.text}:${t.x}:${t.y}`;
-      if (lastText.current === key) return;
-      lastText.current = key;
-      const exists = contentRef.current.items.some((i) => i.id === t.id);
-      const text = t.text.replace(/\s+$/, "");
-      let items: Item[];
-      if (!text.trim()) {
-        if (!exists) return;
-        items = contentRef.current.items.filter((i) => i.id !== t.id);
-      } else if (exists) items = contentRef.current.items.map((i) => (i.id === t.id ? { ...t, text } : i));
-      else items = [...contentRef.current.items, { ...t, text }];
-      const before = contentRef.current.items.find((i) => i.id === t.id);
-      if (before && before.t === "text" && before.text === text) return;
-      onCommit(page.id, { ...contentRef.current, items });
-    },
-    [onCommit, page.id],
-  );
+  // Chaque frappe alimente le brouillon. Une seule annulation défait la saisie.
+  const textGroup = useRef(Symbol());
+  const finishText = useCallback(() => {
+    textGroup.current = Symbol();
+    setEditing(null);
+  }, []);
+  const changeText = (t: TextItem) => {
+    setEditing(t);
+    const text = t.text.trimEnd();
+    const before = content.items.find((i) => i.id === t.id);
+    if ((before?.t === "text" ? before.text : "") === text) return;
+    const items = !text
+      ? content.items.filter((i) => i.id !== t.id)
+      : before
+        ? content.items.map((i) => (i.id === t.id ? { ...t, text } : i))
+        : [...content.items, { ...t, text }];
+    onCommit(page.id, { ...content, items }, undefined, textGroup.current);
+  };
 
   useEffect(() => {
-    if (tool !== "text" && tool !== "select" && editing) {
-      commitText(editing);
-      setEditing(null);
-    }
-  }, [tool, editing, commitText]);
+    if (tool !== "text" && tool !== "select" && editing) finishText();
+  }, [tool, editing, finishText]);
 
   const startPan = () => {
     const pts = [...touches.current.values()];
@@ -375,8 +370,7 @@ export function SheetEditor({
     const hit = hitTest(x, y);
     if (tool === "text") {
       if (editing) {
-        commitText(editing);
-        setEditing(null);
+        finishText();
         if (!hit || hit.t !== "text") return;
       }
       if (hit?.t === "text") {
@@ -389,10 +383,7 @@ export function SheetEditor({
       return;
     }
     if (tool === "select") {
-      if (editing) {
-        commitText(editing);
-        setEditing(null);
-      }
+      if (editing) finishText();
       if (hit && selection?.item === hit.id && hit.t === "text") setEditing(hit);
       else onSelect(hit ? { page: page.id, item: hit.id } : null);
     }
@@ -418,6 +409,9 @@ export function SheetEditor({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       onDoubleClick={(e) => {
+        // Le champ agrandi peut recouvrir une autre note.
+        if (e.target instanceof HTMLTextAreaElement) return;
+
         const p = at(e.clientX, e.clientY);
         const hit = hitTest(p.x, p.y);
         if (hit?.t === "text" && (tool === "select" || tool === "text")) setEditing(hit);
@@ -435,14 +429,7 @@ export function SheetEditor({
         }}
       >
         {editing && (
-          <TextEditor
-            item={editing}
-            onChange={setEditing}
-            onDone={() => {
-              commitText(editing);
-              setEditing(null);
-            }}
-          />
+          <TextEditor item={editing} onChange={changeText} onDone={finishText} />
         )}
         {box && selected && tool === "select" && !editing && (
           <div
@@ -485,12 +472,13 @@ function TextEditor({ item, onChange, onDone }: { item: TextItem; onChange: (t: 
     const el = ref.current;
     el?.focus({ preventScroll: true });
     el?.setSelectionRange(el.value.length, el.value.length);
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, []);
   return (
     <Textarea
       ref={ref}
-      className="cn-text cn-text-edit"
-      style={textStyle(item)}
+      className="cn-text cn-text-edit min-h-(--taille-1-35em) rounded-none border-0 p-0 leading-(--interligne-1-35) shadow-none"
+      style={textEditorStyle(textStyle(item))}
       value={item.text}
       rows={1}
       aria-label={tt("Texte")}

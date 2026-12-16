@@ -16,7 +16,6 @@ import { PasswordField } from "../components/PasswordField";
 import { context } from "../services/context.server";
 import { architectStatus } from "../services/classes.server";
 import { percent } from "../domain/dashboard";
-import { money } from "../domain/format";
 import { Swatch } from "../components/dashboard/Dashboard";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
@@ -255,7 +254,7 @@ function MarginAlert({ value, editable }: { value: number | null; editable: bool
 }
 
 export default function Account() {
-  const { t, tx } = useT();
+  const { t, tx, money } = useT();
   const d = useLoaderData<typeof loader>();
   const current = d.tier?.current ?? null;
   const next = d.tier?.next ?? null;

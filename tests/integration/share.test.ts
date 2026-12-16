@@ -167,6 +167,16 @@ test("archiver puis annuler : le devis revient, son lien client aussi", async ()
   assert.equal((await resolveShare(token, false)).status, "open", "annuler rouvre le lien fermé par l'archivage");
 });
 
+test("annuler un second archivage ne rouvre pas le lien fermé par le premier", async () => {
+  const { archiveQuote, unarchiveQuote } = await import("../../app/services/quotes.server");
+  const { q, token } = await sharedQuote();
+  await archiveQuote(shop, q.id, q.version);
+  await unarchiveQuote(shop, q.id, q.version);
+  await archiveQuote(shop, q.id, q.version);
+  await unarchiveQuote(shop, q.id, q.version, { undo: true });
+  assert.equal((await resolveShare(token, false)).status, "closed");
+});
+
 // Un devis de l'ancienne corbeille se restaure comme un devis archivé.
 test("ancienne corbeille : restaurée par « Restaurer »", async () => {
   const { unarchiveQuote } = await import("../../app/services/quotes.server");
