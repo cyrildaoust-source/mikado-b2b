@@ -74,7 +74,7 @@ export default function FinishDialog({ req, onFinish }: {
   const taken = new Set(req.taken || []);
   const variant = data?.variants.find((v) => v.id === value);
   const used = !!variant && !!data && isTaken(variant, data.title, taken);
-  const image = variant?.image || data?.image || "";
+  const image = data?.image || variant?.image || "";
   const { name, size } = catalogueTitle(req.title);
 
   return (

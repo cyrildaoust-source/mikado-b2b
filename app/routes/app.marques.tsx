@@ -1,3 +1,5 @@
+import { ArrowRight, FolderOpen, Plus, Wrench } from "lucide-react";
+import { DirectorySearch } from "../components/catalog/DirectorySearch";
 import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { brandHref, brandQuotesHref } from "../domain/relations";
 import { BrandLink } from "../components/catalog/BrandLink";
@@ -79,6 +81,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       return {
         ...brandPage(vendor, row, usualLeadTimes[vendor]),
         count: covers[vendor]?.count ?? 0,
+        parts: covers[vendor]?.parts ?? 0,
         image: covers[vendor]?.image || "",
         logo: row?.logoMime
           ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
@@ -153,21 +156,27 @@ export default function Brands() {
     [brands, q],
   );
   const suggestion = shown.length ? null : closest(brands.map((b) => b.vendor), q);
+  const collections = admin ? shown : shown.filter((b) => b.count || !b.parts);
+  const parts = admin ? [] : shown.filter((b) => b.parts);
+  const keepQuote = useCatalogueLinks();
+  const [requesting, setRequesting] = useState(false);
   return (
-    <main className="workspace brands-page">
-      <header className="brands-head">
-        <div>
-          <h1>{t("Marques")}</h1>
-        </div>
-        <label className="brands-search">
-          <span className="visually-hidden">{t("Chercher une marque")}</span>
-          <Input
-            type="search"
-            placeholder={t("Chercher une marque")}
-            value={q}
-            onChange={(e) => setQ(e.currentTarget.value)}
-          />
-        </label>
+    <main className={admin ? "workspace brands-page" : "workspace mk-directory"}>
+      <header className={admin ? "brands-head" : "list-header mk-heading"}>
+        <h1>{t("Marques")}</h1>
+        {admin ? (
+          <label className="brands-search">
+            <span className="visually-hidden">{t("Chercher une marque")}</span>
+            <Input type="search" placeholder={t("Chercher une marque")} value={q} onChange={(e) => setQ(e.currentTarget.value)} />
+          </label>
+        ) : (
+          <>
+            <DirectorySearch value={q} change={setQ} label={t("Chercher une marque")} />
+            <Button variant="ghost" type="button" id="demander" className="mk-action" onClick={() => setRequesting(true)}>
+              <Plus size={17} />{t("Demander une marque")}
+            </Button>
+          </>
+        )}
       </header>
       {admin && (
         <p className="muted brands-admin-note">
@@ -191,13 +200,29 @@ export default function Brands() {
           )}
         </p>
       ) : (
-        <ul className="brands-grid">
-          {shown.map((b) => (
-            <BrandCard key={b.vendor} brand={b} admin={admin} />
-          ))}
-        </ul>
+        collections.length > 0 && (
+          <ul className={admin ? "brands-grid" : "mk-collection"}>
+            {collections.map((b) => (
+              <BrandCard key={b.vendor} brand={b} admin={admin} />
+            ))}
+          </ul>
+        )
       )}
-      {!admin && <BrandRequestForm initial={shown.length === 0 ? q : ""} />}
+      {parts.length > 0 && (
+        <section className="mk-parts" aria-labelledby="parts-title">
+          <h2 id="parts-title">{t("Pièces détachées")}</h2>
+          <div>
+            {parts.map((b) => (
+              <Link key={b.vendor} to={keepQuote(brandHref(b.vendor, { pieces: true }))}>
+                <Wrench size={22} />
+                <span>{b.vendor}<small>{b.parts > 1 ? t("{n} pièces", { n: b.parts }) : t("{n} pièce", { n: b.parts })}</small></span>
+                <ArrowRight size={18} />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+      {requesting && <RequestDialog kind="marque" kinds={["marque"]} brand={shown.length ? "" : q.trim()} onClose={() => setRequesting(false)} />}
       {admin && <BrandDemand rows={demand} />}
       {/* Constat 15 : l'explication du délai reste à un clic, repliée. */}
       <Disclosure className="brands-foot" title={t("Comment lire le délai habituel ?")}>
@@ -210,30 +235,6 @@ export default function Brands() {
 }
 
 const ext = { target: "_blank", rel: "noreferrer noopener" } as const;
-
-/**
- * « Une marque vous manque ? » (14/12/2026) : l'architecte dit quelle marque
- * il prescrit et ne trouve pas. Depuis l'audit du 15/12/2026 (constat 18), la
- * demande passe par le formulaire commun et se relit dans Demandes ; Mikado
- * Deco la voit aussi dans « Marques demandées ».
- */
-function BrandRequestForm({ initial }: { initial: string }) {
-  const { t } = useT();
-  const [open, setOpen] = useState(false);
-  return (
-    <section className="list-card brand-request" id="demander" aria-labelledby="brand-request-title">
-      <h2 id="brand-request-title">{t("Une marque vous manque ?")}</h2>
-      <p>
-        <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
-          {t("Demander une marque")}
-        </Button>
-      </p>
-      {open && (
-        <RequestDialog kind="marque" kinds={["marque"]} brand={initial} onClose={() => setOpen(false)} />
-      )}
-    </section>
-  );
-}
 
 type DemandRow = ReturnType<typeof useLoaderData<typeof loader>>["demand"][number];
 
@@ -284,10 +285,43 @@ function BrandDemand({ rows }: { rows: DemandRow[] }) {
 function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const { t } = useT();
   const keepQuote = useCatalogueLinks();
-  const catalogueHref = keepQuote(brandHref(b.vendor));
+  const catalogueHref = keepQuote(brandHref(b.vendor, { pieces: !!b.parts && !b.count }));
+  const [resources, setResources] = useState(false);
   const count = b.count;
   const cover = Boolean(b.logo || b.image);
 
+  if (!admin) {
+    return (
+      <li className="brand-card">
+        <Link className="mk-feature" tabIndex={-1} aria-hidden="true" to={catalogueHref}>
+          <div className="mk-frame">
+            {b.image ? <img src={sized(b.image, 640)} alt="" loading="lazy" /> :
+              b.logo ? <BrandMark logo={b.logo} /> : <span><b>{b.vendor}</b></span>}
+          </div>
+        </Link>
+        <div className="mk-brand-title">
+          <h2><Link to={catalogueHref}>{b.vendor}</Link></h2>
+          <ArrowRight size={20} aria-hidden />
+        </div>
+        <div className="mk-brand-meta">
+          {count > 0 && <span>{count > 1 ? t("{n} produits", { n: count }) : t("{n} produit", { n: count })}</span>}
+          {(b.mediabox || b.catalogues.length > 0 || b.library || b.productFiles) && (
+            <Button variant="ghost" type="button" aria-haspopup="dialog" onClick={() => setResources(true)}>
+              <FolderOpen size={16} />{t("Ressources")}<span className="sr-only">{b.vendor}</span>
+            </Button>
+          )}
+        </div>
+        {b.leadTime && <p className="brand-lead">{t("Délai habituel : {v1}", { v1: b.leadTime })}</p>}
+        {b.note && <p className="brand-note-text">{b.note}</p>}
+        {resources && (
+          <Modal title={t("Ressources") + " · " + b.vendor} onClose={() => setResources(false)}>
+            {b.logo && <BrandMark logo={b.logo} />}
+            <BrandLinks brand={b} catalogueHref={catalogueHref} />
+          </Modal>
+        )}
+      </li>
+    );
+  }
   return (
     <li className={`brand-card${b.visible ? "" : " is-hidden"}${cover ? "" : " brand-card-bare"}`}>
       {cover && (
@@ -322,7 +356,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   );
 }
 
-function BrandLinks({ brand: b }: { brand: BrandPage; catalogueHref: string }) {
+function BrandLinks({ brand: b, catalogueHref }: { brand: BrandPage; catalogueHref: string }) {
   const { t } = useT();
   const lib = b.library;
   const items: ReactNode[] = [];
@@ -342,14 +376,15 @@ function BrandLinks({ brand: b }: { brand: BrandPage; catalogueHref: string }) {
     );
   if (b.productFiles)
     items.push(
-      <span
+      <Link
         key="files"
-        className="brand-fact"
+        to={catalogueHref}
+        className="brand-link"
         title={t("Les fichiers 3D se téléchargent sur chaque fiche produit de la marque")}
       >
         <Icon name="cube" />
         {t("Fichiers 3D sur les fiches produit")}
-      </span>,
+      </Link>,
     );
   if (lib && lib.access !== "dealer_login")
     items.push(

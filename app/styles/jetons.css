@@ -830,4 +830,24 @@
   --radius-shadcn: var(--rayon-10);
   /* Plans (z-index) */
   --z-calque: 1000;
+  /* Couleurs */
+  --couleur-84a99a: #84a99a;
+  --couleur-13563f: #13563f;
+  --couleur-31594a: #31594a;
+  --couleur-267353: #267353;
+  --couleur-e9f4ed: #e9f4ed;
+  --couleur-eaf0fc: #eaf0fc;
+  /* Espacements */
+  --espace-2-1vw: 2.1vw;
+  /* Dimensions */
+  --taille-1-2vw: 1.2vw;
+  --taille-17: 17px;
+  /* Approche des lettres */
+  --approche-moins-0-035em: -0.035em;
+  /* Durées */
+  --duree-140ms: 140ms;
+  /* Plans (z-index) */
+  --plan-12: 12;
+  /* Nombres */
+  --nombre-0-96: 0.96;
 }

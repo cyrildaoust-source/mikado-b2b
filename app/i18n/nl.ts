@@ -1,5 +1,33 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Marque, produit ou finition":
+    "Merk, product of afwerking",
+  "Finitions":
+    "Afwerkingen",
+  "Mes demandes":
+    "Mijn aanvragen",
+  "Ma sélection":
+    "Mijn selectie",
+  "Magasin d’Uccle":
+    "Winkel in Ukkel",
+  "Aucun résultat.":
+    "Geen resultaten.",
+  "Pour vérifier la disponibilité d’un échantillon, écrivez à":
+    "Vraag of een staal beschikbaar is via",
+  "Sélectionnez les finitions à tester. Votre devis reste inchangé.":
+    "Kies de afwerkingen die je wilt testen. Je offerte blijft ongewijzigd.",
+  "Voir le catalogue":
+    "Bekijk de catalogus",
+  "Première page":
+    "Eerste pagina",
+  "Voir moins":
+    "Minder tonen",
+  "Toutes les finitions du produit":
+    "Alle afwerkingen van dit product",
+  "Aucun échantillon dans votre sélection.":
+    "Je hebt nog geen stalen geselecteerd.",
+  "Ressources":
+    "Bestanden",
   "Affecter à une pièce":
     "Toewijzen aan een kamer",
   "Produit déplacé dans {name}.":
@@ -174,16 +202,8 @@ export const nl = {
     "Toegevoegd",
   "Photos et vidéos":
     "Foto’s en video’s",
-  "Panier d’échantillons":
-    "Stalenmandje",
-  "Sur la fiche produit, choisissez une finition puis « Échantillon ». Le panier est séparé du devis.":
-    "Kies een afwerking op de productpagina en klik op ‘Staal’. Het stalenmandje staat los van de offerte.",
-  "Voir le panier":
-    "Mandje bekijken",
   "Choisir des finitions":
     "Afwerkingen kiezen",
-  "Demandes envoyées":
-    "Verzonden aanvragen",
   "Vous n’avez pas encore envoyé de demande.":
     "U hebt nog geen aanvragen verzonden.",
   "Ces finitions restent dans votre panier jusqu’à l’envoi de la demande. Votre devis reste inchangé.":
@@ -3690,8 +3710,6 @@ export const nl = {
     "Mikado Pro antwoordt u in Aanvragen en per e-mail.",
   "Demande {sent} envoyée à Mikado Pro.":
     "Aanvraag {sent} verzonden naar Mikado Pro.",
-  "Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».":
-    "Geen stalen. Kies op een productfiche een afwerking en dan ‘Staal’.",
   "Retirer {title}":
     "{title} verwijderen",
   "Échantillon retiré.":
@@ -3738,8 +3756,6 @@ export const nl = {
     "De architect krijgt het antwoord per e-mail.",
   "Demandes d'échantillons":
     "Staalaanvragen",
-  "sélection":
-    "selectie",
   "Demande {number} retirée. Mikado Pro est prévenu.":
     "Aanvraag {number} ingetrokken. Mikado Pro is verwittigd.",
   "Retirer la demande {number} ?":
@@ -3972,8 +3988,6 @@ export const nl = {
     "Hoe leest u de gebruikelijke termijn?",
   "Délai indicatif de la marque jusqu'à notre showroom, pièce en stock chez elle. Nous le confirmons sur chaque devis.":
     "Indicatieve termijn van het merk tot onze showroom, als het stuk bij het merk op voorraad is. We bevestigen hem op elke offerte.",
-  "Une marque vous manque ?":
-    "Mist u een merk?",
   "Délai habituel : {v1}":
     "Gebruikelijke termijn: {v1}",
   "Les fichiers 3D se téléchargent sur chaque fiche produit de la marque":

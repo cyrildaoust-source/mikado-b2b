@@ -90,6 +90,7 @@ export default async function (browser, base) {
 
     // Deux écrans du même compte, un seul panier, deux brouillons distincts.
     selection = await ouvrir(browser, base, "/app/selection");
+    assert.equal(new URL(selection.url()).pathname, "/app/echantillons");
     await demander(selection, 1).waitFor();
     assert.equal(await selection.getByLabel("Projet (facultatif)").inputValue(), "");
     await page.getByRole("radio", { name: "Tissu catégorie 3" }).tap();
@@ -117,6 +118,16 @@ export default async function (browser, base) {
     assert.equal(await panneau.getByLabel("Message (facultatif)").inputValue(), "Portail bleu");
 
     await retraitPendantReprise(selection, JSON.parse(ajout.postDataJSON().item));
+
+    // Depuis le nuancier, réintégrer une finition au même panier sans changer de devis.
+    await selection.goto(base + "/app/echantillons?devis=1&q=Develius", { waitUntil: "networkidle" });
+    const modele = selection.locator(".mk-collection > li").filter({ hasText: "EV8H" });
+    await modele.getByRole("button", { name: "Moss 0014", pressed: false }).click();
+    await modele.getByRole("button", { name: "Moss 0014", pressed: true }).waitFor();
+    await selection.getByRole("link", { name: /Ma sélection.*2/ }).click();
+    await demander(selection, 2).waitFor();
+    assert.equal(new URL(selection.url()).searchParams.get("devis"), "1");
+    assert.equal(await selection.getByLabel("Projet (facultatif)").inputValue(), "Bibliothèque");
   } finally {
     await selection?.close();
     await page.close();

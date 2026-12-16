@@ -1,3 +1,5 @@
+import { FinishGallery } from "../components/samples/FinishGallery";
+import { listSampleFinishes } from "../services/catalog.server";
 import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { isOneOf } from "../domain/one-of";
 import { tidy } from "../domain/typography";
@@ -8,6 +10,7 @@ import {
   redirect,
   useActionData,
   useLoaderData,
+  useLocation,
   useNavigation,
   useSearchParams,
   useFetcher,
@@ -40,7 +43,7 @@ import {
   moveSampleRequest,
 } from "../services/samples.server";
 import { listStock, warmSamples } from "../services/sample-stock.server";
-import { listBasket } from "../services/sample-basket.server";
+import { currentBasket } from "../services/sample-basket.server";
 import { StockBrowser } from "../components/samples/StockBrowser";
 import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
@@ -61,21 +64,30 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw redirect("/app");
   const admin = isMikadoDesk(c);
-  if (!admin && !canCreateQuotes(c)) throw redirect("/app");
+  if (!admin && (!canCreateQuotes(c) || c.user.id <= 0)) throw redirect("/app");
   if (admin && c.admin) void warmSamples(c.admin).catch(() => {});
   // Terminées : 25 par tranche, « Voir plus » (14/12/2026).
   const done = voirPlus(request.url, "terminees");
-  const [lists, stock, basket] = await Promise.all([
+  const params = new URL(request.url).searchParams;
+  const tab = params.get("onglet");
+  const query = params.get("q")?.trim().slice(0, 100) || "";
+  const after = params.get("apres")?.slice(0, 1024) || "";
+  const choosing = !admin && !["selection", "demandes", "terminees", "magasin"].includes(tab || "");
+  const [lists, stock, basket, catalogue] = await Promise.all([
     listSampleRequests({ id: c.user.id, admin }, done.take),
     listStock().catch(() => []),
-    admin ? [] : listBasket(c.user.id),
+    admin || c.user.id <= 0 ? null : currentBasket(c.user.id),
+    choosing ? listSampleFinishes(c.admin, query, after).catch(() => null) : null,
   ]);
   const now = new Date();
   const { items: closed, ...closedPage } = done.cut(lists.closed);
   const rows = [...lists.open, ...closed];
   return {
     admin,
-    basket: basket.map(({ image, title, finish, variantId }) => ({ image, title, finish, variantId })),
+    basket,
+    catalogue,
+    query,
+    after,
     closedPage,
     // Échantillons en main : la liste entière, rangée à l'écran par marque puis
     // par famille de matière (StockBrowser).
@@ -150,13 +162,59 @@ const OPEN = OPEN_SAMPLE_STATUSES;
 export default function Echantillons() {
   const keepQuote = useCatalogueLinks();
   const { t, tx } = useT();
-  const { admin, created, requests, inStore, closedPage, basket } = useLoaderData<typeof loader>();
+  const page = useLoaderData<typeof loader>();
+  const { admin, created, requests, inStore, closedPage } = page;
   const result = useActionData<{ error?: string; ok?: boolean }>();
   const busy = useNavigation().state !== "idle";
   const open = requests.filter((r) => isOneOf(OPEN, r.status));
   const closed = requests.filter((r) => !isOneOf(OPEN, r.status));
   const toPrepare = requests.filter((r) => r.status === "requested").length;
-  const done = useSearchParams()[0].get("onglet") === "terminees";
+  const { hash } = useLocation();
+  const linked = requests.find((r) => "#" + r.number === hash);
+  const tab = useSearchParams()[0].get("onglet");
+  const done = linked ? !isOneOf(OPEN, linked.status) : tab === "terminees";
+  const history = <section className="mk-history">
+      {created && (
+        <p className="samples-flash" role="status">
+          {tx("Demande {created} envoyée. Un e-mail suit quand c’est prêt.", { created })}
+        </p>
+      )}
+      {result?.error && (
+        <p className="error" role="alert">
+          {t(result.error)}
+        </p>
+      )}
+      {/* En cours / Terminées en onglets (audit architecte, constat 11) :
+          trente demandes ne font plus une page sans fin. */}
+      <nav className="samples-tabs" aria-label={t("Demandes d'échantillons")}>
+        <Link to={keepQuote(admin ? "/app/echantillons" : "/app/echantillons?onglet=demandes")} aria-current={done ? undefined : "page"} replace preventScrollReset>
+          {t("En cours")} <span className="muted">{open.length}</span>
+        </Link>
+        <Link to={keepQuote("/app/echantillons?onglet=terminees")} aria-current={done ? "page" : undefined} replace preventScrollReset>
+          {t("Terminées")} <span className="muted">{closed.length}</span>
+        </Link>
+      </nav>
+      {(done ? closed : open).length === 0 ? (
+        <p className="muted samples-empty">
+          {done
+            ? t("Aucune demande terminée.")
+            : admin
+              ? t("Aucune demande en cours.")
+              : t("Vous n’avez pas encore envoyé de demande.")}
+        </p>
+      ) : (
+        <div className="samples-list">
+          {(done ? closed : open).map((r) => (
+            <Request key={r.id} r={r} admin={admin} busy={busy} />
+          ))}
+          {done && <VoirPlus page={{ ...closedPage, items: closed }} />}
+        </div>
+      )}
+  </section>;
+  if (!admin && page.basket) {
+    return <FinishGallery page={page} current={page.basket} history={history}
+      tab={linked || created ? "demandes" : tab || ""} />;
+  }
   return (
     <main className="workspace samples-page">
       <header className="list-header">
@@ -177,57 +235,7 @@ export default function Echantillons() {
 
         </div>
       </header>
-      {!admin && <>
-        <div className="service-note">
-          <div>
-            <h2>{t("Panier d’échantillons")} · {basket.length}</h2>
-            <p>{t("Sur la fiche produit, choisissez une finition puis « Échantillon ». Le panier est séparé du devis.")}</p>
-          </div>
-          {basket.length > 0 && <div className="sample-strip">
-            {basket.slice(0, 4).map((item) => item.image &&
-              <img key={item.variantId} alt={[item.title, item.finish].filter(Boolean).join(" · ")} src={sized(item.image, 120)} />)}
-          </div>}
-          <Link to={keepQuote("/app/selection")} className="button">{t("Voir le panier")}</Link>
-          <Link to={keepQuote("/app/catalogue")} className="button primary">{t("Choisir des finitions")}</Link>
-        </div>
-        <h2>{t("Demandes envoyées")}</h2>
-      </>}
-      {created && (
-        <p className="samples-flash" role="status">
-          {tx("Demande {created} envoyée. Un e-mail suit quand c’est prêt.", { created })}
-        </p>
-      )}
-      {result?.error && (
-        <p className="error" role="alert">
-          {t(result.error)}
-        </p>
-      )}
-      {/* En cours / Terminées en onglets (audit architecte, constat 11) :
-          trente demandes ne font plus une page sans fin. */}
-      <nav className="samples-tabs" aria-label={t("Demandes d'échantillons")}>
-        <Link to="/app/echantillons" aria-current={done ? undefined : "page"} replace preventScrollReset>
-          {t("En cours")} <span className="muted">{open.length}</span>
-        </Link>
-        <Link to="?onglet=terminees" aria-current={done ? "page" : undefined} replace preventScrollReset>
-          {t("Terminées")} <span className="muted">{closed.length}</span>
-        </Link>
-      </nav>
-      {(done ? closed : open).length === 0 ? (
-        <p className="muted samples-empty">
-          {done
-            ? t("Aucune demande terminée.")
-            : admin
-              ? t("Aucune demande en cours.")
-              : t("Vous n’avez pas encore envoyé de demande.")}
-        </p>
-      ) : (
-        <div className="samples-list">
-          {(done ? closed : open).map((r) => (
-            <Request key={r.id} r={r} admin={admin} busy={busy} />
-          ))}
-          {done && <VoirPlus page={{ ...closedPage, items: closed }} />}
-        </div>
-      )}
+      {history}
       <section aria-labelledby="samples-in-store" className="samples-in-store">
         <h2 id="samples-in-store" className="samples-section">
           {t("Échantillons en main")}

@@ -42,7 +42,7 @@ const PAGES_ARCHI = [
   "/app/marques",
   "/app/echantillons",
   "/app/carnets",
-  "/app/selection",
+  "/app/echantillons?onglet=selection",
   "/app/compte",
 ];
 const PAGES_ADMIN = [
