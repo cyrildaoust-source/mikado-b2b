@@ -183,18 +183,18 @@ test("la vérification seule ne crée rien et la reprise relit le fichier sans l
   assert.equal(posts, 1);
 });
 
-test("la commande de migration refuse une URL Neon avant tout accès et masque les identifiants", () => {
+test("la commande de migration refuse une URL hors Supabase avant tout accès et masque les identifiants", () => {
   const result = spawnSync(process.execPath, ["--import", "tsx", "scripts/migrate-storage.ts", "--apply"], {
     encoding: "utf8",
     env: {
       ...process.env,
       ...config,
       DATABASE_URL: "postgresql://postgres:secret-test@db.testproject.supabase.co/postgres?sslmode=require",
-      DATABASE_URL_UNPOOLED: "postgresql://postgres:secret-test@source.neon.tech/postgres?sslmode=require",
+      DATABASE_URL_UNPOOLED: "postgresql://postgres:secret-test@source.example.test/postgres?sslmode=require",
     },
   });
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /Migration refusée/);
-  assert.doesNotMatch(result.stdout + result.stderr, /secret-test|sb_secret_test|source.neon/);
+  assert.doesNotMatch(result.stdout + result.stderr, /secret-test|sb_secret_test|source.example/);
 });

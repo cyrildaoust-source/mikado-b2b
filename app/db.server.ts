@@ -2,25 +2,9 @@ import { type Prisma, PrismaClient } from "@prisma/client";
 import { configureSupabaseDatabase } from "./services/supabase-config.server";
 import { errorFields } from "./domain/fields";
 
-if (!configureSupabaseDatabase()) {
-  if (process.env.VERCEL_ENV === "preview") {
-    if (!process.env.PREVIEW_DATABASE_URL)
-      throw Error("Préversion sans base de test : reliez la base PREVIEW.");
+configureSupabaseDatabase();
 
-    process.env.DATABASE_URL = process.env.PREVIEW_DATABASE_URL;
-    process.env.DATABASE_URL_UNPOOLED = process.env.PREVIEW_DATABASE_URL_UNPOOLED || process.env.PREVIEW_DATABASE_URL;
-  } else if (!process.env.SUPABASE_PROJECT_REF && !process.env.POSTGRES_POOLER_HOST) {
-    process.env.DATABASE_URL ||= process.env.POSTGRES_URL;
-  }
-}
-
-/**
- * Base en veille (11/12/2026) : Neon endort la base après quelques minutes sans
- * visite. La première requête qui la réveille dépassait les 5 secondes que
- * Prisma laisse par défaut, et la connexion de Cyril tombait sur la page
- * d'erreur (« Can't reach database server »), puis passait au second essai.
- * On laisse 20 secondes au réveil, sauf si l'adresse fixe déjà un délai.
- */
+// Laisser jusqu’à 20 secondes au premier accès, sauf délai explicite dans l’URL.
 export function withWakeTimeout(url: string | undefined, seconds = 20) {
   if (!url || /[?&]connect_timeout=/.test(url)) return url;
   return `${url}${url.includes("?") ? "&" : "?"}connect_timeout=${seconds}`;

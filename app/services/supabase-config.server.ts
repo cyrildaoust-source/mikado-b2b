@@ -1,10 +1,8 @@
 type Environment = Readonly<NodeJS.ProcessEnv>;
 
-// Choisir un seul jeu de variables, même si l’intégration BETA est incomplète.
-// PREVIEW_POSTGRES_* appartient encore à Neon pendant la copie.
+// Les clés et la base de préversion proviennent exclusivement du projet BETA.
 function projectSettings(env: Environment) {
-  const prefix = env.VERCEL_ENV !== "preview" ? ""
-    : Object.keys(env).some((key) => key.startsWith("BETA_")) ? "BETA_" : "PREVIEW_";
+  const prefix = env.VERCEL_ENV === "preview" ? "BETA_" : "";
 
   return { prefix, read: (name: string) => env[prefix + name]?.trim() };
 }
@@ -13,7 +11,14 @@ export function supabaseEnabled(env: Environment = process.env) {
   const preview = env.VERCEL_ENV === "preview";
   const mode = (preview ? env.PREVIEW_MIKADO_BACKEND : env.MIKADO_BACKEND)?.trim();
 
-  if (!mode || mode === "postgres") return false;
+  if (env.VERCEL === "1" && !preview && env.VERCEL_ENV !== "production" && env.VERCEL_ENV !== "development")
+    throw Error("Supabase est désactivé.");
+
+  // Le mode PostgreSQL direct est réservé au développement et aux tests.
+  if (!mode || mode === "postgres") {
+    if (preview || env.VERCEL_ENV === "production") throw Error("Supabase est désactivé.");
+    return false;
+  }
   if (mode !== "supabase") throw Error("Valeur MIKADO_BACKEND inconnue.");
   if (preview && (env.APP_DEMO_MODE !== "true" || env.MAIL_SIMULATE !== "true"))
     throw Error("Supabase est désactivé.");
@@ -92,15 +97,14 @@ function checkDatabase(raw: string | undefined, ref: string, direct: boolean) {
   return raw;
 }
 
-// Le Marketplace laisse en place les URL Neon. Ne les remplacer que dans le
-// processus qui active explicitement Supabase, après validation des deux cibles.
+// Le pooler du Marketplace est prioritaire. Les URL manuelles sont validées
+// contre la référence du projet Supabase et ne sont jamais utilisées en démo Vercel.
 export function supabaseDatabaseUrls(env: Environment) {
   const ref = new URL(supabaseConfig(env).url).hostname.split(".")[0];
   const { prefix, read } = projectSettings(env);
-  const host = prefix === "PREVIEW_" ? undefined : read("POSTGRES_POOLER_HOST");
-  const password = prefix === "PREVIEW_" ? undefined : env[prefix + "POSTGRES_PASSWORD"];
-  let runtime = read("DATABASE_URL");
-  let direct = read("DATABASE_URL_UNPOOLED");
+  const host = read("POSTGRES_POOLER_HOST");
+  const password = env[prefix + "POSTGRES_PASSWORD"];
+  let runtime: string | undefined, direct: string | undefined;
 
   if (prefix === "BETA_" || host || (password && read("SUPABASE_PROJECT_REF"))) {
     const user = read("POSTGRES_USER");
@@ -116,6 +120,9 @@ export function supabaseDatabaseUrls(env: Environment) {
     const base = `postgresql://postgres.${ref}:${encodeURIComponent(password)}@${host}`;
     runtime = `${base}:6543/postgres?sslmode=require&pgbouncer=true`;
     direct = `${base}:5432/postgres?sslmode=require`;
+  } else {
+    runtime = read("DATABASE_URL");
+    direct = read("DATABASE_URL_UNPOOLED");
   }
 
   if (!direct) throw Error("URL de migration absente.");

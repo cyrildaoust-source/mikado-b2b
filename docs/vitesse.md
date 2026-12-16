@@ -74,7 +74,7 @@ passent par Shopify ou par une instance neuve. C'est là que le facteur 10 exist
    et d'Échantillons (jusqu'à 2 s par vignette d'après la PR 226), et plus d'attente de
    connexion pour les autres visites.
 3. **Connexions à la base.** Limite de 5 connexions par instance avec le pool de
-   Prisma : passer par l'adresse avec pooler de Neon et régler `connection_limit` évite
+   Prisma. Utiliser le pooler de transactions Supabase et régler `connection_limit` limite
    les attentes de 10 s vues le 14/12.
 4. **Page Matières.** 330 à 490 ms à chaque ouverture pour 69 Ko : la liste se lit en
    entier. La découper ou la garder en cache la ramènerait près des autres pages.

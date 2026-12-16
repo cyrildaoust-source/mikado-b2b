@@ -269,10 +269,16 @@ export async function switchToAdmin(request: Request) {
   });
 }
 
+// Ne transmettre que l’origine, jamais le chemin contenant le jeton.
+// Avec no-referrer, un POST natif avant l’hydratation envoie Origin: null.
+export function passwordLinkHeaders() {
+  return { "Referrer-Policy": "strict-origin", "Cache-Control": "private, no-store" };
+}
+
 export function assertSameOrigin(request: Request) {
   if (request.method === "GET" || request.method === "HEAD") return;
   const origin = request.headers.get("origin");
-  if (!origin || new URL(origin).host !== new URL(request.url).host)
+  if (!origin || !URL.canParse(origin) || new URL(origin).host !== new URL(request.url).host)
     throw new Response("Origine refusée", { status: 403 });
 }
 
