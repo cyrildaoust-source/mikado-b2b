@@ -95,7 +95,12 @@ export function InkPreview({ items, paths, mixed }: {
       preview.setAttribute("data-ready", "");
     };
 
-    const observer = new IntersectionObserver(([entry]) => {
+    // Garder le papier à sa place. L'encre des autres pages ne doit pas
+    // être recalculée à chaque mouvement. La préparer un peu avant le bord.
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      preview.toggleAttribute("data-outside", !entry.isIntersecting);
+
       if (!entry.isIntersecting) return clear();
       const previous = drawn.current;
       // Un nouveau trait n'oblige pas à refaire le dessin entier.
@@ -109,7 +114,7 @@ export function InkPreview({ items, paths, mixed }: {
       }
 
       frame = requestAnimationFrame(paint);
-    });
+    }, { root: preview.closest(".cn-scroller"), rootMargin: jeton("--espace-96") });
 
     observer.observe(preview.parentElement);
     canvas.addEventListener("contextlost", clear);
@@ -118,6 +123,7 @@ export function InkPreview({ items, paths, mixed }: {
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
+      preview.removeAttribute("data-outside");
       preview.removeAttribute("data-ready");
       canvas.removeEventListener("contextlost", clear);
       layer?.removeEventListener("contextlost", clear);

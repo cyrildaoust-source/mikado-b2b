@@ -303,6 +303,11 @@
 .cn-scroller[data-pinching] .cn-ink-preview[data-ready] + .cn-ink {
   display: none;
 }
+@media screen {
+  .cn-ink-preview[data-outside] + .cn-ink {
+    display: none;
+  }
+}
 .cn-scroller[data-pinching] .cn-ink-preview[data-ready] {
   display: contents;
 }
@@ -1008,7 +1013,7 @@ body:has(.cn-editor) {
   }
 }
 
-/* Téléphone : lecture page par page à taille réelle, édition au choix (constat 30). */
+/* En lecture, montrer d'abord toute la largeur du dessin, même au téléphone. */
 .cn-read-nav {
   display: inline-flex;
   flex: none;
@@ -1023,7 +1028,7 @@ body:has(.cn-editor) {
   text-align: center;
 }
 .cn-editor.cn-reading .cn-page {
-  width: calc(var(--taille-860) * var(--zoom, 1));
+  width: calc(min(var(--taille-860), var(--taille-100cqw)) * var(--zoom, 1));
   margin: 0 auto;
 }
 .cn-read-sheet {

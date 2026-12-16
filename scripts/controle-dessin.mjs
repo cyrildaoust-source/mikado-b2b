@@ -213,6 +213,12 @@ async function carnet() {
   await page.locator(".cn-status.saved").waitFor();
   await page.reload({ waitUntil: "networkidle" });
   assert.equal(await ink.count(), previous + 1);
+  const fitted = await paper.boundingBox();
+  assert.ok(fitted.x >= 0 && fitted.x + fitted.width <= 375, "Le dessin est coupé à l'ouverture du carnet");
+  await button("Zoomer").tap();
+  assert.ok((await paper.boundingBox()).width > fitted.width);
+  await button("Dézoomer").tap();
+  assert.deepEqual(await paper.boundingBox(), fitted);
   await button("Modifier").tap();
   await button("Sélection").tap();
   const dot = await ink.last().boundingBox();
@@ -311,6 +317,7 @@ async function pagePleine() {
   await saved;
   await button("Gomme").tap();
   const extra = second.locator(".cn-ink path").last();
+  await second.scrollIntoViewIfNeeded();
   await extra.scrollIntoViewIfNeeded();
   const mark = await extra.boundingBox();
   // Interrompre la sauvegarde une fois le brouillon de nouveau trop grand.
@@ -336,6 +343,7 @@ async function pagePleine() {
   await third.tap({ position: { x: 250, y: 460 } });
   assert.equal((await next).status(), 200);
   await button("Gomme").tap();
+  await second.scrollIntoViewIfNeeded();
   await extra.scrollIntoViewIfNeeded();
   const again = await extra.boundingBox();
   await page.touchscreen.tap(again.x + again.width / 2, again.y + again.height / 2);
@@ -367,6 +375,7 @@ async function pagePleine() {
   await page.reload({ waitUntil: "networkidle" });
   await sheets.last().locator("img").evaluate((img) => img.decode());
   await repereSousLesDoigts(sheets.last(), [34, 76, 106]);
+  await repereSousLesDoigts(second, [29, 29, 31]);
   console.log("Photo OK · couleur du surligneur pendant le pincement");
 }
 

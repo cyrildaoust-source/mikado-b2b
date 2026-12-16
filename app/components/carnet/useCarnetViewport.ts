@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5];
-const READ_ZOOMS = [0.45, 0.7, 1, 1.5, 2];
+const READ_ZOOMS = [1, 1.5, 2, 2.5, 3, 4, 5];
 
 type Point = { x: number; y: number };
 
