@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QuoteWorkspace } from "../app/components/quote/QuoteWorkspace";
 import {
-  CATALOGUE_MIN,
-  QUOTE_MIN,
-  catalogueBounds,
+  catalogueKeyDelta,
   catalogueWidthCookie,
-  rubberBand,
-  clampCatalogueWidth,
+  defaultCatalogueWidth,
   readCatalogueWidth,
 } from "../app/domain/catalogue-width";
 
@@ -20,12 +20,29 @@ test("largeur du catalogue : lue dans le cookie, sinon largeur par défaut", () 
   assert.equal(readCatalogueWidth("autre-mikado-catalogue=640"), null);
 });
 
-test("largeur du catalogue : le devis garde sa place, le catalogue son minimum", () => {
-  assert.equal(clampCatalogueWidth(100, 1200), CATALOGUE_MIN);
-  assert.equal(clampCatalogueWidth(2000, 1200), 1200 - QUOTE_MIN);
-  assert.equal(clampCatalogueWidth(500.4, 1200), 500);
-  // Fenêtre trop étroite pour les deux minimums : le catalogue garde le sien.
-  assert.equal(clampCatalogueWidth(500, 700), CATALOGUE_MIN);
+test("largeur par défaut du catalogue : 33 % de la fenêtre, entre 340 et 640 px", () => {
+  assert.equal(defaultCatalogueWidth(1001), 340);
+  assert.equal(defaultCatalogueWidth(1440), 475.2);
+  assert.equal(defaultCatalogueWidth(2560), 640);
+});
+
+test("le serveur rend les deux volets à la largeur mémorisée avec une séparation nommée", () => {
+  const html = renderToStaticMarkup(
+    createElement(QuoteWorkspace, {
+      initialWidth: readCatalogueWidth("mikado-catalogue=612"),
+      open: false,
+      catalogue: "Mes produits",
+      children: "Mon devis",
+    }),
+  );
+
+  const separator = html.match(/<div [^>]+role="separator"[^>]*>/)?.[0] ?? "";
+
+  assert.match(html, /flex-basis:612px[^>]*>.*Mes produits.*role="separator".*Mon devis/);
+  assert.match(separator, /aria-label="Largeur du catalogue"/);
+  assert.match(separator, /aria-orientation="vertical"/);
+  assert.match(separator, /aria-disabled="true"/);
+  assert.doesNotMatch(separator, /tabindex="0"/);
 });
 
 test("largeur du catalogue : cookie posé un an, effacé au double-clic", () => {
@@ -33,14 +50,10 @@ test("largeur du catalogue : cookie posé un an, effacé au double-clic", () => 
   assert.match(catalogueWidthCookie(null), /Max-Age=0$/);
 });
 
-test("largeur du catalogue : au-delà d'une borne, la séparation résiste sans s'arrêter net", () => {
-  const { min, max } = catalogueBounds(1200);
-  assert.equal(rubberBand(500, min, max), 500);
-  const a = rubberBand(max + 20, min, max),
-    b = rubberBand(max + 200, min, max),
-    c = rubberBand(max + 5000, min, max);
-  assert.ok(a > max && b > a && c > b, "elle avance encore, de moins en moins");
-  assert.ok(c < max + 48, "jamais plus de 48 px au-delà");
-  assert.ok(rubberBand(min - 200, min, max) < min);
-  assert.ok(rubberBand(min - 5000, min, max) > min - 48);
+test("largeur du catalogue : flèches de 32 px et Maj de 128 px", () => {
+  assert.equal(catalogueKeyDelta("ArrowLeft", false), -32);
+  assert.equal(catalogueKeyDelta("ArrowRight", false), 32);
+  assert.equal(catalogueKeyDelta("ArrowLeft", true), -128);
+  assert.equal(catalogueKeyDelta("ArrowRight", true), 128);
+  assert.equal(catalogueKeyDelta("Tab", false), 0);
 });

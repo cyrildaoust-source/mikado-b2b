@@ -8,15 +8,13 @@ import { rawText, type FormValue } from "./form-value";
 import { decodeJson, type JsonInput } from "./json-tree";
 import { z } from "zod";
 import { jeton } from "../design/jetons";
-
-export const PAGE_W = 1000;
-export const PAGE_H = 1414;
+import { PAGE_W, PAGE_H, TITLE_MAX } from "./carnet-card";
+export { PAGE_W, PAGE_H, TITLE_MAX, displayTitle, updatedLabel } from "./carnet-card";
 
 export const MAX_PAGES = 200;
 export const MAX_FILES = 300;
 /** Une page enregistrée tient dans une requête Vercel (4,5 Mo), avec de la marge. */
 export const PAGE_MAX_CHARS = 2_500_000;
-export const TITLE_MAX = 120;
 export const TEXT_MAX = 5_000;
 
 export const PAPERS = [
@@ -115,40 +113,11 @@ export function photoIds(page: PageContent) {
 
 export const isBlank = (page: PageContent) => page.items.length === 0;
 
-export function displayTitle(title: string, createdAt: Date | string) {
-  if (title.trim()) return title.trim();
-  const d = new Intl.DateTimeFormat("fr-BE", {
-    timeZone: "Europe/Brussels",
-    day: "numeric",
-    month: "long",
-  }).format(new Date(createdAt));
-  return `Note du ${d}`;
-}
-
 export const cleanTitle = (t: FormValue | JsonInput) =>
   String(t ?? "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, TITLE_MAX);
-
-export function updatedLabel(date: Date | string, now: Date) {
-  const d = new Date(date);
-  const minutes = Math.round((now.getTime() - d.getTime()) / 60_000);
-  if (minutes < 1) return "à l'instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
-  const zone = "Europe/Brussels";
-  const day = (x: Date) =>
-    new Intl.DateTimeFormat("fr-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(x);
-  if (day(d) === day(now))
-    return `aujourd'hui, ${new Intl.DateTimeFormat("fr-BE", { timeZone: zone, hour: "2-digit", minute: "2-digit" }).format(d)}`;
-  if (day(d) === day(new Date(now.getTime() - 86_400_000))) return "hier";
-  return new Intl.DateTimeFormat("fr-BE", {
-    timeZone: zone,
-    day: "numeric",
-    month: "long",
-    year: day(d).slice(0, 4) === day(now).slice(0, 4) ? undefined : "numeric",
-  }).format(d);
-}
 
 function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
   const dx = bx - ax,

@@ -162,7 +162,7 @@
   font-size: var(--t-small);
   color: var(--ink-3);
 }
-.dash-table td s-badge + small {
+.dash-table td [data-slot="badge"] + small {
   margin-top: var(--espace-4);
 }
 .dash-table td:first-child a {
@@ -239,9 +239,17 @@
   .dash-table td:first-child {
     grid-column: 1 / -1;
   }
-  .dash-table td.dash-num {
+  .dash-orders tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-table.dash-orders tr td {
+    padding-inline: 0;
+    overflow-wrap: anywhere;
     white-space: normal;
-    text-align: left;
+  }
+  .dash-orders [data-slot="badge"] {
+    max-width: 100%;
+    white-space: normal;
   }
   .dash-table td:not(:first-child)::before {
     content: attr(data-label);
@@ -257,10 +265,9 @@
 }
 /* Statut et remise (constat 12) : une ligne, le détail s'ouvre dessous. */
 .dash-status {
-  margin-bottom: var(--espace-12);
-  font-size: var(--t-meta);
+  margin-bottom: var(--espace-20);
 }
-.dash-status > summary {
+.dash-status > [data-slot="collapsible-trigger"] {
   display: flex;
   align-items: center;
   gap: var(--espace-10);
@@ -268,22 +275,6 @@
   padding: var(--espace-8) 0;
   cursor: pointer;
   list-style: none;
-}
-.dash-status > summary::-webkit-details-marker {
-  display: none;
-}
-.dash-status > summary::after {
-  content: "";
-  flex: none;
-  width: var(--taille-8);
-  height: var(--taille-8);
-  margin-left: var(--espace-4);
-  border-right: var(--trait-1-5) solid var(--ink-3);
-  border-bottom: var(--trait-1-5) solid var(--ink-3);
-  transform: rotate(var(--angle-45deg));
-}
-.dash-status[open] > summary::after {
-  transform: rotate(var(--angle-moins-135deg));
 }
 .dash-status-line {
   min-width: 0;

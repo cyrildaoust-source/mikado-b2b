@@ -1,5 +1,6 @@
 import { memo, type CSSProperties, type ReactNode, type Ref } from "react";
-import { PAGE_H, PAGE_W, type InkItem, type PageContent, type PhotoItem, type TextItem } from "../../domain/carnet";
+import type { InkItem, PageContent, PhotoItem, TextItem } from "../../domain/carnet";
+import { PAGE_H, PAGE_W } from "../../domain/carnet-card";
 import { inkPath } from "./ink";
 
 export const pct = (v: number, of: number) => `${(v / of) * 100}%`;

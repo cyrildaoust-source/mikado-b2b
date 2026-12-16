@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { Label } from "../ui/label";
 import { useT } from "../../i18n/react";
 import { asLang, translate } from "../../i18n/core";
 import { phoneValid } from "../../domain/form-messages";
@@ -27,7 +27,6 @@ import {
 /** Props que Champ lit et pose sur le contrôle qu'il entoure. */
 export type ControleProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: boolean };
 
-const texte = z.string();
 
 export function Champ({
   label,
@@ -49,8 +48,7 @@ export function Champ({
   const auto = useId();
   const { t } = useT();
   const tr = (v: ReactNode) => {
-    const text = texte.safeParse(v);
-    return text.success ? t(text.data) : v;
+    return typeof v === "string" ? t(v) : v;
   };
   const id = children.props.id ?? `champ${auto.replace(/:/g, "")}`;
   const aideId = `${id}-aide`;
@@ -63,13 +61,13 @@ export function Champ({
       className={["champ", className].filter(Boolean).join(" ")}
       data-erreur={erreur ? "" : undefined}
     >
-      <label htmlFor={id} className="champ-nom">
+      <Label htmlFor={id} className="champ-nom block text-xs leading-normal">
         {tr(label)}
         {/* L'espace sépare les mots dans le nom lu par un lecteur d'écran
             (« Prénom obligatoire », pas « Prénomobligatoire »). */}
         {requis && <> <span className="field-required">{t("obligatoire")}</span></>}
         {facultatif && <> <span className="field-optional">{t("facultatif")}</span></>}
-      </label>
+      </Label>
       {cloneElement(children, {
         id,
         "aria-describedby": decrit || undefined,
@@ -96,6 +94,15 @@ const estControle = (e: EventTarget): e is Controle =>
   e instanceof HTMLSelectElement ||
   e instanceof HTMLTextAreaElement;
 
+function controleVisible(e: Controle): HTMLElement {
+  const button = e.previousElementSibling;
+  return e.getAttribute("aria-hidden") === "true" &&
+    button instanceof HTMLButtonElement &&
+    button.matches('[data-slot="checkbox"], [data-slot="radio-group-item"]')
+    ? button
+    : e;
+}
+
 export function messageDe(e: Controle): string {
   const m = messageFr(e);
   return m ? translate(asLang(e.ownerDocument?.documentElement?.lang), m) : m;
@@ -108,7 +115,7 @@ function messageFr(e: Controle): string {
     v.valueMissing ||
     (e.required && !valeur && e.type !== "checkbox" && e.type !== "radio")
   )
-    return e.dataset.requis || "Ce champ est obligatoire.";
+    return controleVisible(e).dataset.requis || "Ce champ est obligatoire.";
   if (
     v.typeMismatch ||
     v.patternMismatch ||
@@ -138,10 +145,11 @@ export function erreursDe(form: HTMLFormElement) {
 }
 
 function premierChamp(form: HTMLFormElement, erreurs: Record<string, string>) {
-  return Array.from(form.elements).find(
+  const champ = Array.from(form.elements).find(
     (e): e is Controle =>
       estControle(e) && Boolean(erreurs[e.name]) && !e.disabled,
   );
+  return champ && controleVisible(champ);
 }
 
 export function useVerification(

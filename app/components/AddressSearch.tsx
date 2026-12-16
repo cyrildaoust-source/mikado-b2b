@@ -3,6 +3,7 @@ import type { PlaceAddress } from "../domain/address";
 import { errorFields } from "../domain/fields";
 import { useT } from "../i18n/react";
 import { jeton } from "../design/jetons";
+import { Input } from "~/components/ui/input";
 
 type Suggestion = { id: string; main: string; secondary: string };
 
@@ -113,7 +114,7 @@ export function AddressSearch({
   const showList = open && !failed && (items.length > 0 || (!busy && value.trim().length >= 3));
   return (
     <div className="address-search">
-      <input
+      <Input
         ref={input}
         id={id}
         name={name}

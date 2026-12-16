@@ -9,35 +9,17 @@ import { BRAND_NOTE_MAX, cleanBrand } from "./brand-request";
 import { MODEL_REQUEST_FORMATS, parseModelRequestFormats } from "./models3d";
 import type { FormValue } from "./form-value";
 import { isOneOf } from "./one-of";
+import {
+  isRequestKind, requestKindLabel, requestStatusLabel, REQUEST_STATUSES, type RequestKind, type RequestStatus,
+} from "./request-options";
 
-export const REQUEST_KINDS = [
-  { key: "delai", label: "Délai ferme" },
-  { key: "prix", label: "Prix ou finition" },
-  { key: "models3d", label: "Fichiers 3D" },
-  { key: "marque", label: "Marque manquante" },
-  { key: "autre", label: "Autre question" },
-] as const;
-
-export type RequestKind = (typeof REQUEST_KINDS)[number]["key"];
-
-export const REQUEST_STATUSES = [
-  { key: "open", label: "Envoyée" },
-  { key: "progress", label: "En cours" },
-  { key: "answered", label: "Répondue" },
-] as const;
-
-export type RequestStatus = (typeof REQUEST_STATUSES)[number]["key"];
+export {
+  isRequestKind, requestKindLabel, requestStatusLabel, REQUEST_KINDS, REQUEST_STATUSES, type RequestKind, type RequestStatus,
+} from "./request-options";
 
 export const REQUEST_TEXT_MAX = 2000;
 /** Demandes au plus par compte et par jour ; au-delà, on appelle la boutique. */
 export const REQUESTS_PER_DAY = 20;
-
-export const isRequestKind = (k: unknown): k is RequestKind =>
-  REQUEST_KINDS.some((x) => x.key === k);
-export const requestKindLabel = (k: string) =>
-  REQUEST_KINDS.find((x) => x.key === k)?.label ?? "Autre question";
-export const requestStatusLabel = (k: string) =>
-  REQUEST_STATUSES.find((x) => x.key === k)?.label ?? "Envoyée";
 
 const clean = (v: FormValue, max: number) =>
   String(v ?? "")

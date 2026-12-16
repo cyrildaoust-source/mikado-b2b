@@ -6,6 +6,7 @@ import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
+import { CatalogueGrid, CatalogueSkeleton } from "../catalog/CatalogueGrid";
 import { Picker } from "../catalog/Picker";
 import { MoreProducts } from "../catalog/MoreProducts";
 import { ProductInfo } from "./ProductInfo";
@@ -15,6 +16,9 @@ import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domai
 import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -281,17 +285,21 @@ export function CatalogueBrowser({
     };
   }, [open, grille, query, cursor, more.state, pageError]);
 
-  const apply = (form: HTMLFormElement, delay = 0) => {
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const vendors = query.getAll("marque");
+  const types = query.getAll("famille");
+  const apply = (brands = vendors, categories = types, delay = 0) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
+    const search = () => {
       const p = new URLSearchParams();
-      const f = new FormData(form);
-      const q = String(f.get("q") || "").trim();
+      const q = champ.current?.value.trim();
       if (q) p.set("q", q);
-      f.getAll("marque").forEach((v) => p.append("marque", String(v)));
-      f.getAll("famille").forEach((v) => p.append("famille", String(v)));
+      brands.forEach((v) => p.append("marque", v));
+      categories.forEach((v) => p.append("famille", v));
       setQuery(p);
-    }, delay);
+    };
+    if (delay) timer.current = setTimeout(search, delay);
+    else search();
   };
   const clear = () => {
     clearTimeout(timer.current);
@@ -301,8 +309,6 @@ export function CatalogueBrowser({
     setQuery(new URLSearchParams());
     setRedraw((n) => n + 1);
   };
-  const vendors = query.getAll("marque");
-  const types = query.getAll("famille");
   const families = data?.families.length
     ? data.families
     : (data?.facets.types || []).map((type) => ({ type, count: 0 }));
@@ -338,7 +344,7 @@ export function CatalogueBrowser({
             {onTarget && roomList.length > 1 ? (
               <label className="room-switch">
                 {tt("Ajouter dans")}
-                <select
+                <NativeSelect
                   value={alternative?.section || roomList.at(-1)!.id}
                   onChange={(e) => {
                     const r = roomList.find((x) => x.id === e.target.value);
@@ -359,7 +365,7 @@ export function CatalogueBrowser({
                       {r.title || tt("Produits")}
                     </option>
                   ))}
-                </select>
+                </NativeSelect>
               </label>
             ) : (
               <>
@@ -368,9 +374,9 @@ export function CatalogueBrowser({
             )}
           </p>
           {alternative && (
-            <button type="button" className="text-button" onClick={onCancelAlternative}>
+            <Button variant="link" type="button" onClick={onCancelAlternative}>
               {tt("Terminé")}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -379,9 +385,9 @@ export function CatalogueBrowser({
           <p>
             {tx("Lot {gras}{el}", { gras: <strong>{lot.name}</strong>, el: <small>{tt("Ajoutez les produits du lot avec +.")}</small> })}
           </p>
-          <button type="button" className="text-button" onClick={onCancelAlternative}>
+          <Button variant="link" type="button" onClick={onCancelAlternative}>
             {tt("Terminé")}
-          </button>
+          </Button>
         </div>
       )}
       {pair && (
@@ -389,18 +395,17 @@ export function CatalogueBrowser({
           <p>
             <span className="pair-head">
               {pair.mode === "option" ? tt("Option pour") : tt("Alternative à")}
-              <button type="button" className="text-button" onClick={onCancelAlternative}>
+              <Button variant="link" type="button" onClick={onCancelAlternative}>
                 {tt("Annuler")}
-              </button>
+              </Button>
             </span>
             <strong className="pair-target" title={pair.name}>
               {pair.name}
             </strong>
             <small className="pair-links">
               {pair.product && pair.product.variants > 1 && (
-                <button
+                <Button variant="link"
                   type="button"
-                  className="text-button"
                   title={tt("{v1} · {variants} finitions", { v1: tidy(pair.product.title), variants: pair.product.variants })}
                   onClick={() => {
                     const base = pair.product!;
@@ -420,21 +425,19 @@ export function CatalogueBrowser({
                   }}
                 >
                   {tt("Autre finition")}
-                </button>
+                </Button>
               )}
               {family &&
                 (types.length === 1 && types[0] === family ? (
-                  <button
+                  <Button variant="link"
                     type="button"
-                    className="text-button"
                     onClick={clear}
                   >
                     {tt("Tout le catalogue")}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button variant="link"
                     type="button"
-                    className="text-button"
                     onClick={() => {
                       clearTimeout(timer.current);
                       const p = new URLSearchParams(query);
@@ -445,7 +448,7 @@ export function CatalogueBrowser({
                     }}
                   >
                     {tx("Même catégorie : {family}", { family })}
-                  </button>
+                  </Button>
                 ))}
               {!(pair.product && pair.product.variants > 1) && !family &&
                 (pair.mode === "option"
@@ -459,17 +462,17 @@ export function CatalogueBrowser({
         className="catalogue-filters"
         onSubmit={(e) => {
           e.preventDefault();
-          apply(e.currentTarget);
+          apply();
         }}
       >
         <label className="catalogue-search">
           <span>{tt("Rechercher un produit")}</span>
-          <input
+          <Input
             name="q"
             type="search"
             placeholder={tt("Produit, designer, référence…")}
             ref={champ}
-            onChange={(e) => apply(e.currentTarget.form!, 250)}
+            onChange={() => apply(vendors, types, 250)}
           />
         </label>
         <Picker
@@ -482,12 +485,7 @@ export function CatalogueBrowser({
             count: 0,
           }))}
           selected={vendors}
-          onChange={(form) => {
-            form
-              .querySelectorAll<HTMLInputElement>('input[name="famille"]')
-              .forEach((c) => (c.checked = false));
-            apply(form);
-          }}
+          onChange={(values) => apply(values, [])}
         />
         <Picker
           key={`f-${vendors.join("|")}-${redraw}`}
@@ -501,18 +499,19 @@ export function CatalogueBrowser({
             keywords: data?.facets.keywords?.[f.type],
           }))}
           selected={types}
-          onChange={(form) => apply(form)}
+          onChange={(values) => apply(vendors, values)}
           disabled={!types.length && families.length < (vendors.length ? 1 : 2)}
           hint={tt("Pas de catégorie à choisir")}
         />
-        <button
+        <Button
+          variant="link"
           type="button"
-          className={filtered ? "text-button pane-reset" : "text-button pane-reset is-empty"}
+          className={filtered ? "pane-reset" : "pane-reset is-empty"}
           onClick={clear}
           disabled={!filtered}
         >
           {tt("Tout effacer")}
-        </button>
+        </Button>
       </form>
       <div className="pane-scroll">
         {data?.error && (
@@ -521,11 +520,7 @@ export function CatalogueBrowser({
           </p>
         )}
         {items.length > 0 && (
-          <ul
-            key={grille}
-            className="catalogue-grid squelette-suite"
-            aria-busy={busy}
-          >
+          <CatalogueGrid key={grille} className="squelette-suite" aria-busy={busy}>
             {items.map((p) => {
               const already =
                 !!pair &&
@@ -658,9 +653,9 @@ export function CatalogueBrowser({
                 </li>
               );
             })}
-          </ul>
+          </CatalogueGrid>
         )}
-        {busy && !items.length && <SqueletteCartes />}
+        {busy && !items.length && <CatalogueSkeleton />}
         {!busy && data && !items.length && !data.error && (
           <div className="empty-state" role="status">
             <h3>{tt("Aucun produit trouvé")}</h3>
@@ -670,9 +665,9 @@ export function CatalogueBrowser({
                 : tt("Catalogue vide.")}
             </p>
             {filtered && (
-              <button type="button" onClick={clear}>
+              <Button variant="secondary" type="button" onClick={clear}>
                 {tt("Tout effacer")}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -705,44 +700,20 @@ export function CatalogueBrowser({
           }
           action={
             preview.add && (
-              <button
+              <Button
                 type="button"
-                className="primary product-summary-add"
+                className="product-summary-add"
                 onClick={() => {
                   preview.add?.();
                   setPreview(null);
                 }}
               >
                 {tt("Ajouter au devis")}
-              </button>
+              </Button>
             )
           }
         />
       )}
-    </>
-  );
-}
-
-function SqueletteCartes({ n = 6, label = "Recherche…" }: { n?: number; label?: string }) {
-  return (
-    <>
-      <p className="visually-hidden" role="status">
-        {label}
-      </p>
-      <ul className="catalogue-grid squelette-cartes" aria-hidden="true">
-        {Array.from({ length: n }, (_, i) => (
-          <li key={i} className="catalogue-item">
-            <div className="catalogue-card">
-              <div className="catalogue-photo squelette-photo" />
-              <div className="catalogue-meta">
-                <span className="squelette-ligne squelette-court" />
-                <span className="squelette-ligne" />
-                <span className="squelette-ligne squelette-moyen" />
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
     </>
   );
 }

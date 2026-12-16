@@ -3,8 +3,12 @@ import { useFetcher } from "react-router";
 import { Modal } from "../quote/Modal";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
-import { MODEL_REQUEST_FORMATS } from "../../domain/models3d";
-import { isRequestKind, REQUEST_KINDS, type RequestKind } from "../../domain/requests";
+import { MODEL_REQUEST_FORMATS, isRequestKind, REQUEST_KINDS, type RequestKind } from "../../domain/request-options";
+import { Checkbox } from "~/components/ui/checkbox";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
 
 /**
  * Formulaire commun pour écrire à Mikado Deco (audit architecte, constats 1
@@ -59,7 +63,7 @@ export function RequestDialog({
         {offered.length > 1 ? (
           <label>
             {t("Type")}
-            <select
+            <NativeSelect
               name="kind"
               value={kind}
               onChange={(e) => {
@@ -71,7 +75,7 @@ export function RequestDialog({
                   {t(k.label)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         ) : (
           <input type="hidden" name="kind" value={offered[0]?.key ?? kind} />
@@ -81,8 +85,7 @@ export function RequestDialog({
             <legend>{t("Formats")}</legend>
             {MODEL_REQUEST_FORMATS.map((m) => (
               <label key={m.id} className="check">
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="format"
                   value={m.id}
                   defaultChecked={m.id === "dwg2d" || m.id === "dwg3d"}
@@ -95,7 +98,7 @@ export function RequestDialog({
         {kind === "marque" && (
           <label>
             {t("Marque")}
-            <input
+            <Input
               name="brand"
               required
               maxLength={80}
@@ -108,19 +111,19 @@ export function RequestDialog({
         {quotes.length > 0 && (
           <label>
             {t("Devis (facultatif)")}
-            <select name="quote" defaultValue={quote}>
+            <NativeSelect name="quote" defaultValue={quote}>
               <option value="">{t("Aucun")}</option>
               {quotes.map((q) => (
                 <option key={q.id} value={q.id}>
                   {q.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         )}
         <label>
           {kind === "models3d" || kind === "marque" ? t("Message (facultatif)") : t("Message")}
-          <textarea
+          <Textarea
             name="message"
             rows={3}
             maxLength={2000}
@@ -137,12 +140,12 @@ export function RequestDialog({
           </p>
         )}
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <Button variant="secondary" type="button" onClick={onClose}>
             {t("Annuler")}
-          </button>
-          <button className="primary" disabled={busy} aria-busy={busy || undefined}>
+          </Button>
+          <Button disabled={busy} aria-busy={busy || undefined}>
             {busy ? t("Envoi…") : t("Envoyer à Mikado Pro")}
-          </button>
+          </Button>
         </div>
       </f.Form>
     </Modal>

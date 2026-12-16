@@ -3,6 +3,8 @@ import { COUNTRIES, type Address } from "../../domain/postal-address";
 import { usePostalCities } from "../usePostalCities";
 import { AddressSearch } from "../AddressSearch";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export function FirmAddress({
   initial,
@@ -47,7 +49,7 @@ export function FirmAddress({
         </label>
         <label className="postal-box">
           {t("Boîte")}
-          <input
+          <Input
             name="box"
             value={value.box}
             onChange={(e) => set({ box: e.target.value })}
@@ -57,7 +59,7 @@ export function FirmAddress({
         </label>
         <label className="postal-code">
           {t("Code postal")}
-          <input
+          <Input
             name="postalCode"
             value={value.postalCode}
             onChange={(e) => {
@@ -73,7 +75,7 @@ export function FirmAddress({
         </label>
         <label className="postal-city">
           {tx("Commune{v1}", { v1: cities.length > 1 ? (
-            <select
+            <NativeSelect
               name="city"
               value={value.city}
               onChange={(e) => set({ city: e.target.value })}
@@ -84,9 +86,9 @@ export function FirmAddress({
               {options.map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </select>
+            </NativeSelect>
           ) : (
-            <input
+            <Input
               name="city"
               value={value.city}
               onChange={(e) => set({ city: e.target.value })}
@@ -98,7 +100,7 @@ export function FirmAddress({
         </label>
         <label className="postal-country">
           {t("Pays")}
-          <select
+          <NativeSelect
             name="country"
             value={value.country}
             onChange={(e) => set({ country: e.target.value })}
@@ -109,7 +111,7 @@ export function FirmAddress({
                 {name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       </div>
       {unknown && (

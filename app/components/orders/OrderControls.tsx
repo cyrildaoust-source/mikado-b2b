@@ -1,10 +1,11 @@
+import { StatusBadge } from "~/components/StatusBadge";
 import {
   BRAND_STEP_LABEL,
   PROJECT_STEP_LABEL,
   brandStep,
   projectProgress,
-  type BrandOrderView,
-} from "../../domain/orders";
+} from "../../domain/order-status";
+import type { BrandOrderView } from "../../domain/orders";
 import type { ProjectOrders } from "../../services/orders.server";
 import { useT } from "../../i18n/react";
 import { orderDay } from "./order-day";
@@ -88,9 +89,9 @@ export function ProjectOrdersPanel({
     <section className="orders-panel" aria-labelledby="orders-panel-title">
       <div className="orders-panel-head">
         <h2 id="orders-panel-title">{t("Suivi de commande")}</h2>
-        <s-badge tone={p.step === "delivered" || p.step === "arrived" ? "success" : undefined}>
+        <StatusBadge tone={p.step === "delivered" || p.step === "arrived" ? "success" : undefined}>
           {t(PROJECT_STEP_LABEL[p.step])}
-        </s-badge>
+        </StatusBadge>
       </div>
       <ul className="orders-brands">
         {project.brands.map((b) => {

@@ -1,0 +1,239 @@
+import { LoaderCircle } from "lucide-react";
+import { Link, useNavigation, useSearchParams } from "react-router";
+import type {
+  AdminKpis,
+  AdminTodo,
+  Kpi,
+} from "../../services/admin-home.server";
+import type { SupplierBlock } from "../../domain/supplier-orders";
+import { money } from "../../domain/format";
+import { sparkPoints } from "../../domain/trend";
+import type { Tranche } from "../../lib/voir-plus";
+import { SupplierOrdersSection } from "./SupplierOrders";
+import { VoirPlus } from "../VoirPlus";
+import { Disclosure } from "../Disclosure";
+import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
+
+const actions = {
+  check: "Vérifier",
+  late: "Relancer",
+  invoice: "Facturer",
+  order: "Commander",
+  issue: "Résoudre",
+  deliver: "Livrer",
+  access: "Valider",
+  samples: "Préparer",
+  visit: "Confirmer",
+};
+
+function Indicator({
+  label,
+  data,
+  to,
+  currency = false,
+  alert = false,
+}: {
+  label: string;
+  data: Kpi;
+  to: string;
+  currency?: boolean;
+  alert?: boolean;
+}) {
+  const points = sparkPoints(data.trend, 240, 24)
+    .map(({ x, y }) => `${x},${y}`)
+    .join(" ");
+  const format = (n: number) => (currency ? money(n) : String(n));
+  const comparison = `${currency && to.includes("facture=") ? "Période précédente" : `Il y a ${data.days} jours`} · ${format(data.previous)}`;
+  return (
+    <Link
+      to={to}
+      className="flex min-w-0 flex-col gap-1 rounded-lg p-2 hover:bg-muted sm:p-4"
+      title={comparison}
+    >
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="mt-auto text-sm font-medium sm:text-2xl tabular-nums wrap-anywhere">
+        {format(data.value)}
+      </span>
+      <span className="sr-only">{comparison}</span>
+      <svg
+        viewBox="0 0 240 24"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className={
+          alert && data.value
+            ? "h-4 w-full sm:h-6 text-(--warn)"
+            : "h-4 w-full sm:h-6 text-primary"
+        }
+      >
+        <polygon
+          points={`0,24 ${points} 240,24`}
+          fill="currentColor"
+          fillOpacity="0.08"
+        />
+        <polyline
+          points={points}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </Link>
+  );
+}
+
+export function AdminHome({
+  kpis,
+  today,
+  todos,
+  supplier,
+  receiving,
+  partial,
+}: {
+  kpis: AdminKpis;
+  today: string;
+  todos: Tranche<AdminTodo>;
+  supplier: SupplierBlock;
+  receiving: { count: number; missingTransfer: number } | null;
+  partial: boolean;
+}) {
+  const [, setSearch] = useSearchParams();
+  const days = kpis.invoiced.days;
+  const { location, state } = useNavigation();
+  const next =
+    location?.pathname === "/app/admin"
+      ? new URLSearchParams(location.search).get("jours")
+      : null;
+  const refreshing = state === "loading" && !!next && next !== String(days);
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-6 sm:gap-3">
+        <h2>Aujourd’hui</h2>
+        <span className="text-xs text-muted-foreground">{today}</span>
+        <div className="ml-auto flex items-center gap-2">
+          {refreshing && (
+            <span role="status">
+              <LoaderCircle aria-hidden className="size-4 animate-spin" />
+              <span className="sr-only">Actualisation…</span>
+            </span>
+          )}
+          <ToggleGroup
+            spacing={1}
+            type="single"
+            size="sm"
+            aria-label="Période"
+            value={next || String(days)}
+            onValueChange={(jours) => {
+              if (jours)
+                setSearch(
+                  (params) => {
+                    params.set("jours", jours);
+                    return params;
+                  },
+                  { preventScrollReset: true },
+                );
+            }}
+          >
+            {[7, 30, 90].map((n) => (
+              <ToggleGroupItem
+                key={n}
+                value={String(n)}
+                aria-label={`${n} jours`}
+              >
+                {n} j
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      </div>
+      {partial && (
+        <p role="status">
+          Certaines données sont indisponibles.{" "}
+          <Link to="/app/devis">Voir les projets</Link>
+        </p>
+      )}
+      <div
+        className="grid grid-cols-2 gap-1 sm:gap-4 xl:grid-cols-4"
+        aria-busy={refreshing}
+      >
+        <Indicator
+          label={`Facturé sur ${days} j (HTVA)`}
+          data={kpis.invoiced}
+          currency
+          to={`/app/a-facturer?facture=${days}`}
+        />
+        <Indicator
+          label="À facturer (HTVA)"
+          data={kpis.toInvoice}
+          currency
+          to="/app/a-facturer#signed"
+        />
+        <Indicator
+          label="Signatures en retard"
+          data={kpis.lateSignatures}
+          alert
+          to="/app/a-facturer#accepted"
+        />
+        <Indicator
+          label="Envoyés sans réponse"
+          data={kpis.unanswered}
+          to="/app/devis?status=sent"
+        />
+      </div>
+      <section className="mt-4 sm:mt-8" aria-labelledby="daily-tasks">
+        <h2
+          id="daily-tasks"
+          className="mb-2 flex items-center gap-2 text-base font-medium"
+        >
+          À faire{" "}
+          <span className="text-xs text-muted-foreground">{todos.total}</span>
+        </h2>
+        {!todos.total && (
+          <p className="text-muted-foreground">Aucune action en attente.</p>
+        )}
+        <ul className="m-0 list-none p-0">
+          {todos.items.map((todo) => (
+            <li key={todo.key}>
+              <Link
+                to={todo.href}
+                className="flex flex-col gap-1 rounded-md py-3 hover:bg-muted sm:flex-row sm:gap-3 sm:px-4"
+              >
+                <span
+                  className={`w-24 shrink-0 text-xs font-medium ${todo.kind === "late" || todo.kind === "issue" ? "text-destructive" : ""}`}
+                >
+                  {actions[todo.kind]}
+                </span>
+                <span className="min-w-0 wrap-anywhere">
+                  <span className="block max-w-(--mesure) text-sm">
+                    {todo.title}
+                  </span>
+                  <span
+                    className="block max-w-(--mesure) text-xs text-muted-foreground"
+                    title={todo.groupMeta ?? undefined}
+                  >
+                    {[todo.group, todo.detail].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <VoirPlus page={todos} />
+      </section>
+        <Disclosure
+          title={
+            receiving?.count
+              ? `${receiving.count} bon${receiving.count > 1 ? "s" : ""} à recevoir dans Shopify`
+              : "Commandes fournisseurs"
+          }
+          aside={
+            receiving?.missingTransfer
+              ? `${receiving.missingTransfer} sans transfert`
+              : undefined
+          }
+        >
+          <SupplierOrdersSection block={supplier} />
+        </Disclosure>
+    </>
+  );
+}

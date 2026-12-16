@@ -1,0 +1,132 @@
+@import "tw-animate-css";
+
+@source "../components";
+@source "../routes";
+@source "../lib";
+@source not inline("inline");
+
+@theme inline {
+  --font-sans: var(--font);
+
+  --color-background: var(--surface);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--bouton-principal-fond, var(--mikado));
+  --color-primary-foreground: var(--bouton-principal-texte, var(--surface));
+  --color-secondary: var(--bouton-secondaire-fond, var(--field));
+  --color-secondary-foreground: var(--bouton-secondaire-texte, var(--ink));
+  --color-muted: var(--field);
+  --color-muted-foreground: var(--ink-3);
+  --color-accent: var(--field);
+  --color-accent-foreground: var(--bouton-tertiaire-survol-texte, var(--ink));
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--sur-accent);
+  --spacing-control: var(--control);
+  --spacing-touch: var(--touch);
+  --color-border: var(--line);
+  --color-input: var(--bouton-champ-filet, var(--line));
+  --color-ring: var(--bouton-focus, var(--mikado));
+
+  --radius-sm: calc(var(--radius-shadcn) - var(--rayon-4));
+  --radius-md: calc(var(--radius-shadcn) - var(--rayon-2));
+  --radius-lg: var(--radius-shadcn);
+  --radius-xl: calc(var(--radius-shadcn) + var(--rayon-4));
+}
+
+@layer components {
+  :where([data-slot]),
+  :where([data-slot])::before,
+  :where([data-slot])::after {
+    box-sizing: border-box;
+    border: 0 solid var(--color-border);
+    outline-color: color-mix(in oklab, var(--color-ring) 50%, transparent);
+  }
+  :where(
+      [data-slot="button"],
+      [data-slot="checkbox"],
+      [data-slot="switch"],
+      [data-slot="radio-group-item"],
+      [data-slot="tabs-trigger"],
+      [data-slot="toggle"],
+      [data-slot="toggle-group-item"],
+      [data-slot="input"],
+      [data-slot="textarea"],
+      [data-slot="select-trigger"],
+      [data-slot="native-select"],
+      [data-slot="dialog-close"],
+      [data-slot="sheet-close"],
+      [data-slot="dialog-content"],
+      [data-slot="alert-dialog-content"]
+    ) {
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-decoration: none;
+    text-align: inherit;
+    scale: none;
+    animation: none;
+  }
+  :where(button[data-slot], [data-slot="button"]) {
+    cursor: pointer;
+    justify-content: normal;
+  }
+  :where(button[data-slot], [data-slot="button"]):disabled {
+    cursor: default;
+  }
+  :where([data-slot="input"], [data-slot="textarea"])::placeholder {
+    opacity: var(--opacite-1);
+  }
+}
+
+@layer components {
+  :where([data-slot="native-select-wrapper"]) { min-width: 0; max-width: 100%; }
+  :where([data-slot="button"]) { white-space: normal; overflow-wrap: anywhere; }
+  :where([data-slot="button"]):disabled { opacity: var(--bouton-desactive-opacite); }
+  @media (pointer: coarse) {
+    :where([data-slot="button"], [data-slot="input"], [data-slot="native-select"], [data-slot="tabs-trigger"], [data-slot="toggle"]) {
+      min-height: var(--touch);
+    }
+  }
+}
+body:has(.catalogue-dock) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-72));
+}
+@media (max-width: 1000px) {
+  body:has(.quote-pane) [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(max(var(--espace-16), env(safe-area-inset-bottom)) + var(--espace-56));
+  }
+}
+[data-slot="badge"][data-tone] {
+  overflow-wrap: break-word;
+}
+
+[data-slot="badge"][data-tone="info"] {
+  background-color: var(--bouton-pastille-neutre-fond);
+  color: var(--bouton-pastille-neutre-texte);
+  border-color: var(--bouton-pastille-neutre-filet);
+}
+[data-slot="badge"][data-tone="success"] {
+  background-color: var(--bouton-pastille-succes-fond);
+  color: var(--bouton-pastille-succes-texte);
+  border-color: var(--bouton-pastille-succes-filet);
+}
+[data-slot="badge"][data-tone="warning"] {
+  background-color: var(--bouton-pastille-attention-fond);
+  color: var(--bouton-pastille-attention-texte);
+  border-color: var(--bouton-pastille-attention-filet);
+}
+[data-slot="badge"][data-tone="critical"] {
+  background-color: var(--bouton-pastille-critique-fond);
+  color: var(--bouton-pastille-critique-texte);
+  border-color: var(--bouton-pastille-critique-filet);
+}

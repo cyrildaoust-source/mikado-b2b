@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { LIBRARY_SHOWN, fromLibraryRow, groupLibrary, libraryHead, libraryLabel, matchLibrary, parseSwatchName, toLibraryRow } from "../app/domain/library";
+import { readLibraryRows } from "../app/domain/library-rows";
 import { boardSchema } from "../app/domain/moodboard";
 
 test("nom de fichier : collection et coloris", () => {
@@ -69,4 +70,6 @@ test("étagère : le début de chaque éditeur, le compte réel et l'envoi compa
     groupLibrary(all).flatMap((g) => g.items.slice(0, LIBRARY_SHOWN).map((m) => m.id)),
   );
   assert.deepEqual(all.map(toLibraryRow).map(fromLibraryRow), all);
+  assert.deepEqual(readLibraryRows(all.map(toLibraryRow)), all);
+  assert.throws(() => readLibraryRows([["k", "Kvadrat", "Hallingdal", "65", "800", 600]]));
 });

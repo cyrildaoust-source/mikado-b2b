@@ -1,4 +1,4 @@
-import { PassThrough } from "stream";
+import { sansOctetNul } from "./lib/sans-octet-nul";
 import { randomBytes } from "node:crypto";
 import { NonceContext } from "./lib/nonce";
 import { cspReportOnly } from "./lib/csp";
@@ -33,7 +33,7 @@ export default async function handleRequest(
       {
         nonce,
         [callbackName]: () => {
-          const body = new PassThrough();
+          const body = sansOctetNul();
           const stream = createReadableStreamFromReadable(body);
 
           responseHeaders.set("Content-Type", "text/html");

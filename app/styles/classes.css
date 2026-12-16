@@ -15,7 +15,7 @@
   padding: var(--espace-8) var(--espace-12);
   text-align: left;
   vertical-align: middle;
-  border-top: var(--trait-1) solid var(--line);
+  overflow-wrap: anywhere;
 }
 .class-table :is(th, td):first-child {
   padding-left: 0;
@@ -27,43 +27,6 @@
   font-size: var(--t-small);
   font-weight: var(--graisse-500);
   color: var(--ink-3);
-}
-.class-table input {
-  width: 100%;
-  min-height: var(--control);
-}
-.class-table .row-actions {
-  width: 1%;
-  white-space: nowrap;
-}
-.class-table .row-actions form {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--espace-8);
-  margin: 0;
-}
-.class-table .row-actions button:not(.text-button):not(.primary) {
-  border-width: var(--trait-1);
-  border-style: solid;
-  box-shadow: var(--shadow-control);
-  font-weight: var(--graisse-500);
-}
-/* Au repos seulement : le survol et l'appui restent ceux de la charte (/mark). */
-.class-table .row-actions button:not(.text-button, .primary, .danger, :hover, :active) {
-  border-color: var(--bouton-secondaire-filet);
-  background: var(--bouton-secondaire-fond);
-  color: var(--bouton-secondaire-texte);
-}
-.class-table .row-actions button.primary:not(:hover, :active) {
-  background: var(--bouton-principal-fond);
-  border-color: var(--bouton-principal-filet);
-  color: var(--bouton-principal-texte);
-}
-.class-table .row-actions .text-button {
-  color: var(--ink-2);
-}
-.class-table .class-new td {
-  background: var(--paper);
 }
 .class-pick {
   margin: 0;
@@ -86,7 +49,7 @@
   }
   .class-table tr {
     padding: var(--espace-12) var(--espace-16);
-    border-top: var(--trait-1) solid var(--line);
+    overflow-wrap: anywhere;
   }
   .class-table td,
   .class-table td:first-child,
@@ -100,12 +63,6 @@
     margin-bottom: var(--espace-2);
     font-size: var(--t-small);
     color: var(--ink-3);
-  }
-  .class-table .row-actions {
-    width: 100%;
-  }
-  .class-table .row-actions form {
-    justify-content: flex-start;
   }
   .class-pick select {
     max-width: none;

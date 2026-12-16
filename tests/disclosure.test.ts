@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Disclosure } from "../app/components/Disclosure";
+import { RowMenu } from "../app/components/ui/RowMenu";
+import { TooltipProvider } from "../app/components/ui/tooltip";
 
 // En-têtes repliables (Cyril, 14/12/2026 : « why is there an hover there? »).
 // L'en-tête « Accès au lieu de livraison » prenait un bloc gris au survol, plus
@@ -12,7 +17,7 @@ const dir = new URL("../app/styles/", import.meta.url);
 const sheets = readdirSync(dir).filter((f) => f.endsWith(".css"));
 
 // Menus en forme de bouton : le fond au survol fait partie du bouton.
-const MENUS = /\.(action-menu|brand-picker|dock-pick|price-menu|price-view-menu|account-menu|cn-icon|cn-tool|button)\b|summary\.button/;
+const MENUS = /\.(brand-picker|button)\b|summary\.button/;
 
 type Rule = { sheet: string; selector: string; body: string };
 function rules(): Rule[] {
@@ -25,8 +30,29 @@ function rules(): Rule[] {
   return out;
 }
 
-// Le sélecteur vise l'en-tête lui-même (summary en dernier), pas un enfant.
-const onSummary = (s: string) => /summary(\.[\w-]+)*(:[\w-]+|\[[^\]]+\])*$/.test(s);
+const onSummary = (s: string) =>
+  /(?:summary|\[data-slot="collapsible-trigger"\])(?:\.[\w-]+|:[\w-]+(?:\([^)]*\))?|\[[^\]]+\])*$/.test(s);
+
+test("un volet fermé annonce son état et son complément", () => {
+  const html = renderToStaticMarkup(createElement(Disclosure, {
+    title: "Livraison", aside: "À préciser", children: "Étage",
+  }));
+  assert.match(html, /<button [^>]*aria-expanded="false"[^>]*>.*Livraison.*À préciser.*<\/button>/);
+  assert.doesNotMatch(html, /Étage/);
+});
+
+test("le bouton d’actions porte le nom de la ligne et annonce le menu", () => {
+  const html = renderToStaticMarkup(
+    createElement(TooltipProvider, null, createElement(RowMenu, {
+      label: "Autres actions pour Table", hint: "Autres actions", children: "Retirer",
+    })),
+  );
+  assert.match(html, /<button [^>]*type="button"/);
+  assert.match(html, /aria-label="Autres actions pour Table"/);
+  assert.match(html, /aria-haspopup="menu"/);
+  assert.match(html, /aria-expanded="false"/);
+  assert.doesNotMatch(html, /<button [^>]*title=/);
+});
 
 test("en-tête repliable : pas de fond au survol hors menus en forme de bouton", () => {
   const fautes = rules()

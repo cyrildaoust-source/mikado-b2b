@@ -1,5 +1,6 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Notifications": "Meldingen",
   "remise {n} %":
     "korting {n} %",
   "TVAC":
@@ -1330,6 +1331,24 @@ export const nl = {
     "Een offerte zoeken",
   "Projet, client, n°, référence, marque":
     "Project, klant, nr., referentie, merk",
+  "Sans livraison":
+    "Zonder levering",
+  "Choisissez votre profession, ou « Autre » pour la préciser.":
+    "Kies je beroep of kies ‘Andere’ en vul je beroep in.",
+  "Ouverts":
+    "Open",
+  "Autres statuts":
+    "Andere statussen",
+  "Plus récents d’abord":
+    "Nieuwste eerst",
+  "Plus anciens d’abord":
+    "Oudste eerst",
+  "Total HTVA croissant":
+    "Totaal excl. btw, laag naar hoog",
+  "Total HTVA décroissant":
+    "Totaal excl. btw, hoog naar laag",
+  "Trier les devis":
+    "Offertes sorteren",
   "Statut du devis":
     "Status van de offerte",
   "Tous les devis actifs":

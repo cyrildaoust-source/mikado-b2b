@@ -1,3 +1,6 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
+import { Toggle } from "~/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import {
@@ -19,16 +22,24 @@ import { Modal } from "../quote/Modal";
 import { CropDialog } from "./CropDialog";
 import { Presenter } from "./Presenter";
 import { useToast } from "../ui/Toast";
+import {
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+} from "../ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { RowMenu } from "../ui/RowMenu";
+import { Tooltip, TooltipButton, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { TEXTURE_GROUPS, textureUrl } from "../../domain/materials";
 import {
   LIBRARY_SHOWN,
-  fromLibraryRow,
   groupLibrary,
   libraryLabel,
   matchLibrary,
   type LibraryEntry,
-  libraryRowsSchema,
 } from "../../domain/library";
 import {
   applyCrop,
@@ -76,6 +87,10 @@ import {
   prefersReducedMotion,
 } from "../gestures";
 import { jeton } from "../../design/jetons";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { NativeSelect } from "~/components/ui/native-select";
 
 const uploadSchema = z.object({ id: z.string(), name: z.string(), width: z.number(), height: z.number() });
 type Upload = z.infer<typeof uploadSchema>;
@@ -232,7 +247,10 @@ export function MoodBoardEditor({
     libraryAsked.current = true;
     fetch("/app/matieres/liste", { credentials: "same-origin" })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((rows) => setLibraryAll(libraryRowsSchema.parse(rows).map(fromLibraryRow)))
+      .then(async (rows) => {
+        const { readLibraryRows } = await import("../../domain/library-rows");
+        setLibraryAll(readLibraryRows(rows));
+      })
       .catch(() => {
         libraryAsked.current = false;
       });
@@ -270,7 +288,6 @@ export function MoodBoardEditor({
   const gesture = useRef<Gesture | null>(null);
   const ratios = useRef(new Map<string, number>());
   const fileInput = useRef<HTMLInputElement>(null);
-  const exportMenu = useRef<HTMLDetailsElement>(null);
   // Bibliothèque : colonne repliable (ordinateur, iPad paysage), panneau bas
   // à deux hauteurs, mi-hauteur ou plein (iPad portrait, téléphone ; constat 22).
   const [libraryOpen, setLibraryOpen] = useState(true);
@@ -889,6 +906,7 @@ export function MoodBoardEditor({
     const onKey = (e: KeyboardEvent) => {
       // SAFETY: le pointerdown vient d'un élément de la planche.
       const target = e.target as HTMLElement;
+      if (e.defaultPrevented || target.closest('[role="menu"], [role="dialog"]')) return;
       const typing = target.closest(
         "input, textarea, select, [contenteditable]",
       );
@@ -1050,7 +1068,6 @@ export function MoodBoardEditor({
     format: "pptx" | "pdf" | "png" | "docx",
     only?: string,
   ) {
-    if (exportMenu.current) exportMenu.current.open = false;
     setBusy(format);
     setMessage(null);
     try {
@@ -1129,7 +1146,7 @@ export function MoodBoardEditor({
         onDoubleClick={() => it.kind === "text" && setEditing(it.id)}
       >
         {isEditing ? (
-          <textarea
+          <Textarea
             autoFocus
             aria-label={tt("Texte de la planche")}
             value={it.text}
@@ -1175,14 +1192,6 @@ export function MoodBoardEditor({
     !!section && !overview && !boards.some((b) => b.key === page);
   const exporting = busy && busy !== "upload";
   const quoteLink = `/app/quotes/${id}`;
-  const closeMenus = () =>
-    document
-      .querySelectorAll<HTMLDetailsElement>(".mbe details[open]")
-      .forEach((d) => (d.open = false));
-  const act = (fn: () => void) => () => {
-    closeMenus();
-    fn();
-  };
   const startReplace = () => {
     if (!item) return;
     setReplacing(item.id);
@@ -1217,110 +1226,109 @@ export function MoodBoardEditor({
 
   const exportItems = (
     <>
-      <span className="mood-menu-label">{tt("Tout le projet")}</span>
-      <button
+      <DropdownMenuLabel>{tt("Tout le projet")}</DropdownMenuLabel>
+      <DropdownMenuItem className="flex-col items-start justify-center gap-0"
         disabled={!!busy || !nonEmpty}
-        onClick={() => download("pptx")}
+        onSelect={() => download("pptx")}
       >
-        {tx("PowerPoint{el}", { el: <small>
+        {tx("PowerPoint{el}", { el: <small className="text-muted-foreground">
           {tt("Pour Canva et Keynote")}
         </small> })}
-      </button>
-      <button
+      </DropdownMenuItem>
+      <DropdownMenuItem className="flex-col items-start justify-center gap-0"
         disabled={!!busy || !nonEmpty}
-        onClick={() => download("docx")}
+        onSelect={() => download("docx")}
       >
-        {tx("Word{el}", { el: <small>{tt("Une page par planche")}</small> })}
-      </button>
-      <button
+        {tx("Word{el}", { el: <small className="text-muted-foreground">{tt("Une page par planche")}</small> })}
+      </DropdownMenuItem>
+      <DropdownMenuItem className="flex-col items-start justify-center gap-0"
         disabled={!!busy || !nonEmpty}
-        onClick={() => download("pdf")}
+        onSelect={() => download("pdf")}
       >
-        {tx("PDF{el}", { el: <small>{tt("Une page par planche")}</small> })}
-      </button>
+        {tx("PDF{el}", { el: <small className="text-muted-foreground">{tt("Une page par planche")}</small> })}
+      </DropdownMenuItem>
       {!overview && (
         <>
-          <span className="mood-menu-label">{tt("Page ouverte")}</span>
-          <button
+          <DropdownMenuLabel>{tt("Page ouverte")}</DropdownMenuLabel>
+          <DropdownMenuItem className="flex-col items-start justify-center gap-0"
             disabled={!!busy || !board.itemsBackToFront.length}
-            onClick={() => download("pdf", page)}
+            onSelect={() => download("pdf", page)}
           >
-            {tx("PDF{el}", { el: <small>
+            {tx("PDF{el}", { el: <small className="text-muted-foreground">
               {tx("{v1}, une page", { v1: section?.title || tt("Cette planche") })}
             </small> })}
-          </button>
-          <button
+          </DropdownMenuItem>
+          <DropdownMenuItem className="flex-col items-start justify-center gap-0"
             disabled={!!busy || !board.itemsBackToFront.length}
-            onClick={() => download("png", page)}
+            onSelect={() => download("png", page)}
           >
-            {tx("Image HD{el}", { el: <small>{tt("PNG 3840 × 2160, pour Photoshop")}</small> })}
-          </button>
+            {tx("Image HD{el}", { el: <small className="text-muted-foreground">{tt("PNG 3840 × 2160, pour Photoshop")}</small> })}
+          </DropdownMenuItem>
         </>
       )}
     </>
   );
 
-  /** Actions rangées dans « ⋯ » : rares, ou de mise au point. */
   const arrange = item && (
     <>
-      <span className="mood-menu-label">{tt("Disposition")}</span>
-      <button type="button" onClick={act(() => reorder("front"))}>
-        {tt("Premier plan")}
-      </button>
-      <button type="button" onClick={act(() => reorder("back"))}>
-        {tt("Arrière-plan")}
-      </button>
-      <button type="button" onClick={act(duplicate)}>
-        {tt("Dupliquer")}
-      </button>
-      <button
-        type="button"
-        onClick={() => replaceItem(stepSize(item, 1 / 1.1))}
+      <DropdownMenuLabel>{tt("Disposition")}</DropdownMenuLabel>
+      <DropdownMenuItem onSelect={() => reorder("front")}>{tt("Premier plan")}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => reorder("back")}>{tt("Arrière-plan")}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={duplicate}>{tt("Dupliquer")}</DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={(event) => {
+          event.preventDefault();
+          replaceItem(stepSize(item, 1 / 1.1));
+        }}
       >
         {tt("Réduire")}
-      </button>
-      <button type="button" onClick={() => replaceItem(stepSize(item, 1.1))}>
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        onSelect={(event) => {
+          event.preventDefault();
+          replaceItem(stepSize(item, 1.1));
+        }}
+      >
         {tt("Agrandir")}
-      </button>
-      <button type="button" onClick={act(() => replaceItem(snapToGrid(item)))}>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => replaceItem(snapToGrid(item))}>
         {tt("Aligner sur la grille")}
-      </button>
+      </DropdownMenuItem>
     </>
   );
   const more = (children: ReactNode) => (
-    <details className="action-menu mbe-more">
-      <summary aria-label={tt("Autres actions")} title={tt("Autres actions")}>
-        <DotsIcon />
-      </summary>
-      <div>{children}</div>
-    </details>
+    <RowMenu label={tt("Autres actions")}>{children}</RowMenu>
   );
+  const libraryHint = libraryOpen
+    ? tt("Replier la bibliothèque")
+    : tt("Ouvrir la bibliothèque");
   const historyButtons = (
     <>
-      <button
-        type="button"
+      <TooltipButton
         className="mbe-icon"
         disabled={!past.length}
         onClick={undo}
-        title={tt("Annuler (Ctrl Z)")}
+        hint={tt("Annuler (Ctrl Z)")}
         aria-label={tt("Annuler")}
+        aria-keyshortcuts="Control+z Meta+z"
       >
         <HistoryIcon />
-      </button>
-      <button
-        type="button"
+      </TooltipButton>
+      <TooltipButton
         className="mbe-icon"
         disabled={!future.length}
         onClick={redo}
-        title={tt("Rétablir (Ctrl Maj Z)")}
+        hint={tt("Rétablir (Ctrl Maj Z)")}
         aria-label={tt("Rétablir")}
+        aria-keyshortcuts="Control+Shift+z Meta+Shift+z"
       >
         <HistoryIcon redo />
-      </button>
+      </TooltipButton>
     </>
   );
 
   return (
+    <Tabs asChild value={key} onValueChange={openRoom} className="grid gap-0">
     <main
       className={`mbe${libraryOpen ? (sheetFull ? " mbe-sheet-full" : "") : " mbe-library-closed"}${overview ? " mbe-overview-mode" : ""}`}
     >
@@ -1350,21 +1358,21 @@ export function MoodBoardEditor({
               {saveLabel}
             </span>
             <span className="mbe-history">{historyButtons}</span>
-            <details
-              ref={exportMenu}
-              className="action-menu mood-export mbe-export"
+            <RowMenu
+              className="mbe-export"
+              label={tt("Exporter")}
+              busy={!!exporting}
+              summary={
+                <>
+                  <ExportIcon />
+                  <span className="mbe-label">
+                    {exporting ? tt("Préparation…") : tt("Exporter")}
+                  </span>
+                </>
+              }
             >
-              <summary
-                aria-busy={exporting ? true : undefined}
-                title={tt("Exporter")}
-              >
-                <ExportIcon />
-                <span className="mbe-label">
-                  {exporting ? tt("Préparation…") : tt("Exporter")}
-                </span>
-              </summary>
-              <div>{exportItems}</div>
-            </details>
+              {exportItems}
+            </RowMenu>
             <button
               type="button"
               className="primary mbe-present"
@@ -1379,17 +1387,15 @@ export function MoodBoardEditor({
               <PlayIcon />
               <span className="mbe-label">{tt("Diaporama")}</span>
             </button>
-            {/* Téléphone : le devis, l'export et l'historique passent dans ⋯ (constat 22). */}
-            <RowMenu label={tt("Autres actions")} className="mood-export mbe-top-menu" summary={<DotsIcon />}>
-              <Link to={quoteLink}>{tx("Devis {number}", { number })}</Link>
-              <span className="mbe-top-menu-history">
-                <button type="button" disabled={!past.length} onClick={undo}>
-                  {tt("Annuler")}
-                </button>
-                <button type="button" disabled={!future.length} onClick={redo}>
-                  {tt("Rétablir")}
-                </button>
-              </span>
+            <RowMenu label={tt("Autres actions")} className="mbe-top-menu">
+              <DropdownMenuItem asChild>
+                <Link to={quoteLink}>{tx("Devis {number}", { number })}</Link>
+              </DropdownMenuItem>
+              <DropdownMenuGroup className="mbe-top-menu-history">
+                <DropdownMenuItem disabled={!past.length} onSelect={undo}>{tt("Annuler")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={!future.length} onSelect={redo}>{tt("Rétablir")}</DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
               {exportItems}
             </RowMenu>
           </>
@@ -1408,32 +1414,24 @@ export function MoodBoardEditor({
               </>
             }
           >
-            {sections.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                aria-current={s.key === key ? "true" : undefined}
-                onClick={() => openRoom(s.key)}
-              >
-                {s.title}
-              </button>
-            ))}
+            <DropdownMenuRadioGroup value={key} onValueChange={openRoom}>
+              {sections.map((s) => (
+                <DropdownMenuRadioItem key={s.key} value={s.key}>{s.title}</DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
           </RowMenu>
-          <div role="tablist" aria-label={tt("Planches")}>
+          <TabsList className="w-full justify-start" aria-label={tt("Planches")}>
             {sections.map((s) => (
-              <button
+              <TabsTrigger
                 key={s.key}
-                type="button"
-                role="tab"
-                aria-selected={s.key === key}
-                className={s.key === key ? "active" : ""}
+                value={s.key}
+                className="flex-none px-3 text-center whitespace-normal"
                 title={s.title}
-                onClick={() => openRoom(s.key)}
               >
                 {s.title}
-              </button>
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
         </nav>
       )}
 
@@ -1455,7 +1453,7 @@ export function MoodBoardEditor({
           onOpen={openRoom}
         />
       ) : (
-        <div className="mbe-body">
+        <TabsContent value={key} className="mbe-body" aria-label={section?.title}>
           <section
             className="mbe-stage"
             aria-label={tt("Planche {v1}", { v1: section?.title || "" })}
@@ -1468,115 +1466,107 @@ export function MoodBoardEditor({
               <div className="mbe-tools" key={toolsKind}>
                 {!item && (
                   <>
-                    <button
+                    <Button variant="secondary"
                       type="button"
                       onClick={addText}
                       disabled={preparing}
                     >
                       <PlusIcon /> {" "}{tt("Texte")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="secondary"
                       type="button"
                       onClick={addColor}
                       disabled={preparing}
                     >
                       <PlusIcon /> {" "}{tt("Couleur")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button variant="secondary"
                       type="button"
                       disabled={busy === "upload" || preparing}
                       onClick={() => fileInput.current?.click()}
                     >
                       <PlusIcon /> {busy === "upload" ? tt("Envoi…") : tt("Photo")}
-                    </button>
+                    </Button>
                     <span className="mood-sep mbe-wide" aria-hidden="true" />
-                    <span className="mbe-wide mbe-inline">
+                    <div className="mbe-wide mbe-inline">
                       <span className="mood-label" id="mood-bg-label">
                         {tt("Fond")}
                       </span>
-                      <span
-                        className="mood-swatches"
-                        role="group"
+                      <ToggleGroup
+                        type="single"
                         aria-labelledby="mood-bg-label"
+                        disabled={preparing}
+                        spacing={1}
+                        value={board.background}
+                        onValueChange={(next) => {
+                          if (next) updateBoard((b) => withBackground(b, next));
+                        }}
                       >
                         {BACKGROUNDS.map((bg) => (
-                          <button
+                          <ToggleGroupItem
                             key={bg.value}
-                            type="button"
-                            className={`mood-swatch${board.background === bg.value ? " active" : ""}`}
+                            value={bg.value}
+                            className="mood-swatch size-9 p-0"
                             aria-label={tt("Fond {label}", { label: bg.label })}
                             title={bg.label}
-                            aria-pressed={board.background === bg.value}
-                            disabled={preparing}
-                            onClick={() =>
-                              updateBoard((b) => withBackground(b, bg.value))
-                            }
                           >
                             <span style={{ background: bg.value }} />
-                          </button>
+                          </ToggleGroupItem>
                         ))}
-                      </span>
-                    </span>
+                      </ToggleGroup>
+                    </div>
                     {more(
                       <>
-                        <span className="mood-menu-label mbe-narrow">{tt("Fond")}</span>
-                        {BACKGROUNDS.map((bg) => (
-                          <button
-                            key={bg.value}
-                            type="button"
-                            className="mbe-narrow mbe-menu-swatch"
-                            aria-pressed={board.background === bg.value}
-                            disabled={preparing}
-                            onClick={act(() =>
-                              updateBoard((b) => withBackground(b, bg.value)),
-                            )}
-                          >
-                            <span
-                              className="mbe-dot"
-                              style={{ background: bg.value }}
-                              aria-hidden="true"
-                            />
-                            {bg.label}
-                          </button>
-                        ))}
-                        <span className="mood-menu-label">{tt("Planche")}</span>
-                        <button
-                          type="button"
+                        <DropdownMenuRadioGroup value={board.background} className="mbe-narrow">
+                          <DropdownMenuLabel>{tt("Fond")}</DropdownMenuLabel>
+                          {BACKGROUNDS.map((bg) => (
+                            <DropdownMenuRadioItem
+                              key={bg.value}
+                              value={bg.value}
+                              disabled={preparing}
+                              onSelect={() => updateBoard((b) => withBackground(b, bg.value))}
+                            >
+                              <span className="mbe-dot" style={{ background: bg.value }} aria-hidden="true" />
+                              {bg.label}
+                            </DropdownMenuRadioItem>
+                          ))}
+                        </DropdownMenuRadioGroup>
+                        <DropdownMenuLabel>{tt("Planche")}</DropdownMenuLabel>
+                        <DropdownMenuItem
+                          className="flex-col items-start justify-center gap-0"
                           disabled={preparing}
-                          onClick={act(() => setConfirmRecompose(true))}
+                          onSelect={() => setConfirmRecompose(true)}
                         >
-                          {tx("Recomposer depuis le devis…{el}", { el: <small>
+                          {tx("Recomposer depuis le devis…{el}", { el: <small className="text-muted-foreground">
                             {tt("Photos en grille")}
                           </small> })}
-                        </button>
+                        </DropdownMenuItem>
                       </>,
                     )}
                   </>
                 )}
                 {(item?.kind === "photo" || item?.kind === "material") && (
                   <>
-                    <button type="button" onClick={() => setCropping(item.id)}>
+                    <Button variant="secondary" type="button" onClick={() => setCropping(item.id)}>
                       <CropIcon /> {" "}{tt("Recadrer")}
-                    </button>
-                    <button
-                      type="button"
-                      className={replacing === item.id ? "active" : ""}
-                      aria-pressed={replacing === item.id}
-                      onClick={() =>
-                        replacing ? setReplacing(null) : startReplace()
-                      }
+                    </Button>
+                    <Toggle
+                      pressed={replacing === item.id}
+                      onPressedChange={(pressed) => pressed ? startReplace() : setReplacing(null)}
                     >
-                      <SwapIcon /> {" "}{tt("Remplacer")}
-                    </button>
+                      <SwapIcon /> {tt("Remplacer")}
+                    </Toggle>
                   </>
                 )}
                 {item?.kind === "material" && (
-                  <details className="action-menu mbe-caption">
-                    <summary>{tt("Légende")}</summary>
-                    <div>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button type="button" variant="secondary">{tt("Légende")}</Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="mbe-caption grid gap-2" aria-label={tt("Légende")}>
                       <label className="mbe-field">
                         <span>{tt("Nom")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. Hallingdal 65")}
                           maxLength={120}
@@ -1588,7 +1578,7 @@ export function MoodBoardEditor({
                       </label>
                       <label className="mbe-field">
                         <span>{tt("Éditeur")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. Kvadrat")}
                           maxLength={120}
@@ -1600,7 +1590,7 @@ export function MoodBoardEditor({
                       </label>
                       <label className="mbe-field">
                         <span>{tt("Référence")}</span>
-                        <input
+                        <Input
                           type="text"
                           placeholder={tt("Ex. 130")}
                           maxLength={120}
@@ -1610,15 +1600,15 @@ export function MoodBoardEditor({
                           }
                         />
                       </label>
-                    </div>
-                  </details>
+                    </PopoverContent>
+                  </Popover>
                 )}
                 {item?.kind === "text" && (
                   <>
-                    <button type="button" onClick={() => setEditing(item.id)}>
+                    <Button variant="secondary" type="button" onClick={() => setEditing(item.id)}>
                       {tt("Modifier")}
-                    </button>
-                    <select
+                    </Button>
+                    <NativeSelect
                       aria-label={tt("Style du texte")}
                       value={item.style}
                       onChange={(e) => {
@@ -1631,47 +1621,52 @@ export function MoodBoardEditor({
                           {v.label}
                         </option>
                       ))}
-                    </select>
-                    <span
-                      className="mood-group mbe-wide"
-                      role="group"
+                    </NativeSelect>
+                    <ToggleGroup
+                      type="single"
+                      className="mbe-wide"
                       aria-label={tt("Alignement")}
+                      spacing={1}
+                      value={item.align}
+                      onValueChange={(next) => {
+                        const align = ALIGNS.find((a) => a.value === next);
+                        if (align) updateItem(item.id, { align: align.value });
+                      }}
                     >
                       {ALIGNS.map((a) => (
-                        <button
+                        <ToggleGroupItem
                           key={a.value}
-                          type="button"
-                          className={`mood-icon mbe-icon${item.align === a.value ? " active" : ""}`}
+                          value={a.value}
+                          className="size-9 p-0"
                           aria-label={a.label}
                           title={a.label}
-                          aria-pressed={item.align === a.value}
-                          onClick={() =>
-                            updateItem(item.id, { align: a.value })
-                          }
                         >
                           <AlignIcon align={a.value} />
-                        </button>
+                        </ToggleGroupItem>
                       ))}
-                    </span>
-                    <span
-                      className="mood-swatches mbe-wide"
-                      role="group"
+                    </ToggleGroup>
+                    <ToggleGroup
+                      type="single"
+                      className="mbe-wide"
                       aria-label={tt("Couleur du texte")}
+                      spacing={1}
+                      value={item.color}
+                      onValueChange={(next) => {
+                        if (next) updateItem(item.id, { color: next });
+                      }}
                     >
                       {INKS.map((c) => (
-                        <button
+                        <ToggleGroupItem
                           key={c}
-                          type="button"
-                          className={`mood-swatch${item.color === c ? " active" : ""}`}
+                          value={c}
+                          className="mood-swatch size-9 p-0"
                           aria-label={tt("Texte {v1}", { v1: inkName(c) })}
                           title={inkName(c)}
-                          aria-pressed={item.color === c}
-                          onClick={() => updateItem(item.id, { color: c })}
                         >
                           <span style={{ background: c }} />
-                        </button>
+                        </ToggleGroupItem>
                       ))}
-                    </span>
+                    </ToggleGroup>
                   </>
                 )}
                 {item?.kind === "color" && (
@@ -1694,7 +1689,7 @@ export function MoodBoardEditor({
                         }
                       />
                     </label>
-                    <input
+                    <Input
                       type="text"
                       className="mood-color-name"
                       aria-label={tt("Nom de la couleur")}
@@ -1712,44 +1707,31 @@ export function MoodBoardEditor({
                     <>
                       {item.kind === "text" && (
                         <>
-                          <span className="mood-menu-label mbe-narrow">
-                            {tt("Alignement")}
-                          </span>
-                          {ALIGNS.map((a) => (
-                            <button
-                              key={a.value}
-                              type="button"
-                              className="mbe-narrow"
-                              aria-pressed={item.align === a.value}
-                              onClick={act(() =>
-                                updateItem(item.id, { align: a.value }),
-                              )}
-                            >
-                              {a.label}
-                            </button>
-                          ))}
-                          <span className="mood-menu-label mbe-narrow">
-                            {tt("Couleur du texte")}
-                          </span>
-                          {INKS.map((c) => (
-                            <button
-                              key={c}
-                              type="button"
-                              className="mbe-narrow mbe-menu-swatch"
-                              aria-pressed={item.color === c}
-                              onClick={act(() =>
-                                updateItem(item.id, { color: c }),
-                              )}
-                            >
-                              <span
-                                className="mbe-dot"
-                                style={{ background: c }}
-                                aria-hidden="true"
-                              />
-                              {inkName(c).charAt(0).toUpperCase() +
-                                inkName(c).slice(1)}
-                            </button>
-                          ))}
+                          <DropdownMenuRadioGroup className="mbe-narrow" value={item.align}>
+                            <DropdownMenuLabel>{tt("Alignement")}</DropdownMenuLabel>
+                            {ALIGNS.map((a) => (
+                              <DropdownMenuRadioItem
+                                key={a.value}
+                                value={a.value}
+                                onSelect={() => updateItem(item.id, { align: a.value })}
+                              >
+                                {a.label}
+                              </DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
+                          <DropdownMenuRadioGroup className="mbe-narrow" value={item.color}>
+                            <DropdownMenuLabel>{tt("Couleur du texte")}</DropdownMenuLabel>
+                            {INKS.map((c) => (
+                              <DropdownMenuRadioItem
+                                key={c}
+                                value={c}
+                                onSelect={() => updateItem(item.id, { color: c })}
+                              >
+                                <span className="mbe-dot" style={{ background: c }} aria-hidden="true" />
+                                {inkName(c).charAt(0).toUpperCase() + inkName(c).slice(1)}
+                              </DropdownMenuRadioItem>
+                            ))}
+                          </DropdownMenuRadioGroup>
                         </>
                       )}
                       {arrange}
@@ -1775,22 +1757,20 @@ export function MoodBoardEditor({
               <p className="mbe-replace" role="status">
                 <span>
                   {tt("Choisissez une photo de la bibliothèque, ou")}{" "}
-                  <button
+                  <Button variant="link"
                     type="button"
-                    className="text-button"
                     onClick={() => fileInput.current?.click()}
                   >
                     {tt("importez-en une")}
-                  </button>
+                  </Button>
                   .
                 </span>
-                <button
+                <Button variant="link"
                   type="button"
-                  className="text-button"
                   onClick={() => setReplacing(null)}
                 >
                   {tt("Annuler")}
-                </button>
+                </Button>
               </p>
             )}
             {message && (
@@ -1802,24 +1782,22 @@ export function MoodBoardEditor({
                 {message.tone === "error" && (
                   <span className="mood-message-actions">
                     {message.save && (
-                      <button
+                      <Button variant="link"
                         type="button"
-                        className="text-button"
                         onClick={() => {
                           setStatus("saving");
                           void flush();
                         }}
                       >
                         {tt("Réessayer")}
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button variant="link"
                       type="button"
-                      className="text-button"
                       onClick={() => setMessage(null)}
                     >
                       {tt(LIBELLES.fermer)}
-                    </button>
+                    </Button>
                   </span>
                 )}
               </p>
@@ -1837,7 +1815,6 @@ export function MoodBoardEditor({
                   ) {
                     setSelected(null);
                     setEditing(null);
-                    closeMenus();
                   }
                 }}
                 onDragOver={(e) => {
@@ -1914,43 +1891,27 @@ export function MoodBoardEditor({
                     </button>
                   </li>
                 </ol>
-                <details className="action-menu mbe-more mbe-page-menu">
-                  <summary
-                    aria-label={tt("Actions de la page")}
-                    title={tt("Actions de la page")}
+                <RowMenu label={tt("Actions de la page")}>
+                  <DropdownMenuLabel>
+                    {tx("Page {v1}", { v1: Math.max(1, pages.findIndex((b) => b.key === page) + 1) })}
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={copyPage} disabled={preparing}>
+                    {tt("Dupliquer la page")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={addPage} disabled={preparing}>
+                    {tt("Nouvelle page vide")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="flex-col items-start justify-center gap-0"
+                    onSelect={deletePage}
+                    disabled={pages.length < 2}
                   >
-                    <DotsIcon />
-                  </summary>
-                  <div>
-                    <span className="mood-menu-label">
-                      {tx("Page {v1}", { v1: Math.max(1, pages.findIndex((b) => b.key === page) + 1) })}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={act(copyPage)}
-                      disabled={preparing}
-                    >
-                      {tt("Dupliquer la page")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={act(addPage)}
-                      disabled={preparing}
-                    >
-                      {tt("Nouvelle page vide")}
-                    </button>
-                    <button
-                      type="button"
-                      className="danger"
-                      onClick={act(deletePage)}
-                      disabled={pages.length < 2}
-                    >
-                      {tx("Supprimer la page{v1}", { v1: pages.length < 2 && (
-                        <small>{tt("Une pièce garde au moins une page")}</small>
-                      ) })}
-                    </button>
-                  </div>
-                </details>
+                    {tx("Supprimer la page{v1}", { v1: pages.length < 2 && (
+                      <small>{tt("Une pièce garde au moins une page")}</small>
+                    ) })}
+                  </DropdownMenuItem>
+                </RowMenu>
               </div>
               {!hintSeen && (
                 <p className="mbe-hint" role="note">
@@ -1968,6 +1929,17 @@ export function MoodBoardEditor({
             </div>
           </section>
 
+          <Tabs
+            asChild
+            className="grid gap-0"
+            value={shelf}
+            onValueChange={(next) => {
+              if (next === "photos" || next === "matieres") {
+                setShelf(next);
+                toggleLibrary(true);
+              }
+            }}
+          >
           <aside
             id="mbe-library"
             ref={libraryRef}
@@ -1976,36 +1948,14 @@ export function MoodBoardEditor({
             aria-label={tt("Bibliothèque")}
           >
             <div className="mbe-library-head">
-              <div
-                className="mood-shelf-tabs"
-                role="tablist"
+              <TabsList
+                className="flex-1"
                 aria-label={tt("Contenu de la bibliothèque")}
+                onClick={() => toggleLibrary(true)}
               >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={shelf === "photos"}
-                  className={shelf === "photos" ? "active" : ""}
-                  onClick={() => {
-                    setShelf("photos");
-                    toggleLibrary(true);
-                  }}
-                >
-                  {tt("Photos")}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={shelf === "matieres"}
-                  className={shelf === "matieres" ? "active" : ""}
-                  onClick={() => {
-                    setShelf("matieres");
-                    toggleLibrary(true);
-                  }}
-                >
-                  {tt("Matières")}
-                </button>
-              </div>
+                <TabsTrigger value="photos">{tt("Photos")}</TabsTrigger>
+                <TabsTrigger value="matieres">{tt("Matières")}</TabsTrigger>
+              </TabsList>
               <button
                 type="button"
                 className="mbe-icon mbe-sheet-size"
@@ -2048,8 +1998,7 @@ export function MoodBoardEditor({
               }}
             />
             <div className="mbe-library-content" id="mbe-library-content">
-              {shelf === "photos" ? (
-                <>
+              <TabsContent value="photos" className="grid gap-3 data-[state=inactive]:hidden">
                   <button
                     type="button"
                     className="mood-add-photo mbe-import"
@@ -2112,20 +2061,19 @@ export function MoodBoardEditor({
                                     setConfirmDelete(null);
                                   }}
                                 >
-                                  <button
+                                  <Button variant="destructive"
                                     type="button"
-                                    className="danger"
                                     onClick={() => void removeUpload(u)}
                                   >
                                     {tt("Supprimer")}
-                                  </button>
-                                  <button
+                                  </Button>
+                                  <Button variant="secondary"
                                     type="button"
                                     autoFocus
                                     onClick={() => setConfirmDelete(null)}
                                   >
                                     {tt("Garder")}
-                                  </button>
+                                  </Button>
                                 </span>
                               ) : (
                                 <button
@@ -2147,9 +2095,8 @@ export function MoodBoardEditor({
                       {tt("Aucune photo. Importez les vôtres : JPEG, PNG ou WebP.")}
                     </p>
                   )}
-                </>
-              ) : (
-                <div className="mood-materials">
+              </TabsContent>
+              <TabsContent value="matieres" className="mood-materials data-[state=inactive]:hidden">
                   <button
                     type="button"
                     className="mood-add-photo mbe-import"
@@ -2238,33 +2185,29 @@ export function MoodBoardEditor({
                   <p className="muted mood-hint">
                     {tt("Textures Poly Haven, CC0.")}
                   </p>
-                </div>
-              )}
+              </TabsContent>
             </div>
           </aside>
+          </Tabs>
           {sections.length > 0 && !overview && (
-            <button
-              type="button"
-              className="mbe-library-edge"
-              data-no-steady=""
-              aria-controls="mbe-library"
-              aria-expanded={libraryOpen}
-              title={
-                libraryOpen
-                  ? tt("Replier la bibliothèque")
-                  : tt("Ouvrir la bibliothèque")
-              }
-              onClick={() => toggleLibrary()}
-            >
-              <ChevronIcon />
-              <span className="mbe-sr">
-                {libraryOpen
-                  ? tt("Replier la bibliothèque")
-                  : tt("Ouvrir la bibliothèque")}
-              </span>
-            </button>
+            <Tooltip>
+              <TooltipTrigger
+                type="button"
+                className="mbe-library-edge"
+                data-no-steady=""
+                aria-controls="mbe-library"
+                aria-expanded={libraryOpen}
+                aria-label={libraryHint}
+                onClick={() => toggleLibrary()}
+              >
+                <ChevronIcon />
+              </TooltipTrigger>
+              <TooltipContent sideOffset={6} collisionPadding={8}>
+                {libraryHint}
+              </TooltipContent>
+            </Tooltip>
           )}
-        </div>
+        </TabsContent>
       )}
       {confirmRecompose && section && (
         <Modal
@@ -2279,20 +2222,19 @@ export function MoodBoardEditor({
               {tt("Vos textes, matières et photos importées restent, rangés autour. « Annuler » remet la planche actuelle.")}
             </p>
             <div className="mbe-confirm-actions">
-              <button
+              <Button variant="secondary"
                 type="button"
                 autoFocus
                 onClick={() => setConfirmRecompose(false)}
               >
                 {tt("Garder ma planche")}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="primary"
                 onClick={() => void recompose()}
               >
                 {tt("Recomposer")}
-              </button>
+              </Button>
             </div>
           </div>
         </Modal>
@@ -2333,6 +2275,7 @@ export function MoodBoardEditor({
         />
       )}
     </main>
+    </Tabs>
   );
 }
 
@@ -2349,7 +2292,7 @@ function ProjectOverview({
 }) {
   const { tx } = useT();
   return (
-    <div className="mbe-overview">
+    <TabsContent value={WHOLE_PROJECT} className="mbe-overview">
       {rooms.map((r) => {
         const list = roomPages(boards, r.key);
         return (
@@ -2387,7 +2330,7 @@ function ProjectOverview({
           </section>
         );
       })}
-    </div>
+    </TabsContent>
   );
 }
 
@@ -2418,17 +2361,6 @@ const SheetIcon = ({ full }: { full: boolean }) => (
   <Icon>
     <path d={full ? "M3 9.5h10M3 13h10M5.5 5.5 8 8l2.5-2.5" : "M3 3h10M3 6.5h10M5.5 12 8 9.5l2.5 2.5"} />
   </Icon>
-);
-const DotsIcon = () => (
-  <svg className="icone-16"
-    viewBox="0 0 16 16"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <circle cx="3.5" cy="8" r="1.3" fill="currentColor" />
-    <circle cx="8" cy="8" r="1.3" fill="currentColor" />
-    <circle cx="12.5" cy="8" r="1.3" fill="currentColor" />
-  </svg>
 );
 const PlusIcon = () => (
   <Icon size={14}>
@@ -2492,7 +2424,7 @@ const LibraryShelf = memo(function LibraryShelf({
     <div className="mood-library">
       <label className="mood-library-search">
         <span>{t("Bibliothèque Mikado Pro")}</span>
-        <input
+        <Input
           type="search"
           value={query}
           placeholder={t("Ex. Hallingdal 130")}

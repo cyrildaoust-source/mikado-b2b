@@ -1,3 +1,4 @@
+import { TooltipProvider } from "../components/ui/tooltip";
 import { useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
@@ -75,5 +76,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
 
 export default function MoodBoardPage() {
   const data = useLoaderData<typeof loader>();
-  return <MoodBoardEditor key={data.id} {...data} />;
+  return (
+    <TooltipProvider delayDuration={400}>
+      <MoodBoardEditor key={data.id} {...data} />
+    </TooltipProvider>
+  );
 }

@@ -1,3 +1,5 @@
+import { rapportDesign } from "./scripts/design-system/composants";
+import tailwindcss from "@tailwindcss/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import type { Plugin as PostcssPlugin } from "postcss";
 import { defineConfig, type UserConfig } from "vite";
@@ -57,12 +59,14 @@ export default defineConfig({
       preflightContinue: true,
     },
     port: Number(process.env.PORT || 3000),
-    hmr: process.env.APP_DEMO_MODE === "true" ? {protocol:"ws",host:"127.0.0.1"} : hmrConfig,
+    hmr: process.env.APP_DEMO_MODE === "true" ? undefined : hmrConfig,
     fs: {
       allow: ["app", "node_modules"],
     },
   },
   plugins: [
+    rapportDesign(),
+    tailwindcss(),
     reactRouter(),
     tsconfigPaths(),
   ],

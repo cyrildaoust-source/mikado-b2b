@@ -1,3 +1,4 @@
+import { Disclosure } from "../Disclosure";
 import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { z } from "zod";
@@ -16,6 +17,8 @@ import { sized } from "../catalog/image";
 import { Modal } from "./Modal";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Button } from "~/components/ui/button";
 
 type Payload = { snapshot?: Snapshot; checkedAt?: string; error?: string };
 const payloadSchema = z.object({
@@ -100,9 +103,9 @@ export function QuoteCheckBanner({
           .
         </span>
       </p>
-      <button type="button" className="primary" onClick={onOpen}>
+      <Button type="button" onClick={onOpen}>
         {t("Vérifier le devis")}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -219,6 +222,7 @@ export function QuoteCheckDialog({
                       {!locked && i.canAbsorb && (
                         <Choice
                           name={`check-${i.id}`}
+                          label={i.name}
                           value={choices[i.id] ?? "update"}
                           onChange={(c) => choose(i.id, c)}
                           options={[
@@ -252,6 +256,7 @@ export function QuoteCheckDialog({
                       {!locked && (
                         <Choice
                           name={`check-${i.id}`}
+                          label={i.name}
                           value={choices[i.id] ?? "keep"}
                           onChange={(c) => choose(i.id, c)}
                           options={[
@@ -275,10 +280,10 @@ export function QuoteCheckDialog({
               </section>
             )}
             {ok.length > 0 && (
-              <details className="quote-check-ok">
-                <summary>
-                  {ok.length} {ok.length > 1 ? t("articles à jour") : t("article à jour")}
-                </summary>
+              <Disclosure
+                className="quote-check-ok"
+                title={<>{ok.length} {ok.length > 1 ? t("articles à jour") : t("article à jour")}</>}
+              >
                 <ul>
                   {ok.map((i) => (
                     <li key={i.id}>
@@ -287,7 +292,7 @@ export function QuoteCheckDialog({
                     </li>
                   ))}
                 </ul>
-              </details>
+              </Disclosure>
             )}
           </>
         )}
@@ -299,21 +304,21 @@ export function QuoteCheckDialog({
                 : t("« Annuler » rétablit le brouillon.")}
             </span>
           )}
-          <button
+          <Button variant="secondary"
             type="button"
             onClick={checker.refresh}
             disabled={loading}
           >
             {loading ? t("Lecture…") : t("Relire le catalogue")}
-          </button>
+          </Button>
           {check && pending > 0 && !locked ? (
-            <button type="button" className="primary" onClick={apply}>
+            <Button type="button" onClick={apply}>
               {t("Appliquer au devis")}
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="primary" onClick={onClose}>
+            <Button type="button" onClick={onClose}>
               {t(LIBELLES.fermer)}
-            </button>
+            </Button>
           )}
         </footer>
       </div>
@@ -361,29 +366,34 @@ function Row({ item, children }: { item: CheckItem; children: ReactNode }) {
 
 function Choice({
   name,
+  label,
   value,
   options,
   onChange,
 }: {
   name: string;
+  label: string;
   value: CheckChoice;
   options: { value: CheckChoice; label: string }[];
   onChange: (c: CheckChoice) => void;
 }) {
   return (
-    <div className="quote-check-choice" role="radiogroup">
+    <RadioGroup
+      className="quote-check-choice flex flex-wrap gap-1.5"
+      aria-label={label}
+      name={name}
+      value={value}
+      onValueChange={(next) => {
+        const option = options.find((o) => o.value === next);
+        if (option) onChange(option.value);
+      }}
+    >
       {options.map((o) => (
         <label key={o.value} className={value === o.value ? "is-on" : ""}>
-          <input
-            type="radio"
-            name={name}
-            value={o.value}
-            checked={value === o.value}
-            onChange={() => onChange(o.value)}
-          />
+          <RadioGroupItem value={o.value} />
           {o.label}
         </label>
       ))}
-    </div>
+    </RadioGroup>
   );
 }

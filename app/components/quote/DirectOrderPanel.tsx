@@ -1,5 +1,6 @@
+import { Disclosure } from "../Disclosure";
 import { useEffect, useRef, useState } from "react";
-import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { ConfirmFormDialog } from "../ui/ConfirmDialog";
 import { supplierLine, type Supplier } from "./DecisionPanel";
 import { useFetcher } from "react-router";
 import { money } from "../../domain/format";
@@ -11,6 +12,10 @@ import { Champ, useVerification } from "../form/Champ";
 import { OrderAddressFields } from "./OrderAddressFields";
 import { useT } from "../../i18n/react";
 import type { Vars } from "../../i18n/core";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { Button } from "~/components/ui/button";
 
 /**
  * Commande directe (Cyril, 03/12/2026) : l'architecte commande lui-même la
@@ -49,22 +54,20 @@ export function DirectOrderPanel({
   }, [f.state, f.data]);
   return (
     <>
-      <details className="direct-order">
-        <summary>
-          <strong>{t("Commande directe")}</strong>
-          <span className="muted">
-            {tx("{v1} HTVA au prix pro{v2}", { v1: money(p.net), v2: p.deliveryPercent > 0 ? t(", livraison comprise") : "" })}
-          </span>
-        </summary>
+      <Disclosure
+        className="direct-order"
+        title={t("Commande directe")}
+        aside={tx("{v1} HTVA au prix pro{v2}", { v1: money(p.net), v2: p.deliveryPercent > 0 ? t(", livraison comprise") : "" })}
+      >
         <div className="direct-order-actions">
           <p className="muted">{t("Vous commandez vous-même, sans signature du client.")}</p>
-          <button type="button" disabled={disabled} onClick={() => setOpen(true)}>
+          <Button variant="secondary" type="button" disabled={disabled} onClick={() => setOpen(true)}>
             {t("Commander")}
-          </button>
+          </Button>
         </div>
-      </details>
+      </Disclosure>
       {open && (
-        <ConfirmDialog
+        <ConfirmFormDialog
           title={t("Commander la R{n} ?", { n: p.publishedNumber })}
           confirmLabel={t("Commander")}
           busy={busy}
@@ -145,7 +148,7 @@ export function DirectOrderPanel({
             </dl>
             <div className="name-pair">
               <Champ label={t("Prénom")} requis erreur={check.erreurs.firstName}>
-                <input
+                <Input
                   name="firstName"
                   autoComplete="given-name"
                   defaultValue={name.first}
@@ -155,7 +158,7 @@ export function DirectOrderPanel({
                 />
               </Champ>
               <Champ label={t("Nom")} requis erreur={check.erreurs.lastName}>
-                <input
+                <Input
                   name="lastName"
                   autoComplete="family-name"
                   defaultValue={name.last}
@@ -167,7 +170,7 @@ export function DirectOrderPanel({
             </div>
             <label>
               <Optional>{t("Remarque pour Mikado Pro")}</Optional>
-              <textarea
+              <Textarea
                 name="remark"
                 rows={2}
                 maxLength={2000}
@@ -175,12 +178,12 @@ export function DirectOrderPanel({
               />
             </label>
             <label className="decision-confirm">
-              <input
-                type="checkbox"
+              <Checkbox
                 name="terms"
                 required
                 data-requis={t("Cochez cette case pour accepter les conditions générales de vente.")}
                 aria-invalid={check.erreurs.terms ? true : undefined}
+                aria-describedby={check.erreurs.terms ? "order-terms-error" : undefined}
               />
               <span>
                 {tx("J’accepte les {lien} de Mikado Deco.", { lien: <a href={SALES_TERMS_URL} target="_blank" rel="noreferrer">
@@ -188,27 +191,27 @@ export function DirectOrderPanel({
                 </a> })}
               </span>
             </label>
-            {check.erreurs.terms && <p className="champ-erreur">{check.erreurs.terms}</p>}
+            {check.erreurs.terms && <p className="champ-erreur" id="order-terms-error">{check.erreurs.terms}</p>}
             <label className="decision-confirm">
-              <input
-                type="checkbox"
+              <Checkbox
                 name="firm"
                 required
                 data-requis={t("Cochez cette case pour confirmer que la commande est ferme.")}
                 aria-invalid={check.erreurs.firm ? true : undefined}
+                aria-describedby={check.erreurs.firm ? "order-firm-error" : undefined}
               />
               <span>
                 {t("Cette commande est ferme : elle ne peut être ni annulée ni modifiée.")}
               </span>
             </label>
-            {check.erreurs.firm && <p className="champ-erreur">{check.erreurs.firm}</p>}
+            {check.erreurs.firm && <p className="champ-erreur" id="order-firm-error">{check.erreurs.firm}</p>}
             {f.data?.error && !f.data.field && (
               <p role="alert" className="error">
                 {t(f.data.error, f.data.vars)}
               </p>
             )}
           </f.Form>
-        </ConfirmDialog>
+        </ConfirmFormDialog>
       )}
     </>
   );

@@ -17,6 +17,11 @@ import {
 import { isOneOf } from "../../domain/one-of";
 import { useT } from "../../i18n/react";
 import { Disclosure } from "../Disclosure";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+
 const longDay = (lang: Lang, iso: string) => {
   const t = new Date(`${iso}T12:00:00Z`).toLocaleDateString(INTL[lang], {
     weekday: "long",
@@ -76,7 +81,7 @@ export function PaymentTerms({
       {hint && <p className="full-width payment-between">{hint}</p>}
       <label>
         {t("Modalités de paiement")}
-        <select value={value} onChange={(e) => choose(e.target.value)}>
+        <NativeSelect value={value} onChange={(e) => choose(e.target.value)}>
           <option value="unspecified">{t("À convenir")}</option>
           <option value="cash">{t("Paiement comptant")}</option>
           <option value="deposit40">
@@ -99,12 +104,12 @@ export function PaymentTerms({
           {value === "deposit" && (
             <option value="deposit">{t("Acompte personnalisé")}</option>
           )}
-        </select>
+        </NativeSelect>
       </label>
       {s.payment === "deposit" && (
         <label>
           {t("Acompte %")}
-          <input
+          <Input
             type="number"
             inputMode="numeric"
             min="0"
@@ -127,7 +132,7 @@ export function PaymentTerms({
         <>
           <label className="full-width">
             {t("Conditions du devis")}
-            <textarea
+            <Textarea
               value={s.terms}
               maxLength={4000}
               onChange={(e) =>
@@ -147,34 +152,27 @@ export function PaymentTerms({
       )}
       <fieldset className="full-width delivery-choice">
         <legend>{t("Livraison")}</legend>
-        {[
-          { value: "none", label: "Sans livraison", percent: null },
-          ...DELIVERY_OPTIONS.map((o) => ({
-            value: String(o.percent),
-            label: `${o.label} · ${o.percent} %`,
-            percent: o.percent,
-          })),
-        ].map((o) => (
-          <label className="check" key={o.value}>
-            <input
-              type="radio"
-              name="delivery-fee"
-              value={o.value}
-              checked={deliveryChoice === o.value}
-              onChange={() =>
-                onChange(
-                  setDeliveryFee(
-                    s,
-                    o.percent !== null,
-                    fee?.id ?? crypto.randomUUID(),
-                    o.percent ?? undefined,
-                  ),
-                )
-              }
-            />
-            {o.label}
+        <RadioGroup
+          name="delivery-fee"
+          aria-label={t("Livraison")}
+          className="gap-0"
+          value={deliveryChoice}
+          onValueChange={(choice) => {
+            const option = DELIVERY_OPTIONS.find((o) => String(o.percent) === choice);
+            onChange(setDeliveryFee(s, !!option, fee?.id ?? crypto.randomUUID(), option?.percent));
+          }}
+        >
+          <label className="check">
+            <RadioGroupItem value="none" />
+            {t("Sans livraison")}
           </label>
-        ))}
+          {DELIVERY_OPTIONS.map((o) => (
+            <label className="check" key={o.percent}>
+              <RadioGroupItem value={String(o.percent)} />
+              {t(o.label)} · {o.percent} %
+            </label>
+          ))}
+        </RadioGroup>
         <p className="muted">
           {t("Sur les produits retenus après remise, HTVA.")}
         </p>
@@ -188,7 +186,7 @@ export function PaymentTerms({
       <DeliveryEstimateNote delivery={delivery} />
       <label>
         {t("Livraison souhaitée")}
-        <input
+        <Input
           value={s.delivery}
           maxLength={4000}
           onChange={(e) => onChange({ ...s, delivery: e.target.value })}
@@ -235,7 +233,7 @@ function AccessFields({
     <fieldset className="delivery-access">
       <label>
         {t("Étage")}
-        <input
+        <Input
           value={a.floor}
           maxLength={40}
           placeholder={t("Rez, 3e, duplex 4e-5e…")}
@@ -244,7 +242,7 @@ function AccessFields({
       </label>
       <label>
         {t("Ascenseur")}
-        <select
+        <NativeSelect
           value={a.lift}
           onChange={(e) =>
             set({ lift: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.lift })
@@ -255,11 +253,11 @@ function AccessFields({
               {o.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Monte-meubles nécessaire")}
-        <select
+        <NativeSelect
           value={a.hoist}
           onChange={(e) =>
             set({ hoist: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.hoist })
@@ -270,11 +268,11 @@ function AccessFields({
               {o.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Stationnement")}
-        <input
+        <Input
           value={a.parking}
           maxLength={300}
           placeholder={t("Zone de livraison, rue piétonne, garage…")}
@@ -283,7 +281,7 @@ function AccessFields({
       </label>
       <label>
         {t("Horaires possibles")}
-        <input
+        <Input
           value={a.hours}
           maxLength={300}
           placeholder={t("Jours et heures d'accès, syndic…")}
@@ -292,7 +290,7 @@ function AccessFields({
       </label>
       <label className="full-width">
         {t("Autres contraintes")}
-        <input
+        <Input
           value={a.notes}
           maxLength={1000}
           placeholder={t("Cage d'escalier étroite, porte de 80 cm…")}

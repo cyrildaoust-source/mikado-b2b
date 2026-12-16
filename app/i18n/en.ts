@@ -1,5 +1,6 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Notifications": "Notifications",
   "remise {n} %":
     "{n}% discount",
   "TVAC":
@@ -1330,6 +1331,24 @@ export const en = {
     "Search for a quote",
   "Projet, client, n°, référence, marque":
     "Project, client, no., reference, brand",
+  "Sans livraison":
+    "No delivery",
+  "Choisissez votre profession, ou « Autre » pour la préciser.":
+    "Choose your profession or select “Other” and specify it.",
+  "Ouverts":
+    "Open",
+  "Autres statuts":
+    "Other statuses",
+  "Plus récents d’abord":
+    "Newest first",
+  "Plus anciens d’abord":
+    "Oldest first",
+  "Total HTVA croissant":
+    "Total excl. VAT, low to high",
+  "Total HTVA décroissant":
+    "Total excl. VAT, high to low",
+  "Trier les devis":
+    "Sort quotes",
   "Statut du devis":
     "Quote status",
   "Tous les devis actifs":

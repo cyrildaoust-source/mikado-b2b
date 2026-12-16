@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Form,
+  Link,
   redirect,
   useActionData,
   useFetcher,
@@ -28,6 +29,9 @@ import { Optional } from "../components/Optional";
 import { useToast } from "../components/ui/Toast";
 import { publicError } from "../services/errors.server";
 import { SALES_TERMS_URL } from "../domain/legal";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Mon compte")) },
@@ -116,7 +120,7 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
       {open ? (
         <Form method="post" className="account-password-form">
           {/* Pour le gestionnaire de mots de passe du navigateur. */}
-          <input
+          <Input
             type="email"
             name="username"
             autoComplete="username"
@@ -163,18 +167,18 @@ function PasswordBlock({ email, changed }: { email: string; changed: boolean }) 
             {t("Vos autres appareils seront déconnectés.")}
           </p>
           <div className="account-password-actions">
-            <button className="primary" disabled={busy}>
+            <Button disabled={busy}>
               {t("Enregistrer le mot de passe")}
-            </button>
-            <button type="button" onClick={() => setOpen(false)}>
+            </Button>
+            <Button variant="secondary" type="button" onClick={() => setOpen(false)}>
               {t("Annuler")}
-            </button>
+            </Button>
           </div>
         </Form>
       ) : (
-        <button type="button" onClick={() => setOpen(true)}>
+        <Button variant="secondary" type="button" onClick={() => setOpen(true)}>
           {t("Changer le mot de passe")}
-        </button>
+        </Button>
       )}
     </section>
   );
@@ -189,7 +193,7 @@ function LangSelect() {
       <input type="hidden" name="next" value={pathname + search} />
       <label>
         {t("Langue de l’outil et de vos e-mails")}
-        <select
+        <NativeSelect
           name="lang"
           defaultValue={lang}
           onChange={(e) => e.currentTarget.form?.requestSubmit()}
@@ -199,7 +203,7 @@ function LangSelect() {
               {LANG_NAMES[l]}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
     </Form>
   );
@@ -224,7 +228,7 @@ function MarginAlert({ value, editable }: { value: number | null; editable: bool
           <input type="hidden" name="intent" value="margin-alert" />
           <label>
             <Optional>{t("Alerter sous cette marge (%)")}</Optional>
-            <input
+            <Input
               name="marginAlert"
               inputMode="numeric"
               defaultValue={value ?? ""}
@@ -259,7 +263,7 @@ export default function Account() {
     <main className="workspace account-page">
       <AccountHero title="Mon compte" />
 
-      {!d.admin && <AccountTabs current="profil" />}
+      {d.admin ? <Link to="/mark">Identité visuelle</Link> : <AccountTabs current="profil" />}
 
       <div className="account-profile">
         <section className="account-block">
@@ -271,10 +275,10 @@ export default function Account() {
           </p>
         </section>
 
-        <section className="account-block" aria-labelledby="lang-title">
+        {!d.admin && <section className="account-block" aria-labelledby="lang-title">
           <h2 id="lang-title">{t("Langue")}</h2>
           <LangSelect />
-        </section>
+        </section>}
 
         <PasswordBlock email={d.email} changed={d.changed} />
 
@@ -334,10 +338,10 @@ export default function Account() {
 
         {!d.demo && (
           <Form method="post" action="/deconnexion" className="account-logout">
-            <button>{t("Se déconnecter")}</button>
-            <button className="text-button" name="intent" value="all">
+            <Button variant="secondary">{t("Se déconnecter")}</Button>
+            <Button variant="link" name="intent" value="all">
               {t("Déconnecter tous les appareils")}
-            </button>
+            </Button>
           </Form>
         )}
       </div>

@@ -3,6 +3,10 @@ import { money, type Line, type QuoteState } from "../../domain/quote";
 import { Modal } from "./Modal";
 import { sized } from "../catalog/image";
 import { useT } from "../../i18n/react";
+import { Checkbox } from "~/components/ui/checkbox";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
+import { Skeleton } from "~/components/ui/skeleton";
 export type Customer = {
   id: string | null;
   name: string;
@@ -31,7 +35,7 @@ export function ProductPicker({
     [items, setItems] = useState<(Line | Customer)[]>([]),
     [selected, setSelected] = useState<Line[]>([]),
     [next, setNext] = useState<string | null>(null),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState("");
   const seq = useRef(0);
   async function lookup(after?: string, q = search) {
@@ -83,7 +87,7 @@ export function ProductPicker({
           void lookup();
         }}
       >
-        <input
+        <Input
           type="search"
           aria-label={isProducts ? t("Rechercher un produit") : t("Rechercher un client")}
           placeholder={
@@ -110,19 +114,18 @@ export function ProductPicker({
           {t(error)}
         </p>
       )}
-      {busy && !items.length && <SqueletteLignes />}
+      {busy && !items.length && <SqueletteLignes products={isProducts} />}
       {items.length > 0 && (
         <ul className="picker-list" aria-busy={busy}>
           {items.map((i, n) =>
             "price" in i ? (
               <li key={i.id}>
                 <label className="picker-item">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selected.some((x) => x.id === i.id)}
-                    onChange={(e) =>
+                    onCheckedChange={(checked) =>
                       setSelected((x) =>
-                        e.target.checked
+                        checked === true
                           ? [...x, i]
                           : x.filter((y) => y.id !== i.id),
                       )
@@ -188,13 +191,12 @@ export function ProductPicker({
               ? (selected.length > 1 ? t("{length} produits choisis", { length: selected.length }) : t("{length} produit choisi", { length: selected.length }))
               : t("Cochez les produits à ajouter")}
           </span>
-          <button
-            className="primary"
+          <Button
             disabled={!selected.length || busy}
             onClick={() => onSelect({ kind: "lines", lines: selected })}
           >
             {t("Ajouter")}
-          </button>
+          </Button>
         </footer>
       )}
     </Modal>
@@ -210,20 +212,18 @@ const initials = (name: string) =>
     .join("") || "?";
 
 /** Lignes d'une liste à choisir (produits, clients) pendant la première recherche. */
-function SqueletteLignes({ n = 4 }: { n?: number }) {
+function SqueletteLignes({ products }: { products: boolean }) {
   return (
-    <ul className="picker-list squelette-lignes" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => (
-        <li key={i}>
-          <span className="picker-item">
-            <span className="picker-thumb squelette-photo" />
-            <span className="picker-text">
-              <span className="squelette-ligne" />
-              <span className="squelette-ligne squelette-court" />
-            </span>
-          </span>
-        </li>
+    <div className="picker-list" aria-hidden="true">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 p-2">
+          <Skeleton className={products ? "size-11" : "size-11 rounded-full"} />
+          <div className="grid flex-1 gap-2">
+            <Skeleton className="h-3 w-2/3" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }

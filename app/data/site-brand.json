@@ -1,0 +1,673 @@
+{
+  "id": "web",
+  "name": "Site web",
+  "tokens": [
+    {
+      "group": "colors",
+      "name": "--paper",
+      "value": "#f8f5ef",
+      "uses": 76
+    },
+    {
+      "group": "colors",
+      "name": "--paper-2",
+      "value": "#efe9df",
+      "uses": 15
+    },
+    {
+      "group": "colors",
+      "name": "--tile",
+      "value": "#ECE7DD",
+      "uses": 34
+    },
+    {
+      "group": "colors",
+      "name": "--ink",
+      "value": "#1a1916",
+      "uses": 99
+    },
+    {
+      "group": "colors",
+      "name": "--ink-deep",
+      "value": "#1a1916",
+      "uses": 82
+    },
+    {
+      "group": "colors",
+      "name": "--muted",
+      "value": "#6b655d",
+      "uses": 89
+    },
+    {
+      "group": "colors",
+      "name": "--subtle",
+      "value": "#6b655d",
+      "uses": 12
+    },
+    {
+      "group": "colors",
+      "name": "--line",
+      "value": "#e0d9cf",
+      "uses": 69
+    },
+    {
+      "group": "colors",
+      "name": "--line-ink",
+      "value": "#1a1916",
+      "uses": 12
+    },
+    {
+      "group": "colors",
+      "name": "--accent",
+      "value": "#38529F",
+      "uses": 34
+    },
+    {
+      "group": "colors",
+      "name": "--accent-ink",
+      "value": "#1C2F6B",
+      "uses": 76
+    },
+    {
+      "group": "colors",
+      "name": "--danger",
+      "value": "#c43d3d",
+      "uses": 2
+    },
+    {
+      "group": "colors",
+      "name": "--warn",
+      "value": "#b9742c",
+      "uses": 2
+    },
+    {
+      "group": "colors",
+      "name": "--warn-ink",
+      "value": "#8f5a1c",
+      "uses": 5
+    },
+    {
+      "group": "colors",
+      "name": "--stock",
+      "value": "#5a8c4a",
+      "uses": 1
+    },
+    {
+      "group": "colors",
+      "name": "--scrim",
+      "value": "20, 18, 16",
+      "uses": 34
+    },
+    {
+      "group": "colors",
+      "name": "--accent-soft",
+      "value": "#ECEFF7",
+      "uses": 8
+    },
+    {
+      "group": "colors",
+      "name": "--promo",
+      "value": "var(--ink-deep)",
+      "uses": 3
+    },
+    {
+      "group": "colors",
+      "name": "--promo-deep",
+      "value": "#000",
+      "uses": 0
+    },
+    {
+      "group": "colors",
+      "name": "--on-dark",
+      "value": "#f8f5ef",
+      "uses": 14
+    },
+    {
+      "group": "typography",
+      "name": "--serif",
+      "value": "'Cormorant Garamond', Georgia, 'Times New Roman', serif",
+      "uses": 62
+    },
+    {
+      "group": "typography",
+      "name": "--sans",
+      "value": "'neue-haas-grotesk-text', 'nhg-fallback', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif",
+      "uses": 15
+    },
+    {
+      "group": "typography",
+      "name": "--sans-product",
+      "value": "'neue-haas-grotesk-display', 'nhg-fallback', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif",
+      "uses": 85
+    },
+    {
+      "group": "typography",
+      "name": "--fs-display",
+      "value": "clamp(44px, 5vw, 92px)",
+      "uses": 3
+    },
+    {
+      "group": "typography",
+      "name": "--fs-h2",
+      "value": "clamp(28px, 2.6vw, 40px)",
+      "uses": 9
+    },
+    {
+      "group": "typography",
+      "name": "--fs-nav",
+      "value": "14px",
+      "uses": 3
+    },
+    {
+      "group": "typography",
+      "name": "--fs-body",
+      "value": "16px",
+      "uses": 8
+    },
+    {
+      "group": "typography",
+      "name": "--fs-small",
+      "value": "14px",
+      "uses": 74
+    },
+    {
+      "group": "typography",
+      "name": "--fs-meta",
+      "value": "12px",
+      "uses": 26
+    },
+    {
+      "group": "spacing",
+      "name": "--container",
+      "value": "2560px",
+      "uses": 10
+    },
+    {
+      "group": "spacing",
+      "name": "--gutter",
+      "value": "24px",
+      "uses": 36
+    },
+    {
+      "group": "spacing",
+      "name": "--gap",
+      "value": "24px",
+      "uses": 19
+    },
+    {
+      "group": "spacing",
+      "name": "--nav-h",
+      "value": "92px",
+      "uses": 11
+    },
+    {
+      "group": "spacing",
+      "name": "--section-y",
+      "value": "clamp(48px, 5vw, 88px)",
+      "uses": 6
+    },
+    {
+      "group": "shape",
+      "name": "border-radius",
+      "value": "0",
+      "uses": 25
+    },
+    {
+      "group": "shadows",
+      "name": ".mm-stage box-shadow",
+      "value": "0 8px 24px rgba(26, 25, 22, 0.06)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".nf-swatch[aria-pressed=\"true\"] .nf-swatch__dot box-shadow",
+      "value": "0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink-deep)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".nf-harm-sq:hover box-shadow",
+      "value": "0 12px 26px rgba(26, 25, 22, 0.22)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".pcard__promo box-shadow",
+      "value": "0 4px 14px rgba(26,25,22,.14)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".searchd__bar box-shadow",
+      "value": "0 22px 46px -22px rgba(0,0,0,.4)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".pdp-stickybuy box-shadow",
+      "value": "0 -8px 24px rgba(26,25,22,.06)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".rdv-form-card box-shadow",
+      "value": "0 24px 60px rgba(26,25,22,.18)",
+      "uses": 2
+    },
+    {
+      "group": "shadows",
+      "name": ".locate__photo box-shadow",
+      "value": "0 16px 38px rgba(26,25,22,.30)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".locate__map .leaflet-control-zoom box-shadow",
+      "value": "0 6px 18px rgba(26,25,22,.16)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".cartd__panel box-shadow",
+      "value": "-16px 0 48px rgba(26, 25, 22, .18)",
+      "uses": 3
+    },
+    {
+      "group": "shadows",
+      "name": ".qtyd__opt[aria-selected=\"true\"] box-shadow",
+      "value": "inset 2px 0 0 var(--ink)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".catalog-filters__popover box-shadow",
+      "value": "0 10px 30px rgba(0,0,0,.08)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".catalog-filters input[type=checkbox]:checked box-shadow",
+      "value": "inset 0 0 0 3px var(--paper)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".catalog-filters-fab box-shadow",
+      "value": "0 10px 28px rgba(26,25,22,.18)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".nlp__box box-shadow",
+      "value": "0 20px 60px rgba(0,0,0,.25)",
+      "uses": 1
+    },
+    {
+      "group": "shadows",
+      "name": ".consent box-shadow",
+      "value": "0 -12px 32px rgba(26,25,22,.07)",
+      "uses": 1
+    }
+  ],
+  "components": [
+    {
+      "name": "Bouton",
+      "source": "v3/styles.css",
+      "selector": ".btn",
+      "uses": 36,
+      "files": [
+        "src/site/contact/ContactForm.tsx",
+        "src/site/marques/MarquesContent.tsx",
+        "src/site/materiaux/MateriauxContent.tsx",
+        "src/site/nuancier/NuancierContent.tsx",
+        "src/site/rendez-vous/RendezVousContent.tsx",
+        "src/site/rendez-vous/RendezVousForm.tsx",
+        "src/site/studio/StudioContent.tsx",
+        "v3/404.html",
+        "v3/410-page.html",
+        "v3/410.html",
+        "v3/500.html",
+        "v3/cart-drawer.mjs",
+        "v3/catalog-filters-view.mjs",
+        "v3/chrome-template.js",
+        "v3/index.html",
+        "v3/newsletter-popup.mjs",
+        "v3/pages/produit.js",
+        "v3/pdp-view.mjs",
+        "v3/search-drawer.mjs",
+        "v3/search-view.mjs",
+        "v3/selection.html"
+      ]
+    },
+    {
+      "name": "Carte produit",
+      "source": "v3/styles.css",
+      "selector": ".pcard",
+      "uses": 14,
+      "files": [
+        "v3/index.html",
+        "v3/pages/produits.js",
+        "v3/product-card.mjs",
+        "v3/produits.html"
+      ]
+    },
+    {
+      "name": "Carte catégorie",
+      "source": "v3/styles.css",
+      "selector": ".home-rc",
+      "uses": 21,
+      "files": [
+        "v3/famille-assises.html",
+        "v3/famille.html",
+        "v3/index.html"
+      ]
+    },
+    {
+      "name": "Carte marque",
+      "source": "v3/styles.css",
+      "selector": ".brandcard",
+      "uses": 2,
+      "files": [
+        "src/site/marques/MarquesContent.tsx",
+        "v3/brand-card.mjs"
+      ]
+    },
+    {
+      "name": "Étiquette",
+      "source": "v3/styles.css",
+      "selector": ".tag",
+      "uses": 6,
+      "files": [
+        "v3/pdp-view.mjs",
+        "v3/product-card.mjs"
+      ]
+    },
+    {
+      "name": "Titre en Cormorant",
+      "source": "v3/styles.css",
+      "selector": ".serif",
+      "uses": 64,
+      "files": [
+        "src/site/contact/ContactContent.tsx",
+        "src/site/contact/ContactForm.tsx",
+        "src/site/designers/DesignersContent.tsx",
+        "src/site/legal/LegalContent.tsx",
+        "src/site/marques/MarquesContent.tsx",
+        "src/site/materiaux/MateriauxContent.tsx",
+        "src/site/nuancier/NuancierContent.tsx",
+        "src/site/rendez-vous/RendezVousContent.tsx",
+        "src/site/rendez-vous/RendezVousForm.tsx",
+        "src/site/studio/StudioContent.tsx",
+        "v3/404.html",
+        "v3/410-page.html",
+        "v3/410.html",
+        "v3/500.html",
+        "v3/catalog-filters-view.mjs",
+        "v3/chrome-template.js",
+        "v3/famille-assises.html",
+        "v3/famille.html",
+        "v3/index.html",
+        "v3/newsletter-popup.mjs",
+        "v3/nuancier-view.mjs",
+        "v3/pages/produits.js",
+        "v3/pdp-view.mjs",
+        "v3/produit.html",
+        "v3/produits.html",
+        "v3/search-view.mjs",
+        "v3/selection.html"
+      ]
+    },
+    {
+      "name": "Titre de section",
+      "source": "v3/styles.css",
+      "selector": ".shead",
+      "uses": 7,
+      "files": [
+        "src/site/designers/DesignersContent.tsx",
+        "src/site/marques/MarquesContent.tsx",
+        "src/site/studio/StudioContent.tsx",
+        "v3/index.html"
+      ]
+    },
+    {
+      "name": "Titre de catalogue",
+      "source": "v3/styles.css",
+      "selector": ".catalogue-head",
+      "uses": 8,
+      "files": [
+        "v3/catalog-filters-view.mjs",
+        "v3/pdp-view.mjs",
+        "v3/produit.html",
+        "v3/produits.html"
+      ]
+    },
+    {
+      "name": "Bannière d’accueil",
+      "source": "v3/styles.css",
+      "selector": ".home-hero",
+      "uses": 1,
+      "files": [
+        "v3/index.html"
+      ]
+    },
+    {
+      "name": "Carrousel de catégories",
+      "source": "v3/styles.css",
+      "selector": ".home-rail",
+      "uses": 3,
+      "files": [
+        "v3/famille-assises.html",
+        "v3/famille.html",
+        "v3/index.html"
+      ]
+    },
+    {
+      "name": "Grille de produits",
+      "source": "v3/styles.css",
+      "selector": ".pgrid",
+      "uses": 7,
+      "files": [
+        "v3/produit.html",
+        "v3/produits.html",
+        "v3/search-view.mjs"
+      ]
+    },
+    {
+      "name": "Bannière de famille",
+      "source": "v3/styles.css",
+      "selector": ".fam-hero",
+      "uses": 3,
+      "files": [
+        "templates/family-page.html",
+        "v3/famille-assises.html",
+        "v3/famille.html"
+      ]
+    },
+    {
+      "name": "Grille de famille",
+      "source": "v3/styles.css",
+      "selector": ".fam-grid",
+      "uses": 3,
+      "files": [
+        "templates/family-page.html",
+        "v3/famille-assises.html",
+        "v3/famille.html"
+      ]
+    },
+    {
+      "name": "Filtres du catalogue",
+      "source": "v3/styles.css",
+      "selector": ".catalog-filters",
+      "uses": 1,
+      "files": [
+        "v3/catalog-filters-view.mjs"
+      ]
+    },
+    {
+      "name": "Barre de tri",
+      "source": "v3/styles.css",
+      "selector": ".filterbar",
+      "uses": 1,
+      "files": [
+        "v3/produits.html"
+      ]
+    },
+    {
+      "name": "Pagination",
+      "source": "v3/pages/produits.css",
+      "selector": ".plp-page",
+      "uses": 17,
+      "files": [
+        "v3/catalog-filters-view.mjs",
+        "v3/pages/famille-assises.js",
+        "v3/pages/famille.js",
+        "v3/pages/produit.js",
+        "v3/pages/produits.js",
+        "v3/search-view.mjs"
+      ]
+    },
+    {
+      "name": "Recherche",
+      "source": "v3/styles.css",
+      "selector": ".searchd",
+      "uses": 1,
+      "files": [
+        "v3/chrome-template.js"
+      ]
+    },
+    {
+      "name": "Fiche produit",
+      "source": "v3/styles.css",
+      "selector": ".pdp",
+      "uses": 2,
+      "files": [
+        "v3/pdp-view.mjs",
+        "v3/produit.html"
+      ]
+    },
+    {
+      "name": "Sélection",
+      "source": "v3/styles.css",
+      "selector": ".sel",
+      "uses": 1,
+      "files": [
+        "v3/selection.html"
+      ]
+    },
+    {
+      "name": "Tiroir de sélection",
+      "source": "v3/styles.css",
+      "selector": ".cartd",
+      "uses": 1,
+      "files": [
+        "v3/chrome-template.js"
+      ]
+    },
+    {
+      "name": "En-tête",
+      "source": "v3/styles.css",
+      "selector": ".chrome",
+      "uses": 1,
+      "files": [
+        "v3/chrome-template.js"
+      ]
+    },
+    {
+      "name": "Annonce",
+      "source": "v3/styles.css",
+      "selector": ".announce",
+      "uses": 1,
+      "files": [
+        "v3/chrome-template.js"
+      ]
+    },
+    {
+      "name": "Menu principal",
+      "source": "v3/mega-menu.css",
+      "selector": ".mm-mega",
+      "uses": 3,
+      "files": [
+        "v3/mega-menu.js"
+      ]
+    },
+    {
+      "name": "Menu mobile",
+      "source": "v3/styles.css",
+      "selector": ".drawer",
+      "uses": 1,
+      "files": [
+        "v3/chrome-template.js"
+      ]
+    },
+    {
+      "name": "Fil d’Ariane",
+      "source": "v3/styles.css",
+      "selector": ".breadcrumb",
+      "uses": 1,
+      "files": [
+        "v3/navigation.mjs"
+      ]
+    },
+    {
+      "name": "Champ de formulaire",
+      "source": "v3/styles.css",
+      "selector": ".field",
+      "uses": 12,
+      "files": [
+        "src/site/contact/ContactForm.tsx",
+        "src/site/rendez-vous/RendezVousForm.tsx",
+        "v3/search-view.mjs"
+      ]
+    },
+    {
+      "name": "Ambiance Fermob",
+      "source": "v3/nuancier-fermob.css",
+      "selector": ".nf-amb",
+      "uses": 1,
+      "files": [
+        "v3/nuancier-view.mjs"
+      ]
+    },
+    {
+      "name": "Pied de page",
+      "source": "v3/styles.css",
+      "selector": ".footer",
+      "uses": 1,
+      "files": [
+        "v3/chrome-template.js"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "name": "Variables CSS",
+      "ok": true,
+      "detail": "Toutes les références sans valeur de repli sont définies."
+    },
+    {
+      "name": "Titres et boutons",
+      "ok": true,
+      "detail": "Titres en --serif et texte --paper sur fond --accent pour le bouton bleu."
+    },
+    {
+      "name": "Composants",
+      "ok": true,
+      "detail": "28 composants avec style et usage."
+    },
+    {
+      "name": "Contraste · Texte",
+      "ok": true,
+      "detail": "16.16 pour 1 · WCAG AA"
+    },
+    {
+      "name": "Contraste · Texte secondaire",
+      "ok": true,
+      "detail": "5.29 pour 1 · WCAG AA"
+    },
+    {
+      "name": "Contraste · Bouton bleu",
+      "ok": true,
+      "detail": "6.71 pour 1 · WCAG AA"
+    }
+  ]
+}

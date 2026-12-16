@@ -42,30 +42,6 @@
 }
 
 /* ------------------------------------------------------------------ */
-/* Message passager (« Ajouté · Annuler », « Modification appliquée ») */
-/* ------------------------------------------------------------------ */
-/* Transitions, pas d'images-clés : un message relancé pendant qu'il entre ou
-   sort repart de là où il en est au lieu de recommencer à zéro.
-   `translate` et non `transform` : le message est centré par transform. */
-.app-toast {
-  transition:
-    opacity var(--mvt-entree) var(--mvt-courbe),
-    translate var(--mvt-entree) var(--mvt-courbe),
-    background-color var(--duree-0-12s),
-    color var(--duree-0-12s);
-}
-@starting-style {
-  .app-toast {
-    opacity: 0;
-    translate: 0 var(--espace-6);
-  }
-}
-/* Sortie par le chemin de l'entrée, plus vite. */
-.app-toast[data-sortie] {
-  opacity: 0;
-  translate: 0 var(--espace-4);
-  transition-duration: var(--mvt-sortie);
-}
 /* Barre du catalogue, iPad et ordinateur : la bulle « … ajouté · Annuler »
    naît au-dessus de la barre et entre d'un bloc. La barre existe déjà,
    @starting-style ne verrait rien : une image-clé, en `translate` pour ne
@@ -110,7 +86,6 @@
 /* Menus : ils se déploient depuis le bouton qui les ouvre              */
 /* ------------------------------------------------------------------ */
 /* Menu déroulant : 200 ms, depuis le coin du bouton (skill animate). */
-.action-menu[open] > div,
 .brand-picker[open] > .brand-picker-list {
   transform-origin: top right;
   transition:
@@ -119,25 +94,14 @@
     scale var(--duree-200ms) var(--mvt-courbe);
 }
 @starting-style {
-  .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list {
     opacity: 0;
     translate: 0 var(--espace-moins-4);
     scale: var(--echelle-0-97);
   }
 }
-.brand-picker[open] > .brand-picker-list,
-.action-menu[open] > div.flip {
+.brand-picker[open] > .brand-picker-list {
   transform-origin: top left;
-}
-/* Barre du bas du catalogue : les menus « Devis » et « Pièce » s'ouvrent vers le haut. */
-.catalogue-dock .action-menu[open] > div {
-  transform-origin: bottom left;
-}
-@starting-style {
-  .catalogue-dock .action-menu[open] > div {
-    translate: 0 var(--espace-4);
-  }
 }
 
 @keyframes mvt-lueur {
@@ -148,8 +112,6 @@
     background-position: 0 0;
   }
 }
-.squelette-photo,
-.squelette-ligne,
 .catalogue-photo:has(> img:not([data-charge])) {
   background-color: var(--ground);
   background-image: linear-gradient(
@@ -160,27 +122,6 @@
   );
   background-size: 250% 100%;
   animation: mvt-lueur var(--duree-1-4s) linear infinite;
-}
-:is(.squelette-cartes, .squelette-lignes) .squelette-ligne {
-  display: block;
-  height: var(--taille-10);
-  margin: var(--espace-4) 0;
-  border-radius: var(--rayon-4);
-}
-.squelette-cartes .squelette-court {
-  width: 40%;
-}
-.squelette-cartes .squelette-moyen {
-  width: 65%;
-}
-.squelette-lignes .picker-text {
-  gap: var(--espace-2);
-}
-.squelette-lignes .squelette-ligne {
-  width: 60%;
-}
-.squelette-lignes .squelette-ligne.squelette-court {
-  width: 30%;
 }
 @keyframes mvt-apparition {
   from {
@@ -362,7 +303,6 @@ button.product-photo-open:has(> img[data-charge]) {
 
 /* Chevron des menus : il tourne avec le menu qu'il ouvre, même durée, même
    courbe (skill choreograph) ; il revient vite à la fermeture. */
-.action-menu[open] > summary::after,
 .brand-picker[open] > summary::after {
   transition-duration: var(--duree-200ms);
 }
@@ -507,26 +447,24 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
 /* ------------------------------------------------------------------ */
 /* L'étirement passe par `scale`, depuis le bord d'où part la pastille :
    animer `width` recalculerait la mise en page à chaque image. */
-.switch input[type="checkbox"]::after {
+.switch [data-slot="switch-thumb"] {
   transform-origin: left center;
   transition:
     translate var(--duree-300ms) var(--mvt-ressort),
     scale var(--duree-160ms) var(--mvt-courbe);
 }
-.switch input[type="checkbox"]:checked::after {
-  transform: none;
+.switch [data-slot="switch-thumb"][data-state="checked"] {
   transform-origin: right center;
-  translate: var(--espace-16) 0;
 }
-.switch input[type="checkbox"]:active::after {
+.switch [role="switch"]:active [data-slot="switch-thumb"] {
   scale: var(--echelle-1-25) var(--echelle-1);
 }
 
 @supports (interpolate-size: allow-keywords) {
-  details:not(.action-menu, .brand-picker, .cp-detail) {
+  details:not(.brand-picker, .cp-detail) {
     interpolate-size: allow-keywords;
   }
-  details:not(.action-menu, .brand-picker, .cp-detail)::details-content {
+  details:not(.brand-picker, .cp-detail)::details-content {
     block-size: 0;
     overflow: clip;
     overflow-clip-margin: var(--taille-6);
@@ -536,7 +474,7 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
       opacity var(--duree-200ms) var(--mvt-courbe),
       content-visibility var(--duree-200ms) allow-discrete;
   }
-  details[open]:not(.action-menu, .brand-picker, .cp-detail)::details-content {
+  details[open]:not(.brand-picker, .cp-detail)::details-content {
     block-size: auto;
     opacity: var(--opacite-1);
   }
@@ -551,8 +489,6 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
 @media (prefers-reduced-motion: reduce) {
   /* Moins de mouvement, pas zéro : les fondus restent, ils aident à suivre
      ce qui change ; les déplacements et les agrandissements partent. */
-  .app-toast,
-  .action-menu[open] > div,
   .brand-picker[open] > .brand-picker-list {
     transition-property: opacity, background-color, color;
   }
@@ -572,8 +508,7 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   .status-line .etat-change {
     animation-name: mvt-fondu !important;
   }
-  .squelette-photo,
-  .squelette-ligne,
+  [data-slot="skeleton"],
   .catalogue-photo,
   .dock-total strong,
   .catalogue-add-coche path {
@@ -584,11 +519,11 @@ dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
   .catalogue-card,
   .catalogue-photo > img,
   button.catalogue-add > *,
-  .switch input[type="checkbox"]::after {
+  .switch [data-slot="switch-thumb"] {
     transition-property:
       background-color, border-color, box-shadow, color, opacity;
   }
-  .switch input[type="checkbox"]:active::after {
+  .switch [role="switch"]:active [data-slot="switch-thumb"] {
     scale: none;
   }
   :is(button, .button, .catalogue-card, .catalogue-photo > img) {

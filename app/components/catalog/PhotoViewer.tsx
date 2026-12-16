@@ -1,8 +1,10 @@
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { sized } from "./image";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { useSwipePager } from "../gestures";
+import { Button } from "~/components/ui/button";
 
 type Photo = { url: string; alt?: string | null };
 
@@ -130,13 +132,13 @@ export function PhotoViewer({
         )}
         {actions && <div>{actions}</div>}
         {zoom && (
-          <button type="button" onClick={() => setFit(!fit)}>
+          <Button variant="secondary" type="button" onClick={() => setFit(!fit)}>
             {fit ? t("Zoomer") : t("Dézoomer")}
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={() => ref.current?.close()}>
+        <Button variant="secondary" type="button" onClick={() => ref.current?.close()}>
           {t(LIBELLES.fermer)}
-        </button>
+        </Button>
       </header>
       <div
         className="photo-viewer-stage"
@@ -184,39 +186,48 @@ export function PhotoViewer({
       </div>
       {count > 1 && (
         <>
-          <button
+          <Button
+            variant="secondary"
+            size="icon"
             type="button"
             className="photo-viewer-nav prev"
             aria-label={t("Photo précédente")}
             onClick={() => go(-1)}
           >
             <span aria-hidden="true">‹</span>
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
             type="button"
             className="photo-viewer-nav next"
             aria-label={t("Photo suivante")}
             onClick={() => go(1)}
           >
             <span aria-hidden="true">›</span>
-          </button>
+          </Button>
         </>
       )}
       {count > 1 && (
-        <div className="photo-viewer-thumbs">
+        <ToggleGroup
+          type="single"
+          className="photo-viewer-thumbs min-w-0 justify-start"
+          spacing={2}
+          value={String(index)}
+          aria-label={t("Photos de {title}", { title })}
+          onValueChange={(next) => { if (next) onIndex(Number(next)); }}
+        >
           {images.map((img, i) => (
-            <button
+            <ToggleGroupItem
               key={img.url}
-              type="button"
-              className={i === index ? "active" : ""}
-              aria-pressed={i === index}
+              value={String(i)}
+              className="size-14 overflow-hidden p-1 first:ml-auto last:mr-auto data-[state=off]:opacity-70 hover:opacity-100"
               aria-label={t("Photo {v1}", { v1: i + 1 })}
-              onClick={() => onIndex(i)}
             >
               <img src={sized(img.url, 160)} alt="" loading="lazy" />
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       )}
     </dialog>
   );

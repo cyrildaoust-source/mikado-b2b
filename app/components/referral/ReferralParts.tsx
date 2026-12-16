@@ -1,3 +1,4 @@
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { CopyLink } from "../ui/CopyLink";
 import { INTL, type Lang } from "../../i18n/core";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -17,6 +18,8 @@ import {
 import { money } from "../../domain/format";
 import { APP_NAME } from "../../domain/brand";
 import { useT } from "../../i18n/react";
+import { Input } from "~/components/ui/input";
+import { Button } from "~/components/ui/button";
 
 const TZ = "Europe/Brussels";
 export const date = (lang: Lang, iso: string) =>
@@ -214,16 +217,16 @@ export function CreditLedger({
         >
           <input type="hidden" name="intent" value="payout" />
           <input type="hidden" name="id" value={payout} />
-          <input
+          <Input
             name="how"
             required
             minLength={3}
             placeholder={t("Virement du … ou référence")}
             aria-label={t("Référence du versement")}
           />
-          <button disabled={busy}>
+          <Button variant="secondary" disabled={busy}>
             {tx("Noter le versement de {v1}", { v1: money(credit.balance + open) })}
-          </button>
+          </Button>
           {ask.open && (
             <ConfirmDialog
               title={t("Noter le versement ?")}
@@ -335,14 +338,14 @@ export function ShareLink({ link, first }: { link: string; first: string }) {
           {t("WhatsApp")}
         </a>
         {canShare && (
-          <button
+          <Button variant="secondary"
             type="button"
             onClick={() =>
               navigator.share({ title: subject, text: message }).catch(() => {})
             }
           >
             {t("Partager…")}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -438,24 +441,22 @@ function Simulator() {
             aria-label={t("Nombre de bureaux parrainés")}
           />
         </label>
-        <div
-          className="ref-sim-volumes"
-          role="group"
-          aria-label={t("Commandes par bureau et par an")}
-        >
+        <div className="ref-sim-volumes">
           <span className="muted">{t("Commandes par cabinet et par an, HTVA")}</span>
-          <div className="price-switch">
+          <ToggleGroup
+            type="single"
+            value={String(volume)}
+            onValueChange={(next) => { if (next) setVolume(Number(next)); }}
+            aria-label={t("Commandes par bureau et par an")}
+            className="max-w-full flex-wrap bg-background p-1"
+            spacing={1}
+          >
             {VOLUMES.map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={volume === v}
-                onClick={() => setVolume(v)}
-              >
+              <ToggleGroupItem key={v} value={String(v)} className="flex-1 px-2">
                 {v / 1000} k€
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </div>
       </div>
       <div className="ref-sim-result" aria-live="polite">

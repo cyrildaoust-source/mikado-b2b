@@ -9,6 +9,9 @@ import { Modal } from "../quote/Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 
 // Panier d'échantillons en base (audit architecte, constat 11, 15/12/2026).
 
@@ -89,9 +92,8 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
                 <small>{[i.finish, i.sku && t("réf. {sku}", { sku: i.sku })].filter(Boolean).join(" · ")}</small>
               )}
             </span>
-            <button
+            <Button variant="link"
               type="button"
-              className="text-button"
               aria-label={t("Retirer {title}", { title: i.title })}
               onClick={() => {
                 basket.remove(i.variantId);
@@ -99,7 +101,7 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
               }}
             >
               {t("Retirer")}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -111,39 +113,41 @@ export function SampleBasketList({ basket }: { basket: ReturnType<typeof useSamp
           setConfirm(true);
         }}
       >
-        <fieldset className="samples-delivery">
-          <legend>{t("Remise")}</legend>
-          <label className="check">
-            <input type="radio" name="delivery" value="magasin" defaultChecked />
-            {t("Je passe au magasin d'Uccle")}
-          </label>
-          <label className="check">
-            <input type="radio" name="delivery" value="envoi" />
-            {t("À m'envoyer")}
-          </label>
-        </fieldset>
+        <RadioGroup asChild name="delivery" defaultValue="magasin" className="flex flex-wrap">
+          <fieldset className="samples-delivery">
+            <legend>{t("Remise")}</legend>
+            <label className="check">
+              <RadioGroupItem value="magasin" />
+              {t("Je passe au magasin d'Uccle")}
+            </label>
+            <label className="check">
+              <RadioGroupItem value="envoi" />
+              {t("À m'envoyer")}
+            </label>
+          </fieldset>
+        </RadioGroup>
         <label>
           {t("Projet (facultatif)")}
-          <input name="project" maxLength={120} />
+          <Input name="project" maxLength={120} />
         </label>
         <label>
           {t("À recevoir avant le (facultatif)")}
-          <input type="date" name="before" />
+          <Input type="date" name="before" />
         </label>
         <label>
           {t("Message (facultatif)")}
-          <input name="note" maxLength={1000} />
+          <Input name="note" maxLength={1000} />
         </label>
         {(send.data?.error || basket.error) && (
           <p className="error" role="alert">
             {t((send.data?.error || basket.error)!)}
           </p>
         )}
-        <button className="primary" disabled={send.state !== "idle"}>
+        <Button disabled={send.state !== "idle"}>
           {items.length > 1
             ? t("Demander {n} échantillons", { n: items.length })
             : t("Demander {n} échantillon", { n: items.length })}
-        </button>
+        </Button>
       </form>
       {confirm && (
         <ConfirmDialog

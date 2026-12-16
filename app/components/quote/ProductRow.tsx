@@ -7,8 +7,12 @@ import { sized } from "../catalog/image";
 import { isCataloguePrice } from "../../domain/pro";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
+import { DropdownMenuItem } from "../ui/dropdown-menu";
 import { RowMenu } from "../ui/RowMenu";
 import { Disclosure } from "../Disclosure";
+import { Checkbox } from "~/components/ui/checkbox";
+import { RadioGroupItem } from "~/components/ui/radio-group";
+import { Textarea } from "~/components/ui/textarea";
 
 /**
  * Constat 5 : quantité, prix, remise et total restent visibles ; les gestes
@@ -20,7 +24,7 @@ export function ProductRow({
   line: i,
   base,
   selected,
-  onSelect,
+  hasAlternatives,
   onChange,
   onRemove,
   option,
@@ -28,10 +32,12 @@ export function ProductRow({
   onInfo,
   lead = null,
   actions,
+  disabled,
   error,
 }: {
   /** Gestes propres à la ligne, posés en tête du menu ⋯. */
   actions?: ReactNode;
+  disabled?: boolean;
   /** Erreur de validation de la ligne, dite sous la ligne (constat 14). */
   error?: string;
   /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »). */
@@ -42,7 +48,7 @@ export function ProductRow({
   line: Line;
   base?: Line;
   selected: boolean;
-  onSelect?: () => void;
+  hasAlternatives?: boolean;
   onChange: (patch: Partial<Line>) => void;
   onRemove: () => void;
 }) {
@@ -62,19 +68,16 @@ export function ProductRow({
     >
       <div className="product-heading">
         {option && (
-          <input
-            type="checkbox"
+          <Checkbox
             aria-label={t("Inclure l’option {name} dans le total", { name: i.name })}
             checked={selected}
-            onChange={(e) => option.onToggle(e.target.checked)}
+            onCheckedChange={(checked) => option.onToggle(checked === true)}
           />
         )}
-        {onSelect && (
-          <input
-            type="radio"
+        {hasAlternatives && (
+          <RadioGroupItem
+            value={i.id}
             aria-label={t("Retenir {name}", { name: i.name })}
-            checked={selected}
-            onChange={onSelect}
           />
         )}
         {info ? (
@@ -130,7 +133,7 @@ export function ProductRow({
               {selected ? t("Option incluse dans le total") : t("Option, hors total")}
             </small>
           )}
-          {onSelect && (
+          {hasAlternatives && (
             <small className={selected ? "selection-label" : "muted"}>
               {selected ? t("Retenu dans le devis") : t("Alternative non retenue")}
             </small>
@@ -188,23 +191,23 @@ export function ProductRow({
         <span>{t(LIBELLES.total)}</span>
         <strong>{money(lineTotal(i))}</strong>
       </div>
-      <RowMenu label={t("Autres actions pour {name}", { name: i.name })}>
+      <RowMenu disabled={disabled} label={t("Autres actions pour {name}", { name: i.name })} hint={t("Autres actions")}>
         {actions}
         {info && (
-          <button type="button" onClick={info}>
+          <DropdownMenuItem onSelect={info}>
             {t(LIBELLES.voirFiche)}
-          </button>
+          </DropdownMenuItem>
         )}
-        <button type="button" className="row-menu-danger" onClick={onRemove}>
+        <DropdownMenuItem variant="destructive" onSelect={onRemove}>
           {t(LIBELLES.supprimer)}
-        </button>
+        </DropdownMenuItem>
       </RowMenu>
       {!fromCatalogue && (
         <div className="product-details">
           <Disclosure title={t("Description")}>
             <label>
               {t("Description")}
-              <textarea
+              <Textarea
                 aria-label={t("Description {name}", { name: i.name })}
                 value={i.detail}
                 maxLength={4000}

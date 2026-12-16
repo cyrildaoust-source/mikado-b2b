@@ -17,17 +17,19 @@ test("tiroir : ses règles (.menu-open) sont toutes dans navigation.css", () => 
     .filter(({ path }) => !path.endsWith("navigation.css"))
     // pro.css, app.css, refonte.css : admin Shopify intégrée, sans tiroir.
     .filter(({ path }) => !/\/(pro|app|refonte)\.css$/.test(path))
-    .filter(({ text }) => text.includes("menu-open"))
+    .filter(({ text }) => /menu-open|\.pro-nav-menu\[open\]/.test(text))
     .map(({ path }) => path);
   assert.deepEqual(ailleurs, []);
 });
 
-test("tiroir : même blanc que la barre, sans ombre ni fond gris", () => {
+test("tiroir : le menu natif et React ouvrent le même panneau sur mobile", () => {
   const nav = readFileSync("app/styles/navigation.css", "utf8");
-  const panneau = /\.pro-nav\.menu-open \.pro-nav-links \{([^}]*)\}/.exec(nav)?.[1] ?? "";
+  assert.match(nav, /@media \(max-width: 1180px\) \{\s*\.pro-nav:is\(\.menu-open, :where\(:has\(details\.pro-nav-menu\[open\]\)\)\) \{/);
+  const panneau = /& \.pro-nav-links \{([^}]*)\}/.exec(nav)?.[1] ?? "";
+  assert.match(panneau, /display: grid/);
   assert.match(panneau, /background: var\(--surface\)/);
   assert.match(panneau, /box-shadow: none/);
-  assert.doesNotMatch(nav, /background: var\(--ground\);\n\s*\}\n\s*\.pro-nav\.menu-open \.pro-nav-links/);
+  assert.doesNotMatch(nav, /background: var\(--ground\);\n\s*\}\n\s*& \.pro-nav-links/);
 });
 
 test("tiroir : les sous-pages n'ajoutent aucune marge (même pas partout)", () => {

@@ -18,14 +18,8 @@ import {
   listFeed,
   RequestRefused,
 } from "../services/requests.server";
-import {
-  isRequestKind,
-  readAnswer,
-  readRequest,
-  REQUEST_STATUSES,
-  type FeedRow,
-  type RequestStatus,
-} from "../domain/requests";
+import { readAnswer, readRequest, type FeedRow } from "../domain/requests";
+import { isRequestKind, REQUEST_STATUSES, type RequestStatus } from "../domain/request-options";
 import { pageTitle } from "../domain/brand";
 import { isOneOf } from "../domain/one-of";
 import { RequestDialog } from "../components/requests/RequestDialog";
@@ -34,6 +28,9 @@ import { useToast } from "../components/ui/Toast";
 import { langOfMatches, screenDay, translate } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { publicError } from "../services/errors.server";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Textarea } from "~/components/ui/textarea";
 
 // Boîte « Demandes » (audit architecte, constat 18, 15/12/2026) : tout ce qui
 // a été écrit à Mikado Deco depuis l'outil, son statut et la réponse.
@@ -108,9 +105,9 @@ export default function Demandes() {
       <header className="list-header">
         <h1>{t("Demandes")}</h1>
         {!admin && (
-          <button type="button" className="primary" onClick={() => setWriting(true)}>
+          <Button type="button" onClick={() => setWriting(true)}>
             {t("Nouvelle demande")}
-          </button>
+          </Button>
         )}
       </header>
       <nav className="requests-tabs" aria-label={t("Demandes")}>
@@ -213,7 +210,7 @@ function AnswerForm({ r }: { r: FeedRow }) {
     >
       <label>
         {t("Statut")}
-        <select
+        <NativeSelect
           value={status}
           onChange={(e) => {
             if (isOneOf(REQUEST_STATUS_KEYS, e.target.value)) setStatus(e.target.value);
@@ -224,13 +221,13 @@ function AnswerForm({ r }: { r: FeedRow }) {
               {t(s.label)}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
       <label>
         {t("Réponse")}
-        <textarea rows={2} maxLength={2000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+        <Textarea rows={2} maxLength={2000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
       </label>
-      <button>{t("Répondre")}</button>
+      <Button variant="secondary">{t("Répondre")}</Button>
       {f.data?.error && (
         <p className="error" role="alert">
           {t(f.data.error)}

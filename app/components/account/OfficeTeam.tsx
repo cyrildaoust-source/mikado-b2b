@@ -7,6 +7,9 @@ import { initials } from "../../domain/account";
 import { Champ, useVerification } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
+import { Button } from "~/components/ui/button";
+import { NativeSelect } from "~/components/ui/native-select";
+import { Input } from "~/components/ui/input";
 
 const day = (lang: Lang, iso: string) =>
   new Date(iso).toLocaleDateString(INTL[lang], {
@@ -124,7 +127,7 @@ export function OfficeTeamCard({
             {editable && !m.owner && m.active && (
               <div className="office-actions">
                 {/* Constat 03 : préparer sans envoyer, commander ni contresigner. */}
-                <button
+                <Button variant="secondary"
                   type="button"
                   disabled={busy}
                   onClick={() =>
@@ -145,9 +148,9 @@ export function OfficeTeamCard({
                   }
                 >
                   {m.canCommit ? t("Limiter à la préparation") : t("Autoriser à engager le bureau")}
-                </button>
+                </Button>
                 {!m.ready && (
-                  <button
+                  <Button variant="secondary"
                     type="button"
                     disabled={busy}
                     onClick={() =>
@@ -162,11 +165,10 @@ export function OfficeTeamCard({
                     }
                   >
                     {t("Renvoyer l’invitation")}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button variant="destructive"
                   type="button"
-                  className="danger"
                   disabled={busy}
                   onClick={() =>
                     ask(
@@ -181,7 +183,7 @@ export function OfficeTeamCard({
                   }
                 >
                   {t("Retirer l’accès")}
-                </button>
+                </Button>
               </div>
             )}
             {editable && !m.me && others(m.id).length > 0 && (
@@ -207,7 +209,7 @@ export function OfficeTeamCard({
                 <input type="hidden" name="colleague" value={m.id} />
                 <label>
                   {t("Reprise de ses devis par")}
-                  <select name="to" defaultValue="" required>
+                  <NativeSelect name="to" defaultValue="" required>
                     <option value="" disabled>
                       {t("Choisir")}
                     </option>
@@ -216,9 +218,9 @@ export function OfficeTeamCard({
                         {o.name}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </label>
-                <button disabled={busy}>{t("Transférer")}</button>
+                <Button variant="secondary" disabled={busy}>{t("Transférer")}</Button>
               </Form>
             )}
           </li>
@@ -229,7 +231,7 @@ export function OfficeTeamCard({
           <h3>{t("Inviter un collègue")}</h3>
           <div className="office-invite-fields">
             <Champ label={t("Prénom")} erreur={check.erreurs.firstName}>
-              <input
+              <Input
                 name="firstName"
                 autoComplete="off"
                 required
@@ -238,7 +240,7 @@ export function OfficeTeamCard({
               />
             </Champ>
             <Champ label={t("Nom")} erreur={check.erreurs.lastName}>
-              <input
+              <Input
                 name="lastName"
                 autoComplete="off"
                 required
@@ -251,7 +253,7 @@ export function OfficeTeamCard({
               className="office-invite-email"
               erreur={check.erreurs.email}
             >
-              <input
+              <Input
                 name="email"
                 type="email"
                 inputMode="email"
@@ -267,7 +269,7 @@ export function OfficeTeamCard({
             </Champ>
           </div>
           <div className="office-invite-actions">
-            <button disabled={busy}>{t("Inviter")}</button>
+            <Button variant="secondary" disabled={busy}>{t("Inviter")}</Button>
           </div>
         </Form>
       )}

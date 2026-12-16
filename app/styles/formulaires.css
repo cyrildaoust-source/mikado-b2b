@@ -54,7 +54,7 @@ legend > .field-required {
 fieldset[data-erreur] .pq-chip > span {
   border-color: var(--danger, var(--couleur-b42318));
 }
-.champ-case[data-erreur] input[type="checkbox"] {
+.champ-case[data-erreur] [role="checkbox"] {
   outline: var(--trait-2) solid var(--danger, var(--couleur-b42318));
   outline-offset: var(--espace-2);
 }
@@ -100,34 +100,7 @@ fieldset[data-erreur] .pq-chip > span {
   border-top: var(--trait-1) solid var(--line-strong, var(--couleur-e6e3dc));
   padding-top: var(--espace-14);
 }
-.client-commande > summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--espace-4) var(--espace-10);
-}
-.client-commande > summary::-webkit-details-marker {
-  display: none;
-}
-.client-commande > summary h3,
-dialog form .client-commande > summary h3 {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-size: inherit;
-}
-.client-commande > summary::before {
-  content: "›";
-  display: inline-block;
-  transition: transform var(--duree-0-15s) var(--mvt-courbe);
-}
-.client-commande[open] > summary::before {
-  transform: rotate(var(--angle-90deg));
-}
-.client-commande > summary .muted {
-  font-size: var(--t-small);
+.client-commande .disclosure-aside {
   flex-basis: 100%;
   padding-left: var(--espace-14);
 }

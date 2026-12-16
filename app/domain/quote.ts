@@ -4,7 +4,7 @@ import { LANGS, translate, type Lang } from "../i18n/core";
 export { expandLine, isLot } from "./lot";
 import { renameKeys } from "./legacy-keys";
 import { dashed, money } from "./format";
-import { conversionNeedsCheck, lastReleased } from "./quote-status";
+export { commercialStatus } from "./quote-status";
 export { dashed, money };
 const text = z.string().max(4000);
 /** Plafond d'un prix unitaire saisi : 1 000 000 €. */
@@ -1016,40 +1016,6 @@ export function paymentSchedule(s: QuoteState, gross: number, lang: Lang = s.lan
     ];
   }
   return [];
-}
-export function commercialStatus(q: {
-  status: string;
-  version: number;
-  conversion?: { status: string; orderStatus?: string | null } | null;
-  /** Décisions en cours : commande directe, contresignature, facture (constat 34). */
-  decisions?: { direct: boolean; status?: string }[];
-  revisions?: {
-    version: number;
-    publishedNumber: number | null;
-    sentAt: unknown;
-    pdfGeneratedAt?: unknown;
-  }[];
-}) {
-  // Constat 23 (15/12/2026) : plus de corbeille, un devis supprimé avant se lit archivé.
-  if (q.status === "deleted" || q.status === "archived") return "Archivé";
-  // Même règle que stage() du tableau de bord : une commande Shopify à
-  // vérifier compte aussi (la liste l'ignorait avant le 14/12/2026).
-  if (conversionNeedsCheck(q.conversion)) return "À vérifier";
-  if (q.status === "converted") return "Commande créée";
-  if (q.status === "accepted") {
-    if (q.decisions?.some((d) => d.direct)) return "Commandé directement";
-    const d = q.decisions?.[0];
-    if (d?.status === "signed") return "Contresigné · à facturer";
-    if (d?.status === "invoiced") return "Facturé · commande à créer";
-    return "Accepté par le client";
-  }
-  const ready = lastReleased(q.revisions);
-  if (!ready)
-    return q.revisions?.some((r) => r.publishedNumber)
-      ? "PDF à préparer"
-      : "Brouillon";
-  if (ready.version !== q.version) return "Modifications en cours";
-  return `${ready.sentAt ? "Envoyé" : "Prêt à envoyer"} · R${ready.publishedNumber}`;
 }
 export function applyMikadoPolicy(s: QuoteState): QuoteState {
   const previous = s.schemaVersion === 1 ? upgradeQuote(s) : s;

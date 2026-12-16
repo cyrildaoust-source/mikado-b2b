@@ -4,9 +4,7 @@
  * élidé : HAY, Herman Miller ou Hugo s’écrivent avec « de ».
  */
 import type { ReactNode } from "react";
-import { z } from "zod";
 
-const textSchema = z.string();
 const VOWEL = /^[AEIOUÀÂÄÉÈÊËÎÏÔÖÙÛÜŒÆaeiouàâäéèêëîïôöùûüœæ]|^[Yy][^aeiouyAEIOUY]/;
 
 /** Vrai si « de » s’élide devant ce mot. */
@@ -22,7 +20,7 @@ export const deName = (name: string) => (elides(name) ? `d’${name.trim()}` : `
 export function elide(text: string, vars?: Readonly<Record<string, ReactNode>>) {
   if (!vars) return text;
   return text.replace(/\b([Dd])e \{(\w+)\}/g, (all, d: string, k: string) => {
-    const v = textSchema.safeParse(vars[k]);
-    return v.success && elides(v.data) ? `${d}’{${k}}` : all;
+    const v = vars[k];
+    return typeof v === "string" && elides(v) ? `${d}’{${k}}` : all;
   });
 }

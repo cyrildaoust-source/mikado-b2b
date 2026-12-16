@@ -6,7 +6,7 @@
   grid-template-columns: var(--taille-220) minmax(0, 1fr);
   grid-template-areas: "tete tete" "sommaire corps" "barre barre";
   grid-template-rows: auto 1fr auto;
-  background: var(--ground);
+  background: var(--field);
   color: var(--ink);
 }
 .mark code {
@@ -22,7 +22,6 @@
 .mark-tete {
   grid-area: tete;
   padding: var(--espace-20) var(--espace-40) var(--espace-24);
-  border-bottom: var(--trait-1) solid var(--line);
   background: var(--surface);
 }
 .mark-retour {
@@ -43,12 +42,6 @@
   margin: var(--espace-4) 0 var(--espace-8);
   font-size: var(--t-title);
   font-weight: var(--graisse-600);
-}
-.mark-chapeau {
-  max-width: var(--taille-64ch);
-  margin: 0;
-  color: var(--ink-2);
-  font-size: var(--t-body);
 }
 .mark-recherche {
   flex: 0 1 var(--taille-320);
@@ -83,7 +76,7 @@
 .mark-sommaire a[aria-current="true"] {
   background: var(--surface);
   color: var(--ink);
-  box-shadow: inset var(--espace-2) 0 0 var(--mikado);
+  font-weight: var(--graisse-500);
 }
 
 /* Corps et sections */
@@ -99,7 +92,6 @@
   gap: var(--espace-16);
   min-width: 0;
   padding: var(--espace-32);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-card);
   background: var(--surface);
   scroll-margin-top: var(--espace-24);
@@ -140,7 +132,6 @@
   display: grid;
   gap: var(--espace-8);
   padding-top: var(--espace-16);
-  border-top: var(--trait-1) solid var(--line);
 }
 .mark-groupe:first-of-type {
   padding-top: 0;
@@ -161,12 +152,10 @@
   align-items: center;
   gap: var(--espace-12);
   padding: var(--espace-10) var(--espace-12);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
   scroll-margin-top: var(--espace-80);
 }
 .mark-ligne[data-change] {
-  border-color: var(--line-hover);
   box-shadow: inset var(--espace-3) 0 0 var(--mikado);
 }
 .mark-ligne[data-erreur],
@@ -274,7 +263,6 @@
 
 /* Boutons : un pli par variante */
 .mark-bouton {
-  border-top: var(--trait-1) solid var(--line);
   scroll-margin-top: var(--espace-80);
 }
 .mark-bouton > summary {
@@ -330,7 +318,7 @@
   gap: var(--espace-8);
 }
 .mark-etat-case[data-change] {
-  border-color: var(--line-hover);
+  background: var(--mikado-soft);
 }
 .mark-etat-case {
   display: grid;
@@ -338,11 +326,7 @@
   gap: var(--espace-8);
   min-width: 0;
   padding: var(--espace-12);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
-}
-.mark-vrai {
-  border-style: dashed;
 }
 .mark-etat-nom {
   color: var(--ink-2);
@@ -353,7 +337,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   overflow: hidden;
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
 }
 .mark-scene-fond {
@@ -390,7 +373,9 @@
 .mark-scene-fond[data-retrait] {
   background: var(--ground);
 }
-.mark-scene-fond > button {
+.mark-scene-fond > [data-slot="button"] {
+  cursor: inherit;
+  pointer-events: none;
   max-width: 100%;
 }
 .mark-faux-onglet {
@@ -417,7 +402,7 @@
 .mark-choix > span[aria-hidden] {
   grid-area: point;
 }
-.mark-choix > select {
+.mark-choix > [data-slot="native-select-wrapper"] {
   grid-area: liste;
 }
 .mark-choix-nom {
@@ -453,14 +438,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--espace-16);
   padding-top: var(--espace-24);
-  border-top: var(--trait-1) solid var(--line);
 }
 .mark-commun {
   display: grid;
   align-content: start;
   gap: var(--espace-12);
   padding: var(--espace-16);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
   scroll-margin-top: var(--espace-80);
 }
@@ -488,12 +471,10 @@
   align-items: center;
   gap: var(--espace-16);
   padding: var(--espace-12);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
   scroll-margin-top: var(--espace-80);
 }
 .mark-mesure[data-change] {
-  border-color: var(--line-hover);
   box-shadow: inset var(--espace-3) 0 0 var(--mikado);
 }
 .mark-mesure select {
@@ -523,7 +504,6 @@
   place-items: center;
   width: var(--taille-120);
   height: var(--taille-48);
-  border: var(--trait-1) solid var(--line);
   background: var(--surface);
   color: var(--ink-2);
   font-size: var(--t-small);
@@ -532,7 +512,6 @@
   display: flex;
   width: 100%;
   height: var(--taille-40);
-  border: var(--trait-1) solid var(--line);
   background: var(--surface);
   color: var(--ink-2);
   font-size: var(--t-small);
@@ -545,16 +524,15 @@
   align-self: center;
 }
 .mark-ombres {
+  border: 0;
   display: grid;
   gap: var(--espace-12);
   margin: 0;
   padding: var(--espace-12);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
   scroll-margin-top: var(--espace-80);
 }
 .mark-ombres[data-change] {
-  border-color: var(--line-hover);
   box-shadow: inset var(--espace-3) 0 0 var(--mikado);
 }
 .mark-ombres > legend {
@@ -571,7 +549,6 @@
   justify-items: center;
   gap: var(--espace-10);
   padding: var(--espace-20) var(--espace-8) var(--espace-10);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
   background: var(--ground);
   font-size: var(--t-small);
@@ -579,12 +556,12 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .mark-vignette:hover {
-    border-color: var(--line-hover);
+    background: var(--field);
   }
 }
 .mark-vignette[data-choisi] {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 var(--trait-1) var(--ink);
+  border-color: var(--mikado);
+  box-shadow: 0 0 0 var(--trait-1) var(--mikado);
   font-weight: var(--graisse-600);
 }
 .mark-vignette:focus-within {
@@ -649,7 +626,6 @@
   display: block;
   width: var(--taille-120);
   height: var(--taille-40);
-  border: var(--trait-1) solid var(--line-hover);
   background: var(--mikado-soft);
 }
 .mark-dessin[data-apercu="marge"] .mark-forme {
@@ -691,7 +667,6 @@
   display: grid;
   gap: var(--espace-2);
   padding: var(--espace-12);
-  border: var(--trait-1) solid var(--line);
   border-radius: var(--radius-field);
 }
 .mark-paire span {
@@ -732,7 +707,6 @@
   align-items: center;
   gap: var(--espace-16);
   padding: var(--espace-10) 0;
-  border-top: var(--trait-1) solid var(--line);
 }
 .mark-code {
   display: grid;
@@ -765,7 +739,6 @@
   align-items: center;
   gap: var(--espace-8);
   padding: var(--espace-6) 0;
-  border-top: var(--trait-1) solid var(--line);
 }
 .mark-avant {
   color: var(--ink-3);
@@ -825,7 +798,6 @@
   justify-content: flex-end;
   gap: var(--espace-8);
   padding: var(--espace-12) var(--espace-40);
-  border-top: var(--trait-1) solid var(--line);
   background: var(--surface);
 }
 .mark-etat {
@@ -838,29 +810,6 @@
   margin: var(--espace-8) 0 0;
   padding-left: var(--espace-20);
   font-size: var(--t-small);
-}
-.mark-fenetre {
-  display: grid;
-  gap: var(--espace-12);
-  width: min(var(--taille-560), calc(var(--taille-100vw) - var(--taille-32)));
-  max-height: var(--taille-60dvh);
-  overflow: auto;
-  padding: var(--espace-24);
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-float);
-}
-.mark-fenetre:not([open]) {
-  display: none;
-}
-.mark-fenetre::backdrop {
-  background: var(--couleur-000000-a33);
-}
-.mark-fenetre h2 {
-  margin: 0;
-  font-size: var(--t-title);
 }
 .mark-fenetre-actions {
   justify-content: flex-end;
@@ -1048,21 +997,6 @@
   border-color: var(--danger-line);
   background: var(--danger-soft);
 }
-.mark-hors {
-  display: grid;
-  gap: var(--espace-12);
-}
-.mark-hors > p,
-.mark-hors > ul,
-.mark-hors > details {
-  margin: 0;
-  max-width: var(--taille-72ch);
-  font-size: var(--t-body);
-}
-.mark-hors > h3 {
-  margin-top: var(--espace-8);
-}
-/* Le vrai menu de gauche, sorti de sa colonne */
 .mark .mark-faux-app.pro-app {
   display: block;
   min-height: 0;

@@ -1,13 +1,21 @@
-import { Form, redirect, useLoaderData, useNavigation, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
+import { Form, redirect, useLoaderData, useNavigation, useSubmit, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { context, ownerScope } from "../services/context.server";
 import { assertQuoteAccess, getQuote } from "../services/quotes.server";
 import { reference } from "../domain/quote";
-import { displayTitle, updatedLabel } from "../domain/carnet";
+import { displayTitle, updatedLabel } from "../domain/carnet-card";
 import { attachNotebook, createNotebook, importLegacy, listNotebooks, whoOf } from "../services/carnets.server";
 import { CarnetGrid } from "../components/carnet/CarnetGrid";
 import { Breadcrumb } from "../components/Breadcrumb";
 import { pageTitle } from "../domain/brand";
 import { useT } from "../i18n/react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "~/components/ui/dropdown-menu";
+import { Button } from "~/components/ui/button";
 
 export const meta = ({ data }: { data?: { number?: string } }) => [
   { title: pageTitle(`Carnets ${data?.number || ""}`) },
@@ -61,6 +69,7 @@ export default function QuoteCarnets() {
   const { t } = useT();
   const { id, number, project, attached, free, me, now } = useLoaderData<typeof loader>();
   const nav = useNavigation();
+  const submit = useSubmit();
   const busy = nav.state !== "idle" && nav.formMethod === "POST";
   return (
     <main className="workspace cn-list-page">
@@ -75,26 +84,29 @@ export default function QuoteCarnets() {
         <h1>{t("Carnets du projet")}</h1>
         <div className="cn-head-actions">
           {free.length > 0 && (
-            <details className="action-menu cn-attach-menu">
-              <summary className="button">{t("Rattacher un carnet")}</summary>
-              <div>
-                <span className="cn-menu-label">{t("Carnets sans projet")}</span>
-                <Form method="post">
-                  <input type="hidden" name="intent" value="attach" />
-                  {free.map((n) => (
-                    <button key={n.id} name="notebook" value={n.id} disabled={busy}>
-                      {n.label}
-                      <small className="cn-menu-when">{n.when}</small>
-                    </button>
-                  ))}
-                </Form>
-              </div>
-            </details>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" variant="secondary">{t("Rattacher un carnet")}</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>{t("Carnets sans projet")}</DropdownMenuLabel>
+                {free.map((n) => (
+                  <DropdownMenuItem
+                    key={n.id}
+                    disabled={busy}
+                    onSelect={() => submit({ intent: "attach", notebook: n.id }, { method: "post" })}
+                  >
+                    {n.label}
+                    <small className="cn-menu-when">{n.when}</small>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           <Form method="post">
-            <button className="button primary" name="intent" value="create" disabled={busy}>
+            <Button name="intent" value="create" disabled={busy}>
               {t("Nouveau carnet")}
-            </button>
+            </Button>
           </Form>
         </div>
       </header>

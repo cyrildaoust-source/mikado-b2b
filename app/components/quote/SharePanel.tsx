@@ -6,6 +6,10 @@ import { useT } from "../../i18n/react";
 import { Modal } from "./Modal";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import { useToast } from "../ui/Toast";
+import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { Button } from "~/components/ui/button";
+import { Textarea } from "~/components/ui/textarea";
+import { Input } from "~/components/ui/input";
 
 const day = (lang: Lang, iso: string) =>
   new Date(iso).toLocaleDateString(INTL[lang], {
@@ -156,7 +160,7 @@ export function ShareDialog({
 
   const tab = (m: Mode, label: string) => (
     <label className={`share-dialog-tab${mode === m ? " is-on" : ""}`}>
-      <input type="radio" name="share-mode" checked={mode === m} onChange={() => setMode(m)} />
+      <RadioGroupItem value={m} />
       {label}
     </label>
   );
@@ -166,19 +170,27 @@ export function ShareDialog({
       <p className="share-dialog-recap">
         {tx("{client} · R{n} · {amount}", { client: clientName, n, amount })}
       </p>
-      <div className="share-dialog-tabs" role="radiogroup" aria-label={t("Façon de partager")}>
+      <RadioGroup
+        className="share-dialog-tabs flex flex-wrap gap-1.5"
+        aria-label={t("Façon de partager")}
+        name="share-mode"
+        value={mode}
+        onValueChange={(value) => {
+          if (value === "email" || value === "link" || value === "pdf") setMode(value);
+        }}
+      >
         {tab("email", t("E-mail"))}
         {tab("link", t("Lien"))}
         {tab("pdf", t("PDF remis à la main"))}
-      </div>
+      </RadioGroup>
       {missing.length > 0 && mode !== "pdf" && (
         <p className="notice">
           {tx("Accord de principe seulement : précisez {v1}. {v2}", {
             v1: formatList("fr", missing),
             v2: onComplete && (
-              <button type="button" className="text-button" onClick={onComplete}>
+              <Button variant="link" type="button" onClick={onComplete}>
                 {t("Compléter")}
-              </button>
+              </Button>
             ),
           })}
         </p>
@@ -191,9 +203,9 @@ export function ShareDialog({
           ) : (
             <p className="notice">
               {t("Le client n’a pas d’e-mail.")}{" "}
-              <button type="button" className="text-button" onClick={onEditClient}>
+              <Button variant="link" type="button" onClick={onEditClient}>
                 {t("Ajouter son e-mail")}
-              </button>
+              </Button>
             </p>
           )}
           {live && (
@@ -203,7 +215,7 @@ export function ShareDialog({
           )}
           <label>
             {t("Votre mot (facultatif)")}
-            <textarea
+            <Textarea
               rows={3}
               maxLength={2000}
               value={message}
@@ -242,7 +254,7 @@ export function ShareDialog({
           {url ? (
             <>
               <div className="share-dialog-url">
-                <input
+                <Input
                   ref={input}
                   readOnly
                   value={url}
@@ -293,19 +305,18 @@ export function ShareDialog({
 
       <footer className="modal-actions">
         {mode === "link" && live && !url && (
-          <button type="button" className="text-button" onClick={() => setConfirm("unshare")}>
+          <Button variant="link" type="button" onClick={() => setConfirm("unshare")}>
             {t("Retirer le lien")}
-          </button>
+          </Button>
         )}
         {mode === "pdf" && (
-          <button type="button" onClick={onDownload}>
+          <Button variant="secondary" type="button" onClick={onDownload}>
             {t("Télécharger le PDF")}
-          </button>
+          </Button>
         )}
         {mode === "email" && (
-          <button
+          <Button
             type="button"
-            className="primary"
             disabled={!clientEmail || sending}
             aria-busy={sending || undefined}
             onClick={() =>
@@ -313,44 +324,41 @@ export function ShareDialog({
             }
           >
             {sending ? t("Envoi…") : t("Envoyer")}
-          </button>
+          </Button>
         )}
         {mode === "link" &&
           (url ? (
-            <button type="button" className="primary" onClick={copy}>
+            <Button type="button" onClick={copy}>
               {copied ? t("Copié") : t("Copier le lien")}
-            </button>
+            </Button>
           ) : live ? (
-            <button
+            <Button
               type="button"
-              className="primary"
               disabled={linkBusy}
               onClick={() => setConfirm("replace")}
             >
               {t("Remplacer le lien")}
-            </button>
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
-              className="primary"
               disabled={linkBusy}
               aria-busy={linkBusy || undefined}
               onClick={() => createLink(false)}
             >
               {linkBusy ? t("Création du lien…") : t("Créer le lien")}
-            </button>
+            </Button>
           ))}
         {mode === "pdf" && !sentAt && (
-          <button
+          <Button
             type="button"
-            className="primary"
             onClick={() => {
               onMarkSent();
               onClose();
             }}
           >
             {t("Marquer comme envoyé")}
-          </button>
+          </Button>
         )}
       </footer>
 

@@ -124,8 +124,6 @@ button:disabled,
   cursor: not-allowed;
 }
 
-.coords-band > summary .coords-action,
-.coords-action,
 .lot-head button:not(.text-button),
 .group-footer button:not(.text-button):not(.primary),
 .office-actions button:not(.text-button),
@@ -315,8 +313,7 @@ input[type="file"]::file-selector-button {
 }
 
 .list-card,
-.firm-needed,
-.coords-band {
+.firm-needed {
   border-radius: var(--radius-card);
 }
 .list-card:is(:has(> table), :has(> .list-toolbar)) {
@@ -362,34 +359,17 @@ input[type="file"]::file-selector-button {
   color: var(--bouton-selection-choisi-texte);
 }
 /* Pastilles de statut : leurs couleurs viennent de /mark. */
-s-badge,
-.badge,
-s-badge[tone="info"] {
+.badge {
   border-color: var(--bouton-pastille-neutre-filet);
-  /* Le filet de /mark, sans changer la taille de la pastille. */
   box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-neutre-filet);
   background: var(--bouton-pastille-neutre-fond);
   color: var(--bouton-pastille-neutre-texte);
 }
-s-badge[tone="success"],
 .badge.ok {
   border-color: var(--bouton-pastille-succes-filet);
   box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-succes-filet);
   background: var(--bouton-pastille-succes-fond);
   color: var(--bouton-pastille-succes-texte);
-}
-s-badge[tone="warning"],
-s-badge[tone="caution"] {
-  border-color: var(--bouton-pastille-attention-filet);
-  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-attention-filet);
-  background: var(--bouton-pastille-attention-fond);
-  color: var(--bouton-pastille-attention-texte);
-}
-s-badge[tone="critical"] {
-  border-color: var(--bouton-pastille-critique-filet);
-  box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-pastille-critique-filet);
-  background: var(--bouton-pastille-critique-fond);
-  color: var(--bouton-pastille-critique-texte);
 }
 
 /* Lien dans une phrase : couleurs de /mark. */
@@ -442,9 +422,6 @@ s-badge[tone="critical"] {
     background: var(--bouton-principal-fond);
     color: var(--bouton-principal-texte);
   }
-}
-.switch input[type="checkbox"]:checked {
-  background: var(--primary);
 }
 
 .cabinet-form > fieldset.unframed {
@@ -580,12 +557,12 @@ button.mood-photo {
   }
   .quote-lot .group-footer button.add-action,
   .quote-lot .group-footer details > summary,
-  .quote-lot .product-row .product-details summary {
+  .quote-lot .product-row .product-details [data-slot="collapsible-trigger"] {
     color: var(--ink-3);
   }
   .quote-lot .group-footer button.add-action:hover:not(:disabled),
   .quote-lot .group-footer details > summary:hover,
-  .quote-lot .product-row .product-details summary:hover {
+  .quote-lot .product-row .product-details [data-slot="collapsible-trigger"]:hover {
     color: var(--ink);
   }
 }
@@ -784,21 +761,6 @@ dialog.photo-viewer::backdrop {
   padding: var(--espace-12) var(--gutter, var(--espace-24)) max(var(--espace-16), env(safe-area-inset-bottom));
   overflow-x: auto;
 }
-.photo-viewer-thumbs button {
-  flex: none;
-  width: var(--taille-56);
-  height: var(--taille-56);
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  border: var(--trait-1) solid var(--line);
-  border-radius: var(--radius-field);
-  background: var(--paper);
-}
-.photo-viewer-thumbs button.active {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 var(--espace-1) var(--ink);
-}
 .photo-viewer-thumbs img {
   width: 100%;
   height: 100%;
@@ -837,8 +799,8 @@ dialog.photo-viewer::backdrop {
     padding-block: var(--espace-4) max(var(--espace-4), env(safe-area-inset-bottom));
   }
   .photo-viewer-thumbs button {
-    width: var(--touch);
-    height: var(--touch);
+    max-width: var(--touch);
+    max-height: var(--touch);
   }
   @media (max-width: 700px) {
     .photo-viewer .photo-viewer-nav {
@@ -910,72 +872,29 @@ dialog.photo-viewer::backdrop {
   flex: 0 1 auto;
   min-width: 0;
 }
-.catalogue-dock .dock-pick > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-6);
+.catalogue-dock .dock-pick > button {
   max-width: var(--taille-260);
-  height: var(--control);
-  min-height: 0;
-  padding: 0 var(--espace-12) 0 var(--espace-14);
-  border: var(--trait-1) solid var(--line-strong);
-  border-radius: var(--pill);
-  background: var(--surface);
-  font-size: var(--control-font);
-  line-height: var(--interligne-1);
-  white-space: nowrap;
-  cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) {
-  .catalogue-dock .dock-pick > summary:hover {
-    border-color: var(--line-hover);
-  }
-}
-.catalogue-dock .dock-pick[open] > summary {
-  border-color: var(--ink);
-}
-.dock-pick > summary small {
+.dock-pick > button small {
   flex: none;
   color: var(--ink-3);
   font-size: var(--t-small);
 }
-.dock-pick > summary strong {
+.dock-pick > button strong {
   min-width: 0;
   overflow: hidden;
   font-weight: var(--graisse-500);
   text-overflow: ellipsis;
 }
-.catalogue-dock .dock-pick > summary strong {
+.catalogue-dock .dock-pick > button strong {
   padding-block: var(--espace-2);
   line-height: var(--interligne-1-3);
 }
-.catalogue-dock .dock-pick-quote > summary {
+.catalogue-dock .dock-pick-quote > button {
   max-width: var(--taille-380);
 }
 .catalogue-dock .dock-pick-room {
   flex-shrink: 3;
-}
-.dock-pick > div button.active {
-  background: var(--ground);
-  font-weight: var(--graisse-500);
-}
-.dock-pick > div button.active::after {
-  content: "✓";
-  margin-left: auto;
-  padding-left: var(--espace-12);
-  color: var(--ink);
-}
-.dock-pick > div .dock-pick-leave {
-  border-top: var(--trait-1) solid var(--line);
-  color: var(--ink-2);
-}
-.catalogue-dock .dock-pick-quote > div {
-  left: var(--espace-8);
-  right: auto;
-}
-.catalogue-dock .dock-pick-room > div {
-  left: auto;
-  right: auto;
 }
 .catalogue-dock .dock-status {
   flex: 1 1 0;
@@ -1015,10 +934,10 @@ dialog.photo-viewer::backdrop {
 }
 /* iPad : menus du devis et de la pièce plus étroits. */
 @media (max-width: 1100px) {
-  .catalogue-dock .dock-pick > summary {
+  .catalogue-dock .dock-pick > button {
     max-width: var(--taille-200);
   }
-  .catalogue-dock .dock-pick-quote > summary {
+  .catalogue-dock .dock-pick-quote > button {
     max-width: var(--taille-280);
   }
 }
@@ -1033,12 +952,13 @@ dialog.photo-viewer::backdrop {
   .catalogue-dock .dock-pick-quote {
     flex-grow: 1.4;
   }
-  .catalogue-dock .dock-pick > summary {
-    max-width: none;
+  .catalogue-dock .dock-pick > button {
+    width: 100%;
+    max-width: 100%;
     justify-content: space-between;
     padding: 0 var(--espace-10) 0 var(--espace-12);
   }
-  .catalogue-dock .dock-pick > summary small {
+  .catalogue-dock .dock-pick > button small {
     display: none;
   }
   .catalogue-dock .dock-total {
@@ -1064,15 +984,6 @@ dialog.photo-viewer::backdrop {
   }
   .catalogue-dock .dock-status > .dock-hint:only-child {
     display: none;
-  }
-  .catalogue-dock .dock-pick > div,
-  .catalogue-dock .dock-pick-quote > div,
-  .catalogue-dock .dock-pick-room > div {
-    left: var(--espace-8);
-    right: var(--espace-8);
-    width: auto;
-    min-width: 0;
-    max-width: none;
   }
   .catalogue:has(.catalogue-dock) {
     padding-bottom: var(--espace-80);
@@ -1133,7 +1044,7 @@ dialog.photo-viewer::backdrop {
   .quote-lot .group-footer > details {
     margin-left: auto;
   }
-  .quote-lot .product-row .product-details summary,
+  .quote-lot .product-row .product-details [data-slot="collapsible-trigger"],
   .quote-lot .group-footer button.add-action {
     min-height: var(--control);
   }

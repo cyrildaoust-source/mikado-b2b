@@ -1,3 +1,4 @@
+import { Disclosure } from "../Disclosure";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { Link } from "react-router";
@@ -28,8 +29,11 @@ export function StockBrowser({
       {[...vendors].map(([vendor, list]) => {
         const families = byFamily(list);
         return (
-          <details key={vendor} className="stock-brand" open={open || vendors.size === 1}>
-            <summary>
+          <Disclosure
+            key={[vendor, open || vendors.size === 1].join("/")}
+            className="stock-brand"
+            defaultOpen={open || vendors.size === 1}
+            title={<span className="flex flex-wrap items-baseline gap-2">
               <strong className="stock-brand-name">{vendor}</strong>
               <span className="muted">{tx("{total} en main", { total: list.length })}</span>
               <span className="stock-brand-families">
@@ -39,7 +43,8 @@ export function StockBrowser({
                   </span>
                 ))}
               </span>
-            </summary>
+            </span>}
+          >
             <div className="stock-brand-body">
               {editHref && (
                 <Link to={editHref(vendor)} className="text-button stock-brand-edit">
@@ -47,10 +52,10 @@ export function StockBrowser({
                 </Link>
               )}
               {families.map((f) => (
-                <Family key={f.family} family={f} open={open || families.length === 1} />
+                <Family key={[f.family, open || families.length === 1].join("/")} family={f} open={open || families.length === 1} />
               ))}
             </div>
-          </details>
+          </Disclosure>
         );
       })}
     </div>
@@ -63,7 +68,7 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
   const { t } = useT();
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const asked = useRef(false);
-  const ref = useRef<HTMLDetailsElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const load = useCallback(() => {
     if (asked.current) return;
     asked.current = true;
@@ -86,7 +91,7 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting) && el.open) {
+      if (entries.some((e) => e.isIntersecting)) {
         load();
         io.disconnect();
       }
@@ -95,42 +100,41 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
     return () => io.disconnect();
   }, [load]);
   return (
-    <details
-      ref={ref}
+    <Disclosure
       className="stock-family"
-      open={open}
-      onToggle={(e) => {
-        if (e.currentTarget.open) load();
-      }}
+      defaultOpen={open}
+      onOpenChange={(expanded) => expanded && load()}
+      keepMounted
+      title={t(f.family)}
+      aside={f.count}
     >
-      <summary>
-        {t(f.family)} <span className="muted">{f.count}</span>
-      </summary>
-      {f.groups.map(([group, items]) => (
-        <div key={group} className="stock-family-group">
-          {(f.groups.length > 1 || group !== items[0]?.finish) && (
-            <h4>
-              {group} <span className="muted">{items.length}</span>
-            </h4>
-          )}
-          <ul className="stock-mini-cards">
-            {items.map((r) => {
-              const n = counts?.[productsQuery(r)] ?? 0;
-              return (
-                <li key={`${r.model}|${r.finish}`} title={r.note || undefined}>
-                  <StockThumb src={thumbUrl(r)} large />
-                  <span>{label(r)}</span>
-                  {n > 0 && (
-                    <Link to={productsHref(r)} className="stock-products">
-                      {t("Voir les produits")} <span className="muted">({n})</span>
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </details>
+      <div ref={ref}>
+        {f.groups.map(([group, items]) => (
+          <div key={group} className="stock-family-group">
+            {(f.groups.length > 1 || group !== items[0]?.finish) && (
+              <h4>
+                {group} <span className="muted">{items.length}</span>
+              </h4>
+            )}
+            <ul className="stock-mini-cards">
+              {items.map((r) => {
+                const n = counts?.[productsQuery(r)] ?? 0;
+                return (
+                  <li key={`${r.model}|${r.finish}`} title={r.note || undefined}>
+                    <StockThumb src={thumbUrl(r)} large />
+                    <span>{label(r)}</span>
+                    {n > 0 && (
+                      <Link to={productsHref(r)} className="stock-products">
+                        {t("Voir les produits")} <span className="muted">({n})</span>
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Disclosure>
   );
 }

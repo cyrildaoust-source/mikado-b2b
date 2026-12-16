@@ -9,9 +9,11 @@
 //    cherche le produit lui-même.
 // Aucune adresse n'est devinée : une marque sans source vérifiée n'a pas d'entrée.
 
+import { MODEL_REQUEST_FORMATS } from "./request-options";
 import { z } from "zod";
 import { decodeJson, listOf, objectOf, textOf, type Json } from "./json-tree";
 import type { RawMetafield } from "./specs";
+export { MODEL_REQUEST_FORMATS };
 
 export type ModelFile = { format: string; url: string };
 export type ModelAccess = "public" | "free_account" | "dealer_login";
@@ -146,15 +148,6 @@ export function parseModels3d(raw: string | null | undefined): Omit<Models3d, "l
  * envoie. Une marque qui réserve ses fichiers aux revendeurs se demande aussi.
  */
 export const ON_REQUEST_VENDORS = new Set(["Vitra"]);
-
-export const MODEL_REQUEST_FORMATS = [
-  { id: "dwg2d", label: "DWG 2D" },
-  { id: "dwg3d", label: "DWG 3D" },
-  { id: "revit", label: "Revit" },
-  { id: "skp", label: "SketchUp" },
-  { id: "ifc", label: "IFC" },
-  { id: "fbx", label: "FBX" },
-] as const;
 
 export type Models3dRequestError = "formats" | "limit" | "mail";
 

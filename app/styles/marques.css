@@ -171,13 +171,6 @@
   margin-top: var(--espace-32);
   font-size: var(--t-small);
 }
-.brands-foot summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch);
-  color: var(--ink-2);
-  cursor: pointer;
-}
 .brands-foot p {
   margin: 0;
   max-width: var(--taille-70ch);
@@ -373,12 +366,8 @@
   font-size: var(--texte-1rem);
   font-weight: var(--graisse-500);
 }
-.brand-demand details {
+.brand-demand .disclosure {
   margin-top: var(--espace-16);
-}
-.brand-demand summary {
-  cursor: pointer;
-  color: var(--ink-2);
 }
 .brand-demand-table td small {
   display: block;
