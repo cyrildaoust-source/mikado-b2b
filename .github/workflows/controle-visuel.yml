@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 30
     services: &postgres
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: mikado_controle
