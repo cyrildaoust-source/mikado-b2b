@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
-const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+export const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5];
 const READ_ZOOMS = [1, 1.5, 2, 2.5, 3, 4, 5];
 
@@ -162,6 +162,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
       }
 
       pinch = null;
+      view.removeAttribute("data-pinching");
 
       if (nativePan) {
         nativePan.clear();
@@ -182,6 +183,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
       cancelContacts();
       const point = span(nativePan ?? touches);
       pinch = { start: point.distance, zoom: level(), anchor: anchorAt(view, point) };
+      view.setAttribute("data-pinching", "");
 
       if (nativePan) view.style.overflow = "hidden";
     };
@@ -325,6 +327,7 @@ export function useCarnetViewport(scroller: RefObject<HTMLDivElement | null>, re
 
     return () => {
       cancelAnimationFrame(frame);
+      view.removeAttribute("data-pinching");
 
       if (nativePan && pinch) view.style.overflow = overflow;
       releasePen();

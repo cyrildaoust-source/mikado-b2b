@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect as useClientLayoutEffect, useRef, useState, type ReactNode, type MutableRefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type MutableRefObject } from "react";
 import {
   PAGE_H,
   PAGE_W,
@@ -17,14 +17,11 @@ import {
   type TextItem,
 } from "../../domain/carnet";
 import { PageArt, pct, textStyle } from "./PageArt";
-import type { InterruptGesture } from "./useCarnetViewport";
+import { useClientLayoutEffect as useLayoutEffect, type InterruptGesture } from "./useCarnetViewport";
 import { inkPath } from "./ink";
 import { useT } from "../../i18n/react";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
-
-/** Sans avertissement au rendu serveur : la mesure se fait dans le navigateur. */
-const useLayoutEffect = typeof window === "undefined" ? useEffect : useClientLayoutEffect;
 
 export type Tool = "select" | "pen" | "marker" | "eraser" | "text";
 export type Selection = { page: string; item: string } | null;

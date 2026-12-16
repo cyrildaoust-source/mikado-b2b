@@ -1786,7 +1786,7 @@ export function MoodBoardEditor({
                                 aria-label={a.label}
                                 title={a.label}
                                 textValue={a.label}
-                                className="min-w-11 justify-center px-0 data-[state=checked]:bg-accent"
+                                className="min-w-11 justify-center px-0 data-[state=checked]:bg-accent [&>span:first-child]:hidden"
                                 onSelect={() => updateItem(item.id, { align: a.value })}
                               >
                                 <AlignIcon align={a.value} />
@@ -1802,7 +1802,7 @@ export function MoodBoardEditor({
                                 aria-label={tt("Texte {v1}", { v1: inkName(c) })}
                                 title={tt("Texte {v1}", { v1: inkName(c) })}
                                 textValue={inkName(c)}
-                                className="min-w-11 justify-center px-0 data-[state=checked]:bg-accent"
+                                className="min-w-11 justify-center px-0 data-[state=checked]:bg-accent [&>span:first-child]:hidden"
                                 onSelect={() => updateItem(item.id, { color: c })}
                               >
                                 <span className="mbe-dot" style={{ background: c }} aria-hidden="true" />

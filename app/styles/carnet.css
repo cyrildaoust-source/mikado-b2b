@@ -290,6 +290,11 @@
   .cn-ink-preview[data-ready] {
     display: contents;
   }
+  /* L'aperçu seul peut être rééchantillonné plus vite pendant le geste.
+     Le rendu normal revient dès le lâcher, même en cas d'interruption. */
+  .cn-scroller[data-pinching] .cn-ink-preview canvas {
+    image-rendering: optimizeSpeed;
+  }
 }
 .cn-ink-filter {
   mix-blend-mode: multiply;

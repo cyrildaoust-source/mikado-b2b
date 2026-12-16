@@ -1,7 +1,7 @@
 import { Toggle } from "~/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import type { JsonInputObject } from "../../domain/json-tree";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
 import type { Vars } from "../../i18n/core";
@@ -40,7 +40,7 @@ import {
 } from "../ui/dropdown-menu";
 import { fileUrl as fileUrlOf, projectLabel } from "./CarnetGrid";
 import { SheetEditor, type Selection, type Tool } from "./SheetEditor";
-import { useCarnetViewport } from "./useCarnetViewport";
+import { useCarnetViewport, useClientLayoutEffect } from "./useCarnetViewport";
 import { PageArt } from "./PageArt";
 import { DENSE_INK } from "./InkPreview";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -253,7 +253,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
 
   // Le rendu d'une page dense peut prendre plus d'une image. Attendre la
   // mise à jour des références, puis garder la copie sous la pointe.
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     const target = copied.current;
     if (!target) return;
     const view = scroller.current;
