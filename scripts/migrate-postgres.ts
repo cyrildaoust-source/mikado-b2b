@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { closeSync, mkdtempSync, openSync, readSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { rootCertificates } from "node:tls";
+import { closeSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -16,6 +18,38 @@ type Connection = {
   PGSSLROOTCERT?: string;
   PGCHANNELBINDING?: string;
 };
+
+// https://supabase.com/docs/guides/platform/ssl-enforcement
+// Autorité publique de Supabase. L’ajouter uniquement pour le client de destination.
+export function supabaseRoots() {
+  const pem = readFileSync(new URL("./supabase-prod-ca-2021.crt", import.meta.url), "utf8");
+  if (createHash("sha256").update(pem).digest("hex") !== "700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7")
+    throw Error("Certificat racine Supabase incorrect.");
+
+  return [...rootCertificates, pem].join("\n");
+}
+
+// Les diagnostics bruts de libpq peuvent contenir un hôte, un rôle ou une ligne de données.
+export function postgresFailure(stderr: string) {
+  if (/certificate verify failed|self-signed certificate|unable to get local issuer/i.test(stderr)) return "certificat";
+  if (/does not match host name/i.test(stderr)) return "nom du certificat";
+  if (/SSL|TLS/i.test(stderr)) return "TLS";
+  if (/channel binding/i.test(stderr)) return "liaison du canal";
+  if (/authentication|password|tenant or user/i.test(stderr)) return "authentification";
+  if (/timeout|timed out/i.test(stderr)) return "délai";
+  if (/could not translate host name|name resolution/i.test(stderr)) return "DNS";
+  if (/permission denied|must be owner|must be superuser/i.test(stderr)) return "permissions";
+  if (/connection refused|connection to server|connection closed/i.test(stderr)) return "connexion";
+  if (/MIKADO_DATA_CHANGED/.test(stderr)) return "empreinte";
+  if (/MIKADO_PUBLIC_ACCESS/.test(stderr)) return "droits API";
+
+  return "commande";
+}
+
+function progress(label: string) {
+  if (process.env.VERCEL_ENV === "production" && process.env.MIKADO_MIGRATION)
+    console.log("MIKADO_TRANSFER PostgreSQL", label);
+}
 
 function remote(raw: string | undefined, source: boolean): Connection {
   if (!raw || !URL.canParse(raw)) throw Error("Adresse de connexion absente ou invalide.");
@@ -49,6 +83,8 @@ function run(tool: string, args: string[], env: NodeJS.ProcessEnv = {}, input?: 
   });
 
   if (result.status !== 0) {
+    const side = !env.PGHOST ? "client" : env.PGHOST.endsWith(".neon.tech") ? "source" : "destination";
+    progress(`${side} ${tool} ${postgresFailure(result.stderr || "")}`);
     if (result.stderr?.includes("MIKADO_PUBLIC_ACCESS")) throw Error("Import annulé. L’API aurait accès aux données privées.");
 
     if (result.stderr?.includes("MIKADO_DATA_CHANGED")) throw Error("Import annulé. La copie diffère de la source.");
@@ -162,11 +198,14 @@ function migrate(source: Connection, target: Connection, apply: boolean, prefix 
     AND (SELECT count(*) FROM pg_roles WHERE rolname IN ('${roles.join("','")}')) = 2
     AND NOT EXISTS (SELECT FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r','p','f'))`;
 
+  progress("accès à la destination");
   if (query(target, `SELECT ${available};`) !== "t")
     throw Error("Cible incompatible ou schéma public contenant déjà des tables. Import refusé.");
+  progress("inventaire de la source");
   const { tables, sequences } = inventory(source);
   const digest = fingerprint(tables, sequences);
   const snapshot = () => query(source, `${canonical} ${digest};`);
+  progress("empreinte de la source");
   const expected = snapshot();
 
   if (!/^[a-f0-9]{64}$/.test(expected)) throw Error("Empreinte de la source invalide.");
@@ -182,6 +221,7 @@ function migrate(source: Connection, target: Connection, apply: boolean, prefix 
     const options = ["--no-owner", "--no-privileges", "--no-comments", "--no-security-labels", "--no-tablespaces"];
 
     for (const file of [archive, sql]) writeFileSync(file, "", { mode: 0o600, flag: "wx" });
+    progress("export de la source");
     run("pg_dump", [...options, "-w", "-Fc", "--schema=public", "--no-publications", "--no-subscriptions", "-f", archive],
       { ...source, PGOPTIONS: "-c default_transaction_read_only=on" });
     const toc = restoreList(run("pg_restore", ["--list", archive]), [...tables, ...sequences]);
@@ -223,6 +263,7 @@ function migrate(source: Connection, target: Connection, apply: boolean, prefix 
         CREATE TABLE mikado_transfer.receipt (digest text NOT NULL);
         REVOKE ALL ON TABLE mikado_transfer.receipt FROM ${grantees};
         INSERT INTO mikado_transfer.receipt VALUES ('${expected}');` : ""}`, { mode: 0o600 });
+    progress("restauration en transaction");
     run("psql", [...psql, "--single-transaction", "-f", before, "-f", sql, "-f", after], { ...target });
 
     return `Import vérifié. ${report}. Les écritures sur la source doivent rester suspendues jusqu’à la bascule.`;
@@ -233,11 +274,22 @@ function migrate(source: Connection, target: Connection, apply: boolean, prefix 
 
 export function transferDatabase(sourceUrl: string, phase: "dry-run" | "copy" | "verify") {
   if (process.env.VERCEL_ENV !== "production") throw Error("Hors production.");
+  progress("validation des connexions");
   const source = remote(sourceUrl, true);
   const target = remote(assertSupabaseTarget(), false);
+  const dir = mkdtempSync(join(tmpdir(), "mikado-ca-"));
 
-  if (phase === "verify") return verifyReceipt(source, target);
-  return migrate(source, target, phase === "copy", "", true);
+  try {
+    if (!process.env.PGSSLROOTCERT) {
+      target.PGSSLROOTCERT = join(dir, "supabase.pem");
+      writeFileSync(target.PGSSLROOTCERT, supabaseRoots(), { mode: 0o600, flag: "wx" });
+    }
+    progress("clients et certificats");
+    if (phase === "verify") return verifyReceipt(source, target);
+    return migrate(source, target, phase === "copy", "", true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 export function migrateLocalPostgres(socket: string, source: string, target: string, apply: boolean | "verify" = false, port = 5432) {

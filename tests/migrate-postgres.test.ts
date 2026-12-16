@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, X509Certificate } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { migrateLocalPostgres, restoreList } from "../scripts/migrate-postgres";
+import { migrateLocalPostgres, postgresFailure, restoreList, supabaseRoots } from "../scripts/migrate-postgres";
 
 test("l’archive conserve les données et le journal Prisma sans recréer public", () => {
   const data = "43; 0 124 TABLE DATA public _prisma_migrations neondb_owner\n";
@@ -128,4 +128,21 @@ test("copie PostgreSQL locale, vérification des droits et annulation avant vali
       DROP DATABASE IF EXISTS ${source}; DROP DATABASE IF EXISTS ${target};
       DROP ROLE IF EXISTS ${anon}, ${authenticated}, ${inherited};`);
   }
+});
+
+
+test("la cible du transfert accepte l’autorité publique Supabase authentifiée", () => {
+  const certs = supabaseRoots().match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g);
+  assert.ok(certs && certs.length > 1);
+  const certificate = new X509Certificate(certs[certs.length - 1]);
+  assert.ok(certificate.ca && certificate.verify(certificate.publicKey));
+  assert.equal(certificate.fingerprint256, "80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA");
+});
+
+test("les diagnostics du transfert restent limités à des catégories fixes", () => {
+  assert.equal(postgresFailure("connection to server secret: SSL error: certificate verify failed"), "certificat");
+  assert.equal(postgresFailure("server certificate does not match host name secret"), "nom du certificat");
+  assert.equal(postgresFailure("FATAL: password authentication failed for user secret"), "authentification");
+  assert.equal(postgresFailure("ERROR: permission denied for table secret"), "permissions");
+  assert.equal(postgresFailure("line 1: valeur secrète"), "commande");
 });
