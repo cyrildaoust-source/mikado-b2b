@@ -1522,6 +1522,11 @@ export function MoodBoardEditor({
               className="mbe-toolbar"
               role="toolbar"
               aria-label={tt("Mise en forme")}
+              onMouseDown={(e) => {
+                // Quand le clavier se ferme, la barre change de hauteur.
+                // Laisser le bouton recevoir son clic avant de quitter le champ.
+                if (editing && e.target instanceof Element && e.target.closest("button")) e.preventDefault();
+              }}
             >
               <div className="mbe-tools" key={toolsKind}>
                 {!item && (

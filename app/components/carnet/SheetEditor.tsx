@@ -188,7 +188,7 @@ export function SheetEditor({
       const unchanged = original?.t === "text" ? original.text === text && original.y === t.y : !text;
       const latest = unchanged ? initial : next;
       if (!onCommit(page.id, latest, session?.latest)) return;
-      textEdit.current = { id: t.id, initial, latest };
+      textEdit.current = unchanged ? null : { id: t.id, initial, latest };
       contentRef.current = latest;
       setEditing(t);
     },

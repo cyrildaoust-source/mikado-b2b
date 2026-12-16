@@ -303,6 +303,18 @@ async function carnet() {
   await page.touchscreen.tap(60, 226);
   const text = page.getByRole("textbox", { name: "Texte", exact: true });
   await text.waitFor();
+  // Réécrire après avoir vidé le champ ne doit pas fusionner l'annotation
+  // et le trait précédent dans une seule étape d'annulation.
+  const beforeText = await ink.count();
+  await text.fill("Mur");
+  await text.fill("");
+  await text.fill("Porte");
+  await text.press("Escape");
+  await button("Annuler").tap();
+  assert.equal(await ink.count(), beforeText, "Annuler le texte a aussi retiré un trait");
+  assert.equal(await paper.locator(".cn-text").count(), 0, "Annuler a laissé une annotation");
+  await page.touchscreen.tap(60, 226);
+  await text.waitFor();
   await rotate(375, 460);
   const field = await text.boundingBox();
   assert.ok(field.y >= (await page.locator(".cn-scroller").boundingBox()).y && field.y + field.height <= 460);
@@ -692,6 +704,9 @@ async function planche() {
   const editor = await page.getByRole("textbox", { name: "Texte de la planche" }).boundingBox();
   assert.ok(editor && editor.width > 180 && editor.height >= 60 && editor.y + editor.height <= 340 &&
     editor.x + editor.width <= 320, "Le clavier masque la saisie sur la planche");
+  await button("Terminer la sélection").tap();
+  await nextFrame();
+  assert.equal(await board.locator(".mood-item.selected").count(), 0, "La fermeture du clavier a intercepté la validation");
 
   console.log("Planche OK · rotation du téléphone et de la tablette, déplacement avec un deuxième contact");
 }
