@@ -4,6 +4,7 @@ import {
   costBreakdown,
   type QuoteState,
 } from "../../domain/quote";
+import { Disclosure } from "../Disclosure";
 import { billingMilestones } from "../../domain/billing";
 import { proBilling, publicMerchandise } from "../../domain/pro";
 import { useProPricing } from "../ProPrice";
@@ -21,6 +22,7 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
         <span>{t("Total HTVA")}</span>
         <strong>{money(breakdown.total)}</strong>
       </div>
+      <Disclosure title={t("Détails")} defaultOpen={!f.complete}>
       <div className="sumrow">
         <span>{t("Produits retenus")}</span>
         <span>{money(breakdown.products)}</span>
@@ -43,12 +45,14 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
           <span>{money(l.amount)}</span>
         </div>
       ))}
+      </Disclosure>
       <div className="sumrow total-gross">
         <strong>{s.vatFranchise ? t("Total (TVA non applicable)") : t("Total TVAC")}</strong>
         <strong>{f.complete ? money(f.gross) : t("À vérifier")}</strong>
       </div>
       {schedule.length > 0 && (
-        <div className="payment-summary">
+        <Disclosure title={t("Paiement")}>
+          <div className="payment-summary">
           {schedule.map((stage, index) => (
             <div className="sumrow" key={stage.label}>
               <span>{stage.label}</span>
@@ -60,7 +64,8 @@ export function QuoteSummary({ state: real }: { state: QuoteState }) {
             </div>
           ))}
           <small>{s.vatFranchise ? t("Montants de paiement") : t("Montants de paiement TVAC")}</small>
-        </div>
+          </div>
+        </Disclosure>
       )}
     </div>
   );

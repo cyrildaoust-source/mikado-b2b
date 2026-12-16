@@ -15,11 +15,11 @@ export async function getPractice(userId: number) {
   return { practice: practice satisfies Practice, completedAt, skippedAt };
 }
 
-export async function savePractice(userId: number, practice: Practice) {
-  const data = { ...practice, completedAt: new Date() };
+export async function savePractice(userId: number, practice: Partial<Practice>, complete = true) {
+  const data = complete ? { ...practice, completedAt: new Date() } : practice;
   await db.practiceProfile.upsert({
     where: { userId },
-    create: { userId, ...data },
+    create: { userId, ...EMPTY_PRACTICE, ...data },
     update: data,
   });
 }

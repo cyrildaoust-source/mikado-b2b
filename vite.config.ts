@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { reactRouter } from "@react-router/dev/vite";
 import type { Plugin as PostcssPlugin } from "postcss";
 import { defineConfig, type UserConfig } from "vite";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { survolPointeur } from "./scripts/survol-pointeur";
 import { stylesDessin } from "./scripts/styles-dessin";
@@ -79,6 +80,22 @@ export default defineConfig({
     tailwindcss(),
     reactRouter(),
     tsconfigPaths(),
+    // Même avec EXCALIDRAW_ASSET_PATH, Excalidraw 0.18 déclare un second
+    // chemin sur esm.sh. Chaque police déclenche alors un rapport CSP.
+    {
+      name: "excalidraw-local-fonts",
+      enforce: "pre",
+      transform(code, id) {
+        if (!id.includes("/@excalidraw/excalidraw/") || !code.includes("ASSETS_FALLBACK_URL")) return;
+        return code.replace(
+          /`https:\/\/esm\.sh\/\$\{[^\n]*?\}\/dist\/prod\/`/g,
+          'new URL("/excalidraw/", window.location.origin).href',
+        );
+      },
+    },
+    viteStaticCopy({
+      targets: [{ src: "node_modules/@excalidraw/excalidraw/dist/prod/fonts", dest: "excalidraw" }],
+    }),
   ],
   css: {
     // Survols réservés à la souris : au doigt, ils restaient collés.

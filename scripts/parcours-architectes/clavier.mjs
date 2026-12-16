@@ -31,7 +31,9 @@ async function destinationEtFinition(browser, base) {
     const catalogue = page.getByRole("complementary", { name: "Catalogue" });
     const cible = catalogue.getByRole("combobox", { name: "Ajouter dans" });
     const piece = "Chambre des parents, dressing et salle de bain attenante";
-    await cible.selectOption({ label: piece });
+    await cible.tap();
+    await page.getByRole("option", { name: piece, exact: true }).tap();
+    await page.getByRole("listbox").waitFor({ state: "hidden" });
     const nom = catalogue.getByText(piece, { exact: true }).filter({ visible: true });
     await nom.waitFor();
     assert.ok(await nom.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight));

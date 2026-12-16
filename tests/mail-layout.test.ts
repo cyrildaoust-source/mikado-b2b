@@ -52,7 +52,7 @@ test("e-mail d'un bureau : nom dans le pied seulement, logo joint en image inté
   const sender = { name: "Atelier Vandenbroucke", email: "atelier@exemple.be", logo: PNG };
   const out = renderMail({ ...content, sender });
   assert.equal(out.html.match(/Atelier Vandenbroucke/g)?.length, 2); // alt du logo, pied
-  assert.match(out.html, /<img src="cid:logo" alt="Atelier Vandenbroucke"/);
+  assert.match(out.html, /<img\b(?=[^>]*src="cid:logo")(?=[^>]*alt="Atelier Vandenbroucke")/);
   assert.equal(out.inline?.[0].contentId, "logo");
   assert.doesNotMatch(out.html, /Mikado Deco/);
   assert.equal(out.text.match(/Atelier Vandenbroucke/g)?.length, 1);

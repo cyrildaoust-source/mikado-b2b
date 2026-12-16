@@ -9,85 +9,63 @@ export function openMenus() {
   return document.querySelectorAll<HTMLDetailsElement>(MENU + "[open]");
 }
 
-function bounds(panel: HTMLElement) {
-  const viewport = window.visualViewport;
-  const x = viewport?.offsetLeft ?? 0;
-  let left = x + 8;
-  let right = x + (viewport?.width ?? document.documentElement.clientWidth) - 8;
-  let top = Math.max(stickyBarBottom(), viewport?.offsetTop ?? 0) + 8;
-  let bottom = (viewport ? viewport.offsetTop + viewport.height : window.innerHeight) - 8;
-  if (getComputedStyle(panel).position !== "fixed") {
-    for (let el = panel.parentElement; el && el !== document.body; el = el.parentElement) {
-      const style = getComputedStyle(el);
-      if (!/auto|scroll/.test(style.overflowX + style.overflowY)) continue;
-      const rect = el.getBoundingClientRect();
-      left = Math.max(left, rect.left);
-      right = Math.min(right, rect.right);
-      top = Math.max(top, rect.top);
-      bottom = Math.min(bottom, rect.bottom);
-    }
-  }
-  return { left, right, top, bottom };
-}
+// Un menu peut être fermé ou remplacé pendant le chargement à la demande.
+const pending = new WeakMap<HTMLElement, symbol>();
 
 export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) {
   const menu = panel?.parentElement;
   if (!panel || !(menu instanceof HTMLDetailsElement) || !menu.open) return;
-  // Lever la limite de hauteur pour la mesure peut ramener la liste vers
-  // le haut. Rétablir sa position une fois la hauteur définitive appliquée.
-  const scrollTop = panel.scrollTop;
-  const searchTop = preserveSearch && panel.classList.contains("menu-placed") && panel.querySelector(".picker-search")
-    ? panel.getBoundingClientRect().top
-    : null;
-  // Mesurer le cadre final, sans l'échelle ni le décalage de @starting-style.
-  panel.style.transition = "none";
-  panel.classList.remove("flip", "menu-up");
-  panel.style.maxHeight = "";
-  if (menu.matches(".brand-picker")) panel.style.height = "";
-  panel.style.maxWidth = "";
-  panel.style.translate = "";
-  const { left, right, top, bottom } = bounds(panel);
-  const css = getComputedStyle(panel);
-  const maxWidth = parseFloat(css.maxWidth);
-  const maxHeight = parseFloat(css.maxHeight);
-  panel.style.maxWidth = Math.min(right - left, Number.isNaN(maxWidth) ? Infinity : maxWidth) + "px";
-  const overflow = (r: DOMRect) => Math.max(0, r.right - right) + Math.max(0, left - r.left);
-  let dx = 0;
-  const first = panel.getBoundingClientRect();
-  if (overflow(first)) {
-    panel.classList.add("flip");
-    if (overflow(panel.getBoundingClientRect()) > overflow(first)) panel.classList.remove("flip");
-    const r = panel.getBoundingClientRect();
-    dx = Math.round(Math.max(left - r.left, Math.min(0, right - r.right)));
-  }
-
-  const anchor = (menu.querySelector("summary") ?? menu).getBoundingClientRect();
-  const rect = panel.getBoundingClientRect();
-  const above = anchor.top - top - 6;
-  const below = bottom - rect.top;
-  const opensUp = rect.top < anchor.top;
-  // Sur une fiche, laisser les choix de finition visibles sous les prix.
-  const aboveProduct = menu.matches(".product-layout .price-view-menu") && above >= rect.height;
-  // À l’apparition du clavier virtuel, conserver le champ sous le doigt.
-  // Le remonter juste assez pour laisser le champ et une option accessibles.
-  const minSearchHeight = 120;
-  const up = searchTop === null
-    ? aboveProduct || (rect.height > below && above > below)
-    : searchTop < anchor.top || (below < minSearchHeight && above > below);
-  if (!opensUp && up) panel.classList.add("menu-up");
-  const limit = up ? Math.min(bottom, anchor.top - 4) : bottom;
-  const y = searchTop === null ? null : Math.max(top, Math.min(searchTop, limit - minSearchHeight));
-  const room = y !== null ? limit - y : opensUp || up ? above : below;
-  panel.style.maxHeight = Math.max(0, Math.min(room, Number.isNaN(maxHeight) ? Infinity : maxHeight)) + "px";
-  // Une liste ancrée en bas garde son bord supérieur, même quand les
-  // résultats ou le bouton « Tout désélectionner » changent sa hauteur.
-  if (menu.matches(".brand-picker") && up)
-    panel.style.height = y === null ? panel.getBoundingClientRect().height + "px" : panel.style.maxHeight;
-  const dy = y === null ? 0 : y - panel.getBoundingClientRect().top;
-  if (dx || dy) panel.style.translate = `${dx}px ${dy}px`;
-  panel.classList.add("menu-placed");
-  if (scrollTop) panel.scrollTop = scrollTop;
-  if (searchTop === null) panel.style.transition = "";
+  const anchor = menu.querySelector("summary") ?? menu;
+  const token = Symbol();
+  pending.set(panel, token);
+  const current = () => menu.open && panel.isConnected && pending.get(panel) === token;
+  void import("@floating-ui/dom").then(async ({ computePosition, flip, offset, shift, size }) => {
+    if (!current()) return;
+    const picker = menu.matches(".brand-picker");
+    const placed = panel.classList.contains("menu-placed");
+    const keep = preserveSearch && placed && picker && panel.querySelector(".picker-search");
+    const scrollTop = panel.scrollTop;
+    panel.style.transition = "none";
+    panel.style.maxWidth = panel.style.maxHeight = "";
+    // Le clavier mobile peut disparaître alors que la recherche est filtrée.
+    // Garder le bord supérieur de la liste à la même place dans ce cas.
+    if (!keep || !panel.classList.contains("menu-up")) panel.style.height = "";
+    const css = getComputedStyle(panel);
+    const height = parseFloat(css.maxHeight) || Infinity;
+    const width = parseFloat(css.maxWidth) || Infinity;
+    const above = keep ? panel.classList.contains("menu-up") : menu.matches(".product-layout .price-view-menu, .catalogue-dock .action-menu");
+    // Aligner le bord droit sur le bouton de la ligne. Un retrait de 8 px
+    // laisserait dépasser une bande cliquable du bouton de la ligne suivante.
+    const padding = { top: stickyBarBottom() + 8, bottom: 8, left: 8, right: menu.matches(".row-menu") ? 0 : 8 };
+    const { x, y, placement } = await computePosition(anchor, panel, {
+      strategy: css.position === "fixed" ? "fixed" : "absolute",
+      placement: picker ? (above ? "top-start" : "bottom-start") : (above ? "top-end" : "bottom-end"),
+      middleware: [
+        offset(4),
+        flip({ padding, crossAxis: false }),
+        shift({ padding }),
+        size({ padding, apply({ availableWidth, availableHeight }) {
+          if (!current()) return;
+          panel.style.maxWidth = Math.max(0, Math.min(availableWidth, width)) + "px";
+          panel.style.maxHeight = Math.max(0, Math.min(availableHeight, height)) + "px";
+        }}),
+      ],
+    });
+    if (!current()) return;
+    const up = placement.startsWith("top");
+    if (picker && up) panel.style.height = panel.offsetHeight + "px";
+    Object.assign(panel.style, { left: x + "px", top: y + "px", bottom: "auto", right: "auto", transition: "" });
+    panel.classList.toggle("menu-up", up);
+    panel.scrollTop = scrollTop;
+    panel.classList.add("menu-placed");
+    if (picker && !placed && window.matchMedia("(hover: hover) and (pointer: fine)").matches)
+      panel.querySelector<HTMLInputElement>(".picker-search")?.focus({ preventScroll: true });
+  }).catch(() => {
+    // Le positionnement CSS de base reste utilisable hors ligne.
+    if (current()) panel.style.transition = "";
+  }).finally(() => {
+    if (current()) panel.classList.add("menu-placed");
+  });
 }
 
 export function useMenus(enabled = true) {
@@ -128,8 +106,13 @@ export function useMenus(enabled = true) {
       const panel = panelOf(menu);
       if (!menu.open) {
         if (panel) {
-          panel.style.height = "";
-          panel.classList.remove("menu-placed");
+          pending.delete(panel);
+          // Agrandir une liste fermée rogne son scrollTop. Garder sa hauteur
+          // jusqu’à ce que placeMenu puisse relever la position à restaurer.
+          if (!menu.matches(".brand-picker")) panel.style.height = panel.style.maxHeight = "";
+          for (const key of ["max-width", "top", "left", "bottom", "right", "transition"])
+            panel.style.removeProperty(key);
+          panel.classList.remove("menu-placed", "menu-up");
         }
         return;
       }

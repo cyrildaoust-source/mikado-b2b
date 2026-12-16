@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isTechnicalError, publicMessage, TECHNICAL_MESSAGE } from "../app/services/errors.server";
-import { stockCsv } from "../app/domain/sample-stock";
+import { stockCsv } from "../app/domain/csv";
 
 test("erreur montrée : un refus rédigé passe, une panne technique non", () => {
   assert.equal(publicMessage(Error("Ce lien a expiré."), "t"), "Ce lien a expiré.");

@@ -206,7 +206,8 @@ export function kvadratAlready(collection: string) {
 }
 
 export async function importKvadratProduct(product: string, collection: string, dry = false) {
-  const { listZip, zipImages, readZipEntry, mimeOf } = await import("../domain/zip");
+  const { isZipImage, mimeOf } = await import("../domain/zip");
+  const { default: JSZip } = await import("jszip");
   const { kvadratColour } = await import("../domain/library");
   const r = await fetch(`${KVADRAT_PACK}${product}?culture=en&lowResolution=true`, {
     headers: { "User-Agent": "MikadoDecoPro/1.0 (bibliotheque de matieres)" },
@@ -214,7 +215,10 @@ export async function importKvadratProduct(product: string, collection: string, 
   });
   if (!r.ok) throw Error(`Kvadrat répond ${r.status} pour le produit ${product}.`);
   const buf = await r.arrayBuffer();
-  const images = zipImages(listZip(buf));
+  // Le serveur traite le catalogue complet, une photo à la fois. Une
+  // simulation ne doit jamais décompresser les photos.
+  const archive = await JSZip.loadAsync(buf);
+  const images = archive.filter((name, entry) => !entry.dir && isZipImage(name));
   const report = { product, collection, bytes: buf.byteLength, images: images.length, imported: 0, skipped: new Array<string>(), names: images.slice(0, 12).map((e) => e.name) };
   if (dry) return report;
   for (const e of images) {
@@ -224,13 +228,13 @@ export async function importKvadratProduct(product: string, collection: string, 
       report.skipped.push(`${name} (sans coloris)`);
       continue;
     }
-    const data = await readZipEntry(buf, e);
-    if (data.length > LIBRARY_MAX_BYTES) {
+    const data = await e.async("uint8array");
+    if (!data.length || data.length > LIBRARY_MAX_BYTES) {
       report.skipped.push(`${name} (trop lourde)`);
       continue;
     }
     try {
-      await addLibrary({ maker: "Kvadrat", collection, colour, file: new File([data], name, { type: mimeOf(name) }) });
+      await addLibrary({ maker: "Kvadrat", collection, colour, file: new File([Uint8Array.from(data)], name, { type: mimeOf(name) }) });
       report.imported++;
     } catch (err) {
       report.skipped.push(`${name} (${err instanceof Error ? err.message : "erreur"})`);

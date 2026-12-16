@@ -1,3 +1,4 @@
+import { BrandLink } from "../catalog/BrandLink";
 import { Disclosure } from "../Disclosure";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -29,12 +30,13 @@ export function StockBrowser({
       {[...vendors].map(([vendor, list]) => {
         const families = byFamily(list);
         return (
-          <Disclosure
-            key={[vendor, open || vendors.size === 1].join("/")}
+          <div key={[vendor, open || vendors.size === 1].join("/")} className="grid gap-1">
+            <strong className="stock-brand-name"><BrandLink vendor={vendor} /></strong>
+            <Disclosure
             className="stock-brand"
             defaultOpen={open || vendors.size === 1}
             title={<span className="flex flex-wrap items-baseline gap-2">
-              <strong className="stock-brand-name">{vendor}</strong>
+              <span className="sr-only">{vendor} </span>
               <span className="muted">{tx("{total} en main", { total: list.length })}</span>
               <span className="stock-brand-families">
                 {families.map((f) => (
@@ -55,7 +57,8 @@ export function StockBrowser({
                 <Family key={[f.family, open || families.length === 1].join("/")} family={f} open={open || families.length === 1} />
               ))}
             </div>
-          </Disclosure>
+            </Disclosure>
+          </div>
         );
       })}
     </div>

@@ -212,41 +212,6 @@
   font-weight: var(--graisse-500);
   color: var(--ink-2);
 }
-.price-categories table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0 var(--espace-2);
-  font-size: var(--texte-0-875rem);
-  line-height: var(--interligne-1-4);
-}
-.price-categories th,
-.price-categories td {
-  padding: var(--espace-6) var(--espace-12);
-  text-align: left;
-  vertical-align: top;
-}
-.price-categories th {
-  width: 1%;
-  white-space: nowrap;
-  padding-right: var(--espace-4);
-  font-weight: var(--graisse-500);
-  color: var(--ink-2);
-}
-.price-categories td {
-  color: var(--ink-2);
-}
-.price-categories tr[aria-current] th,
-.price-categories tr[aria-current] td {
-  background: var(--ground);
-  color: var(--ink);
-  font-weight: var(--graisse-600);
-}
-.price-categories tr[aria-current] th {
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-.price-categories tr[aria-current] td {
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
 
 .catalogue > .catalogue-shelves {
   display: flex;

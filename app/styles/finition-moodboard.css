@@ -47,12 +47,14 @@ button.mood-photo .mood-photo-name {
 .mood-photo-name {
   font-size: var(--t-small);
 }
-.mood-tag {
+.mood-photos button.mood-tag {
   max-width: calc(100% - var(--taille-20));
+  height: auto;
+  min-height: var(--taille-24);
+  cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
 }
 button.mood-remove {
   display: grid;
@@ -281,10 +283,6 @@ button.mood-material img,
 .library-pick {
   position: relative;
 }
-.library-table input {
-  width: 100%;
-  min-width: 0;
-}
 .library-thumb {
   display: block;
   width: var(--taille-48);
@@ -421,38 +419,6 @@ button.mood-material:focus-visible {
 .library-import-row > .button {
   flex: none;
 }
-
-.library-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.library-table th,
-.library-table td {
-  padding: var(--espace-6) var(--espace-8);
-  border-bottom: var(--trait-1) solid var(--line);
-  text-align: left;
-  vertical-align: middle;
-}
-.library-table th {
-  height: var(--compact);
-  background: var(--paper);
-  color: var(--ink-3);
-  font-size: var(--t-small);
-  font-weight: var(--graisse-500);
-}
-.library-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-.library-table th:first-child,
-.library-table td:first-child {
-  width: var(--taille-64);
-}
-.library-table th:last-child,
-.library-table td:last-child {
-  width: 1%;
-  text-align: right;
-  white-space: nowrap;
-}
 .library-thumb {
   border-radius: var(--radius-small);
   box-shadow: var(--ombre-9);
@@ -462,47 +428,6 @@ button.mood-material:focus-visible {
   font-size: var(--t-small);
 }
 @media (max-width: 700px) {
-  .library-table thead {
-    display: none;
-  }
-  .library-table,
-  .library-table tbody {
-    display: block;
-  }
-  .library-table tr {
-    display: grid;
-    grid-template-columns: var(--taille-48) minmax(0, 1fr) auto;
-    grid-template-areas:
-      "photo collection collection"
-      "photo coloris retirer";
-    gap: var(--espace-6) var(--espace-8);
-    align-items: center;
-    padding: var(--espace-10) 0;
-    border-bottom: var(--trait-1) solid var(--line);
-  }
-  .library-table tbody tr:last-child {
-    border-bottom: 0;
-  }
-  .library-table td,
-  .library-table td:first-child,
-  .library-table td:last-child {
-    width: auto;
-    padding: 0;
-    border: 0;
-  }
-  .library-table td:nth-child(1) {
-    grid-area: photo;
-    align-self: start;
-  }
-  .library-table td:nth-child(2) {
-    grid-area: collection;
-  }
-  .library-table td:nth-child(3) {
-    grid-area: coloris;
-  }
-  .library-table td:nth-child(4) {
-    grid-area: retirer;
-  }
   .library-import-row > .library-field {
     flex: 1 1 100%;
   }

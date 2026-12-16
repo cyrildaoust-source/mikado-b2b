@@ -267,10 +267,6 @@ dialog:has(> .picker-search) {
     flex: 1 1 100%;
   }
 }
-
-.quote-table th {
-  white-space: nowrap;
-}
 .pagination .button[aria-disabled="true"] {
   display: inline-flex;
   align-items: center;
@@ -499,29 +495,67 @@ dialog:has(> .picker-search) {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espace-4) var(--espace-16);
-  margin-bottom: var(--espace-16);
-  padding: var(--espace-8) 0;
-  border-bottom: var(--trait-1) solid var(--line);
-  background: var(--ground);
-  font-size: var(--t-small);
+  margin-bottom: var(--espace-20);
+  padding: var(--espace-12) var(--espace-16);
+  border-block: var(--trait-1) solid var(--line);
+  background: var(--surface);
+  font-size: var(--t-meta);
 }
-/* Nom de pièce en entier, sur deux lignes au besoin (téléphone), pas de « … ». */
 .devis-sommaire > a {
   min-width: 0;
   max-width: 100%;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   color: var(--ink-2);
   text-decoration: none;
 }
+.devis-sommaire-total {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-8);
+  min-height: var(--taille-40);
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.devis-sommaire-total:only-child {
+  width: 100%;
+}
+.devis-sommaire-total > span {
+  flex: 1;
+  line-height: var(--interligne-1-2);
+}
+.devis-sommaire-total strong {
+  color: var(--ink);
+  font-size: var(--texte-20);
+  font-weight: var(--graisse-600);
+  letter-spacing: var(--approche-moins-0-02em);
+  line-height: var(--interligne-1-2);
+  white-space: nowrap;
+}
+.devis-sommaire-total svg {
+  flex: none;
+}
 @media (hover: hover) and (pointer: fine) {
   .devis-sommaire > a:hover {
-    color: var(--ink);
-    text-decoration: underline;
+    color: var(--mikado);
+  }
+  .devis-sommaire-total:hover strong {
+    color: inherit;
   }
 }
-.devis-sommaire > .devis-sommaire-total {
-  margin-left: auto;
-  color: var(--ink);
+@container devis (max-width: 480px) {
+  .devis-sommaire {
+    padding: var(--espace-8) var(--espace-12);
+  }
+  .devis-sommaire-total {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .devis-sommaire-total > span {
+    flex-basis: min-content;
+  }
+  .devis-sommaire-total strong {
+    font-size: var(--t-section);
+  }
 }
 .financier {
   display: grid;

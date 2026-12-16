@@ -26,8 +26,8 @@
   }
 }
 .presentation-model.on {
-  border-color: var(--mikado);
-  box-shadow: 0 0 0 var(--espace-3) var(--mikado-ring);
+  border-color: var(--choix);
+  box-shadow: 0 0 0 var(--espace-3) var(--choix-fond);
 }
 .presentation-model [role="radio"] {
   position: absolute;
@@ -160,9 +160,9 @@
   font-size: var(--texte-12-5);
 }
 .presentation-option .segmented label.on {
-  background: var(--couleur-16181a);
-  border-color: var(--couleur-16181a);
-  color: var(--couleur-ffffff);
+  background: var(--choix-fond);
+  border-color: var(--choix);
+  color: var(--choix);
 }
 .presentation-option .segmented label:has([role="radio"]:focus-visible) {
   outline: var(--trait-2) solid var(--mikado);

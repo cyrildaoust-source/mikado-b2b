@@ -7,7 +7,6 @@
 import type { FormValue } from "./form-value";
 import type { JsonInput } from "./json-tree";
 import type { InkItem, Item, PageContent } from "./carnet-schema";
-import { jeton } from "../design/jetons";
 import { PAGE_W, PAGE_H, TITLE_MAX, inkRadius } from "./carnet-card";
 
 export type { InkItem, Item, PageContent, PhotoItem, TextItem } from "./carnet-schema";
@@ -31,22 +30,6 @@ export const PAPERS = [
   { value: "dots", label: "Points" },
 ] as const;
 export type Paper = (typeof PAPERS)[number]["value"];
-
-export const PEN_COLORS = [
-  { value: jeton("--couleur-1d1d1f"), label: "Noir" },
-  { value: jeton("--mikado"), label: "Bleu" },
-  { value: jeton("--couleur-b42318"), label: "Rouge" },
-  { value: jeton("--couleur-2e6b3a"), label: "Vert" },
-] as const;
-export const MARKER_COLORS = [
-  { value: jeton("--couleur-ffd84d"), label: "Jaune" },
-  { value: jeton("--couleur-8fe3a0"), label: "Vert" },
-  { value: jeton("--couleur-ff9ecb"), label: "Rose" },
-  { value: jeton("--mikado-clair"), label: "Bleu" },
-] as const;
-export const PEN_SIZES = [3, 5, 9] as const;
-export const MARKER_SIZES = [16, 26, 40] as const;
-export const TEXT_SIZES = [20, 28, 40] as const;
 
 export const emptyPage = (paper: Paper = "blank"): PageContent => ({ v: 1, paper, items: [] });
 
@@ -76,10 +59,11 @@ export function encodePage(page: PageContent): string | null {
 
 /** Photos posées sur une page. */
 export function photoIds(page: PageContent) {
+  if (page.scene) return page.scene.elements.flatMap((e) => e.type === "image" && e.fileId ? [e.fileId] : []);
   return page.items.flatMap((i) => (i.t === "photo" ? [i.file] : []));
 }
 
-export const isBlank = (page: PageContent) => page.items.length === 0;
+export const isBlank = (page: PageContent) => (page.scene?.elements ?? page.items).length === 0;
 
 export const cleanTitle = (t: FormValue | JsonInput) =>
   String(t ?? "")

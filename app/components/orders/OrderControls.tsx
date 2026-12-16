@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { StatusBadge } from "~/components/StatusBadge";
 import {
   BRAND_STEP_LABEL,
@@ -36,7 +37,7 @@ export function BrandLines({
         <li key={l.key}>
           <span className="orders-line-name">
             <span className="orders-qty">{l.qty} ×</span> {l.name}
-            {l.sku && <small> · {l.sku}</small>}
+            {l.sku && <small> · <Link to={`/app/catalogue?marque=${encodeURIComponent(brand.vendor)}&q=${encodeURIComponent(l.sku)}`}>{l.sku}</Link></small>}
             {!receiving && l.received > 0 && l.received < l.qty && (
               <small className="orders-partial">
                 {" · "}

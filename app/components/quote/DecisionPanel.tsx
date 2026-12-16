@@ -105,21 +105,19 @@ export function DecisionPanel({
             {t(" · {v1} HTVA", { v1: money(d.net) })}
           </>}
         >
-          <table>
-            <tbody>
-              {d.lines.map((l, i) => (
-                <tr key={i}>
-                  <td>{l.section}</td>
-                  <td>
-                    {l.qty > 1 ? `${l.qty} × ` : ""}
-                    {l.name}
-                    {l.sku && <span className="muted">{` · ${l.sku}`}</span>}
-                  </td>
-                  <td className="num">{money(l.net)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="record-list confirmed-products">
+            {d.lines.map((l, i) => (
+              <li key={i}>
+                <div>{l.section}</div>
+                <div>
+                  {l.qty > 1 ? `${l.qty} × ` : ""}
+                  {l.name}
+                  {l.sku && <span className="muted">{` · ${l.sku}`}</span>}
+                </div>
+                <div className="num">{money(l.net)}</div>
+              </li>
+            ))}
+          </ul>
           <p className="muted">
             {drift
               ? t("Les lignes retenues par le client. Vos modifications après l’envoi, plus bas, ne lui sont pas parvenues.")

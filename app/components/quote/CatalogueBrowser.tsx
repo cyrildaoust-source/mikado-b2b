@@ -3,10 +3,11 @@ import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
-import { CataloguePrice } from "../ProPrice";
+import { CataloguePrice, usePriceView } from "../ProPrice";
 import { useFetcher } from "react-router";
 import { sized } from "../catalog/image";
-import { CatalogueGrid, CatalogueSkeleton } from "../catalog/CatalogueGrid";
+import { BrandLink } from "../catalog/BrandLink";
+import { CatalogueGrid, CatalogueTitle, CatalogueSkeleton } from "../catalog/CatalogueGrid";
 import { Picker } from "../catalog/Picker";
 import { MoreProducts } from "../catalog/MoreProducts";
 import { ProductInfo } from "./QuoteDialogs";
@@ -16,7 +17,7 @@ import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domai
 import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
-import { NativeSelect } from "~/components/ui/native-select";
+import { ChoiceSelect } from "../ChoiceSelect";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 
@@ -89,6 +90,7 @@ export function CatalogueBrowser({
   onCancelAlternative?: () => void;
 }) {
   const { t: tt, tx } = useT();
+  const priceView = usePriceView();
   const champ = useRef<HTMLInputElement>(null);
   useAideCourte(champ, [tt("Produit, designer, référence…"), tt("Produit, designer…"), tt("Rechercher…")]);
   const first = useFetcher<Page>();
@@ -132,7 +134,7 @@ export function CatalogueBrowser({
     };
     const cycle = (event: KeyboardEvent) => {
       if (!overlay.matches || event.key !== "Tab" || event.defaultPrevented ||
-          document.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return;
+          document.querySelector('[data-slot=select-content][data-state=open], dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]')) return;
       const controls = [...panel.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href], summary, [tabindex]")]
         .filter((el) => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[inert]") && el.getClientRects().length);
       const start = event.shiftKey ? controls.at(-1) : controls[0];
@@ -154,7 +156,7 @@ export function CatalogueBrowser({
   const familyName = categoryOf(alternative?.family || "");
   const family = familyName === OTHER_CATEGORY ? "" : familyName;
   const taken = new Set(alternative?.taken || []);
-  const room = alternative?.mode === "room" ? alternative : null;
+  const room = alternative?.mode === "room" && alternative.section ? alternative : null;
   const lot = alternative?.mode === "lot" ? alternative : null;
   const pair =
     alternative && alternative.mode !== "room" && !lot ? alternative : null;
@@ -398,9 +400,7 @@ export function CatalogueBrowser({
   const filtered = !!(query.get("q") || vendors.length || types.length);
   const busy = first.state !== "idle";
 
-  const roomBanner =
-    alternative?.mode === "room" ||
-    (!alternative && Boolean(onTarget) && roomList.length > 1);
+  const roomBanner = onTarget && roomList.length > 1 && (!alternative || alternative.mode === "room");
   const destination = roomList.find((r) => r.id === room?.section) ?? roomList.at(-1);
   return (
     <>
@@ -411,8 +411,12 @@ export function CatalogueBrowser({
       aria-label={tt("Catalogue")}
     >
       <header className="pane-head">
-        <h2>{tt("Catalogue")}</h2>
-        <small>{tt("Glissez ou utilisez +")}</small>
+        <div className="pane-heading">
+          <h2>{tt("Catalogue")}</h2>
+          <small aria-live="polite">
+            {priceView === "tvac" ? tt("Tous les prix sont TVAC") : tt("Tous les prix sont HTVA")}
+          </small>
+        </div>
         <PriceViewMenu className="pane-price-view" inQuote />
         <button
           type="button"
@@ -423,46 +427,17 @@ export function CatalogueBrowser({
         </button>
       </header>
       {roomBanner && (
-        <div className="alternative-banner room-banner" role="status">
-          <p>
-            {onTarget && roomList.length > 1 ? (
-              <label className="room-switch">
-                {tt("Ajouter dans")}
-                <NativeSelect
-                  className="h-full min-h-touch text-transparent forced-colors:appearance-auto forced-colors:text-[ButtonText]"
-                  value={destination?.id}
-                  onChange={(e) => {
-                    const r = roomList.find((x) => x.id === e.target.value);
-                    if (r)
-                      onTarget({
-                        group: "",
-                        mode: "room",
-                        taken: [],
-                        section: r.id,
-                        name: r.title,
-                        quiet: true,
-                      });
-                  }}
-                >
-                  {roomList.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.title || tt("Produits")}
-                    </option>
-                  ))}
-                </NativeSelect>
-                <span aria-hidden="true">{destination?.title || tt("Produits")}</span>
-              </label>
-            ) : (
-              <>
-                {tx("Ajouter dans {gras}", { gras: <strong>{alternative?.name}</strong> })}
-              </>
-            )}
-          </p>
-          {alternative && (
-            <Button variant="link" className="min-h-8 px-2 py-0 pointer-coarse:min-h-touch" type="button" onClick={onCancelAlternative}>
-              {tt("Terminé")}
-            </Button>
-          )}
+        <div className="room-destination">
+          <ChoiceSelect
+            inline
+            label={tt("Ajouter dans")}
+            value={destination?.id}
+            options={roomList.map((r) => ({ value: r.id, label: r.title || tt("Produits") }))}
+            onChange={(id) => {
+              const r = roomList.find((x) => x.id === id);
+              if (r) onTarget({ group: "", mode: "room", taken: [], section: r.id, name: r.title, quiet: true });
+            }}
+          />
         </div>
       )}
       {lot && (
@@ -664,12 +639,12 @@ export function CatalogueBrowser({
                       aria-label={
                         lot
                           ? tt("Ajouter {title} au lot {name}", { title: p.title, name: lot.name })
-                          : room
+                          : room?.name
                           ? tt("Ajouter {title} dans {name}", { title: p.title, name: room.name })
                           : alternative?.mode === "option"
                           ? tt("Ajouter {title} en option de {name}", { title: p.title, name: alternative.name })
-                          : alternative
-                            ? tt("Proposer {title} en alternative à {name}", { title: p.title, name: alternative.name })
+                          : pair
+                            ? tt("Proposer {title} en alternative à {name}", { title: p.title, name: pair.name })
                             : tt("Ajouter {title} au devis", { title: p.title })
                       }
                       title={
@@ -679,7 +654,7 @@ export function CatalogueBrowser({
                           ? tt("Ajouter dans la pièce")
                           : alternative?.mode === "option"
                           ? tt("Ajouter en option")
-                          : alternative
+                          : pair
                             ? tt("Proposer en alternative")
                             : tt("Ajouter à la dernière pièce")
                       }
@@ -710,20 +685,19 @@ export function CatalogueBrowser({
                         />
                       ) : (
                         <span className="catalogue-nophoto">
-                          {p.vendor}
                           <small>{tt("Photo à venir")}</small>
                         </span>
                       )}
                     </div>
                     <div className="catalogue-meta">
-                      <small>{p.vendor}</small>
+                      <small><BrandLink vendor={p.vendor} quoteId={quoteId} /></small>
                       <button
                         type="button"
                         className="catalogue-sheet"
                         draggable={false}
                         onClick={() => setPreview({ card: p, add: already ? null : () => add(p) })}
                       >
-                        <strong>{tidy(p.title)}</strong>
+                        <CatalogueTitle title={p.title} />
                       </button>
                       <span className="catalogue-row">
                         <span className="catalogue-finish">

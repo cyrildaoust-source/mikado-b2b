@@ -1,3 +1,4 @@
+import { projectImages } from "../domain/project-images";
 import { createHash } from "node:crypto";
 import { ownerWhere, type OwnerScope } from "./context.server";
 import { memo } from "./memo.server";
@@ -37,8 +38,10 @@ export type DashboardQuote = {
   id: number;
   number: string | null;
   title: string;
+  images?: string[];
   customer: string;
   owner: string | null;
+  ownerId?: number | null;
   stage: Stage;
   label: string;
   decision: { status: string; direct: boolean; deadline: string } | null;
@@ -339,8 +342,10 @@ export async function loadDashboard(
       id: q.id,
       number: q.number,
       title: q.title,
+      images: projectImages(state.groups),
       customer: q.customer,
       owner: q.owner?.name || null,
+      ownerId: owner === null ? q.ownerId : null,
       stage: st,
       label: commercialStatus(q),
       decision: q.decisions[0]

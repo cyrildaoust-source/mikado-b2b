@@ -124,7 +124,7 @@ export default async function photos(browser, base) {
       const ids = new Map();
       const simulerPhotos = async (route) => {
         const response = await route.fetch();
-        const body = (await response.text()).replace(/data:image\/svg\+xml;charset=utf-8,.*?%3C%2Fsvg%3E/g, (source) => {
+        const body = (await response.text()).replace(/data:image\/svg\+xml;charset=utf-8,[^"\\\s]*%3C%2Fsvg%3E/g, (source) => {
           if (!ids.has(source)) ids.set(source, ids.size + 1);
           return `https://cdn.shopify.com/test/${ids.get(source)}.svg`;
         });

@@ -1,3 +1,4 @@
+import { BrandLink } from "../catalog/BrandLink";
 import { StatusBadge } from "~/components/StatusBadge";
 import { Link } from "react-router";
 import { Disclosure } from "../Disclosure";
@@ -95,38 +96,31 @@ function SupplierBody({
         </p>
       )}
       {open.length > 0 && (
-        <table className="dash-table">
-          <thead>
-            <tr>
-              <th>{t("Marque")}</th>
-              <th>{t("Bons")}</th>
-              <th>{t("À recevoir")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {open.map((r) => (
-              <tr key={r.supplier}>
-                <td data-label={t("Marque")}>
-                  <b>{r.supplier}</b>
-                </td>
-                <td data-label={t("Bons")}>
-                  <ul className="supplier-orders">
-                    {r.orders.map((o) => (
-                      <Order key={o.id} o={o} />
-                    ))}
-                  </ul>
-                </td>
-                <td data-label={t("À recevoir")} className="dash-num">
-                  {r.pending ? (
-                    pieces(t, r.pending)
-                  ) : (
-                    <span className="muted">—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Disclosure id="supplier-receive" title={t("À recevoir")} aside={open.length}>
+          <ul className="record-list purchase-stream">
+          {open.map((r) => (
+            <li key={r.supplier}>
+              <div>
+                <b><BrandLink vendor={r.supplier} /></b>
+              </div>
+              <div>
+                <ul className="supplier-orders">
+                  {r.orders.map((o) => (
+                    <Order key={o.id} o={o} />
+                  ))}
+                </ul>
+              </div>
+              <div className="dash-num"><span className="record-caption">{t("À recevoir")}</span>
+                {r.pending ? (
+                  pieces(t, r.pending)
+                ) : (
+                  <span className="muted">—</span>
+                )}
+              </div>
+            </li>
+          ))}
+          </ul>
+        </Disclosure>
       )}
       {block.projects.length > 0 && (
         <Disclosure title={t("Bons par projet")} aside={block.projects.length}>

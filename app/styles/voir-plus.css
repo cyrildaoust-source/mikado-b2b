@@ -22,3 +22,61 @@
 .voir-plus-compte:empty {
   display: none;
 }
+
+/* Pagination shadcn/ui. Les pages conservent les tailles de la charte. */
+[data-slot="pagination"] {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--control-pad);
+}
+[data-slot="pagination-content"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  list-style: none;
+  padding: 0;
+  gap: var(--espace-4);
+  margin: 0;
+}
+.page-link[data-slot="pagination-link"],
+[data-slot="pagination-ellipsis"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control);
+  min-width: var(--control);
+  padding-inline: var(--espace-4);
+  border-radius: var(--radius-small);
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  color: var(--ink);
+}
+[data-slot="pagination-ellipsis"] {
+  color: var(--ink-3);
+}
+[data-slot="pagination-link"][aria-current="page"] {
+  background: var(--mikado);
+  color: var(--couleur-ffffff);
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-slot="pagination-link"]:not([aria-current]):hover {
+    color: var(--mikado);
+    background: var(--mikado-soft);
+  }
+}
+[data-slot="pagination"] .page-position {
+  display: none;
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  margin-inline: var(--control-pad);
+}
+@media (max-width: 700px) {
+  [data-slot="pagination"] .page-number {
+    display: none;
+  }
+  [data-slot="pagination"] .page-position {
+    display: block;
+  }
+}

@@ -41,7 +41,7 @@ export function TitreChamp({
     <Textarea
       ref={ref}
       rows={1}
-      className={["titre-champ min-h-0 resize-none", className].filter(Boolean).join(" ")}
+      className={["titre-champ min-h-0 resize-none border-transparent bg-transparent px-0 py-1 font-medium shadow-none hover:bg-muted focus-visible:bg-background", className].filter(Boolean).join(" ")}
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
       onKeyDown={(e) => {

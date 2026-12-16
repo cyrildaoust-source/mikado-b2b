@@ -65,14 +65,7 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
   const { t, tx, lang } = useT();
   const days = byDay(feed.events);
   return (
-    <section
-      className="dash-section"
-      id="activite"
-      aria-labelledby="feed-title"
-    >
-      <div className="dash-section-head">
-        <h2 id="feed-title">{t("Ce qui se passe")}</h2>
-      </div>
+    <div className="dash-section">
       <nav className="feed-filter" aria-label={t("Filtrer le journal")}>
         {([null, "client", "vous", "mikado"] as const).map((a) => (
           <Link
@@ -115,6 +108,6 @@ export function ActivityFeed({ feed, admin }: { feed: Feed; admin: boolean }) {
           {tx("Rien depuis {windowDays} jours.", { windowDays: feed.windowDays })}
         </p>
       )}
-    </section>
+    </div>
   );
 }

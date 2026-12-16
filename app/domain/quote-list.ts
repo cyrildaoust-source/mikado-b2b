@@ -6,7 +6,7 @@ export type QuoteSort = (typeof QUOTE_SORTS)[number];
 
 export type QuoteColumn = "date" | "montant";
 
-const views = ["all", "open", "sent", "accepted", "archived", "draft", "ready", "relance", "ordered"] as const;
+const views = ["all", "ongoing", "open", "sent", "accepted", "archived", "draft", "ready", "relance", "ordered"] as const;
 const linkViews = ["unopened", "viewed"] as const;
 
 export function quoteListFilters(params: URLSearchParams, admin: boolean) {

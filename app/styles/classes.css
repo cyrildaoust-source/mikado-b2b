@@ -5,28 +5,26 @@
 .access-create {
   margin-bottom: var(--espace-12);
 }
-.class-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--t-body);
-}
-.class-table th,
-.class-table td {
-  padding: var(--espace-8) var(--espace-12);
-  text-align: left;
-  vertical-align: middle;
-  overflow-wrap: anywhere;
-}
-.class-table :is(th, td):first-child {
-  padding-left: 0;
-}
-.class-table :is(th, td):last-child {
-  padding-right: 0;
-}
-.class-table th {
-  font-size: var(--t-small);
+.class-settings .row-actions button:not(.text-button):not(.primary) {
+  border-width: var(--trait-1);
+  border-style: solid;
+  box-shadow: var(--shadow-control);
   font-weight: var(--graisse-500);
-  color: var(--ink-3);
+}
+.class-settings .row-actions button:not(.text-button, .primary, .danger, :hover, :active) {
+  border-color: var(--bouton-secondaire-filet);
+  background: var(--bouton-secondaire-fond);
+  color: var(--bouton-secondaire-texte);
+}
+.class-settings .row-actions button.primary:not(:hover, :active) {
+  background: var(--bouton-principal-fond);
+  border-color: var(--bouton-principal-filet);
+  color: var(--bouton-principal-texte);
+}
+.class-settings .row-actions button.danger:not(:hover, :active) {
+  border-color: var(--bouton-danger-filet);
+  background: var(--bouton-danger-fond);
+  color: var(--bouton-danger-texte);
 }
 .class-pick {
   margin: 0;
@@ -37,33 +35,6 @@
 }
 
 @media (max-width: 700px) {
-  .class-table thead {
-    display: none;
-  }
-  .class-table,
-  .class-table tbody,
-  .class-table tr,
-  .class-table td {
-    display: block;
-    width: 100%;
-  }
-  .class-table tr {
-    padding: var(--espace-12) var(--espace-16);
-    overflow-wrap: anywhere;
-  }
-  .class-table td,
-  .class-table td:first-child,
-  .class-table td:last-child {
-    padding: var(--espace-4) 0;
-    border: 0;
-  }
-  .class-table td[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    margin-bottom: var(--espace-2);
-    font-size: var(--t-small);
-    color: var(--ink-3);
-  }
   .class-pick select {
     max-width: none;
     width: 100%;
@@ -75,8 +46,4 @@
   margin-top: var(--espace-4);
   font-size: var(--t-small);
   color: var(--ink-3);
-}
-
-.class-table .class-volume {
-  white-space: nowrap;
 }

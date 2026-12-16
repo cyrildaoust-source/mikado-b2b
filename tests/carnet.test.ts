@@ -8,6 +8,8 @@ import {
   encodePage,
   finishStroke,
   cleanTitle,
+  isBlank,
+  photoIds,
   displayTitle,
   inkBounds,
   inkHit,
@@ -19,6 +21,25 @@ import {
   type InkItem,
 } from "../app/domain/carnet";
 import { parsePage, readPage } from "../app/domain/carnet-schema";
+
+test("Excalidraw : les éléments restent modifiables et les anciennes pages lisibles", () => {
+  const rectangle = { id: "box", type: "rectangle", x: 8, y: 1, width: 100, height: 50, groupIds: ["a"] };
+  const image = { ...rectangle, id: "img", type: "image", fileId: "private-photo" };
+  const scene = { elements: [rectangle, image], viewBackgroundColor: "#ffffff", gridModeEnabled: false };
+  const content = { v: 1, paper: "blank", items: [], scene };
+  const page = parsePage(JSON.stringify(content));
+
+  assert.deepEqual(page, content);
+  assert.deepEqual(photoIds(page), ["private-photo"]);
+  assert.equal(isBlank(page), false);
+
+  for (const change of [{ fileId: "../other" }, { link: "javascript:alert(1)" }, { type: "iframe" }])
+    assert.throws(() => parsePage({ ...content, scene: { ...scene, elements: [{ ...image, ...change }] } }));
+
+  const ink = { t: "ink", id: "a", tool: "pen", color: "#1d1d1f", size: 4, pts: [0, 0, 0.5, 100, 0, 0.5] };
+
+  assert.deepEqual(parsePage({ v: 1, paper: "dots", items: [ink] }).items, [ink]);
+});
 
 const line: InkItem = { t: "ink", id: "a", tool: "pen", color: "#1d1d1f", size: 4, pts: [0, 0, 0.5, 100, 0, 0.5] };
 

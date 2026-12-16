@@ -154,7 +154,7 @@ export function useStableFilters(shelf = "") {
         link.origin === window.location.origin && link.pathname === window.location.pathname
         ? new URLSearchParams(link.search)
         : null;
-      openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .devis-list a")
+      openedLink.current = main?.contains(link) && link.matches(".catalogue-card, .catalogue-item .brand-link, .project-list a")
         ? { href: link.getAttribute("href")!, keyboard: event.detail === 0 }
         : undefined;
     };

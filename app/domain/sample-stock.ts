@@ -1,4 +1,3 @@
-import { csvCell } from "./csv";
 import { isOneOf } from "./one-of";
 import { lineText, rawText, type FormFields, type FormValue } from "./form-value";
 import { decodeJson, listOf, objectOf, type Json } from "./json-tree";
@@ -292,20 +291,6 @@ export function parseChecked(raw: FormValue): Proposal[] {
     out.push({ model, finish, group: clean(o.group, 120), kind: parseKind(o.kind) });
   }
   return out;
-}
-
-/** Fichier CSV (séparateur « ; », pour Excel en français) de la liste à remplir. */
-export function stockCsv(
-  vendor: string,
-  rows: (Proposal & { held: boolean; reference?: string; note?: string })[],
-) {
-  const head = ["Marque", "Collection / groupe", "Modèle", "Coloris / finition", "Type d'échantillon", "En main (oui/non)", "Référence", "Note"];
-  const lines = rows.map((r) =>
-    [vendor, r.group, r.model, r.finish, KIND_LABELS[r.kind], r.held ? "oui" : "", r.reference ?? "", r.note ?? ""]
-      .map(csvCell)
-      .join(";"),
-  );
-  return "﻿" + [head.join(";"), ...lines].join("\r\n") + "\r\n";
 }
 
 export type ThumbProduct = {

@@ -146,7 +146,9 @@ function CarnetCard({ n, at, showProject, me }: { n: NotebookCard; at: Date; sho
   const body = (
     <>
       <span className="cn-card-cover" aria-hidden="true">
-        <PageArt content={n.cover} fileUrl={fileUrl(n.id)} thumb />
+        {n.cover.scene?.preview ? (
+          <img className="cn-board-cover" src={n.cover.scene.preview} alt="" loading="lazy" />
+        ) : <PageArt content={n.cover} fileUrl={fileUrl(n.id)} />}
       </span>
       <span className="cn-card-body">
         {editing ? (

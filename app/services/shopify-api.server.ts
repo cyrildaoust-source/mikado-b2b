@@ -1,3 +1,5 @@
+import type { CountryCode } from "../../types/admin.types";
+import type { GeneratedQueryTypes, GeneratedMutationTypes, InspectDraftQuery, VariantsQuery } from "../../types/admin.generated";
 import type { JsonInputObject } from "../domain/json-tree";
 import { z } from "zod";
 import { memo } from "./memo.server";
@@ -184,6 +186,16 @@ export async function gql<T>(
   // SAFETY: la requête GraphQL de l'appelant fixe la forme T des données.
   return body.data as T;
 }
+type Operations = GeneratedQueryTypes & GeneratedMutationTypes;
+
+function operation<Q extends keyof Operations>(
+  admin: Admin,
+  query: Q,
+  variables: Operations[Q]["variables"] & JsonInputObject,
+) {
+  return gql<Operations[Q]["return"]>(admin, query, variables);
+}
+
 export async function shopInfo(admin: Admin | null) {
   if (!admin)
     return {
@@ -191,16 +203,7 @@ export async function shopInfo(admin: Admin | null) {
       currencyCode: "EUR",
       taxesIncluded: false,
     };
-  return memo(
-    "shop",
-    600000,
-    async () =>
-      (
-        await gql<{
-          shop: { name: string; currencyCode: string; taxesIncluded: boolean };
-        }>(admin, operations.shop)
-      ).shop,
-  );
+  return memo("shop", 600000, async () => (await operation(admin, operations.shop, {})).shop);
 }
 export const demoLines: Line[] = [
   {
@@ -270,25 +273,7 @@ export async function products(
       next: null,
     };
   const info = await shopInfo(admin);
-  const result = await gql<{
-    productVariants: {
-      nodes: {
-        id: string;
-        displayName: string;
-        product: {
-          description: string;
-          featuredMedia?: {
-            preview: { image: { url: string } | null } | null;
-          } | null;
-        };
-        sku: string | null;
-        taxable: boolean;
-        price: string;
-        image: { url: string } | null;
-      }[];
-      pageInfo: { hasNextPage: boolean; endCursor: string };
-    };
-  }>(admin, operations.products, {
+  const result = await operation(admin, operations.products, {
     query:
       [scope, search ? `(${searchPrefix(search)})` : ""]
         .filter(Boolean)
@@ -329,17 +314,7 @@ export async function customers(
       next: null,
     };
   const q = search ? customerSearch(search) : undefined;
-  const r = await gql<{
-    customers: {
-      nodes: {
-        id: string;
-        displayName: string;
-        defaultEmailAddress: { emailAddress: string } | null;
-        defaultAddress: Record<string, string | null> | null;
-      }[];
-      pageInfo: { hasNextPage: boolean; endCursor: string };
-    };
-  }>(admin, operations.customers, { query: q, after });
+  const r = await operation(admin, operations.customers, { query: q, after });
   return {
     items: r.customers.nodes.map((c) => ({
       id: c.id,
@@ -376,12 +351,16 @@ export function draftInput(
     : null;
   if (roundingAdjustment && !adjustmentLine)
     throw Error("Aucune ligne ne permet de corriger l’arrondi Shopify.");
+  // SAFETY: addressSchema vérifie le code ISO sur deux lettres. Shopify valide
+  // le pays à chaque calcul, y compris les pays hors du sélecteur belge.
+  const address = (a: QuoteState["shipping"]) => ({ ...a, countryCode: a.countryCode as CountryCode });
+  const shipping = address(s.shipping);
   return {
     presentmentCurrencyCode: s.currency,
     purchasingEntity: s.customerId ? { customerId: s.customerId } : undefined,
     email: s.email || undefined,
-    shippingAddress: s.phone ? { ...s.shipping, phone: s.phone } : s.shipping,
-    billingAddress: s.billingSame ? s.shipping : s.billing,
+    shippingAddress: s.phone ? { ...shipping, phone: s.phone } : shipping,
+    billingAddress: s.billingSame ? shipping : address(s.billing),
     note: `${ref}\n${s.project}\nPaiement : ${s.terms}\nLivraison souhaitée : ${s.delivery}\n${accessLines(s.access).length ? `Accès : ${accessLines(s.access).join(" · ")}\n` : ""}TVA client : ${s.customerVat}\n${s.note}`,
     tags: ["mikado-devis", tag],
     acceptAutomaticDiscounts: false,
@@ -483,24 +462,8 @@ export async function calculate(
       difference: 0,
       matches: true,
     };
-  type Bag = { presentmentMoney: { amount: string; currencyCode: string } };
-  const { draftOrderCalculate: r } = await gql<{
-    draftOrderCalculate: {
-      calculatedDraftOrder: {
-        totalPriceSet: Bag;
-        totalTaxSet: Bag;
-        subtotalPriceSet: Bag;
-        taxesIncluded: boolean;
-        taxLines: { rate: number | null; priceSet: Bag }[];
-        lineItems: {
-          uuid: string;
-          quantity: number;
-          discountedTotalSet: Bag;
-        }[];
-      } | null;
-      userErrors: { message: string }[];
-    };
-  }>(admin, operations.calculate, { input });
+  const { draftOrderCalculate: r } = await operation(admin, operations.calculate, { input });
+  if (!r) throw Error("Réponse Shopify incomplète.");
   if (r.userErrors.length)
     throw new ShopifyRejected(r.userErrors.map((e) => e.message).join("; "));
   if (!r.calculatedDraftOrder) throw Error("Calcul Shopify incomplet");
@@ -511,7 +474,7 @@ export async function calculate(
   const bins = new Map<number, number>();
   let known = true;
   for (const line of d.taxLines) {
-    if (line.rate === null) {
+    if (line.rate == null) {
       known = false;
       continue;
     }
@@ -633,18 +596,8 @@ export async function createDraft(
   admin: Admin,
   input: ReturnType<typeof draftInput>,
 ) {
-  const { draftOrderCreate: r } = await gql<{
-    draftOrderCreate: {
-      draftOrder: {
-        id: string;
-        name: string;
-        totalPriceSet: {
-          presentmentMoney: { amount: string; currencyCode: string };
-        };
-      } | null;
-      userErrors: { message: string }[];
-    };
-  }>(admin, operations.create, { input });
+  const { draftOrderCreate: r } = await operation(admin, operations.create, { input });
+  if (!r) throw Error("Réponse Shopify incomplète.");
   if (r.userErrors.length)
     throw new ShopifyRejected(r.userErrors.map((e) => e.message).join("; "));
   if (!r.draftOrder)
@@ -652,28 +605,11 @@ export async function createDraft(
   return r.draftOrder;
 }
 export async function recoverDraft(admin: Admin, tag: string) {
-  const r = await gql<{
-    draftOrders: { nodes: { id: string; name: string }[] };
-  }>(admin, operations.recover, { query: `tag:${literal(tag)}` });
+  const r = await operation(admin, operations.recover, { query: `tag:${literal(tag)}` });
   return r.draftOrders.nodes;
 }
 
-type CatalogVariant = {
-  id: string;
-  displayName: string;
-  sku: string | null;
-  taxable: boolean;
-  price: string;
-  product: {
-    description: string;
-    productType?: string;
-    vendor?: string;
-    featuredMedia?: {
-      preview: { image: { url: string } | null } | null;
-    } | null;
-  };
-  image: { url: string } | null;
-};
+type CatalogVariant = NonNullable<VariantsQuery["nodes"][number]>;
 function catalogLine(v: CatalogVariant, taxesIncluded: boolean) {
   return lineSchema.parse({
     id: v.id,
@@ -709,7 +645,7 @@ export async function productsByIds(admin: Admin | null, ids: string[]) {
   )
     throw Error("Sélection invalide.");
   const info = await shopInfo(admin);
-  const data = await gql<{ nodes: (CatalogVariant | null)[] }>(
+  const data = await operation(
     admin,
     operations.variants,
     { ids },
@@ -728,28 +664,13 @@ export async function verifyCreatedDraft(
   state: QuoteState,
   calculation: Calculation,
 ) {
-  type Bag = { presentmentMoney: { amount: string; currencyCode: string } };
-  type Item = {
-    uuid: string;
-    quantity: number;
-    variant: { id: string } | null;
-    discountedTotalSet: Bag;
-  };
-  type Snapshot = {
-    id: string;
-    name: string;
-    totalPriceSet: Bag;
-    totalTaxSet: Bag;
-    lineItems: {
-      nodes: Item[];
-      pageInfo: { hasNextPage: boolean; endCursor: string };
-    };
-  };
+  type Snapshot = NonNullable<InspectDraftQuery["draftOrder"]>;
+  type Item = Snapshot["lineItems"]["nodes"][number];
   const lines: Item[] = [];
   let after: string | undefined,
     snapshot: Snapshot | null = null;
   for (let page = 0; page < 5; page++) {
-    const data = await gql<{ draftOrder: Snapshot | null }>(
+    const data = await operation(
       admin,
       operations.inspectDraft,
       { id, after },
@@ -758,7 +679,8 @@ export async function verifyCreatedDraft(
     snapshot = data.draftOrder;
     lines.push(...snapshot.lineItems.nodes);
     if (!snapshot.lineItems.pageInfo.hasNextPage) break;
-    after = snapshot.lineItems.pageInfo.endCursor;
+    after = snapshot.lineItems.pageInfo.endCursor ?? undefined;
+    if (!after) throw Error("Pagination Shopify incomplète.");
     if (page === 4)
       throw Error(
         "Commande trop volumineuse pour une vérification automatique.",

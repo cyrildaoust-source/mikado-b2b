@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "app/routes/*.{tsx,ts}!",
+    "scripts/**/*.{ts,mjs}",
+    "tests/**/*.ts"
+  ],
+  "project": [
+    "app/**/*.{ts,tsx,css}!",
+    "scripts/**/*.{ts,mjs}",
+    "tests/**/*.ts",
+    "prisma/**/*.prisma",
+    "tools/oxlint/**/*.ts"
+  ]
+}

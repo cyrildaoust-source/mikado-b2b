@@ -41,18 +41,28 @@
   .catalogue-pane {
     height: 100%;
     border-right: 0;
-    container: catalogue / inline-size;
-  }
-  .catalogue-pane .catalogue-grid {
-    grid-template-columns: repeat(auto-fill, minmax(var(--taille-120), 1fr));
   }
 }
-@container catalogue (min-width: 480px) {
+
+/* La poignée redimensionne le catalogue indépendamment de la fenêtre.
+   Une recherche et le chargement de la suite gardent la largeur des photos. */
+.catalogue-pane {
+  container: catalogue / inline-size;
+}
+.catalogue-pane .catalogue-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container catalogue (width < 360px) {
+  .catalogue-pane .catalogue-grid {
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+  }
+}
+@container catalogue (min-width: 720px) {
   .catalogue-pane .catalogue-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@container catalogue (min-width: 900px) {
+@container catalogue (min-width: 1000px) {
   .catalogue-pane .catalogue-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

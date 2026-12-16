@@ -3,9 +3,11 @@ import {
   useLoaderData,
   type LoaderFunctionArgs,
 } from "react-router";
+import { customerQuotesHref } from "../domain/relations";
+import { Disclosure } from "../components/Disclosure";
 import { context, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
-import { brandStep, orderCounts, ORDER_VIEWS, type OrderView } from "../domain/order-status";
+import { brandStep, orderCounts, ORDER_VIEWS, receivedOf, type OrderView } from "../domain/order-status";
 import type { BrandOrderView } from "../domain/orders";
 import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
 import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
@@ -59,19 +61,28 @@ function byBrand(projects: ProjectOrders[], step: "todo" | "ordered") {
   return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr"));
 }
 
-function ProjectName({ p }: { p: ProjectOrders }) {
+function ProjectInfo({ p }: { p: ProjectOrders }) {
   const { lang } = useT();
+
+  return (
+    <>
+      <small className="muted">
+        {p.customer && <Link to={customerQuotesHref(p.customer)}>{p.customer}</Link>}
+        {p.owner && p.ownerId && <>{p.customer && " · "}<Link to={`/app/activite/${p.ownerId}`}>{p.owner}</Link></>}
+        {p.since && <>{(p.customer || p.owner) && " · "}depuis le {orderDay(lang, p.since)}</>}
+      </small>
+      {p.access.length > 0 && <small>Accès : {p.access.join(" · ")}</small>}
+    </>
+  );
+}
+
+function ProjectName({ p }: { p: ProjectOrders }) {
   return (
     <div className="orders-project">
       <Link to={`/app/quotes/${p.quoteId}`}>
         {p.number} · {p.title}
       </Link>
-      <small className="muted">
-        {[p.customer || null, p.owner, p.since && `depuis le ${orderDay(lang, p.since)}`]
-          .filter(Boolean)
-          .join(" · ")}
-      </small>
-      {p.access.length > 0 && <small>Accès : {p.access.join(" · ")}</small>}
+      <ProjectInfo p={p} />
     </div>
   );
 }
@@ -128,13 +139,20 @@ export default function Orders() {
               </h2>
               <ul className="orders-list">
                 {rows.map(({ p, b }) => (
-                  <li key={p.quoteId}>
-                    <ProjectName p={p} />
-                    <div className="orders-detail">
-                      <BrandLines brand={b} quoteId={p.quoteId} editable />
-                      {brandStep(b) !== "ordered" && <BrandSchedule brand={b} />}
+                  <li key={p.quoteId} className="order-overview">
+                    <div className="orders-project">
+                      <Link to={`/app/quotes/${p.quoteId}`}>{p.number} · {p.title}</Link>
+                      <BrandSchedule brand={b} />
                     </div>
-                    <BrandControls quoteId={p.quoteId} brand={b} />
+                    <Disclosure title={step === "todo" ? "Préparer la commande" : "Réception"}
+                      aside={`${receivedOf(b).total} pièce${receivedOf(b).total === 1 ? "" : "s"}`}
+                      defaultOpen={Boolean(project)}>
+                      <div className="orders-detail">
+                        <ProjectInfo p={p} />
+                        <BrandLines brand={b} quoteId={p.quoteId} editable />
+                        <BrandControls quoteId={p.quoteId} brand={b} />
+                      </div>
+                    </Disclosure>
                   </li>
                 ))}
               </ul>
@@ -155,7 +173,9 @@ export default function Orders() {
                 <li key={p.quoteId}>
                   <ProjectName p={p} />
                   <p className="orders-lines muted">
-                    {p.brands.map((b) => b.vendor).join(" · ")}
+                    {p.brands.map((b, i) => (
+                      <span key={b.vendor}>{i > 0 && " · "}<BrandLink vendor={b.vendor} /></span>
+                    ))}
                   </p>
                   <DeliveredControl quoteId={p.quoteId} deliveredAt={p.deliveredAt} />
                 </li>

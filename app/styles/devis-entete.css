@@ -3,9 +3,33 @@
  * menu « Projet »), fenêtre « Partager », versions, commande directe repliée.
  */
 
-/* En-tête : « Partager » et « Projet », côte à côte même sur téléphone */
-.quote-header .header-actions > .quote-share-button {
+.quote-header .header-actions > [data-slot="button"] {
   grid-column: auto;
+}
+@media (max-width: 700px) {
+  .quote-header .header-actions {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: stretch;
+  }
+  .quote-header .header-actions button,
+  .section-toolbar > .draft-actions > button {
+    text-align: center;
+    padding-inline: var(--espace-8);
+  }
+  .section-toolbar > .draft-actions > button:last-child {
+    grid-column: 1 / -1;
+  }
+}
+.quote-editor .unframed .empty-state {
+  padding: var(--espace-24) var(--espace-16);
+  border: var(--trait-1) dashed var(--line-strong);
+  border-radius: var(--radius-field);
+  color: var(--ink-3);
+  text-align: center;
+  font-size: var(--t-meta);
+}
+html:not(.is-dragging-card) .quote-editor .unframed .empty-state:not(.drop-over) {
+  display: none;
 }
 .share-status {
   color: var(--ink-2);
@@ -34,8 +58,9 @@
   cursor: pointer;
 }
 .share-dialog-tab.is-on {
-  border-color: var(--mikado);
-  color: var(--mikado);
+  border-color: var(--choix);
+  background: var(--choix-fond);
+  color: var(--choix);
 }
 .share-dialog-tab:has([role="radio"]:focus-visible) {
   outline: var(--trait-2) solid var(--mikado);

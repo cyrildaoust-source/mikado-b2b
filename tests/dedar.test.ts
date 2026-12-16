@@ -147,3 +147,9 @@ test("Élitis : collections et coloris lus dans l'API", async () => {
   assert.ok(ELITIS_IMAGE.test(colours[0].image));
   assert.equal(ELITIS_IMAGE.test("https://evil.example/media/cache/square_big/c7/73/a.jpg"), false);
 });
+
+test("Designers Guild : attributs réordonnés, titres imbriqués et entités décodées une fois", async () => {
+  const { dgCards } = await import("../app/domain/designersguild");
+  const html = "<li class='new card'><img src='/assets/img/fabric/43.jpg'><h3><span>Caf&eacute;</span>&nbsp;&amp;amp; ivoire</h3><p class='meta'>FDG/43</p></li>";
+  assert.deepEqual(dgCards(html), [{name:"Café &amp; ivoire", reference:"FDG/43", image:"https://www.designersguild.com/assets/img/fabric/43.jpg"}]);
+});

@@ -7,7 +7,7 @@ import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
-import { NativeSelect } from "~/components/ui/native-select";
+import { ChoiceSelect } from "../ChoiceSelect";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 
@@ -132,33 +132,28 @@ export function AddToQuote({
         <input type="hidden" name="variant" value={variantId} />
         <label>
           {t("Devis")}
-          <NativeSelect name="quote" value={quoteId} onChange={(e) => setQuoteId(e.target.value)}>
-            {ordered.map((q) => (
-              <option key={q.id} value={q.id}>
-                {[tidy(q.title), q.customer, q.number].filter(Boolean).join(" · ")}
-              </option>
-            ))}
-            {canCreate && <option value="new">{t(LIBELLES.nouveauDevis)}</option>}
-          </NativeSelect>
+          <ChoiceSelect label={t("Devis")} name="quote" value={quoteId} onChange={setQuoteId}
+            options={[
+              ...ordered.map((q) => ({
+                value: String(q.id),
+                label: tidy(q.title),
+                detail: [q.number, q.customer].filter(Boolean).join(" · "),
+              })),
+              ...(canCreate ? [{ value: "new", label: t(LIBELLES.nouveauDevis) }] : []),
+            ]}
+          />
         </label>
         {ordered.length > 0 && (
           <label>
             {t("Pièce")}
-            <NativeSelect
-              name="room"
-              disabled={!panel}
-              aria-describedby={panel ? undefined : "emplacement-unique"}
-              value={room}
-              onChange={(e) => setRoom(e.target.value)}
-            >
-              {sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-              {!sections.length && <option value="">{t("Dans le devis")}</option>}
-              {panel && <option value={NEW_ROOM}>{t("Nouvelle pièce…")}</option>}
-            </NativeSelect>
+            <ChoiceSelect label={t("Pièce")} name="room" value={room} onChange={setRoom}
+              disabled={!panel} describedBy={panel ? undefined : "emplacement-unique"}
+              options={[
+                ...sections.map((s) => ({ value: s.id, label: s.title || t("Produits") })),
+                ...(!sections.length ? [{ value: "", label: t("Dans le devis") }] : []),
+                ...(panel ? [{ value: NEW_ROOM, label: t("Nouvelle pièce…") }] : []),
+              ]}
+            />
           </label>
         )}
         {ordered.length > 0 && !panel && (
@@ -202,13 +197,10 @@ export function AddToQuote({
         {kind !== "produit" && (
           <label>
             {kind === "alternative" ? t("Alternative à") : t("Option de")}
-            <NativeSelect name="group">
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {tidy(g.name)}
-                </option>
-              ))}
-            </NativeSelect>
+            <ChoiceSelect key={room} name="group"
+              label={kind === "alternative" ? t("Alternative à") : t("Option de")}
+              options={groups.map((g) => ({ value: g.id, label: tidy(g.name) }))}
+            />
           </label>
         )}
         <div className="product-add-row">

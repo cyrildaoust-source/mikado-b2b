@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { Resend } from "resend";
 import db from "../db.server";
 import { alertOnce } from "./outbox.server";
 
@@ -10,28 +10,24 @@ import { alertOnce } from "./outbox.server";
  * RESEND_WEBHOOK_SECRET (« whsec_… »). Sans secret, tout est refusé. Un
  * événement rejoué ne change rien : chaque état ne s'écrit qu'une fois.
  */
-const TOLERANCE_S = 5 * 60;
+// Le SDK vérifie le corps brut localement, sans requête ni clé d'envoi.
+const verifier = new Resend("local-verification-only").webhooks;
 
 export function verifyResendSignature(
   headers: Headers,
   body: string,
   secret = process.env.RESEND_WEBHOOK_SECRET || "",
-  now = Date.now(),
 ) {
   const id = headers.get("svix-id");
-  const ts = headers.get("svix-timestamp");
-  const sig = headers.get("svix-signature");
-  if (!secret.startsWith("whsec_") || !id || !ts || !sig) return false;
-  const t = Number(ts);
-  if (!Number.isFinite(t) || Math.abs(now / 1000 - t) > TOLERANCE_S) return false;
-  const key = Buffer.from(secret.slice("whsec_".length), "base64");
-  const expected = createHmac("sha256", key).update(`${id}.${ts}.${body}`).digest();
-  return sig.split(" ").some((part) => {
-    const [version, value] = part.split(",");
-    if (version !== "v1" || !value) return false;
-    const got = Buffer.from(value, "base64");
-    return got.length === expected.length && timingSafeEqual(got, expected);
-  });
+  const timestamp = headers.get("svix-timestamp");
+  const signature = headers.get("svix-signature");
+  if (!secret.startsWith("whsec_") || secret.length <= 6 || !id || !timestamp || !/^\d+$/.test(timestamp) || !signature) return false;
+  try {
+    verifier.verify({ payload: body, headers: { id, timestamp, signature }, webhookSecret: secret });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const maybeText = z.string().optional().catch(undefined);

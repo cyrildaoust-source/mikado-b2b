@@ -38,10 +38,28 @@ const photo = z.object({
   h: num.min(PHOTO_MIN).max(PHOTO_MAX_H),
 });
 const item = z.discriminatedUnion("t", [ink, text, photo]);
+// Garder les propriétés natives (liaisons, flèches, groupes, etc.). Seules
+// les références des photos sont autorisées, les fichiers restent privés.
+const boardElement = z.object({
+  type: z.enum(["rectangle", "diamond", "ellipse", "text", "line", "arrow", "freedraw", "image", "frame", "magicframe", "embeddable"]),
+  id: z.string().min(1).max(128),
+  x: num, y: num, width: num, height: num,
+  fileId: id.regex(/^[a-zA-Z0-9_-]+$/).nullable().optional(),
+  link: z.string().max(4096).refine((value) => /^(?:https?:\/\/|mailto:|#|\/(?!\/))/i.test(value)).nullable().optional(),
+}).catchall(z.json()).refine((e) => e.type !== "image" || !!e.fileId);
+
+const scene = z.object({
+  elements: z.array(boardElement).max(PAGE_MAX_ITEMS),
+  viewBackgroundColor: z.string().regex(/^#[0-9a-f]{3,8}$/i),
+  gridModeEnabled: z.boolean(),
+  preview: z.string().max(180_000).regex(/^data:image\/(?:webp|png);base64,[a-zA-Z0-9+/]+=*$/).optional(),
+});
+
 export const pageSchema = z.object({
   v: z.literal(1),
   paper: z.enum(["blank", "lines", "grid", "dots"]),
   items: z.array(item).max(PAGE_MAX_ITEMS),
+  scene: scene.optional(),
 });
 
 export type InkItem = z.infer<typeof ink>;

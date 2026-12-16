@@ -1,0 +1,198 @@
+{
+  "architecte": {
+    "390": {
+      "/app": {
+        "mots": 286,
+        "commandes": 21
+      },
+      "/app/devis": {
+        "mots": 170,
+        "commandes": 13
+      },
+      "/app/quotes/3": {
+        "mots": 399,
+        "commandes": 56
+      },
+      "/app/compte": {
+        "mots": 86,
+        "commandes": 11
+      },
+      "/app/parrainage": {
+        "mots": 105,
+        "commandes": 9
+      },
+      "/app/catalogue": {
+        "mots": 471,
+        "commandes": 83
+      }
+    },
+    "820": {
+      "/app": {
+        "mots": 285,
+        "commandes": 21
+      },
+      "/app/devis": {
+        "mots": 188,
+        "commandes": 13
+      },
+      "/app/quotes/3": {
+        "mots": 414,
+        "commandes": 63
+      },
+      "/app/compte": {
+        "mots": 86,
+        "commandes": 11
+      },
+      "/app/parrainage": {
+        "mots": 119,
+        "commandes": 9
+      },
+      "/app/catalogue": {
+        "mots": 485,
+        "commandes": 82
+      }
+    },
+    "1440": {
+      "/app": {
+        "mots": 297,
+        "commandes": 21
+      },
+      "/app/devis": {
+        "mots": 188,
+        "commandes": 13
+      },
+      "/app/quotes/3": {
+        "mots": 414,
+        "commandes": 63
+      },
+      "/app/compte": {
+        "mots": 86,
+        "commandes": 11
+      },
+      "/app/parrainage": {
+        "mots": 119,
+        "commandes": 9
+      },
+      "/app/catalogue": {
+        "mots": 485,
+        "commandes": 82
+      }
+    }
+  },
+  "admin": {
+    "390": {
+      "/app": {
+        "mots": 260,
+        "commandes": 18
+      },
+      "/app/devis": {
+        "mots": 252,
+        "commandes": 17
+      },
+      "/app/quotes/3": {
+        "mots": 400,
+        "commandes": 64
+      },
+      "/app/compte": {
+        "mots": 41,
+        "commandes": 7
+      },
+      "/app/parrainage": {
+        "mots": 122,
+        "commandes": 5
+      },
+      "/app/admin": {
+        "mots": 173,
+        "commandes": 18
+      },
+      "/app/activite": {
+        "mots": 392,
+        "commandes": 15
+      },
+      "/app/utilisateurs": {
+        "mots": 120,
+        "commandes": 26
+      },
+      "/app/commandes": {
+        "mots": 197,
+        "commandes": 19
+      }
+    },
+    "820": {
+      "/app": {
+        "mots": 259,
+        "commandes": 18
+      },
+      "/app/devis": {
+        "mots": 278,
+        "commandes": 17
+      },
+      "/app/quotes/3": {
+        "mots": 415,
+        "commandes": 71
+      },
+      "/app/compte": {
+        "mots": 41,
+        "commandes": 7
+      },
+      "/app/parrainage": {
+        "mots": 134,
+        "commandes": 5
+      },
+      "/app/admin": {
+        "mots": 184,
+        "commandes": 18
+      },
+      "/app/activite": {
+        "mots": 412,
+        "commandes": 15
+      },
+      "/app/utilisateurs": {
+        "mots": 120,
+        "commandes": 26
+      },
+      "/app/commandes": {
+        "mots": 207,
+        "commandes": 19
+      }
+    },
+    "1440": {
+      "/app": {
+        "mots": 271,
+        "commandes": 18
+      },
+      "/app/devis": {
+        "mots": 278,
+        "commandes": 17
+      },
+      "/app/quotes/3": {
+        "mots": 390,
+        "commandes": 71
+      },
+      "/app/compte": {
+        "mots": 41,
+        "commandes": 7
+      },
+      "/app/parrainage": {
+        "mots": 134,
+        "commandes": 5
+      },
+      "/app/admin": {
+        "mots": 184,
+        "commandes": 18
+      },
+      "/app/activite": {
+        "mots": 412,
+        "commandes": 15
+      },
+      "/app/utilisateurs": {
+        "mots": 123,
+        "commandes": 26
+      },
+      "/app/commandes": {
+        "mots": 207,
+        "commandes": 19
+      }
+    }
+  }
+}

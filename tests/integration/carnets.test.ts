@@ -195,3 +195,37 @@ test("ancien carnet du devis : recopié une fois dans un carnet rattaché", asyn
   assert.equal(await db.projectNote.count({ where: { quoteId: q.id } }), 1);
   assert.equal(readPage("pas du json").items.length, 0);
 });
+
+test("Excalidraw : scène éditable, accès privé, photos du carnet et conflits", async () => {
+  const who = await architect("Lina");
+  const other = await architect("Max");
+  const { id } = await createNotebook(who, { shop });
+  const foreign = await createNotebook(other, { shop });
+  const { pages: [page] } = await getNotebook(who, id);
+  const local = await addFile(who, id, new File([JPEG], "bureau.jpg", { type: "image/jpeg" }));
+  const external = await addFile(other, foreign.id, new File([JPEG], "mur.jpg", { type: "image/jpeg" }));
+  const board = (fileId: string) => ({
+    ...emptyPage(),
+    scene: {
+      elements: [
+        { id: "shape", type: "rectangle", width: 10, height: 10, x: -10, y: 120, angle: 0.6 },
+        { id: "picture", type: "image", width: 46, height: 64, x: 8, y: 22, fileId },
+      ],
+      viewBackgroundColor: "#fff",
+      gridModeEnabled: false,
+    },
+  });
+  const save = (user: Who, fileId: string) => savePage(user, id, page.id, page.version, board(fileId));
+  await assert.rejects(save(who, external.id), /photo/);
+  await assert.rejects(save(other, local.id));
+  const saved = await save(who, local.id);
+  // Une réponse perdue permet de rejouer le même enregistrement. Une
+  // modification concurrente, elle, doit laisser la version en base intacte.
+  assert.deepEqual(await save(who, local.id), saved);
+  const changed = board(local.id);
+  changed.scene.elements[0].x += 10;
+  await assert.rejects(savePage(who, id, page.id, page.version, changed), /autre appareil/);
+  await assert.rejects(deleteFile(who, id, local.id));
+  assert.deepEqual((await getNotebook(who, id)).pages[0].content, board(local.id));
+  assert.deepEqual((await listNotebooks(who))[0].cover.scene?.elements, []);
+});

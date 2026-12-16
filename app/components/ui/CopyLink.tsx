@@ -1,25 +1,20 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useClipboard } from "@mantine/hooks";
 import { useT } from "../../i18n/react";
-import { useAutoDismiss } from "../useAutoDismiss";
 import { Button } from "./button";
 import { Input } from "./input";
 
 export function CopyLink({ link, referral = false }: { link: string; referral?: boolean }) {
   const { t } = useT();
   const field = useRef<HTMLInputElement>(null);
-  const [copied, setCopied] = useState<string | null>(null);
-  useAutoDismiss(copied, () => setCopied(null), 2500);
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(link);
-    } catch {
-      setCopied(null);
-      field.current?.focus();
-      field.current?.select();
-    }
-  };
+  const { copied, copy, error, reset } = useClipboard({ timeout: 2500 });
+  useEffect(() => {
+    if (!error) return;
+    field.current?.focus();
+    field.current?.select();
+    reset();
+  }, [error]);
+  useEffect(() => reset(), [link]);
 
   return (
     <div className={referral ? "ref-link" : "invite-link"}>
@@ -30,8 +25,8 @@ export function CopyLink({ link, referral = false }: { link: string; referral?: 
         aria-label={referral ? t("Votre lien de parrainage") : t("Lien d'invitation")}
         onFocus={(event) => event.currentTarget.select()}
       />
-      <Button type="button" variant={referral ? "default" : "secondary"} onClick={copy} aria-live="polite">
-        {copied === link ? t("Lien copié") : t("Copier le lien")}
+      <Button type="button" variant={referral ? "default" : "secondary"} onClick={() => copy(link)} aria-live="polite">
+        {copied ? t("Lien copié") : t("Copier le lien")}
       </Button>
     </div>
   );

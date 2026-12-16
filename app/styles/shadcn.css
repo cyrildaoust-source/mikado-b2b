@@ -130,3 +130,51 @@ body:has(.catalogue-dock) [data-sonner-toaster][data-y-position="bottom"] {
   color: var(--bouton-pastille-critique-texte);
   border-color: var(--bouton-pastille-critique-filet);
 }
+
+/* Même marque de sélection dans les menus et les listes de destination. */
+:is([data-slot="dropdown-menu-radio-item"], [data-slot="select-item"])[data-state="checked"] {
+  background: var(--choix-fond);
+  color: var(--choix);
+  font-weight: var(--graisse-600);
+}
+:is([data-slot="dropdown-menu-radio-item"], [data-slot="select-item"])[data-highlighted] {
+  outline: var(--trait-1) solid var(--line-hover);
+  outline-offset: var(--espace-moins-1);
+}
+
+/* Les formulaires utilisables sans script gardent leur sélection native. */
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    select[data-slot="native-select"],
+    select[data-slot="native-select"]::picker(select) {
+      appearance: base-select;
+    }
+    select[data-slot="native-select"]::picker-icon {
+      display: none;
+    }
+    select[data-slot="native-select"]::picker(select) {
+      margin-block: var(--espace-4);
+      padding: var(--espace-6);
+      border: var(--trait-1) solid var(--line);
+      border-radius: var(--rayon-12);
+      background: var(--surface);
+      box-shadow: var(--shadow-float);
+    }
+    select[data-slot="native-select"] option {
+      min-height: var(--taille-40);
+      padding: var(--espace-8) var(--espace-12);
+      border-radius: var(--radius-small);
+      color: var(--ink);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    select[data-slot="native-select"] option:hover {
+      background: var(--field);
+    }
+    select[data-slot="native-select"] option:checked {
+      background: var(--choix-fond);
+      color: var(--choix);
+      font-weight: var(--graisse-600);
+    }
+  }
+}

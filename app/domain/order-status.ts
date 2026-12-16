@@ -66,3 +66,9 @@ export const BRAND_STEP_LABEL: Record<BrandStep, string> = {
   ordered: "Commandé",
   arrived: "Arrivé",
 };
+
+export function receivedOf(b: { lines: { qty: number; received: number }[] }) {
+  const total = b.lines.reduce((s, l) => s + l.qty, 0);
+  const received = b.lines.reduce((s, l) => s + l.received, 0);
+  return { received, total, partial: received > 0 && received < total };
+}

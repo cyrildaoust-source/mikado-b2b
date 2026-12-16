@@ -1,4 +1,4 @@
-import { decodeEntities } from "./html-text";
+import { decodeEntities as decode, supplierPage } from "./html-text";
 
 /*
  * Designers Guild (designersguild.com) : la page /fabric (et /wallpaper)
@@ -13,16 +13,16 @@ export const DG_IMAGE = /^https:\/\/www\.designersguild\.com\/assets\/img\/(?:fa
 export type DgCard = { name: string; reference: string; image: string };
 export type DgColour = { collection: string; colour: string; image: string };
 
-const decode = decodeEntities;
-
 export function dgCards(html: string): DgCard[] {
   const out: DgCard[] = [];
-  for (const li of html.split(/<li class="card"/).slice(1)) {
-    const img = li.match(/<img[^>]*\bsrc="(?:\/|https:\/\/www\.designersguild\.com\/)?(assets\/img\/(?:fabric|wallpaper)\/\d{1,9}\.(?:webp|jpe?g|png))"/i);
-    const name = li.match(/<h3>([^<]+)<\/h3>/);
-    const ref = li.match(/<p class="meta">([^<]+)<\/p>/);
-    if (!img || !name) continue;
-    out.push({ name: decode(name[1]), reference: ref ? decode(ref[1]) : "", image: `${DG_SITE}/${img[1]}` });
+  const $ = supplierPage(html);
+  for (const li of $("li.card")) {
+    const card = $(li);
+    const src = card.find("img[src]").first().attr("src") ?? "";
+    const image = src.startsWith("https://") ? src : DG_SITE + "/" + src.replace(/^\//, "");
+    const name = decode(card.find("h3").first().text());
+    if (name && DG_IMAGE.test(image))
+      out.push({ name, reference: decode(card.find("p.meta").first().text()), image });
   }
   return out;
 }

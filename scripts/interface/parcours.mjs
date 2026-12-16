@@ -1,0 +1,305 @@
+import { relations } from "./relations.mjs";
+import assert from "node:assert/strict";
+import { devices } from "playwright";
+
+const verify = async (target, pattern) => {
+  await target.waitFor({ state: "visible" });
+
+  if (pattern) assert.match(await target.innerText(), pattern);
+};
+
+// Un vrai appui au clavier, puis contrôle du contenu rendu et de la fermeture.
+export async function reveal(main, selector, content, pattern) {
+  const panel = main.locator(selector).first();
+  const summary = panel.locator(":scope > [data-slot=collapsible-trigger]");
+  const detail = panel.locator(content).first();
+  await verify(summary);
+  assert.equal(await detail.isVisible(), false, selector + " déjà ouvert");
+  await summary.scrollIntoViewIfNeeded();
+  await summary.press("Enter");
+  await verify(detail, pattern);
+  await fit(main);
+  await summary.press("Space");
+  await detail.waitFor({ state: "hidden" });
+  assert(await summary.evaluate((el) => el === document.activeElement), "Focus perdu");
+}
+
+export async function fit(main) {
+  const issues = await main.evaluate((root) => {
+    const width = document.documentElement.clientWidth;
+    const out = [];
+
+    if (document.documentElement.scrollWidth > width + 1) out.push("page");
+
+    for (const el of root.querySelectorAll("button, a[href], input, select, summary, textarea")) {
+      if (!el.checkVisibility({ visibilityProperty: true }) || el.closest(".visually-hidden, [hidden]"))
+        continue;
+      const r = el.getBoundingClientRect();
+
+      if (r.width > 2 && (r.left < -1 || r.right > width + 1)) out.push(el.outerHTML.slice(0, 100));
+    }
+
+    return out;
+  });
+
+  assert.deepEqual(issues, [], "Commandes hors écran " + issues.slice(0, 2).join(", "));
+}
+
+async function photos(main) {
+  const preview = main.locator(".project-preview").first();
+  await verify(preview);
+  await preview.scrollIntoViewIfNeeded();
+  await preview
+    .locator("img")
+    .first()
+    .evaluate(async (img) => {
+      await img.decode();
+
+      if (!img.naturalWidth || img.getBoundingClientRect().width < 20) throw Error("Image absente");
+    });
+}
+
+async function more(main, selector, count) {
+  await main.getByText("Voir plus", { exact: true }).first().press("Enter");
+  await verify(main.locator(selector).nth(count - 1));
+  assert.equal(await main.locator(selector).count(), count);
+  await fit(main);
+}
+
+const shared = {
+  "/app": {
+    heading: /Accueil/,
+    primary: ".portfolio-actions a[href*='relance']",
+    compact: [".dash-task", 3],
+    panel: ["#dash-orders", ".delivery-list", /Maison Brugmann/],
+    async task(main, admin) {
+      await photos(main);
+      await verify(
+        main.locator(".portfolio-value"),
+        admin ? /12[\s\S]*128\s*295,59/ : /9[\s\S]*113\s*611,05/,
+      );
+      assert.equal(await main.locator(".portfolio-stages a").count(), 3);
+      await verify(main.locator(".dash-task").first(), /Bureau Louise[\s\S]*Relancer/);
+      await more(main, ".dash-task", 8);
+      await main.getByRole("button", { name: "Réduire", exact: true }).click();
+      assert.equal(await main.locator(".dash-task").count(), 3);
+
+      if (admin) await verify(main.locator('a[href="/app/admin"]'));
+      else await reveal(main, "#activite", ".feed-row", /Studio Louise/);
+      await main.locator(".portfolio-value").click();
+      await main.page().waitForURL("**/app/devis?status=ongoing");
+      await verify(main.locator(".project-open").nth(admin ? 11 : 8));
+      assert.equal(await main.locator(".project-open").count(), admin ? 12 : 9);
+    },
+  },
+  "/app/devis": {
+    heading: /devis/i,
+    primary: 'input[name="q"]',
+    compact: [".project-open", 5],
+    panel: [".project-list .disclosure", "dl", /Dernière activité/],
+    async task(main, admin) {
+      await photos(main);
+      await verify(main.locator(".project-price").first(), /€.*HTVA/);
+      assert.equal(await main.locator("select[name=archi]").count(), admin ? 1 : 0);
+      await more(main, ".project-open", admin ? 14 : 11);
+      assert.equal(
+        await main.locator(".project-open").getByText("Villa du Lac", { exact: true }).count(),
+        admin ? 1 : 0,
+      );
+      await main.locator("input[name=q]").fill("Brugmann");
+      await main.page().waitForURL((u) => u.searchParams.get("q") === "Brugmann");
+      await main.locator(".project-open").nth(1).waitFor({ state: "detached" });
+      await verify(main.locator(".project-list dl"), /Élodie Martin/);
+      assert.equal(await main.locator(".project-open").count(), 1);
+      await main.locator(".project-open").click();
+      await main.page().waitForURL("**/app/quotes/4");
+      const title = main.locator("h1 textarea");
+      await verify(title);
+      assert.equal(await title.inputValue(), "Maison Brugmann");
+      const page = main.page();
+      await relations(page, new URL(page.url()).origin, admin, fit);
+    },
+  },
+  "/app/quotes/3": {
+    heading: /Montjoie/,
+    primary: ".row-menu button[aria-label=Projet]",
+    compact: [".room-preview", 3],
+    panel: [".quote-summary .disclosure", ".sumrow", /Produits retenus/],
+    async task(main) {
+      await photos(main);
+      const total = main.locator(".total-gross");
+      await verify(total, /TVAC[\s\S]*29\s*197,36/);
+      const before = await total.innerText();
+      assert.equal(await main.locator(".product-row").count(), 0);
+      const rooms = main.locator(".quote-lot");
+
+      for (const [i, n] of [3, 2, 2].entries()) {
+        const room = rooms.nth(i);
+        await room.locator(".room-preview").press("Enter");
+        const rows = room.locator(".product-row");
+        await verify(rows.first().locator('input[type="number"]').first());
+        assert.equal(await rows.count(), n);
+        await fit(main);
+        await verify(room.locator(".room-fold:focus"));
+        await room.locator(".room-fold").press("Space");
+        await verify(room.locator(".room-preview:focus"));
+      }
+
+      assert.equal(await total.innerText(), before);
+      await reveal(main, ".quote-summary .disclosure:last-child", ".payment-summary", /Acompte/);
+    },
+  },
+  "/app/compte": {
+    heading: /Mon compte/,
+    primary: ".account-block button",
+    compact: [".account-legal-links:visible", 0],
+    panel: ["#account-legal", ".account-legal-links", /Mentions légales/],
+    async task(main, admin) {
+      if (!admin) await reveal(main, "#account-language", "select[name=lang]");
+      assert.equal(await main.locator(".account-margin").count(), admin ? 0 : 1);
+
+      if (!admin) await reveal(main, ".account-margin", "input[name=marginAlert]");
+      await main.getByRole("button", { name: "Changer le mot de passe" }).click();
+      await verify(main.locator("input[name=current]"));
+      await main.getByRole("button", { name: "Annuler" }).click();
+    },
+  },
+};
+
+export const scenarios = {
+  architecte: {
+    ...shared,
+    "/app/parrainage": {
+      heading: /Parrainage/,
+      primary: ".ref-link button",
+      compact: [".ref-sim:visible", 0],
+      panel: ["#ref-how", ".ref-steps", /Partagez votre lien/],
+      async task(main) {
+        await main.locator("#ref-commission [data-slot=collapsible-trigger]").press("Enter");
+        const amount = main.locator(".ref-sim-amount");
+        const before = await amount.innerText();
+        await main.locator(".ref-sim-range input").press("ArrowRight");
+        assert.notEqual(await amount.innerText(), before);
+      },
+    },
+    "/app/catalogue": {
+      heading: /Catalogue/,
+      primary: ".catalogue-filters input[type=search]",
+      compact: [".catalogue-item", 12],
+      async unfold(main) {
+        await more(main, ".catalogue-item", 34);
+        const item = main.locator(".catalogue-item").last();
+        await verify(item, /Luce Cilindrica/);
+        await item.locator('a[href^="/app/catalogue/"]').first().click();
+        await main.page().waitForURL((u) => u.pathname === "/app/catalogue/234");
+        await verify(main.locator(".product-photo-open").first());
+        await main.page().waitForFunction(() => !document.activeViewTransition);
+        await main.page().goBack();
+        await verify(item, /Luce Cilindrica/);
+      },
+      async task(main) {
+        await verify(main.locator(".catalogue-add-form button").first());
+        const trigger = main.locator(".price-view-menu button").first();
+        const page = main.page();
+        await trigger.press("Enter");
+        await verify(page.getByRole("menuitemradio", { checked: true }));
+        await page.keyboard.press("Escape");
+        await page.getByRole("menu").waitFor({ state: "hidden" });
+        await verify(main.locator(".price-view-menu button:focus"));
+      },
+    },
+  },
+  admin: {
+    ...shared,
+    "/app/parrainage": {
+      heading: /Parrainage/,
+      primary: "#ref-make-title [data-slot=collapsible-trigger]",
+      compact: [".ref-link-form-body:visible", 0],
+      panel: ["#ref-make-title", "form", /Établir les relevés/],
+      async task(main) {
+        await reveal(main, "#ref-link-title", ".ref-link-form-body", /Enregistrer le parrain/);
+      },
+    },
+    "/app/admin": {
+      heading: /Administration/,
+      primary: 'a[href="/app/a-facturer"]',
+      compact: [".recent-project", 3],
+      panel: [".dash-task .disclosure", "small", /Temps estimé/],
+      async task(main) {
+        await photos(main);
+        await main.locator("#admin-daily > [data-slot=collapsible-trigger]").press("Enter");
+        await main.locator("#supplier-orders > [data-slot=collapsible-trigger]").press("Enter");
+        await verify(main.locator(".dash-late"), /transfert/);
+        await reveal(main, "#supplier-receive", ".purchase-stream", /Muuto/);
+        await more(main, ".recent-project", 5);
+      },
+    },
+    "/app/activite": {
+      heading: /Activité/,
+      primary: ".activity-people a",
+      compact: [".activity-people > li", 4],
+      panel: ["#act-funnel", "ol", /./],
+      async task(main) {
+        await reveal(main, "#act-journal", ".journal", /./);
+        await reveal(main, "#act-models", ".dash-stats", /Ouvertures pCon/);
+        await reveal(main, "#act-losses", "p", /motif/);
+        await more(main, ".activity-people > li", 7);
+      },
+    },
+    "/app/utilisateurs": {
+      heading: /Accès/,
+      primary: ".access-create [data-slot=collapsible-trigger]",
+      compact: [".access-people > li", 4],
+      panel: [".access-create", "form", /Prénom/],
+      async task(main, _admin, audit) {
+        const page = main.page();
+        const row = main.locator(".row-menu").first();
+        await row.locator("button").press("Enter");
+        await verify(page.getByRole("menuitem", { name: "Fiche bureau" }));
+        await verify(page.getByRole("menuitem", { name: /Pratique/ }));
+        await audit(page);
+        await page.keyboard.press("Escape");
+        await page.getByRole("menu").waitFor({ state: "hidden" });
+
+        if (page.viewportSize().width === 390) {
+          const phone = await page.context().browser().newPage({
+            ...devices["iPhone SE"], viewport: { width: 320, height: 568 }, locale: "fr-BE",
+            reducedMotion: "reduce",
+          });
+
+          try {
+            phone.setDefaultTimeout(8000);
+            await phone.goto(page.url());
+            const menu = phone.locator(".access-people .row-menu").first();
+            await menu.locator("button").tap();
+            await verify(phone.getByRole("menuitem", { name: "Fiche bureau" }));
+            await fit(phone.locator("main"));
+            await audit(phone);
+            await phone.getByRole("menuitem", { name: "Fiche bureau" }).tap();
+            await phone.waitForURL((u) => u.pathname === "/app/cabinet" && u.searchParams.has("compte"));
+            await verify(phone.locator("main h1").filter({ hasText: "Bureau de Salomé André" }));
+          } finally {
+            await phone.close();
+          }
+        }
+
+        await more(main, ".access-people > li", 8);
+        await main.locator(".user-name a").first().click();
+        await verify(main.locator('a[href*="/app/devis?archi="]'));
+        await verify(main.locator('a[href*="/app/cabinet?compte="]'));
+      },
+    },
+    "/app/commandes": {
+      heading: /Commandes/,
+      primary: ".orders-tabs a[aria-current=page]",
+      compact: [".order-overview .orders-controls:visible", 0],
+      panel: [".order-overview .disclosure", ".orders-lines", /AND-EV8/],
+      async task(main) {
+        await main.locator(".order-overview [data-slot=collapsible-trigger]").first().click();
+        await verify(main.locator(".orders-controls:visible button").first(), /Commandé/);
+        await main.locator(".orders-tabs a[href*='en-route']").click();
+        await verify(main.locator(".orders-empty"), /en route/);
+      },
+    },
+  },
+};

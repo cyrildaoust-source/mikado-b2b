@@ -1,3 +1,4 @@
+import { stockCsv } from "../app/domain/csv";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -10,7 +11,6 @@ import {
   parseChecked,
   parseStockInput,
   proposalsOf,
-  stockCsv,
   stockFor,
 } from "../app/domain/sample-stock";
 

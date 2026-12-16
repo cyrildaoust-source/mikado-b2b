@@ -18,11 +18,7 @@ import { designerOf } from "../app/components/catalog/Specs";
 /** Endroits où le nom reste du texte, et pourquoi. */
 const ADMIS: ReadonlyMap<string, string> = new Map(Object.entries({
   "app/components/catalog/BrandLink.tsx": "le lien lui-même",
-  "app/routes/app.catalogue._index.tsx": "la carte entière est déjà un lien vers la fiche",
-  "app/components/quote/CatalogueBrowser.tsx": "volet d'ajout du devis : on ne quitte pas le devis",
-  "app/components/samples/StockBrowser.tsx": "titre d'un volet qui s'ouvre au clic",
   "app/components/documents/InspirationDocument.tsx": "document remis au client, hors de l'outil",
-  "app/routes/app.catalogue.$id.tsx": "nom posé à la place d'une photo manquante",
 }));
 
 test("relations : un nom de marque affiché est un lien vers sa page", () => {
@@ -43,6 +39,7 @@ test("relations : les adresses des pages liées", () => {
     "/app/catalogue?marque=%26Tradition&famille=Canap%C3%A9s",
   );
   assert.equal(designerHref("Hans J. Wegner"), "/app/catalogue?designer=Hans%20J.%20Wegner");
+  assert.equal(designerHref("Hans J. Wegner", "Vitra"), "/app/catalogue?marque=Vitra&designer=Hans%20J.%20Wegner");
   assert.equal(collectionHref("Serax", "Inku"), "/app/catalogue?marque=Serax&q=Inku");
 });
 
@@ -57,4 +54,37 @@ test("relations : le designer d'une fiche se lit dans ses caractéristiques", ()
   const groups = productSpecs([f("designer", "Designer", "Space Copenhagen"), f("width_cm", "Largeur", "40")]);
   assert.equal(designerOf(groups), "Space Copenhagen");
   assert.equal(designerOf(productSpecs([f("width_cm", "Largeur", "40")])), "");
+});
+
+test("navigation par tag public, marque, client et produit sans perdre le devis", async () => {
+  const { tagLabel, tagHref, brandQuotesHref, customerQuotesHref, productQuotesHref } = await import("../app/domain/relations");
+  const { parseCatalogQuery, catalogSearch } = await import("../app/domain/catalog-query");
+  const { catalogueLinks } = await import("../app/domain/add-target");
+  const { catalogQuery } = await import("../app/services/catalog.server");
+  const tag = "Matière: cuir & chêne";
+  const href = catalogueLinks("18")(tagHref(tag, { pieces: true }));
+  const url = new URL(href, "https://demo.local");
+  assert.equal(url.searchParams.get("devis"), "18");
+  const filter = parseCatalogQuery(url.searchParams);
+  assert.equal(filter.tag, tag);
+  assert.equal(catalogSearch(filter).get("tag"), tag);
+  assert.equal(filter.rayon, "pieces");
+  assert.equal(tagLabel(tag), "cuir & chêne");
+  assert.equal(tagLabel("compta: interne"), "");
+  assert.equal(parseCatalogQuery(new URLSearchParams("tag=interne")).tag, "");
+  assert.ok(catalogQuery([], filter).includes('tag:"Matière: cuir & chêne"'));
+  assert.equal(brandQuotesHref("&Tradition"), "/app/devis?marque=%26Tradition");
+  assert.equal(customerQuotesHref("Élodie & Cie"), "/app/devis?client=%C3%89lodie%20%26%20Cie");
+  assert.equal(productQuotesHref("201"), "/app/devis?produit=201");
+});
+
+test("l’outil ne présente aucun tableau interactif", () => {
+  const screens = fichiers("app", /\.tsx$/)
+    .filter(({ path }) => path.startsWith("app/routes/app.") || path.startsWith("app/components/"))
+    .filter(({ path }) => !path.endsWith("Document.tsx"))
+    // Le composant de base reste disponible dans la galerie de référence /mark.
+    .filter(({ path }) => path !== "app/components/ui/table.tsx" && !path.startsWith("app/components/shadcn-gallery/"));
+
+  assert.deepEqual(screens.filter(({ text }) => /<(?:table|Table)\b|role="table"/.test(text))
+    .map(({ path }) => path), []);
 });

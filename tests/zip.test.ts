@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { listZip, readZipEntry, zipImages } from "../app/domain/zip";
+import { zipImages } from "../app/domain/zip";
 
 test("zip : liste les photos et les décompresse", async () => {
   const dir = mkdtempSync(join(tmpdir(), "zip-"));
@@ -17,15 +17,15 @@ test("zip : liste les photos et les décompresse", async () => {
   execFileSync("python3", ["-c", `import shutil; shutil.make_archive(${JSON.stringify(join(dir, "pack"))}, "zip", ${JSON.stringify(dir)})`]);
   const b = readFileSync(join(dir, "pack.zip"));
   const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-  const images = zipImages(listZip(buf));
+  const images = await zipImages(buf);
   assert.deepEqual(images.map((e) => e.name), ["Hallingdal 65/1000_0130.jpg"]);
-  const data = await readZipEntry(buf, images[0]);
+  const data = images[0].data;
   assert.equal(data.length, 5000);
   assert.ok(Buffer.from(data).equals(photo));
 });
 
-test("zip : un fichier qui n'est pas une archive est refusé", () => {
-  assert.throws(() => listZip(new ArrayBuffer(100)), /archive zip/);
+test("zip : un fichier qui n'est pas une archive est refusé", async () => {
+  await assert.rejects(zipImages(new ArrayBuffer(100)), /archive zip/);
 });
 
 // Constat 31 (15/12/2026) : le dossier complet d'un projet porte un tableur
@@ -53,4 +53,15 @@ test("dossier complet : tableur des versions et accords, en euros", async () => 
   assert.ok(lines.some((l) => l.startsWith("Accord du client;R1;") && l.includes(";246,90;51,85;298,75;'=SOMME(A1)")));
   assert.ok(lines.some((l) => l.startsWith("Facture Mikado Deco;R1;") && l.includes("200,00;42,00;242,00;Pas encore facturé")));
   assert.doesNotMatch(csv, /24690|"htva"/);
+});
+
+test("zip : filtre les fichiers cachés et limite les aperçus à 300 photos", async () => {
+  const { default: JSZip } = await import("jszip");
+  const archive = new JSZip();
+  archive.file("a/.b.jpg", "cachée").file("vide.webp", "").file("note.txt", "texte");
+  for (let i = 0; i < 305; i++) archive.file("Étoffe/" + i + ".jpg", String(i));
+  const images = await zipImages(await archive.generateAsync({ type: "arraybuffer", compression:"DEFLATE" }));
+  assert.equal(images.length, 300);
+  assert.equal(images[0].name, "Étoffe/0.jpg");
+  assert.equal(images[299].name, "Étoffe/299.jpg");
 });

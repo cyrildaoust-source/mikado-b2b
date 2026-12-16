@@ -126,3 +126,22 @@ test("export comptable : lecture et écarts", () => {
     ],
   );
 });
+
+test("CSV : une description multiligne reste sur la même facture", () => {
+  const csv='Number;Description;HTVA;Paiement\r\nINV-042;"Living room\r\nSecond floor";125,90;Paid';
+  assert.deepEqual(parseAccountingCsv(csv),[{number:"INV-042",net:12590,cancelled:false,paid:true}])
+})
+test("CSV : tabulation et guillemets doublés", () => {
+  const csv='Number\tDescription\tHTVA\tPaiement\nINV-002\t"4"" brass"\t1.234,56\tPaid';
+  assert.deepEqual(parseAccountingCsv(csv),[{number:"INV-002",net:123456,cancelled:false,paid:true}])
+})
+test("CSV : guillemets non fermés", () => {
+  assert.throws(()=>parseAccountingCsv('Number;Description;HTVA\nINV-001;"No ending;20,00'))
+})
+test("CSV : une ligne tronquée est refusée", () => {
+  assert.throws(()=>parseAccountingCsv('Number;Description;HTVA;Paiement\nINV-001;Example'))
+})
+test("CSV : en-tête entre guillemets avec des virgules", () => {
+  const csv='Number;"rue, code, ville, pays, quartier";HTVA;Paiement\r\nINV-042;Bruxelles;125,90;Paid';
+  assert.deepEqual(parseAccountingCsv(csv),[{number:"INV-042",net:12590,cancelled:false,paid:true}])
+})

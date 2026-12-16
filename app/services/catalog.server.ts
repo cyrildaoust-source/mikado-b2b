@@ -1,6 +1,8 @@
 import { literalFold } from "../domain/search-fold";
 import { rankBySearch } from "../domain/search-rank";
 import { createHash } from "node:crypto";
+import { tagLabel } from "../domain/relations";
+import { demoIllustration } from "./demo-illustration";
 import { DEMO_REEL } from "./demo-catalogue-reel";
 import { dashed, cents } from "../domain/quote";
 import { memo } from "./memo.server";
@@ -63,6 +65,7 @@ export type CatalogVariant = {
   image: string;
 };
 export type CatalogProduct = CatalogCard & {
+  publicTags?: string[];
   description: string;
   specs: SpecGroup[];
   models3d: Models3d | null;
@@ -96,6 +99,7 @@ export type CatalogFilters = {
   type?: string;
   types?: string[];
   q?: string;
+  tag?: string;
   ids?: string[];
   rayon?: Shelf;
   enStock?: boolean;
@@ -135,6 +139,9 @@ export function catalogQuery(
     parts.push(
       `(${[...types.map((t) => `product_type:${quoted(t)}`), ...ids.map((id) => `id:${id}`)].join(" OR ")})`,
     );
+
+  if (filters.tag && tagLabel(filters.tag)) parts.push(`tag:${quoted(filters.tag)}`);
+
   if (filters.enStock) parts.push(IN_STOCK_QUERY);
   const u = universeQuery(filters);
   if (u) parts.push(u);
@@ -326,6 +333,7 @@ export async function otherShelfCount(
   const rules = await brandRules();
   const other: CatalogFilters = {
     q: filters.q,
+    tag: filters.tag,
     vendors: filters.vendors,
     rayon: shelfOf(filters.rayon) === "pieces" ? "catalogue" : "pieces",
   };
@@ -660,6 +668,7 @@ export async function getCatalogProduct(
   }
   return {
     ...base,
+    publicTags: [...new Set(p.tags?.filter(tagLabel) ?? [])],
     minPrice: Number.isFinite(base.minPrice) ? base.minPrice : Math.min(...prices),
     maxPrice: Number.isFinite(base.maxPrice) ? base.maxPrice : Math.max(...prices),
     hiddenVariants: (p.variants?.nodes.length ?? 0) - productVariants.length,
@@ -730,6 +739,8 @@ function demo(
     image: "",
   }));
   const prices = productVariants.map((v) => v.price);
+  const image = demoIllustration(productType, color);
+
   return {
     id: `gid://shopify/Product/${n}`,
     numericId: String(n),
@@ -737,19 +748,22 @@ function demo(
     vendor,
     productType,
     status,
-    image: swatch(color, title),
+    image,
     imageAlt: title,
     minPrice: Math.min(...prices),
     maxPrice: Math.max(...prices),
     variants: productVariants.length,
     leadTime: leadTimeLabel(DEMO_LEAD[n % DEMO_LEAD.length], vendor, DEMO_SOURCED),
+    publicTags: /canapé|fauteuil/i.test(productType) ? ["Salon", "Tissu"]
+      : /table|tabouret/i.test(productType) ? ["Salle à manger"] : tags.filter(tagLabel),
     sparePart: isSparePart({ title, vendor, productType, tags }),
     stock: DEMO_STOCK.get(n) ?? 0,
     description: `${title} de ${vendor}. Fiche fictive pour la démonstration : dimensions, matières et finitions viennent de Shopify en réel.`,
+    designer: "Studio fictif",
     ...specsAndCategories(demoSpecs(n)),
     models3d: productModels3d(demoSpecs(n), vendor),
     images: [
-      { url: swatch(color, title), alt: title },
+      { url: image, alt: title },
       { url: swatch(jeton("--couleur-8a8577"), "Détail"), alt: `${title}, détail` },
     ],
     options: [{ name: "Finition", values: variants.map(([t]) => t) }],
@@ -831,6 +845,7 @@ function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
   return demoProducts
       .filter((p) => isVisible(p, rules))
       .filter((p) => p.sparePart === pieces)
+      .filter((p) => !filters.tag || p.publicTags?.includes(filters.tag))
       .filter((p) => !filters.enStock || (p.stock ?? 0) > 0)
       .filter((p) => !filters.univers || universeOfCategory(categoryOfProduct(p)) === filters.univers)
       .filter((p) => !filters.vendors?.length || filters.vendors.includes(p.vendor))

@@ -117,34 +117,6 @@ s-section,
   box-shadow: none;
 }
 
-
-
-.quote-table {
-  border-top: 0;
-}
-.quote-table th {
-  padding-block: var(--espace-10);
-  border-bottom: var(--trait-1) solid var(--line);
-  color: var(--ink-3);
-  font-size: var(--t-tiny);
-  font-weight: var(--graisse-400);
-}
-.quote-table td {
-  padding-block: var(--espace-14);
-  border-bottom-color: var(--line);
-}
-.quote-table td:first-child a {
-  font-weight: var(--graisse-500);
-}
-@media (hover: hover) and (pointer: fine) {
-  .quote-table:not(.brand-table) tbody tr:hover {
-    background: var(--ground);
-    box-shadow:
-    var(--espace-moins-16) 0 0 var(--ground),
-    var(--espace-16) 0 0 var(--ground);
-  }
-}
-
 .catalogue-head {
   align-items: center;
 }

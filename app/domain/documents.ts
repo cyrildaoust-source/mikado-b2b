@@ -3,6 +3,8 @@
 // leurs réglages (couverture, photos, descriptions, références, sous-totaux,
 // détail des prix). Rien n'est enregistré : les réglages voyagent dans l'adresse
 // du PDF, et le devis commercial aux réglages d'origine reste le PDF figé.
+import { documentImage } from "./document-image";
+export { documentImage } from "./document-image";
 import { isOneOf } from "./one-of";
 import { expandLine, lineTotal, quoteSections, type Line, type QuoteState } from "./quote";
 import { findDimensions, splitFinish } from "./site-sheet";
@@ -178,17 +180,6 @@ export function plainText(html: string, max = 420): string {
   const cut = text.slice(0, max);
   const at = Math.max(cut.lastIndexOf(" "), cut.lastIndexOf("\n"));
   return `${cut.slice(0, at > max * 0.6 ? at : max).trim()}…`;
-}
-
-export function documentImage(src: string | undefined | null): string {
-  if (!src) return "";
-  if (/^data:image\/(png|jpeg|webp|svg\+xml)[;,]/.test(src)) return src;
-  try {
-    const u = new URL(src);
-    return u.protocol === "https:" && u.hostname === "cdn.shopify.com" ? src : "";
-  } catch {
-    return "";
-  }
 }
 
 export type RoomProduct = {

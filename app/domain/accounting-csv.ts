@@ -1,3 +1,4 @@
+import Papa from "papaparse";
 export type AccountingRow = {
   number: string;
   net: number | null;
@@ -40,28 +41,6 @@ const PAYMENT = [
   "paiement",
 ];
 
-function splitLine(line: string, sep: string) {
-  const out: string[] = [];
-  let cur = "",
-    quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quoted) {
-      if (c === '"' && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (c === '"') quoted = false;
-      else cur += c;
-    } else if (c === '"') quoted = true;
-    else if (c === sep) {
-      out.push(cur);
-      cur = "";
-    } else cur += c;
-  }
-  out.push(cur);
-  return out.map((v) => v.trim());
-}
-
 export function parseEuros(raw: string): number | null {
   let v = raw.replace(/[€\s  ]/g, "");
   if (!v) return null;
@@ -79,15 +58,15 @@ export function parseEuros(raw: string): number | null {
 }
 
 export function parseAccountingCsv(text: string): AccountingRow[] {
-  const lines = text
-    .replace(/^﻿/, "")
-    .split(/\r?\n/)
-    .filter((l) => l.trim());
-  if (!lines.length) throw Error("Le fichier est vide.");
-  const sep = [";", ",", "\t"].sort(
-    (a, b) => lines[0].split(b).length - lines[0].split(a).length,
-  )[0];
-  const head = splitLine(lines[0], sep).map(norm);
+  const { data: rows, errors } = Papa.parse<string[]>(text, {
+    skipEmptyLines: "greedy",
+    delimitersToGuess: [";", ",", "\t"],
+  });
+  if (errors.some((e) => e.type === "Quotes")) throw Error("Guillemets non fermés dans le fichier CSV.");
+  if (!rows.length) throw Error("Le fichier est vide.");
+  if (rows.some((row) => row.length !== rows[0].length))
+    throw Error("Une ligne du fichier CSV ne contient pas le bon nombre de colonnes.");
+  const head = rows[0].map(norm);
   const find = (names: string[]) => head.findIndex((h) => names.includes(h));
   const iNumber = find(NUMBER),
     iNet = find(NET),
@@ -97,8 +76,7 @@ export function parseAccountingCsv(text: string): AccountingRow[] {
     throw Error(
       "Colonne du numéro de facture introuvable (« Numéro », « Number » ou « Référence »).",
     );
-  return lines.slice(1).flatMap((l) => {
-    const c = splitLine(l, sep);
+  return rows.slice(1).flatMap((c) => {
     const number = (c[iNumber] ?? "").trim();
     if (!number) return [];
     const state = norm(c[iState] ?? "");

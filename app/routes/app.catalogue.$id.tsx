@@ -1,3 +1,5 @@
+import { productQuotesHref, tagHref, tagLabel } from "../domain/relations";
+import { linkedQuoteCount } from "../services/quotes.server";
 import { Toggle } from "~/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { rawText, type FormValue } from "../domain/form-value";
@@ -83,7 +85,8 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     },
   );
   if (!product) throw new Response("Produit introuvable", { status: 404 });
-  const [quotes, target, brand, samples, { usualLeadTimes }] = await Promise.all([
+
+  const [quotes, target, brand, samples, { usualLeadTimes }, related] = await Promise.all([
     readOnly ? [] : openQuotes(c.shop, ownerScope(c)),
     readOnly ? null : currentQuotePanel(request, c.shop, ownerScope(c)),
     db.brandSetting
@@ -94,6 +97,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       .catch(() => null),
     stockForProduct(product),
     brandData(),
+    linkedQuoteCount(c.shop, ownerScope(c), { product }),
   ]);
   const lead = leadInfo(product, brand, usualLeadTimes);
   // Pièces et produits des devis récents : le panneau d'ajout les propose
@@ -126,6 +130,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     product.productVariants[0]?.id;
   return {
     product,
+    related,
     category: product.productType ? categoryOfProduct(product) : "",
     quotes,
     catalogueTarget: target ? String(target.id) : quoteParam(request) === NO_QUOTE ? NO_QUOTE : null,
@@ -221,7 +226,8 @@ function photoChargee(image: HTMLImageElement | null) {
 
 export default function Product() {
   const { t: tt, tx } = useT();
-  const { product, category, quotes, panels, catalogueTarget, initial, lead, sampleVariants, demo, canQuote, canSample, readOnly } =
+
+  const { product, related, category, quotes, panels, catalogueTarget, initial, lead, sampleVariants, demo, canQuote, canSample, readOnly } =
     useLoaderData<typeof loader>();
   // Envoi sans JavaScript : la page revient avec le résultat.
   const result: AddResult | undefined = useActionData<typeof action>();
@@ -337,7 +343,6 @@ export default function Product() {
               </button>
             ) : (
               <span className="catalogue-nophoto">
-                {product.vendor}
                 <small>{tt("Photo à venir")}</small>
               </span>
             )}
@@ -370,17 +375,25 @@ export default function Product() {
                 catégorie et le designer ouvrent leur page, en plus du fil
                 d'Ariane. */}
             <p className="product-relations">
-              <Link to={brand} className="product-relation-brand">
-                {product.vendor}
-              </Link>
+              <Link to={brand} className="product-relation-brand">{product.vendor}</Link>
               {category && (
                 <Link to={family}>{category}</Link>
               )}
               {designer && (
-                <Link to={keepQuote(designerHref(designer))}>{tt("par {designer}", { designer })}</Link>
+                <Link to={keepQuote(designerHref(designer, product.vendor, rayon))}>{tt("par {designer}", { designer })}</Link>
               )}
             </p>
             <h1>{tidy(product.title)}</h1>
+            {!!(product.publicTags?.length || related) && (
+              <div className="related-paths">
+                {product.publicTags?.map((tag) => (
+                  <Link key={tag} className="catalogue-tag" to={keepQuote(tagHref(tag, rayon))}>{tagLabel(tag)}</Link>
+                ))}
+                {related > 0 && (
+                  <Link className="related-quotes" to={productQuotesHref(product.numericId)}>{tt("Devis liés")} · {related}</Link>
+                )}
+              </div>
+            )}
           </div>
           {variant && (
             <div className="product-price-row">

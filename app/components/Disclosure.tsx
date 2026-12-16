@@ -4,6 +4,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collap
 
 export function Disclosure({
   title,
+  id,
+  tabIndex,
   aside,
   defaultOpen,
   onOpenChange,
@@ -12,6 +14,8 @@ export function Disclosure({
   children,
 }: {
   title: ReactNode;
+  id?: string;
+  tabIndex?: number;
   aside?: ReactNode;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -20,7 +24,7 @@ export function Disclosure({
   children: ReactNode;
 }) {
   return (
-    <Collapsible defaultOpen={defaultOpen} onOpenChange={onOpenChange} className={`disclosure ${className}`.trim()}>
+    <Collapsible id={id} tabIndex={tabIndex} defaultOpen={defaultOpen} onOpenChange={onOpenChange} className={`disclosure ${className}`.trim()}>
       <CollapsibleTrigger className="group/disclosure">
         <ChevronRight className="size-3.5 shrink-0 transition-transform group-data-[state=open]/disclosure:rotate-90" aria-hidden="true" />
         <span>{title}</span>

@@ -34,6 +34,8 @@ export function CataloguePrice({
   const { t, money } = useT();
   const pro = useProPricing();
   const shown = viewPrice(cents, usePriceView(), pro);
+  const hasPriceMenu = useRouteLoaderData<AppLoader>("routes/app")?.canQuote;
+  const showKind = !reserveViews || !hasPriceMenu || shown.pending;
   const prefix = from ? t("dès ") : "";
   return (
     <span className={`shown-price ${className}`}>
@@ -41,7 +43,7 @@ export function CataloguePrice({
         {prefix}
         {money(shown.cents)}
       </span>
-      <small className={`shown-price-kind${shown.pending ? " pending" : ""}`}>
+      <small className={showKind ? `shown-price-kind${shown.pending ? " pending" : ""}` : "sr-only"}>
         {t(shown.kind)}
       </small>
       {reserveViews && PRICE_VIEWS.map((view) => {
@@ -53,7 +55,7 @@ export function CataloguePrice({
         return (
           <span key={view} aria-hidden="true" className="price-reserve">
             <span>{prefix}{money(price.cents).replace(/\d/g, "0")}</span>
-            <small className="shown-price-kind">{t(price.kind)}</small>
+            {showKind && <small className="shown-price-kind">{t(price.kind)}</small>}
           </span>
         );
       })}

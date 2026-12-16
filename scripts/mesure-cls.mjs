@@ -691,7 +691,7 @@ async function measureWidth(w) {
       // où il est caché, « Ajouter des produits » sous les lignes du devis.
       let bouton = page.locator("button.catalogue-toggle");
       if (!(await bouton.isVisible().catch(() => false)))
-        bouton = page.locator(".section-toolbar button", { hasText: AJOUTER }).first();
+        bouton = page.locator(".quote-header button, .section-toolbar button", { hasText: AJOUTER }).first();
       if (!dans && (await bouton.isVisible().catch(() => false))) {
         await bouton.click().catch(() => null);
         await page.waitForTimeout(600);
@@ -1654,7 +1654,7 @@ await parcours(1275, 690, "/app/catalogue", "fiche · un seul retour après chan
 // À la réponse, la première carte doit rester utilisable sans remonter.
 if (ouvert) for (const [w, h, term, count] of [[740, 340, "EV8H", 1], [844, 390, "Wave", 3]]) {
   await parcours(w, h, "/app/quotes/:ouvert", "devis · première action après recherche lente en paysage", async (page, row) => {
-    await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+    await page.locator(".quote-header button, .section-toolbar button", { hasText: AJOUTER }).first().click();
     const pane = page.locator(".catalogue-pane");
     const search = pane.locator("input[name=q]");
     const cards = pane.locator(".catalogue-item");
@@ -1717,13 +1717,14 @@ for (const w of [375, 1440]) {
   if (fiche) await parcours(w, height, "/app/catalogue/:fiche", "fiche · devis existant → nouveau → existant", async (page, row) => {
     await page.locator(".product-add > summary").click();
     const form = page.locator("#product-add");
-    const quote = form.locator("select[name=quote]");
-    const room = form.locator("select[name=room]");
+    const quote = form.locator("[data-field=quote]");
+    const valeur = () => form.locator("input[name=quote]").inputValue();
+    const room = form.locator("[data-field=room]");
     await page.waitForTimeout(400);
     await form.evaluate((e) => e.scrollIntoView({ block: "center" }));
-    const initial = await quote.inputValue();
+    const initial = await valeur();
     if (initial === "new" || !(await room.isEnabled())) throw new Error("devis avec pièce introuvable");
-    const positions = () => form.locator("select, input[name=qty], button.primary").evaluateAll((fields) =>
+    const positions = () => form.locator("[data-field], input[name=qty], button[type=submit], button:not([type])").evaluateAll((fields) =>
       fields.flatMap((e) => {
         const { x, y, width, height } = e.getBoundingClientRect();
         return [x, y, width, height];
@@ -1732,9 +1733,10 @@ for (const w of [375, 1440]) {
     const before = await positions();
     await take(page);
     for (const id of ["new", initial]) {
-      await quote.selectOption(id);
+      await quote.click();
+      await page.locator('[role="option"][data-value="' + id + '"]').click();
       await page.waitForTimeout(150);
-      if ((await quote.inputValue()) !== id || (await room.isDisabled()) !== (id === "new"))
+      if ((await valeur()) !== id || (await room.isDisabled()) !== (id === "new"))
         throw new Error("choix du devis ou état du champ Pièce incorrect");
       const after = await positions();
       if (before.length !== after.length || before.some((n, i) => Math.abs(n - after[i]) > 2))
@@ -1811,7 +1813,17 @@ for (const w of [375, 820]) {
     row.scroll = Math.max(Math.abs(during - before), Math.abs((await scrollY(page)) - before));
   });
 }
+// Le premier aperçu peut être moins haut que le geste mesuré.
+async function fullCatalogue(page) {
+  const preview = page.locator(".catalogue-results .voir-plus button");
+  if (await preview.isVisible()) await preview.click();
+  await page.locator(".catalogue-card").nth(15).waitFor({ state: "attached" });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await settle(page, 300);
+}
+
 await parcours(1440, 840, "/app/catalogue", "catalogue · barre du devis après défilement au-delà de la liste", async (page, row) => {
+  await fullCatalogue(page);
   const picker = page.locator(".catalogue-filters details.brand-picker").nth(1);
   const dock = page.locator(".catalogue-dock");
   await dock.waitFor();
@@ -1830,6 +1842,7 @@ await parcours(1440, 840, "/app/catalogue", "catalogue · barre du devis après 
   row.top = top(shifts);
 });
 await parcours(412, 786, "/app/catalogue", "catalogue · liste cachée par la barre de navigation", async (page, row) => {
+  await fullCatalogue(page);
   const picker = page.locator(".catalogue-filters details.brand-picker").nth(1);
   const dock = page.locator(".catalogue-dock");
   await dock.waitFor();
@@ -1919,6 +1932,7 @@ for (const w of [375, 1440]) {
   });
 }
 await parcours(1440, 800, "/app/catalogue", "catalogue · reprendre la lecture au clavier après une fiche", async (page, row) => {
+  await page.locator(".catalogue-results .voir-plus button").click();
   const card = page.locator(".catalogue-card:not(.is-group)").nth(12);
   await card.focus();
   await page.waitForTimeout(300);
@@ -2033,7 +2047,7 @@ if (args.pagination) {
     });
     let y;
     try {
-      await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+      await page.locator(".quote-header button, .section-toolbar button", { hasText: AJOUTER }).first().click();
       await card.waitFor();
       await pane.locator(".pane-scroll").evaluate((s) => s.scrollTo(0, s.scrollHeight));
       await pane.locator(".catalogue-more button:disabled").waitFor();
@@ -2500,23 +2514,23 @@ if (args.pagination) {
 }
 await parcours(1440, 800, "/app/devis", "devis · effacer puis changer de statut", async (page) => {
   const search = page.locator('.list-toolbar input[name="q"]');
-  const statuses = page.locator(".devis-page .list-card > nav");
-  const archived = statuses.locator('a[href*="status=archived"]');
+  const status = page.locator(".list-toolbar select[name=status]");
   await search.fill("xxyz");
   await search.press("Enter");
   await page.locator(".list-card .empty-state a").first().click();
   await page.waitForURL(base + "/app/devis");
   await page.waitForFunction(() => document.querySelector(".list-toolbar input[name=q]")?.value === "", null, { timeout: 5000 });
-  await archived.click();
+  await status.selectOption("archived");
   await page.waitForURL((u) => u.searchParams.get("status") === "archived");
-  await archived.and(page.locator('[aria-current=page]')).waitFor();
   if (new URL(page.url()).searchParams.get("q")) throw new Error("ancienne recherche envoyée");
+  if (await status.inputValue() !== "archived") throw new Error("filtre des devis archivés perdu");
   await page.locator('.pro-nav-links a[href="/app/devis"]').first().click();
   await page.waitForURL(base + "/app/devis");
-  await statuses.locator('a[href="/app/devis"][aria-current=page]').waitFor({ timeout: 5000 });
+  await page.waitForFunction(() => document.querySelector(".list-toolbar select[name=status]")?.value === "all", null, { timeout: 5000 });
 });
 for (const term of ["xxyz", "EV8H"]) {
   await parcours(1440, 900, "/app/catalogue", `catalogue · recherche « ${term} » avec défilement rapide`, async (page, row) => {
+    await fullCatalogue(page);
     await page.route(/\.data(\?|$)/, async (route) => {
       await new Promise((ok) => setTimeout(ok, 800));
       await route.continue().catch(() => null);
@@ -2626,7 +2640,7 @@ for (const [w, height] of [[320, 568], [1280, 480]]) {
   });
 }
 if (ouvert) await parcours(844, 390, "/app/quotes/:ouvert", "devis en paysage · première fiche du catalogue", async (page) => {
-  await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+  await page.locator(".quote-header button, .section-toolbar button", { hasText: AJOUTER }).first().click();
   const first = page.locator(".catalogue-pane .catalogue-sheet").first();
   await first.scrollIntoViewIfNeeded();
   const box = await first.boundingBox();
@@ -2821,6 +2835,7 @@ await parcours(390, 680, "/app/catalogue", "catalogue · clavier tactile et list
 });
 
 await parcours(1350, 1060, "/app/catalogue", "catalogue · retour de fiche dans une fenêtre moins haute", async (page) => {
+  await page.locator(".catalogue-results .voir-plus button").click();
   const card = page.locator(".catalogue-card").nth(15);
   await page.evaluate(() => window.scrollTo(0, 920));
   const href = await card.getAttribute("href");
@@ -2837,7 +2852,7 @@ await parcours(1350, 1060, "/app/catalogue", "catalogue · retour de fiche dans 
 if (ouvert) {
   for (const [w, h] of [[390, 844], [768, 1024], [900, 1440]]) {
     await parcours(w, h, "/app/quotes/:ouvert", "devis · retrouver le produit après rotation", async (page) => {
-      await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+      await page.locator(".quote-header button, .section-toolbar button", { hasText: AJOUTER }).first().click();
       const pane = page.locator(".catalogue-pane");
       const list = pane.locator(".pane-scroll");
       await pane.locator(".catalogue-sheet").first().waitFor();
@@ -2898,7 +2913,11 @@ if (ouvert) {
       }
       const card = cards.nth(24);
       await card.waitFor();
-      await list.evaluate((s) => s.scrollTo(0, 3200));
+      // La largeur réelle du volet détermine la rangée du 25e produit.
+      await card.evaluate((el) => {
+        const list = el.closest(".pane-scroll");
+        list.scrollBy(0, el.getBoundingClientRect().top - list.getBoundingClientRect().top);
+      });
       await settle(page, 300);
       const start = await card.boundingBox();
       if (!start || start.y < 0 || start.y + start.height > 1366) throw new Error("carte de départ hors écran");
@@ -2943,7 +2962,7 @@ if (ouvert) {
 
   for (const w of [390, 1440]) {
     await parcours(w, 844, "/app/quotes/:ouvert", "devis · aperçu du produit pendant le chargement", async (page, row) => {
-      if (w === 390) await page.locator(".section-toolbar button", { hasText: AJOUTER }).first().click();
+      if (w === 390) await page.locator(".quote-header button, .section-toolbar button", { hasText: AJOUTER }).first().click();
       let release;
       const gate = new Promise((ok) => { release = ok; });
       await page.route(/\/app\/catalog\?kind=info/, async (route) => {
@@ -2994,6 +3013,10 @@ if (pages.includes("/app/catalogue") && fiche) {
   for (const w of [390, 1440]) {
     await parcours(w, 844, "/app/catalogue", "catalogue · deux retours à la même carte", async (page, row) => {
       const cards = page.locator(".catalogue-grid .catalogue-card");
+      const preview = page.locator(".catalogue-results .voir-plus button");
+
+      if (await preview.isVisible()) await preview.click();
+
       while (await cards.count() < 30 && await page.locator(".catalogue-more").count()) {
         const n = await cards.count();
         await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));

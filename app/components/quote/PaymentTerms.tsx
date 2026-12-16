@@ -18,7 +18,7 @@ import { useT } from "../../i18n/react";
 import { DecimalField } from "./NumberField";
 import { Disclosure } from "../Disclosure";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
-import { NativeSelect } from "~/components/ui/native-select";
+import { ChoiceSelect } from "../ChoiceSelect";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 
@@ -81,30 +81,20 @@ export function PaymentTerms({
       {hint && <p className="full-width payment-between">{hint}</p>}
       <label>
         {t("Modalités de paiement")}
-        <NativeSelect value={value} onChange={(e) => choose(e.target.value)}>
-          <option value="unspecified">{t("À convenir")}</option>
-          <option value="cash">{t("Paiement comptant")}</option>
-          <option value="deposit40">
-            {t("Acompte de 40 %, solde avant livraison")}
-          </option>
-          <option value="deposit30">
-            {t("Acompte de 30 %, solde avant livraison")}
-          </option>
-          <option value="deposit50">
-            {t("Acompte de 50 %, solde avant livraison")}
-          </option>
-          <option value="installments">
-            {t("30 % à la commande, 50 % avant livraison, 20 % après livraison")}
-          </option>
-          <option value="full">{t("Paiement intégral à la commande")}</option>
-          <option value="custom">{t("Conditions personnalisées")}</option>
-          {s.payment === "legacy" && (
-            <option value="legacy">{t("Conditions existantes")}</option>
-          )}
-          {value === "deposit" && (
-            <option value="deposit">{t("Acompte personnalisé")}</option>
-          )}
-        </NativeSelect>
+        <ChoiceSelect label={t("Modalités de paiement")} value={value} onChange={choose}
+          options={[
+            { value: "unspecified", label: t("À convenir") },
+            { value: "cash", label: t("Paiement comptant") },
+            { value: "deposit40", label: t("Acompte de 40 %, solde avant livraison") },
+            { value: "deposit30", label: t("Acompte de 30 %, solde avant livraison") },
+            { value: "deposit50", label: t("Acompte de 50 %, solde avant livraison") },
+            { value: "installments", label: t("30 % à la commande, 50 % avant livraison, 20 % après livraison") },
+            { value: "full", label: t("Paiement intégral à la commande") },
+            { value: "custom", label: t("Conditions personnalisées") },
+            ...(s.payment === "legacy" ? [{ value: "legacy", label: t("Conditions existantes") }] : []),
+            ...(value === "deposit" ? [{ value: "deposit", label: t("Acompte personnalisé") }] : []),
+          ]}
+        />
       </label>
       {s.payment === "deposit" && (
         <label>
@@ -235,33 +225,15 @@ function AccessFields({
       </label>
       <label>
         {t("Ascenseur")}
-        <NativeSelect
-          value={a.lift}
-          onChange={(e) =>
-            set({ lift: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.lift })
-          }
-        >
-          {KNOWS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </NativeSelect>
+        <ChoiceSelect label={t("Ascenseur")} value={a.lift} options={KNOWS}
+          onChange={(v) => set({ lift: KNOWS.find((o) => o.value === v)?.value ?? a.lift })}
+        />
       </label>
       <label>
         {t("Monte-meubles nécessaire")}
-        <NativeSelect
-          value={a.hoist}
-          onChange={(e) =>
-            set({ hoist: KNOWS.find((o) => o.value === e.target.value)?.value ?? a.hoist })
-          }
-        >
-          {KNOWS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </NativeSelect>
+        <ChoiceSelect label={t("Monte-meubles nécessaire")} value={a.hoist} options={KNOWS}
+          onChange={(v) => set({ hoist: KNOWS.find((o) => o.value === v)?.value ?? a.hoist })}
+        />
       </label>
       <label>
         {t("Stationnement")}

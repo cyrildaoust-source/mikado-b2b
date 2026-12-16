@@ -375,7 +375,7 @@ function ProNav({
     items.push({
       to: "/app/carnets",
       label: t("Carnets"),
-      words: "notes",
+      words: "notes tableau blanc croquis dessin excalidraw whiteboard",
       icon: (
         <>
           <path d="M3.5 1.5h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8z" />

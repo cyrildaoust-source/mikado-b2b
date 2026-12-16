@@ -5,6 +5,17 @@ const reduit = () =>
   typeof window !== "undefined" &&
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
+/** Une vue à la fois, sans écriture de style permanente sur les champs. */
+export function reveal(element: HTMLElement | null, kind: "open" | "close" | "page") {
+  if (!element || reduit()) return;
+  const opening = kind === "open";
+  const start = opening ? { opacity: 0.6, translate: `0 ${jeton("--espace-moins-6")}` } : { opacity: 0.65 };
+  element.animate?.([start, { opacity: 1, translate: "none" }], {
+    duration: parseFloat(jeton(opening ? "--mvt-entree" : "--mvt-sortie")),
+    easing: jeton("--mvt-courbe"),
+  });
+}
+
 export function marquerChargee(img: HTMLImageElement | null) {
   if (!img) return;
   const fait = () => {

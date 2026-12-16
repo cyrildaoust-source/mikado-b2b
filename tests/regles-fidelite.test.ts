@@ -41,11 +41,11 @@ const PAGE = `<!doctype html><html><head><style>${feuille("critique.css")}</styl
 <button id="secondaire">Annuler</button>
 <button id="tertiaire" class="tertiary">Filtrer</button>
 <button id="danger" class="danger">Supprimer</button>
-<table class="class-table"><tbody><tr><td class="row-actions"><form>
+<ul class="record-list class-settings"><li><div class="row-actions"><form>
 <button id="tableau-secondaire">Enregistrer</button>
 <button id="tableau-principal" class="primary">Ajouter</button>
 <button id="tableau-danger" class="danger">Supprimer</button>
-</form></td></tr></tbody></table>
+</form></div></li></ul>
 <div class="account-block"><p>Écris à <a id="lien" href="#l">shop</a>.</p></div>
 <table><tbody><tr><td>Voir <a id="lien-tableau" href="#t">la fiche</a></td></tr></tbody></table>
 <span id="pastille" class="badge">Brouillon</span>

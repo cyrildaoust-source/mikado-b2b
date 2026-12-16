@@ -1,4 +1,5 @@
 import { APP_NAME } from "../domain/brand";
+import { Resend } from "resend";
 import { z } from "zod";
 
 export type Mail = {
@@ -74,20 +75,7 @@ export const mailEnabled = () =>
   Boolean(process.env.RESEND_API_KEY);
 
 const label = (mail: Mail) => mail.tag || mail.idempotencyKey || "message sans étiquette";
-
-/** Corps envoyé à Resend. */
-type ResendPayload = {
-  from: string;
-  to: string[];
-  subject: string;
-  text: string;
-  html?: string;
-  reply_to?: string;
-  attachments?: { filename: string; content: string; content_id?: string }[];
-};
-
-/** Réponse de Resend : l'identifiant du message accepté, "" s'il manque. */
-const resendReply = z.object({ id: z.string().catch("") }).catch({ id: "" });
+const messageId = z.string().trim().catch("");
 
 export async function sendMail(mail: Mail): Promise<MailResult> {
   const to = mail.to.map((t) => t.trim()).filter(Boolean);
@@ -99,40 +87,24 @@ export async function sendMail(mail: Mail): Promise<MailResult> {
     return { sent: false as const, reason: "disabled" };
   }
   try {
-    const headers = new Headers({
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-    });
-    if (mail.idempotencyKey) headers.set("Idempotency-Key", mail.idempotencyKey);
-    const payload: ResendPayload = { from: fromHeader(mail.fromName), to, subject: mail.subject, text: mail.text };
-    if (mail.html) payload.html = mail.html;
-    if (mail.replyTo) payload.reply_to = mail.replyTo;
-    const attachments = [
-      ...(mail.attachments ?? []).map((a) => ({
-        filename: a.filename,
-        content: a.content.toString("base64"),
-      })),
-      ...(mail.inline ?? []).map((a) => ({
-        filename: a.filename,
-        content: a.content.toString("base64"),
-        content_id: a.contentId,
-      })),
-    ];
-    if (attachments.length) payload.attachments = attachments;
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!r.ok) {
-      console.error(`[mail] Resend ${r.status} : ${label(mail)}`);
-      return { sent: false as const, reason: `http-${r.status}` };
+    const attachments = [...(mail.attachments ?? []), ...(mail.inline ?? [])];
+    const { data, error } = await new Resend(process.env.RESEND_API_KEY).emails.send(
+      {
+        from: fromHeader(mail.fromName), to, subject: mail.subject,
+        text: mail.text, html: mail.html, replyTo: mail.replyTo,
+        attachments: attachments.length ? attachments : undefined,
+      },
+      { idempotencyKey: mail.idempotencyKey, signal: AbortSignal.timeout(10_000) },
+    );
+    if (error) {
+      console.error(`[mail] Resend ${error.statusCode ?? error.name} : ${label(mail)}`);
+      // Le SDK relaie le corps JSON tel quel, parfois sans statusCode.
+      const status = error.statusCode ?? (error.name === "rate_limit_exceeded" ? 429 : null);
+      return { sent: false, reason: status ? `http-${status}` : "network" };
     }
-    // Constat 91 : envoyé seulement quand Resend l'a accepté ET a rendu son
-    // identifiant. Une réponse 200 sans identifiant n'est pas une preuve : le
-    // message est retenté, la clé d'idempotence évite un doublon.
-    const { id } = resendReply.parse(await r.json().catch(() => null));
+
+    const id = messageId.parse(data?.id);
+
     if (!id) {
       console.error(`[mail] Resend sans identifiant : ${label(mail)}`);
       return { sent: false as const, reason: "no-id" };

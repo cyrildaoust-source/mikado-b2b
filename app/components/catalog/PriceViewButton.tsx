@@ -51,10 +51,11 @@ export function PriceViewContainer({ className = "", children, note }: {
 
 type Props = ComponentPropsWithoutRef<typeof Button> & {
   prices: NonNullable<ReturnType<typeof usePriceChoices>>;
+  inQuote?: boolean;
 };
 
 export const PriceViewButton = forwardRef<HTMLButtonElement, Props>(function PriceViewButton(
-  { prices: { current, choices }, ...props }, ref,
+  { prices: { current, choices }, inQuote, ...props }, ref,
 ) {
   const { t } = useT();
   const chosen = choices.find((c) => c.value === current) ?? choices[0];
@@ -68,7 +69,8 @@ export const PriceViewButton = forwardRef<HTMLButtonElement, Props>(function Pri
       className="shadow-none aria-busy:relative aria-busy:before:absolute aria-busy:before:right-3 aria-busy:before:mr-0 aria-busy:[&>svg]:invisible"
     >
       <span className="sr-only">{t("Prix affichés")}</span>
-      <span className="price-view-current">
+      {inQuote && <span aria-hidden="true">{current === "pro" ? t("Prix pro") : t("Prix public")}</span>}
+      <span className={inQuote ? "price-view-current sr-only" : "price-view-current"}>
         <span>{chosen.label}</span>
         {choices.map((choice) => (
           <span key={choice.value} aria-hidden="true">{choice.label}</span>

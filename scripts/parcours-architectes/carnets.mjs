@@ -4,10 +4,52 @@ import { ouvrir } from "./ouvrir.mjs";
 const bouton = (page, name) => page.getByRole("button", { name, exact: true });
 const enregistré = (page) => page.getByText("Enregistré", { exact: true }).waitFor();
 
-async function saisir(page, texte) {
-  await page.getByRole("radio", { name: "Texte", exact: true }).click();
-  await page.getByRole("region", { name: "Page 1" }).locator(".cn-sheet").click({ position: { x: 65, y: 80 } });
-  await page.getByRole("textbox", { name: "Texte", exact: true }).fill(texte);
+const toile = (page) => page.locator(".cn-whiteboard canvas.interactive");
+const champ = (page) => page.locator(".cn-whiteboard textarea.excalidraw-wysiwyg:focus");
+
+export async function ajouterTexte(page, tactile = false) {
+  const outil = page.locator('label:has([data-testid="toolbar-text"])');
+  const cadre = await toile(page).boundingBox();
+  const position = { x: cadre.width / 2 - 48, y: cadre.height / 2 - 12 };
+  if (tactile) {
+    await outil.tap();
+    await toile(page).tap({ position });
+  } else {
+    await outil.click();
+    await toile(page).click({ position });
+  }
+  await champ(page).waitFor();
+}
+
+// Le texte est rendu sur le canevas. Le rouvrir dans l'éditeur natif
+// après rechargement vérifie à la fois son contenu et sa réédition.
+export async function lireTexte(page, texte) {
+  await toile(page).click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Enter");
+  await champ(page).waitFor();
+  assert.equal(await champ(page).inputValue(), texte);
+  return champ(page);
+}
+
+export async function enregistrerTexte(page) {
+  const reponse = page.waitForResponse((res) =>
+    res.url().endsWith("/api") && res.request().postData()?.includes('"save-page"'));
+  await page.keyboard.press("Escape");
+  const res = await reponse;
+  assert.equal(res.status(), 200);
+  await enregistré(page);
+  return res.request().postDataJSON().content.scene.elements.filter((e) => e.type === "text");
+}
+
+async function remplacer(page, avant, apres, conflit = false) {
+  const zone = await lireTexte(page, avant);
+  await zone.fill(apres);
+  if (conflit) await page.keyboard.press("Escape");
+  else {
+    const [note] = await enregistrerTexte(page);
+    assert.equal(note.text, apres);
+  }
 }
 
 export default async function (browser, base) {
@@ -15,7 +57,7 @@ export default async function (browser, base) {
   let mobile;
 
   try {
-    await bouton(page, "Nouveau carnet").click();
+    await bouton(page, "Nouveau tableau blanc").click();
     const titre = page.getByRole("textbox", { name: "Titre du carnet" });
 
     const renommer = async (nom) => {
@@ -25,27 +67,24 @@ export default async function (browser, base) {
     };
 
     await renommer("Baies");
-    await saisir(page, "180 cm");
-    await enregistré(page);
-    assert.ok(await page.getByRole("textbox", { name: "Texte", exact: true }).evaluate((el) => el === document.activeElement));
+    await ajouterTexte(page);
+    await page.keyboard.type("180 cm");
+    const [note] = await enregistrerTexte(page);
+    assert.equal(note.text, "180 cm");
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByText("180 cm").waitFor();
+    await lireTexte(page, "180 cm");
+    await page.keyboard.press("Escape");
     await renommer("Baies nord");
     await renommer("Baies");
-    await saisir(page, "185 cm");
-    await bouton(page, "Annuler").click();
-    await page.getByText("180 cm").waitFor();
-    await saisir(page, "185 cm");
-    await enregistré(page);
+    await remplacer(page, "180 cm", "185 cm");
+    await page.keyboard.press("Control+z");
+    await remplacer(page, "180 cm", "185 cm");
     await page.reload({ waitUntil: "networkidle" });
     assert.equal(await titre.inputValue(), "Baies");
-    await page.getByText("185 cm").waitFor();
 
     mobile = await ouvrir(browser, base, new URL(page.url()).pathname, { width: 375, height: 700 });
-    await bouton(mobile, "Modifier").tap();
-    await saisir(page, "190 cm");
-    await enregistré(page);
-    await saisir(mobile, "Relevé de chantier");
+    await remplacer(page, "185 cm", "190 cm");
+    await remplacer(mobile, "185 cm", "Relevé de chantier", true);
     const garder = bouton(mobile, "Conserver les deux versions");
     await garder.waitFor();
     mobile.on("dialog", (dialog) => dialog.accept());
@@ -54,16 +93,20 @@ export default async function (browser, base) {
     for (let i = 0; i < 2; i++) {
       await mobile.reload({ waitUntil: "networkidle" });
       await garder.waitFor();
-      await mobile.getByText("Relevé de chantier").waitFor();
+      await lireTexte(mobile, "Relevé de chantier");
+      await mobile.keyboard.press("Escape");
     }
 
     const box = await garder.boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= 375 && box.y + box.height <= 700);
     await garder.tap();
-    await mobile.getByText("Votre version a été ajoutée en fin de carnet.").waitFor();
+    await mobile.getByText("Brouillon copié sur la page 2.").waitFor();
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByRole("region", { name: "Page 1" }).getByText("190 cm").waitFor();
-    await page.getByRole("region", { name: "Page 2" }).getByText("Relevé de chantier").waitFor();
+    await lireTexte(page, "190 cm");
+    await page.keyboard.press("Escape");
+    await bouton(page, "Page suivante").click();
+    await lireTexte(page, "Relevé de chantier");
+    await page.keyboard.press("Escape");
   } finally {
     await mobile?.close();
     await page.close();

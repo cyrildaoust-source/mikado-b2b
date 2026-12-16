@@ -1,8 +1,7 @@
-import { csvCell } from "./csv";
+import { findDimensions } from "./dimensions";
+export { findDimensions } from "./dimensions";
 import { proPrice, publicUnitPrice, isCataloguePrice } from "./pro";
 import { expandLine, extraKind, lineTotal, quoteSections, type QuoteState } from "./quote";
-
-export { csvCell };
 
 export type SheetMode = "chantier" | "interne";
 
@@ -22,15 +21,6 @@ export type SheetRow = {
 export function splitFinish(name: string) {
   const i = name.indexOf(" - ");
   return i < 0 ? { produit: name, finition: "" } : { produit: name.slice(0, i), finition: name.slice(i + 3) };
-}
-
-export function findDimensions(...texts: string[]) {
-  const re = /(?:[LlPpHhØø]\s*)?\d+(?:[.,]\d+)?\s*(?:[x×]\s*(?:[LlPpHh]\s*)?\d+(?:[.,]\d+)?\s*){1,2}(?:cm|mm|m)\b|[Øø]\s*\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/;
-  for (const t of texts) {
-    const m = t.replace(/<[^>]+>/g, " ").match(re);
-    if (m) return m[0].replace(/\s+/g, " ").trim();
-  }
-  return "";
 }
 
 type AnyLine = QuoteState["groups"][number]["items"][number];
@@ -85,32 +75,4 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
   for (const e of s.extras.filter((x) => x.selected && extraKind(s, x) === "service"))
     rows.push(row("Prestations", "Prestation", e, mode, discount));
   return rows;
-}
-
-const euros = (c: number | null | undefined) =>
-  c === null || c === undefined ? "" : (c / 100).toFixed(2).replace(".", ",");
-
-export function sheetCsv(
-  rows: SheetRow[],
-  mode: SheetMode,
-  head: { numero: string; projet: string; statut: string },
-) {
-  const cols = ["Pièce", "Type", "Produit", "Finition", "Marque", "Référence", "Quantité", "Dimensions"];
-  if (mode === "interne") cols.push("Prix client HTVA (€)", "Coût pro HTVA (€)", "Marge (€)");
-  const lines = [
-    [`Bordereau ${mode === "chantier" ? "chantier, sans prix" : "interne, confidentiel"}`, head.numero, head.projet, head.statut],
-    [],
-    cols,
-    ...rows.map((r) => {
-      const base: (string | number)[] = [r.piece, r.type, r.produit, r.finition, r.marque, r.reference, r.quantite, r.dimensions];
-      if (mode === "interne")
-        base.push(
-          euros(r.prixClient),
-          euros(r.coutPro),
-          r.prixClient !== undefined && r.coutPro !== undefined && r.coutPro !== null ? euros(r.prixClient - r.coutPro) : "",
-        );
-      return base;
-    }),
-  ];
-  return "﻿" + lines.map((l) => l.map(csvCell).join(";")).join("\r\n") + "\r\n";
 }

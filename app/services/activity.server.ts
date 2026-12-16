@@ -1,3 +1,5 @@
+import { projectImages } from "../domain/project-images";
+import { readState } from "../domain/quote";
 import { z } from "zod";
 import db from "../db.server";
 import { decodeJson, listOf, objectOf, type Json } from "../domain/json-tree";
@@ -400,7 +402,7 @@ async function lostQuotes(shop: string, ids: number[], since: Date) {
       lostReason: true,
       lostNote: true,
       lostAt: true,
-      owner: { select: { name: true } },
+      owner: { select: { id: true, name: true } },
     },
   });
   const rows = lost.map((q) => ({ reason: q.lostReason, at: q.lostAt }));
@@ -411,6 +413,7 @@ async function lostQuotes(shop: string, ids: number[], since: Date) {
       id: q.id,
       number: q.number,
       title: q.title,
+      ownerId: q.owner?.id,
       owner: q.owner?.name ?? "",
       reason: lossLabel(q.lostReason),
       note: q.lostNote,
@@ -441,7 +444,7 @@ export async function recentProjects(shop: string, now = new Date()) {
     where: { shop, owner: { role: "architect", active: true }, status: { notIn: ["archived", "deleted"] } },
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: 5,
-    select: { id: true, title: true, updatedAt: true, owner: { select: { id: true, name: true, house: true } } },
+    select: { id: true, title: true, state: true, updatedAt: true, owner: { select: { id: true, name: true, house: true } } },
   });
   const team = quotes.some((q) => q.owner?.house)
     ? await db.user.findMany({
@@ -455,8 +458,10 @@ export async function recentProjects(shop: string, now = new Date()) {
   const since = new Date(now.getTime() - WINDOW_DAYS * 86_400_000);
   const visits = await recentVisits(ids, since, now);
   const times = new Map(ids.map((id) => [id, projectTimes(visits.filter((v) => v.userId === id), since, now)]));
-  return quotes.flatMap(({ owner, ...q }) => {
+
+  return quotes.flatMap(({ owner, state, ...project }) => {
     if (!owner) return [];
+    const q = { ...project, images: projectImages(readState(state)?.groups ?? []) };
     const members = owner.house ? team : [owner];
     const active = members
       .map((architect) => ({ ...q, architect, time: times.get(architect.id)?.get(q.id) ?? null }))

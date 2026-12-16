@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { ajouterTexte, enregistrerTexte, lireTexte } from "./carnets.mjs";
 import { ouvrir } from "./ouvrir.mjs";
 
 async function verifierLigne(feuille, texte) {
@@ -44,17 +45,14 @@ async function saisir(browser, base, format, planche) {
 
   try {
     if (!planche) {
-      await activer(bouton("Nouveau carnet"));
-
-      // Une feuille vierge s'ouvre directement en écriture, même au téléphone.
-      await page.getByRole("radio", { name: "Stylo", exact: true }).waitFor();
+      await activer(bouton("Nouveau tableau blanc"));
+      await ajouterTexte(page, format.mobile);
+    } else {
+      await activer(bouton("Texte"));
     }
 
-    const feuille = page.locator(planche ? ".mbe-board" : ".cn-editor .cn-sheet");
+    const feuille = page.locator(planche ? ".mbe-board" : ".cn-whiteboard");
     const texte = planche ? "Noyer 180" : "Baie 180";
-    await activer(page.getByRole(planche ? "button" : "radio", { name: "Texte", exact: true }));
-
-    if (!planche) await activer(feuille, { position: { x: 52, y: 45 } });
     await feuille.locator("textarea:focus").waitFor();
     await page.keyboard.type(texte);
     await verifierLigne(feuille, texte);
@@ -63,10 +61,19 @@ async function saisir(browser, base, format, planche) {
     const suite = String(format.width);
     await page.keyboard.press("Enter");
     await page.keyboard.type(suite);
+    if (!planche) {
+      const [note] = await enregistrerTexte(page);
+      assert.equal(note.text, texte + "\n" + suite);
+      assert.ok(note.width > 0 && note.height >= 2 * note.fontSize);
+      await page.reload({ waitUntil: "networkidle" });
+      await lireTexte(page, note.text);
+      await page.keyboard.press("Escape");
+      return;
+    }
     await page.keyboard.press("Escape");
-    await page.locator(planche ? ".mbe-status.saved" : ".cn-status.saved").waitFor();
+    await page.locator(".mbe-status.saved").waitFor();
     await page.reload({ waitUntil: "networkidle" });
-    const bloc = feuille.locator(planche ? ".mood-text" : ".cn-text").filter({ hasText: texte + "\n" + suite });
+    const bloc = feuille.locator(".mood-text").filter({ hasText: texte + "\n" + suite });
     assert.equal(await bloc.textContent(), texte + "\n" + suite);
 
     const proportions = await bloc.evaluate((el) => {
@@ -78,8 +85,8 @@ async function saisir(browser, base, format, planche) {
       };
     });
 
-    assert.ok(Math.abs(proportions.cadre - (planche ? 0.3 : 0.64)) < 0.001);
-    assert.ok(Math.abs(proportions.police - (planche ? 0.015 : 0.028)) < 0.001);
+    assert.ok(Math.abs(proportions.cadre - 0.3) < 0.001);
+    assert.ok(Math.abs(proportions.police - 0.015) < 0.001);
   } finally {
     await page.close();
   }

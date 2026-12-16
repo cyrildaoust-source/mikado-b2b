@@ -138,11 +138,19 @@
    (« Develius Mellow EV8H méridienne gauche… »). Quatre lignes ne suffisaient
    pas dans le catalogue à côté du devis : le nom s'affiche en entier
    (Cyril, 10/12/2026), la carte grandit. */
-.catalogue-meta strong {
+.catalogue-grid .catalogue-meta strong {
+  font-size: var(--t-meta);
+  line-height: var(--interligne-1-4);
   display: block;
   -webkit-line-clamp: none;
   overflow: visible;
   overflow-wrap: break-word;
+}
+.catalogue-grid .catalogue-meta strong small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--t-small);
+  font-weight: var(--graisse-400);
 }
 .catalogue-row .catalogue-finish {
   overflow: visible;
@@ -156,43 +164,17 @@
   }
 }
 
-.room-banner .room-switch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.room-destination {
+  display: flex;
   align-items: center;
-  gap: var(--espace-4);
-  margin: 0;
-  font-weight: var(--graisse-400);
-}
-/* Laisser le choix au sélecteur natif. Son libellé visible peut passer à la ligne. */
-.room-banner .room-switch > [data-slot="native-select-wrapper"] {
-  grid-area: 2 / 1;
-  height: 100%;
-}
-.room-banner .room-switch select option {
-  color: var(--ink);
-  background: var(--surface);
-}
-.room-banner .room-switch > span[aria-hidden] {
-  grid-area: 2 / 1;
-  position: relative;
-  padding: var(--espace-8) var(--espace-36) var(--espace-8) var(--compact-pad);
-  pointer-events: none;
+  gap: var(--espace-8);
+  margin: 0 var(--espace-20) var(--espace-12);
+  min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--t-body);
-  line-height: var(--interligne-18);
-  font-weight: var(--graisse-600);
 }
-@media (forced-colors: active) {
-  .room-banner .room-switch [data-slot="native-select-icon"],
-  .room-banner .room-switch > span[aria-hidden] {
-    display: none;
-  }
-}
-@media (pointer: coarse) {
-  .room-banner .room-switch {
-    grid-template-rows: var(--taille-32) auto;
-  }
+.room-destination > :first-child {
+  min-width: 0;
+  flex: 1;
 }
 
 .password-field {
@@ -585,7 +567,6 @@
 .pane-head > .pane-price-view {
   order: 4;
   flex-basis: 100%;
-  margin-top: var(--espace-8);
 }
 .account-static > .account-link {
   cursor: default;
@@ -801,15 +782,6 @@ select {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Accès, statuts : « Supprimer » en rouge comme les autres actions qui
-   suppriment. */
-@media (hover: hover) and (pointer: fine) {
-  .class-table .row-actions button.danger:not(.text-button, .primary, :hover, :active) {
-    border-color: var(--bouton-danger-filet);
-    background: var(--bouton-danger-fond);
-    color: var(--bouton-danger-texte);
-  }
-}
 .activity-page .journal {
   padding-left: 0;
   padding-right: 0;
@@ -844,16 +816,6 @@ select {
 .invoice-tools form > label input[type="search"] {
   width: 100%;
 }
-.class-table td input:not([type="checkbox"]):not([type="radio"]),
-.class-table td select,
-.class-table .class-pick select {
-  margin-top: 0;
-}
-@media (max-width: 700px) {
-  .quote-table td:nth-child(2) {
-    padding-left: 0;
-  }
-}
 .auth-card label {
   display: grid;
   gap: var(--espace-6);
@@ -861,18 +823,6 @@ select {
 @media (max-width: 700px) {
   .brand-cover {
     padding: var(--espace-4);
-  }
-}
-@media (max-width: 900px) {
-  .pro-app .quote-table.user-table tr {
-    padding-left: 0;
-    padding-right: 0;
-  }
-  .pro-app .quote-table.user-table td,
-  .pro-app .quote-table.user-table tr > td:nth-child(n) {
-    padding: 0;
-    border: 0;
-    box-shadow: none;
   }
 }
 .sync-line,
@@ -1061,13 +1011,6 @@ button.mood-photo:not(:disabled) {
 .ref-landing-card select {
   min-height: var(--touch);
 }
-@media (max-width: 700px) {
-  .quote-table td:last-child,
-  .quote-table td:nth-child(3),
-  .quote-table td:nth-child(4) {
-    padding-right: 0;
-  }
-}
 
 /* Ligne produit d'un devis : quantité, prix, remise et total posés sur la même
    ligne (ils étaient décalés de 2 px chacun), et le champ remise reste dans sa
@@ -1214,7 +1157,7 @@ button.add-action {
 button.catalogue-sheet {
   display: block;
   width: 100%;
-  min-height: 0;
+  min-height: var(--taille-24);
   height: auto;
   padding: 0;
   border: 0;
@@ -1252,14 +1195,6 @@ button.catalogue-sheet {
     align-self: stretch;
   }
 }
-
-@media (max-width: 700px) {
-  .list-card:not([class*=" "]) > .quote-table tr,
-  .quote-table tr,
-  .class-table tr {
-    padding-inline: 0;
-  }
-}
 @media (max-width: 480px) {
   .orders-tabs {
     display: grid;
@@ -1275,11 +1210,6 @@ button.catalogue-sheet {
 .brands-search input {
   border-radius: var(--radius-card);
   background: var(--couleur-f4f4f3);
-}
-@media (max-width: 700px) {
-  .quote-table tbody td:nth-child(3) {
-    text-align: right;
-  }
 }
 
 /* ---- Lot 6 (07/12/2026) : une seule marge intérieure pour les cartes de
@@ -1362,9 +1292,23 @@ label > .field-hint,
   margin-top: 0;
   margin-bottom: 0;
 }
-.pane-head > .pane-price-view {
-  margin-top: 0;
-  padding-top: var(--espace-8);
+.pane-head .price-view-note[aria-hidden="true"] {
+  display: none;
+}
+@container catalogue (min-width: 420px) {
+  .catalogue-pane > .pane-head {
+    align-items: center;
+    row-gap: var(--espace-6);
+  }
+  .pane-head > .pane-price-view {
+    order: 0;
+    flex-basis: auto;
+    margin-left: auto;
+    text-align: right;
+  }
+  .pane-head > .pane-close {
+    margin-left: 0;
+  }
 }
 .ref-landing-intro > ul.signup-perks {
   margin: 0;
@@ -1496,7 +1440,7 @@ label > .field-hint,
 .product-row.selected-row,
 .selected-row {
   box-shadow: none;
-  background: var(--mikado-soft);
+  background: var(--choix-fond);
   border-radius: var(--rayon-9);
 }
 .selected-row:has(+ .product-row) {
@@ -1633,14 +1577,6 @@ label > .field-hint,
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
-}
-.catalogue-pane .room-banner:has(.room-switch) {
-  position: relative;
-}
-.catalogue-pane .room-banner:has(.room-switch) > [data-slot="button"] {
-  position: absolute;
-  top: 0;
-  right: var(--espace-8);
 }
 .catalogue-pane .pair-banner .pair-links > .text-button {
   min-width: 0;

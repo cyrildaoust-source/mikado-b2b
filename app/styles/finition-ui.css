@@ -117,22 +117,12 @@ main .catalogue-pane .empty-state {
 
 @media (max-width: 700px) {
   .catalogue > .catalogue-shelves {
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-24)), transparent);
-    mask-image: linear-gradient(to right, var(--couleur-000000) calc(100% - var(--taille-24)), transparent);
-  }
-  .catalogue > .catalogue-shelves::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    border-radius: var(--radius-card);
   }
   .catalogue > .catalogue-shelves > a {
-    flex: none;
-    min-width: auto;
-    padding-inline: var(--espace-12);
-    white-space: nowrap;
-  }
-  .catalogue > .catalogue-shelves > a:last-child {
-    margin-right: var(--espace-20);
+    flex: 1 0 auto;
+    padding-inline: var(--compact-pad);
   }
   form.catalogue-filters {
     flex-wrap: wrap;

@@ -1395,7 +1395,7 @@ s-section > small {
 .selection-label {
   font-size: var(--t-small);
   font-weight: var(--graisse-500);
-  color: var(--brass);
+  color: var(--choix);
 }
 .line-amount {
   display: flex;
@@ -1608,7 +1608,8 @@ s-section details > summary:hover {
 }
 .total-hero {
   display: grid;
-  gap: var(--espace-4);
+  padding: var(--espace-8) 0;
+  gap: var(--espace-8);
   margin: 0 0 var(--espace-16);
 }
 .total-hero > span {
@@ -1616,6 +1617,7 @@ s-section details > summary:hover {
   color: var(--ink-2);
 }
 .total-hero > strong {
+  font-variant-numeric: tabular-nums;
   font-size: var(--texte-28);
   font-weight: var(--graisse-500);
   letter-spacing: var(--approche-moins-0-02em);
@@ -1632,8 +1634,9 @@ s-section details > summary:hover {
   white-space: nowrap;
 }
 .total-gross {
-  margin-top: var(--espace-6);
-  padding-top: var(--espace-12);
+  margin-top: var(--espace-8);
+  padding-block: var(--espace-16);
+  font-variant-numeric: tabular-nums;
   border-top: var(--trait-1) solid var(--line);
   font-weight: var(--graisse-500);
 }
@@ -1792,59 +1795,6 @@ dialog > p {
 .list-toolbar select {
   width: auto;
   margin: 0;
-}
-.quote-table {
-  width: 100%;
-}
-.quote-table th,
-.quote-table td {
-  padding: 0 var(--espace-16);
-  text-align: left;
-  border-bottom: var(--trait-1) solid var(--line);
-}
-.quote-table th {
-  height: var(--taille-40);
-  background: var(--paper);
-  font-size: var(--t-small);
-  font-weight: var(--graisse-500);
-  color: var(--ink-3);
-}
-.quote-table td {
-  height: var(--taille-60);
-}
-.quote-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-.quote-table td:nth-child(4),
-.quote-table th:nth-child(4) {
-  text-align: right;
-  white-space: nowrap;
-}
-.quote-table td small {
-  display: block;
-  margin-top: var(--espace-2);
-  color: var(--ink-3);
-}
-.quote-table[aria-busy="true"] {
-  opacity: var(--opacite-0-55);
-  transition: opacity var(--duree-0-2s);
-}
-.quote-table:not(.brand-table) tbody tr {
-  position: relative;
-}
-.quote-table td:first-child a {
-  font-weight: var(--graisse-500);
-  color: var(--ink);
-}
-.quote-table:not(.brand-table) td:first-child a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .quote-table:not(.brand-table) tbody tr:hover {
-    background: var(--paper);
-  }
 }
 /* Mes devis (constat 9) : un nom saisi passe à la ligne au lieu de pousser
    le tableau hors de l'écran ; le titre tient sur deux lignes, en entier
@@ -2388,9 +2338,11 @@ html:has(.quote-workspace) {
   gap: var(--espace-2) var(--espace-12);
   padding: var(--espace-16) var(--espace-20) var(--espace-10);
 }
-.pane-head small {
-  flex-basis: 100%;
-  order: 3;
+.pane-heading {
+  display: grid;
+  gap: var(--espace-2);
+}
+.pane-heading small {
   color: var(--ink-3);
 }
 .pane-head .pane-close {
@@ -2425,14 +2377,8 @@ html:has(.quote-workspace) {
   padding: 0 var(--espace-20) var(--espace-24);
 }
 .catalogue-pane .catalogue-grid {
-  grid-template-columns: repeat(auto-fill, minmax(var(--taille-132), 1fr));
   gap: var(--espace-20) var(--espace-12);
   padding-top: var(--espace-16);
-}
-@media (min-width: 1200px) {
-  .catalogue-pane .catalogue-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 .catalogue-pane .catalogue-item {
   cursor: grab;
@@ -3394,7 +3340,7 @@ label.cp-line {
   cursor: pointer;
 }
 .cp-choice.is-on {
-  background: var(--brass-bg);
+  background: var(--choix-fond);
 }
 .cp-photo {
   flex: none;

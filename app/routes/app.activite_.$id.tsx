@@ -1,3 +1,6 @@
+import { ProjectPreview } from "../components/ProjectPreview";
+import { projectImages } from "../domain/project-images";
+import { customerQuotesHref } from "../domain/relations";
 import { StatusBadge } from "~/components/StatusBadge";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
@@ -62,16 +65,21 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     journal: pages.journal.cut(journal.entries, journal.entries.length),
     projects: {
       ...projects,
-      items: projects.items.map((q) => ({
+      items: projects.items.map((q) => {
+        const state = quoteSchema.parse(JSON.parse(q.state));
+
+        return {
+        images: projectImages(state.groups),
         id: q.id,
         title: q.title,
         number: q.number,
         customer: q.customer,
         status: commercialStatus(q),
-        total: totals(quoteSchema.parse(JSON.parse(q.state))).total,
+        total: totals(state).total,
         link: linkState(q.shares),
         time: projectTimes.get(q.id) ?? null,
-      })),
+        };
+      }),
     },
   };
 }
@@ -92,7 +100,8 @@ export default function ArchitectActivity() {
         <div>
           <h1>{d.user.name}</h1>
           <p>
-            {[d.user.firm, d.user.email].filter(Boolean).join(" · ")}
+            {!d.user.house && <><Link to={`/app/cabinet?compte=${d.user.id}`}>{d.user.firm || "Fiche bureau"}</Link> · </>}
+            <a href={`mailto:${d.user.email}`}>{d.user.email}</a>
             {!d.user.active && " · accès retiré"}
           </p>
         </div>
@@ -117,11 +126,11 @@ export default function ArchitectActivity() {
           <strong>{d.time ? duration(d.time) : "0 min"}</strong>
           {d.visits30 > 0 && <small>{duration(d.average)} par visite</small>}
         </div>
-        <div className="dash-stat">
+        <Link className="dash-stat" to={`/app/devis?archi=${d.user.id}`}>
           <span>Devis</span>
           <strong>{d.quotes}</strong>
           <small>créés depuis l'ouverture</small>
-        </div>
+        </Link>
       </div>
 
       <section className="dash-section" aria-labelledby="act-projects">
@@ -130,35 +139,27 @@ export default function ArchitectActivity() {
           <p className="muted">Estimation sur {WINDOW_DAYS} jours d’après les visites du devis, du mood board et du carnet.</p>
         </div>
         {d.projects.items.length ? (
-          <table className="dash-table activity-projects">
-            <thead>
-              <tr>
-                <th>Projet</th>
-                <th>Étape</th>
-                <th>Lien client</th>
-                <th>Temps estimé</th>
-                <th>Total HTVA</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.projects.items.map((q) => (
-                <tr key={q.id}>
-                  <td data-label="Projet">
-                    <Link to={`/app/quotes/${q.id}`}>{q.title}</Link>
-                    <small>{[q.customer, q.number].filter(Boolean).join(" · ")}</small>
-                  </td>
-                  <td data-label="Étape">{q.status}</td>
-                  <td data-label="Lien client">
-                    <LinkCell link={q.link} />
-                  </td>
-                  <td data-label="Temps estimé">{q.time ? duration(q.time) : "—"}</td>
-                  <td data-label="Total HTVA" className="dash-num">
-                    {money(q.total)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="record-list profile-projects">
+            {d.projects.items.map((q) => (
+              <li key={q.id}>
+                <div>
+                  <Link className="project-open" to={`/app/quotes/${q.id}`}>
+                    <ProjectPreview images={q.images} />
+                    <strong>{q.title}</strong>
+                  </Link>
+                  <small>{q.customer && <Link to={customerQuotesHref(q.customer)}>{q.customer}</Link>} {q.number}</small>
+                </div>
+                <div>{q.status}</div>
+                <div><span className="record-caption">Lien client</span>
+                  <LinkCell link={q.link} />
+                </div>
+                <div><span className="record-caption">Temps estimé</span>{q.time ? duration(q.time) : "—"}</div>
+                <div className="dash-num"><span className="record-caption">Total HTVA</span>
+                  {money(q.total)}
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
           <p className="dash-empty">Pas encore de devis.</p>
         )}
@@ -239,39 +240,28 @@ export default function ArchitectActivity() {
           </p>
         </div>
         {d.visits.items.length ? (
-          <table className="dash-table activity-visits">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Durée</th>
-                <th>Appareil</th>
-                <th>Pages</th>
-                <th>Quittée sur</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.visits.items.map((v) => (
-                <tr key={v.id}>
-                  <td data-label="Date">
-                    {date(v.startedAt)}
-                    <small>{hour(v.startedAt)}</small>
-                  </td>
-                  <td data-label="Durée" className="dash-num">
-                    {duration(v.ms)}
-                  </td>
-                  <td data-label="Appareil">{DEVICE_LABEL.get(v.device) || "—"}</td>
-                  <td data-label="Pages">
-                    <span className="activity-trail">
-                      {v.trail.length ? v.trail.join(" → ") : "—"}
-                    </span>
-                  </td>
-                  <td data-label="Quittée sur">
-                    {v.exit ? pageLabel(v.exit) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="record-list visit-history">
+            {d.visits.items.map((v) => (
+              <li key={v.id}>
+                <div>
+                  {date(v.startedAt)}
+                  <small>{hour(v.startedAt)}</small>
+                </div>
+                <div className="dash-num"><span className="record-caption">Durée</span>
+                  {duration(v.ms)}
+                </div>
+                <div><span className="record-caption">Appareil</span>{DEVICE_LABEL.get(v.device) || "—"}</div>
+                <div><span className="record-caption">Pages</span>
+                  <span className="activity-trail">
+                    {v.trail.length ? v.trail.join(" → ") : "—"}
+                  </span>
+                </div>
+                <div><span className="record-caption">Quittée sur</span>
+                  {v.exit ? pageLabel(v.exit) : "—"}
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : (
           <p className="dash-empty">
             Aucune visite enregistrée. Le suivi commence à la première page

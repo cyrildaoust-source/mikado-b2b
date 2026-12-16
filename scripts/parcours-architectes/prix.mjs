@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ouvrir } from "./ouvrir.mjs";
+import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 export default async function prix(browser, base) {
   const page = await ouvrir(browser, base, "/app/quotes/2");
@@ -12,6 +12,7 @@ export default async function prix(browser, base) {
   const relire = async () => {
     await page.getByText(/^Enregistré le/).waitFor();
     await page.reload({ waitUntil: "networkidle" });
+    await ouvrirPieces(page);
   };
   const recap = async () =>
     (await page.locator(".quote-summary").innerText()).replace(/[\u00a0\u202f]/g, " ");
@@ -44,6 +45,7 @@ export default async function prix(browser, base) {
     await page.getByText("Client et conditions", { exact: true }).click();
     await saisir(page.getByLabel("Acompte %"), "32,01");
     await relire();
+    await page.locator(".quote-summary").getByRole("button", { name: "Paiement" }).click();
     const total = await recap();
     assert.match(total, /1 250,00 €/);
     assert.match(total, /32,01 %\s+400,13 €/);

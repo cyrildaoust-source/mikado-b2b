@@ -31,6 +31,7 @@ model Quote {
   shares          QuoteShare[]
   decisions       QuoteDecision[]
   brandOrders     BrandOrder[]
+  catalogLinks    QuoteCatalogLink[]
   feedbacks       QuoteFeedback[]
   showroomVisits  ShowroomVisit[]
   /// Livré au client, coché par Mikado Deco (Cyril, 02/12/2026).
@@ -45,6 +46,19 @@ model Quote {
   @@index([shop, updatedAt])
   @@index([shop, deliveredAt])
   @@index([ownerId])
+}
+
+/// Projection tenue à jour par le déclencheur quote_catalog_sync.
+model QuoteCatalogLink {
+  quoteId   Int
+  quote     Quote  @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  vendor    String
+  variantId String
+  sku       String
+
+  @@id([quoteId, vendor, variantId, sku])
+  @@index([vendor])
+  @@index([variantId])
 }
 
 model Revision {

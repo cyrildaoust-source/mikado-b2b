@@ -94,6 +94,7 @@ export function PriceViewMenu({
           <PriceViewButton
             ref={menu}
             prices={prices}
+            inQuote={inQuote}
             data-slot={catalogue ? "button" : "dropdown-menu-trigger"}
           />
         }
