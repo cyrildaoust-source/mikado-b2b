@@ -52,6 +52,7 @@ import { PdfPending, quotePdf } from "../services/pdf.server";
 import Editor from "../components/Editor";
 import { FinishChooserHost } from "../components/catalog/FinishChooser";
 import type { CatalogueTarget } from "../components/quote/catalogue-drag";
+import { Button } from "../components/ui/button";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { QuoteWorkspace } from "../components/quote/QuoteWorkspace";
 import { readRoom, saveRoom } from "../lib/room-choice";
@@ -689,10 +690,10 @@ function Project() {
           <p className="catalogue-loading" role={failed ? "alert" : "status"}>
             {failed ? tt("Catalogue indisponible pour le moment. Réessayez dans un instant.") : tt("Chargement…")}
             {failed && (
-              <button type="button" className="text-button" onClick={() => {
+              <Button type="button" variant="link" className="min-h-touch" onClick={() => {
                 setCatalogue(false);
                 setAlternative(null);
-              }}>{tt("Fermer")}</button>
+              }}>{tt("Fermer")}</Button>
             )}
           </p>
         )}

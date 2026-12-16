@@ -2598,9 +2598,6 @@ html:has(.quote-workspace) {
   border-radius: var(--radius-field);
   background: var(--surface);
 }
-.catalogue-loading .text-button {
-  min-height: var(--touch);
-}
 .quote-editor > .error[role="alert"] {
   bottom: max(var(--espace-76), env(safe-area-inset-bottom));
   border: var(--trait-1) solid var(--error);
