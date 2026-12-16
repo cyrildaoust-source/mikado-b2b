@@ -10,7 +10,7 @@ import { writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const [origin = "http://localhost:3000", ...extra] = process.argv.slice(2);
-const pages = ["/app", "/inscription", "/connexion", ...extra];
+const pages = ["/app", "/inscription", "/connexion", "/conditions", "/mentions-legales", ...extra];
 const widths = [1440, 390, 300];
 
 // États qui n'existent pas au premier rendu : on les retire du sélecteur pour
@@ -115,6 +115,7 @@ const header = `/*
  */
 @import "@fontsource/inter/latin-400.css";
 @import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
 @import "./jetons.css";
 @import "./regles.css";
 `;
