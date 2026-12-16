@@ -137,9 +137,11 @@ export function useBasketActions({ current, loading, refresh }: {
 export function SampleBasketList({
   basket,
   onNavigate,
+  onSent,
 }: {
   basket: ReturnType<typeof useBasketActions>;
   onNavigate?: () => void;
+  onSent?: () => void;
 }) {
   const { t, longDate } = useT();
   const toast = useToast();
@@ -166,6 +168,7 @@ export function SampleBasketList({
     if (send.data.sent) {
       save(blank);
       setRemoved(null);
+      onSent?.();
       toast(t("Demande {sent} envoyée à Mikado Pro.", { sent: send.data.sent }));
     } else if (send.data.error) basket.refresh();
   }, [send.state, send.data]);
@@ -199,7 +202,7 @@ export function SampleBasketList({
       <>
         {undo}
         <p className="muted">
-          {busy ? t("Chargement…") : t("Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».")}
+          {busy ? t("Chargement…") : t("Aucun échantillon dans votre sélection.")}
         </p>
       </>
     );
@@ -351,12 +354,13 @@ export function SampleBasketPanel({
   onClose: () => void;
 }) {
   const { t } = useT();
+  const keepQuote = useCatalogueLinks();
 
   return (
     <Modal title={t("Échantillons à demander")} onClose={onClose} className="sample-basket-panel">
       <SampleBasketList key={basket.current?.userId} basket={basket} onNavigate={onClose} />
       <p className="sample-basket-foot">
-        <Link to="/app/echantillons">{t("Suivre mes demandes")}</Link>
+        <Link to={keepQuote("/app/echantillons")}>{t("Choisir des finitions")}</Link> · <Link to={keepQuote("/app/echantillons?onglet=demandes")}>{t("Suivre mes demandes")}</Link>
       </p>
     </Modal>
   );

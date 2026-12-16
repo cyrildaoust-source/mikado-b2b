@@ -26,7 +26,9 @@ export default async function destination(browser, base) {
     await room.click();
     const id = (await room.getAttribute("aria-controls")).slice(4);
     await nav.getByRole("link", { name: "Échantillons" }).click();
-    await page.getByRole("link", { name: "Choisir des finitions" }).click();
+    assert.equal(await nav.locator('a[href^="/app/selection"]').count(), 0);
+    await page.locator(".mk-options button").first().waitFor();
+    await page.getByRole("link", { name: "Voir le catalogue", exact: true }).click();
     await check("2");
     await page.locator(`.catalogue-add-form input[name="placement"][value="section:${id}"]`).first().waitFor({ state: "attached" });
     await nav.getByRole("link", { name: "Marques" }).click();

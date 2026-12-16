@@ -297,7 +297,7 @@ function ProNav({
     if (!settings) previous.current = pathname + search;
   }, [pathname, search, settings]);
   const destination = (to: string) =>
-    architect && /^\/app\/(catalogue|marques|echantillons|selection)(?:[/?]|$)/.test(to) ? withQuote(to) : to;
+    architect && /^\/app\/(catalogue|marques|echantillons)(?:[/?]|$)/.test(to) ? withQuote(to) : to;
   const remember = (next: boolean) => {
     const secure = location.protocol === "https:" ? "; secure" : "";
     document.cookie = `mikado-menu=${next ? "icones" : "ouvert"}; path=/; max-age=31536000; samesite=lax${secure}`;
@@ -403,8 +403,7 @@ function ProNav({
     });
   if (canQuote || admin) {
     const catalogue: PalettePage[] = [{ to: "/app/marques", label: t("Marques") }];
-    if (canQuote) catalogue.push({ to: "/app/selection", label: t("Panier d’échantillons"), words: "sélection" });
-    catalogue.push({ to: "/app/echantillons", label: t("Échantillons") });
+    catalogue.push({ to: "/app/echantillons", label: t("Échantillons"), words: "panier sélection finitions magasin" });
     catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
     items.push({
       to: "/app/catalogue",

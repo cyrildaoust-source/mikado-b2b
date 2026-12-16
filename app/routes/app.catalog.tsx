@@ -1,3 +1,4 @@
+import { productGallery } from "../domain/product-photos";
 import type { LoaderFunctionArgs } from "react-router";
 import { context, isExternal } from "../services/context.server";
 import {
@@ -85,7 +86,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
             family: product.productType,
             // Catégorie du catalogue : le lien « Famille » ouvre sa page.
             category: product.productType ? categoryOfProduct(product) : "",
-            image: v?.image || product.image,
+            image: productGallery(product, v)[0]?.url || "",
             finish: v?.title && v.title !== "Default Title" ? v.title : "",
             sku: v?.sku || "",
             description: product.description,
@@ -125,8 +126,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
         { error: "Ce produit n'est plus au catalogue." },
         { status: 404, headers: { "Cache-Control": "no-store" } },
       );
-    const { title, vendor, image, imageAlt, options, productVariants } =
-      product;
+    const { title, vendor, options, productVariants } = product;
+    const cover = productGallery(product)[0];
+    const image = cover?.url || "";
+    const imageAlt = cover?.alt || title;
     return Response.json(
       { title, vendor, image, imageAlt, options, variants: productVariants },
       { headers: { "Cache-Control": "no-store" } },

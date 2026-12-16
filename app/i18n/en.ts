@@ -1,5 +1,33 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Marque, produit ou finition":
+    "Brand, product or finish",
+  "Finitions":
+    "Finishes",
+  "Mes demandes":
+    "My requests",
+  "Ma sélection":
+    "My selection",
+  "Magasin d’Uccle":
+    "Uccle store",
+  "Aucun résultat.":
+    "No results.",
+  "Pour vérifier la disponibilité d’un échantillon, écrivez à":
+    "To check if a sample is available, email",
+  "Sélectionnez les finitions à tester. Votre devis reste inchangé.":
+    "Select the finishes to try. Your quote stays unchanged.",
+  "Voir le catalogue":
+    "View catalogue",
+  "Première page":
+    "First page",
+  "Voir moins":
+    "Show less",
+  "Toutes les finitions du produit":
+    "All product finishes",
+  "Aucun échantillon dans votre sélection.":
+    "Your selection is empty.",
+  "Ressources":
+    "Resources",
   "Affecter à une pièce":
     "Assign to a room",
   "Produit déplacé dans {name}.":
@@ -174,16 +202,8 @@ export const en = {
     "Added",
   "Photos et vidéos":
     "Photos and videos",
-  "Panier d’échantillons":
-    "Sample basket",
-  "Sur la fiche produit, choisissez une finition puis « Échantillon ». Le panier est séparé du devis.":
-    "Choose a finish on the product page and select “Sample”. This basket is separate from the quote.",
-  "Voir le panier":
-    "View basket",
   "Choisir des finitions":
     "Choose finishes",
-  "Demandes envoyées":
-    "Sent requests",
   "Vous n’avez pas encore envoyé de demande.":
     "You haven’t sent any requests yet.",
   "Ces finitions restent dans votre panier jusqu’à l’envoi de la demande. Votre devis reste inchangé.":
@@ -3690,8 +3710,6 @@ export const en = {
     "Mikado Pro replies in Requests and by email.",
   "Demande {sent} envoyée à Mikado Pro.":
     "Request {sent} sent to Mikado Pro.",
-  "Aucun échantillon. Sur une fiche, choisissez une finition puis « Échantillon ».":
-    "No samples. On a product page, choose a finish, then ‘Sample’.",
   "Retirer {title}":
     "Remove {title}",
   "Échantillon retiré.":
@@ -3738,8 +3756,6 @@ export const en = {
     "The architect receives the reply by email.",
   "Demandes d'échantillons":
     "Sample requests",
-  "sélection":
-    "selection",
   "Demande {number} retirée. Mikado Pro est prévenu.":
     "Request {number} withdrawn. Mikado Pro has been notified.",
   "Retirer la demande {number} ?":
@@ -3972,8 +3988,6 @@ export const en = {
     "How to read the usual lead time?",
   "Délai indicatif de la marque jusqu'à notre showroom, pièce en stock chez elle. Nous le confirmons sur chaque devis.":
     "The brand's indicative lead time to our showroom, when the piece is in stock with the brand. We confirm it on every quote.",
-  "Une marque vous manque ?":
-    "Missing a brand?",
   "Délai habituel : {v1}":
     "Usual lead time: {v1}",
   "Les fichiers 3D se téléchargent sur chaque fiche produit de la marque":

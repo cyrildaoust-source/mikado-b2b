@@ -2,13 +2,10 @@ import { useCatalogueLinks } from "../catalog/QuoteDestination";
 import { BrandLink } from "../catalog/BrandLink";
 import { Disclosure } from "../Disclosure";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { z } from "zod";
 import { Link } from "react-router";
 import { byFamily, productsHref, productsQuery, thumbUrl } from "../../domain/sample-stock";
 import { useT } from "../../i18n/react";
 import { StockThumb } from "./StockThumb";
-
-const countsSchema = z.record(z.string(), z.number());
 
 type Row = { id?: number; vendor: string; model: string; finish: string; kind: string; group: string; note?: string };
 
@@ -84,9 +81,11 @@ function Family({ family: f, open }: { family: FamilyGroup; open: boolean }) {
       chunks.map((chunk) => {
         const p = new URLSearchParams();
         chunk.forEach((q) => p.append("q", q));
-        return fetch(`/app/echantillons/produits?${p}`, { credentials: "same-origin" }).then((r) =>
-          r.ok ? r.json().then((d) => countsSchema.parse(d)) : {},
-        );
+        return fetch(`/app/echantillons/produits?${p}`, { credentials: "same-origin" }).then(async (r) => {
+          if (!r.ok) return {};
+          const [{ stockCounts }, data] = await Promise.all([import("./stock-counts"), r.json()]);
+          return stockCounts.parse(data);
+        });
       }),
     )
       .then((parts) => setCounts(Object.assign({}, ...parts)))

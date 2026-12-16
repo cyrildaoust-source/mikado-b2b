@@ -1,3 +1,4 @@
+import { sampleGroup } from "../domain/sample-finishes";
 import { literalFold } from "../domain/search-fold";
 import { rankBySearch } from "../domain/search-rank";
 import { createHash } from "node:crypto";
@@ -888,10 +889,59 @@ function demoList(filters: CatalogFilters & { after?: string }, rules: BrandRule
   };
 }
 
-export type BrandCover = { image: string; imageAlt: string; count: number };
+type SampleProduct = Pick<RawCard, "id" | "title" | "vendor" | "productType" | "tags" | "status" | "featuredMedia"> & {
+  options: Parameters<typeof sampleGroup>[2];
+  variants: { nodes: Parameters<typeof sampleGroup>[1]; pageInfo: { hasNextPage: boolean } };
+};
+
+/** Une page de références et de finitions, sans charger les fiches une à une. */
+export async function listSampleFinishes(admin: Admin | null, q: string, after: string) {
+  const rules = await brandRules();
+  const first = 12;
+  if (!admin) {
+    const list = demoMatches({ q }, rules);
+    const start = /^\d+$/.test(after) ? Number(after) : 0;
+    const end = start + first;
+    return {
+      items: list.slice(start, end).map((p) => sampleGroup(
+        { id: p.numericId, title: p.title, vendor: p.vendor, image: p.image }, p.productVariants, [], false, q,
+      )),
+      next: end < list.length ? String(end) : null,
+    };
+  }
+  const query = catalogQuery(rules, { q });
+  const key = createHash("sha256").update(JSON.stringify([query, after])).digest("hex");
+  const { products } = await memo("sample-finishes:" + key, 60000, () => gql<{
+    products: { nodes: SampleProduct[]; pageInfo: { hasNextPage: boolean; endCursor: string } };
+  }>(admin, `query SampleFinishes($query: String!, $first: Int!, $after: String, $sort: ProductSortKeys!) {
+    products(first: $first, after: $after, query: $query, sortKey: $sort) {
+      nodes {
+        id title vendor productType tags status
+        featuredMedia { preview { image { url altText } } }
+        options { name optionValues { name swatch { color } } }
+        variants(first: 24) {
+          nodes { id title sku selectedOptions { name value } }
+          pageInfo { hasNextPage }
+        }
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }`, { query, first, after: after || null, sort: q ? "RELEVANCE" : "TITLE" }));
+  return {
+    items: rankBySearch(products.nodes, q)
+      .filter((p) => isVisible(p, rules) && !isSparePart(p) && p.variants.nodes.length)
+      .map((p) => sampleGroup(
+        { id: numeric(p.id), title: p.title, vendor: p.vendor, image: p.featuredMedia?.preview?.image?.url || "" },
+        p.variants.nodes, p.options, p.variants.pageInfo.hasNextPage, q,
+      )),
+    next: products.pageInfo.hasNextPage ? products.pageInfo.endCursor : null,
+  };
+}
+
+export type BrandCover = { image: string; imageAlt: string; count: number; parts: number };
 const brandCoversSchema = z.record(
   z.string(),
-  z.object({ image: z.string(), imageAlt: z.string(), count: z.number() }),
+  z.object({ image: z.string(), imageAlt: z.string(), count: z.number(), parts: z.number() }),
 ) satisfies z.ZodType<Record<string, BrandCover>>;
 
 /** Liste des marques gardée en base par `cached`. */
@@ -905,8 +955,9 @@ export async function brandCovers(
   if (!admin) {
     const out: Record<string, BrandCover> = {};
     for (const v of vendors) {
-      const list = demoProducts.filter((p) => p.vendor === v && isVisible(p, rules));
-      out[v] = { image: list[0]?.image || "", imageAlt: list[0]?.title || v, count: list.length };
+      const available = demoProducts.filter((p) => p.vendor === v && isVisible(p, rules));
+      const list = available.filter((p) => !p.sparePart);
+      out[v] = { image: list[0]?.image || "", imageAlt: list[0]?.title || v, count: list.length, parts: available.length - list.length };
     }
     return out;
   }
@@ -915,10 +966,12 @@ export async function brandCovers(
     const chunk = vendors.slice(i, i + 20);
     const parts = chunk.map((v, j) => {
       const q = JSON.stringify(catalogQuery(rules, { vendors: [v] }));
+      const spare = JSON.stringify(catalogQuery(rules, { vendors: [v], rayon: "pieces" }));
       return `p${j}: products(first: 1, query: ${q}, sortKey: UPDATED_AT, reverse: true) {
             nodes { title featuredMedia { preview { image { url(transform: { maxWidth: 640 }) altText } } } }
           }
-          c${j}: productsCount(query: ${q}) { count }`;
+          c${j}: productsCount(query: ${q}) { count }
+          s${j}: productsCount(query: ${spare}) { count }`;
     });
     chunks.push({ vendors: chunk, query: `query BrandCovers { ${parts.join("\n")} }` });
   }
@@ -940,9 +993,11 @@ export async function brandCovers(
         const first = (data[`p${j}`] as { nodes?: { title: string; featuredMedia: RawCard["featuredMedia"] }[] })
           ?.nodes?.[0];
         const image = first?.featuredMedia?.preview?.image;
+        const parts = data[`s${j}`];
         out[v] = {
           image: image?.url || "",
           imageAlt: image?.altText || first?.title || v,
+          parts: parts && "count" in parts ? parts.count : 0,
           // SAFETY: alias c<j> de la requête GraphQL construite juste au-dessus.
           count: (data[`c${j}`] as { count?: number })?.count ?? 0,
         };

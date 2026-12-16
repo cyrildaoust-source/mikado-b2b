@@ -197,7 +197,7 @@ export async function moveSampleRequest(
         ...(to !== "cancelled"
           ? [{ kind: "note" as const, text: t("À rapporter sous 30 jours, sauf s'ils restent pour le projet.") }]
           : []),
-        { kind: "button", label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons` },
+        { kind: "button", label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons?onglet=demandes` },
       ],
     });
     await sendMail({

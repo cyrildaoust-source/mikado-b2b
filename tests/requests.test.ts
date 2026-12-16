@@ -94,7 +94,7 @@ test("demandes : une seule liste, signalements et échantillons compris, la plus
     feed.map((r) => [r.key, r.state, r.title, r.href]),
     [
       ["i5", "progress", "Lampe", "/app/quotes/9#suivi-livraison"],
-      ["s3", "done", "E-0003", "/app/echantillons#E-0003"],
+      ["s3", "done", "E-0003", "/app/echantillons?onglet=demandes#E-0003"],
       ["r1", "done", "Hal · DWG 2D", "/app/catalogue/42?devis=aucun"],
     ],
   );

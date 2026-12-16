@@ -1,3 +1,4 @@
+import { productGallery } from "../domain/product-photos";
 import { z } from "zod";
 import { ChoiceLists, ProductChoices, useProductChoices } from "../components/catalog/ProductChoices";
 import { catalogueTitle } from "../domain/dimensions";
@@ -228,8 +229,6 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 }
 
-const sameImage = (a: string, b: string) => a.split("?")[0] === b.split("?")[0];
-
 // En cas d'échec réseau, conserver la photo déjà visible sur la carte.
 function photoChargee(image: HTMLImageElement | null) {
   if (!image?.complete) return;
@@ -258,19 +257,7 @@ export default function Product() {
   const keepQuote = catalogueLinks(catalogueTarget);
   const brand = keepQuote(brandHref(product.vendor, rayon));
   const family = keepQuote(categoryHref(product.vendor, category, rayon));
-  // Photo de la variante d'abord, puis les photos d'ambiance du produit.
-  const base = product.images.length
-    ? product.images
-    : product.image
-      ? [{ url: product.image, alt: product.imageAlt }]
-      : [];
-  const own = variant?.image
-    ? [{ url: variant.image, alt: product.title }]
-    : [];
-  const images = [
-    ...own,
-    ...base.filter((i) => !own.some((o) => sameImage(o.url, i.url))),
-  ];
+  const images = productGallery(product, variant);
   // Constat 18 : sur téléphone, un bandeau compact (finition, prix, quantité,
   // ajout) reste en bas tant que le panneau d'ajout est hors de vue.
   const addBox = useRef<HTMLDivElement>(null);
@@ -448,7 +435,7 @@ export default function Product() {
           />
           {variant && sampleVariants.includes(variant.id) && (
             <p className="stock-badge">
-              {tx("Échantillon au magasin d'Uccle. {lien}", { lien: <Link to="/app/echantillons/magasin">{tt("Voir la liste")}</Link> })}
+              {tx("Échantillon au magasin d'Uccle. {lien}", { lien: <Link to={keepQuote("/app/echantillons?onglet=magasin")}>{tt("Voir la liste")}</Link> })}
             </p>
           )}
           {product.priceCategories && (
@@ -480,7 +467,7 @@ export default function Product() {
                     title: product.title,
                     finish: variant.title === "Default Title" ? "" : variant.title,
                     sku: variant.sku,
-                    image: variant.image || product.images[0]?.url || "",
+                    image: images[0]?.url || "",
                   }}
                 />
               )}

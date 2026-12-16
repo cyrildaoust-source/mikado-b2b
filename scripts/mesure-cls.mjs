@@ -84,7 +84,7 @@ const PAGES = [
   "/app/devis",
   "/app/catalogue",
   "/app/catalogue/:fiche",
-  "/app/selection",
+  "/app/echantillons?onglet=selection",
   "/app/inspirations",
   "/app/quotes/:devis",
   "/app/quotes/:ouvert",
@@ -159,7 +159,7 @@ async function openFilters(page) {
 }
 
 const forProject = (path, project) =>
-  project && /^\/app\/(catalogue|marques|echantillons|selection)(?:\?|$)/.test(path)
+  project && /^\/app\/(catalogue|marques|echantillons)(?:\?|$)/.test(path)
     ? path + (path.includes("?") ? "&" : "?") + "devis=" + project
     : path;
 const activeProject = (page) => page.locator(".dock-open[href]").evaluateAll(
@@ -788,7 +788,6 @@ async function measureWidth(w) {
     "/app/catalogue",
     "/app/inspirations",
     "/app/marques",
-    "/app/selection",
     "/app/echantillons",
     "/app/carnets",
     "/app/demandes",
@@ -818,7 +817,7 @@ async function measureWidth(w) {
     const to = forProject(path, project);
     const mobile = await page.locator(".pro-nav-toggle").isVisible();
     const profile = path === "/app/compte";
-    const secondary = ["/app/selection", "/app/carnets", "/app/parrainage"].includes(path);
+    const secondary = ["/app/carnets", "/app/parrainage"].includes(path);
     let nav = ".architect-nav";
     let unusable = "";
     if (from === "/app/compte") {
@@ -833,7 +832,7 @@ async function measureWidth(w) {
       await page.locator(nav).waitFor();
       await page.waitForTimeout(450);
       const subpages = page.locator(`${nav} .pro-nav-links > a[href^="/app/catalogue"] + .nav-sub a:visible`);
-      if (await subpages.count() !== 4) unusable = "sous-pages du Catalogue incorrectes dans le tiroir";
+      if (await subpages.count() !== 3 || await page.locator(`${nav} a[href^="/app/selection"]`).count()) unusable = "sous-pages du Catalogue incorrectes dans le tiroir";
     } else if (secondary) {
       await page.locator(".architect-pages .action-menu > summary").click();
       nav = ".architect-pages .action-menu[open]";

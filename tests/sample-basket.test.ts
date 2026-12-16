@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router";
-import Selection from "../app/routes/app.selection";
+import Echantillons from "../app/routes/app.echantillons";
+import { loader as legacy } from "../app/routes/app.selection";
 import {
   BASKET_MAX,
   basketAddResult,
@@ -49,15 +50,25 @@ test("panier d'échantillons : la reprise s'arrête au plafond", () => {
   assert.deepEqual(basketAdditions([...current, item(100)], [item(102)]), []);
 });
 
-test("Sélection rend le panier du compte dès le HTML, vide ou rempli", async () => {
+test("un ancien lien vers la sélection garde son devis", async () => {
+  const { query } = createStaticHandler([{ path: "/app/selection", loader: legacy }]);
+  const response = await query(new Request("http://localhost/app/selection?devis=9"));
+  assert.ok(response instanceof Response);
+  assert.equal(response.headers.get("location"), "/app/echantillons?devis=9&onglet=selection");
+});
+
+test("Échantillons rend la sélection du compte dès le HTML, vide ou remplie", async () => {
   for (const items of [[], [item(4)]]) {
     const { query, dataRoutes } = createStaticHandler([{
-      path: "/app/selection",
-      Component: Selection,
-      loader: () => ({ userId: 7, items, version: items.length ? "15" : "" }),
+      path: "/app/echantillons",
+      Component: Echantillons,
+      loader: () => ({
+        admin: false, requests: [], inStore: [], query: "", after: "", catalogue: null,
+        basket: { userId: 7, items, version: items.length ? "15" : "" },
+      }),
     }]);
 
-    const context = await query(new Request("http://localhost/app/selection?devis=9"));
+    const context = await query(new Request("http://localhost/app/echantillons?devis=9&onglet=selection"));
 
     assert.ok(!(context instanceof Response));
 

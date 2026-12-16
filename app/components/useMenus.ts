@@ -15,6 +15,11 @@ const pending = new WeakMap<HTMLElement, symbol>();
 export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) {
   const menu = panel?.parentElement;
   if (!panel || !(menu instanceof HTMLDetailsElement) || !menu.open) return;
+  // Dans la barre fixe, le menu « Plus » a déjà sa place sous le bouton.
+  if (menu.closest(".architect-pages")) {
+    panel.classList.add("menu-placed");
+    return;
+  }
   const anchor = menu.querySelector("summary") ?? menu;
   const token = Symbol();
   pending.set(panel, token);

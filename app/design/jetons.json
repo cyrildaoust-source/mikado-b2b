@@ -4583,6 +4583,84 @@
       "valeur": "1000",
       "groupe": "Plans (z-index)",
       "role": "Fenêtres et menus"
+    },
+    {
+      "variable": "--couleur-84a99a",
+      "valeur": "#84a99a",
+      "groupe": "Couleurs",
+      "role": "Contour des paliers de commission"
+    },
+    {
+      "variable": "--couleur-13563f",
+      "valeur": "#13563f",
+      "groupe": "Couleurs",
+      "role": "Montant de la commission estimée"
+    },
+    {
+      "variable": "--couleur-31594a",
+      "valeur": "#31594a",
+      "groupe": "Couleurs",
+      "role": "Détail du calcul de la commission"
+    },
+    {
+      "variable": "--couleur-267353",
+      "valeur": "#267353",
+      "groupe": "Couleurs",
+      "role": "Paliers actifs du simulateur de parrainage"
+    },
+    {
+      "variable": "--couleur-e9f4ed",
+      "valeur": "#e9f4ed",
+      "groupe": "Couleurs",
+      "role": "Fond de la commission estimée"
+    },
+    {
+      "variable": "--couleur-eaf0fc",
+      "valeur": "#eaf0fc",
+      "groupe": "Couleurs",
+      "role": "Finition sélectionnée"
+    },
+    {
+      "variable": "--espace-2-1vw",
+      "valeur": "2.1vw",
+      "groupe": "Espacements",
+      "role": ""
+    },
+    {
+      "variable": "--taille-1-2vw",
+      "valeur": "1.2vw",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
+      "variable": "--taille-17",
+      "valeur": "17px",
+      "groupe": "Dimensions",
+      "role": ""
+    },
+    {
+      "variable": "--approche-moins-0-035em",
+      "valeur": "-0.035em",
+      "groupe": "Approche des lettres",
+      "role": ""
+    },
+    {
+      "variable": "--duree-140ms",
+      "valeur": "140ms",
+      "groupe": "Durées",
+      "role": ""
+    },
+    {
+      "variable": "--plan-12",
+      "valeur": "12",
+      "groupe": "Plans (z-index)",
+      "role": ""
+    },
+    {
+      "variable": "--nombre-0-96",
+      "valeur": "0.96",
+      "groupe": "Nombres",
+      "role": ""
     }
   ]
 }

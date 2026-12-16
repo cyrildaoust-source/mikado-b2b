@@ -769,6 +769,19 @@ export const JETONS = {
   "--t-display-phone": "var(--texte-26)",
   "--radius-shadcn": "var(--rayon-10)",
   "--z-calque": "1000",
+  "--couleur-84a99a": "#84a99a",
+  "--couleur-13563f": "#13563f",
+  "--couleur-31594a": "#31594a",
+  "--couleur-267353": "#267353",
+  "--couleur-e9f4ed": "#e9f4ed",
+  "--couleur-eaf0fc": "#eaf0fc",
+  "--espace-2-1vw": "2.1vw",
+  "--taille-1-2vw": "1.2vw",
+  "--taille-17": "17px",
+  "--approche-moins-0-035em": "-0.035em",
+  "--duree-140ms": "140ms",
+  "--plan-12": "12",
+  "--nombre-0-96": "0.96",
 } as const;
 
 export type NomJeton = keyof typeof JETONS;

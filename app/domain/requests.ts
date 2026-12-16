@@ -195,7 +195,7 @@ export function requestFeed(input: {
       statusLabel: s.statusLabel,
       answer: s.answer,
       createdAt: s.createdAt.toISOString(),
-      href: `/app/echantillons#${s.number}`,
+      href: `/app/echantillons?onglet=demandes#${s.number}`,
       who: s.who ?? "",
     })),
   ];
