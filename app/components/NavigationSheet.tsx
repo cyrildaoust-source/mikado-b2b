@@ -21,10 +21,20 @@ export function NavigationSheet({ open, setOpen, trigger, children }: {
   useLayoutEffect(() => {
     if (open) links.current = children;
   }, [open, children]);
+  const panel = () => document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-navigation]');
+  const scrim = () => {
+    const overlay = panel()?.previousElementSibling;
+    return overlay instanceof HTMLElement && overlay.dataset.slot === "sheet-overlay" ? overlay : null;
+  };
   const drawer = useSwipeToClose({
-    panel: () => document.querySelector<HTMLElement>('[data-slot="sheet-content"][data-navigation]'),
-    scrim: () => document.querySelector<HTMLElement>('[data-slot="sheet-overlay"]'),
-    onClose: () => setOpen(false),
+    panel,
+    scrim,
+    onClose: () => {
+      // Le glissement a déjà sorti le volet et effacé le voile. Empêcher
+      // Radix de les réafficher pour jouer une seconde animation de sortie.
+      for (const el of [panel(), scrim()]) if (el) el.style.animationName = "none";
+      setOpen(false);
+    },
   });
   return (
     <Sheet open={open} onOpenChange={setOpen}>

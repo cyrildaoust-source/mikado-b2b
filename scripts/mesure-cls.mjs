@@ -935,7 +935,9 @@ async function measureWidth(w) {
             : tag === "case"
               ? await measureCheckbox(page, h)
             : menu
-              ? await measureMenu(page, h)
+              // Les options du catalogue se chargent au premier appui. Suivre
+              // la commande à sa place dans la page, même si son nœud change.
+              ? await measureMenu(page, tag === "button" ? controls.nth(i) : h)
               : await measureOther(page, h);
       } catch (error) {
         await page.keyboard.press("Escape").catch(() => null);
