@@ -1,5 +1,6 @@
+import { INTL, type Lang } from "../i18n/core";
 import { DISPLAY_VAT, withTax } from "./pro";
-import { grossUnit, LINE_PRICE_MAX, type Line } from "./quote";
+import { grossUnit, LINE_PRICE_MAX, MAX_AREA_HUNDREDTHS, type Line } from "./quote";
 
 export type ManualPriceField = "net" | "gross";
 
@@ -27,4 +28,21 @@ export function manualPrice(field: ManualPriceField, cents: number, rate = DISPL
 
 export function manualUnitGross(line: Line) {
   return grossUnit(line) ?? withTax(line.price, line.taxable ? (line.vatRate ?? 0) : 0);
+}
+
+// Arrondir une seule fois dans la base choisie. Une saisie TVAc ne doit
+// jamais être reconvertie en HTVA avant la multiplication par la surface.
+export function areaPrice(field: ManualPriceField, unitCents: number, hundredths: number, rate = DISPLAY_VAT) {
+  const total = Math.round(unitCents * hundredths / 100);
+  if (!Number.isSafeInteger(hundredths) || hundredths < 1 || hundredths > MAX_AREA_HUNDREDTHS ||
+      !Number.isSafeInteger(unitCents) || unitCents < 0 || unitCents > manualPriceMax(field, rate) ||
+      total > manualPriceMax(field, rate)) return undefined;
+
+  const price = manualPrice(field, total, rate);
+
+  return { ...price, patch: { ...price.patch, areaPricing: { hundredths, unitCents } } };
+}
+
+export function surfaceLabel(hundredths: number, lang: Lang) {
+  return `${(hundredths / 100).toLocaleString(INTL[lang])} m²`;
 }

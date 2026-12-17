@@ -64,7 +64,15 @@ export function accessMissing(s: {
   if (!a || a.lift === "unknown") out.push("l'ascenseur");
   return out;
 }
+// Un métrage constitue un seul forfait dans le devis et dans Shopify.
+// Conserver le tarif saisi évite de le reconstituer à partir d'un total arrondi.
+export const MAX_AREA_HUNDREDTHS = 100_000_000;
+const areaPricing = z.object({
+  hundredths: z.number().int().positive().max(MAX_AREA_HUNDREDTHS),
+  unitCents: cent,
+});
 const fixedAmount = z.object({
+  areaPricing: areaPricing.optional(),
   price: z.number().int().min(0).max(LINE_PRICE_MAX),
   manualGross: cent.optional(),
   qty: z.number().int().min(1).max(10000),
@@ -113,7 +121,10 @@ export const lineSchema = baseLine.extend({
 });
 
 // Le coût HTVA est propre au devis interne, jamais à une fiche du catalogue.
-const quotePart = baseLine.extend({ unitCost: baseLine.shape.price.optional() });
+const quotePart = baseLine.extend({
+  unitCost: baseLine.shape.price.optional(),
+  areaPricing: areaPricing.optional(),
+});
 export const quoteLineSchema = quotePart.extend({
   parts: z.array(quotePart).min(1).max(20).optional(),
 });
@@ -450,6 +461,7 @@ export function syncLot<L extends Line>(l: L): L {
     fromShopGrossPrice: undefined,
     manualGross: undefined,
     unitCost: undefined,
+    areaPricing: undefined,
     image: l.image || l.parts.find((p) => p.image)?.image || "",
     family: l.family || l.parts[0].family,
   };
@@ -969,7 +981,9 @@ export function setChargeMode(
           ...e,
           chargePercent: 5,
           manualGross: undefined,
+          areaPricing: undefined,
           stashedFixedAmount: {
+            areaPricing: e.areaPricing,
             price: e.price,
             qty: e.qty,
             discount: e.discount,
@@ -984,6 +998,7 @@ export function setChargeMode(
         chargePercent: null,
         price: stashed?.price ?? 0,
         manualGross: stashed?.manualGross,
+        ...(stashed?.areaPricing && { areaPricing: stashed.areaPricing }),
         qty: stashed?.qty ?? 1,
         discount: stashed?.discount ?? 0,
         priceConfirmed: Boolean(stashed),

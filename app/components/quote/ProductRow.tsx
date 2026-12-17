@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { translateLead } from "../../i18n/core";
-import { ManualUnitPrices } from "./ManualPrices";
+import { LineSurface, ManualUnitPrices } from "./ManualPrices";
 import { DecimalField, NumberField } from "./NumberField";
 import { lineTotal, type Line } from "../../domain/quote";
 import { documentImage } from "../../domain/document-image";
@@ -142,17 +142,21 @@ export function ProductRow({
           )}
         </div>
       </div>
-      <label>
-        <span className="field-label">{t(LIBELLES.quantite)}</span>
-        <NumberField
-          aria-label={t("Quantité {name}", { name: i.name })}
-          type="number"
-          min={1}
-          max={10000}
-          value={i.qty}
-          onChange={(e) => onChange({ qty: Number(e.target.value) })}
-        />
-      </label>
+      {!fromCatalogue && i.areaPricing && i.qty === 1 ? (
+        <LineSurface area={i.areaPricing} name={i.name} onEdit={edit} product />
+      ) : (
+        <label>
+          <span className="field-label">{t(LIBELLES.quantite)}</span>
+          <NumberField
+            aria-label={t("Quantité {name}", { name: i.name })}
+            type="number"
+            min={1}
+            max={10000}
+            value={i.qty}
+            onChange={(e) => onChange({ qty: Number(e.target.value) })}
+          />
+        </label>
+      )}
       {!fromCatalogue ? (
         <ManualUnitPrices line={i} onChange={onChange} product />
       ) : priceLocked && isCataloguePrice(i) ? (

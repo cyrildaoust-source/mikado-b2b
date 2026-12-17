@@ -12,7 +12,6 @@ export default async function lignes(browser, base) {
   const gross = dialog.getByLabel("Prix TVAc");
   const cost = dialog.getByLabel(/Coût interne/);
   const brand = dialog.getByLabel(/Marque/);
-  const room = dialog.getByRole("combobox", { name: "Pièce" });
   const shipping = dialog.getByRole("checkbox", { name: "Article à livrer" });
   const save = async (action) => {
     await Promise.all([
@@ -29,6 +28,46 @@ export default async function lignes(browser, base) {
   const menu = button("Autres actions pour " + title);
   try {
     await add.click();
+    assert.equal(await dialog.getByRole("combobox", { name: "Pièce" }).count(), 0);
+    const paint = "Peinture des murs";
+    await name.fill(paint);
+    await submit("Calculer au m²");
+    const surface = dialog.getByLabel("Surface (m²)");
+    const rate = dialog.getByLabel("Prix HTVA/m²");
+    await rate.fill("40");
+    await surface.fill("0");
+    await submit("Ajouter la ligne");
+    assert.equal(await surface.getAttribute("aria-invalid"), "true");
+    await surface.fill("");
+    await surface.pressSequentially("a12,509");
+    assert.equal(await surface.inputValue(), "12,50");
+    assert.match((await dialog.locator("output").innerText()).replace(/[\u00a0\u202f]/g, " "), /500,00 € HTVA\s+605,00 € TVAc/);
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    }
+    await save(() => submit("Ajouter la ligne"));
+    const pending = page.locator("#lot-unassigned").filter({ has: button(paint) });
+    await pending.getByRole("button", { name: "Modifier la surface de " + paint }).click();
+    assert.equal(await surface.inputValue(), "12,50");
+    assert.equal(await rate.inputValue(), "40,00");
+    await surface.fill("15");
+    await save(() => submit("Enregistrer"));
+    await pending.getByText("15 m²", { exact: true }).waitFor();
+    const inlinePrice = pending.getByLabel("Prix au m² de " + paint);
+    assert.equal(await inlinePrice.inputValue(), "40,00");
+    await inlinePrice.fill("42");
+    await save(() => inlinePrice.press("Enter"));
+    assert.equal(await inlinePrice.inputValue(), "42,00");
+    assert.equal(await button(paint).count(), 1);
+    await button(paint).click();
+    await submit("Revenir au prix fixe");
+    assert.equal(await net.inputValue(), "630,00");
+    assert.equal(await gross.inputValue(), "762,30");
+    await submit("Annuler");
+
+    await page.locator(".room-tile").filter({ hasText: "Salle à manger" }).click();
+    await add.click();
     await name.fill(title);
     await submit("Ajouter la ligne");
     assert.equal(await net.getAttribute("aria-invalid"), "true");
@@ -39,12 +78,6 @@ export default async function lignes(browser, base) {
     await brand.fill("Atelier");
     await dialog.getByLabel("Description").fill("En chêne massif");
     assert.equal(await shipping.isChecked(), false);
-    await dialog.locator("button[data-field=room]").waitFor();
-    const [a, b] = await Promise.all([brand.boundingBox(), room.boundingBox()]);
-    assert.equal(a.y, b.y);
-    assert.equal(a.height, b.height);
-    await room.click();
-    await page.getByRole("option", { name: "Salle à manger" }).click();
     for (const width of [390, 320, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));

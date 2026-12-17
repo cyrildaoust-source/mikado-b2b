@@ -76,7 +76,7 @@ import {
   addToLot,
   type Line,
 } from "../domain/quote";
-import { ManualUnitPrices } from "./quote/ManualPrices";
+import { LineSurface, ManualUnitPrices } from "./quote/ManualPrices";
 import type { ManualEntry } from "./quote/ManualLineDialog";
 import type { getQuote } from "../services/quotes.server";
 import type { Seller } from "../domain/seller";
@@ -1674,19 +1674,24 @@ export default function Editor({
             )}
             {e.chargePercent === null ? (
               <>
-                <label>
-                  {tt("Quantité")}
-                  <NumberField
-                    aria-label={tt("Quantité {name}", { name: e.name })}
-                    type="number"
-                    min={1}
-                    max={10000}
-                    value={e.qty}
-                    onChange={(ev) =>
-                      patch(e.id, { qty: Number(ev.target.value) })
-                    }
-                  />
-                </label>
+                {e.areaPricing && e.qty === 1 ? (
+                  <LineSurface area={e.areaPricing} name={e.name}
+                    onEdit={() => setManual({ kind: "service", line: e })} />
+                ) : (
+                  <label>
+                    {tt("Quantité")}
+                    <NumberField
+                      aria-label={tt("Quantité {name}", { name: e.name })}
+                      type="number"
+                      min={1}
+                      max={10000}
+                      value={e.qty}
+                      onChange={(ev) =>
+                        patch(e.id, { qty: Number(ev.target.value) })
+                      }
+                    />
+                  </label>
+                )}
                 {e.variantId ? (
                   <label>
                     {tt("Prix HTVA")}
@@ -2432,10 +2437,8 @@ export default function Editor({
       {manual && (
         <ManualLineDialog
           entry={manual}
-          rooms={sections}
-          currentRoom={focusedRoom?.id}
           onClose={() => setManual(null)}
-          onSave={(fields, include, room) => {
+          onSave={(fields, include) => {
             if (manual.line) {
               patch(manual.line.id, manual.kind === "service" ? { ...fields, selected: include } : fields);
             } else {
@@ -2443,8 +2446,10 @@ export default function Editor({
 
               if (manual.kind === "service") field("extras", [...s.extras, { ...line, selected: include }]);
               else if (manual.kind === "option") add([line], { kind: "products", extra: true, parent: manual.parent });
-              else if (room === UNASSIGNED_ROOM) add([line], { kind: "products", rooms: [] });
-              else add([line], { kind: "products", section: room });
+              else add([line], {
+                kind: "products",
+                rooms: focusedRoom && focusedRoom.id !== UNASSIGNED_ROOM ? [focusedRoom.id] : [],
+              });
             }
             setManual(null);
           }}

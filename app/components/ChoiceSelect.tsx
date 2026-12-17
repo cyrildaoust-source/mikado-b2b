@@ -5,9 +5,8 @@ type Choice = { value: string; label: string; detail?: string };
 const fullLabel = (choice: Choice) => [choice.label, choice.detail].filter(Boolean).join(" · ");
 
 export function ChoiceSelect({
-  id, label, options, value, onChange, name, disabled, describedBy, inline = false, placeholder, contentClassName,
+  label, options, value, onChange, name, disabled, describedBy, inline = false, placeholder, contentClassName,
 }: {
-  id?: string;
   label: string;
   options: readonly Choice[];
   value?: string;
@@ -57,7 +56,7 @@ export function ChoiceSelect({
   // La fiche produit doit aussi pouvoir envoyer son formulaire sans JavaScript.
   if (!parts) {
     return (
-      <NativeSelect id={id} ref={control} name={name} className="min-h-touch" disabled={disabled} aria-label={label} aria-describedby={describedBy}
+      <NativeSelect ref={control} name={name} className="min-h-touch" disabled={disabled} aria-label={label} aria-describedby={describedBy}
         value={current?.value ?? ""} onChange={(event) => choose(event.target.value)}>
         {placeholder && <option value="" disabled>{placeholder}</option>}
         {options.map((item) => <option key={item.value} value={item.value}>{fullLabel(item)}</option>)}
@@ -68,7 +67,7 @@ export function ChoiceSelect({
 
   return (
     <Select value={current ? "option:" + current.value : ""} onValueChange={(v) => choose(v.slice("option:".length))} disabled={disabled}>
-      <SelectTrigger id={id} data-field={name} aria-label={label} aria-describedby={describedBy} title={current && fullLabel(current)}
+      <SelectTrigger data-field={name} aria-label={label} aria-describedby={describedBy} title={current && fullLabel(current)}
         className="w-full min-w-0 cursor-pointer gap-3 bg-background px-3.5 py-2.5 text-left whitespace-normal shadow-none data-[size=default]:h-auto min-h-touch hover:border-muted-foreground data-[state=open]:border-(--choix)">
         {inline && <span className="shrink-0 text-muted-foreground">{label}</span>}
         <span className={name ? "min-w-0 flex-1 truncate font-medium" : "min-w-0 flex-1 leading-snug font-medium wrap-anywhere"}

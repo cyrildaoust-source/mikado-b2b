@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QuoteDocument } from "../app/components/QuoteDocument";
 import { clientQuote, fromClientQuote } from "../app/domain/client-quote";
-import { manualPrice } from "../app/domain/manual-pricing";
+import { areaPrice, manualPrice } from "../app/domain/manual-pricing";
 import { offerChanged } from "../app/domain/offer-drift";
 import { lockPrices, proBilling } from "../app/domain/pro";
 import {
@@ -79,4 +79,35 @@ test("les anciennes prestations gardent leur TVAc même après un passage en pou
   assert.ok(fixed && percentage);
   assert.equal(grossUnit(fixed.extras[0]), 12103);
   assert.equal(grossUnit(setChargeMode(percentage, "o", "fixed").extras[0]), 12103);
+});
+
+test("peinture au m² : le forfait reste unique, au prix HTVA ou TVAc saisi", () => {
+  const net = areaPrice("net", 4000, 1250);
+  assert.ok(net);
+  assert.deepEqual([net.net, net.gross], [50000, 60500]);
+  assert.equal(areaPrice("gross", 12103, 1250)?.gross, 151288);
+  assert.equal(areaPrice("gross", 3, 1250)?.gross, 38);
+  assert.equal(areaPrice("net", 4000, 0), undefined);
+  assert.equal(areaPrice("net", 100000000, 101), undefined);
+  const state = quote(17000);
+  state.extras = [];
+  Object.assign(state.groups[0].items[0], { ...net.patch, qty: 1 });
+  const saved = readState(JSON.stringify(lockPrices(state)));
+  assert.ok(saved);
+  assert.deepEqual(saved.groups[0].items[0].areaPricing, { hundredths: 1250, unitCents: 4000 });
+  assert.equal(fiscalTotals(saved).gross, 60500);
+  assert.deepEqual(sheetRows(saved, "interne", null).map((r) => r.coutPro), [17000]);
+  const publicState = fromClientQuote(clientQuote(saved));
+  assert.equal(fiscalTotals(publicState).gross, 60500);
+  assert.equal(publicState.groups[0].items[0].unitCost, undefined);
+  const pdf = renderToStaticMarkup(createElement(QuoteDocument, {
+    state: publicState, number: "D1", version: 1, issuedAt: new Date(0),
+  }));
+  assert.match(pdf, /12,5 m²/);
+  const order = draftInput(saved, "D1", "test", true);
+  assert.equal(order.lineItems.length, 1);
+  const [line] = order.lineItems;
+  assert.ok("originalUnitPriceWithCurrency" in line);
+  assert.equal(line.originalUnitPriceWithCurrency.amount, "605.00");
+  assert.equal(line.quantity, 1);
 });
