@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { initials } from "../domain/account";
 import { BrandLink } from "../components/catalog/BrandLink";
 import { Disclosure } from "../components/Disclosure";
@@ -30,9 +31,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const { rows, ...rest } = overview;
   const active = rows
     .filter((r) => r.active)
-    .sort((a, b) => (b.lastSeen?.getTime() ?? 0) - (a.lastSeen?.getTime() ?? 0))
-    .map(({ id, name, firm, email, signals, latestProject, lastSeen, visits, time }) => ({
-      id, name, office: firm || email, signals, latestProject, lastSeen, visits, time,
+    .sort((a, b) => Number(b.house) - Number(a.house) || (b.lastSeen?.getTime() ?? 0) - (a.lastSeen?.getTime() ?? 0))
+    .map(({ id, name, firm, email, house, signals, latestProject, lastSeen, visits, time }) => ({
+      id, name, office: house || !firm ? email : firm, house, signals, latestProject, lastSeen, visits, time,
     }));
   return {
     ...rest,
@@ -57,13 +58,13 @@ export default function Activity() {
       <header className="list-header">
         <div>
           <h1>Activité</h1>
-          <p>Temps estimé d’après les visites des {WINDOW_DAYS} derniers jours.</p>
+          <p>Visites sur {WINDOW_DAYS} jours, hors comptes administrateurs.</p>
         </div>
       </header>
 
       <div className="dash-stats activity-stats">
         <div className="dash-stat">
-          <span>Architectes actifs</span>
+          <span>Comptes actifs</span>
           <strong>
             {totals.seen}
             <em> / {totals.accounts}</em>
@@ -100,7 +101,12 @@ export default function Activity() {
                   <span className="person-mark" aria-hidden="true">{initials(r.name)}</span>
                   <div>
                     <Link className="person-link" to={`/app/activite/${r.id}`}>{r.name}</Link>
-                    <small>{r.office}</small>
+                    <small>
+                      {r.house && <strong>Boutique · </strong>}
+                      {r.office.split(/(?=@)|(?<=[._+-])/).map((part, i) => (
+                        <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>
+                      ))}
+                    </small>
                     <SignalBadges signals={r.signals} />
                   </div>
                 </div>

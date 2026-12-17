@@ -1,12 +1,12 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { context } from "../services/context.server";
+import { canAccessSamples, context } from "../services/context.server";
 import { sampleProductCounts } from "../services/sample-stock.server";
 
 const MAX = 120;
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (!c.user) return Response.json({}, { status: 403 });
+  if (!c.user || !canAccessSamples(c)) return Response.json({}, { status: 403 });
   const queries = new URL(request.url).searchParams
     .getAll("q")
     .map((q) => q.slice(0, 150))

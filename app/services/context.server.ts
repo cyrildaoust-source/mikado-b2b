@@ -21,6 +21,20 @@ export type Context = {
   user: SessionUser | null;
 };
 
+/** Le stock reste en préparation chez Mikado tant que le catalogue est fermé. */
+export function architectSamplesEnabled() {
+  return process.env.ARCHITECT_SAMPLES === "true";
+}
+
+export function canAccessSamples(c: Context) {
+  return c.user?.role === "admin" || (!!c.user && architectSamplesEnabled());
+}
+
+export function canTryClient(c: Context) {
+  const u = c.user;
+  return u?.role === "architect" && (!!u.team?.includes(u.id) || u.email.toLowerCase() === "shop@mikadodeco.be");
+}
+
 const demoUser: SessionUser = {
   id: 0,
   email: "demo@local",

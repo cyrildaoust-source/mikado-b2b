@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { context } from "../services/context.server";
+import { canAccessSamples, context } from "../services/context.server";
 import { stockThumbs } from "../services/sample-stock.server";
 import { norm } from "../domain/sample-stock";
 import { sized } from "../components/catalog/image";
@@ -19,7 +19,7 @@ import { KVADRAT_IMAGE } from "../domain/kvadrat-colours";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (!c.user) return new Response(null, { status: 403 });
+  if (!c.user || !canAccessSamples(c)) return new Response(null, { status: 403 });
   const url = new URL(request.url);
   const vendor = (url.searchParams.get("marque") || "").slice(0, 150);
   const model = (url.searchParams.get("modele") || "").slice(0, 150);

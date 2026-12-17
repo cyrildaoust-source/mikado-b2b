@@ -28,6 +28,6 @@ export function editorFor(route: string | undefined) {
 export function styleZone(routeIds: string[]): StyleZone {
   const id = routeIds[routeIds.length - 1] ?? "";
   if (editorFor(id)) return "dessin";
-  if (id.startsWith("routes/d.")) return "client";
+  if (id === "routes/essai-client" || id.startsWith("routes/d.")) return "client";
   return ENTREE.has(id) ? "entree" : "outil";
 }

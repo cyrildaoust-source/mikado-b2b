@@ -169,6 +169,12 @@ export function useVerification(
 
   const onSubmit = useCallback((e: FormEvent<HTMLFormElement>) => {
     form.current = e.currentTarget;
+    // « Renvoyer un code » doit fonctionner même quand le code manque ou est erroné.
+    const button = (e.nativeEvent as SubmitEvent).submitter;
+    if (button instanceof HTMLButtonElement && button.formNoValidate) {
+      setErreurs({});
+      return;
+    }
     const found = erreursDe(e.currentTarget);
     setErreurs(found);
     if (Object.keys(found).length) {

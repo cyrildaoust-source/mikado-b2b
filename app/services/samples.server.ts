@@ -1,3 +1,4 @@
+import { architectSamplesEnabled } from "./context.server";
 import { APP_NAME } from "../domain/brand";
 import { asLang, translator } from "../i18n/core";
 import type { Prisma } from "@prisma/client";
@@ -197,7 +198,9 @@ export async function moveSampleRequest(
         ...(to !== "cancelled"
           ? [{ kind: "note" as const, text: t("À rapporter sous 30 jours, sauf s'ils restent pour le projet.") }]
           : []),
-        { kind: "button", label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons?onglet=demandes` },
+        ...(architectSamplesEnabled()
+          ? [{ kind: "button" as const, label: t("Voir mes échantillons"), href: `${appUrl()}/app/echantillons?onglet=demandes` }]
+          : []),
       ],
     });
     await sendMail({

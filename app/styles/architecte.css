@@ -145,6 +145,45 @@
   border-radius: var(--radius-field);
   padding: var(--espace-6);
 }
+/* Les raccourcis et les autres rubriques sont disjoints. */
+.architect-pages .action-menu > .admin-sections {
+  width: var(--taille-480);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--espace-12);
+  gap: var(--espace-8);
+}
+/* Avec un ou deux raccourcis, le bouton est encore en début de barre. */
+.architect-pages .action-menu:nth-child(-n + 4) > .admin-sections {
+  left: 0;
+  right: auto;
+}
+.architect-pages .admin-sections .nav-sub {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-2);
+}
+.architect-pages .admin-sections > button {
+  grid-column: 1 / -1;
+  border-top: var(--trait-1) solid var(--line);
+  border-radius: 0;
+}
+.architect-pages .admin-sections .nav-sub:nth-last-child(2):nth-child(odd) {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.architect-pages .admin-sections a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.admin-sections .menu-heading,
+.pro-nav-links .menu-heading {
+  grid-column: 1 / -1;
+  padding: var(--espace-8) var(--control-pad) var(--espace-4);
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  font-weight: var(--graisse-500);
+}
 .architect-pages .action-menu > div a {
   display: flex;
   align-items: center;

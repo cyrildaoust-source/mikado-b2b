@@ -394,9 +394,9 @@ export function ClientProposal({
                 </p>
               )}
               <p className="sign-links">
-                <a className="button sign-receipt" href={pdfHref} download>
+                {pdfHref && <a className="button sign-receipt" href={pdfHref} download>
                   {t("Exemplaire signé (PDF)")}
-                </a>
+                </a>}
                 <Button variant="link" type="button" onClick={() => setShowSigned((v) => !v)}>
                   {showSigned ? t("Masquer le détail") : t("Voir le détail")}
                 </Button>
@@ -600,9 +600,9 @@ export function ClientProposal({
               </>
             )}
           </dl>
-          <a className="button" href={pdfHref} download>
+          {pdfHref && <a className="button" href={pdfHref} download>
             {t("Télécharger le PDF")}
-          </a>
+          </a>}
         </section>
 
       </div>

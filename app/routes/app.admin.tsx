@@ -1,5 +1,5 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChartNoAxesColumn } from "lucide-react";
 import { Disclosure } from "../components/Disclosure";
 import { ProjectPreview } from "../components/ProjectPreview";
 import { useListPreview } from "../components/VoirPlus";
@@ -77,9 +77,12 @@ export default function Administration() {
       <header className="dash-head admin-head">
         <div className="mr-auto">
           <h1>{t("Administration")}</h1>
-          <p className="dash-today">{daily.today}</p>
+          <p className="dash-today hidden sm:block">{daily.today}</p>
         </div>
-        {demo && <span className="demo-ribbon">{t("Démonstration · données et délais fictifs")}</span>}
+        {demo && <span className="demo-ribbon">{t("Démonstration · données fictives")}</span>}
+        <Button asChild variant="outline">
+          <Link to="/app/statistiques"><ChartNoAxesColumn aria-hidden />{t("Statistiques")}</Link>
+        </Button>
         <Button asChild variant={daily.kpis.toInvoice.value > 0 ? "default" : "outline"} className="max-w-full wrap-anywhere">
           <Link to="/app/a-facturer">
             {t("À facturer (HTVA)")} · {money(daily.kpis.toInvoice.value)}
@@ -109,7 +112,7 @@ export default function Administration() {
         </Disclosure>
       )}
       <SupplierSummary receiving={daily.receiving} supplier={daily.supplier} />
-      <Disclosure className="overview-panel" id="admin-daily" title={t("Statistiques")} defaultOpen={showStats}>
+      <Disclosure className="overview-panel" id="admin-daily" title={t("Indicateurs financiers")} defaultOpen={showStats}>
         <AdminStatistics kpis={daily.kpis} />
       </Disclosure>
       <Disclosure className="overview-panel" id="admin-recent" title={t("Projets récents")} defaultOpen={showRecent}>

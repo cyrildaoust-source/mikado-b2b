@@ -306,7 +306,32 @@ a.related-quotes {
 .material-import > li > div:first-child {
   flex: none;
 }
-.activity-people > li > div:nth-child(2),
+.record-list.activity-people > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) var(--taille-180) var(--taille-84);
+  font-variant-numeric: tabular-nums;
+}
+.activity-people > li > div:nth-child(2) {
+  max-width: var(--mesure);
+}
+.activity-people .person-identity small {
+  min-width: 0;
+  max-width: 100%;
+}
+.activity-people .person-identity small strong {
+  color: var(--mikado);
+  font-weight: var(--graisse-500);
+}
+@media (max-width: 900px) {
+  .record-list.activity-people > li {
+    grid-template-columns: minmax(0, 1fr) var(--taille-84);
+    gap: var(--espace-8) var(--espace-16);
+  }
+  .activity-people > li > div:nth-child(-n + 2) { grid-column: 1 / -1; }
+  .activity-people > li > div:nth-child(2),
+  .activity-people > li > div:nth-child(3) { padding-left: calc(var(--taille-40) + var(--espace-12)); }
+  .activity-people > li > div:nth-child(n + 3) { align-self: start; }
+}
 .purchase-stream > li > div:nth-child(2) {
   flex: 1 1 var(--taille-180);
 }

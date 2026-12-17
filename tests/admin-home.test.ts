@@ -75,7 +75,8 @@ test("administration : les priorités sont visibles panneau fermé et les unité
   const $ = await home(false);
   const summary = $("#admin-daily button").first();
   assert.equal(summary.attr("aria-expanded"), "false");
-  assert.match(summary.text(), /Statistiques/);
+  assert.match(summary.text(), /Indicateurs financiers/);
+  assert.equal($('header a[href="/app/statistiques"]').text(), "Statistiques");
   assert.equal($("#daily-tasks").text(), "1 action à traiter");
   assert.match($('a[href="/app/quotes/8"]').text(), /Relancer[\s\S]*Maison/);
   assert.match($('a[href="/app/a-facturer#accepted"]').text(), /1 signature en retard/);

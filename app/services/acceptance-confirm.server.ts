@@ -35,6 +35,28 @@ export function confirmTarget(email: string) {
   return email.trim() ? maskEmail(email) : null;
 }
 
+export function signatureMail(lang: Lang, seller: Parameters<typeof senderOf>[0], number: string, code: string) {
+  const t = (src: string, v?: Record<string, string | number>) => translate(lang, src, v);
+  return {
+    // Le code reste hors de l'objet, lisible sur l'écran verrouillé (audit du 15/12/2026).
+    subject: `${t("Votre code de signature")} · ${number}`,
+    ...renderMail({
+      sender: senderOf(seller),
+      lang,
+      preheader: t("Valable {minutes} minutes.", { minutes: CODE_MINUTES }),
+      meta: [number],
+      title: t("Votre code pour signer la proposition"),
+      blocks: [
+        { kind: "code", code },
+        {
+          kind: "note",
+          text: `${t("Valable {minutes} minutes.", { minutes: CODE_MINUTES })} ${t("Pas vous ? Ignorez ce message : rien n’est signé sans ce code.")}`,
+        },
+      ],
+    }),
+  };
+}
+
 export async function requestAcceptance(
   token: string,
   raw: FormFields,
@@ -96,24 +118,9 @@ export async function requestAcceptance(
     to: [email],
     fromName: share.seller?.kind === "firm" ? share.seller.name : undefined,
     replyTo: share.seller?.email || undefined,
-    // Le code reste hors de l'objet, lisible sur l'écran verrouillé (audit du 15/12/2026).
-    subject: `${t("Votre code de signature")} · ${share.number}`,
+    ...signatureMail(lang, share.seller, share.number, code),
     idempotencyKey: `accept-request-${req.id}`,
     tag: `accept-request-${req.id}`,
-    ...renderMail({
-      sender: senderOf(share.seller),
-      lang,
-      preheader: t("Valable {minutes} minutes.", { minutes: CODE_MINUTES }),
-      meta: [share.number],
-      title: t("Votre code pour signer la proposition"),
-      blocks: [
-        { kind: "code", code },
-        {
-          kind: "note",
-          text: `${t("Valable {minutes} minutes.", { minutes: CODE_MINUTES })} ${t("Pas vous ? Ignorez ce message : rien n’est signé sans ce code.")}`,
-        },
-      ],
-    }),
   });
   await audit({
     kind: "accept.request",

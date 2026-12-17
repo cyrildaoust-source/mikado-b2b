@@ -1,0 +1,46 @@
+import assert from "node:assert/strict";
+import { ouvrir } from "./ouvrir.mjs";
+
+export default async function trial(browser, base) {
+  const page = await ouvrir(browser, base, "/app");
+  const posts = [];
+  page.on("request", (req) => { if (req.method() === "POST" && !req.url().endsWith("/csp-report")) posts.push(new URL(req.url()).pathname); });
+  await page.locator(".architect-pages summary").click();
+  await page.getByRole("link", { name: "Essai client", exact: true }).click();
+  await page.frameLocator("iframe").getByText(/Appartement Louise/).first().waitFor();
+  await page.getByRole("button", { name: "Voir la proposition" }).click();
+  await page.getByRole("radio").last().click();
+  await page.locator(".cp-option [role=checkbox]").click();
+  const agreement = page.locator("#accepter");
+  for (const field of await agreement.getByRole("checkbox").all()) await field.click();
+  const submit = agreement.locator('button[value="accept"]');
+  assert.match(await submit.innerText(), /580,80/);
+  await submit.click();
+  const email = page.frameLocator("iframe").locator("body");
+  await email.getByText(/284\s*613/).first().waitFor();
+  await page.getByRole("button", { name: "Saisir le code" }).click();
+  await agreement.locator('button[value="resend"]').click();
+  await page.getByRole("button", { name: "Saisir le code" }).click();
+  const code = page.locator('input[name="code"]');
+  await code.fill("123456");
+  await agreement.locator('button[value="code"]').click();
+  await agreement.getByText("Code incorrect ou expiré.").first().waitFor();
+  await code.fill("284 613");
+  await agreement.locator('button[value="code"]').click();
+  await email.getByText(/580,80/).first().waitFor();
+  await page.getByRole("button", { name: "Simuler la contresignature" }).click();
+  await email.getByText(/Votre commande est confirmée/).first().waitFor();
+  assert.match(await page.getByRole("status").filter({ hasText: "À facturer" }).innerText(), /480,00.*HTVA.*580,80.*TVAC/);
+  await page.getByRole("button", { name: "Voir la proposition" }).click();
+  await page.getByRole("button", { name: "Voir le détail" }).click();
+  assert.equal(await page.getByRole("radio").last().getAttribute("aria-checked"), "true");
+  assert(await page.locator(".cp-option.is-on").count());
+  await page.getByRole("link", { name: "Recommencer" }).click();
+  await page.getByRole("heading", { name: "Boîte de réception du client" }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.setViewportSize({ width: 320, height: 710 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole("button", { name: "Ouvrir le devis" }).click();
+  assert.equal(await page.getByRole("radio").first().getAttribute("aria-checked"), "true");
+  assert(posts.length >= 4 && posts.every((url) => /^\/essai-client(\.data)?$/.test(url)), posts.join(", "));
+}
