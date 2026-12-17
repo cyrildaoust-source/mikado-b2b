@@ -564,13 +564,13 @@
   .workspace.catalogue .catalogue-filters > input[type=search] { grid-column: 1 / -1; }
   #catalogue-options:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-8); }
   #catalogue-options:not(:has(.catalogue-instock-toggle)) .picker-designer { grid-column: 1 / -1; }
-  .workspace.catalogue .catalogue-shelves { display: grid; grid-template-columns: repeat(5, auto); }
+  .workspace.catalogue .catalogue-shelves { display: grid; grid-auto-flow: column; }
   .workspace.catalogue .catalogue-shelves > a { padding-inline: var(--espace-6); white-space: normal; }
 }
 @media (max-width: 520px) {
-  .workspace.catalogue .catalogue-shelves { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .workspace.catalogue .catalogue-shelves > a { grid-column: span 2; }
-  .workspace.catalogue .catalogue-shelves > a:nth-last-of-type(-n+2) { grid-column: span 3; }
+  .workspace.catalogue .catalogue-shelves { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .workspace.catalogue .catalogue-shelves > a { grid-column: span 3; }
+  .workspace.catalogue .catalogue-shelves:has(> a:nth-child(5)) > a:nth-child(-n+3) { grid-column: span 2; }
   .pro-app[data-espace-pro] .catalogue-dock .dock-pick > button {
     display: grid;
     grid-template-columns: var(--taille-40) minmax(0, 1fr) auto;

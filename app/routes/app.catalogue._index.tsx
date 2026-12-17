@@ -38,7 +38,7 @@ import {
 } from "../services/catalog.server";
 import { browseBrands, globalHint, type BrowseCard } from "../services/catalog-index.server";
 import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server";
-import { shelfOf } from "../domain/spare-parts";
+import { shelfOf, showSparePartsNav } from "../domain/spare-parts";
 import { money } from "../domain/format";
 import { sized, widths } from "../components/catalog/image";
 import { CatalogueGrid, CatalogueTitle, CatalogueSkeleton } from "../components/catalog/CatalogueGrid";
@@ -588,7 +588,8 @@ export default function Catalogue() {
 
   const shelf = query();
   const more = useFetcher<typeof loader>();
-  const userId = useRouteLoaderData<typeof import("./app").loader>("routes/app")?.user?.id;
+  const user = useRouteLoaderData<typeof import("./app").loader>("routes/app")?.user;
+  const userId = user?.id;
   // Ne pas rattacher les pages suivantes à une première page qui a changé.
   const scope = useMemo(
     () => JSON.stringify([userId, shelf, next, items.map((i) => i.id)]),
@@ -727,13 +728,15 @@ export default function Catalogue() {
             {UNIVERSE_LABELS[u]}
           </Link>
         ))}
-        <Link
-          to={keepQuote("/app/catalogue?rayon=pieces")}
-          aria-current={pieces ? "page" : undefined}
-          prefetch="intent"
-        >
-          {tt("Pièces détachées")}
-        </Link>
+        {showSparePartsNav(user) && (
+          <Link
+            to={keepQuote("/app/catalogue?rayon=pieces")}
+            aria-current={pieces ? "page" : undefined}
+            prefetch="intent"
+          >
+            {tt("Pièces détachées")}
+          </Link>
+        )}
       </nav>
       {demo && <p className="demo-ribbon">{tt("Démonstration · catalogue fictif")}</p>}
       <Form

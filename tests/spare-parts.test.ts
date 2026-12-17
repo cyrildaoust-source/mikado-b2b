@@ -3,10 +3,19 @@ import assert from "node:assert/strict";
 import {
   SPARE_EXCEPTIONS,
   isSparePart,
+  showSparePartsNav,
   shelfOf,
   shelfQuery,
 } from "../app/domain/spare-parts";
 import { catalogQuery, demoProducts } from "../app/services/catalog.server";
+
+test("navigation du rayon réservée à l’équipe Studio et à l’administration", () => {
+  const architect = { id: 2, role: "architect" };
+  assert.equal(showSparePartsNav(architect), false);
+  assert.equal(showSparePartsNav({ ...architect, team: [1, 2] }), true);
+  assert.equal(showSparePartsNav({ id: 1, role: "admin" }), true);
+  assert.equal(showSparePartsNav(null), false);
+});
 
 test("une fiche étiquetée par l'importateur est une pièce détachée", () => {
   for (const tag of ["piece-de-rechange", "piece-detachee", "rechange"])
