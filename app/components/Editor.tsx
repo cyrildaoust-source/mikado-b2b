@@ -2,12 +2,13 @@ import { RoomFilter } from "./quote/RoomFilter";
 import { RoomCover, RoomEntry } from "./quote/RoomCover";
 import { setRoomCover } from "../domain/room-cover";
 import { StatusBadge } from "~/components/StatusBadge";
-import { ChevronDown, ChevronRight, ChevronUp, Eye, Images, LayoutGrid, List, Package } from "lucide-react";
+import { ChevronDown, ChevronUp, Eye, Images, LayoutGrid, List, Package, Pencil } from "lucide-react";
 import { shownError } from "../lib/browser-error";
 import { KeyedError } from "../lib/keyed-error";
 import { ShareStatus } from "./quote/ShareStatus";
 import {
   ArchiveDialog,
+  ClientConditionsDialog,
   CustomerDialog,
   FirmFields,
   PrepareDialog,
@@ -20,7 +21,6 @@ import {
   UnshareConfirm,
 } from "./quote/QuoteDialogs";
 import { ConfirmDialog, deferredDialog, Modal } from "./ui/LazyDialogs";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./ui/collapsible";
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, TooltipButton } from "./ui/DeferredMenu";
 import { RowMenu } from "./ui/RowMenu";
 import { useToast } from "./ui/Toast";
@@ -111,10 +111,8 @@ import {
   withFeedbackChoices,
   type FeedbackMark,
 } from "../domain/feedback";
-import { PaymentTerms } from "./quote/PaymentTerms";
 import { deliveryText } from "./quote/DeliveryEstimate";
 import type { QuoteLeads } from "../services/dashboard.server";
-import { CustomerCard } from "./quote/CustomerCard";
 import { SHOWROOM_ENABLED } from "../domain/showroom-enabled";
 import type { Customer } from "./quote/ProductPicker";
 import { useT } from "../i18n/react";
@@ -309,7 +307,7 @@ export default function Editor({
     [zipBusy, setZipBusy] = useState(false),
     [dragging, setDragging] = useState<DragSource | null>(null),
     [dropAt, setDropAt] = useState<string | null>(null),
-    [coordsOpen, setCoordsOpen] = useState(false);
+    [conditions, setConditions] = useState<"overview" | "payment" | "delivery" | null>(null);
   // Le catalogue s’ouvre en JavaScript. Avant l’hydratation, un premier clic
   // sur le bouton rendu par le serveur serait perdu sur une connexion lente.
   const [interactive, setInteractive] = useState(false);
@@ -1758,44 +1756,6 @@ export default function Editor({
       ))}
     </s-section>
   );
-  const paymentSection = (
-    <s-section heading={tt("Paiement et livraison")}>
-      <PaymentTerms
-        state={s}
-        onChange={change}
-        delivery={delivery}
-        hint={
-          admin
-            ? undefined
-            : tt("Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.")
-        }
-      />
-      <Disclosure className="notes-details" title={tt("Note visible sur le devis")}>
-        <Textarea
-          aria-label={tt("Note visible sur le devis")}
-          value={s.note}
-          maxLength={4000}
-          onChange={(e) => field("note", e.target.value)}
-        />
-      </Disclosure>
-    </s-section>
-  );
-  const clientSection = (
-    <s-section>
-      <CustomerCard
-        state={s}
-        admin={admin}
-        disabled={locked || busy}
-        onEdit={() => {
-          setCustomer(null);
-          setModal("client");
-        }}
-        onSearch={() => {
-          if (!locked) pick({ kind: "customers" });
-        }}
-      />
-    </s-section>
-  );
   const summarySection = (
     <s-section heading={tt("Récapitulatif")}>
       <QuoteSummary state={s} />
@@ -1852,14 +1812,6 @@ export default function Editor({
         </small>
       )}
     </s-section>
-  );
-  const coordinates = (
-    <>
-      {clientSection}
-      <fieldset disabled={busy || locked} className="unframed">
-        {paymentSection}
-      </fieldset>
-    </>
   );
   const active = q.status !== "deleted" && q.status !== "archived";
   const clientName =
@@ -1943,21 +1895,9 @@ export default function Editor({
       setZipBusy(false);
     }
   }
-  // Conditions essentielles : ouvre « Client et conditions » sur le premier champ qui manque.
   const completeEssentials = () => {
-    setCoordsOpen(true);
-    requestAnimationFrame(() => {
-      const band = document.querySelector<HTMLElement>(".coords-band");
-      band?.scrollIntoView({ behavior: "smooth", block: "start" });
-      const field = [...(band?.querySelectorAll<HTMLInputElement>("input, select") ?? [])].find(
-        (e) =>
-          (missingEssentials(s)[0] === "la date de livraison souhaitée" &&
-            e.closest("label")?.textContent?.startsWith("Livraison souhaitée")) ||
-          (missingEssentials(s)[0] === "les modalités de paiement" && e.tagName === "SELECT"),
-      );
-      field?.focus({ preventScroll: true });
-      field?.select?.();
-    });
+    setModal(null);
+    setConditions(missingEssentials(s)[0] === "les modalités de paiement" ? "payment" : "delivery");
   };
   return (
     <FranchiseContext.Provider value={s.vatFranchise}>
@@ -2341,36 +2281,26 @@ export default function Editor({
             {productsSection}
             {!emptyDraft && optionsSection}
           </fieldset>
-          {/* Constat 4 (15/12/2026) : client, conditions et commande directe
-              se replient sous les pièces ; le devis commence par ses produits. */}
-          <Collapsible className="coords-band" open={coordsOpen} onOpenChange={setCoordsOpen}>
-            <CollapsibleTrigger className="group/coords">
-              <ChevronRight className="size-4 shrink-0 transition-transform group-data-[state=open]/coords:rotate-90" aria-hidden="true" />
-              <span className="coords-title">{tt("Client et conditions")}</span>
-              <span className="coords-line">
-                {/* Replié : le client et son adresse, rien d'autre (Cyril, 05/12/2026). */}
-                {[
-                  s.client || "Client à compléter",
-                  [
-                    s.shipping.address1,
-                    [s.shipping.zip, s.shipping.city]
-                      .filter(Boolean)
-                      .join(" "),
-                  ]
-                    .filter(Boolean)
-                    .join(", "),
-                ]
+          <section className="coords-band">
+            <h2>{tt("Client et conditions")}</h2>
+            <p>
+              {[
+                s.client || tt("Client à compléter"),
+                [s.shipping.address1, [s.shipping.zip, s.shipping.city].filter(Boolean).join(" ")]
                   .filter(Boolean)
-                  .join(" · ")}
-              </span>
-              <span className="ml-auto shrink-0 text-xs text-primary" aria-hidden="true">
-                {coordsOpen ? tt(LIBELLES.fermer) : tt("Modifier")}
-              </span>
-            </CollapsibleTrigger>
-            <CollapsibleContent forceMount className="coords-body data-[state=closed]:hidden">
-              {coordinates}
-            </CollapsibleContent>
-          </Collapsible>
+                  .join(", "),
+              ].filter(Boolean).join(" · ")}
+            </p>
+            <Button type="button" variant="secondary" aria-haspopup="dialog"
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                setConditions("overview");
+              }}>
+              {!locked && <Pencil aria-hidden="true" />}
+              {locked ? tt("Voir") : tt("Modifier")}
+              <span className="sr-only"> · {tt("Client et conditions")}</span>
+            </Button>
+          </section>
           {/* L'architecte peut aussi commander lui-même, sans signature du
               client (Cyril, 03/12/2026). */}
           {q.status === "draft" && ready && !dirty && directOrder && (
@@ -2396,6 +2326,27 @@ export default function Editor({
           </div>
         </div>
       </div>
+      {conditions && (
+        <ClientConditionsDialog
+          state={s}
+          delivery={delivery}
+          admin={admin}
+          disabled={busy || locked}
+          initialFocus={conditions}
+          onChange={change}
+          onEdit={() => {
+            setCustomer(null);
+            setModal("client");
+          }}
+          onSearch={() => pick({ kind: "customers" })}
+          onClose={() => setConditions(null)}
+          status={!locked && (
+            <small className={failed ? "sync-line is-failed" : "sync-line"} role="status">
+              {failed ? tt("Non enregistré") : dirty ? tt("Enregistrement…") : tt("Enregistré")}
+            </small>
+          )}
+        />
+      )}
       {picker && (
         <ProductPicker
           kind={picker.kind}
@@ -2541,10 +2492,7 @@ export default function Editor({
           step={prepareStep}
           onClose={() => setModal(null)}
           onPrepare={() => send("prepare", shareNext ? { suite: "share" } : {})}
-          onComplete={() => {
-            setModal(null);
-            completeEssentials();
-          }}
+          onComplete={completeEssentials}
           onEditClient={() => {
             setCustomer(null);
             setPdfAfterClient(true);
@@ -2650,10 +2598,7 @@ export default function Editor({
           clientName={clientName}
           clientEmail={s.email.trim()}
           missing={missingEssentials(s)}
-          onComplete={() => {
-            setModal(null);
-            completeEssentials();
-          }}
+          onComplete={completeEssentials}
           onEditClient={() => {
             setCustomer(null);
             setModal("client");

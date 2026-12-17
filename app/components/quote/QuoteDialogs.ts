@@ -3,6 +3,7 @@ import { deferredDialog } from "../ui/LazyDialogs";
 // La fenêtre et ses contrôles arrivent ensemble, y compris l’aperçu du
 // document à relire avant de figer une version.
 export const ArchiveDialog = deferredDialog(() => import("./ArchiveDialog").then((m) => m.ArchiveDialog));
+export const ClientConditionsDialog = deferredDialog(() => import("./ClientConditionsDialog").then((m) => m.ClientConditionsDialog));
 export const CustomerDialog = deferredDialog(() => import("./CustomerDialog").then((m) => m.CustomerDialog));
 export const DirectOrderDialog = deferredDialog(() => import("./DirectOrderDialog").then((m) => m.DirectOrderDialog));
 export const FirmFields = deferredDialog(() => import("./FirmFields").then((m) => m.FirmFields));

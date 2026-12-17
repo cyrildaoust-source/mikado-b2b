@@ -79,38 +79,40 @@ export function PaymentTerms({
   return (
     <div className="fields">
       {hint && <p className="full-width payment-between">{hint}</p>}
-      <label>
-        {t("Modalités de paiement")}
-        <ChoiceSelect label={t("Modalités de paiement")} value={value} onChange={choose}
-          options={[
-            { value: "unspecified", label: t("À convenir") },
-            { value: "cash", label: t("Paiement comptant") },
-            { value: "deposit40", label: t("Acompte de 40 %, solde avant livraison") },
-            { value: "deposit30", label: t("Acompte de 30 %, solde avant livraison") },
-            { value: "deposit50", label: t("Acompte de 50 %, solde avant livraison") },
-            { value: "installments", label: t("30 % à la commande, 50 % avant livraison, 20 % après livraison") },
-            { value: "full", label: t("Paiement intégral à la commande") },
-            { value: "custom", label: t("Conditions personnalisées") },
-            ...(s.payment === "legacy" ? [{ value: "legacy", label: t("Conditions existantes") }] : []),
-            ...(value === "deposit" ? [{ value: "deposit", label: t("Acompte personnalisé") }] : []),
-          ]}
-        />
-      </label>
-      {s.payment === "deposit" && (
-        <label>
-          {t("Acompte %")}
-          <DecimalField
-            value={s.depositPercent ?? undefined}
-            onValue={(depositPercent) => {
-              onChange({
-                ...s,
-                depositPercent,
-                terms: paymentText("deposit", depositPercent),
-              });
-            }}
+      <div className="full-width grid grid-cols-1 items-start gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <label className="grid min-w-0 content-start gap-1.5" data-condition="payment">
+          {t("Modalités de paiement")}
+          <ChoiceSelect label={t("Modalités de paiement")} value={value} onChange={choose}
+            options={[
+              { value: "unspecified", label: t("À convenir") },
+              { value: "cash", label: t("Paiement comptant") },
+              { value: "deposit40", label: t("Acompte de 40 %, solde avant livraison") },
+              { value: "deposit30", label: t("Acompte de 30 %, solde avant livraison") },
+              { value: "deposit50", label: t("Acompte de 50 %, solde avant livraison") },
+              { value: "installments", label: t("30 % à la commande, 50 % avant livraison, 20 % après livraison") },
+              { value: "full", label: t("Paiement intégral à la commande") },
+              { value: "custom", label: t("Conditions personnalisées") },
+              ...(s.payment === "legacy" ? [{ value: "legacy", label: t("Conditions existantes") }] : []),
+              ...(value === "deposit" ? [{ value: "deposit", label: t("Acompte personnalisé") }] : []),
+            ]}
           />
         </label>
-      )}
+        {s.payment === "deposit" && (
+          <label className="sm:w-28">
+            {t("Acompte %")}
+            <DecimalField
+              value={s.depositPercent ?? undefined}
+              onValue={(depositPercent) => {
+                onChange({
+                  ...s,
+                  depositPercent,
+                  terms: paymentText("deposit", depositPercent),
+                });
+              }}
+            />
+          </label>
+        )}
+      </div>
       {["custom", "legacy"].includes(s.payment) && (
         <>
           <label className="full-width">
@@ -170,6 +172,7 @@ export function PaymentTerms({
       <label>
         {t("Livraison souhaitée")}
         <Input
+          data-condition="delivery"
           value={s.delivery}
           maxLength={4000}
           onChange={(e) => onChange({ ...s, delivery: e.target.value })}

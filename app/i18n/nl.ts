@@ -1874,6 +1874,10 @@ export const nl = {
     "Klant toevoegen",
   "Client et conditions":
     "Klant en voorwaarden",
+  "Client à compléter":
+    "Klantgegevens aanvullen",
+  "Modifier le client":
+    "Klant bewerken",
   "Client et adresses":
     "Klant en adressen",
   "Ajouter un client au devis":

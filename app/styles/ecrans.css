@@ -649,12 +649,6 @@
 .product-row > .line-amount > span:first-child {
   font-size: var(--t-small);
 }
-@media (hover: none), (max-width: 1000px) {
-  .coords-band > [data-slot="collapsible-trigger"] {
-    padding-top: var(--espace-6);
-    padding-bottom: var(--espace-6);
-  }
-}
 s-section .card-title > button.text-button,
 .card-title.card-title .text-button {
   margin-right: 0;
@@ -1082,12 +1076,6 @@ ul.signup-outcomes {
   display: inline-flex;
   align-items: center;
   min-height: var(--compact);
-}
-@media (min-width: 1001px) and (hover: hover) {
-  .coords-band > [data-slot="collapsible-trigger"] .button,
-  .coords-band > [data-slot="collapsible-trigger"] button {
-    min-height: var(--control);
-  }
 }
 @media (hover: none), (max-width: 1000px) {
   .group-footer > details > summary {

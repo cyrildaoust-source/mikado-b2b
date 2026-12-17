@@ -32,7 +32,7 @@
 //                - menu des prix : un autre choix ne déplace rien ;
 //                - liste déroulante native : ouverte, refermée, puis une autre valeur
 //                  choisie et remise : rien ne bouge ;
-//                - volet dépliant (« Client et conditions »…) : il s'ouvre dans la
+//                - volet dépliant (« Détails »…) : il s'ouvre dans la
 //                  page et la pousse, c'est son rôle ; il est mesuré et affiché (·),
 //                  mais ne compte pas comme un défaut.
 //   sans-js      une liste ouverte avant le chargement du script reste visible

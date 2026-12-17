@@ -172,6 +172,7 @@ const shared = {
         assert.equal(await main.locator(".quote-lot:visible").count(), 1);
         await room.locator(".gallery-product").first().press("Enter");
         await verify(room.locator(".product-row").first().locator('input[type="number"]').first());
+        await room.locator(".drag-row:focus").waitFor();
         await fit(main);
         await filtrerPieces(main.page());
       }
