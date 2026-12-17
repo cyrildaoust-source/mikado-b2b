@@ -4058,7 +4058,6 @@ export const en = {
     "Search for a brand",
   "Pagination des marques interrompue.": "Brand pagination was interrupted.",
   "Masquées · {n}": "Hidden · {n}",
-  "Rétablir le logo d’origine": "Restore the original logo",
   "Les marques masquées restent visibles ici pour l’équipe.": "Only the team can see hidden brands.",
   "La liste des marques est momentanément indisponible.": "The brand list is temporarily unavailable.",
   "Aucune marque ne correspond à « {q} ».":
@@ -5052,8 +5051,8 @@ export const en = {
     "Shopify search unavailable. Check the permissions, then try again.",
   "Marque manquante.":
     "Brand missing.",
-  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte affiche le nom de la marque.":
-    "SVG, PNG, JPEG or WebP, 1 MB maximum. Without a logo, the card displays the brand name.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. L’annuaire affiche uniquement le nom de la marque.":
+    "SVG, PNG, JPEG or WebP, 1 MB maximum. The directory only displays the brand name.",
   "Demande écartée. Le demandeur en est prévenu par e-mail.":
     "Request declined. The applicant is notified by email.",
   "Demande écartée, sans message au demandeur.":

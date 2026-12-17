@@ -130,29 +130,12 @@
   object-fit: contain;
   margin: 0;
 }
-.mk-directory .mk-frame {
-  aspect-ratio: 2 / 1;
-  isolation: isolate;
-}
-.mk-directory .mk-frame img.brand-logo {
-  width: 64%;
-  height: 44%;
-  margin: auto;
-  mix-blend-mode: multiply;
-}
-.mk-directory .mk-feature:focus-visible .mk-frame {
-  background: var(--directory-soft);
-}
-.mk-brand-title,
 .mk-brand-meta,
 .mk-guide {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--espace-8);
-}
-.mk-brand-title {
-  margin: var(--espace-12) 0 0;
 }
 .mk-collection h2,
 .mk-parts h2,
@@ -166,11 +149,44 @@
   line-height: var(--interligne-1-3);
   overflow-wrap: anywhere;
 }
-.mk-brand-title h2 a,
 .mk-collection h2 a {
   display: inline-flex;
   align-items: center;
   min-height: var(--compact);
+}
+.mk-directory .mk-collection {
+  row-gap: 0;
+  column-gap: var(--espace-32);
+}
+.mk-directory .mk-collection > .brand-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--espace-16) 0;
+  border-top: var(--trait-1) solid var(--line);
+}
+.mk-directory .mk-brand-title a {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: var(--espace-8);
+}
+.mk-directory .mk-brand-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.mk-directory .mk-brand-title svg {
+  opacity: 0;
+}
+.mk-directory .mk-brand-title a:focus-visible {
+  color: var(--directory-blue);
+}
+.mk-directory .mk-brand-title a:focus-visible svg {
+  opacity: var(--opacite-1);
+}
+.mk-directory :is(.mk-brand-meta button, .brand-admin) {
+  position: relative;
 }
 .mk-collection .mk-brand-meta {
   min-height: var(--control);
@@ -187,7 +203,8 @@
   gap: var(--espace-6);
 }
 .mk-directory .brand-card :is(.brand-note-text, .brand-lead) {
-  margin: var(--espace-4) 0 0;
+  margin: 0;
+  font-size: var(--t-meta);
   line-height: var(--interligne-1-5);
 }
 .mk-directory .mk-parts {
@@ -413,14 +430,14 @@
   margin: var(--espace-32) 0;
 }
 @media (hover: hover) and (pointer: fine) {
-  .mk-directory .brand-card:hover h2,
+  .mk-directory .mk-brand-title a:hover,
   .mk-finishes .mk-switch nav a:not([aria-current]):hover,
   .mk-finishes .mk-collection :is(h2, .mk-maker) a:hover,
   .mk-finishes .mk-guide a:hover {
     color: var(--directory-blue);
   }
-  .mk-directory .mk-feature:hover .mk-frame {
-    background: var(--directory-soft);
+  .mk-directory .mk-brand-title a:hover svg {
+    opacity: var(--opacite-1);
   }
   .mk-finishes .mk-feature:hover img {
     filter: brightness(var(--nombre-0-96));
@@ -439,8 +456,8 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mk-directory .mk-frame {
-    transition: background-color var(--duree-120ms) ease-out;
+  .mk-directory .mk-brand-title svg {
+    transition: opacity var(--duree-120ms) ease-out;
   }
   .mk-finishes .mk-feature img {
     transition: filter var(--duree-140ms) ease-out;
@@ -464,7 +481,10 @@
   .mk-directory .mk-collection,
   .mk-finishes .mk-collection {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--espace-24) var(--espace-20);
+    column-gap: var(--espace-20);
+  }
+  .mk-finishes .mk-collection {
+    row-gap: var(--espace-24);
   }
   .mk-finishes .mk-switch nav a {
     font-size: var(--t-body);
@@ -499,28 +519,37 @@
   }
 }
 @media (max-width: 600px) {
-  .mk-directory .mk-frame img.brand-logo {
-    width: 74%;
-    height: 48%;
+  .mk-directory .mk-collection {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .mk-brand-title {
-    margin: var(--espace-8) 0 var(--espace-2);
+  .mk-directory .mk-collection > .brand-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--espace-4) var(--espace-8);
+    padding-block: var(--espace-12);
   }
-  .mk-brand-title h2 {
-    font-size: var(--t-section);
+  .mk-directory .mk-collection .mk-brand-title {
+    font-size: var(--t-room-total);
   }
-  .mk-brand-title svg {
-    width: var(--taille-16);
-    height: var(--taille-16);
+  .mk-directory .mk-brand-title svg {
+    display: none;
   }
-  .mk-collection .mk-brand-meta {
-    display: block;
-    min-height: auto;
-    line-height: var(--interligne-1-5);
+  .mk-directory .mk-brand-title a {
+    min-height: 0;
+  }
+  .mk-directory .mk-collection .mk-brand-meta {
+    display: contents;
+  }
+  .mk-directory .mk-brand-meta span {
+    grid-column: 1;
   }
   .mk-directory .mk-brand-meta button {
-    display: flex;
-    min-height: var(--control);
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .mk-directory .brand-card :is(.brand-admin, p) {
+    grid-column: 1 / -1;
   }
   .mk-directory .mk-parts {
     margin-top: var(--espace-20);
@@ -606,9 +635,6 @@
     width: var(--taille-18);
     height: var(--taille-18);
   }
-  .mk-brand-title svg {
-    display: none;
-  }
 }
 /* Commission annuelle estimée */
 .pro-app .ref-page .ref-sim .ref-sim-result {
@@ -644,9 +670,9 @@
   border-color: var(--couleur-267353);
 }
 
-.mk-directory .brand-card:has(.brand-admin) { display: flex; flex-direction: column; }
 .mk-collection .brand-admin {
   margin-top: auto;
+  border-top: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -661,6 +687,3 @@
 .mk-collection .brand-admin .switch { gap: var(--espace-6); }
 .mk-collection .brand-admin > button { padding-inline: var(--espace-8); }
 .mk-collection .brand-admin [data-slot="switch"] { justify-content: flex-start; }
-@media (max-width: 700px) {
-  .mk-directory .brand-card:has(.brand-admin) .mk-brand-meta { min-height: var(--taille-60); align-content: start; }
-}

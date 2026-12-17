@@ -1,7 +1,6 @@
 import { pathToFileURL } from "node:url";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { readState } from "../app/domain/quote";
-import logos from "../app/data/brand-logos.json";
 import { ensurePrivateBucket } from "../app/services/object-storage.server";
 import { pseudonym } from "../app/services/pseudonym.server";
 import { supabaseDatabaseUrls } from "../app/services/supabase-config.server";
@@ -98,11 +97,9 @@ async function run() {
       const result = await checkRecovery(db, process.argv.slice(2));
       console.log("MIKADO_ACCESS", JSON.stringify(result));
     }
-    // Vérifier la couverture de l’annuaire sans exposer de marque masquée
-    // ni de fichier en provenance du stockage privé.
-    const vendors = Object.keys(logos);
-    const hidden = await db.brandSetting.count({ where: { vendor: { in: vendors }, visible: false } });
-    console.log("MIKADO_CHECK brand directory", JSON.stringify({ logos: vendors.length, hidden }));
+    // Aucun nom ni fichier privé dans les journaux de déploiement.
+    const hidden = await db.brandSetting.count({ where: { vendor: { not: "Mikado Deco" }, visible: false } });
+    console.log("MIKADO_CHECK brand directory", JSON.stringify({ hidden }));
     console.log("MIKADO_CHECK production Supabase");
   } finally {
     await db.$disconnect();

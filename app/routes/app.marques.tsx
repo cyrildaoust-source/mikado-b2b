@@ -3,7 +3,7 @@ import { DirectorySearch } from "../components/catalog/DirectorySearch";
 import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { brandHref, brandQuotesHref } from "../domain/relations";
 import { BrandLink } from "../components/catalog/BrandLink";
-import { defaultBrandLogo, listedBrands } from "../domain/brand-directory";
+import { listedBrands } from "../domain/brand-directory";
 import { Disclosure } from "../components/Disclosure";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -71,8 +71,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
         ...brandPage(vendor, row, usualLeadTimes[vendor]),
         count: counts[vendor]?.count ?? 0,
         parts: counts[vendor]?.parts ?? 0,
-        defaultLogo: defaultBrandLogo(vendor),
-        logo: row?.logoMime
+        logo: admin && row?.logoMime
           ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
           : null,
         edit: admin
@@ -135,13 +134,13 @@ export async function action({ request }: ActionFunctionArgs) {
 
 type Brand = ReturnType<typeof useLoaderData<typeof loader>>["brands"][number];
 
-
 export default function Brands() {
   const { brands, admin, demand, unavailable } = useLoaderData<typeof loader>();
   const { t, tx } = useT();
   const [q, setQ] = useState("");
   const [hiddenOnly, setHiddenOnly] = useState(false);
   const hidden = admin ? brands.filter((b) => !b.visible).length : 0;
+  if (!hidden && hiddenOnly) setHiddenOnly(false);
   const masked = hidden > 0 && hiddenOnly;
   const shown = useMemo(
     () => brands.filter((b) => (!masked || !b.visible) && matches(b.vendor, q)),
@@ -288,19 +287,13 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const count = b.count;
   return (
     <li className="brand-card">
-      <Link className="mk-feature" tabIndex={-1} aria-hidden="true" to={catalogueHref}>
-        <div className="mk-frame">
-          <BrandMark brand={b} />
-        </div>
-      </Link>
-      <div className="mk-brand-title">
-        <h2><Link to={catalogueHref}>{b.vendor}</Link></h2>
-        <ArrowRight size={20} aria-hidden />
-      </div>
+      <h2 className="mk-brand-title">
+        <Link to={catalogueHref}>{b.vendor}<ArrowRight size={17} aria-hidden /></Link>
+      </h2>
       <div className="mk-brand-meta">
         {count > 0 && <span>{count > 1 ? t("{n} produits", { n: count }) : t("{n} produit", { n: count })}</span>}
         {!count && b.parts > 0 && <span>{t("Pièces détachées")}</span>}
-        {(b.mediabox || b.catalogues.length > 0 || b.library || b.productFiles || (admin && b.logo)) && (
+        {(b.mediabox || b.catalogues.length > 0 || b.library || b.productFiles) && (
           <Button variant="ghost" type="button" aria-haspopup="dialog" onClick={() => setResources(true)}>
             <FolderOpen size={16} />{t("Ressources")}<span className="sr-only">{b.vendor}</span>
           </Button>
@@ -310,7 +303,6 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
       {b.note && <p className="brand-note-text">{b.note}</p>}
       {resources && (
         <Modal title={t("Ressources") + " · " + b.vendor} onClose={() => setResources(false)}>
-          {(b.logo || b.defaultLogo) && <BrandMark brand={b} />}
           <BrandLinks brand={b} catalogueHref={catalogueHref} />
         </Modal>
       )}
@@ -395,15 +387,6 @@ function Icon({ name }: { name: "book" | "photo" | "cube" }) {
   );
 }
 
-function BrandMark({ brand }: { brand: Brand }) {
-  const [failed, setFailed] = useState<string[]>([]);
-  const src = [brand.logo, brand.defaultLogo].find((url) => url && !failed.includes(url));
-  return src ? (
-    <img className="brand-logo" src={src} alt="" loading="lazy" decoding="async"
-      onError={() => setFailed((urls) => [...urls, src])} />
-  ) : <span className="px-3 text-center font-medium">{brand.vendor}</span>;
-}
-
 function BrandAdmin({ brand: b }: { brand: Brand }) {
   const { t } = useT();
   const toggle = useFetcher<typeof action>();
@@ -437,48 +420,50 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
       {toggle.data && "error" in toggle.data && toggle.data.error && <span role="alert" className="error">{t(toggle.data.error)}</span>}
       {open && (
       <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
-        <section className="brand-logo-edit" aria-label="Logo">
-          <div className="brand-cover brand-logo-preview">
-            <BrandMark brand={b} />
-          </div>
-          <div className="brand-logo-side">
-            <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
-              <input type="hidden" name="vendor" value={b.vendor} />
-              <label className={`button${logoBusy ? " is-busy" : ""}`}>
-                {logoBusy ? "Envoi…" : b.logo || b.defaultLogo ? "Remplacer le logo" : "Choisir un logo"}
-                <input
-                  type="file"
-                  name="logo"
-                  className="visually-hidden"
-                  accept="image/svg+xml,image/png,image/jpeg,image/webp"
-                  disabled={logoBusy}
-                  onChange={(ev) => {
-                    const form = ev.currentTarget.form;
-                    if (!form || !ev.currentTarget.files?.length) return;
-                    const data = new FormData(form);
-                    data.set("intent", "logo");
-                    logo.submit(data, { method: "post", encType: "multipart/form-data" });
-                  }}
-                />
-              </label>
-              {b.logo && (
-                <Button variant="link"
-                  type="submit"
-                  name="intent"
-                  value="logo-remove"
-                  disabled={logoBusy}
-                >
-                  {b.defaultLogo ? t("Rétablir le logo d’origine") : t("Retirer le logo")}
-                </Button>
-              )}
-            </logo.Form>
-            <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
-              {logoResult && "error" in logoResult
-                ? logoResult.error
-                : t("SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte affiche le nom de la marque.")}
-            </p>
-          </div>
-        </section>
+        <Disclosure title={t("Logo")}>
+          <section className="brand-logo-edit" aria-label="Logo">
+            <div className="brand-cover brand-logo-preview">
+              {b.logo && <img className="brand-logo" src={b.logo} alt="" />}
+            </div>
+            <div className="brand-logo-side">
+              <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
+                <input type="hidden" name="vendor" value={b.vendor} />
+                <label className={`button${logoBusy ? " is-busy" : ""}`}>
+                  {logoBusy ? "Envoi…" : b.logo ? "Remplacer le logo" : "Choisir un logo"}
+                  <input
+                    type="file"
+                    name="logo"
+                    className="visually-hidden"
+                    accept="image/svg+xml,image/png,image/jpeg,image/webp"
+                    disabled={logoBusy}
+                    onChange={(ev) => {
+                      const form = ev.currentTarget.form;
+                      if (!form || !ev.currentTarget.files?.length) return;
+                      const data = new FormData(form);
+                      data.set("intent", "logo");
+                      logo.submit(data, { method: "post", encType: "multipart/form-data" });
+                    }}
+                  />
+                </label>
+                {b.logo && (
+                  <Button variant="link"
+                    type="submit"
+                    name="intent"
+                    value="logo-remove"
+                    disabled={logoBusy}
+                  >
+                    {t("Retirer le logo")}
+                  </Button>
+                )}
+              </logo.Form>
+              <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
+                {logoResult && "error" in logoResult
+                  ? logoResult.error
+                  : t("SVG, PNG, JPEG ou WebP, 1 Mo au plus. L’annuaire affiche uniquement le nom de la marque.")}
+              </p>
+            </div>
+          </section>
+        </Disclosure>
         <edit.Form method="post" className="brand-edit-form">
           <input type="hidden" name="vendor" value={b.vendor} />
           <input type="hidden" name="intent" value="edit" />

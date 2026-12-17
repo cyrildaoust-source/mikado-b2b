@@ -298,12 +298,6 @@
     grid-template-columns: 1fr;
     gap: var(--espace-24);
   }
-  .brand-card {
-    display: grid;
-    grid-template-columns: var(--taille-84) minmax(0, 1fr);
-    gap: var(--espace-12);
-    align-items: start;
-  }
   .brand-cover {
     aspect-ratio: 1;
     padding: var(--espace-10);
@@ -312,9 +306,6 @@
   .brand-logo {
     width: 100%;
     height: var(--taille-32);
-  }
-  .brand-card-bare {
-    grid-template-columns: minmax(0, 1fr);
   }
   .brand-logo-edit {
     grid-template-columns: var(--taille-120) minmax(0, 1fr);

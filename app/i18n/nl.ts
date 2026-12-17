@@ -4058,7 +4058,6 @@ export const nl = {
     "Een merk zoeken",
   "Pagination des marques interrompue.": "Het ophalen van de merken is onderbroken.",
   "Masquées · {n}": "Verborgen · {n}",
-  "Rétablir le logo d’origine": "Oorspronkelijk logo herstellen",
   "Les marques masquées restent visibles ici pour l’équipe.": "Alleen het team kan verborgen merken zien.",
   "La liste des marques est momentanément indisponible.": "De merkenlijst is tijdelijk niet beschikbaar.",
   "Aucune marque ne correspond à « {q} ».":
@@ -5052,8 +5051,8 @@ export const nl = {
     "Zoeken in Shopify niet beschikbaar. Controleer de machtigingen en probeer opnieuw.",
   "Marque manquante.":
     "Merk ontbreekt.",
-  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte affiche le nom de la marque.":
-    "SVG, PNG, JPEG of WebP, maximaal 1 MB. Zonder logo toont de kaart de merknaam.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. L’annuaire affiche uniquement le nom de la marque.":
+    "SVG, PNG, JPEG of WebP, maximaal 1 MB. De lijst toont alleen de merknaam.",
   "Demande écartée. Le demandeur en est prévenu par e-mail.":
     "Aanvraag afgewezen. De aanvrager krijgt een e-mail.",
   "Demande écartée, sans message au demandeur.":

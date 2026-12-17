@@ -26,10 +26,9 @@ export async function relations(page, origin, admin, fit) {
 
   await page.goto(origin + "/app/marques");
   const card = main.locator(".brand-card").filter({ hasText: "&Tradition" }).first();
-  await card
-    .locator("img")
-    .first()
-    .evaluate((el) => el.decode());
+  await card.locator("h2 a").waitFor();
+  assert.equal(await card.locator("h2 a").textContent(), "&Tradition");
+  assert.equal(await main.locator(".brand-card img, .brand-card picture").count(), 0);
   await follow(card.locator("h2 a"), "/app/catalogue", { marque: "&Tradition" });
   await main.locator("h1").filter({ hasText: "&Tradition" }).waitFor();
   await follow(main.locator(".related-quotes"), "/app/devis", { marque: "&Tradition" });
