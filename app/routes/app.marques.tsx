@@ -3,9 +3,9 @@ import { DirectorySearch } from "../components/catalog/DirectorySearch";
 import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { brandHref, brandQuotesHref } from "../domain/relations";
 import { BrandLink } from "../components/catalog/BrandLink";
-import { listedBrands } from "../domain/brand-directory";
+import { brandScene, listedBrands } from "../domain/brand-directory";
 import { Disclosure } from "../components/Disclosure";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   useFetcher,
@@ -69,6 +69,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       const row = settings.get(vendor);
       return {
         ...brandPage(vendor, row, usualLeadTimes[vendor]),
+        scene: brandScene(vendor),
         count: counts[vendor]?.count ?? 0,
         parts: counts[vendor]?.parts ?? 0,
         logo: admin && row?.logoMime
@@ -284,23 +285,41 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const keepQuote = useCatalogueLinks();
   const catalogueHref = keepQuote(brandHref(b.vendor, { pieces: !!b.parts && !b.count }));
   const [resources, setResources] = useState(false);
+  const [unavailable, setUnavailable] = useState(false);
+  const scene = useRef<HTMLImageElement>(null);
+  // Un échec avant l’hydratation échappe à onError.
+  useEffect(() => {
+    const img = scene.current;
+    if (img?.complete && !img.naturalWidth && img.currentSrc) setUnavailable(true);
+  }, [b.scene]);
   const count = b.count;
   return (
     <li className="brand-card">
       <h2 className="mk-brand-title">
-        <Link to={catalogueHref}>{b.vendor}<ArrowRight size={17} aria-hidden /></Link>
+        <Link to={catalogueHref}>
+          {b.scene && !unavailable && (
+            <img ref={scene} className="mk-brand-scene" src={b.scene} alt="" width={720} height={432}
+              loading="lazy" decoding="async" onError={() => setUnavailable(true)} />
+          )}
+          <span>{b.vendor}<ArrowRight size={17} aria-hidden /></span>
+        </Link>
       </h2>
       <div className="mk-brand-meta">
         {count > 0 && <span>{count > 1 ? t("{n} produits", { n: count }) : t("{n} produit", { n: count })}</span>}
         {!count && b.parts > 0 && <span>{t("Pièces détachées")}</span>}
         {(b.mediabox || b.catalogues.length > 0 || b.library || b.productFiles) && (
           <Button variant="ghost" type="button" aria-haspopup="dialog" onClick={() => setResources(true)}>
-            <FolderOpen size={16} />{t("Ressources")}<span className="sr-only">{b.vendor}</span>
+            <FolderOpen size={16} /><span className="max-sm:sr-only">{t("Ressources")}</span>
+            <span className="sr-only"> {b.vendor}</span>
           </Button>
         )}
       </div>
-      {b.leadTime && <p className="brand-lead">{t("Délai habituel : {v1}", { v1: b.leadTime })}</p>}
-      {b.note && <p className="brand-note-text">{b.note}</p>}
+      {(b.leadTime || b.note) && (
+        <div>
+          {b.leadTime && <p className="brand-lead">{t("Délai habituel : {v1}", { v1: b.leadTime })}</p>}
+          {b.note && <p className="brand-note-text">{b.note}</p>}
+        </div>
+      )}
       {resources && (
         <Modal title={t("Ressources") + " · " + b.vendor} onClose={() => setResources(false)}>
           <BrandLinks brand={b} catalogueHref={catalogueHref} />
@@ -459,7 +478,7 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
                 {logoResult && "error" in logoResult
                   ? logoResult.error
-                  : t("SVG, PNG, JPEG ou WebP, 1 Mo au plus. L’annuaire affiche uniquement le nom de la marque.")}
+                  : t("SVG, PNG, JPEG ou WebP, 1 Mo au plus. Le logo reste réservé à l’administration.")}
               </p>
             </div>
           </section>

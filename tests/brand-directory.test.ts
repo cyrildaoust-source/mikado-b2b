@@ -1,7 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { listedBrands } from "../app/domain/brand-directory";
+import { readFileSync } from "node:fs";
+import scenes from "../app/data/brand-scenes.json";
+import { brandScene, listedBrands } from "../app/domain/brand-directory";
 import { readVendors } from "../app/services/catalog.server";
+
+test("marques : une ambiance locale par marque, jamais une variante ou un logo par défaut", () => {
+  for (const slug of Object.keys(scenes)) {
+    const src = brandScene(slug);
+    assert.equal(src, `/ambiances/${slug}.webp`);
+    const bytes = readFileSync("public" + src);
+    assert.equal(bytes.subarray(8, 12).toString(), "WEBP");
+  }
+  assert.equal(brandScene("Carl Hansen & Søn"), "/ambiances/carl-hansen-son.webp");
+  assert.equal(brandScene("HARTÔ"), "/ambiances/harto.webp");
+  assert.equal(brandScene("Inédite"), null);
+});
 
 test("marques : conserver chaque fournisseur et respecter le masquage de l’équipe", () => {
   const suppliers = ["Vitra", "Mikado Deco", "Inédite", "HAY", "Inédite", ""];

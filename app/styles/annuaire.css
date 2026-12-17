@@ -156,18 +156,38 @@
 }
 .mk-directory .mk-collection {
   row-gap: 0;
-  column-gap: var(--espace-32);
 }
 .mk-directory .mk-collection > .brand-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: var(--espace-16) 0;
-  border-top: var(--trait-1) solid var(--line);
+  padding-bottom: var(--espace-28);
+}
+@supports (grid-template-rows: subgrid) {
+  .mk-directory .mk-collection > .brand-card:not(:has(.brand-admin)) {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
 }
 .mk-directory .mk-brand-title a {
-  display: flex;
+  display: block;
   width: 100%;
+  border-radius: var(--radius-card);
+}
+.mk-directory .mk-brand-title .mk-brand-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+  margin: 0 0 var(--espace-12);
+  background: var(--papier-mikado-pro);
+  border-radius: var(--radius-card);
+}
+.mk-directory .mk-brand-title a > span {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--espace-8);
 }
@@ -520,14 +540,10 @@
 }
 @media (max-width: 600px) {
   .mk-directory .mk-collection {
-    grid-template-columns: minmax(0, 1fr);
+    column-gap: var(--espace-16);
   }
   .mk-directory .mk-collection > .brand-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--espace-4) var(--espace-8);
-    padding-block: var(--espace-12);
+    padding-bottom: var(--espace-20);
   }
   .mk-directory .mk-collection .mk-brand-title {
     font-size: var(--t-room-total);
@@ -535,21 +551,16 @@
   .mk-directory .mk-brand-title svg {
     display: none;
   }
-  .mk-directory .mk-brand-title a {
-    min-height: 0;
+  .mk-directory .mk-brand-title .mk-brand-scene {
+    margin-bottom: var(--espace-8);
   }
-  .mk-directory .mk-collection .mk-brand-meta {
-    display: contents;
-  }
-  .mk-directory .mk-brand-meta span {
-    grid-column: 1;
+  .mk-directory .mk-brand-meta {
+    font-size: var(--t-meta);
+    column-gap: var(--espace-4);
   }
   .mk-directory .mk-brand-meta button {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  .mk-directory .brand-card :is(.brand-admin, p) {
-    grid-column: 1 / -1;
+    min-width: var(--touch);
+    margin-inline-end: var(--espace-moins-8);
   }
   .mk-directory .mk-parts {
     margin-top: var(--espace-20);
@@ -616,6 +627,11 @@
   }
   .mk-review .sample-basket-form {
     padding: var(--gutter);
+  }
+}
+@media (max-width: 360px) {
+  .mk-directory .mk-collection {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 420px) {

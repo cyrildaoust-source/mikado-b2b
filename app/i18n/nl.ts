@@ -5051,8 +5051,8 @@ export const nl = {
     "Zoeken in Shopify niet beschikbaar. Controleer de machtigingen en probeer opnieuw.",
   "Marque manquante.":
     "Merk ontbreekt.",
-  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. L’annuaire affiche uniquement le nom de la marque.":
-    "SVG, PNG, JPEG of WebP, maximaal 1 MB. De lijst toont alleen de merknaam.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Le logo reste réservé à l’administration.":
+    "SVG, PNG, JPEG of WebP, maximaal 1 MB. Alleen het beheerteam ziet het logo.",
   "Demande écartée. Le demandeur en est prévenu par e-mail.":
     "Aanvraag afgewezen. De aanvrager krijgt een e-mail.",
   "Demande écartée, sans message au demandeur.":

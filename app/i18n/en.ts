@@ -5051,8 +5051,8 @@ export const en = {
     "Shopify search unavailable. Check the permissions, then try again.",
   "Marque manquante.":
     "Brand missing.",
-  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. L’annuaire affiche uniquement le nom de la marque.":
-    "SVG, PNG, JPEG or WebP, 1 MB maximum. The directory only displays the brand name.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Le logo reste réservé à l’administration.":
+    "SVG, PNG, JPEG or WebP, 1 MB maximum. Only the admin team sees the logo.",
   "Demande écartée. Le demandeur en est prévenu par e-mail.":
     "Request declined. The applicant is notified by email.",
   "Demande écartée, sans message au demandeur.":
