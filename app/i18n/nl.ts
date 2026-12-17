@@ -1,5 +1,13 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Personnaliser le menu": "Menu aanpassen",
+  "Choisissez jusqu’à cinq raccourcis après Administration. Les autres pages restent dans Rubriques.": "Kies tot vijf snelkoppelingen na Beheer. De andere pagina’s blijven onder Rubrieken staan.",
+  "Utiliser les plus consultées": "Meest bezochte gebruiken",
+  "Raccourcis": "Snelkoppelingen",
+  "Les chiffres indiquent vos 100 dernières ouvertures de rubriques sur cet appareil.": "De cijfers tonen hoe vaak u elke rubriek opende bij uw laatste 100 bezoeken op dit apparaat.",
+  "Par défaut": "Standaard",
+  "Gestion": "Beheer",
+  "Rubriques": "Rubrieken",
   "Indicateurs financiers": "Financieel overzicht",
   "Commandé HTVA": "Besteld excl. btw",
   "Unités commandées": "Bestelde stuks",

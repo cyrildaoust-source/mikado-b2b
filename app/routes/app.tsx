@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, Plus, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, Plus, Search, SlidersHorizontal } from "lucide-react";
 import type { LoaderFunctionArgs } from "react-router";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -33,6 +33,9 @@ import { LIBELLES } from "../i18n/libelles";
 import { useCommandPalette, type PalettePage } from "../components/CommandPalette";
 import { Button } from "../components/ui/button";
 
+import { adminSection, decodeSections, defaultShortcuts, readShortcuts, shortcutKey, usageKey } from "../domain/admin-navigation";
+
+const AdminShortcuts = lazy(() => import("../components/AdminShortcuts"));
 const AccountActions = lazy(() => import("../components/AccountActions"));
 
 /** Constat 59 : pas de relecture du cadre après un envoi coupé par le réseau. */
@@ -47,6 +50,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     canQuote: canCreateQuotes(c),
     samples: canAccessSamples(c),
     trial: canTryClient(c),
+    shortcuts: c.user?.role === "admin" ? readShortcuts(request.headers.get("Cookie") ?? "", c.user.id) : undefined,
     pro: await proPricing(request, c),
     view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
@@ -60,6 +64,7 @@ export default function App() {
     canQuote,
     samples,
     trial,
+    shortcuts,
     track,
     navWidth,
   } = useLoaderData<typeof loader>();
@@ -75,7 +80,7 @@ export default function App() {
       data-espace-pro={user?.role}
     >
       <QuoteDestination key={user?.id}>
-        <ProNav demo={demo} user={user} canQuote={canQuote} samples={samples} trial={trial} navWidth={navWidth} />
+        <ProNav key={user?.id} initialShortcuts={shortcuts} demo={demo} user={user} canQuote={canQuote} samples={samples} trial={trial} navWidth={navWidth} />
         <Outlet />
       </QuoteDestination>
     </div>
@@ -193,7 +198,7 @@ function AccountMenu({
   );
 }
 
-type NavUser = { name: string; role: string; team?: number[] } | null | undefined;
+type NavUser = { id: number; name: string; role: string; team?: number[] } | null | undefined;
 
 let navReady = false;
 function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": string }) {
@@ -210,7 +215,7 @@ function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": stri
   );
 }
 
-const NO_PREFETCH = /^\/app\/(admin|a-facturer|activite|commandes|utilisateurs|parrainage|matieres)(\/|\?|$)/;
+const NO_PREFETCH = /^\/app\/(admin|a-facturer|activite|statistiques|commandes|utilisateurs|parrainage|matieres)(\/|\?|$)/;
 
 function useNavPrefetch() {
   const [page, setPage] = useState<string | null>(null);
@@ -248,6 +253,7 @@ function ProNav({
   canQuote: quoteAllowed = true,
   samples = false,
   trial = false,
+  initialShortcuts = defaultShortcuts,
   navWidth,
 }: {
   demo: boolean;
@@ -255,6 +261,7 @@ function ProNav({
   canQuote?: boolean;
   samples?: boolean;
   trial?: boolean;
+  initialShortcuts?: string[];
   navWidth: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -262,6 +269,21 @@ function ProNav({
   const { t } = useT();
   const admin = user?.role === "admin";
   const canQuote = quoteAllowed && !admin;
+  const [shortcuts, setShortcuts] = useState(initialShortcuts);
+  const [editing, setEditing] = useState(false);
+  const [usage, setUsage] = useState<string[]>([]);
+  const section = admin ? adminSection(pathname, search) : null;
+  const lastSection = useRef<string | null>(null);
+  useEffect(() => {
+    if (!admin || lastSection.current === section) return;
+    lastSection.current = section;
+    if (!section) return;
+    try {
+      const key = usageKey(user.id);
+      const opens = decodeSections(localStorage.getItem(key) ?? "");
+      localStorage.setItem(key, [...opens.slice(-99), section].join(","));
+    } catch { /* Le choix manuel reste disponible en navigation privée. */ }
+  }, [admin, user?.id, section]);
   const toggle = useRef<HTMLElement>(null);
   const [MobileMenu, setMobileMenu] = useState<typeof import("../components/NavigationSheet").NavigationSheet | null>(null);
   const mobile = !!MobileMenu;
@@ -446,7 +468,6 @@ function ProNav({
         { to: "/app/echantillons", label: t("Échantillons"), words: "préparation retours" },
         { to: "/app/marques", label: t("Marques") },
         { to: "/app/matieres", label: t("Matières"), words: "bibliothèque tissus" },
-        { to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" },
       ],
     });
   if (trial)
@@ -473,6 +494,7 @@ function ProNav({
           ],
     });
   const palettePages = items.flatMap((item) => [item, ...(item.children ?? [])]);
+  if (admin) palettePages.push({ to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" });
   const active = ({ to }: PalettePage) => {
     if (to === "/app") return here === to;
     if (to === "/app?vue=projets") return here === "/app" && new URLSearchParams(hereSearch).get("vue") === "projets";
@@ -500,8 +522,44 @@ function ProNav({
     </div>
   );
   const primary = admin
-    ? ["/app/admin", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/demandes", "/app/devis"]
+    ? ["/app/admin", ...shortcuts]
     : ["/app/devis", "/app/catalogue", "/app/inspirations", "/app/marques", "/app/echantillons", "/app/demandes"];
+  const link = (entry: PalettePage) => (
+    <Link key={entry.to} to={destination(entry.to)}
+      aria-current={active(entry) ? "page" : undefined} className={active(entry) ? "active" : undefined}>{entry.label}</Link>
+  );
+  const primaryLinks = primary.flatMap((path) => palettePages.filter((p) => p.to === path)).map(link);
+  const secondary = ({ to }: PalettePage) =>
+    !primary.includes(to) && !["/app", "/app/compte", "/app/cabinet", "/app/pratique", "/mark"].includes(to);
+  const otherPages = palettePages.filter(secondary);
+  const groups = [
+    { title: t("Suivi"), paths: ["/app/statistiques", "/app/activite", "/app?vue=projets"] },
+    { title: t("Catalogue"), paths: ["/app/echantillons", "/app/marques", "/app/matieres"] },
+  ];
+  const adminGroups = [...groups, {
+    title: t("Gestion"),
+    paths: otherPages.filter((p) => !groups.some((g) => g.paths.includes(p.to))).map((p) => p.to),
+  }].map(({ title, paths }) => {
+    const pages = paths.flatMap((to) => otherPages.filter((p) => p.to === to));
+    return pages.length > 0 && (
+      <div key={title} role="group" aria-label={title} className="nav-sub">
+        <span className="menu-heading">{title}</span>
+        {pages.map(link)}
+      </div>
+    );
+  });
+  const customize = admin && (
+    <Button type="button" variant="ghost" className="min-h-touch w-full justify-start text-primary"
+      onClick={(event) => {
+        event.currentTarget.closest("details")?.removeAttribute("open");
+        setOpen(false);
+        try { setUsage(decodeSections(localStorage.getItem(usageKey(user.id)) ?? "")); }
+        catch { setUsage([]); }
+        setEditing(true);
+      }}>
+      <SlidersHorizontal aria-hidden />{t("Personnaliser le menu")}
+    </Button>
+  );
   const links = (
     <div
       className="pro-nav-links"
@@ -515,7 +573,13 @@ function ProNav({
       }}
     >
       {mobile && palette.trigger}
-      {items.map((item) => {
+      {admin ? (
+        <>
+          {primaryLinks}
+          {adminGroups}
+          {customize}
+        </>
+      ) : items.map((item) => {
         const { to, label, icon, children = [] } = item;
         if (item.to === "/app/compte") return null;
         const current = active(item);
@@ -552,12 +616,6 @@ function ProNav({
       })}
     </div>
   );
-  const link = (entry: PalettePage) => (
-    <Link key={entry.to} to={destination(entry.to)}
-      aria-current={active(entry) ? "page" : undefined}>{entry.label}</Link>
-  );
-  const secondary = ({ to }: PalettePage) =>
-    !primary.includes(to) && !["/app", "/app/compte", "/app/cabinet", "/app/pratique"].includes(to);
   return (
     <nav className="architect-nav" aria-label={t("Navigation principale")} {...ahead.handlers}>
       {ahead.links}
@@ -580,30 +638,31 @@ function ProNav({
         <Logo />
       </Link>
       <div className="architect-pages">
-        {primary.map((path) => palettePages.find((p) => p.to === path)).filter((p) => p !== undefined).map(link)}
+        {primaryLinks}
         <details className="action-menu" key={`secondary-${locationKey}`}>
-          <summary className={palettePages.some((p) => secondary(p) && active(p)) ? "active" : undefined}>
-            {t("Plus")} <ChevronDown size={14} aria-hidden="true" />
+          <summary className={otherPages.some(active) ? "active" : undefined}>
+            {admin ? t("Rubriques") : t("Plus")} <ChevronDown size={14} aria-hidden="true" />
           </summary>
-          <div>
-            {items.map((item) => {
-              const pages = [item, ...(item.children ?? [])].filter(secondary);
-              if (!pages.length) return null;
-              if (!admin || !item.children?.length) return pages.map(link);
-              return (
-                <div key={item.to} role="group" aria-label={item.label} className="border-border not-first:mt-1 not-first:border-t not-first:pt-1">
-                  <span aria-hidden="true" className="block px-(--control-pad) py-1.5 text-xs font-medium text-muted-foreground">
-                    {item.label}
-                  </span>
-                  {pages.map(link)}
-                </div>
-              );
-            })}
-          </div>
+          {admin ? (
+            <div className="admin-sections">
+              {adminGroups}
+              {customize}
+            </div>
+          ) : <div>{otherPages.map(link)}</div>}
         </details>
       </div>
       {palette.trigger}
       {palette.dialog}
+      {admin && editing && (
+        <Suspense fallback={null}>
+          <AdminShortcuts pages={palettePages} selected={shortcuts} usage={usage} onClose={() => setEditing(false)}
+            onSave={(paths) => {
+              document.cookie = `${shortcutKey(user.id)}=${encodeURIComponent(paths.join(","))}; Path=/app; Max-Age=31536000; SameSite=Lax`;
+              setShortcuts(paths);
+              setEditing(false);
+            }} />
+        </Suspense>
+      )}
       {canQuote && (
         <Form method="post" action="/app?index">
           <Button type="submit" variant="secondary" aria-label={t(LIBELLES.nouveauDevis)} title={t(LIBELLES.nouveauDevis)} disabled={creating}>
@@ -696,6 +755,7 @@ function ErrorPage({ error }: { error: unknown }) {
         canQuote={app.canQuote}
         samples={app.samples}
         trial={app.trial}
+        initialShortcuts={app.shortcuts}
         navWidth={app.navWidth}
       />
       {body}

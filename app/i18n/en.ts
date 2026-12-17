@@ -1,5 +1,13 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Personnaliser le menu": "Customise menu",
+  "Choisissez jusqu’à cinq raccourcis après Administration. Les autres pages restent dans Rubriques.": "Choose up to five shortcuts after Administration. The remaining pages stay under Sections.",
+  "Utiliser les plus consultées": "Use most visited",
+  "Raccourcis": "Shortcuts",
+  "Les chiffres indiquent vos 100 dernières ouvertures de rubriques sur cet appareil.": "Counts cover the last 100 sections you opened on this device.",
+  "Par défaut": "Restore defaults",
+  "Gestion": "Management",
+  "Rubriques": "Sections",
   "Indicateurs financiers": "Financial overview",
   "Commandé HTVA": "Ordered excl. VAT",
   "Unités commandées": "Units ordered",

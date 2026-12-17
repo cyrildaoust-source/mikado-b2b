@@ -356,6 +356,7 @@ export async function activityOverview(shop: string, now = new Date()) {
       email: u.email,
       firm: u.firm?.name || u.office?.firm?.name || "",
       active: u.active,
+      house: u.house,
       lastSeen,
       visits: mine.length,
       time,

@@ -1,5 +1,13 @@
 # Statistiques et essai client
 
+## Administration → Rubriques → Personnaliser le menu
+
+Choisissez un à cinq raccourcis. Décochez un raccourci pour libérer une place, puis enregistrez. Les autres pages restent dans Rubriques. Sur mobile, ouvrez Menu.
+
+Le classement compte les 100 dernières ouvertures de rubriques à partir de la première utilisation sur ce navigateur. Changer les filtres ou passer d’un devis à l’autre dans la même rubrique ne compte pas comme une nouvelle ouverture. Le navigateur conserve seulement les noms des rubriques par compte, sans le détail des pages. « Utiliser les plus consultées » prépare une sélection que vous pouvez ajuster avant d’enregistrer. L’ordre ne change ensuite que sur demande.
+
+Dans Activité, les comptes de la boutique apparaissent en tête avec leur adresse. Les administrateurs sont visibles dans Accès et ne comptent pas dans les visites des architectes. Les règles du design restent accessibles depuis le profil.
+
 ## Administration → Statistiques
 
 Le tableau porte sur Mikado Pro. On choisit une fenêtre glissante de 7, 30, 90 ou 365 jours.

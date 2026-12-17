@@ -831,7 +831,15 @@ async function measureWidth(w) {
       await page.locator(nav).waitFor();
       await page.waitForTimeout(450);
       const subpages = page.locator(`${nav} .pro-nav-links > a[href^="/app/catalogue"] + .nav-sub a:visible`);
-      if (await subpages.count() !== 3 || await page.locator(`${nav} a[href^="/app/selection"]`).count()) unusable = "sous-pages du Catalogue incorrectes dans le tiroir";
+      const withSamples = process.env.ARCHITECT_SAMPLES === "true";
+      const paths = await subpages.evaluateAll((links) => links.map(({ href }) => {
+        const { pathname, searchParams } = new URL(href);
+        return pathname === "/app/catalogue" ? pathname + "/" + searchParams.get("rayon") : pathname;
+      }));
+      const expected = ["/app/marques", ...(withSamples ? ["/app/echantillons"] : []), "/app/catalogue/pieces"];
+      if (paths.join() !== expected.join() || await page.locator(`${nav} a[href^="/app/selection"]`).count()) {
+        unusable = "sous-pages du Catalogue incorrectes dans le tiroir : " + paths.join(", ");
+      }
     } else if (secondary) {
       await page.locator(".architect-pages .action-menu > summary").click();
       nav = ".architect-pages .action-menu[open]";
