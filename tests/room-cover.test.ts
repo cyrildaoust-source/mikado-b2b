@@ -1,11 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { addRoom, emptyQuote, fiscalTotals, lineSchema, moveRoom, quoteSchema, quoteSections } from "../app/domain/quote";
-import { bestScene, roomPicture, setRoomCover } from "../app/domain/room-cover";
+import { roomPictures, setRoomCover } from "../app/domain/room-cover";
 import { distributeProducts } from "../app/domain/room-products";
 
 const cdn = "https://cdn.shopify.com/s/files/1/1/files/";
-const photo = (name: string, width = 1440, height = 900) => ({ url: cdn + name, width, height });
 const id = "gid://shopify/ProductVariant/42";
 const product = lineSchema.parse({
   id: "p", name: "Fauteuil", variantId: id, qty: 1, price: 25000, discount: 0,
@@ -13,29 +12,34 @@ const product = lineSchema.parse({
 });
 const { state } = distributeProducts(addRoom(addRoom(emptyQuote(), "Salon", "a"), "Bureau", "b"), [product], ["a"]);
 
-test("la couverture de pièce ne remplace jamais la première photo de la variante dans le catalogue", () => {
-  const others = [
-    photo("premiere.jpg"), photo("autre-coloris.PNG?v=1"), photo("dessin.jpg"), photo("swatch.jpg"),
-    photo("detail.jpg"), photo("dimensions.png"), photo("test.jpg", 350, 240), photo("variante.jpg", 900, 900),
-    { ...photo("a.jpg"), url: "https://example.org/ambiance.jpg" }, null,
+test("la pièce montre le produit retenu le plus cher à l’unité, quelle que soit la quantité", () => {
+  const [room] = quoteSections(state);
+  const group = room.groups[0];
+  const sofa = { ...product, id: "sofa", image: cdn + "sofa-bleu.png", price: 180000 };
+  const alternative = { ...sofa, id: "autre", price: 220000, image: cdn + "autre.png" };
+  const groups = [
+    { ...group, items: [{ ...product, qty: 12 }] },
+    { ...group, id: "canapés", items: [alternative, sofa], selected: sofa.id },
   ];
-  assert.equal(bestScene(others), undefined);
-  const scene = photo("salon_lf_1.jpg", 990, 990);
-  assert.equal(bestScene([...others, photo("paysage.jpg"), scene]), scene.url);
-  assert.equal(product.image, cdn + "fauteuil.png");
+  assert.deepEqual(roomPictures({ ...room, groups }), [sofa.image, product.image]);
+  assert.deepEqual(roomPictures({ ...room, groups: [groups[0], { ...groups[1], selected: alternative.id }] }),
+    [alternative.image, product.image]);
+  assert.deepEqual(roomPictures(room), [product.image]);
 });
 
-test("une ambiance doit appartenir à un article retenu de cette pièce, y compris dans un lot", () => {
+test("un lot ne gonfle pas le prix unitaire et les images de repli suivent le prix des articles", () => {
   const [room] = quoteSections(state);
-  const other = { ...product, id: "autre", variantId: "gid://shopify/ProductVariant/17" };
   const group = room.groups[0];
-  const options = { ...room, groups: [{ ...group, items: [...group.items, other] }] };
-  const scenes = { [other.variantId]: cdn + "autre.jpg" };
-  assert.deepEqual(roomPicture(options, scenes), { scene: undefined, images: [product.image] });
-  assert.equal(roomPicture(options, { [id]: cdn + "salon.jpg" }).scene, cdn + "salon.jpg");
-  const lot = { ...group.items[0], image: "", variantId: null, parts: [other] };
-  assert.equal(roomPicture({ ...room, groups: [{ ...group, items: [lot] }] }, scenes).scene, scenes[other.variantId]);
-  assert.deepEqual(roomPicture({ ...room, groups: [] }, scenes), { scene: undefined, images: [] });
+  const part = { ...product, id: "pied", image: cdn + "pied.png", price: 2000, qty: 6 };
+  const lot = { ...product, image: part.image, variantId: null, parts: [part, product], price: 37000 };
+  const lamp = { ...product, id: "lampe", image: cdn + "lampe.png", price: 30000 };
+  const groups = [
+    { ...group, items: [lot] },
+    { ...group, id: "lumière", selected: lamp.id, items: [lamp] },
+  ];
+  assert.deepEqual(roomPictures({ ...room, groups }), [lamp.image, product.image, part.image]);
+  assert.deepEqual(roomPictures({ ...room, groups: [{ ...group, items: [{ ...product, image: "" }] }] }), []);
+  assert.deepEqual(roomPictures({ ...room, groups: [] }), []);
 });
 
 test("photo personnelle enregistrée par pièce, conservée après déplacement, amovible sans changer le devis", () => {

@@ -800,6 +800,8 @@ export const nl = {
   "Isoler la pièce": "Ruimte apart tonen",
   "Photo de la pièce « {title} »": "Foto van ‘{title}’",
   "La photo reste dans le projet et n’apparaît pas sur le devis client.": "Deze foto blijft in het project en verschijnt niet op de offerte voor de klant.",
+  "Déposez la photo ici": "Sleep hier een foto naartoe",
+  "Choisissez une seule photo au format JPEG, PNG ou WebP.": "Kies één foto in JPEG-, PNG- of WebP-formaat.",
   "Choisir une photo": "Foto kiezen",
   "Revenir à la photo automatique": "Automatische foto gebruiken",
   "Impossible de charger les pièces de ce devis.": "De ruimtes van deze offerte konden niet worden geladen.",

@@ -1,4 +1,4 @@
-import { RoomCover, RoomPhotoButton } from "./quote/RoomCover";
+import { RoomCover, RoomEntry } from "./quote/RoomCover";
 import { setRoomCover } from "../domain/room-cover";
 import { StatusBadge } from "~/components/StatusBadge";
 import { ChevronDown, ChevronRight, Eye, Images, LayoutGrid, List, Package } from "lucide-react";
@@ -173,7 +173,6 @@ export default function Editor({
   initial,
   demo,
   admin = true,
-  scenes = {},
   roomId,
   catalogueTarget = null,
   onCatalogueTarget,
@@ -225,7 +224,6 @@ export default function Editor({
   share?: ActiveShare | null;
   demo: boolean;
   admin?: boolean;
-  scenes?: Record<string, string>;
   roomId?: string;
   catalogueTarget?: CatalogueTarget | null;
   onCatalogueTarget?: (target: CatalogueTarget | null) => void;
@@ -2229,37 +2227,36 @@ export default function Editor({
           )}
           {hasRooms && (
             <nav id="project-rooms" className="room-gallery" aria-label={tt("Pièces du projet")}>
-              {sections.map((section) => (
-                <div className="room-entry" key={section.id}>
-                  <button type="button" className={`room-tile${dropAt === `s:${section.id}` ? " drop-over" : ""}`}
-                    aria-controls={`lot-${section.id}`}
-                    aria-pressed={locked ? undefined : focusedRoom?.id === section.id}
-                    disabled={busy}
-                    onClick={() => focusRoom(section)}
-                    {...dropProps(`s:${section.id}`, {
-                      kind: "section", sectionId: section.id, title: section.title,
-                    })}>
-                    <RoomCover section={section} scenes={scenes} quoteId={q.id}
-                      cover={s.rooms?.find((r) => r.id === section.id)?.cover} />
-                    <strong>{section.title || tt("Produits")}</strong>
-                    <span>
-                      {section.groups.length === 0 ? tt("Pièce vide") : <>
-                        <span className="room-count" title={tt("Produits")}>
-                          <Package size={14} aria-hidden="true" />
-                          <span className="sr-only">{tt("Produits")} </span>{section.groups.length}
-                        </span>
-                        <b>{tx("{v1} HTVA", { v1: money(section.groups.reduce((n, g) => n + lineTotal(chosen(g)), 0)) })}</b>
-                      </>}
-                    </span>
-                  </button>
-                  {!locked && section.id !== UNASSIGNED_ROOM && (
-                    <RoomPhotoButton title={section.title} quoteId={q.id} disabled={busy}
-                      custom={!!s.rooms?.find((r) => r.id === section.id)?.cover}
-                      onChange={(cover) => undoable(tt("Modification appliquée."),
-                        (current) => setRoomCover(current, section.id, cover))} />
-                  )}
-                </div>
-              ))}
+              {sections.map((section) => {
+                const cover = s.rooms?.find((r) => r.id === section.id)?.cover;
+                return (
+                  <RoomEntry key={section.id} title={section.title} quoteId={q.id}
+                    editable={!locked && section.id !== UNASSIGNED_ROOM} disabled={busy} custom={!!cover}
+                    onChange={(photo) => undoable(tt("Modification appliquée."),
+                      (current) => setRoomCover(current, section.id, photo))}>
+                    <button type="button" className={`room-tile${dropAt === `s:${section.id}` ? " drop-over" : ""}`}
+                      aria-controls={`lot-${section.id}`}
+                      aria-pressed={locked ? undefined : focusedRoom?.id === section.id}
+                      disabled={busy}
+                      onClick={() => focusRoom(section)}
+                      {...dropProps(`s:${section.id}`, {
+                        kind: "section", sectionId: section.id, title: section.title,
+                      })}>
+                      <RoomCover section={section} quoteId={q.id} cover={cover} />
+                      <strong>{section.title || tt("Produits")}</strong>
+                      <span>
+                        {section.groups.length === 0 ? tt("Pièce vide") : <>
+                          <span className="room-count" title={tt("Produits")}>
+                            <Package size={14} aria-hidden="true" />
+                            <span className="sr-only">{tt("Produits")} </span>{section.groups.length}
+                          </span>
+                          <b>{tx("{v1} HTVA", { v1: money(section.groups.reduce((n, g) => n + lineTotal(chosen(g)), 0)) })}</b>
+                        </>}
+                      </span>
+                    </button>
+                  </RoomEntry>
+                );
+              })}
             </nav>
           )}
           {hasRooms && (

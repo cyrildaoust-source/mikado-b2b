@@ -3,15 +3,14 @@ import { documentImage } from "../domain/document-image";
 import { sized } from "./catalog/image";
 
 /** Une seule photo, la suivante prenant le relais si le CDN ne répond pas. */
-export function ProjectPreview({ images = [], scene, custom }: {
+export function ProjectPreview({ images = [], custom }: {
   images?: string[];
-  scene?: string;
   custom?: string;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
-  const sources = [custom, documentImage(scene), ...images.map(documentImage)];
+  const sources = [custom, ...images.map(documentImage)];
   const src = sources.find((image) => image && !failed.includes(image));
-  const landscape = src && (src === scene || src === custom);
+  const landscape = src && src === custom;
   return (
     <span className="project-preview" aria-hidden="true" data-landscape={landscape || undefined}>
       {src ? (

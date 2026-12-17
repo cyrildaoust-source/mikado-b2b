@@ -1,38 +1,16 @@
-import { documentImage } from "./document-image";
 import { chosen, type QuoteState, quoteSections } from "./quote";
 
-type Scene = { url: string; altText?: string | null; width: number; height: number };
 type Room = ReturnType<typeof quoteSections>[number];
 
-export function bestScene(media: (Scene | null | undefined)[]) {
-  // La première image est la couverture catalogue. Écarter aussi les
-  // variantes détourées et les documents techniques placés plus loin.
-  const candidates = media.slice(1).flatMap((image) => {
-    if (!image || !documentImage(image.url) || image.width < 480 || !image.height) return [];
-    const path = image.url.split("?")[0];
-    const label = `${path} ${image.altText ?? ""}`;
-    if (/\.png$|(?:_eg|_pack)\./i.test(path) ||
-      /packshot|transparent|swatch|technical|dessin|sch[eé]ma|dimensions?|drawing|d[eé]tail|nuancier/i.test(label)) return [];
-    const editorial = /ambiance|lifestyle|homestory|fullbleed|showroom|in.situ|_lf_|interior|mise.en.sc[eè]ne|editorial/i.test(label);
-    const ratio = image.width / image.height;
-    if ((!editorial && ratio < 1.2) || ratio > 2.8) return [];
-    return [{ url: image.url, score: (editorial ? 2 : 0) + Math.min(1.8, ratio) }];
-  });
-  return candidates.sort((a, b) => b.score - a.score)[0]?.url;
-}
-
-export function roomProducts(room: Room) {
-  return room.groups.flatMap((group) => {
+// Un seul produit à la fois. Les suivants servent de repli si une photo ne charge pas.
+// Dans un lot, le prix du lot additionne les quantités et sa photo reprend souvent le premier article.
+export function roomPictures(room: Room) {
+  const products = room.groups.flatMap((group) => {
     const line = chosen(group);
-    return [line, ...(line.parts ?? [])];
+    return line.parts?.length ? line.parts : [line];
   });
-}
-
-export function roomPicture(room: Room, scenes: Record<string, string>) {
-  const items = roomProducts(room);
-  const scene = items.map((item) => item.variantId ? documentImage(scenes[item.variantId]) : "").find(Boolean);
-  const images = items.map((item) => documentImage(item.image)).filter(Boolean);
-  return { scene, images };
+  const images = products.sort((a, b) => b.price - a.price).map((item) => item.image).filter(Boolean);
+  return [...new Set(images)];
 }
 
 export function setRoomCover(state: QuoteState, id: string, cover?: string): QuoteState {
