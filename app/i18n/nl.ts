@@ -1,5 +1,47 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Vérifier": "Controleren",
+  "Facturer": "Factureren",
+  "Résoudre": "Oplossen",
+  "Livrer": "Leveren",
+  "Préparer": "Klaarmaken",
+  "Confirmer": "Bevestigen",
+  "Période précédente": "Vorige periode",
+  "Il y a {n} jours": "{n} dagen geleden",
+  "Actualisation…": "Bijwerken…",
+  "Période": "Periode",
+  "{n} j": "{n} d",
+  "Certaines données sont indisponibles.": "Sommige gegevens zijn niet beschikbaar.",
+  "Voir les projets": "Projecten bekijken",
+  "Facturé sur {n} j (HTVA)": "Gefactureerd in {n} dagen (excl. btw)",
+  "À facturer (HTVA)": "Te factureren (excl. btw)",
+  "Signatures en retard": "Achterstallige handtekeningen",
+  "Devis sans réponse": "Onbeantwoorde offertes",
+  "Aucune action en attente.": "Geen openstaande taken.",
+  "1 bon à recevoir dans Shopify": "1 inkooporder te ontvangen in Shopify",
+  "{n} bons à recevoir dans Shopify": "{n} inkooporders te ontvangen in Shopify",
+  "{n} sans transfert": "{n} zonder overdracht",
+  "1 action à traiter": "1 openstaande taak",
+  "{n} actions à traiter": "{n} openstaande taken",
+  "1 signature en retard": "1 achterstallige handtekening",
+  "{n} signatures en retard": "{n} achterstallige handtekeningen",
+  "Données partielles": "Onvolledige gegevens",
+  "Échéance dépassée le {date}": "Vervallen op {date}",
+  "Commandes passées · {n}/{total}": "Bestellingen geplaatst · {n}/{total}",
+  "Demandes d’accès": "Toegangsaanvragen",
+  "{n} finitions": "{n} afwerkingen",
+  "{n} finition": "{n} afwerking",
+  "matin": "voormiddag",
+  "après-midi": "namiddag",
+  "Identité visuelle": "Visuele identiteit",
+  "Aller au contenu": "Naar de inhoud",
+  "Création…": "Bezig met aanmaken…",
+  "Type d'accès": "Type toegang",
+  "Compte Mikado Studio": "Mikado Studio-account",
+  "Ex. nom@cabinet.be. Utilisez une adresse différente du compte admin.": "Bv. naam@bureau.be. Gebruik een ander adres dan dat van het beheerdersaccount.",
+  "L’équipe partage et contresigne les devis facturés au client.": "Het team deelt en medeondertekent offertes die aan de klant worden gefactureerd.",
+  "L’architecte voit ses propres devis et démarre au premier palier.": "Architecten zien hun eigen offertes en starten op het eerste niveau.",
+  "Après la création, copiez le lien et envoyez-le à la personne invitée.": "Kopieer na het aanmaken de link en stuur hem naar de uitgenodigde persoon.",
   "Marque, produit ou finition":
     "Merk, product of afwerking",
   "Finitions":
@@ -795,8 +837,6 @@ export const nl = {
     "Mijn account",
   "Se déconnecter":
     "Afmelden",
-  "Revenir à l'administration":
-    "Terug naar het beheer",
   "Isoler la pièce": "Ruimte apart tonen",
   "Photo de la pièce « {title} »": "Foto van ‘{title}’",
   "La photo reste dans le projet et n’apparaît pas sur le devis client.": "Deze foto blijft in het project en verschijnt niet op de offerte voor de klant.",
@@ -807,11 +847,6 @@ export const nl = {
   "Tout déplier": "Alles uitklappen",
   "Commission de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).": "{REFERRAL_RATE} % commissie ({REFERRAL_MONTHS} maanden).",
   "Synthèse des projets": "Projectoverzicht",
-  "Statistiques": "Statistieken",
-  "commande": "bestelling",
-  "commandes": "bestellingen",
-  "projet": "project",
-  "projets": "projecten",
   "Plus de tâches": "Meer taken",
   "Vous signez au nom de {studio}.":
     "Je ondertekent namens {studio}.",
@@ -1909,6 +1944,7 @@ export const nl = {
     "Een document bijvoegen",
   "Texte":
     "Tekst",
+  "Commande par marque": "Bestelling per merk",
   "Commandes par marque":
     "Bestellingen per merk",
   "Démonstration · données et délais fictifs":
@@ -5164,6 +5200,10 @@ export const nl = {
     "Offertes van deze klant",
   "Chercher « {q} » dans le catalogue":
     "Zoek “{q}” in de catalogus",
+  "Page, devis, client, accès, facture…": "Pagina, offerte, klant, toegang, factuur…",
+  "Chercher « {q} » dans les accès": "Zoek ‘{q}’ bij toegangen",
+  "Chercher « {q} » dans les factures": "Zoek ‘{q}’ in facturen",
+  "Statistiques": "Statistieken",
   "Page, devis, client, produit…":
     "Pagina, offerte, klant, product…",
   "Résultats":

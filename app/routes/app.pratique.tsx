@@ -30,6 +30,7 @@ import {
   type PracticeKey,
 } from "../domain/practice";
 import { pageTitle } from "../domain/brand";
+import { accessHref } from "../domain/relations";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -326,7 +327,7 @@ export default function Pratique() {
   if (!who.own)
     return (
       <main className="workspace pq-page">
-        <Link className="back-link" to="/app/utilisateurs">
+        <Link className="back-link" to={accessHref(who.id)}>
           {t("← Retour aux accès")}
         </Link>
         <header className="list-header">

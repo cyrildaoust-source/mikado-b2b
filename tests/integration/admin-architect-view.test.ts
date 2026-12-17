@@ -1,89 +1,97 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { requireAdmin } from "../../app/services/context.server";
+import { createCookie, RouterContextProvider } from "react-router";
 import db from "../../app/db.server";
-import {
-  architectEmailOf,
-  currentUser,
-  hashPassword,
-  login,
-  switchToAdmin,
-  switchToArchitect,
-} from "../../app/services/auth.server";
+import { loader as connexion } from "../../app/routes/connexion";
+import { currentUser, hashPassword, login, requireUser } from "../../app/services/auth.server";
+import { requireAdmin } from "../../app/services/context.server";
 
 process.env.SESSION_SECRET ||= "s".repeat(40);
+
 process.env.ADMIN_EMAIL = "chef@vue.test";
 
+const password = "mot-de-passe-long";
+
 const req = (cookie = "") =>
-  new Request("https://pro.example/app/changer-de-vue", {
-    method: "POST",
-    headers: { "x-real-ip": "10.9.0.1", origin: "https://pro.example", cookie },
+  new Request("https://pro.example/app", {
+    headers: { "x-real-ip": "10.9.0.1", cookie },
   });
+
 const cookieOf = (r: Response) => r.headers.get("set-cookie")!.split(";")[0];
 
-test("adresse du compte architecte", () => {
-  assert.equal(architectEmailOf("Chef@Vue.test"), "chef+architecte@vue.test");
-  assert.equal(architectEmailOf("chef+x@vue.test"), "chef+architecte@vue.test");
-});
+const redirectTo = (path: string) => (e: Response) =>
+  e instanceof Response && e.status === 302 && e.headers.get("location") === path;
 
-test("l'administration ouvre un compte architecte ordinaire et y revient", async () => {
+async function alreadyConnected(cookie: string, next?: string) {
+  const url = new URL("https://pro.example/connexion");
+
+  if (next) url.searchParams.set("suite", next);
+  const request = new Request(url, { headers: { cookie } });
+
+  return connexion({ request, url, pattern: "/connexion", params: {}, context: new RouterContextProvider() });
+}
+
+test("la connexion ouvre l’administration pour son titulaire et respecte les liens directs", async () => {
   const admin = await db.user.create({
-    data: { email: "chef@vue.test", name: "Mikado Deco", role: "admin", passwordHash: await hashPassword("mot-de-passe-long") },
+    data: { email: "chef@vue.test", name: "Mikado Deco", role: "admin", passwordHash: await hashPassword(password) },
   });
-  const adminCookie = cookieOf((await login(req(), "chef@vue.test", "mot-de-passe-long", "/app"))!);
 
-  const toArch = await switchToArchitect(req(adminCookie), admin.id);
-  const archCookie = cookieOf(toArch);
-  const seen = await currentUser(req(archCookie));
-  assert.equal(seen?.role, "architect");
-  assert.equal(seen?.email, "chef+architecte@vue.test");
-  assert.equal(seen?.fromAdmin, true);
-  assert.equal(seen?.team, undefined);
-  const row = await db.user.findUniqueOrThrow({ where: { email: "chef+architecte@vue.test" } });
-  assert.equal(row.role, "architect");
-  assert.equal(row.house, false);
+  const welcome = await login(req(), admin.email, password);
+  assert.ok(welcome);
+  assert.equal(welcome.headers.get("location"), "/app/admin");
+  const cookie = cookieOf(welcome);
+  assert.equal((await currentUser(req(cookie)))?.id, admin.id);
+  await assert.rejects(alreadyConnected(cookie), redirectTo("/app/admin"));
+  await assert.rejects(alreadyConnected(cookie, "/app"), redirectTo("/app/admin"));
 
-  await switchToArchitect(req(adminCookie), admin.id);
-  assert.equal(await db.user.count({ where: { email: "chef+architecte@vue.test" } }), 1);
-
-  const ctx = { demo: false, admin: null, actor: null, shop: "vue.test" };
-  assert.throws(() => requireAdmin({ ...ctx, user: seen }), { status: 403 });
-  assert.throws(() => requireAdmin({ ...ctx, user: null }), { status: 403 });
-  const response = await switchToAdmin(req(archCookie));
-  assert.equal(response.headers.get("location"), "/app/admin");
-  const back = await currentUser(req(cookieOf(response)));
-  requireAdmin({ ...ctx, user: back });
-  assert.equal(back?.role, "admin");
-  assert.equal(back?.id, admin.id);
-  assert.equal(back?.fromAdmin, undefined);
-
-  const colleague = await db.user.create({
-    data: { email: "studio@vue.test", name: "Collègue", role: "architect", house: true },
-  });
-  const studioCookie = cookieOf(await switchToArchitect(req(adminCookie), admin.id, true));
-  const studio = await currentUser(req(studioCookie));
-  assert.equal(studio?.email, "chef+studio@vue.test");
-  assert.equal(studio?.role, "architect");
-  assert.ok(studio?.team);
-  assert.ok(studio.team.includes(colleague.id));
-  assert.ok(!studio.team.includes(row.id));
-  assert.throws(() => requireAdmin({ ...ctx, user: studio }), { status: 403 });
-  const returned = await switchToAdmin(req(studioCookie));
-  assert.equal((await currentUser(req(cookieOf(returned))))?.id, admin.id);
-  await db.user.update({ where: { id: studio.id }, data: { house: false } });
-  assert.equal(await currentUser(req(studioCookie)), null);
-  await assert.rejects(() => switchToArchitect(req(adminCookie), admin.id, true), { status: 409 });
-
-  await db.user.update({ where: { id: admin.id }, data: { sessionVersion: { increment: 1 } } });
-  assert.equal(await currentUser(req(archCookie)), null);
+  const path = "/app/utilisateurs?compte=42#compte-42";
+  const direct = await login(req(), admin.email, password, path);
+  assert.equal(direct?.headers.get("location"), path);
+  await assert.rejects(alreadyConnected(cookie, path), redirectTo(path));
+  assert.equal(await db.user.count({ where: { email: { startsWith: "chef+", endsWith: "@vue.test" } } }), 0);
 });
 
-test("un architecte ne passe pas en administration", async () => {
-  const a = await db.user.create({
-    data: { email: "archi@vue.test", name: "Archi", role: "architect", passwordHash: await hashPassword("mot-de-passe-long") },
+test("une ancienne vue architecte ou studio impose une connexion indépendante", async () => {
+  process.env.ADMIN_EMAIL = "ancien@vue.test";
+  const legacy = createCookie("__mikado_pro", { secrets: [process.env.SESSION_SECRET!] });
+  const passwordHash = await hashPassword(password);
+
+  const admin = await db.user.create({
+    data: { email: "ancien@vue.test", name: "Ancien", role: "admin", passwordHash },
   });
-  const cookie = cookieOf((await login(req(), "archi@vue.test", "mot-de-passe-long", "/app"))!);
-  await assert.rejects(() => switchToArchitect(req(cookie), a.id));
-  await assert.rejects(() => switchToArchitect(req(cookie), a.id, true), { status: 403 });
-  await assert.rejects(() => switchToAdmin(req(cookie)));
+
+  const shop = await db.user.create({
+    data: { email: "shop@vue.test", name: "Boutique", house: true, passwordHash },
+  });
+
+  for (const house of [false, true]) {
+    const account = await db.user.create({
+      data: { email: `ancien+${house ? "studio" : "architecte"}@vue.test`, name: "Mikado", house, passwordHash },
+    });
+
+    const ordinary = { userId: account.id, v: account.sessionVersion, auth: "local" };
+
+    const previous = await legacy.serialize({
+      ...ordinary, admin: admin.id, av: admin.sessionVersion, adminAuth: "local",
+    });
+
+    assert.equal((await currentUser(req(await legacy.serialize(ordinary))))?.id, account.id);
+    assert.equal(await currentUser(req(previous)), null);
+    await assert.rejects(requireUser(req(previous)), redirectTo("/connexion?suite=%2Fapp"));
+
+    const response = await login(req(previous), account.email, password, "/app");
+    assert.ok(response);
+    assert.equal(response.headers.get("location"), "/app");
+    const me = await currentUser(req(cookieOf(response)));
+    assert.ok(me);
+    assert.equal(me.role, "architect");
+    assert.equal(me.id, account.id);
+    assert.equal(!!me.team?.includes(shop.id), house);
+    assert.throws(() => requireAdmin({ user: me, demo: false, admin: null, actor: null, shop: "vue.test" }), { status: 403 });
+  }
+
+  const loginShop = await login(req(), shop.email, password);
+  assert.ok(loginShop);
+  assert.equal(loginShop.headers.get("location"), "/app");
+  await assert.rejects(alreadyConnected(cookieOf(loginShop)), redirectTo("/app"));
 });

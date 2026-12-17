@@ -36,6 +36,7 @@ export const tagHref = (tag: string, where?: Where) => `${base(where)}tag=${q(ta
 export const brandQuotesHref = (vendor: string) => `/app/devis?marque=${q(vendor)}`;
 export const productQuotesHref = (product: string) => `/app/devis?produit=${q(product)}`;
 export const customerQuotesHref = (customer: string) => `/app/devis?client=${q(customer)}`;
+export const accessHref = (id: number) => `/app/utilisateurs?compte=${id}#compte-${id}`;
 
 // Ne jamais publier les balises internes (comptabilité, flux Shopify, campagnes).
 // Les tags éditoriaux portent un préfixe public ou appartiennent à ce vocabulaire.

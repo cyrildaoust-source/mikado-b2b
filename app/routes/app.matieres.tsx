@@ -470,7 +470,7 @@ export default function Materials() {
                         .catch((e) => setError(errorText(e, "Retrait impossible.")))
                     }
                   >
-                    Tout retirer
+                    Tout retirer<span className="sr-only"> · {g.maker}</span>
                   </Button>
                 )}
               </div>

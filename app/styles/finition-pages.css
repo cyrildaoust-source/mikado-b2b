@@ -69,31 +69,6 @@
 .empty-state form {
   margin: 0;
 }
-/* « Fiche bureau », « Pratique » : des cibles de 24 px au moins (WCAG 2.5.8). */
-.list-card.access-create {
-  border: 0;
-  overflow: visible;
-}
-.list-card > .user-form {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--espace-16) var(--espace-20);
-  max-width: none;
-}
-.list-card > .user-form > .champ > select {
-  width: 100%;
-}
-.list-card > .user-form > button.primary {
-  grid-column: 1 / -1;
-  justify-self: start;
-  white-space: nowrap;
-}
-.user-form-help {
-  grid-column: 1 / -1;
-  margin: var(--espace-moins-4) 0 0;
-  color: var(--ink-3);
-  font-size: var(--t-small);
-}
 .success:has(.invite-link) {
   display: block;
 }
@@ -114,13 +89,6 @@
   flex: none;
 }
 @media (max-width: 700px) {
-  .list-card > .user-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .list-card > .user-form > button.primary {
-    justify-self: stretch;
-    min-height: var(--touch);
-  }
   .invite-link {
     flex-wrap: wrap;
   }

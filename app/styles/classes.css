@@ -2,8 +2,95 @@
   border-top: var(--trait-1) solid var(--line);
   padding-block: var(--espace-12);
 }
+/* Le volet fait partie de l'en-tête. Le contenu prend toute la ligne. */
 .access-create {
-  margin-bottom: var(--espace-12);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-12);
+  margin-bottom: var(--espace-24);
+}
+.access-create .list-header { margin: 0; }
+.access-create > [data-slot="collapsible-content"] {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.access-create .user-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1.25fr);
+  gap: var(--espace-16) var(--espace-20);
+  margin: 0;
+  border: var(--trait-1) solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+/* Les libellés de la rangée partagent une hauteur. Aides et erreurs
+   restent sous les contrôles, même si le libellé de l’e-mail se replie. */
+@media (min-width: 701px) {
+  .user-form > .champ {
+    grid-row: span 4;
+    display: grid;
+    grid-template-rows: subgrid;
+    align-content: start;
+    row-gap: var(--espace-6);
+  }
+  .user-form > .champ > .champ-nom { align-self: end; }
+}
+.user-form-submit {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--espace-12);
+  padding-top: var(--espace-16);
+  border-top: var(--trait-1) solid var(--line);
+}
+.user-form-submit p {
+  margin: 0;
+  font-size: var(--t-meta);
+}
+.access-search {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, var(--taille-380)) var(--taille-180) auto auto 1fr;
+  gap: var(--espace-12);
+  margin: 0 0 var(--espace-16);
+}
+.access-search a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  color: var(--mikado);
+}
+.access-search .access-attention {
+  justify-self: end;
+  grid-column: -2;
+  color: var(--warn);
+  font-weight: var(--graisse-600);
+}
+.access-directory {
+  margin-bottom: var(--espace-20);
+}
+.class-settings > li { align-items: end; }
+@media (max-width: 1100px) {
+  .access-create .user-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .access-search {
+    grid-template-columns: minmax(0, 1fr) var(--taille-180) auto;
+  }
+}
+@media (max-width: 700px) {
+  .access-create .user-form { grid-template-columns: minmax(0, 1fr); }
+  .user-form-submit > button { width: 100%; }
+  .access-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--espace-8);
+  }
+  .access-search input { grid-column: 1 / -1; }
+  .access-search a { min-height: var(--touch); }
 }
 .class-settings .row-actions button:not(.text-button):not(.primary) {
   border-width: var(--trait-1);
@@ -28,17 +115,16 @@
 }
 .class-pick {
   margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
 }
-.class-pick select {
-  min-height: var(--control);
-  max-width: var(--taille-260);
+.class-pick > [data-slot="native-select-wrapper"] {
+  flex: 1 1 var(--taille-180);
 }
-
-@media (max-width: 700px) {
-  .class-pick select {
-    max-width: none;
-    width: 100%;
-  }
+.tier-members > li > div:nth-child(3) {
+  flex: 1 1 var(--taille-320);
 }
 
 .class-guarantee {

@@ -263,7 +263,11 @@ export default function Account() {
     <main className="workspace account-page">
       <AccountHero title="Mon compte" />
 
-      {d.admin ? <Link to="/mark">Identité visuelle</Link> : <AccountTabs current="profil" />}
+      {d.admin ? (
+        <Button asChild variant="secondary" className="mb-6">
+          <Link to="/mark">{t("Identité visuelle")}</Link>
+        </Button>
+      ) : <AccountTabs current="profil" />}
 
       <div className="account-profile">
         <section className="account-block">

@@ -1,6 +1,11 @@
 import { SHOWROOM_ENABLED } from "../domain/showroom";
+import { requestKindLabel } from "../domain/request-options";
+import { sampleNumber } from "../domain/samples";
+import { visitNumber } from "../domain/visit-status";
+import { INTL, translator, type Lang } from "../i18n/core";
 import db from "../db.server";
 import { readBilling } from "./decision.server";
+import { pendingRequests } from "./requests.server";
 import {
   DAY,
   DEFAULT_KPI_PERIOD,
@@ -37,6 +42,7 @@ export type AdminTodoKind =
   | "order"
   | "deliver"
   | "issue"
+  | "reply"
   | "access"
   | "samples"
   | "visit";
@@ -57,13 +63,14 @@ export type AdminTodo = {
 const RANK: Record<AdminTodoKind, number> = {
   check: 0,
   late: 1,
-  invoice: 2,
-  order: 3,
-  issue: 4,
-  deliver: 5,
-  access: 6,
-  samples: 7,
-  visit: 8,
+  issue: 2,
+  reply: 3,
+  invoice: 4,
+  order: 5,
+  deliver: 6,
+  access: 7,
+  samples: 8,
+  visit: 9,
 };
 
 function amount(d: { billing: string | null; net: number }) {
@@ -205,20 +212,20 @@ export async function adminKpis(
   };
 }
 
-const short = (d: Date | string) =>
-  new Date(d).toLocaleDateString("fr-BE", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Europe/Brussels",
-  });
-
 export async function adminTodos(
   dashboard: Dashboard,
   issues: OpenIssue[],
-  now = new Date(),
-): Promise<AdminTodo[]> {
+  { shop, now, lang }: { shop: string; now: Date; lang: Lang },
+) {
+  const t = translator(lang);
+  const short = (d: Date | string) =>
+    new Date(d).toLocaleDateString(INTL[lang], {
+      day: "numeric",
+      month: "short",
+      timeZone: "Europe/Brussels",
+    });
   const out: AdminTodo[] = [];
-  const NO_CLIENT = "Client à choisir";
+  const NO_CLIENT = t("Client à choisir");
   const byQuote = new Map(dashboard.quotes.map((q) => [q.id, q]));
   for (const q of dashboard.quotes) {
     const base = {
@@ -242,7 +249,7 @@ export async function adminTodos(
         ...base,
         key: `late-${q.id}`,
         kind: "late",
-        detail: `échue le ${short(d.deadline)}`,
+        detail: t("Échéance dépassée le {date}", { date: short(d.deadline) }),
         at: d.deadline,
       });
     if (d?.status === "signed")
@@ -253,22 +260,25 @@ export async function adminTodos(
         href: `/app/a-facturer?projet=${q.id}#projet-${q.id}`,
         at: q.updatedAt,
       });
-    const step = q.progress?.step;
-    if (step === "todo" || step === "partial")
+    const progress = q.progress;
+    if (progress && (progress.step === "todo" || progress.step === "partial"))
       out.push({
         ...base,
         key: `order-${q.id}`,
         kind: "order",
         href: `/app/commandes?projet=${q.id}`,
-        detail: `${q.progress!.ordered}/${q.progress!.total} marque${q.progress!.total > 1 ? "s" : ""}`,
+        detail: t("Commandes passées · {n}/{total}", {
+          n: progress.ordered,
+          total: progress.total,
+        }),
         at: q.orderedAt ?? q.updatedAt,
       });
-    if (step === "arrived")
+    if (progress?.step === "arrived")
       out.push({
         ...base,
         key: `deliver-${q.id}`,
         kind: "deliver",
-        href: `/app/commandes?projet=${q.id}`,
+        href: `/app/commandes?projet=${q.id}&vue=a-livrer`,
         at: q.updatedAt,
       });
   }
@@ -278,24 +288,39 @@ export async function adminTodos(
       key: `issue-${i.id}`,
       kind: "issue",
       href: `/app/quotes/${i.quoteId}#issues-panel-title`,
-      title: [i.kindLabel, i.title].filter(Boolean).join(" · "),
+      title: [t(i.kindLabel), i.title].filter(Boolean).join(" · "),
       group: q?.customer || q?.owner || i.owner || NO_CLIENT,
       groupMeta: q?.customer ? (q.owner ?? i.owner) : null,
-      detail: `le ${short(i.createdAt)}`,
+      detail: short(i.createdAt),
       at: i.createdAt,
     });
   }
-  const [requests, samples, visits] = await Promise.all([
+  const pending = pendingRequests(shop);
+  const limit = pending.take;
+  const [messages, requests, samples, visits] = await Promise.all([
+    db.mikadoRequest.findMany({
+      ...pending,
+      take: limit + 1,
+      select: {
+        id: true,
+        createdAt: true,
+        kind: true,
+        detail: true,
+        product: true,
+        quoteTitle: true,
+        user: { select: { name: true } },
+      },
+    }),
     db.referralRequest.findMany({
       where: { status: "open" },
       orderBy: { createdAt: "asc" },
-      take: 50,
+      take: limit + 1,
       select: { id: true, name: true, firm: true, createdAt: true },
     }),
     db.sampleRequest.findMany({
       where: { status: "requested" },
       orderBy: { createdAt: "asc" },
-      take: 50,
+      take: limit + 1,
       select: {
         id: true,
         createdAt: true,
@@ -307,7 +332,7 @@ export async function adminTodos(
       ? db.showroomVisit.findMany({
           where: { status: "requested" },
           orderBy: { day: "asc" },
-          take: 50,
+          take: limit + 1,
           select: {
             id: true,
             day: true,
@@ -318,37 +343,62 @@ export async function adminTodos(
         })
       : [],
   ]);
-  for (const r of requests)
+  for (const m of messages.slice(0, limit))
+    out.push({
+      key: `reply-${m.id}`,
+      kind: "reply",
+      href: `/app/demandes#demande-r${m.id}`,
+      title: [
+        t(requestKindLabel(m.kind)),
+        m.product || m.detail || m.quoteTitle,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      group: m.user.name,
+      detail: short(m.createdAt),
+      at: m.createdAt.toISOString(),
+    });
+  for (const r of requests.slice(0, limit))
     out.push({
       key: `access-${r.id}`,
       kind: "access",
-      href: "/app/parrainage",
+      href: "/app/parrainage#ref-req-title",
       title: [r.name, r.firm].filter(Boolean).join(" · "),
-      group: "Demandes d'accès",
-      detail: `le ${short(r.createdAt)}`,
+      group: t("Demandes d’accès"),
+      detail: short(r.createdAt),
       at: r.createdAt.toISOString(),
     });
-  for (const s of samples)
+  for (const s of samples.slice(0, limit))
     out.push({
       key: `samples-${s.id}`,
       kind: "samples",
-      href: "/app/echantillons",
-      title: `${s.user.name} · ${s._count.items} finition${s._count.items > 1 ? "s" : ""}`,
-      group: "Échantillons",
-      detail: `le ${short(s.createdAt)}`,
+      href: `/app/echantillons#${sampleNumber(s.id)}`,
+      title: s.user.name,
+      group: t("Échantillons"),
+      detail: [
+        s._count.items > 1
+          ? t("{n} finitions", { n: s._count.items })
+          : t("{n} finition", { n: s._count.items }),
+        short(s.createdAt),
+      ].join(" · "),
       at: s.createdAt.toISOString(),
     });
-  for (const v of visits)
+  for (const v of visits.slice(0, limit))
     out.push({
       key: `visit-${v.id}`,
       kind: "visit",
-      href: "/app/showroom",
+      href: `/app/showroom#${visitNumber(v.id)}`,
       title: v.user.name,
-      group: "Showroom",
-      detail: `${short(v.day)} · ${v.moment === "matin" ? "matin" : "après-midi"}`,
+      group: t("Showroom"),
+      detail: `${short(v.day)} · ${v.moment === "matin" ? t("matin") : t("après-midi")}`,
       at: v.createdAt.toISOString(),
     });
-  return sortTodos(out);
+  return {
+    items: sortTodos(out),
+    truncated: [messages, requests, samples, visits].some(
+      (rows) => rows.length > limit,
+    ),
+  };
 }
 
 export function sortTodos(todos: AdminTodo[]) {

@@ -452,7 +452,7 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: var(--espace-8);
-  min-height: var(--taille-36);
+  min-height: var(--control);
   padding: 0 var(--espace-14);
   border: var(--trait-1) solid var(--line);
   border-radius: var(--rayon-999);
@@ -469,7 +469,13 @@ dialog::backdrop {
   color: var(--bouton-selection-choisi-texte);
 }
 .orders-tabs a[aria-current="page"] span {
-  color: var(--couleur-ffffff-a70);
+  color: inherit;
+}
+@media (max-width: 480px) {
+  .orders-tabs a {
+    gap: var(--espace-6);
+    padding: var(--espace-4) var(--espace-6);
+  }
 }
 .orders-group {
   padding: var(--espace-18) var(--espace-20) var(--espace-6);

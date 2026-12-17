@@ -9,10 +9,9 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 
-export default function AccountActions({ role, fromAdmin, demo, title, label, className, children }: {
+export default function AccountActions({ role, demo, title, label, className, children }: {
   role: string;
   demo?: boolean;
-  fromAdmin?: boolean;
   className: string;
   title: string;
   label: string;
@@ -40,11 +39,6 @@ export default function AccountActions({ role, fromAdmin, demo, title, label, cl
         {role === "admin" && (
           <DropdownMenuItem asChild>
             <Link to="/mark">{t("Règles du design")}</Link>
-          </DropdownMenuItem>
-        )}
-        {fromAdmin && (
-          <DropdownMenuItem onSelect={() => submit({}, { method: "post", action: "/app/changer-de-vue" })}>
-            {t("Revenir à l'administration")}
           </DropdownMenuItem>
         )}
         {!demo && <DropdownMenuItem onSelect={() => submit({}, { method: "post", action: "/deconnexion" })}>

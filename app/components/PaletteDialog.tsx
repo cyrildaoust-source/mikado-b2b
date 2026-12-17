@@ -14,7 +14,7 @@ import { Kbd } from "./ui/kbd";
 import type { Sources } from "./CommandPalette";
 import type { MutableRefObject } from "react";
 
-export default function PaletteDialog({ quote, pages, canQuote, shortcut, close, opener }: Sources & {
+export default function PaletteDialog({ quote, pages, admin, canQuote, shortcut, close, opener }: Sources & {
   shortcut: string;
   close: () => void;
   opener: MutableRefObject<HTMLElement | null>;
@@ -26,12 +26,15 @@ export default function PaletteDialog({ quote, pages, canQuote, shortcut, close,
   useLayoutEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+
       if (!(event.target instanceof Element) || !event.target.closest("[data-search-palette]")) return;
       event.preventDefault();
       event.stopPropagation();
       close();
     };
+
     window.addEventListener("keydown", escape, true);
+
     return () => window.removeEventListener("keydown", escape, true);
   }, [close]);
 
@@ -54,7 +57,7 @@ export default function PaletteDialog({ quote, pages, canQuote, shortcut, close,
         }}
       >
         <DialogTitle className="sr-only">{t("Rechercher")}</DialogTitle>
-        <PaletteSearch quote={quote} pages={pages} canQuote={canQuote} shortcut={shortcut} close={close} />
+        <PaletteSearch quote={quote} pages={pages} admin={admin} canQuote={canQuote} shortcut={shortcut} close={close} />
       </DialogContent>
     </Dialog>
   );
@@ -64,6 +67,7 @@ function PaletteSearch({
   quote,
   shortcut,
   pages,
+  admin,
   canQuote,
   close,
 }: Sources & { shortcut: string; close: () => void }) {
@@ -97,7 +101,7 @@ function PaletteSearch({
     return words.every((word) => value.includes(word));
   };
 
-  const create = canQuote && match(`${t("Nouveau devis")} nouveau devis creer projet`);
+  const create = !admin && canQuote && match(`${t("Nouveau devis")} nouveau devis creer projet`);
   const seen = new Set<string>();
 
   const links = pages.filter(({ label, words, to }) => {
@@ -110,9 +114,11 @@ function PaletteSearch({
   const busy = remote && !found;
   const quotes = found?.quotes ?? [];
   const customers = found?.customers ?? [];
-  const products = found?.products ?? [];
-  const empty = !create && !links.length && !quotes.length && !customers.length && !products.length;
-  const catalogue = products.length > 0 || (found && !quotes.length && !customers.length);
+  const products = admin ? [] : found?.products ?? [];
+  // Laisser les devis et les clients prendre la priorité au clavier.
+  const adminSearch = admin && term.length > 0 && !busy;
+  const empty = !adminSearch && !create && !links.length && !quotes.length && !customers.length && !products.length;
+  const catalogue = !admin && (products.length > 0 || (found && !quotes.length && !customers.length));
 
   const quotePath = (id: number) => `/app/quotes/${id}`;
   const customerPath = (name: string) => `/app/devis?q=${encodeURIComponent(name)}`;
@@ -146,7 +152,7 @@ function PaletteSearch({
     >
       <div className="flex shrink-0 items-center border-b border-border">
         <CommandInput
-          placeholder={t("Page, devis, client, produit…")}
+          placeholder={admin ? t("Page, devis, client, accès, facture…") : t("Page, devis, client, produit…")}
           value={query}
           onValueChange={(value) => {
             enterFor.current = null;
@@ -216,10 +222,21 @@ function PaletteSearch({
             ))}
           </CommandGroup>
         )}
+        {adminSearch && (
+          <CommandGroup heading={t("Actions")}>
+            <CommandItem value="access-search" onSelect={() => go(`/app/utilisateurs?q=${encodeURIComponent(term)}`)}>
+              {t("Chercher « {q} » dans les accès", { q: term })}
+            </CommandItem>
+            <CommandItem value="invoice-search" onSelect={() => go(`/app/a-facturer?q=${encodeURIComponent(term)}`)}>
+              {t("Chercher « {q} » dans les factures", { q: term })}
+            </CommandItem>
+          </CommandGroup>
+        )}
         {catalogue && (
           <CommandGroup heading={t("Produits")}>
             {products.map((p) => {
               const { name, size } = catalogueTitle(p.title);
+
               return (
               <CommandItem key={p.numericId} value={`product-${p.numericId}`} onSelect={() => go(productPath(p))}>
                 {p.image && <img loading="lazy" src={sized(p.image, 100)} className="size-12 shrink-0 rounded-md object-contain" alt="" />}

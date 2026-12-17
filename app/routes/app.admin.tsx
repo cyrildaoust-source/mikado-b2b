@@ -1,11 +1,10 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
-import { ChevronRight } from "lucide-react";
-import { money } from "../domain/format";
+import { ArrowRight } from "lucide-react";
 import { Disclosure } from "../components/Disclosure";
 import { ProjectPreview } from "../components/ProjectPreview";
 import { useListPreview } from "../components/VoirPlus";
 import { OpenIssuesSection } from "../components/dashboard/OpenIssues";
-import { AdminHome } from "../components/dashboard/AdminHome";
+import { AdminStatistics, AdminTasks, SupplierSummary } from "../components/dashboard/AdminHome";
 import { Button } from "../components/ui/button";
 import { adminKpis, adminTodos, groupAdminTodos, toReceive } from "../services/admin-home.server";
 import { loadDashboard } from "../services/dashboard.server";
@@ -14,7 +13,8 @@ import { voirPlus } from "../lib/voir-plus";
 import { duration, WINDOW_DAYS } from "../domain/activity";
 import { pageTitle } from "../domain/brand";
 import { orderCounts, ORDER_VIEWS } from "../domain/order-status";
-import { langOfMatches, translate } from "../i18n/core";
+import { INTL, langOfMatches, translate } from "../i18n/core";
+import { requestLang } from "../i18n/lang.server";
 import { useT } from "../i18n/react";
 import { recentProjects } from "../services/activity.server";
 import { context, requireAdmin } from "../services/context.server";
@@ -31,29 +31,37 @@ export async function loader({ request }: LoaderFunctionArgs) {
   requireAdmin(c);
   const now = new Date();
   const url = new URL(request.url);
-  const [orders, purchases, issues, recent, dashboard] = await Promise.all([
+
+  const [orders, purchases, issues, recent, dashboard, lang] = await Promise.all([
     loadOrders(c.shop, c.admin, { delivered: 0 }),
     supplierPurchases(c.demo),
     openIssues(c.shop),
     recentProjects(c.shop),
     loadDashboard(c.shop, null, c.admin, c.demo),
+    requestLang(request),
   ]);
+
   const [kpis, todos] = await Promise.all([
     adminKpis(c.shop, dashboard.counts.sent, now, readKpiPeriod(url.searchParams.get("jours"))),
-    adminTodos(dashboard, issues, now),
+    adminTodos(dashboard, issues, { shop: c.shop, now, lang }),
   ]);
-  const rows = groupAdminTodos(todos);
+
+  const rows = groupAdminTodos(todos.items);
   const supplier = supplierSummary(purchases, orders.projects);
+
   return {
     demo: c.demo,
+    showStats: url.searchParams.has("jours"),
+    showRecent: url.searchParams.has("liste"),
     counts: orderCounts(orders.projects, orders.deliveredTotal),
     daily: {
       supplier,
       receiving: toReceive(supplier),
       kpis,
-      todos: voirPlus(url, "actions", 4).cut(rows, rows.length),
-      today: now.toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" }),
-      partial: dashboard.truncated || dashboard.shopifyError || orders.shopifyError,
+      totalActions: todos.items.length,
+      todos: voirPlus(url, "actions", 3).cut(rows, rows.length),
+      today: now.toLocaleDateString(INTL[lang], { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" }),
+      partial: dashboard.truncated || dashboard.shopifyError || orders.shopifyError || todos.truncated,
     },
     issues,
     recent,
@@ -61,47 +69,53 @@ export async function loader({ request }: LoaderFunctionArgs) {
 }
 
 export default function Administration() {
-  const { counts, demo, daily, issues, recent } = useLoaderData<typeof loader>();
-  const { t, stamp } = useT();
+  const { counts, demo, daily, showStats, showRecent, issues, recent } = useLoaderData<typeof loader>();
+  const { t, stamp, money } = useT();
   const projects = useListPreview(recent, 3, recent.length);
-
   return (
-    <main className="workspace">
+    <main className="workspace admin-panel">
       <header className="dash-head admin-head">
-        <div>
+        <div className="mr-auto">
           <h1>{t("Administration")}</h1>
           <p className="dash-today">{daily.today}</p>
         </div>
         {demo && <span className="demo-ribbon">{t("Démonstration · données et délais fictifs")}</span>}
-        <Button asChild variant={daily.kpis.toInvoice.value ? "default" : "outline"}>
+        <Button asChild variant={daily.kpis.toInvoice.value > 0 ? "default" : "outline"} className="max-w-full wrap-anywhere">
           <Link to="/app/a-facturer">
-            {t("À facturer")} · {money(daily.kpis.toInvoice.value)} {t("HTVA")}
-            <ChevronRight size={16} aria-hidden="true" />
+            {t("À facturer (HTVA)")} · {money(daily.kpis.toInvoice.value)}
+            <ArrowRight aria-hidden />
           </Link>
         </Button>
       </header>
       <nav className="dash-stats operation-stages" aria-label={t("Commandes")}>
-        {ORDER_VIEWS.map(({ key, label }) => {
-          const count = counts[key];
-          const unit = key === "a-commander" || key === "en-route"
-            ? count === 1 ? t("commande") : t("commandes")
-            : count === 1 ? t("projet") : t("projets");
-          return (
-            <Link className="dash-stat" data-pending={count && key !== "livres" ? "" : undefined} to={`/app/commandes?vue=${key}`} key={key}>
-              <span>{t(label)} <ChevronRight size={16} aria-hidden="true" /></span>
-              <span><strong>{count}</strong> {unit}</span>
-            </Link>
-          );
-        })}
+        {ORDER_VIEWS.map(({ key, label }) => (
+          <Link className="dash-stat" data-pending={counts[key] && key !== "livres" ? "" : undefined} to={`/app/commandes?vue=${key}`} key={key}>
+            <span className="flex items-center justify-between gap-1">
+              {t(label)} <ArrowRight className="size-4 shrink-0" aria-hidden />
+            </span>
+            <strong>{counts[key]}</strong>
+            <span>
+              {key === "a-commander" || key === "en-route"
+                ? counts[key] === 1 ? t("Commande par marque") : t("Commandes par marque")
+                : counts[key] === 1 ? t("Projet") : t("Projets")}
+            </span>
+          </Link>
+        ))}
       </nav>
-      <AdminHome {...daily} />
+      <AdminTasks todos={daily.todos} total={daily.totalActions} late={daily.kpis.lateSignatures.value} partial={daily.partial} />
       {issues.length > 0 && (
         <Disclosure className="overview-panel" title={t("Problèmes à la livraison")} aside={issues.length}>
           <OpenIssuesSection issues={issues} />
         </Disclosure>
       )}
-      <Disclosure className="overview-panel" id="admin-projects" title={t("Projets récents")}>
-        <Link to="/app/activite">{t("Toute l’activité")}</Link>
+      <SupplierSummary receiving={daily.receiving} supplier={daily.supplier} />
+      <Disclosure className="overview-panel" id="admin-daily" title={t("Statistiques")} defaultOpen={showStats}>
+        <AdminStatistics kpis={daily.kpis} />
+      </Disclosure>
+      <Disclosure className="overview-panel" id="admin-recent" title={t("Projets récents")} defaultOpen={showRecent}>
+        <div className="dash-section-head">
+          <Link to="/app/activite">{t("Toute l’activité")}</Link>
+        </div>
         {recent.length ? (
           <>
             <ul className="dash-todo-list">

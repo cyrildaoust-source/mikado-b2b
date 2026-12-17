@@ -56,6 +56,29 @@
 .pro-app[data-espace-pro] :is(.catalogue-price, .dock-total, .room-tile b, .project-price) {
   font-variant-numeric: tabular-nums;
 }
+/* Le portail des formulaires modaux est monté à côté de l'espace pro. */
+[data-espace-pro="admin"] :is(main.admin-panel, main.activity-page, main.library-page, main.stock-page,
+  main.ref-page, main.account-page, main.cabinet-page, main.devis-page, main.catalogue,
+  main.samples-page, main.pq-page, main.quote-editor, form.requests-answer-form),
+[data-espace-pro="admin"]:has(> main.admin-panel) ~ [data-slot="dialog-content"] {
+  /* Filet de repos contrasté, sans remplacer les couleurs de focus et d'erreur. */
+  --bouton-champ-filet: color-mix(in srgb, var(--ink-3) 68%, var(--surface));
+  @media (pointer: coarse) {
+    & :is([data-slot="button"], button[data-size="icon"], [data-slot="toggle-group-item"],
+      [data-slot="dropdown-menu-trigger"], [data-slot="collapsible-trigger"]) {
+      min-width: var(--touch);
+      min-height: var(--touch);
+    }
+    & :is([data-slot="input"], [data-slot="native-select"], [data-slot="select-trigger"], [data-slot="textarea"]:not(.titre-champ)) {
+      font-size: var(--texte-16);
+    }
+  }
+}
+@media (pointer: coarse) {
+  [data-espace-pro="admin"] main.quote-editor :is(.lot-heading textarea.titre-champ, button.product-name-button) {
+    min-height: var(--touch);
+  }
+}
 .architect-nav {
   position: sticky;
   top: 0;
@@ -150,6 +173,16 @@
 .architect-nav .account-menu { margin: 0; width: auto; }
 .architect-nav .account-link { padding: 0; overflow-wrap: normal; width: var(--taille-40); }
 .architect-nav .account-name, .architect-nav .architect-small { display: none; }
+@media (pointer: coarse) {
+  [data-espace-pro="admin"] .architect-nav a.account-link {
+    display: grid;
+    place-items: center;
+  }
+  [data-espace-pro="admin"] .architect-nav :is(.nav-search, .account-link, form button, .pro-nav-toggle) {
+    min-width: var(--touch);
+    min-height: var(--touch);
+  }
+}
 .architect-nav .account-initials {
   flex: none;
   display: grid;
@@ -197,6 +230,7 @@
 }
 @media (max-width: 700px) {
   .architect-nav { gap: var(--espace-6); padding: 0 var(--compact-pad); }
+  [data-espace-pro="admin"] .architect-nav { gap: var(--espace-8); }
   .architect-nav :is(.nav-search .nav-label, form button span) { display: none; }
   .architect-nav :is(.nav-search, form button, .pro-nav-toggle) { min-width: var(--taille-36); padding-inline: calc(var(--control-pad) / 2); }
   .architect-logo { margin: 0; }

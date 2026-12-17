@@ -32,6 +32,7 @@ import {
   FirmIssueError,
 } from "../services/firm.server";
 import { pageTitle } from "../domain/brand";
+import { accessHref } from "../domain/relations";
 import { AccountTabs } from "../components/account/AccountTabs";
 import { AccountHero } from "../components/account/AccountHero";
 import { useToast } from "../components/ui/Toast";
@@ -448,7 +449,7 @@ export default function Cabinet() {
     >
     <main className="workspace cabinet-page">
       {!who.own && (
-        <Link className="back-link" to="/app/utilisateurs">
+        <Link className="back-link" to={accessHref(who.id)}>
           {t("← Retour aux accès")}
         </Link>
       )}

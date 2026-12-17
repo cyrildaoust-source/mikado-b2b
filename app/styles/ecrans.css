@@ -786,17 +786,12 @@ select {
   padding-left: 0;
   padding-right: 0;
 }
-.ref-page.ref-page > section.list-card,
-.ref-page.ref-page > section.list-card + section.list-card {
-  margin-top: 0;
-}
 @media (max-width: 700px) {
   .ref-page .ref-req-lead {
     margin-left: var(--espace-16);
     margin-right: var(--espace-16);
   }
-  .ref-page .ref-empty,
-  .ref-page .ref-link-row {
+  .ref-page .ref-empty {
     margin-left: 0;
     margin-right: 0;
     padding-left: var(--espace-16);
@@ -856,16 +851,6 @@ button.mood-photo:not(:disabled) {
 .ref-hero .ref-stat dt,
 .ref-hero-stats .ref-stat dt {
   color: var(--mikado-soft);
-}
-.ref-section-head:has(#ref-link-title) + p.muted {
-  margin-left: var(--espace-16);
-  margin-right: var(--espace-16);
-}
-@media (min-width: 701px) {
-  .ref-section-head:has(#ref-link-title) + p.muted {
-    margin-left: var(--espace-20);
-    margin-right: var(--espace-20);
-  }
 }
 .ref-sim #ref-sim-title {
   color: var(--couleur-d9d9d6);
@@ -1218,14 +1203,14 @@ button.catalogue-sheet {
 .workspace .list-card.cabinet-form,
 .workspace .list-card.cabinet-logo,
 .workspace .list-card.office-team,
-.workspace .list-card > .user-form {
+.workspace .access-create .user-form {
   padding: var(--espace-20);
 }
 @media (max-width: 700px) {
   .workspace .list-card.cabinet-form,
   .workspace .list-card.cabinet-logo,
   .workspace .list-card.office-team,
-  .workspace .list-card > .user-form,
+  .workspace .access-create .user-form,
   .workspace .list-card.invoice-tools,
   .workspace .list-card.danger-card {
     padding: var(--espace-16);

@@ -7,6 +7,7 @@ import {
 import {
   canCreateQuotes,
   context,
+  isMikadoDesk,
   ownerScope,
 } from "../services/context.server";
 import { loadDashboard } from "../services/dashboard.server";
@@ -27,17 +28,20 @@ import { isFeedActor } from "../domain/account";
 import { langOfMatches, translate } from "../i18n/core";
 
 export { action };
-export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
-  { title: pageTitle(translate(langOfMatches(matches), "Accueil")) },
+export const meta = ({ matches, data }: {
+  matches: { id?: string; data?: unknown }[];
+  data?: { admin: boolean; canQuote: boolean };
+}) => [
+  { title: pageTitle(translate(langOfMatches(matches), data?.admin && !data.canQuote ? "Synthèse des projets" : "Accueil")) },
 ];
 
 export async function loader(args: LoaderFunctionArgs) {
   const c = await context(args.request);
+  const url = new URL(args.request.url);
+  if (isMikadoDesk(c) && url.searchParams.get("vue") !== "projets")
+    throw redirect("/app/admin");
   const canQuote = canCreateQuotes(c);
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
-  const url = new URL(args.request.url);
-  if (!canQuote && c.user?.role === "admin" && url.searchParams.get("vue") !== "projets")
-    throw redirect("/app/admin");
   const who = url.searchParams.get("qui");
   const [dashboard, tier, firm, feed] = await Promise.all([
     loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),

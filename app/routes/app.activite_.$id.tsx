@@ -1,6 +1,6 @@
 import { ProjectPreview } from "../components/ProjectPreview";
 import { projectImages } from "../domain/project-images";
-import { customerQuotesHref } from "../domain/relations";
+import { accessHref, customerQuotesHref } from "../domain/relations";
 import { StatusBadge } from "~/components/StatusBadge";
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
 import { context, requireAdmin } from "../services/context.server";
@@ -93,8 +93,9 @@ export default function ArchitectActivity() {
   const d = useLoaderData<typeof loader>();
   return (
     <main className="workspace activity-page">
-      <nav className="activity-back">
-        <Link to="/app/activite">← Activité</Link>
+      <nav className="activity-back flex flex-wrap items-center justify-between gap-2" aria-label="Architecte">
+        <Link className="inline-flex min-h-(--touch) items-center" to="/app/activite">← Activité</Link>
+        <Link className="inline-flex min-h-(--touch) items-center" to={accessHref(d.user.id)}>Gérer l’accès</Link>
       </nav>
       <header className="list-header">
         <div>

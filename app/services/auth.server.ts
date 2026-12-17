@@ -42,7 +42,6 @@ export type SessionUser = {
   name: string;
   role: Role;
   team?: number[];
-  fromAdmin?: true;
 };
 
 export async function houseTeam(user: { id: number; role: string; house: boolean }) {
@@ -62,7 +61,7 @@ function secret() {
   return s;
 }
 
-type SessionData = { userId: number; v: number; auth: string; admin: number; av: number; adminAuth: string };
+type SessionData = { userId: number; v: number; auth: string };
 
 export function authReady(user: Pick<User, "passwordHash" | "supabaseId">) {
   return supabaseEnabled() ? !!user.supabaseId : !!user.passwordHash;
@@ -149,17 +148,23 @@ export async function retireOtherAdmins() {
 export async function currentUser(
   request: Request,
 ): Promise<SessionUser | null> {
-  const session = await sessions().getSession(request.headers.get("Cookie"));
-  const id = session.get("userId");
-  if (id === undefined) return null;
-  const user = await db.user.findUnique({ where: { id } });
+  const { data } = await sessions().getSession(request.headers.get("Cookie"));
+
+  // Les anciennes sessions de changement de vue portaient deux identités.
+  // Une nouvelle connexion doit repartir des droits du seul compte authentifié.
+  if ("admin" in data || "av" in data || "adminAuth" in data) return null;
+
+  if (data.userId === undefined) return null;
+
+  const user = await db.user.findUnique({ where: { id: data.userId } });
+
   if (!user || !user.active || !authReady(user) || refusedAdmin(user))
     return null;
-  if ((session.get("auth") ?? "local") !== sessionBinding(user)) return null;
-  if ((session.get("v") ?? 0) !== user.sessionVersion) return null;
-  const adminId = session.get("admin");
-  if (adminId !== undefined && !(await adminBehind(adminId, session.get("av"), session.get("adminAuth"), user)))
-    return null;
+
+  if ((data.auth ?? "local") !== sessionBinding(user)) return null;
+
+  if ((data.v ?? 0) !== user.sessionVersion) return null;
+
   const team = await houseTeam(user);
   const found: SessionUser = {
     id: user.id,
@@ -168,105 +173,7 @@ export async function currentUser(
     role: user.role === "admin" ? "admin" : "architect",
   };
   if (team) found.team = team;
-  if (adminId !== undefined) found.fromAdmin = true;
   return found;
-}
-
-export function architectEmailOf(adminEmail: string, studio = false) {
-  const [local, domain] = normalizeEmail(adminEmail).split("@");
-  return `${local.split("+")[0]}+${studio ? "studio" : "architecte"}@${domain}`;
-}
-
-async function adminBehind(
-  adminId: number | undefined,
-  version: number | undefined,
-  binding: string | undefined,
-  architect: { email: string; role: string; house: boolean },
-) {
-  if (adminId === undefined) return false;
-  const a = await db.user.findUnique({ where: { id: adminId } });
-  return (
-    !!a &&
-    a.active &&
-    a.role === "admin" &&
-    !refusedAdmin(a) &&
-    authReady(a) &&
-    (binding ?? "local") === sessionBinding(a) &&
-    (version ?? 0) === a.sessionVersion &&
-    architect.role === "architect" &&
-    architect.email === architectEmailOf(a.email, architect.house)
-  );
-}
-
-async function architectCredentials(email: string) {
-  const password = randomBytes(32).toString("base64url");
-  return supabaseEnabled()
-    ? { supabaseId: await createSupabaseIdentity(email, password), passwordHash: null }
-    : { passwordHash: await hashPassword(password) };
-}
-
-export async function switchToArchitect(request: Request, adminId: number, studio = false) {
-  const admin = await db.user.findUnique({ where: { id: adminId } });
-  const session = await sessions().getSession(request.headers.get("Cookie"));
-  if (
-    !admin || !admin.active || admin.role !== "admin" || refusedAdmin(admin) || !authReady(admin) ||
-    session.get("userId") !== admin.id || (session.get("v") ?? 0) !== admin.sessionVersion ||
-    (session.get("auth") ?? "local") !== sessionBinding(admin)
-  )
-    throw new Response("Réservé à Mikado Deco", { status: 403 });
-  // Ne jamais partager les dossiers du compte architecte individuel en ouvrant le Studio.
-  const email = architectEmailOf(admin.email, studio);
-  let user = await db.user.findUnique({ where: { email } });
-  if (user && (user.role !== "architect" || user.house !== studio || (studio && !user.active)))
-    throw new Response(
-      `Vérifiez le type et l’état du compte ${email} dans Accès.`,
-      { status: 409 },
-    );
-  if (!user) {
-    user = await db.user.create({
-      data: {
-        email,
-        name: admin.name,
-        role: "architect",
-        house: studio,
-        identityVerifiedAt: new Date(),
-        ...(await architectCredentials(email)),
-      },
-    });
-    await audit({ kind: "account.create", actor: `user:${admin.id}`, ref: user.id, detail: { house: studio, fromAdmin: true } });
-  } else if (!user.active || !authReady(user)) {
-    const credentials = authReady(user) ? undefined : await architectCredentials(email);
-    user = await db.user.update({
-      where: { id: user.id, sessionVersion: user.sessionVersion, AND: { supabaseId: user.supabaseId } },
-      data: { active: true, ...credentials },
-    });
-  }
-  session.set("userId", user.id);
-  session.set("v", user.sessionVersion);
-  session.set("auth", sessionBinding(user));
-  session.set("admin", admin.id);
-  session.set("av", admin.sessionVersion);
-  session.set("adminAuth", sessionBinding(admin));
-  return redirect("/app", {
-    headers: { "Set-Cookie": await sessions().commitSession(session) },
-  });
-}
-
-export async function switchToAdmin(request: Request) {
-  const session = await sessions().getSession(request.headers.get("Cookie"));
-  const adminId = session.get("admin");
-  const user = await currentUser(request);
-  if (!user?.fromAdmin || adminId === undefined)
-    throw new Response("Aucune administration à retrouver", { status: 403 });
-  session.set("userId", adminId);
-  session.set("v", session.get("av") ?? 0);
-  session.set("auth", session.get("adminAuth") ?? "local");
-  session.unset("admin");
-  session.unset("av");
-  session.unset("adminAuth");
-  return redirect("/app/admin", {
-    headers: { "Set-Cookie": await sessions().commitSession(session) },
-  });
 }
 
 // Ne transmettre que l’origine, jamais le chemin contenant le jeton.
@@ -399,7 +306,7 @@ export async function login(
   request: Request,
   email: string,
   password: string,
-  next: string,
+  next = "/app",
 ) {
   const address = normalizeEmail(email);
   const attempt = await countAttemptAsFailure(request, address);
@@ -424,33 +331,28 @@ export async function login(
   });
   await recordAccount(user.id, "login").catch(() => null);
   if (user.role === "admin") await retireOtherAdmins();
-  return commitSession(request, signedIn, next);
+  return commitSession(signedIn, next);
 }
 
 export async function startSession(
-  request: Request,
+  _request: Request,
   userId: number,
   next: string,
 ) {
   const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
-  return commitSession(request, user, next);
+  return commitSession(user, next);
 }
 
-async function commitSession(request: Request, user: User, next: string) {
+async function commitSession(user: User, next: string) {
   if (!user.active || !authReady(user) || refusedAdmin(user))
     throw new Response("Accès refusé", { status: 403 });
-  const session = await sessions().getSession(request.headers.get("Cookie"));
-  if (session.get("userId") !== user.id || (session.get("auth") ?? "local") !== sessionBinding(user)) {
-    session.unset("admin");
-    session.unset("av");
-    session.unset("adminAuth");
-  }
+  const session = await sessions().getSession();
   session.set("userId", user.id);
   session.set("auth", sessionBinding(user));
   session.set("v", user.sessionVersion);
   const headers = new Headers({ "Set-Cookie": await sessions().commitSession(session) });
   if (isLang(user.locale)) headers.append("Set-Cookie", await langCookie(user.locale));
-  return redirect(safeNext(next), { headers });
+  return redirect(safeNext(next, user.role), { headers });
 }
 
 export async function logout(request: Request) {
@@ -490,8 +392,10 @@ export async function changePassword(
   return startSession(request, userId, "/app/compte?mot-de-passe=change");
 }
 
-export function safeNext(next: string) {
-  return /^\/app(\/|\?|$)/.test(next) ? next : "/app";
+export function safeNext(next: string, role?: string) {
+  if (/^\/app[/?]/.test(next)) return next;
+
+  return role === "admin" ? "/app/admin" : "/app";
 }
 
 const tokenHash = (t: string) => createHash("sha256").update(t).digest("hex");

@@ -88,10 +88,11 @@ async function screen(page, url, role, width, path, scenario, round) {
       assert.equal(await page.locator('.architect-pages > a[href="/app/admin"]').count(), admin && !account ? 1 : 0);
       if (admin && !account) {
         assert.equal(await page.locator(".architect-logo").getAttribute("href"), "/app/admin");
-        assert.deepEqual(await page.locator(".architect-pages > a").evaluateAll((links) => links.map((a) => a.pathname)),
-          ["/app/admin", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/demandes", "/app/utilisateurs"]);
+        assert.deepEqual(await page.locator(".architect-pages > a").evaluateAll((links) => links.map((a) => a.pathname + a.search)),
+          ["/app/admin", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/demandes", "/app/devis"]);
         assert.equal(await page.locator('.architect-nav form[action="/app/changer-de-vue"]').count(), 0);
-        assert.equal(await page.locator('.architect-pages details a[href="/app/catalogue"]').count(), 1);
+        assert.equal(await page.locator('.architect-pages details a[href="/app?vue=projets"]').count(), 1);
+        assert.equal(await page.locator('.architect-nav a[href^="/app/catalogue"], .architect-nav a[href="/app"]').count(), 0);
       }
       assert.equal(await page.locator(".account-return a").count(), account ? 1 : 0);
       assert.equal(await page.locator('.architect-nav form[action="/app?index"] button').count(), admin || account ? 0 : 1);

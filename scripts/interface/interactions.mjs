@@ -44,6 +44,152 @@ async function paginate(page, origin, mobile) {
   assert.deepEqual(await links(), all.slice(25, 50));
 }
 
+async function adminNavigation(page, origin, mobile) {
+  await page.goto(origin + "/app", { waitUntil: "networkidle" });
+  assert.equal(page.url(), origin + "/app/admin");
+  const bar = page.locator(".architect-nav");
+  assert.equal(await bar.locator(".architect-logo").getAttribute("href"), "/app/admin");
+  assert.equal(await bar.locator('form[action="/app/changer-de-vue"], form[action="/app?index"]').count(), 0);
+  assert.equal(await bar.getByRole("button", { name: /Vue architecte|Nouveau devis/ }).count(), 0);
+
+  const menu = page.locator(mobile ? "[data-navigation]" : ".architect-pages");
+  const primary = ["/app/admin", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/demandes", "/app/devis"];
+  const paths = (links) => links.evaluateAll((nodes) => nodes.map((link) => link.pathname + link.search));
+
+  if (mobile) {
+    await page.locator("button.pro-nav-toggle").tap();
+  } else {
+    await page.keyboard.press("Tab");
+    await page.locator(".architect-nav button:focus").filter({ hasText: "Aller au contenu" }).press("Enter");
+    await page.locator("main:focus").waitFor();
+    assert.deepEqual(await paths(menu.locator(":scope > a")), primary);
+    await menu.locator("summary").press("Enter");
+    await menu.locator(".action-menu").getByRole("link", { name: "Activité" }).waitFor();
+    await page.keyboard.press("Escape");
+    await menu.locator("details:not([open]) > summary:focus").waitFor();
+  }
+
+  const access = menu.getByRole("link", { name: "Accès", exact: true });
+  await access.waitFor();
+  const links = await paths(menu.locator("a"));
+  assert.deepEqual(links.slice(0, primary.length), primary);
+  assert.equal(new Set(links).size, links.length);
+  assert.deepEqual(new Set(links.slice(primary.length)), new Set([
+    "/app?vue=projets", "/app/activite", "/app/parrainage", "/app/echantillons", "/app/marques", "/app/matieres", "/mark",
+  ]));
+  assert(await access.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
+
+  if (mobile) await access.tap();
+  else {
+    await menu.getByRole("link", { name: "Administration", exact: true }).focus();
+    await page.keyboard.press("Tab");
+    assert(await access.evaluate((el) => document.activeElement === el));
+    await page.keyboard.press("Enter");
+  }
+
+  await page.waitForURL(origin + "/app/utilisateurs");
+
+  if (mobile) await menu.waitFor({ state: "hidden" });
+  else await access.and(page.locator('[aria-current="page"]')).waitFor();
+
+  if (mobile) {
+    const address = page.locator(".access-people .person-identity small").first();
+    const { copied, lines } = await address.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const copied = selection.toString();
+      selection.removeAllRanges();
+      const lines = new Map();
+      for (const node of el.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        range.selectNodeContents(node);
+        const top = range.getBoundingClientRect().top;
+        lines.set(top, (lines.get(top) ?? "") + node.textContent);
+      }
+      return { copied, lines: [...lines.values()] };
+    });
+    assert.match(copied, /^atelier\.osier\d+@example\.be$/);
+    assert.deepEqual(lines, copied.split(/(?=@)/));
+  }
+  const profile = page.locator(".user-name a").first();
+  const id = (await profile.getAttribute("href")).split("/").at(-1);
+  await profile.click();
+  await page.getByRole("link", { name: "Gérer l’accès", exact: true }).click();
+  await page.waitForURL(origin + `/app/utilisateurs?compte=${id}#compte-${id}`);
+  await page.locator("#compte-" + id).waitFor();
+  await fit(page.locator("main"));
+
+  if (mobile) await page.locator("button.pro-nav-toggle").tap();
+  else await menu.locator("summary").press("Enter");
+  const summary = menu.getByRole("link", { name: "Synthèse des projets", exact: true });
+  if (mobile) await summary.tap();
+  else await summary.press("Enter");
+  await page.waitForURL(origin + "/app?vue=projets");
+  if (mobile) await menu.waitFor({ state: "hidden" });
+  await page.getByRole("heading", { name: "Synthèse des projets", level: 1 }).waitFor();
+  await bar.locator('.architect-pages details a[href="/app?vue=projets"][aria-current="page"]').waitFor({ state: "attached" });
+  await fit(page.locator("main"));
+  const back = page.getByRole("main").getByRole("link", { name: "Administration", exact: true });
+  if (mobile) await back.tap();
+  else await back.press("Enter");
+  await page.waitForURL(origin + "/app/admin");
+  await page.locator("#daily-tasks").waitFor();
+}
+
+async function adminPalette(page, mobile) {
+  const dialog = page.getByRole("dialog", { name: "Rechercher" });
+  const field = dialog.getByRole("combobox");
+
+  const open = async () => {
+    if (mobile) await page.locator(".architect-nav .nav-search").tap();
+    else await page.keyboard.press("Control+k");
+
+    await field.and(page.locator(":focus")).waitFor();
+  };
+
+  await open();
+  await dialog.getByRole("option", { name: "Accès", exact: true }).waitFor();
+  assert.equal(await dialog.getByRole("option", { name: /^(Accueil|Catalogue|Pièces détachées|Vue architecte|Nouveau devis)$/ }).count(), 0);
+  await field.fill("Élodie Martin");
+  await dialog.getByRole("group", { name: "Devis" }).getByRole("option", { name: /Maison Brugmann/ }).waitFor();
+  await dialog.getByRole("group", { name: "Clients" }).getByRole("option", { name: /Élodie Martin/ }).waitFor();
+
+  // Même une référence connue ne doit proposer ni fiche ni recherche produit.
+  const sku = "AND-EV8H-135557-A235FG6";
+  await field.fill(sku);
+  await dialog.getByRole("option", { name: /dans les accès/ }).filter({ hasText: sku }).waitFor();
+  assert.equal(await dialog.getByRole("group", { name: "Produits" }).count(), 0);
+  await field.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+
+  const term = "Élodie + Léa & Co";
+
+  for (const [path, label, key] of [
+    ["/app/a-facturer", /dans les factures/, "End"],
+    ["/app/utilisateurs", /dans les accès/, "Home"],
+  ]) {
+    await open();
+    await field.fill(term);
+    const shortcut = dialog.getByRole("option", { name: label }).filter({ hasText: term });
+    await shortcut.waitFor();
+    assert.equal(await dialog.getByRole("option").count(), 2);
+
+    if (mobile) await shortcut.tap();
+    else {
+      await field.press(key);
+      await shortcut.and(page.locator('[aria-selected="true"]')).waitFor();
+      await field.press("Enter");
+    }
+
+    await page.waitForURL((u) => u.pathname === path && u.searchParams.get("q") === term);
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("main").getByRole("searchbox").inputValue(), term);
+  }
+}
+
 async function adminLists(page, origin) {
   for (const [path, first, second] of [
     ["utilisateurs", "comptes", "statuts"],
@@ -63,6 +209,46 @@ async function adminLists(page, origin) {
   await page.goto(origin + "/app/utilisateurs?compte=1#compte-1");
   await page.locator("#compte-1").waitFor();
   assert.equal(await page.locator("#comptes > li").count() < 25, true);
+}
+
+async function adminForms(page, origin) {
+  await page.goto(origin + "/app/demandes", { waitUntil: "networkidle" });
+  const main = page.getByRole("main");
+  const request = main.getByRole("listitem").filter({ hasText: "Fauteuil Osier" });
+  const reply = request.getByRole("button", { name: /Répondre.*Zoé Leroy.*Fauteuil Osier/ });
+  await request.getByRole("combobox", { name: "Statut" }).selectOption("answered");
+  // Les espaces passent la validation native. Le serveur refuse avant tout envoi.
+  await request.getByRole("textbox", { name: "Réponse" }).fill("   ");
+  await reply.press("Enter");
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Envoyer la réponse" }).press("Enter");
+  await dialog.waitFor({ state: "hidden" });
+  await request.getByRole("alert").filter({ hasText: "Écrivez la réponse." }).waitFor();
+  await reply.and(page.locator(":focus")).waitFor();
+  await fit(main);
+
+  await page.goto(origin + "/app/a-facturer?facture=7", { waitUntil: "networkidle" });
+  const search = main.getByRole("search");
+  const query = search.getByRole("searchbox");
+  await query.fill("Facture introuvable");
+  await query.press("Enter");
+  await page.waitForURL((u) => u.searchParams.get("q") === "Facture introuvable");
+  assert.equal(new URL(page.url()).searchParams.get("facture"), "7");
+  await search.getByRole("status").filter({ hasText: "Résultats · 0" }).waitFor();
+  assert(await query.evaluate((el) => el === document.activeElement));
+  await fit(main);
+  await query.fill("Autre client");
+  await search.getByRole("button", { name: "Rechercher" }).press("Enter");
+  await page.waitForURL((u) => u.searchParams.get("q") === "Autre client");
+  await search.getByRole("link", { name: "Effacer" }).press("Enter");
+  await page.waitForURL((u) => !u.searchParams.has("q"));
+  await query.and(page.locator(":placeholder-shown")).waitFor();
+
+  // La vue de gestion des échantillons requiert un compte admin identifié.
+  await page.goto(origin + "/app/echantillons", { waitUntil: "networkidle" });
+  await main.getByRole("heading", { name: "Échantillons", exact: true }).waitFor();
+  await main.getByRole("link", { name: "Échantillons en main" }).waitFor();
+  await fit(main);
 }
 
 async function rooms(page, origin, reduced) {
@@ -300,13 +486,16 @@ export async function interactions(urls) {
       page.setDefaultTimeout(10000);
       page.on("pageerror", (e) => errors.push(e.message));
       await paginate(page, urls.architecte, mobile);
+      await adminNavigation(page, urls.admin, mobile);
+      await adminPalette(page, mobile);
       await adminLists(page, urls.admin);
+      await adminForms(page, urls.admin);
       await rooms(page, urls.architecte, mobile);
       await practice(page, urls, mobile);
       await whiteboard(page, urls.architecte, mobile);
       if (!mobile) await resizeCatalogue(page, urls.architecte);
       assert.deepEqual(errors, []);
-      console.log("Pagination, pièces, annulation, pratique et Excalidraw · " + (mobile ? "320 px tactile" : "1440 px clavier et souris") + " · OK");
+      console.log("Navigation, recherche, pagination, demandes, factures, pièces, annulation, pratique et Excalidraw · " + (mobile ? "320 px tactile" : "1440 px clavier et souris") + " · OK");
       await page.close();
     }
   } finally {
