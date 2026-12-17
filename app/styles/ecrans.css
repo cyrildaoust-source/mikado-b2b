@@ -1274,6 +1274,9 @@ label > .field-hint,
   margin-bottom: 0;
 }
 @container catalogue (width < 420px) {
+  .catalogue-pane .pane-head {
+    padding-bottom: var(--espace-8);
+  }
   .catalogue-pane .pane-head .pane-close {
     padding-inline: var(--espace-8);
     min-width: var(--control);
@@ -1289,7 +1292,6 @@ label > .field-hint,
   .pane-head .price-view-note {
     grid-area: 2 / 2 / auto / -1;
     text-align: right;
-    margin: 0;
   }
   .pane-heading small {
     grid-column: 1;
