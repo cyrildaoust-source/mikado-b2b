@@ -3,7 +3,7 @@ import { useT } from "../../i18n/react";
 import { Link, useNavigation, useSearchParams } from "react-router";
 import type {
   AdminKpis,
-  AdminTodo,
+  AdminRow,
   Kpi,
 } from "../../services/admin-home.server";
 import type { SupplierBlock } from "../../domain/supplier-orders";
@@ -91,7 +91,7 @@ export function AdminHome({
   partial,
 }: {
   kpis: AdminKpis;
-  todos: Tranche<AdminTodo>;
+  todos: Tranche<AdminRow>;
   supplier: SupplierBlock;
   receiving: { count: number; missingTransfer: number } | null;
   partial: boolean;
@@ -119,25 +119,28 @@ export function AdminHome({
         </div>
         {!todos.total && <p className="muted">Aucune action en attente.</p>}
         <ul className="admin-tasks">
-          {todos.items.map((todo) => (
-            <li key={todo.key}>
-              <Link className="admin-task" to={todo.href}>
-                <span>
-                  <strong>{todo.title}</strong>
-                  <small>{todo.group}</small>
+          {todos.items.map((row) => (
+            <li className="admin-task" key={row.key}>
+              <span>
+                <strong>{row.title}</strong>
+                <small>{[row.number, row.group].filter(Boolean).join(" · ")}</small>
+              </span>
+              {row.groupMeta && (
+                <span className="task-owner">
+                  <small>{t("Architecte")}</small> {row.groupMeta}
                 </span>
-                {todo.groupMeta && (
-                  <span className="task-owner">
-                    <small>{t("Architecte")}</small> {todo.groupMeta}
-                  </span>
-                )}
-                <span className="task-next">
-                  <span className={todo.kind === "late" || todo.kind === "issue" ? "dash-late" : undefined}>
-                    {actions[todo.kind]} <ArrowRight size={16} aria-hidden="true" />
-                  </span>
-                  {todo.detail && <small>{todo.detail}</small>}
-                </span>
-              </Link>
+              )}
+              <div className="task-links">
+                {row.actions.map((action) => (
+                  <Link key={action.key} className="task-next" to={action.href}>
+                    <span className={action.kind === "late" || action.kind === "issue" ? "dash-late" : undefined}>
+                      {actions[action.kind]} <ArrowRight size={16} aria-hidden="true" />
+                    </span>
+                    <span className="sr-only"> {row.title} {row.number}</span>
+                    {action.detail && <small>{action.detail}</small>}
+                  </Link>
+                ))}
+              </div>
             </li>
           ))}
         </ul>

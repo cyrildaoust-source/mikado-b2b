@@ -50,6 +50,9 @@
   line-height: var(--interligne-1-25);
   overflow-wrap: anywhere;
 }
+.pro-app.is-admin .orders-tabs a { border-radius: var(--radius-field); min-height: var(--touch); }
+.pro-app.is-admin .orders-tabs a[aria-current="page"] { background: var(--mikado); border-color: var(--mikado); }
+.pro-app.is-admin .orders-tabs a[aria-current="page"] span { color: inherit; }
 .pro-app[data-espace-pro] :is(.catalogue-price, .dock-total, .room-tile b, .project-price) {
   font-variant-numeric: tabular-nums;
 }

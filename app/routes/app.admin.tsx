@@ -7,7 +7,7 @@ import { useListPreview } from "../components/VoirPlus";
 import { OpenIssuesSection } from "../components/dashboard/OpenIssues";
 import { AdminHome } from "../components/dashboard/AdminHome";
 import { Button } from "../components/ui/button";
-import { adminKpis, adminTodos, toReceive } from "../services/admin-home.server";
+import { adminKpis, adminTodos, groupAdminTodos, toReceive } from "../services/admin-home.server";
 import { loadDashboard } from "../services/dashboard.server";
 import { readKpiPeriod } from "../domain/trend";
 import { voirPlus } from "../lib/voir-plus";
@@ -42,6 +42,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     adminKpis(c.shop, dashboard.counts.sent, now, readKpiPeriod(url.searchParams.get("jours"))),
     adminTodos(dashboard, issues, now),
   ]);
+  const rows = groupAdminTodos(todos);
   const supplier = supplierSummary(purchases, orders.projects);
   return {
     demo: c.demo,
@@ -50,7 +51,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       supplier,
       receiving: toReceive(supplier),
       kpis,
-      todos: voirPlus(url, "actions", 4).cut(todos, todos.length),
+      todos: voirPlus(url, "actions", 4).cut(rows, rows.length),
       today: now.toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" }),
       partial: dashboard.truncated || dashboard.shopifyError || orders.shopifyError,
     },
