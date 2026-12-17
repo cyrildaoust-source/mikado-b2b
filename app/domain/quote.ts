@@ -66,7 +66,7 @@ export function accessMissing(s: {
 }
 const fixedAmount = z.object({
   price: z.number().int().min(0).max(LINE_PRICE_MAX),
-  serviceGross: cent.optional(),
+  manualGross: cent.optional(),
   qty: z.number().int().min(1).max(10000),
   discount: z.number().min(0).max(100),
 });
@@ -94,6 +94,8 @@ const baseLine = z.object({
   requiresShipping: z.boolean().default(true),
   vatRate: z.number().min(0).max(100).nullable().default(null),
   priceConfirmed: z.boolean().default(true),
+  // TVAc unitaire réellement saisi, distinct du prix source de Shopify.
+  manualGross: cent.optional(),
   sourcePrice: cent.nullable().default(null),
   sourceIncludesTax: z.boolean().default(false),
   deliveryFee: z.boolean().optional(),
@@ -106,13 +108,14 @@ const baseLine = z.object({
 });
 export const partSchema = baseLine;
 
-const productLine = baseLine.extend({
+export const lineSchema = baseLine.extend({
   parts: z.array(baseLine).min(1).max(20).optional(),
 });
 
-export const lineSchema = productLine.extend({
-  // TVAc unitaire saisi pour une prestation. Le prix source est réservé au catalogue.
-  serviceGross: cent.optional(),
+// Le coût HTVA est propre au devis interne, jamais à une fiche du catalogue.
+const quotePart = baseLine.extend({ unitCost: baseLine.shape.price.optional() });
+export const quoteLineSchema = quotePart.extend({
+  parts: z.array(quotePart).min(1).max(20).optional(),
 });
 
 const quoteWithCurrentKeys = (project: z.ZodString) => z
@@ -156,7 +159,7 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
           sectionId: z.string().max(100).default(""),
           selected: z.string(),
           syncQty: z.boolean().default(true),
-          items: z.array(productLine).min(1).max(20),
+          items: z.array(quoteLineSchema).min(1).max(20),
         }),
       )
       .max(200),
@@ -170,11 +173,9 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
       .optional(),
     extras: z
       .array(
-        lineSchema.extend({
+        quoteLineSchema.extend({
           selected: z.boolean(),
           parent: z.string().max(100).optional(),
-          // Coût unitaire HTVA saisi par le bureau, en centimes. Absent si inconnu.
-          unitCost: lineSchema.shape.price.optional(),
           // Prix calculé (livraison en %) : plafond des totaux ; prix saisi :
           // plafond d'une ligne, vérifié plus bas.
           price: cent,
@@ -302,7 +303,7 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
     };
   });
 const schemaForProject = (project: z.ZodString) => z.preprocess(
-  renameKeys({ exactGross: "fromShopGrossPrice", fixed: "stashedFixedAmount" }),
+  renameKeys({ exactGross: "fromShopGrossPrice", fixed: "stashedFixedAmount", serviceGross: "manualGross" }),
   quoteWithCurrentKeys(project),
 );
 export const quoteSchema = schemaForProject(z.string().min(1, "Le projet est obligatoire.").max(150));
@@ -362,7 +363,7 @@ export function quoteIssues(s: QuoteState, issues: readonly z.core.$ZodIssue[]):
     return [{ lineId, message }];
   });
 }
-export type Line = z.infer<typeof lineSchema>;
+export type Line = z.infer<typeof quoteLineSchema>;
 /** Produits d'un lot, posés seulement quand la ligne en a. */
 export type LotParts<L> = { parts?: L[] };
 type PricedLine = Pick<
@@ -376,24 +377,23 @@ type PricedLine = Pick<
   | "sourceIncludesTax"
   | "sourceVatRate"
   | "fromShopGrossPrice"
-  | "serviceGross"
+  | "manualGross"
   | "deliveryFee"
   | "chargePercent"
   | "variantId"
-> & { parts?: PricedLine[]; parent?: string };
+> & { parts?: PricedLine[] };
 
 export function grossUnit(l: PricedLine): number | null {
   if (l.parts?.length || !l.taxable || l.vatRate === null) return null;
 
   if (
-    l.serviceGross !== undefined &&
+    l.manualGross !== undefined &&
     l.sourcePrice === null &&
     !l.variantId &&
-    !l.parent &&
     !l.deliveryFee &&
     l.chargePercent === null
   )
-    return l.price === Math.round(l.serviceGross / (1 + l.vatRate / 100)) ? l.serviceGross : null;
+    return l.price === Math.round(l.manualGross / (1 + l.vatRate / 100)) ? l.manualGross : null;
 
   if (
     !l.fromShopGrossPrice ||
@@ -448,6 +448,8 @@ export function syncLot<L extends Line>(l: L): L {
     sourceIncludesTax: false,
     sourceVatRate: null,
     fromShopGrossPrice: undefined,
+    manualGross: undefined,
+    unitCost: undefined,
     image: l.image || l.parts.find((p) => p.image)?.image || "",
     family: l.family || l.parts[0].family,
   };
@@ -521,7 +523,7 @@ export function franchiseView(s: QuoteState): QuoteState {
       sourceIncludesTax: false,
       sourceVatRate: null,
       fromShopGrossPrice: undefined,
-      serviceGross: undefined,
+      manualGross: undefined,
     };
   };
   return {
@@ -966,12 +968,12 @@ export function setChargeMode(
         return {
           ...e,
           chargePercent: 5,
-          serviceGross: undefined,
+          manualGross: undefined,
           stashedFixedAmount: {
             price: e.price,
             qty: e.qty,
             discount: e.discount,
-            serviceGross: e.serviceGross,
+            manualGross: e.manualGross,
           },
         };
       }
@@ -981,7 +983,7 @@ export function setChargeMode(
         ...rest,
         chargePercent: null,
         price: stashed?.price ?? 0,
-        serviceGross: stashed?.serviceGross,
+        manualGross: stashed?.manualGross,
         qty: stashed?.qty ?? 1,
         discount: stashed?.discount ?? 0,
         priceConfirmed: Boolean(stashed),

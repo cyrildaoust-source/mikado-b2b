@@ -3562,10 +3562,8 @@ export const nl = {
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Offerte verloren: {reason}",
-  "Marque (facultatif)":
-    "Merk (optioneel)",
-  "Un produit hors catalogue ? Dites-le-nous.":
-    "Een product buiten de catalogus? Laat het ons weten.",
+  "Modifier la ligne personnalisée": "Aangepaste regel bewerken",
+  "Modifier l’option": "Optie bewerken",
   "Pourquoi le projet s'arrête ?":
     "Waarom stopt het project?",
   "Précision (facultatif)":

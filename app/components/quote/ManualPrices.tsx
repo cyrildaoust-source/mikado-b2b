@@ -2,50 +2,54 @@ import { useState } from "react";
 import { DISPLAY_VAT } from "../../domain/pro";
 import type { Line } from "../../domain/quote";
 import {
-  servicePrice,
-  servicePriceMax,
-  serviceUnitGross,
-  type ServicePriceField,
-} from "../../domain/service-pricing";
+  manualPrice,
+  manualPriceMax,
+  manualUnitGross,
+  type ManualPriceField,
+} from "../../domain/manual-pricing";
 import { useT } from "../../i18n/react";
-import { ServiceMoneyInput } from "../ServiceMoneyInput";
+import { LIBELLES } from "../../i18n/libelles";
+import { MoneyInput } from "../MoneyInput";
 
 export function cents(value: string) {
   return /\d/.test(value) ? Math.round(Number(value.replace(",", ".")) * 100) : undefined;
 }
 
 // Seul le champ réellement modifié fait foi, y compris si le focus change.
-export function useServicePrices(line?: Line) {
+export function useManualPrices(line?: Line) {
   const { lang } = useT();
   const rate = line ? (line.taxable ? line.vatRate ?? DISPLAY_VAT : 0) : DISPLAY_VAT;
   const format = (amount?: number) => amount === undefined ? "" :
     (amount / 100).toFixed(2).replace(".", lang === "en" ? "." : ",");
-  const [draft, setDraft] = useState<{ field: ServicePriceField; text: string } | null>(null);
-  const field = draft?.field ?? (line?.serviceGross !== undefined ? "gross" : "net");
-  const amount = draft ? cents(draft.text) : line && (field === "gross" ? serviceUnitGross(line) : line.price);
-  const calculation = amount !== undefined && amount <= servicePriceMax(field, rate)
-    ? servicePrice(field, amount, rate)
+  const [draft, setDraft] = useState<{ field: ManualPriceField; text: string } | null>(null);
+  const field = draft?.field ?? (line?.manualGross !== undefined ? "gross" : "net");
+  const amount = draft ? cents(draft.text) : line && (field === "gross" ? manualUnitGross(line) : line.price);
+  const calculation = amount !== undefined && amount <= manualPriceMax(field, rate)
+    ? manualPrice(field, amount, rate)
     : undefined;
-  const value = (key: ServicePriceField) =>
+  const value = (key: ManualPriceField) =>
     draft?.field === key ? draft.text : format(calculation?.[key]);
 
   return { rate, format, field, calculation, value, draft, setDraft };
 }
 
-export function ServiceUnitPrices({ line, onChange }: {
+export function ManualUnitPrices({ line, onChange, product = false }: {
+  product?: boolean;
   line: Line;
   onChange: (patch: Partial<Line>) => void;
 }) {
   const { t, money } = useT();
-  const { rate, calculation, value, draft, setDraft } = useServicePrices(line);
+  const { rate, calculation, value, draft, setDraft } = useManualPrices(line);
 
-  function input(field: ServicePriceField) {
-    const invalid = draft?.field === field && !calculation && cents(draft.text) !== undefined;
+  function input(field: ManualPriceField) {
+    const invalid = draft?.field === field && !calculation;
 
     return (
       <label>
-        {field === "net" ? t("Prix hors TVA") : t("Prix TVAc")}
-        <ServiceMoneyInput
+        {product ? <span className="field-label">{t(LIBELLES.prix)}</span>
+          : field === "net" ? t("Prix hors TVA") : t("Prix TVAc")}
+        <MoneyInput
+          aria-label={product ? t("Prix {name}", { name: line.name }) : undefined}
           className="text-right tabular-nums"
           value={value(field)}
           aria-invalid={invalid}
@@ -66,11 +70,13 @@ export function ServiceUnitPrices({ line, onChange }: {
           }}
         />
         {invalid && <small className="danger-text" role="alert">
-          {t("Le maximum est de {max}.", { max: money(servicePriceMax(field, rate)) })}
+          {cents(draft.text) === undefined ? t("Saisissez une valeur.")
+            : t("Le maximum est de {max}.", { max: money(manualPriceMax(field, rate)) })}
         </small>}
       </label>
     );
   }
 
+  if (product) return input("net");
   return <div className="service-unit-prices">{input("net")}{input("gross")}</div>;
 }

@@ -14,7 +14,7 @@ function canInsert(field: HTMLInputElement, text: string) {
   return isMoneyDraft(value.slice(0, selectionStart ?? value.length) + text + value.slice(selectionEnd ?? value.length));
 }
 
-export const ServiceMoneyInput = forwardRef<HTMLInputElement, Props>(function ServiceMoneyInput(
+export const MoneyInput = forwardRef<HTMLInputElement, Props>(function MoneyInput(
   { value, onValueChange, onFocus, ...props }, ref,
 ) {
   return (

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { translateLead } from "../../i18n/core";
+import { ManualUnitPrices } from "./ManualPrices";
 import { DecimalField, NumberField } from "./NumberField";
 import { lineTotal, type Line } from "../../domain/quote";
 import { documentImage } from "../../domain/document-image";
@@ -30,6 +31,7 @@ export function ProductRow({
   option,
   priceLocked = false,
   onInfo,
+  onEdit,
   lead = null,
   actions,
   disabled,
@@ -43,6 +45,7 @@ export function ProductRow({
   /** Délai de la marque posé sur la fiche (« Délai marque : 4-5 semaines »). */
   lead?: string | null;
   onInfo?: () => void;
+  onEdit?: () => void;
   priceLocked?: boolean;
   option?: { of: string; onToggle: (included: boolean) => void };
   line: Line;
@@ -56,6 +59,8 @@ export function ProductRow({
   // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
   const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
   const info = fromCatalogue ? onInfo : undefined;
+  const edit = fromCatalogue || disabled ? undefined : onEdit;
+  const editLabel = option ? t("Modifier l’option") : t("Modifier la ligne personnalisée");
   const image = documentImage(i.image);
   const thumbnail = image ? (
     <img className="product-thumb" src={sized(image, 160)} alt="" />
@@ -100,13 +105,13 @@ export function ProductRow({
           </button>
         ) : thumbnail}
         <div className="product-name">
-          {info ? (
+          {info || edit ? (
             <button
               type="button"
               className="product-name-button"
-              onClick={info}
-              title={t("Voir la fiche du produit")}
-              tabIndex={-1}
+              onClick={info ?? edit}
+              title={info ? t("Voir la fiche du produit") : editLabel}
+              tabIndex={info ? -1 : undefined}
             >
               {i.name}
             </button>
@@ -114,6 +119,7 @@ export function ProductRow({
             <strong>{i.name}</strong>
           )}
           <span className="muted">
+            {!fromCatalogue && i.vendor && `${i.vendor} · `}
             {i.sku || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
           </span>
           {lead && <span className="line-lead">{translateLead(lang, lead)}</span>}
@@ -147,7 +153,9 @@ export function ProductRow({
           onChange={(e) => onChange({ qty: Number(e.target.value) })}
         />
       </label>
-      {priceLocked && isCataloguePrice(i) ? (
+      {!fromCatalogue ? (
+        <ManualUnitPrices line={i} onChange={onChange} product />
+      ) : priceLocked && isCataloguePrice(i) ? (
         <div className="line-fixed-price">
           <span className="field-label">{t(LIBELLES.prix)}</span>
           <span>{money(i.price)}</span>
@@ -181,6 +189,7 @@ export function ProductRow({
         <strong>{money(lineTotal(i))}</strong>
       </div>
       <RowMenu disabled={disabled} label={t("Autres actions pour {name}", { name: i.name })} hint={t("Autres actions")}>
+        {edit && <DropdownMenuItem onSelect={edit}>{editLabel}</DropdownMenuItem>}
         {actions}
         {info && (
           <DropdownMenuItem onSelect={info}>

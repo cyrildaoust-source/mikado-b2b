@@ -47,6 +47,8 @@ function row(
       discount !== null && type !== "Prestation" && isCataloguePrice(l)
         ? proPrice(publicUnitPrice(l) * l.qty, discount)
         : null;
+    if (!isCataloguePrice(l) && !l.variantId && l.unitCost !== undefined)
+      r.coutPro = l.unitCost * l.qty;
   }
   return r;
 }
@@ -74,10 +76,7 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
   }
 
   for (const e of s.extras.filter((x) => x.selected && extraKind(s, x) === "service")) {
-    const service = row("Prestations", "Prestation", e, mode, discount);
-
-    if (mode === "interne" && e.unitCost !== undefined) service.coutPro = e.unitCost * e.qty;
-    rows.push(service);
+    rows.push(row("Prestations", "Prestation", e, mode, discount));
   }
 
   return rows;

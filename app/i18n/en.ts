@@ -3562,10 +3562,8 @@ export const en = {
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Quote lost: {reason}",
-  "Marque (facultatif)":
-    "Brand (optional)",
-  "Un produit hors catalogue ? Dites-le-nous.":
-    "A product not in the catalogue? Tell us.",
+  "Modifier la ligne personnalisée": "Edit custom line",
+  "Modifier l’option": "Edit option",
   "Pourquoi le projet s'arrête ?":
     "Why is the project stopping?",
   "Précision (facultatif)":
