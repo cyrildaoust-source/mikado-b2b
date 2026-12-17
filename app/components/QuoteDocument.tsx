@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { surfaceLabel } from "../domain/manual-pricing";
 import {
   chosen,
   quoteSections,
@@ -137,6 +138,7 @@ export function QuoteDocument({
           )}
           <div>
             <strong>{i.name}</strong>
+            {i.areaPricing && <small>{surfaceLabel(i.areaPricing.hundredths, lang)}</small>}
             {(i.parts?.length || layout.references) && (
               <small>
                 {i.parts?.length
@@ -197,7 +199,7 @@ export function QuoteDocument({
       <tr key={p.id} className={`lot-part-row ${selected ? "retained" : "excluded"}`}>
         <td />
         <td colSpan={cols - 1}>
-          {p.qty * i.qty} × {p.name}
+          {p.qty * i.qty} × {p.name}{p.areaPricing && ` · ${surfaceLabel(p.areaPricing.hundredths, lang)}`}
           {layout.references && p.sku && <> · {p.sku}</>}
         </td>
       </tr>

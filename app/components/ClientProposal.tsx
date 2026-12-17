@@ -27,6 +27,7 @@ import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/se
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
 import { sized } from "./catalog/image";
+import { surfaceLabel } from "../domain/manual-pricing";
 import { splitName } from "../domain/person";
 import { Champ, useVerification } from "./form/Champ";
 import { OrderAddressFields } from "./quote/OrderAddressFields";
@@ -44,7 +45,7 @@ type PriceMode = "htva" | "tvac" | "franchise";
 const PriceModeContext = createContext<PriceMode>("htva");
 function Price({ l }: { l: Line }) {
   const mode = useContext(PriceModeContext);
-  const { t, money } = useT();
+  const { t, money, lang } = useT();
   const tvac = mode === "tvac";
   const total = lineTotal(l) + (tvac ? lineTax(l) : 0);
   const unit = tvac && l.qty > 1 ? Math.round(total / l.qty) : l.price;
@@ -53,6 +54,7 @@ function Price({ l }: { l: Line }) {
       {money(total)}
       <small>
         {[
+          l.areaPricing && surfaceLabel(l.areaPricing.hundredths, lang),
           l.qty > 1 && `${l.qty} × ${money(unit)}`,
           l.discount > 0 && t("remise {n} %", { n: String(l.discount).replace(".", ",") }),
           mode === "franchise" ? null : tvac ? t("TVAC") : t("HTVA"),

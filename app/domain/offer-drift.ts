@@ -1,13 +1,13 @@
-import { expandLine, lineTax, type QuoteState } from "./quote";
+import { expandLine, lineTax, lineTotal, type QuoteState } from "./quote";
 
 export function offerFingerprint(s: QuoteState) {
   const lines = [
     ...s.groups.flatMap((g) =>
       g.items.flatMap((i) =>
-        expandLine(i).map((l) => [g.id, l.name, l.sku, l.variantId, l.qty, l.price, l.discount]),
+        expandLine(i).map((l) => [g.id, l.name, l.sku, l.variantId, l.qty, l.price, l.discount, lineTotal(l), lineTax(l), l.areaPricing?.hundredths]),
       ),
     ),
-    ...s.extras.map((l) => ["extra", l.name, l.sku, l.variantId, l.qty, l.price, l.discount, lineTax(l)]),
+    ...s.extras.map((l) => ["extra", l.name, l.sku, l.variantId, l.qty, l.price, l.discount, lineTotal(l), lineTax(l), l.areaPricing?.hundredths]),
   ];
   return JSON.stringify(lines);
 }

@@ -1921,6 +1921,16 @@ export const en = {
   "Modifier la prestation": "Edit service",
   "Modifier la prestation {name}": "Edit service {name}",
   "Prix hors TVA": "Price excl. VAT",
+  "Prix HTVA/m²": "Price excl. VAT/m²",
+  "Prix TVAc/m²": "Price incl. VAT/m²",
+  "Surface (m²)": "Area (m²)",
+  "Saisissez une surface de 0,01 à 1 000 000 m².": "Enter an area between 0.01 and 1,000,000 m².",
+  "Calculer au m²": "Calculate per m²",
+  "Revenir au prix fixe": "Use a fixed price",
+  "Prix au m² de {name}": "Price per m² of {name}",
+  "Modifier la surface de {name}": "Edit area for {name}",
+  "Coût interne total HTVA": "Total internal cost excl. VAT",
+  "{amount} TVAc": "{amount} incl. VAT",
   "Prix TVAc": "Price incl. VAT",
   "Coût interne hors TVA": "Internal cost excl. VAT",
   "Ce coût reste invisible pour le client.": "The client won’t see this cost.",
@@ -3562,10 +3572,8 @@ export const en = {
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Quote lost: {reason}",
-  "Marque (facultatif)":
-    "Brand (optional)",
-  "Un produit hors catalogue ? Dites-le-nous.":
-    "A product not in the catalogue? Tell us.",
+  "Modifier la ligne personnalisée": "Edit custom line",
+  "Modifier l’option": "Edit option",
   "Pourquoi le projet s'arrête ?":
     "Why is the project stopping?",
   "Précision (facultatif)":

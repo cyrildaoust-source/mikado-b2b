@@ -15,7 +15,7 @@ import {
   ProductInfo,
   ProductPicker,
   QuoteCheckDialog,
-  ServiceDialog,
+  ManualLineDialog,
   ShareDialog,
   UnshareConfirm,
 } from "./quote/QuoteDialogs";
@@ -58,7 +58,7 @@ import {
   applyMikadoPolicy,
   commercialStatus,
   quoteSchema,
-  lineSchema,
+  quoteLineSchema,
   quoteSections,
   addRoom,
   moveRoom,
@@ -76,7 +76,8 @@ import {
   addToLot,
   type Line,
 } from "../domain/quote";
-import { ServiceUnitPrices } from "./quote/ServicePrices";
+import { LineSurface, ManualUnitPrices } from "./quote/ManualPrices";
+import type { ManualEntry } from "./quote/ManualLineDialog";
 import type { getQuote } from "../services/quotes.server";
 import type { Seller } from "../domain/seller";
 import { dropOnQuote, type DragSource, type DropTarget } from "../domain/move";
@@ -285,8 +286,7 @@ export default function Editor({
     [pdfWait, setPdfWait] = useState(""),
     [working, setWorking] = useState(false),
     [picker, setPicker] = useState<Target | null>(null),
-    [custom, setCustom] = useState<Target | null>(null),
-    [service, setService] = useState<{ line?: QuoteState["extras"][number] } | null>(null),
+    [manual, setManual] = useState<ManualEntry | null>(null),
     [modal, setModal] = useState<
       | "client"
       | "pdf"
@@ -1294,7 +1294,7 @@ export default function Editor({
   const starting = !locked && q.status === "draft" && !s.groups.length && !services(s).length;
   const emptyDraft = starting && !sections.length;
   const addService = (
-    <Button variant="secondary" onClick={() => setService({})}>
+    <Button variant="secondary" onClick={() => setManual({ kind: "service" })}>
       {tt("Ajouter une prestation")}
     </Button>
   );
@@ -1320,7 +1320,7 @@ export default function Editor({
           {emptyDraft && (
             <>
               {addService}
-              <Button variant="secondary" onClick={() => setCustom({ kind: "products" })}>
+              <Button variant="secondary" onClick={() => setManual({ kind: "product" })}>
                 {tt("Ajouter une ligne personnalisée")}
               </Button>
             </>
@@ -1527,6 +1527,7 @@ export default function Editor({
                       onChange={(p) => patch(i.id, p)}
                       onRemove={() => remove(i.id, i.name)}
                       onInfo={() => setInfoLine(i)}
+                      onEdit={() => setManual({ kind: "product", line: i })}
                       lead={leadTimes.labels[i.variantId || i.sku] ?? null}
                     />
                   )}
@@ -1547,6 +1548,7 @@ export default function Editor({
                     onChange={(p) => patch(e.id, p)}
                     onRemove={() => remove(e.id, e.name)}
                     onInfo={() => setInfoLine(e)}
+                    onEdit={() => setManual({ kind: "option", parent: g.id, line: e })}
                     lead={leadTimes.labels[e.variantId || e.sku] ?? null}
                   />
                 </div>
@@ -1563,11 +1565,7 @@ export default function Editor({
                         type="button"
                         onClick={() => {
                           onCatalogueTarget?.(null);
-                          setCustom({
-                            kind: "products",
-                            extra: true,
-                            parent: g.id,
-                          });
+                          setManual({ kind: "option", parent: g.id });
                         }}
                       >
                         {tt("Saisir une option libre")}
@@ -1601,7 +1599,7 @@ export default function Editor({
         </div>
       ))}
       {!emptyDraft && (
-        <button className="add-action" onClick={() => { setPictures(false); setCustom({ kind: "products", section: focusedRoom?.id }); }}>
+        <button className="add-action" onClick={() => { setPictures(false); setManual({ kind: "product" }); }}>
           {tt("Ajouter une ligne personnalisée")}
         </button>
       )}
@@ -1641,7 +1639,7 @@ export default function Editor({
             {!locked && !e.variantId && (
               <Button variant="secondary" size="sm" type="button"
                 aria-label={tt("Modifier la prestation {name}", { name: e.name })}
-                onClick={() => setService({ line: e })}>
+                onClick={() => setManual({ kind: "service", line: e })}>
                 {tt("Modifier")}
               </Button>
             )}
@@ -1676,19 +1674,24 @@ export default function Editor({
             )}
             {e.chargePercent === null ? (
               <>
-                <label>
-                  {tt("Quantité")}
-                  <NumberField
-                    aria-label={tt("Quantité {name}", { name: e.name })}
-                    type="number"
-                    min={1}
-                    max={10000}
-                    value={e.qty}
-                    onChange={(ev) =>
-                      patch(e.id, { qty: Number(ev.target.value) })
-                    }
-                  />
-                </label>
+                {e.areaPricing && e.qty === 1 ? (
+                  <LineSurface area={e.areaPricing} name={e.name}
+                    onEdit={() => setManual({ kind: "service", line: e })} />
+                ) : (
+                  <label>
+                    {tt("Quantité")}
+                    <NumberField
+                      aria-label={tt("Quantité {name}", { name: e.name })}
+                      type="number"
+                      min={1}
+                      max={10000}
+                      value={e.qty}
+                      onChange={(ev) =>
+                        patch(e.id, { qty: Number(ev.target.value) })
+                      }
+                    />
+                  </label>
+                )}
                 {e.variantId ? (
                   <label>
                     {tt("Prix HTVA")}
@@ -1705,7 +1708,7 @@ export default function Editor({
                     />
                   </label>
                 ) : (
-                  <ServiceUnitPrices line={e} onChange={(fields) => patch(e.id, fields)} />
+                  <ManualUnitPrices line={e} onChange={(fields) => patch(e.id, fields)} />
                 )}
               </>
             ) : (
@@ -2431,81 +2434,26 @@ export default function Editor({
           }}
         />
       )}
-      {service && (
-        <ServiceDialog
-          line={service.line}
-          onClose={() => setService(null)}
-          onSave={(line) => {
-            field("extras", service.line
-              ? s.extras.map((entry) => entry.id === line.id ? line : entry)
-              : [...s.extras, line]);
-            setService(null);
+      {manual && (
+        <ManualLineDialog
+          entry={manual}
+          onClose={() => setManual(null)}
+          onSave={(fields, include) => {
+            if (manual.line) {
+              patch(manual.line.id, manual.kind === "service" ? { ...fields, selected: include } : fields);
+            } else {
+              const line = quoteLineSchema.parse({ id: crypto.randomUUID(), qty: 1, discount: 0, ...fields });
+
+              if (manual.kind === "service") field("extras", [...s.extras, { ...line, selected: include }]);
+              else if (manual.kind === "option") add([line], { kind: "products", extra: true, parent: manual.parent });
+              else add([line], {
+                kind: "products",
+                rooms: focusedRoom && focusedRoom.id !== UNASSIGNED_ROOM ? [focusedRoom.id] : [],
+              });
+            }
+            setManual(null);
           }}
         />
-      )}
-      {custom && (
-        <Modal
-          title={custom.parent ? tt("Ajouter une option") : tt("Ajouter une ligne personnalisée")}
-          onClose={() => setCustom(null)}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              const line = lineSchema.parse({
-                id: crypto.randomUUID(),
-                name: String(data.get("name")),
-                detail: String(data.get("detail")),
-                price: Math.round(Number(String(data.get("price")).replace(",", ".")) * 100),
-                qty: 1,
-                discount: 0,
-                vatRate: 21,
-                requiresShipping: data.get("shipping") === "on",
-                vendor: String(data.get("vendor") ?? "").trim() || undefined,
-              });
-              add([line], custom);
-              setCustom(null);
-            }}
-          >
-            <label>
-              {tt("Désignation")}
-              <Input name="name" required maxLength={250} />
-            </label>
-            {!custom.extra && (
-              <label>
-                {tt("Marque (facultatif)")}
-                <Input name="vendor" maxLength={120} autoComplete="off" />
-                <small className="muted">
-                  {tt("Un produit hors catalogue ? Dites-le-nous.")}
-                </small>
-              </label>
-            )}
-            <label>
-              {tt("Prix HTVA")}
-              <DecimalField price name="price" />
-            </label>
-            <label>
-              {tt("Description")}
-              <Textarea name="detail" maxLength={4000} />
-            </label>
-            <label className="check">
-              <Checkbox
-                name="shipping"
-                value="on"
-                defaultChecked={!custom.extra}
-              />
-              {tt("Article à livrer")}
-            </label>
-            <footer className="modal-actions">
-              <Button variant="secondary" type="button" onClick={() => setCustom(null)}>
-                {tt("Annuler")}
-              </Button>
-              <Button>
-                {custom.parent ? tt("Ajouter l'option") : tt("Ajouter la ligne")}
-              </Button>
-            </footer>
-          </form>
-        </Modal>
       )}
       {newLot && (
         <Modal title={tt("Ajouter une pièce")} onClose={() => setNewLot(false)}>

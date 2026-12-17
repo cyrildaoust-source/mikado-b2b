@@ -200,9 +200,6 @@ p.email-suggestions {
     border-color: var(--line-hover);
   }
 }
-.service-form .service-prices {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 .optional-row .card-title {
   flex-wrap: wrap;
   gap: var(--espace-8);

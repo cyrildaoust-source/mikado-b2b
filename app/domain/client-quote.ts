@@ -24,6 +24,7 @@ const partFields = (l: Part) => {
   priceConfirmed: l.priceConfirmed,
   chargePercent: l.chargePercent,
   gross: grossUnit(l),
+  ...(l.areaPricing && { areaPricing: l.areaPricing }),
   };
   const withFee: typeof fields & { deliveryFee?: true } = fields;
   if (l.deliveryFee) withFee.deliveryFee = true;
