@@ -2,7 +2,8 @@
 @font-face {
   font-family: "Cormorant Garamond";
   src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2") format("woff2");
-  font-display: swap;
+  /* Éviter qu’un titre long change de nombre de lignes après le premier rendu. */
+  font-display: optional;
   font-weight: 600;
 }
 .pro-app[data-architecte],
@@ -181,7 +182,7 @@
 }
 @media (max-width: 700px) {
   .architect-nav { gap: var(--espace-6); padding: 0 var(--compact-pad); }
-  .architect-nav :is(.nav-search .nav-label, .nav-search-key, form button span) { display: none; }
+  .architect-nav :is(.nav-search .nav-label, form button span) { display: none; }
   .architect-nav :is(.nav-search, form button, .pro-nav-toggle) { min-width: var(--taille-36); padding-inline: calc(var(--control-pad) / 2); }
   .architect-logo { margin: 0; }
   .architect-logo .mk-logo-mark { height: var(--taille-16); }
@@ -337,6 +338,8 @@
   min-height: var(--touch);
 }
 .catalogue-sort { min-width: 0; }
+.workspace.catalogue .filter-disclosure { font-variant-numeric: tabular-nums; }
+.workspace.catalogue .filter-disclosure > span > [aria-hidden=true] { visibility: hidden; }
 .catalogue-sort .sort-field,
 .workspace.catalogue .filter-disclosure,
 #catalogue-options .brand-picker > summary,
@@ -404,6 +407,7 @@
   .workspace.catalogue .catalogue-head { row-gap: var(--espace-4); margin-bottom: var(--espace-12); }
   .workspace.catalogue .catalogue-head > .price-view { flex: 1 1 var(--taille-160); order: 1; }
   .workspace.catalogue .catalogue-head h1 { flex: 1 1 50%; }
+  .workspace.catalogue .catalogue-head:has(.related-quotes) h1 { flex-basis: auto; }
   .workspace.catalogue .catalogue-head .price-view-menu > button { padding-left: 0; }
   .workspace.catalogue .catalogue-head > .catalogue-head-reset { order: 2; min-height: var(--touch); padding: 0; }
   .workspace.catalogue .catalogue-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-8); }
@@ -418,7 +422,7 @@
 @media (max-width: 520px) {
   .workspace.catalogue .catalogue-shelves { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .workspace.catalogue .catalogue-shelves > a { grid-column: span 2; }
-  .workspace.catalogue .catalogue-shelves > a:nth-last-child(-n+2) { grid-column: span 3; }
+  .workspace.catalogue .catalogue-shelves > a:nth-last-of-type(-n+2) { grid-column: span 3; }
   .pro-app[data-architecte] .catalogue-dock .dock-pick > button {
     display: grid;
     grid-template-columns: var(--taille-40) minmax(0, 1fr) auto;
@@ -437,7 +441,6 @@
   gap: var(--espace-36) var(--espace-24);
 }
 .pro-app[data-architecte] .catalogue-results .catalogue-grid .catalogue-item {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 1fr auto auto;
   grid-template-areas: "content content" "brand choices" "actions actions";
@@ -623,7 +626,18 @@
   border-radius: var(--radius-field);
   border: var(--trait-1) solid var(--line);
 }
-.pro-app[data-architecte] .catalogue .catalogue-results { position: static; }
+/* Après filtrage en pleine lecture, conserver les résultats à portée
+   de vue sous la destination, y compris ses deux lignes sur téléphone. */
+@media (height > 480px) {
+  .pro-app[data-architecte] .catalogue .catalogue-dock ~ :is(.catalogue-results, .empty-state) {
+    top: calc(var(--nav-h) + var(--taille-56));
+  }
+}
+@media (height > 480px) and (max-width: 520px) {
+  .pro-app[data-architecte] .catalogue .catalogue-dock:has(.dock-pick-room) ~ :is(.catalogue-results, .empty-state) {
+    top: calc(var(--nav-h) + var(--taille-104));
+  }
+}
 .pro-app[data-architecte] .catalogue .dock-open {
   color: var(--bleu-mikado-pro);
   background: var(--surface);
@@ -641,12 +655,25 @@
   .pro-app[data-architecte] .catalogue .catalogue-dock { position: static; }
 }
 
-.pro-app[data-architecte] .mbe { top: var(--nav-h); }
+.pro-app[data-architecte] :is(.mbe, .cn-editor) { top: var(--nav-h); }
+/* Sur un écran très court, les deux éditeurs ont leur propre retour.
+   Rendre au dessin la hauteur du bandeau, comme dans la console de gestion. */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 1180px),
+  (max-width: 359px) and (max-height: 420px) {
+  .pro-app[data-architecte].pro-app-editor:has(> :is(.cn-editor, .mbe)) > .architect-nav {
+    display: none;
+  }
+  .pro-app[data-architecte].pro-app-editor > :is(.cn-editor, .mbe) {
+    top: env(safe-area-inset-top);
+  }
+}
 .pro-app[data-architecte] .catalogue-head > .price-view { margin-left: 0; }
 .pro-app[data-architecte] .catalogue-shelves [aria-current] { background: var(--mikado); }
+@media (max-width: 1320px) {
+  .architect-nav .nav-search-key { display: none; }
+}
 @media (min-width: 1181px) and (max-width: 1320px) {
   .architect-nav { gap: var(--espace-8); }
-  .architect-nav .nav-search-key { display: none; }
   .architect-nav .architect-pages > a { padding-inline: calc(var(--control-pad) / 2); }
 }
 

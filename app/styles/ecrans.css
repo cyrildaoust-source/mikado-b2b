@@ -1292,9 +1292,6 @@ label > .field-hint,
   margin-top: 0;
   margin-bottom: 0;
 }
-.pane-head .price-view-note[aria-hidden="true"] {
-  display: none;
-}
 @container catalogue (min-width: 420px) {
   .catalogue-pane > .pane-head {
     align-items: center;

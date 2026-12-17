@@ -845,6 +845,13 @@ export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE ===
   demo(112, "Visserie de table Épure", "Maison Exemple", "Vis de table", "DRAFT", jeton("--couleur-55606b"), [["Inox", 2400]], ["piece-de-rechange"]),
 ];
 
+// Les grilles partagent leurs vignettes entre pages. La liste source conserve
+// le SVG original pour identifier et enregistrer les inspirations.
+export function demoThumbnail(image: string) {
+  const key = createHash("sha256").update(image).digest("hex").slice(0, 20);
+  return `/demo/illustrations/${key}.svg`;
+}
+
 function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
   const words = literalFold(filters.q || "").split(/\s+/).filter(Boolean);
   const types = chosenTypes(filters);
@@ -909,7 +916,7 @@ export async function listSampleFinishes(admin: Admin | null, q: string, after: 
     const end = start + first;
     return {
       items: list.slice(start, end).map((p) => sampleGroup(
-        { id: p.numericId, title: p.title, vendor: p.vendor, image: p.image }, p.productVariants, [], false, q,
+        { id: p.numericId, title: p.title, vendor: p.vendor, image: demoThumbnail(p.image) }, p.productVariants, [], false, q,
       )),
       next: end < list.length ? String(end) : null,
     };

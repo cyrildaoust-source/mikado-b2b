@@ -2,7 +2,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import { literalFold, paletteTerm } from "../domain/search-fold";
 import { paletteQuotes } from "../services/quotes.server";
 import { context, ownerScope } from "../services/context.server";
-import { listCatalog } from "../services/catalog.server";
+import { demoThumbnail, listCatalog } from "../services/catalog.server";
 import { tidy } from "../domain/typography";
 
 /**
@@ -51,7 +51,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     products: (catalogue?.items ?? []).slice(0, 6).map((p) => ({
       numericId: p.numericId,
       title: tidy(p.title),
-      image: p.image || "",
+      image: c.demo && p.image ? demoThumbnail(p.image) : p.image || "",
       vendor: p.vendor,
       variantNumericId: p.variantTitle || p.variants === 1 ? p.variantNumericId : undefined,
       variantTitle: p.variantTitle,

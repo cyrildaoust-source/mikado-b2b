@@ -1,7 +1,7 @@
 import { catalogueTitle } from "../domain/dimensions";
 import { sized } from "./catalog/image";
 import { useDebouncedValue } from "@mantine/hooks";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFetcher, useLocation, useNavigate, useSubmit } from "react-router";
 import { XIcon } from "lucide-react";
 import { catalogueLinks, QUOTE_PARAM } from "../domain/add-target";
@@ -21,9 +21,24 @@ export default function PaletteDialog({ quote, pages, canQuote, shortcut, close,
 }) {
   const { t } = useT();
 
+  // Le champ reçoit le focus avant que Radix ne transfère Échap du tiroir
+  // à la palette. Intercepter la touche avant la capture sur document.
+  useLayoutEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+      if (!(event.target instanceof Element) || !event.target.closest("[data-search-palette]")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    };
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [close]);
+
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent
+        data-search-palette=""
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="command-scrim bg-(--command-scrim)"

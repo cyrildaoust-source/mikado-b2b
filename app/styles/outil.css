@@ -2576,7 +2576,9 @@ html:has(.quote-workspace) {
     min-height: var(--touch);
   }
 }
-/* Messages de l'éditeur : en bas de l'écran, visibles où qu'on soit */
+/* L’attente du catalogue ne doit pas décaler les lignes du devis, même
+   si son code met plusieurs secondes à arriver sur le téléphone. */
+.quote-pane > .catalogue-loading,
 .quote-editor > .error[role="alert"] {
   position: fixed;
   z-index: var(--plan-60);
@@ -2586,6 +2588,15 @@ html:has(.quote-workspace) {
   max-width: calc(var(--taille-100vw) - var(--taille-32));
   margin: 0;
   box-shadow: var(--shadow-float);
+}
+.quote-pane > .catalogue-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-12);
+  width: max-content;
+  padding: var(--espace-8) var(--espace-16);
+  border-radius: var(--radius-field);
+  background: var(--surface);
 }
 .quote-editor > .error[role="alert"] {
   bottom: max(var(--espace-76), env(safe-area-inset-bottom));
@@ -2599,6 +2610,12 @@ html:has(.quote-workspace) {
   }
   .quote-pane {
     overflow: visible;
+  }
+  /* Le défilement du tiroir ne doit pas entraîner le devis derrière lui. */
+  .quote-pane[inert] {
+    position: fixed;
+    inset: var(--nav-h) 0 0;
+    overflow: hidden;
   }
   .catalogue-pane {
     position: fixed;

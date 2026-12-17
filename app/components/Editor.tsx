@@ -28,7 +28,7 @@ import { clientLeadText, quoteDelivery } from "../domain/lead-time";
 import { followRooms } from "./quote/roomMotion";
 import { reveal, useChangement, useEtapes } from "../lib/mouvement";
 import { TitreChamp } from "./TitreChamp";
-import { DecisionPanel, type Supplier } from "./quote/DecisionPanel";
+import type { Supplier } from "./quote/DecisionPanel";
 import { DirectOrderPanel } from "./quote/DirectOrderPanel";
 import type {
   CurrentDecision,
@@ -37,14 +37,11 @@ import type {
 } from "../services/decision.server";
 import type { QuoteFeedbackView } from "../services/feedback.server";
 import type { ProjectOrders } from "../services/orders.server";
-import { FeedbackPanel } from "./quote/FeedbackPanel";
 import { QuoteCheckBanner, useQuoteCheck } from "./quote/QuoteCheck";
-import { ProjectOrdersPanel } from "./orders/OrderControls";
-import { DeliveryIssuesPanel } from "./orders/DeliveryIssues";
 import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
 import { DecimalField, NumberField } from "./quote/NumberField";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   useBlocker,
@@ -85,7 +82,7 @@ import {
   catalogueDrag,
   type CatalogueCard,
   type CatalogueTarget,
-} from "./quote/CatalogueBrowser";
+} from "./quote/catalogue-drag";
 import { NEW_ROOM, UNASSIGNED_ROOM } from "../domain/add-target";
 import { distributeProducts } from "../domain/room-products";
 import { chooseFinish } from "./catalog/FinishChooser";
@@ -130,6 +127,10 @@ import { Textarea } from "~/components/ui/textarea";
 import { Input } from "~/components/ui/input";
 
 type RecordQuote = Awaited<ReturnType<typeof getQuote>>;
+const DecisionPanel = lazy(() => import("./quote/DecisionPanel").then((m) => ({ default: m.DecisionPanel })));
+const FeedbackPanel = lazy(() => import("./quote/FeedbackPanel").then((m) => ({ default: m.FeedbackPanel })));
+const ProjectOrdersPanel = lazy(() => import("./orders/OrderControls").then((m) => ({ default: m.ProjectOrdersPanel })));
+const DeliveryIssuesPanel = lazy(() => import("./orders/DeliveryIssues").then((m) => ({ default: m.DeliveryIssuesPanel })));
 const ClientPreview = deferredDialog(() => import("./quote/ClientPreview").then((m) => m.ClientPreview));
 /** « Annuler » un ajout : retire les lignes ajoutées, rien d'autre. */
 const withoutLines = (lines: Line[]) => (current: QuoteState) =>
@@ -2079,35 +2080,37 @@ export default function Editor({
           </p>
         </div>
       )}
-      {decision && (
-        <DecisionPanel
-          drift={drift}
-          decision={decision}
-          signPreview={signPreview}
-          supplier={supplier}
-          signerName={signerName}
-          canSign={canSign}
-        />
-      )}
-      {orders && (
-        <ProjectOrdersPanel project={orders} editable={ordersEditable} />
-      )}
-      {(orders || issues.length > 0) && (
-        <DeliveryIssuesPanel
-          quoteId={q.id}
-          issues={issues}
-          products={[...new Set((orders?.brands ?? []).flatMap((b) => b.lines.map((l) => l.name)))]}
-          team={ordersEditable}
-        />
-      )}
-      {q.status === "draft" && feedbacks.length > 0 && (
-        <FeedbackPanel
-          feedbacks={feedbacks}
-          state={s}
-          disabled={busy || locked}
-          onApply={applyFeedback}
-        />
-      )}
+      <Suspense fallback={<p role="status">{tt("Chargement…")}</p>}>
+        {decision && (
+          <DecisionPanel
+            drift={drift}
+            decision={decision}
+            signPreview={signPreview}
+            supplier={supplier}
+            signerName={signerName}
+            canSign={canSign}
+          />
+        )}
+        {orders && (
+          <ProjectOrdersPanel project={orders} editable={ordersEditable} />
+        )}
+        {(orders || issues.length > 0) && (
+          <DeliveryIssuesPanel
+            quoteId={q.id}
+            issues={issues}
+            products={[...new Set((orders?.brands ?? []).flatMap((b) => b.lines.map((l) => l.name)))]}
+            team={ordersEditable}
+          />
+        )}
+        {q.status === "draft" && feedbacks.length > 0 && (
+          <FeedbackPanel
+            feedbacks={feedbacks}
+            state={s}
+            disabled={busy || locked}
+            onApply={applyFeedback}
+          />
+        )}
+      </Suspense>
       {olderLink && share && (
         <div className="notice offer-drift" role="status">
           <strong>

@@ -8,6 +8,7 @@ import {
   chosenTypes,
   CATALOG_PAGE,
   demoProducts,
+  demoThumbnail,
   isVisible,
   listedCard,
   netPrice,
@@ -141,7 +142,7 @@ export async function cardsFor(
           productVariants,
           ...c
         } = p;
-        out.set(p.id, listedCard(c, productVariants[0]));
+        out.set(p.id, listedCard({ ...c, image: demoThumbnail(c.image) }, productVariants[0]));
       }
     return out;
   }

@@ -1,5 +1,4 @@
-import { TooltipProvider } from "../components/ui/tooltip";
-import { DropdownMenuItem } from "../components/ui/dropdown-menu";
+import { DropdownMenuItem } from "../components/ui/DeferredMenu";
 import { StatusBadge } from "../components/StatusBadge";
 import { initials } from "../domain/account";
 import { CopyLink } from "../components/ui/CopyLink";
@@ -249,14 +248,6 @@ export async function action({ request }: ActionFunctionArgs) {
 const InvitationForm = lazy(() => import("../components/form/InvitationForm"));
 
 export default function Users() {
-  return (
-    <TooltipProvider delayDuration={400}>
-      <UserSettings />
-    </TooltipProvider>
-  );
-}
-
-function UserSettings() {
   const { users: accounts, architects, me, classes, purge, accountTarget, showTiers } = useLoaderData<typeof loader>();
 
   const preview = useListPreview(accounts.items, 4, accounts.total,

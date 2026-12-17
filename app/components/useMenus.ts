@@ -29,6 +29,7 @@ export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) 
     const picker = menu.matches(".brand-picker");
     const placed = panel.classList.contains("menu-placed");
     const keep = preserveSearch && placed && picker && panel.querySelector(".picker-search");
+    const previousTop = keep && panel.classList.contains("menu-up") ? parseFloat(panel.style.top) : NaN;
     const scrollTop = panel.scrollTop;
     panel.style.transition = "none";
     panel.style.maxWidth = panel.style.maxHeight = "";
@@ -60,8 +61,13 @@ export function placeMenu(panel: HTMLDivElement | null, preserveSearch = false) 
     });
     if (!current()) return;
     const up = placement.startsWith("top");
+    // Quand le clavier se ferme, la liste au-dessus du bouton retrouve de
+    // l’espace. Ne pas entraîner le champ de recherche vers le bas avec elle.
+    const top = up && Number.isFinite(previousTop) && panel.getBoundingClientRect().top >= padding.top
+      ? Math.min(y, previousTop)
+      : y;
     if (picker && up) panel.style.height = panel.offsetHeight + "px";
-    Object.assign(panel.style, { left: x + "px", top: y + "px", bottom: "auto", right: "auto", transition: "" });
+    Object.assign(panel.style, { left: x + "px", top: top + "px", bottom: "auto", right: "auto", transition: "" });
     panel.classList.toggle("menu-up", up);
     panel.scrollTop = scrollTop;
     panel.classList.add("menu-placed");

@@ -1,6 +1,14 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 
+// Une vignette de grille et le SVG embarqué de la fiche doivent pointer
+// vers la même photo Shopify simulée, quelle que soit la taille demandée.
+export function remplacerPhotosDemo(body, url) {
+  const photos = /data:image\/svg\+xml;charset=utf-8,[^"\\\s]*%3C%2Fsvg%3E|\/demo\/illustrations\/([0-9a-f]{20})\.svg/g;
+  return body.replace(photos, (source, hash) =>
+    url(hash ?? createHash("sha256").update(source).digest("hex").slice(0, 20)));
+}
+
 // Une image en object-fit: contain peut rétrécir alors que son cadre s’élargit.
 export async function largeurPhoto(image) {
   return image.evaluate(async (img) => {
@@ -167,9 +175,9 @@ export async function mesurePhoto(browser, base, w, panne = false) {
     await page.route(/\/app\/catalogue.*\.data(\?|$)/, async (route) => {
       const response = await route.fetch();
 
-      const body = (await response.text()).replace(
-        /data:image\/svg\+xml;charset=utf-8,[^"]+/g,
-        (svg) => `https://cdn.shopify.com/mesure/${createHash("sha256").update(svg).digest("hex")}.svg`,
+      const body = remplacerPhotosDemo(
+        await response.text(),
+        (id) => `https://cdn.shopify.com/mesure/${id}.svg`,
       );
 
       await route.fulfill({ response, body });

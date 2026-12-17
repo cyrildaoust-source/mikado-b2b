@@ -12,6 +12,7 @@ import critiqueCss from "./styles/critique.css?inline";
 import { editorFor, styleZone, type StyleZone } from "./lib/style-zone";
 import { jeton } from "./design/jetons";
 import inter from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import cormorant from "@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2?url";
 import {
   Links,
   Meta,
@@ -40,6 +41,20 @@ export const meta = () => [
 
 // Un seul fichier, ensemble.css, réunit les feuilles dans l'ordre.
 const STYLES = [ensembleCss];
+// Seuls les titres de ces pages utilisent Cormorant dans l’espace architecte.
+const CORMORANT_PAGES = new Set([
+  "routes/app._index",
+  "routes/app.catalogue._index",
+  "routes/app.demandes",
+  "routes/app.devis",
+  "routes/app.echantillons",
+  "routes/app.echantillons_.magasin",
+  "routes/app.inspirations",
+  "routes/app.marques",
+  "routes/app.parrainage",
+  "routes/app.quotes.$id",
+  "routes/app.showroom",
+]);
 // Les pages publiques ont la feuille critique dans le HTML. À l'hydratation
 // on la garde sans envoyer une deuxième copie dans le JavaScript.
 const criticalStyle = import.meta.env.SSR || import.meta.env.DEV
@@ -120,7 +135,7 @@ function useZoneSheets() {
   // le réseau a coupé avant le chargement de la feuille du devis.
   const inline = zone === "dessin" ? editor : null;
   const sheets = inline ? [] : active.filter((z) => z !== "dessin").map((z) => SHEETS[z]);
-  return { sheets, inline } as const;
+  return { sheets, inline, route: routes.at(-1) } as const;
 }
 
 /**
@@ -158,10 +173,12 @@ export const config = { maxDuration: 60, memory: 2048 };
 
 export default function App() {
   const root = useRouteLoaderData<typeof loader>("root");
+  const app = useRouteLoaderData<typeof import("./routes/app").loader>("routes/app");
   const nonce = useNonce();
   const lang = usePageLang();
   useDictionary(lang);
-  const { sheets, inline } = useZoneSheets();
+  const { sheets, inline, route } = useZoneSheets();
+  const titleFont = app?.user?.role === "architect" && route && CORMORANT_PAGES.has(route);
   const outil = sheets.find((href) => href === ensembleCss);
   useEffect(() => installSteadyButtons(), []);
   return (
@@ -173,6 +190,7 @@ export default function App() {
         <meta name="color-scheme" content="light" />
         <Meta />
         {inline && <link rel="preload" as="font" type="font/woff2" href={inter} crossOrigin="anonymous" />}
+        {titleFont && <link rel="preload" as="font" type="font/woff2" href={cormorant} crossOrigin="anonymous" />}
         {inline ? (
           <style id={`style-${inline}`} nonce={nonce} dangerouslySetInnerHTML={{ __html: editorStyles[inline] ?? "" }} />
         ) : outil ? (

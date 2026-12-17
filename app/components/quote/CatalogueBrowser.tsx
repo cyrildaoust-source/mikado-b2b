@@ -1,7 +1,8 @@
+import { CATALOGUE_ADD, catalogueDrag, type CatalogueCard, type CatalogueTarget } from "./catalogue-drag";
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice, usePriceView } from "../ProPrice";
 import { useFetcher } from "react-router";
@@ -22,37 +23,6 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-export type CatalogueCard = {
-  id: string;
-  numericId: string;
-  title: string;
-  variants?: number;
-  variantTitle?: string;
-  group?: string;
-  mode?: CatalogueTarget["mode"];
-  section?: string;
-};
-
-export type CatalogueTarget = {
-  group: string;
-  name: string;
-  mode: "alternative" | "option" | "room" | "lot";
-  section?: string;
-  family?: string;
-  taken: string[];
-  product?: { numericId: string; title: string; variants: number };
-  refine?: boolean;
-  quiet?: boolean;
-};
-
-/** Carte en cours de glisser : lue par les zones de dépôt de l'éditeur.
- * Une simple référence suffit, le geste ne dure que le temps du glisser. */
-export const catalogueDrag: MutableRefObject<CatalogueCard | null> = {
-  current: null,
-};
-
-export const CATALOGUE_ADD = "mikado:catalogue-add";
 
 type Page = {
   filters: CatalogQuery;
@@ -107,6 +77,7 @@ export function CatalogueBrowser({
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const pane = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const returnScroll = useRef<number | null>(null);
   useClientLayoutEffect(() => {
     const panel = pane.current;
     const editor = panel?.closest(".quote-workspace")?.querySelector<HTMLElement>(".quote-pane");
@@ -115,6 +86,10 @@ export function CatalogueBrowser({
     if (!open) {
       // React rétablit le focus précédent après le nettoyage des effets.
       // Attendre que le volet soit fermé pour le rendre au déclencheur.
+      if (returnScroll.current !== null) {
+        window.scrollTo({ top: returnScroll.current, behavior: "instant" });
+        returnScroll.current = null;
+      }
       const back = returnFocus.current;
       returnFocus.current = null;
       if (back && (overlay.matches || panel.contains(document.activeElement))) {
@@ -124,10 +99,19 @@ export function CatalogueBrowser({
       return;
     }
     const trigger = document.activeElement;
-    returnFocus.current = trigger instanceof HTMLElement && editor.contains(trigger)
+    // Au premier montage, StrictMode peut rejouer l’effet avec le focus
+    // déjà dans le tiroir. Garder le déclencheur jusqu’à la fermeture.
+    returnFocus.current ??= trigger instanceof HTMLElement && editor.contains(trigger)
       ? trigger : editor.querySelector<HTMLElement>(".catalogue-toggle");
     const sync = () => {
+      // En tiroir le devis passe en position fixe. Sauver sa position avant
+      // le verrouillage, puis la rendre à la page ou au volet côte à côte.
+      if (overlay.matches) returnScroll.current ??= window.scrollY;
       editor.inert = overlay.matches;
+      if (!overlay.matches && returnScroll.current !== null) {
+        editor.scrollTop = returnScroll.current;
+        returnScroll.current = null;
+      }
       if (overlay.matches && !panel.contains(document.activeElement)) {
         const target = matchMedia("(pointer: fine)").matches ? champ.current : panel.querySelector<HTMLElement>(".pane-close");
         target?.focus({ preventScroll: true });
@@ -184,9 +168,8 @@ export function CatalogueBrowser({
   const requested = useRef<string>();
   const [pageError, setPageError] = useState<string | null>(null);
   const reading = useRef<{ card: Element; offset: number; scrollTop: number }>();
-  // Le volet et ses commandes sont rendus par le serveur. Tant que le
-  // tiroir reste fermé sur petit écran, aucune carte à demander ni à monter.
-  // Une rotation vers le mode côte à côte vaut une première ouverture.
+  // Le volet reste monté après la première ouverture. Ne demander les
+  // résultats d’une nouvelle recherche que lorsqu’il est visible.
   const [offline, setOffline] = useState(false);
   const loaded = useRef<URLSearchParams>();
   const aimed = useRef("");

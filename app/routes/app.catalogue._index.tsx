@@ -31,6 +31,7 @@ import { openQuotes } from "../services/catalog-quote.server";
 import {
   brandFamilies,
   catalogFacets,
+  demoThumbnail,
   listCatalog,
   otherShelfCount,
 } from "../services/catalog.server";
@@ -110,7 +111,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const browse = filters.vendors.length > 0;
     const shopify = (f: typeof filters) =>
       listCatalog(c.admin, f).then((l) => {
-        const items: BrowseCard[] = l.items;
+        const items: BrowseCard[] = c.demo
+          ? l.items.map((item) => ({ ...item, image: demoThumbnail(item.image) }))
+          : l.items;
         return { ...l, items, ...noBrowseExtras() };
       });
     const read = async (f: typeof filters) => {
@@ -620,9 +623,13 @@ export default function Catalogue() {
   useEffect(() => {
     const el = sentinel.current;
     if (!el || !cursor || pageError) return;
+    // Sur deux colonnes, une page de huit produits occupe quatre rangées.
+    // Préparer la suite pendant la lecture de la première de ces rangées.
+    const narrow = window.matchMedia(`(max-width: ${jeton("--rupture-700")})`).matches;
+    const ahead = narrow ? jeton("--taille-1920") : jeton("--taille-1200");
     const io = new IntersectionObserver(
       (entries) => entries.some((e) => e.isIntersecting) && loadMore(),
-      { rootMargin: `${jeton("--taille-1200")} 0px` },
+      { rootMargin: `${ahead} 0px` },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -677,9 +684,9 @@ export default function Catalogue() {
         {brand && related > 0 && (
           <Link className="related-quotes" to={brandQuotesHref(brand)}>{tt("Devis liés")} · {related}</Link>
         )}
+        {reset}
         <ChoiceLists choices={choices} target={linkedQuote ? String(linkedQuote) : null} />
         <CataloguePriceMenu returnTo={withFilters} setError={setMenuError} />
-        {reset}
       </header>
       <nav className="catalogue-shelves" aria-label={tt("Rayons du catalogue")}>
         <Link
@@ -732,7 +739,7 @@ export default function Catalogue() {
         <button type="button" className="filter-disclosure" aria-controls="catalogue-options" aria-expanded={advanced}
           onClick={() => setAdvanced(!advanced)}>
           <SlidersHorizontal size={16} aria-hidden="true" />
-          {tt("Filtres")}{filterCount > 0 && ` · ${filterCount}`}
+          <span>{tt("Filtres")}<span aria-hidden={!filterCount}> · {filterCount}</span></span>
         </button>
         <div className="catalogue-sort">
           <input type="hidden" name="tri" value={selection.sort} />
@@ -855,12 +862,6 @@ export default function Catalogue() {
           {tt(error)}
         </p>
       )}
-      {items.length > 0 && stocked && !pieces && (
-        <p className="catalogue-stock-note">
-          <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
-          <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
-        </p>
-      )}
       {(openQuote || quotes.length > 0) && (
         <div
           className={`catalogue-dock${dragCard ? " dragging" : ""}`}
@@ -964,6 +965,12 @@ export default function Catalogue() {
           <Link to={keepQuote(`/app/demandes?type=autre&piece=${encodeURIComponent(filters.q || "")}`)}>{tt("Demander une pièce introuvable")}</Link>
         </div>
       )}
+      {items.length > 0 && stocked && !pieces && (
+        <p className="catalogue-stock-note">
+          <span className="stock-note-long">{tt("En stock au magasin d’Uccle. Quantité confirmée au devis.")}</span>
+          <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
+        </p>
+      )}
       {items.length ? (
         <div key={shelf} className="catalogue-results">
           <CatalogueGrid
@@ -1055,7 +1062,8 @@ export default function Catalogue() {
                         srcSet={widths(p.image, [300, 450, 600])}
                         sizes={`(max-width: ${jeton("--rupture-820")}) ${jeton("--taille-46vw")}, ${jeton("--taille-300")}`}
                         alt={p.imageAlt}
-                        loading={rank < 8 ? "eager" : "lazy"}
+                        loading={rank < 2 ? "eager" : "lazy"}
+                        {...(rank < 2 && { fetchpriority: "high" })}
                       />
                     ) : (
                       <span className="catalogue-nophoto">

@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { stickyBarBottom } from "../../lib/barre";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { Button } from "../ui/button";
 import { DeferredMenu } from "../ui/DeferredMenu";
@@ -20,6 +21,7 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
   title: string;
   disabled?: boolean;
 }) {
+  const trigger = useRef<HTMLButtonElement>(null);
   // Au chargement comme après ouverture, conserver le fond de la barre du catalogue.
   const button = options.kind === "sort" ? (
     <Button type="button" variant="secondary" className="sort-field" aria-label={[label, current].join(" · ")}>
@@ -28,11 +30,12 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
     </Button>
   ) : (
     <Button
+      ref={trigger}
       data-slot="button"
       type="button"
       variant="ghost"
       disabled={disabled}
-      className="justify-between gap-1.5 whitespace-nowrap shadow-none"
+      className="justify-between gap-1.5 whitespace-nowrap shadow-none pointer-coarse:min-h-touch"
       title={title}
     >
       <small>{label}</small>
@@ -44,6 +47,11 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
   // Au doigt, le premier appui hors du menu le ferme sans activer le lien derrière.
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   const [open, setOpen] = useState(false);
+  const [barBottom, setBarBottom] = useState(0);
+  const toggle = useCallback((next: boolean) => {
+    if (next) setBarBottom(stickyBarBottom());
+    setOpen(next);
+  }, []);
   useEffect(() => {
     if (!touch || !open) return;
     // Le menu est rendu dans un portail. Le reste de la page, masqué aux
@@ -54,8 +62,8 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
     return () => { page.inert = false; };
   }, [open, touch]);
   return (
-    <DeferredMenu trigger={button} modal={touch} open={open} onOpenChange={setOpen} disabled={disabled} onErrorChange={setError}>
-      <DockOptions {...options} />
+    <DeferredMenu trigger={button} modal={touch} open={open} onOpenChange={toggle} disabled={disabled} onErrorChange={setError}>
+      <DockOptions {...options} barBottom={barBottom} trigger={trigger} />
     </DeferredMenu>
   );
 }
