@@ -806,11 +806,13 @@ export const nl = {
   "Tout replier": "Alles inklappen",
   "Tout déplier": "Alles uitklappen",
   "Commission de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).": "{REFERRAL_RATE} % commissie ({REFERRAL_MONTHS} maanden).",
-  "Vue architecte": "Architectenweergave",
-  "Ouvrir le compte architecte":
-    "Architectenaccount openen",
-  "Ouvrir Mikado Studio":
-    "Mikado Studio openen",
+  "Synthèse des projets": "Projectoverzicht",
+  "Statistiques": "Statistieken",
+  "commande": "bestelling",
+  "commandes": "bestellingen",
+  "projet": "project",
+  "projets": "projecten",
+  "Plus de tâches": "Meer taken",
   "Vous signez au nom de {studio}.":
     "Je ondertekent namens {studio}.",
   "Navigation principale":
@@ -2298,8 +2300,10 @@ export const nl = {
     "{length} product",
   "Vide":
     "Leeg",
-  "Choisissez le devis en cours pour y ajouter des produits.":
-    "Kies de lopende offerte om producten toe te voegen.",
+  "Vous pouvez aussi choisir le devis au moment de l’ajout.":
+    "Je kunt ook een offerte kiezen wanneer je een product toevoegt.",
+  "Voir la comparaison":
+    "Vergelijking bekijken",
   "le devis":
     "de offerte",
   "Fermer le catalogue":

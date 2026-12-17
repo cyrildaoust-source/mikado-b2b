@@ -20,33 +20,14 @@ export function quoteParam(request: Request): number | typeof NO_QUOTE | null {
   return /^[1-9]\d*$/.test(value) && id <= 2147483647 ? id : NO_QUOTE;
 }
 
-/**
- * Devis cible : celui de l'adresse, sinon le brouillon modifié en dernier.
- * Le bouton + et le glisser-déposer restent ainsi toujours disponibles.
- */
+// Une visite sans devis explicite ne doit jamais cibler le dernier client consulté.
 export async function currentQuotePanel(
   request: Request,
   shop: string,
   owner: OwnerScope,
 ) {
   const wanted = quoteParam(request);
-  if (wanted === NO_QUOTE) return null;
-  // Un devis explicite devenu indisponible ne doit jamais rediriger les ajouts vers un autre client.
-  if (wanted !== null) return quotePanel(shop, wanted, owner);
-  const recent = await db.quote.findFirst({
-    where: {
-      shop,
-      status: "draft",
-      ...ownerWhere(owner),
-      OR: [
-        { conversion: null },
-        { conversion: { status: { in: ["preview", "rejected"] } } },
-      ],
-    },
-    orderBy: { updatedAt: "desc" },
-    select: { id: true },
-  });
-  return recent ? quotePanel(shop, recent.id, owner) : null;
+  return typeof wanted === "number" ? quotePanel(shop, wanted, owner) : null;
 }
 
 export async function quotePanel(

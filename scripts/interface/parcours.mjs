@@ -225,6 +225,7 @@ export const scenarios = {
   },
   admin: {
     ...shared,
+    "/app": { ...shared["/app"], address: "/app?vue=projets", heading: /Synthèse des projets/ },
     "/app/parrainage": {
       heading: /Parrainage/,
       primary: "#ref-make-title [data-slot=collapsible-trigger]",
@@ -237,15 +238,24 @@ export const scenarios = {
     "/app/admin": {
       heading: /Administration/,
       primary: 'a[href="/app/a-facturer"]',
-      compact: [".recent-project", 3],
-      panel: [".dash-task .disclosure", "small", /Temps estimé/],
+      compact: [".operation-stages a", 4],
+      panel: ["#admin-daily", "a", /Facturé sur/],
       async task(main) {
-        await photos(main);
-        await main.locator("#admin-daily > [data-slot=collapsible-trigger]").press("Enter");
+        await verify(main.locator(".admin-tasks a").first());
+        await verify(main.locator('.operation-stages a[href$="vue=a-livrer"]'), /À livrer/);
         await main.locator("#supplier-orders > [data-slot=collapsible-trigger]").press("Enter");
         await verify(main.locator(".dash-late"), /transfert/);
         await reveal(main, "#supplier-receive", ".purchase-stream", /Muuto/);
+        await main.locator("#admin-projects > [data-slot=collapsible-trigger]").press("Enter");
+        await photos(main);
+        assert.equal(await main.locator(".recent-project").count(), 3);
+        await reveal(main, ".dash-task .disclosure", "small", /Temps estimé/);
         await more(main, ".recent-project", 5);
+        const page = main.page();
+        await page.goto(new URL("/app", page.url()).href);
+        await page.waitForURL((u) => u.pathname === "/app/admin");
+        await main.locator('.operation-stages a[href$="vue=a-livrer"]').click();
+        await verify(main.locator('.orders-tabs [aria-current=page]'), /À livrer/);
       },
     },
     "/app/activite": {

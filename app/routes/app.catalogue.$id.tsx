@@ -173,12 +173,12 @@ export async function action({ request, params }: ActionFunctionArgs) {
   if (!product) return { error: "Ce produit n'est plus au catalogue." };
   const form = await readForm(request),
     target = String(form.get("quote") ?? "new");
-  if (!target || target === NO_QUOTE) return { ok: "", error: "Choisissez un devis." };
   // Avant l’hydratation, « Ajouter » doit aussi laisser le choix de la finition et de la pièce.
-  if (form.has("retour") && c.user?.role === "architect") {
+  if (form.has("retour") && (c.user?.role === "architect" || target === NO_QUOTE)) {
     const search = new URLSearchParams({ devis: target, ajout: "1", variante: String(form.get("variant")).split("/").pop() || "" });
     throw redirect(`/app/catalogue/${product.numericId}?${search}#product-add`);
   }
+  if (!target || target === NO_QUOTE) return { ok: "", error: "Choisissez un devis." };
   if (target === "new" && !canCreateQuotes(c))
     return {
       ok: "",
@@ -391,8 +391,8 @@ export default function Product() {
             <h1>{tidy(name)}</h1>
             {size && <p>{tidy(size)}</p>}
             {choices.enabled && <div className="detail-selection">
-              <ProductChoices choices={choices} id={product.numericId} title={product.title} />
-              <ChoiceLists choices={choices} target={catalogueTarget} />
+              <ProductChoices detail choices={choices} id={product.numericId} title={product.title} />
+              <ChoiceLists detail choices={choices} target={catalogueTarget} />
             </div>}
             {!!(product.publicTags?.length || related) && (
               <div className="related-paths">
@@ -451,7 +451,7 @@ export default function Product() {
             <div className="product-actions" ref={addBox}>
               {canAdd && variant && (
                 <AddToQuote
-                  requireChoice={catalogueTarget === NO_QUOTE}
+                  target={catalogueTarget === NO_QUOTE ? null : catalogueTarget}
                   panels={panels}
                   quotes={quotes}
                   variantId={variant.id}

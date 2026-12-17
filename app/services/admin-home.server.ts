@@ -43,6 +43,8 @@ export type AdminTodoKind =
 
 export type AdminTodo = {
   key: string;
+  projectId?: number;
+  number?: string | null;
   kind: AdminTodoKind;
   href: string;
   title: string;
@@ -220,6 +222,8 @@ export async function adminTodos(
   const byQuote = new Map(dashboard.quotes.map((q) => [q.id, q]));
   for (const q of dashboard.quotes) {
     const base = {
+      projectId: q.id,
+      number: q.number,
       title: q.title,
       href: `/app/quotes/${q.id}`,
       group: q.customer || q.owner || NO_CLIENT,
@@ -256,7 +260,7 @@ export async function adminTodos(
         key: `order-${q.id}`,
         kind: "order",
         href: `/app/commandes?projet=${q.id}`,
-        detail: `${q.progress!.ordered}/${q.progress!.total} commandé${q.progress!.total > 1 ? "s" : ""}`,
+        detail: `${q.progress!.ordered}/${q.progress!.total} marque${q.progress!.total > 1 ? "s" : ""}`,
         at: q.orderedAt ?? q.updatedAt,
       });
     if (step === "arrived")
@@ -351,6 +355,25 @@ export function sortTodos(todos: AdminTodo[]) {
   return [...todos].sort(
     (a, b) => RANK[a.kind] - RANK[b.kind] || a.at.localeCompare(b.at),
   );
+}
+
+export type AdminRow = Pick<AdminTodo, "key" | "number" | "title" | "group" | "groupMeta"> & {
+  actions: Pick<AdminTodo, "key" | "kind" | "href" | "detail">[];
+};
+
+// Regrouper avant la pagination. Les signalements et les demandes ont leur propre intitulé.
+export function groupAdminTodos(todos: AdminTodo[]): AdminRow[] {
+  const rows = new Map<string, AdminRow>();
+  for (const { key, projectId, number, title, group, groupMeta, kind, href, detail } of todos) {
+    const id = projectId ? `project-${projectId}` : key;
+    let row = rows.get(id);
+    if (!row) {
+      row = { key: id, number, title, group, groupMeta, actions: [] };
+      rows.set(id, row);
+    }
+    row.actions.push({ key, kind, href, detail });
+  }
+  return [...rows.values()];
 }
 
 export function toReceive(block: SupplierBlock | null) {

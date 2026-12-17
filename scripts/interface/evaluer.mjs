@@ -59,12 +59,13 @@ async function screen(page, url, role, width, path, scenario, round) {
   let after, expanded;
 
   try {
-    const res = await page.goto(url + path, { waitUntil: "load" });
+    const address = url + (scenario.address ?? path);
+    const res = await page.goto(address, { waitUntil: "load" });
     await main.waitFor();
     await page.evaluate(() => document.fonts.ready);
     await check("route", () => {
       assert.equal(res.status(), 200);
-      assert.equal(page.url(), url + path);
+      assert.equal(page.url(), address);
       assert.equal(res.request().redirectedFrom(), null);
     });
     await check("rôle", async () => {
@@ -85,6 +86,13 @@ async function screen(page, url, role, width, path, scenario, round) {
       }
       assert.equal(await page.locator(".pro-nav, .nav-collapse").count(), 0);
       assert.equal(await page.locator('.architect-pages > a[href="/app/admin"]').count(), admin && !account ? 1 : 0);
+      if (admin && !account) {
+        assert.equal(await page.locator(".architect-logo").getAttribute("href"), "/app/admin");
+        assert.deepEqual(await page.locator(".architect-pages > a").evaluateAll((links) => links.map((a) => a.pathname)),
+          ["/app/admin", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/demandes", "/app/utilisateurs"]);
+        assert.equal(await page.locator('.architect-nav form[action="/app/changer-de-vue"]').count(), 0);
+        assert.equal(await page.locator('.architect-pages details a[href="/app/catalogue"]').count(), 1);
+      }
       assert.equal(await page.locator(".account-return a").count(), account ? 1 : 0);
       assert.equal(await page.locator('.architect-nav form[action="/app?index"] button').count(), admin || account ? 0 : 1);
     });

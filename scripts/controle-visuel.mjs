@@ -89,6 +89,7 @@ const PAGES_ARCHI = [
   "/app",
   "/app/devis",
   "/app/catalogue",
+  "/app/catalogue?devis=:devis",
   "/app/catalogue/:fiche",
   "/app/quotes/:devis",
   "/app/quotes/:devis/moodboard",
@@ -106,7 +107,7 @@ const ETATS = [
   ["/app", ["tel", "tel-320", "ipad"], ".pro-nav-toggle"],
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > button"],
-  ["/app/catalogue", null, ".dock-pick-room > button"],
+  ["/app/catalogue?devis=:devis", null, ".dock-pick-room > button"],
   ["/app/catalogue", null, ".price-view-menu > button"],
   ["/app/catalogue/:fiche", null, ".price-view-menu > button"],
 ];
@@ -640,7 +641,7 @@ for (const t of targets)
   t[2] = t[2]
     .filter((x) => (devis || !x.includes(":devis")) && (fiches[0] || !x.includes(":fiche")))
     .map((x) => x.replace(":devis", devis).replace(":fiche", fiches[0]));
-for (const e of ETATS) e[0] = e[0].replace(":fiche", fiches[0]);
+for (const e of ETATS) e[0] = e[0].replace(":devis", devis).replace(":fiche", fiches[0]);
 const found = new Map();
 const defaut = (kind, msg, where, f) => {
   const k = `${kind}|${msg}`;

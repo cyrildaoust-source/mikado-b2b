@@ -2088,37 +2088,39 @@ export default function Editor({
           </p>
         </div>
       )}
-      <Suspense fallback={<p role="status">{tt("Chargement…")}</p>}>
-        {decision && (
-          <DecisionPanel
-            drift={drift}
-            decision={decision}
-            signPreview={signPreview}
-            supplier={supplier}
-            signerName={signerName}
-            canSign={canSign}
-          />
-        )}
-        {orders && (
-          <ProjectOrdersPanel project={orders} editable={ordersEditable} />
-        )}
-        {(orders || issues.length > 0) && (
-          <DeliveryIssuesPanel
-            quoteId={q.id}
-            issues={issues}
-            products={[...new Set((orders?.brands ?? []).flatMap((b) => b.lines.map((l) => l.name)))]}
-            team={ordersEditable}
-          />
-        )}
-        {q.status === "draft" && feedbacks.length > 0 && (
-          <FeedbackPanel
-            feedbacks={feedbacks}
-            state={s}
-            disabled={busy || locked}
-            onApply={applyFeedback}
-          />
-        )}
-      </Suspense>
+      {(decision || orders || issues.length > 0 || (q.status === "draft" && feedbacks.length > 0)) && (
+        <Suspense fallback={<p role="status">{tt("Chargement…")}</p>}>
+          {decision && (
+            <DecisionPanel
+              drift={drift}
+              decision={decision}
+              signPreview={signPreview}
+              supplier={supplier}
+              signerName={signerName}
+              canSign={canSign}
+            />
+          )}
+          {orders && (
+            <ProjectOrdersPanel project={orders} editable={ordersEditable} />
+          )}
+          {(orders || issues.length > 0) && (
+            <DeliveryIssuesPanel
+              quoteId={q.id}
+              issues={issues}
+              products={[...new Set((orders?.brands ?? []).flatMap((b) => b.lines.map((l) => l.name)))]}
+              team={ordersEditable}
+            />
+          )}
+          {q.status === "draft" && feedbacks.length > 0 && (
+            <FeedbackPanel
+              feedbacks={feedbacks}
+              state={s}
+              disabled={busy || locked}
+              onApply={applyFeedback}
+            />
+          )}
+        </Suspense>
+      )}
       {olderLink && share && (
         <div className="notice offer-drift" role="status">
           <strong>

@@ -50,6 +50,9 @@
   line-height: var(--interligne-1-25);
   overflow-wrap: anywhere;
 }
+.pro-app.is-admin .orders-tabs a { border-radius: var(--radius-field); min-height: var(--touch); }
+.pro-app.is-admin .orders-tabs a[aria-current="page"] { background: var(--mikado); border-color: var(--mikado); }
+.pro-app.is-admin .orders-tabs a[aria-current="page"] span { color: inherit; }
 .pro-app[data-espace-pro] :is(.catalogue-price, .dock-total, .room-tile b, .project-price) {
   font-variant-numeric: tabular-nums;
 }
@@ -554,6 +557,7 @@
 .compare-product { padding-inline: var(--espace-4); background: transparent; border: 0; color: var(--ink-3); }
 .product-choices [aria-pressed=true] { color: var(--bleu-mikado-pro); background: var(--field); }
 .detail-selection { margin-top: var(--espace-12); }
+.detail-selection .save-product { width: auto; padding-inline: var(--control-pad); }
 .choice-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--taille-200)), 1fr));

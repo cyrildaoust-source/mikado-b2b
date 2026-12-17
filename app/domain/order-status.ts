@@ -38,6 +38,16 @@ export const ORDER_VIEWS = [
 ] as const;
 export type OrderView = (typeof ORDER_VIEWS)[number]["key"];
 
+/** Un raccourci vers un projet ouvre l’étape à traiter. Un onglet choisi reste prioritaire. */
+export function orderView(requested: string | null, step?: ProjectStep): OrderView {
+  const view = ORDER_VIEWS.find((v) => v.key === requested);
+  if (view) return view.key;
+  if (step === "delivered") return "livres";
+  if (step === "arrived") return "a-livrer";
+  if (step === "ordered") return "en-route";
+  return "a-commander";
+}
+
 /** Les deux premières files comptent des commandes par marque, les deux autres des projets. */
 export function orderCounts(
   projects: { deliveredAt: string | null; progress: ReturnType<typeof projectProgress> }[],

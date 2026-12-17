@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lineSchema } from "../app/domain/quote";
+import { orderView } from "../app/domain/order-status";
 import { NO_BRAND, linesByBrand, orderCounts, projectProgress } from "../app/domain/orders";
 
 const line = (id: string, vendor?: string) =>
@@ -34,4 +35,15 @@ test("les compteurs mélangent les marques en cours et les projets prêts ou liv
   const counts = { "a-commander": 2, "en-route": 1, "a-livrer": 1, livres: 31 };
   assert.deepEqual(orderCounts(projects, 31), counts);
   assert.deepEqual(orderCounts(projects.slice(0, 2), 31), counts);
+});
+
+test("commandes : un projet ouvre sa prochaine étape, un onglet explicite prime", () => {
+  assert.equal(orderView(null), "a-commander");
+  assert.equal(orderView(null, "todo"), "a-commander");
+  assert.equal(orderView(null, "partial"), "a-commander");
+  assert.equal(orderView(null, "ordered"), "en-route");
+  assert.equal(orderView(null, "arrived"), "a-livrer");
+  assert.equal(orderView(null, "delivered"), "livres");
+  assert.equal(orderView("en-route", "arrived"), "en-route");
+  assert.equal(orderView("a-commander", "delivered"), "a-commander");
 });
