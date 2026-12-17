@@ -21,16 +21,18 @@ export function CustomerCard({
   onSearch: () => void;
 }) {
   const { t, tx } = useT();
+  const shipping = line(s.shipping);
   return (
     <>
       <div className="card-title">
-        <h2>{t("Client")}</h2>
+        <h3 className="text-base font-semibold">{t("Client")}</h3>
         <Button variant="link"
           type="button"
+          aria-haspopup="dialog"
           disabled={disabled}
           onClick={s.client || !admin ? onEdit : onSearch}
         >
-          {s.client ? t("Modifier") : admin ? t("Choisir un client") : t("Ajouter le client")}
+          {s.client ? t("Modifier le client") : admin ? t("Choisir un client") : t("Ajouter le client")}
         </Button>
       </div>
       {s.client ? (
@@ -39,20 +41,20 @@ export function CustomerCard({
           {s.contact && s.contact !== s.client && <p>{s.contact}</p>}
           {s.email && <p className="muted">{s.email}</p>}
           {s.customerVat && <p className="muted">{tx("N° TVA : {customerVat}", { customerVat: s.customerVat })}</p>}
-          <div className="address-summary">
-            <h3>{t("Livraison")}</h3>
-            <p className={line(s.shipping) ? undefined : "a-la-commande"}>
-              {line(s.shipping) || t("Demandée au moment de la commande")}
-            </p>
-            <h3>{t("Facturation")}</h3>
-            <p>
+          <dl className="address-summary">
+            <dt>{t("Livraison")}</dt>
+            <dd className={shipping ? undefined : "a-la-commande"}>
+              {shipping || t("Demandée au moment de la commande")}
+            </dd>
+            <dt>{t("Facturation")}</dt>
+            <dd>
               {s.billingSame
-                ? line(s.shipping)
+                ? shipping
                   ? t("Identique à la livraison")
                   : t("Avec l'adresse de livraison")
                 : line(s.billing) || t("À compléter")}
-            </p>
-          </div>
+            </dd>
+          </dl>
         </>
       ) : (
         <>
@@ -61,9 +63,11 @@ export function CustomerCard({
               ? t("Client Shopify ou saisie directe.")
               : t("Coordonnées du client.")}
           </p>
-          <Button variant="secondary" type="button" disabled={disabled} onClick={onEdit}>
-            {t("Ajouter un nouveau client")}
-          </Button>
+          {admin && (
+            <Button variant="secondary" type="button" disabled={disabled} onClick={onEdit}>
+              {t("Ajouter un nouveau client")}
+            </Button>
+          )}
         </>
       )}
     </>

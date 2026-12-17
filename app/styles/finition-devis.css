@@ -18,11 +18,15 @@ dialog .modal-head h2 {
   overflow-wrap: anywhere;
 }
 
-.coords-body {
-  align-items: start;
+.coords-dialog fieldset.unframed {
+  padding-block: var(--espace-20);
+  border-top: var(--trait-1) solid var(--line);
 }
-.coords-band > [data-slot="collapsible-trigger"] {
+.coords-dialog input[inputmode="decimal"] {
   min-height: var(--touch);
+}
+.coords-dialog .delivery-estimate {
+  grid-column: 1 / -1;
 }
 
 #historique {

@@ -47,8 +47,9 @@ export default async function prix(browser, base) {
     assert.equal(await montant.inputValue(), "19,95");
 
     await saisir(montant, "23.87");
-    await page.getByText("Client et conditions", { exact: true }).click();
-    await saisir(page.getByLabel("Acompte %"), "32,01");
+    await page.locator(".coords-band").getByRole("button", { name: /Modifier/ }).click();
+    await saisir(modal.getByLabel("Acompte %"), "32,01");
+    await modal.getByRole("button", { name: "Terminé" }).click();
     await relire();
     await page.locator(".quote-summary").getByRole("button", { name: "Paiement" }).click();
     const total = await recap();

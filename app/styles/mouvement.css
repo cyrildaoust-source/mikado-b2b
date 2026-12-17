@@ -324,6 +324,7 @@ button,
 :is(button, .button):active:not(
     :disabled,
     .drag-handle,
+    .coords-band > button,
     .product-photo-open,
     [draggable="true"],
     .shared-quote *

@@ -1874,6 +1874,10 @@ export const en = {
     "Add client",
   "Client et conditions":
     "Client and terms",
+  "Client à compléter":
+    "Client details needed",
+  "Modifier le client":
+    "Edit client",
   "Client et adresses":
     "Client and addresses",
   "Ajouter un client au devis":
