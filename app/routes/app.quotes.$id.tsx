@@ -1,4 +1,3 @@
-import { roomScenes } from "../services/room-cover.server";
 import { errorFields } from "../domain/fields";
 import { documentSeller, ownerVatFranchise } from "../services/seller.server";
 import { archiveLoss } from "../domain/loss";
@@ -124,7 +123,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     leadTimes,
     directOrder,
     issues,
-    scenes,
   ] = await Promise.all([
     ownerVatFranchise(full.ownerId),
     activeShare(full.id),
@@ -145,7 +143,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       ? directOrderPreview(c.shop, full.id, full.version, c.user.id, c.admin)
       : null,
     quoteIssues(full.id).catch(() => []),
-    roomScenes(c.admin, c.shop, state).catch(() => ({})),
   ]);
   const q = {
     ...full,
@@ -159,7 +156,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   };
   return data({
     q,
-    scenes,
     demo: c.demo,
     // Commande Shopify : réservée à l'administration de Mikado.
     admin: c.user?.role === "admin",

@@ -840,6 +840,8 @@ export const en = {
   "Isoler la pièce": "Isolate room",
   "Photo de la pièce « {title} »": "Photo of “{title}”",
   "La photo reste dans le projet et n’apparaît pas sur le devis client.": "This photo stays in the project and will not appear on the client quote.",
+  "Déposez la photo ici": "Drop a photo here",
+  "Choisissez une seule photo au format JPEG, PNG ou WebP.": "Choose one JPEG, PNG or WebP photo.",
   "Choisir une photo": "Choose a photo",
   "Revenir à la photo automatique": "Use automatic photo",
   "Impossible de charger les pièces de ce devis.": "Could not load rooms for this quote.",
