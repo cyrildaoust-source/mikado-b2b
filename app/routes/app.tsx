@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, ChevronDown, Plus, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, Plus, Search } from "lucide-react";
 import type { LoaderFunctionArgs } from "react-router";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
@@ -337,8 +337,8 @@ function ProNav({
   // Le menu et la recherche ⌘K partagent les mêmes destinations et les mêmes droits.
   const items: NavItem[] = [
     {
-      to: "/app",
-      label: t("Accueil"),
+      to: admin ? "/app?vue=projets" : "/app",
+      label: admin ? t("Synthèse des projets") : t("Accueil"),
       words: "tableau de bord",
       icon: <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />,
     },
@@ -366,7 +366,22 @@ function ProNav({
         </>
       ),
     });
-  if (canQuote || admin) {
+  if (admin)
+    items.unshift({
+      to: "/app/admin",
+      label: t("Administration"),
+      words: "accueil gestion",
+      icon: <path d="M2 2h12v12H2zM5 6l1 1 2-2m1 1h2M5 10l1 1 2-2m1 1h2" />,
+      children: [
+        { to: "/app/commandes", label: t("Commandes"), words: "marques fournisseurs réception livraison livrer" },
+        { to: "/app/a-facturer", label: t("À facturer"), words: "factures" },
+        { to: "/app/utilisateurs", label: t("Accès"), words: "utilisateurs comptes" },
+        { to: "/app/activite", label: t("Activité"), words: "architectes visites temps" },
+        { to: "/app/matieres", label: t("Matières"), words: "tissus" },
+        { to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" },
+      ],
+    });
+  const addCatalogue = () => {
     const catalogue: PalettePage[] = [{ to: "/app/marques", label: t("Marques") }];
     catalogue.push({ to: "/app/echantillons", label: t("Échantillons"), words: "panier sélection finitions magasin" });
     catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
@@ -384,7 +399,8 @@ function ProNav({
       ),
       children: user ? catalogue : [],
     });
-  }
+  };
+  if (canQuote && !admin) addCatalogue();
   if (architect && canQuote)
     items.push({
       to: "/app/inspirations",
@@ -416,26 +432,7 @@ function ProNav({
         </>
       ),
     });
-  if (admin)
-    items.push({
-      to: "/app/admin",
-      label: t("Administration"),
-      words: "gestion",
-      icon: (
-        <>
-          <rect x="2" y="2" width="12" height="12" rx="2" />
-          <path d="M5 10.5V8m3 2.5v-5m3 5V7" />
-        </>
-      ),
-      children: [
-        { to: "/app/commandes", label: t("Commandes"), words: "marques fournisseurs" },
-        { to: "/app/a-facturer", label: t("À facturer"), words: "factures" },
-        { to: "/app/activite", label: t("Activité"), words: "architectes visites temps" },
-        { to: "/app/utilisateurs", label: t("Accès"), words: "utilisateurs comptes" },
-        { to: "/app/matieres", label: t("Matières"), words: "tissus" },
-        { to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" },
-      ],
-    });
+  if (admin) addCatalogue();
   if (user)
     items.push({
       to: "/app/compte",
@@ -456,7 +453,7 @@ function ProNav({
     });
   const palettePages = items.flatMap((item) => [item, ...(item.children ?? [])]);
   const active = ({ to }: PalettePage) => {
-    if (to === "/app") return here === to;
+    if (to === "/app" || to === "/app?vue=projets") return here === "/app";
     if (to === "/app/devis") return within(to, "/app/quotes");
     if (to === "/app/catalogue") return within(to) && !inPieces;
     if (to === "/app/catalogue?rayon=pieces") return inPieces;
@@ -479,7 +476,7 @@ function ProNav({
     </div>
   );
   const primary = admin
-    ? ["/app/admin", "/app/devis", "/app/catalogue", "/app/commandes", "/app/a-facturer", "/app/demandes"]
+    ? ["/app/admin", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/demandes", "/app/utilisateurs"]
     : ["/app/devis", "/app/catalogue", "/app/inspirations", "/app/marques", "/app/echantillons", "/app/demandes"];
   const links = (
     <div
@@ -540,7 +537,7 @@ function ProNav({
   return (
     <nav className="architect-nav" aria-label={t("Navigation principale")} {...ahead.handlers}>
       {ahead.links}
-      <Link to="/app" className="architect-logo" aria-label={`${APP_NAME}, ${t("accueil")}`}><Logo /></Link>
+      <Link to={admin ? "/app/admin" : "/app"} className="architect-logo" aria-label={`${APP_NAME}, ${t("accueil")}`}><Logo /></Link>
       <div className="architect-pages">
         {primary.map((path) => palettePages.find((p) => p.to === path)).filter((p) => p !== undefined).map(link)}
         <details className="action-menu" key={`secondary-${locationKey}`}>
@@ -556,14 +553,6 @@ function ProNav({
         <Form method="post" action="/app?index">
           <Button type="submit" variant="secondary" aria-label={t(LIBELLES.nouveauDevis)} title={t(LIBELLES.nouveauDevis)} disabled={creating}>
             <Plus size={16} aria-hidden="true" /><span>{t(LIBELLES.nouveauDevis)}</span>
-          </Button>
-        </Form>
-      )}
-      {admin && !demo && !canQuote && (
-        <Form method="post" action="/app/changer-de-vue">
-          <Button type="submit" variant="secondary" aria-label={t("Ouvrir le compte architecte")}
-            title={t("Ouvrir le compte architecte")} disabled={moving.state !== "idle"}>
-            <ArrowLeftRight size={16} aria-hidden="true" /><span>{t("Vue architecte")}</span>
           </Button>
         </Form>
       )}

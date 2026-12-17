@@ -1,4 +1,5 @@
 import { FilePlus2, Images, SlidersHorizontal, Truck } from "lucide-react";
+import type { AddResult } from "../components/catalog/AddToQuote";
 import { ChoiceLists, ProductChoices, Quantity, useProductChoices } from "../components/catalog/ProductChoices";
 import { translateLead } from "../i18n/core";
 import { orderCards } from "../domain/catalog-order";
@@ -406,9 +407,9 @@ export default function Catalogue() {
   const dockTarget = changingQuote ? quotes.find((q) => String(q.id) === nextTarget)?.id : openQuote?.id;
   const selectedQuote = quotes.find((q) => q.id === openQuote?.id);
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
-  const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string; lines?: string[] }>();
+  const adder = useFetcher<AddResult>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
-  const [added, setAdded] = useState<{ title: string; product: string; where: string; quote: number; choice: number; room?: string } | null>(null);
+  const [added, setAdded] = useState<{ title: string; product: string; where: string; quote: number | "new"; choice: number; room?: string } | null>(null);
   const [roomId, setRoomId] = useState("");
   // Depuis le projet entier, proposer de choisir la pièce au moment de l'ajout.
   useEffect(() => {
@@ -429,12 +430,12 @@ export default function Catalogue() {
     where = lastRoom ? tt("dans {room}", { room: lastRoom }) : "",
     qty = "1",
   ) => {
-    if (!openQuote || addingBlocked) return;
+    if (!choices.canQuote || addingBlocked || (placement && !openQuote)) return;
     const initialChoice = choice.current;
-    const distribute = choices.enabled && !placement;
+    const distribute = !placement && (choices.enabled || !openQuote);
     let ids: string[] = [];
     let names: string[] = [];
-    let dest = openQuote.id;
+    let dest: number | "new" | undefined = openQuote?.id;
     const variant =
       distribute || p.variants > 1
         ? await chooseFinish({
@@ -443,26 +444,24 @@ export default function Catalogue() {
             variantId: p.variants > 1 && !p.variantTitle ? undefined : p.id,
             action: !distribute && where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
             destination: distribute ? {
-              project: openQuote.title, rooms: openQuote.sections, initial: room?.id, qty: Number(qty),
+              project: openQuote?.title ?? "", rooms: openQuote?.sections ?? [], initial: room?.id, qty: Number(qty),
               catalogue: {
-                id: openQuote.id,
-                choices: [selectedQuote ?? { ...openQuote, customer: null }, ...otherQuotes].map((q) => ({
+                id: openQuote?.id,
+                choices: (openQuote ? [selectedQuote ?? { ...openQuote, customer: null }, ...otherQuotes] : quotes).map((q) => ({
                   id: q.id, title: q.title, detail: [q.number, q.customer].filter(Boolean).join(" · "),
                 })),
               },
               select: (picked, quantity, quoteId, titles) => {
                 ids = picked;
                 qty = String(quantity);
-                dest = quoteId ?? openQuote.id;
+                dest = quoteId;
                 names = titles ?? [];
               },
             } : undefined,
           })
         : p.id;
-    if (!variant || initialChoice !== choice.current) return;
-    if (distribute) {
-      where = tt("dans {room}", { room: names.join(", ") || tt("À répartir") });
-    }
+    if (!variant || !dest || initialChoice !== choice.current) return;
+    if (distribute) where = names.join(", ") || tt("À répartir");
     setAdded({ title: p.title, product: p.numericId, where, quote: dest, choice: initialChoice,
       room: distribute ? (ids.length === 1 ? ids[0] : "") : undefined });
     const data = new FormData();
@@ -515,17 +514,19 @@ export default function Catalogue() {
   useEffect(() => {
     const d = adder.data;
     if (adder.state !== "idle" || !d?.ok || !added) return;
-    if (d.quote !== added.quote) return;
+    if (!d.quote || (added.quote !== "new" && d.quote !== added.quote)) return;
     if (added.choice === choice.current && added.room !== undefined) {
-      saveRoom(added.quote, added.room);
+      saveRoom(d.quote, added.room);
       // Après la réponse serveur, React termine déjà un rendu. Seul un clic direct exige un changement synchrone.
-      if (added.quote !== openQuote?.id) chooseQuote(added.quote, false);
+      if (d.quote !== openQuote?.id) chooseQuote(d.quote, false);
       else setRoomId(added.room);
     }
-    const quote = String(added.quote),
+    const quote = String(d.quote),
       product = added.product;
     toast(
-      tt("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" }),
+      added.room !== undefined && d.quoteTitle
+        ? tt("Ajouté à {quote}, {room}.", { quote: d.quoteTitle, room: added.where })
+        : tt("{title} ajouté{v1}", { title: added.title, v1: added.where ? ` ${added.where}` : "" }),
       d.line
         ? () => {
             const form = new FormData();
@@ -551,7 +552,7 @@ export default function Catalogue() {
     added && adder.state === "idle" && adder.data?.ok ? adder.data : null,
     () => setAdded(null),
   );
-  const addedHere = added && added.quote === openQuote?.id && adder.state === "idle" && adder.data?.ok ? added.product : "";
+  const addedHere = added && adder.data?.quote === openQuote?.id && adder.state === "idle" && adder.data?.ok ? added.product : "";
 
   const query = (apres?: string) => `?${catalogSearch({ ...filters, after: apres })}`;
   /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
@@ -954,7 +955,7 @@ export default function Catalogue() {
               ) : null
             ) : openQuote ? null : (
               <span className="dock-hint">
-                {tt("Choisissez le devis en cours pour y ajouter des produits.")}
+                {tt("Vous pouvez aussi choisir le devis au moment de l’ajout.")}
               </span>
             )}
           </span>
@@ -978,6 +979,9 @@ export default function Catalogue() {
             </Link>
           )}
         </div>
+      )}
+      {!openQuote && !quotes.length && added && adder.state === "idle" && adder.data?.error && (
+        <p role="alert" className="error">{tt(adder.data.error)}</p>
       )}
       {pieces && choices.canQuote && (
         <div className="service-note">
@@ -1016,7 +1020,7 @@ export default function Catalogue() {
                   setDropKey("");
                 }}
               >
-                {openQuote && !p.group && (
+                {choices.canQuote && !p.group && (
                   // Avant le chargement du script, le serveur ouvre la fiche pour confirmer les choix.
                   <Form
                     method="post"
@@ -1029,7 +1033,7 @@ export default function Catalogue() {
                   >
                     <input type="hidden" name="variant" value={p.id} />
                     {choices.enabled ? <Quantity title={p.title} /> : <input type="hidden" name="qty" value="1" />}
-                    <input type="hidden" name="quote" value={openQuote.id} />
+                    <input type="hidden" name="quote" value={openQuote?.id ?? NO_QUOTE} />
                     <input type="hidden" name="placement" value={room ? `section:${room.id}` : "end"} />
                     {choices.enabled && !room && <input type="hidden" name="room" value="project" />}
                     <input type="hidden" name="retour" value={`/app/catalogue${location.search}`} />
@@ -1037,8 +1041,8 @@ export default function Catalogue() {
                       // Le « + » devient une coche le temps du bandeau « Ajouté »
                       // (mouvement.css) : les deux signes sont là, l'un remplace l'autre.
                       className={`catalogue-add${addedHere === p.numericId ? " is-ajoute" : ""}`}
-                      aria-label={choices.enabled
-                        ? [addedHere === p.numericId ? tt("Ajouté") : tt("Ajouter au devis"), p.title, openQuote.title, room?.title].filter(Boolean).join(" · ")
+                      aria-label={choices.enabled || !openQuote
+                        ? [addedHere === p.numericId ? tt("Ajouté") : tt("Ajouter au devis"), p.title, openQuote?.title, room?.title].filter(Boolean).join(" · ")
                         : tt("Ajouter {title} au devis {title_}", { title: p.title, title_: openQuote.title })}
                       title={lastRoom ? tt("Ajouter dans {lastRoom}", { lastRoom }) : tt("Ajouter au devis")}
                       disabled={addingBlocked || adder.state !== "idle"}
@@ -1056,9 +1060,9 @@ export default function Catalogue() {
                   </Form>
                 )}
                 {!p.group && <ProductChoices choices={choices} id={p.numericId} title={p.title} />}
-                {!openQuote && !p.group && choices.enabled && (
+                {!choices.canQuote && !p.group && choices.enabled && (
                   <Link className="card-choose" to={cardHref(p)}>
-                    {choices.canQuote ? tt("Ajouter au devis") : tt("Voir la fiche")}
+                    {tt("Voir la fiche")}
                   </Link>
                 )}
                 <Link

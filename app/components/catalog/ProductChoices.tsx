@@ -61,7 +61,7 @@ export function useProductChoices() {
 }
 type Choices = ReturnType<typeof useProductChoices>;
 
-export function ProductChoices({ choices, id, title }: { choices: Choices; id: string; title: string }) {
+export function ProductChoices({ choices, id, title, detail }: { choices: Choices; id: string; title: string; detail?: boolean }) {
   const { t } = useT();
   if (!choices.enabled) return null;
   const saved = choices.ids.favorites.includes(id);
@@ -70,8 +70,9 @@ export function ProductChoices({ choices, id, title }: { choices: Choices; id: s
     <div className="product-choices">
       <Button variant="secondary" type="button" className="save-product" aria-pressed={saved}
         title={saved ? t("Retirer des favoris") : t("Enregistrer dans les favoris")}
-        aria-label={t("Favoris · {title}", { title })} onClick={() => choices.toggle("favorites", id)}>
+        aria-label={detail ? undefined : t("Favoris · {title}", { title })} onClick={() => choices.toggle("favorites", id)}>
         <Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+        {detail && (saved ? t("Enregistré") : t("Enregistrer"))}
       </Button>
       <Button variant="secondary" type="button" className="compare-product" aria-pressed={compared}
         aria-label={t("Comparer · {title}", { title })} onClick={() => choices.toggle("compare", id)}>
@@ -82,17 +83,17 @@ export function ProductChoices({ choices, id, title }: { choices: Choices; id: s
   );
 }
 
-export function ChoiceLists({ choices, target }: { choices: Choices; target: string | null }) {
+export function ChoiceLists({ choices, target, detail }: { choices: Choices; target: string | null; detail?: boolean }) {
   const { t } = useT();
   if (!choices.enabled) return null;
   const { ids, dialog, setDialog } = choices;
   return (
     <>
-      <Button variant="secondary" type="button" className="choice-list" onClick={() => setDialog("favorites")}>
+      {!detail && <Button variant="secondary" type="button" className="choice-list" onClick={() => setDialog("favorites")}>
         <Bookmark size={16} aria-hidden="true" />{t("Favoris")}{ids.favorites.length > 0 && ` · ${ids.favorites.length}`}
-      </Button>
-      {ids.compare.length > 0 && <Button variant="secondary" type="button" className="choice-list" onClick={() => setDialog("compare")}>
-        <Columns2 size={16} aria-hidden="true" />{t("Comparer")} · {ids.compare.length}
+      </Button>}
+      {ids.compare.length >= (detail ? 2 : 1) && <Button variant="secondary" type="button" className="choice-list" onClick={() => setDialog("compare")}>
+        <Columns2 size={16} aria-hidden="true" />{detail ? t("Voir la comparaison") : t("Comparer")} · {ids.compare.length}
       </Button>}
       {dialog && <ChoiceDialog list={dialog} choices={choices} target={target} />}
     </>

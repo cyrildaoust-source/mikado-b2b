@@ -7,7 +7,7 @@ import { customerQuotesHref } from "../domain/relations";
 import { Disclosure } from "../components/Disclosure";
 import { context, requireAdmin } from "../services/context.server";
 import { loadOrders, type ProjectOrders } from "../services/orders.server";
-import { brandStep, orderCounts, ORDER_VIEWS, receivedOf, type OrderView } from "../domain/order-status";
+import { brandStep, orderCounts, ORDER_VIEWS, orderView, receivedOf } from "../domain/order-status";
 import type { BrandOrderView } from "../domain/orders";
 import { BrandLines, BrandSchedule, orderDay } from "../components/orders/OrderControls";
 import { BrandControls, DeliveredControl } from "../components/orders/TeamOrderControls";
@@ -24,7 +24,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
   requireAdmin(c);
   const url = new URL(request.url);
   const project = Number(url.searchParams.get("projet")) || null;
-  const view: OrderView = ORDER_VIEWS.find((v) => v.key === url.searchParams.get("vue"))?.key ?? "a-commander";
   // Projets livrés : 25 par tranche, « Voir plus » pour les suivants
   // (14/12/2026). Les projets en cours sont tous là : c'est le travail du jour.
   const delivered = voirPlus(url, "livres");
@@ -35,7 +34,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return {
     projects,
     shopifyError,
-    view,
+    view: orderView(url.searchParams.get("vue"), project ? projects[0]?.progress.step : undefined),
     project,
     deliveredTotal,
     deliveredPage: delivered.cut(

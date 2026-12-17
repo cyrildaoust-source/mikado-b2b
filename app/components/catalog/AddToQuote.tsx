@@ -7,6 +7,7 @@ import { useToast } from "../ui/Toast";
 import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { RadioGroup, RadioGroupItem } from "~/components/ui/radio-group";
+import { useAfterProductAdd } from "./QuoteDestination";
 import { RoomAllocation } from "./RoomAllocation";
 import { ChoiceSelect } from "../ChoiceSelect";
 import { Input } from "~/components/ui/input";
@@ -35,7 +36,7 @@ export type AddResult = {
  */
 export function AddToQuote({
   panels,
-  requireChoice,
+  target,
   quotes,
   variantId,
   qty,
@@ -43,7 +44,7 @@ export function AddToQuote({
   canCreate,
   disabled,
 }: {
-  requireChoice: boolean;
+  target: string | null;
   panels: QuotePanel[];
   quotes: QuoteChoice[];
   variantId: string;
@@ -54,12 +55,12 @@ export function AddToQuote({
 }) {
   const { t } = useT();
   const toast = useToast();
+  const afterAdd = useAfterProductAdd();
   const [params, setParams] = useSearchParams();
   const add = useFetcher<AddResult>({ key: "ajout-fiche" });
   const undo = useFetcher<AddResult>();
   const box = useRef<HTMLDetailsElement>(null);
-  const first = panels[0]?.id ?? quotes[0]?.id;
-  const initialQuote = requireChoice && first ? "" : first ? String(first) : "new";
+  const initialQuote = target ?? (!quotes.length && canCreate ? "new" : "");
   const [quoteId, setQuoteId] = useState(initialQuote);
   // Les pièces des devis moins récents ne sont pas préchargées.
   function selectQuote(id: string) {
@@ -97,6 +98,7 @@ export function AddToQuote({
   useEffect(() => {
     const d = add.data;
     if (add.state !== "idle" || !d?.ok || !d.quote) return;
+    afterAdd(d.quote);
     if (box.current) box.current.open = false;
     if (room && room !== NEW_ROOM) saveRoom(d.quote, room === "project" || room === "multiple" ? "" : room);
     const revert = new FormData();
@@ -155,9 +157,8 @@ export function AddToQuote({
         <input type="hidden" name="variant" value={variantId} />
         <label>
           {t("Devis")}
-          <ChoiceSelect label={t("Devis")} name="quote" value={quoteId} onChange={selectQuote}
+          <ChoiceSelect label={t("Devis")} name="quote" value={quoteId} placeholder={t("Choisir…")} onChange={selectQuote}
             options={[
-              ...(!quoteId ? [{ value: "", label: t("Choisir…") }] : []),
               ...ordered.map((q) => ({
                 value: String(q.id),
                 label: tidy(q.title),

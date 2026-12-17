@@ -344,7 +344,7 @@ export function DashboardView({
       <header className="dash-head">
         <div>
           <h1>
-            {name ? tt("Bonjour, {name}", { name }) : tt("Accueil")}
+            {admin && !canQuote ? tt("Synthèse des projets") : name ? tt("Bonjour, {name}", { name }) : tt("Accueil")}
           </h1>
           <p className="dash-today">{today}</p>
         </div>

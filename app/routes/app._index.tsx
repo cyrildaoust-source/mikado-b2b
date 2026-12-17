@@ -1,4 +1,5 @@
 import {
+  redirect,
   useLoaderData,
   useActionData,
   type LoaderFunctionArgs,
@@ -35,6 +36,8 @@ export async function loader(args: LoaderFunctionArgs) {
   const canQuote = canCreateQuotes(c);
   const architect = c.user && c.user.role !== "admin" ? c.user : null;
   const url = new URL(args.request.url);
+  if (!canQuote && c.user?.role === "admin" && url.searchParams.get("vue") !== "projets")
+    throw redirect("/app/admin");
   const who = url.searchParams.get("qui");
   const [dashboard, tier, firm, feed] = await Promise.all([
     loadDashboard(c.shop, ownerScope(c), c.admin, c.demo),

@@ -806,11 +806,13 @@ export const en = {
   "Tout replier": "Collapse all",
   "Tout déplier": "Expand all",
   "Commission de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).": "{REFERRAL_RATE} % commission ({REFERRAL_MONTHS} months).",
-  "Vue architecte": "Architect view",
-  "Ouvrir le compte architecte":
-    "Open the architect account",
-  "Ouvrir Mikado Studio":
-    "Open Mikado Studio",
+  "Synthèse des projets": "Project overview",
+  "Statistiques": "Statistics",
+  "commande": "order",
+  "commandes": "orders",
+  "projet": "project",
+  "projets": "projects",
+  "Plus de tâches": "More tasks",
   "Vous signez au nom de {studio}.":
     "You are signing on behalf of {studio}.",
   "Navigation principale":
@@ -2298,8 +2300,10 @@ export const en = {
     "{length} product",
   "Vide":
     "Empty",
-  "Choisissez le devis en cours pour y ajouter des produits.":
-    "Pick the current quote to add products to it.",
+  "Vous pouvez aussi choisir le devis au moment de l’ajout.":
+    "You can also choose a quote when adding a product.",
+  "Voir la comparaison":
+    "View comparison",
   "le devis":
     "the quote",
   "Fermer le catalogue":

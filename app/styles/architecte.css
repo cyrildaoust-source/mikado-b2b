@@ -554,6 +554,7 @@
 .compare-product { padding-inline: var(--espace-4); background: transparent; border: 0; color: var(--ink-3); }
 .product-choices [aria-pressed=true] { color: var(--bleu-mikado-pro); background: var(--field); }
 .detail-selection { margin-top: var(--espace-12); }
+.detail-selection .save-product { width: auto; padding-inline: var(--control-pad); }
 .choice-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--taille-200)), 1fr));

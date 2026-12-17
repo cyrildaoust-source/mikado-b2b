@@ -42,17 +42,21 @@ export default function FinishDialog({ req, onFinish }: {
   const [error, setError] = useState<Shown | null>(null);
   const target = req.destination;
   const catalogue = target?.catalogue;
-  const [quote, setQuote] = useState(catalogue?.id);
+  const [quote, setQuote] = useState<number | "new" | undefined>(catalogue?.id);
   const [loadedRooms, setLoadedRooms] = useState<{ id: number; rooms: { id: string; title: string }[] }>();
   const [roomError, setRoomError] = useState(false);
   const [retry, setRetry] = useState(0);
-  const options = quote === catalogue?.id ? target?.rooms : loadedRooms?.id === quote ? loadedRooms?.rooms : undefined;
+  const options = !catalogue ? target?.rooms
+    : !quote ? undefined
+    : quote === "new" ? []
+    : quote === catalogue.id ? target?.rooms
+    : loadedRooms?.id === quote ? loadedRooms.rooms : undefined;
   const [quantity, setQuantity] = useState(target?.qty ?? 1);
   const [rooms, setRooms] = useState<string[]>(target?.initial ? [target.initial] : []);
   const [value, setValue] = useState(req.variantId || "");
 
   useEffect(() => {
-    if (!quote || quote === catalogue?.id) return;
+    if (typeof quote !== "number" || quote === catalogue?.id) return;
     const ctrl = new AbortController();
     fetch(`/app/catalog?kind=quote-rooms&devis=${quote}`, { signal: ctrl.signal })
       .then(async (response) => {
@@ -154,18 +158,22 @@ export default function FinishDialog({ req, onFinish }: {
       )}
       {catalogue && data && (
         <div className="finish-quote">
-          <ChoiceSelect name="quote" label={t("Devis")} inline value={String(quote)}
-            options={catalogue.choices.map((q) => ({ value: String(q.id), label: q.title, detail: q.detail }))}
+          <ChoiceSelect name="quote" label={t("Devis")} inline value={String(quote ?? "")} placeholder={t("Choisir…")}
+            options={[
+              ...catalogue.choices.map((q) => ({ value: String(q.id), label: q.title, detail: q.detail })),
+              { value: "new", label: t("Nouveau devis") },
+            ]}
             onChange={(value) => {
-              if (Number(value) === quote) return;
+              const next = value === "new" ? "new" : Number(value);
+              if (next === quote) return;
               setRooms([]);
               setLoadedRooms(undefined);
               setRoomError(false);
-              setQuote(Number(value));
+              setQuote(next);
             }} />
         </div>
       )}
-      {target && data && (options
+      {target && data && (!catalogue || typeof quote === "number") && (options
         ? <RoomAllocation project={catalogue ? undefined : target.project} options={options}
             rooms={rooms} setRooms={setRooms} qty={quantity} />
         : roomError ? (
@@ -189,7 +197,7 @@ export default function FinishDialog({ req, onFinish }: {
           target?.select(rooms, quantity, quote, options?.filter((r) => rooms.includes(r.id)).map((r) => r.title));
           onFinish(value);
         }}>
-          {rooms.length > 1 ? t("Ajouter à {count} pièces", { count: rooms.length }) : req.action || t("Ajouter au devis")}
+          {quote === "new" ? t("Créer le devis") : rooms.length > 1 ? t("Ajouter à {count} pièces", { count: rooms.length }) : req.action || t("Ajouter au devis")}
         </Button>
       </DialogFooter>
     </Modal>

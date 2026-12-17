@@ -808,8 +808,7 @@ async function measureWidth(w) {
       return `navigation vers ${to} impossible : ${error.message.split("\n")[0]}`;
     }
   };
-  // Le catalogue propose le dernier brouillon. Les liens suivants doivent
-  // garder ce projet, même quand on quitte la grille pendant plusieurs pages.
+  // Le lien suivant reprend uniquement un éventuel projet explicite.
   let project;
   let initialY;
   for (const path of targets) {
@@ -1758,7 +1757,7 @@ if (fiche) for (const [w, lang] of [[1100, "fr-BE"], [1440, "nl-BE"], [1440, "en
 }
 for (const w of [375, 1440]) {
   const height = w === 375 ? 780 : 900;
-  if (fiche) await parcours(w, height, "/app/catalogue/:fiche", "fiche · devis existant → nouveau → existant", async (page, row) => {
+  if (fiche && ouvert) await parcours(w, height, "/app/catalogue/:fiche?devis=:ouvert", "fiche · devis existant → nouveau → existant", async (page, row) => {
     await page.locator(".product-add > summary").click();
     const form = page.locator("#product-add");
     const quote = form.locator("[data-field=quote]");
@@ -2183,8 +2182,10 @@ if (args.pagination) {
       await page.goBack();
       await page.locator(".catalogue-card").first().waitFor();
       await settle(page, 300);
-      if (new URL(page.url()).searchParams.get("devis") !== "aucun" || await page.locator(".catalogue-add").count())
-        throw new Error("l’ancien devis est revenu avec les boutons d’ajout au retour");
+      if (new URL(page.url()).searchParams.get("devis") !== "aucun" ||
+          await page.locator('.dock-open, .catalogue-add-form input[name=quote]:not([value=aucun])').count())
+        throw new Error("l’ancien devis est revenu au retour");
+      await page.locator(".catalogue-add:enabled").first().waitFor();
     }, args.pagination);
   }
   for (const inQuote of [false, true]) {
@@ -2534,9 +2535,8 @@ if (args.pagination) {
       await checkCard(page, card, href);
     }, args.pagination);
   }
-  // La première grille utilise le projet implicite. Le menu lie la seconde
-  // au même projet explicitement. Le retour restaure la profondeur d'origine.
-  await parcours(390, 720, "/app/catalogue", "catalogue · même recherche à deux profondeurs", async (page, row) => {
+  // Le tri vide donne la même recherche à deux entrées distinctes de l’historique.
+  await parcours(390, 720, "/app/catalogue?tri=", "catalogue · même recherche à deux profondeurs", async (page, row) => {
     const cards = page.locator(".catalogue-card");
     while (await cards.count() < 30) {
       const n = await cards.count();
@@ -2550,13 +2550,11 @@ if (args.pagination) {
     const before = await card.boundingBox();
     const toggle = await page.locator(".pro-nav-toggle").boundingBox();
     await page.touchscreen.tap(toggle.x + toggle.width / 2, toggle.y + toggle.height / 2);
-    const project = await activeProject(page);
-    if (!project) throw new Error("projet de la première grille introuvable");
-    const catalogue = forProject("/app/catalogue", project);
+    if (await activeProject(page)) throw new Error("projet sélectionné sans choix explicite");
+    const catalogue = "/app/catalogue";
     await page.locator(`${NAV_SHEET} a[href="${catalogue}"]:visible`).first().click();
     await page.waitForURL(args.pagination + catalogue);
-    const target = page.locator('.catalogue-filters input[name="devis"]');
-    await target.waitFor({ state: "attached" });
+    if (await activeProject(page)) throw new Error("projet ajouté par le menu");
     await settle(page, 300);
     const search = page.locator('.catalogue-filters input[name="q"]');
     await search.fill("EV8H");
@@ -2568,8 +2566,8 @@ if (args.pagination) {
     await page.goBack();
     // L’URL change avant le rendu du catalogue restauré. Mesurer dès
     // son apparition puis après les éventuelles réponses de pagination.
-    await page.waitForURL(args.pagination + "/app/catalogue");
-    await target.waitFor({ state: "detached" });
+    await page.waitForURL(args.pagination + "/app/catalogue?tri=");
+    await card.waitFor();
     const restored = await scrollY(page);
     await settle(page, 300);
     row.scroll = Math.max(Math.abs(restored - y), Math.abs(await scrollY(page) - y));
@@ -2839,8 +2837,7 @@ await parcours(390, 780, "/app/catalogue?devis=aucun", "catalogue · rechercher 
     throw new Error("recherche encore affichée au retour au catalogue");
 });
 
-// Changer de rayon ou effacer une recherche ne doit pas réactiver le
-// devis par défaut quand l'architecte a choisi de parcourir sans devis.
+// Le rayon et les filtres doivent respecter le choix de parcourir sans devis.
 await parcours(1440, 900, "/app/catalogue?devis=aucun", "catalogue · rayon et filtres sans devis", async (page) => {
   await page.locator('.catalogue-shelves a[href*="univers=luminaires"]').click();
   await page.locator('.catalogue-filters input[name="univers"][value="luminaires"]').waitFor({ state: "attached" });
@@ -2857,7 +2854,9 @@ await parcours(1440, 900, "/app/catalogue?devis=aucun", "catalogue · rayon et f
   await page.locator(".breadcrumb a").first().click();
   await page.locator(".catalogue-card").first().waitFor();
   if (new URL(page.url()).searchParams.get("devis") !== "aucun" ||
-      await page.locator(".dock-open, .catalogue-add").count()) throw new Error("devis réactivé par le fil d’Ariane");
+      await page.locator('.dock-open, .catalogue-add-form input[name=quote]:not([value=aucun])').count())
+    throw new Error("devis réactivé par le fil d’Ariane");
+  await page.locator(".catalogue-add:enabled").first().waitFor();
 });
 
 // Une réponse pendant le défilement ne doit pas placer les champs sous la

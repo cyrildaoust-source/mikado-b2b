@@ -38,18 +38,13 @@ export default function AccountActions({ role, fromAdmin, demo, title, label, cl
           </>
         )}
         {role === "admin" && (
-          <>
-            <DropdownMenuItem asChild>
-              <Link to="/mark">{t("Règles du design")}</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => submit({ vue: "studio" }, { method: "post", action: "/app/changer-de-vue" })}>
-              {t("Ouvrir Mikado Studio")}
-            </DropdownMenuItem>
-          </>
+          <DropdownMenuItem asChild>
+            <Link to="/mark">{t("Règles du design")}</Link>
+          </DropdownMenuItem>
         )}
-        {(role === "admin" || fromAdmin) && (
+        {fromAdmin && (
           <DropdownMenuItem onSelect={() => submit({}, { method: "post", action: "/app/changer-de-vue" })}>
-            {fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}
+            {t("Revenir à l'administration")}
           </DropdownMenuItem>
         )}
         {!demo && <DropdownMenuItem onSelect={() => submit({}, { method: "post", action: "/deconnexion" })}>

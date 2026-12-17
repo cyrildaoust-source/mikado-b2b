@@ -12,6 +12,10 @@ export default async function destination(browser, base) {
   };
 
   try {
+    assert.equal(await quote.inputValue(), "aucun");
+    assert.equal(await page.locator(".dock-open").count(), 0);
+    assert.equal(await nav.getByRole("link", { name: "Catalogue", exact: true }).getAttribute("href"), "/app/catalogue");
+    await page.goto(base + "/app/catalogue?devis=3", { waitUntil: "networkidle" });
     await check("3");
     await nav.locator('a[href="/app/devis"]').click();
     await page.locator('.project-open[href="/app/quotes/2"]').click();
@@ -42,8 +46,9 @@ export default async function destination(browser, base) {
 
     for (const target of ["aucun", "999876", "invalid"]) {
       await page.goto(base + "/app/catalogue?devis=" + target, { waitUntil: "networkidle" });
-      assert.equal(await quote.count(), 0);
-      await page.locator(".card-choose").first().click();
+      assert.equal(await quote.inputValue(), "aucun");
+      assert.equal(await page.locator(".dock-open").count(), 0);
+      await page.locator(".catalogue-card:not(.is-group)").first().click();
       await page.locator(".product-add summary").click();
       await page.locator('[data-field="quote"]').waitFor();
       assert.equal(await page.locator('.product-add input[name="quote"]').inputValue(), "");

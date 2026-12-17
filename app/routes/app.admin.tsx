@@ -1,5 +1,6 @@
 import { Link, useLoaderData, type LoaderFunctionArgs } from "react-router";
-import { Progress } from "../components/ui/Progress";
+import { ChevronRight } from "lucide-react";
+import { money } from "../domain/format";
 import { Disclosure } from "../components/Disclosure";
 import { ProjectPreview } from "../components/ProjectPreview";
 import { useListPreview } from "../components/VoirPlus";
@@ -49,9 +50,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
       supplier,
       receiving: toReceive(supplier),
       kpis,
-      todos: voirPlus(url, "actions").cut(todos, todos.length),
+      todos: voirPlus(url, "actions", 4).cut(todos, todos.length),
       today: now.toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Brussels" }),
-      partial: dashboard.truncated || dashboard.shopifyError,
+      partial: dashboard.truncated || dashboard.shopifyError || orders.shopifyError,
     },
     issues,
     recent,
@@ -65,29 +66,41 @@ export default function Administration() {
 
   return (
     <main className="workspace">
-      <header className="dash-head">
-        <h1>{t("Administration")}</h1>
-        {demo && <span className="demo-ribbon">{t("Démonstration · données et délais fictifs")}</span>}
-        <Button asChild><Link to="/app/a-facturer">{t("À facturer")}</Link></Button>
-      </header>
-      <Disclosure className="overview-panel" id="admin-daily" title={t("Activité")} aside={daily.today}>
-        <AdminHome {...daily} />
-      </Disclosure>
-      <nav className="dash-stats operation-stages" aria-label={t("Commandes")}>
-        {ORDER_VIEWS.map(({ key, label }) => (
-          <Link className="dash-stat" to={`/app/commandes?vue=${key}`} key={key}>
-            <span>{t(label)}</span>
-            <strong>{counts[key]}</strong>
-            <Progress aria-label={t(label)} value={counts[key]} max={Math.max(1, ...Object.values(counts))} />
-          </Link>
-        ))}
-      </nav>
-      <OpenIssuesSection issues={issues} />
-      <section className="dash-section" aria-labelledby="admin-projects">
-        <div className="dash-section-head">
-          <h2 id="admin-projects">{t("Projets récents")}</h2>
-          <Link to="/app/activite">{t("Toute l’activité")}</Link>
+      <header className="dash-head admin-head">
+        <div>
+          <h1>{t("Administration")}</h1>
+          <p className="dash-today">{daily.today}</p>
         </div>
+        {demo && <span className="demo-ribbon">{t("Démonstration · données et délais fictifs")}</span>}
+        <Button asChild variant={daily.kpis.toInvoice.value ? "default" : "outline"}>
+          <Link to="/app/a-facturer">
+            {t("À facturer")} · {money(daily.kpis.toInvoice.value)} {t("HTVA")}
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        </Button>
+      </header>
+      <nav className="dash-stats operation-stages" aria-label={t("Commandes")}>
+        {ORDER_VIEWS.map(({ key, label }) => {
+          const count = counts[key];
+          const unit = key === "a-commander" || key === "en-route"
+            ? count === 1 ? t("commande") : t("commandes")
+            : count === 1 ? t("projet") : t("projets");
+          return (
+            <Link className="dash-stat" data-pending={count && key !== "livres" ? "" : undefined} to={`/app/commandes?vue=${key}`} key={key}>
+              <span>{t(label)} <ChevronRight size={16} aria-hidden="true" /></span>
+              <span><strong>{count}</strong> {unit}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <AdminHome {...daily} />
+      {issues.length > 0 && (
+        <Disclosure className="overview-panel" title={t("Problèmes à la livraison")} aside={issues.length}>
+          <OpenIssuesSection issues={issues} />
+        </Disclosure>
+      )}
+      <Disclosure className="overview-panel" id="admin-projects" title={t("Projets récents")}>
+        <Link to="/app/activite">{t("Toute l’activité")}</Link>
         {recent.length ? (
           <>
             <ul className="dash-todo-list">
@@ -112,7 +125,7 @@ export default function Administration() {
         ) : (
           <p className="dash-empty">{t("Aucun projet en cours.")}</p>
         )}
-      </section>
+      </Disclosure>
     </main>
   );
 }
