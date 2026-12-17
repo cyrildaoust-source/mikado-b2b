@@ -4056,6 +4056,10 @@ export const en = {
     "No archived quotes.",
   "Chercher une marque":
     "Search for a brand",
+  "Pagination des marques interrompue.": "Brand pagination was interrupted.",
+  "Masquées · {n}": "Hidden · {n}",
+  "Les marques masquées restent visibles ici pour l’équipe.": "Only the team can see hidden brands.",
+  "La liste des marques est momentanément indisponible.": "The brand list is temporarily unavailable.",
   "Aucune marque ne correspond à « {q} ».":
     "No brand matches “{q}”.",
   "Vouliez-vous dire {marque} ?":
@@ -5047,8 +5051,8 @@ export const en = {
     "Shopify search unavailable. Check the permissions, then try again.",
   "Marque manquante.":
     "Brand missing.",
-  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte n'a pas de vignette.":
-    "SVG, PNG, JPEG or WebP, 1 MB maximum. Without a logo, the card has no thumbnail.",
+  "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Le logo reste réservé à l’administration.":
+    "SVG, PNG, JPEG or WebP, 1 MB maximum. Only the admin team sees the logo.",
   "Demande écartée. Le demandeur en est prévenu par e-mail.":
     "Request declined. The applicant is notified by email.",
   "Demande écartée, sans message au demandeur.":

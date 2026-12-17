@@ -97,6 +97,9 @@ async function run() {
       const result = await checkRecovery(db, process.argv.slice(2));
       console.log("MIKADO_ACCESS", JSON.stringify(result));
     }
+    // Aucun nom ni fichier privé dans les journaux de déploiement.
+    const hidden = await db.brandSetting.count({ where: { vendor: { not: "Mikado Deco" }, visible: false } });
+    console.log("MIKADO_CHECK brand directory", JSON.stringify({ hidden }));
     console.log("MIKADO_CHECK production Supabase");
   } finally {
     await db.$disconnect();

@@ -165,7 +165,7 @@ export function netPrice(amount: string, taxesIncluded: boolean) {
   return taxesIncluded ? Math.round(cents(amount) / 1.21) : cents(amount);
 }
 
-export async function brandRules(): Promise<BrandRule[]> {
+export async function brandRules() {
   return db.brandSetting.findMany({ orderBy: { vendor: "asc" }, omit: { logo: true, logoPath: true } });
 }
 
@@ -385,29 +385,13 @@ export async function catalogFacets(admin: Admin | null) {
       ),
       keywords: categoryKeywords(demoProducts.map((p) => p.productType)),
     };
-  const [data, types] = await Promise.all([shopVendors(admin), allProductTypes(admin)]);
+  const [vendors, types] = await Promise.all([allVendors(admin), allProductTypes(admin)]);
   const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
   return {
-    vendors: data.productVendors.nodes.filter((v) => v && !hidden.has(v)),
+    vendors: vendors.filter((v) => !hidden.has(v)),
     types: await presentCategories(admin, types),
     keywords: categoryKeywords(types),
   };
-}
-
-function shopVendors(admin: Admin) {
-  return memo("facets", 300000, () =>
-    gql<{ productVendors: { nodes: string[] } }>(
-      admin,
-      `query Facets { productVendors(first: 250) { nodes } }`,
-    ),
-  );
-}
-
-export async function visibleVendors(admin: Admin | null): Promise<string[]> {
-  if (!admin) return (await catalogFacets(admin)).vendors;
-  const [rules, data] = await Promise.all([brandRules(), shopVendors(admin)]);
-  const hidden = new Set(rules.flatMap((r) => (r.visible ? [] : [r.vendor])));
-  return data.productVendors.nodes.filter((v) => v && !hidden.has(v));
 }
 
 async function presentCategories(admin: Admin, types: string[]) {
@@ -570,13 +554,35 @@ export async function brandFamilies(
   return ordered();
 }
 
+type VendorPage = {
+  nodes: string[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+};
+
+export async function readVendors(admin: Admin) {
+  const vendors = new Set<string>();
+  const cursors = new Set<string>();
+  let after: string | null = null;
+  for (;;) {
+    const data: { productVendors: VendorPage } = await gql(
+      admin,
+      `query Vendors($after: String) {
+        productVendors(first: 250, after: $after) { nodes pageInfo { hasNextPage endCursor } }
+      }`,
+      { after },
+    );
+    const page = data.productVendors;
+    for (const name of page.nodes) if (name) vendors.add(name);
+    if (!page.pageInfo.hasNextPage) return [...vendors];
+    after = page.pageInfo.endCursor;
+    if (!after || cursors.has(after)) throw Error("Pagination des marques interrompue.");
+    cursors.add(after);
+  }
+}
+
 export async function allVendors(admin: Admin | null) {
   if (!admin) return [...new Set(demoProducts.map((p) => p.vendor))].sort(byName);
-  const data = await gql<{ productVendors: { nodes: string[] } }>(
-    admin,
-    `query Vendors { productVendors(first: 250) { nodes } }`,
-  );
-  return data.productVendors.nodes.filter(Boolean);
+  return memo("vendors:all", 300000, () => readVendors(admin));
 }
 
 /** Fiche d'un produit. `specs: false` pour un ajout au devis : les
@@ -954,72 +960,52 @@ export async function listSampleFinishes(admin: Admin | null, q: string, after: 
   };
 }
 
-export type BrandCover = { image: string; imageAlt: string; count: number; parts: number };
-const brandCoversSchema = z.record(
+export type BrandCount = { count: number; parts: number };
+const brandCountsSchema = z.record(
   z.string(),
-  z.object({ image: z.string(), imageAlt: z.string(), count: z.number(), parts: z.number() }),
-) satisfies z.ZodType<Record<string, BrandCover>>;
+  z.object({ count: z.number(), parts: z.number() }),
+) satisfies z.ZodType<Record<string, BrandCount>>;
 
 /** Liste des marques gardée en base par `cached`. */
 export const vendorListSchema = z.array(z.string());
 
-export async function brandCovers(
+export async function brandCounts(
   admin: Admin | null,
   vendors: string[],
-): Promise<Record<string, BrandCover>> {
-  const rules = await brandRules();
+  rules: BrandRule[],
+): Promise<Record<string, BrandCount>> {
+  if (!vendors.length) return {};
   if (!admin) {
-    const out: Record<string, BrandCover> = {};
-    for (const v of vendors) {
-      const available = demoProducts.filter((p) => p.vendor === v && isVisible(p, rules));
-      const list = available.filter((p) => !p.sparePart);
-      out[v] = { image: list[0]?.image || "", imageAlt: list[0]?.title || v, count: list.length, parts: available.length - list.length };
-    }
-    return out;
+    return Object.fromEntries(vendors.map((v) => {
+      const products = demoProducts.filter((p) => p.vendor === v && isVisible(p, rules));
+      const parts = products.filter((p) => p.sparePart).length;
+      return [v, { count: products.length - parts, parts }];
+    }));
   }
-  const chunks: { vendors: string[]; query: string }[] = [];
+  // Aucun média produit n’est demandé pour l’annuaire. Une erreur de comptage
+  // ne doit pas faire disparaître les marques ni les ressources.
+  const chunks: { names: string[]; variables: Record<string, string>; query: string }[] = [];
   for (let i = 0; i < vendors.length; i += 20) {
-    const chunk = vendors.slice(i, i + 20);
-    const parts = chunk.map((v, j) => {
-      const q = JSON.stringify(catalogQuery(rules, { vendors: [v] }));
-      const spare = JSON.stringify(catalogQuery(rules, { vendors: [v], rayon: "pieces" }));
-      return `p${j}: products(first: 1, query: ${q}, sortKey: UPDATED_AT, reverse: true) {
-            nodes { title featuredMedia { preview { image { url(transform: { maxWidth: 640 }) altText } } } }
-          }
-          c${j}: productsCount(query: ${q}) { count }
-          s${j}: productsCount(query: ${spare}) { count }`;
-    });
-    chunks.push({ vendors: chunk, query: `query BrandCovers { ${parts.join("\n")} }` });
+    const names = vendors.slice(i, i + 20);
+    const variables: Record<string, string> = {};
+    for (const [j, vendor] of names.entries()) {
+      variables[`c${j}`] = catalogQuery(rules, { vendors: [vendor] });
+      variables[`s${j}`] = catalogQuery(rules, { vendors: [vendor], rayon: "pieces" });
+    }
+    const keys = Object.keys(variables);
+    const params = keys.map((k) => `$${k}: String!`).join(", ");
+    const fields = keys.map((k) => `${k}: productsCount(query: $${k}) { count }`).join("\n");
+    chunks.push({ names, variables, query: `query BrandCounts(${params}) { ${fields} }` });
   }
-  const key = `brand-covers:${createHash("sha256")
-    .update(chunks.map((c) => c.query).join("\n"))
-    .digest("hex")
-    .slice(0, 32)}`;
-  type Res = Record<
-    string,
-    { nodes: { title: string; featuredMedia: RawCard["featuredMedia"] }[] } | { count: number }
-  >;
-  return cached(key, 3600000, brandCoversSchema, async () => {
-    const out: Record<string, BrandCover> = {};
-    const results = await Promise.all(chunks.map((c) => gql<Res>(admin, c.query)));
-    chunks.forEach(({ vendors: chunk }, k) => {
-      const data = results[k];
-      chunk.forEach((v, j) => {
-        // SAFETY: alias p<j> de la requête GraphQL construite juste au-dessus.
-        const first = (data[`p${j}`] as { nodes?: { title: string; featuredMedia: RawCard["featuredMedia"] }[] })
-          ?.nodes?.[0];
-        const image = first?.featuredMedia?.preview?.image;
-        const parts = data[`s${j}`];
-        out[v] = {
-          image: image?.url || "",
-          imageAlt: image?.altText || first?.title || v,
-          parts: parts && "count" in parts ? parts.count : 0,
-          // SAFETY: alias c<j> de la requête GraphQL construite juste au-dessus.
-          count: (data[`c${j}`] as { count?: number })?.count ?? 0,
-        };
-      });
-    });
-    return out;
+  const key = "brand-counts:" + createHash("sha256").update(JSON.stringify(chunks)).digest("hex").slice(0, 32);
+  return cached(key, 3600000, brandCountsSchema, async () => {
+    const results = await Promise.all(chunks.map(async ({ names, query, variables }) => {
+      const data = await gql<Record<string, { count: number }>>(admin, query, variables);
+      return names.map((vendor, j) => [
+        vendor, { count: data[`c${j}`].count, parts: data[`s${j}`].count },
+      ] as const);
+    }));
+    return Object.fromEntries(results.flat());
   });
 }
 
