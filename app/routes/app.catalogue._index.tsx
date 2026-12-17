@@ -160,7 +160,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       families: list.families ?? families ?? [],
       filters,
       openQuote,
-      quotes: quotes.slice(0, 8),
+      quotes,
       elsewhere,
       demo: c.demo,
       error: null,
@@ -383,10 +383,10 @@ export default function Catalogue() {
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
   const choice = useRef(0);
-  const chooseQuote = (id: number | null) => {
+  const chooseQuote = (id: number | null, flushSync = true) => {
     afterQuote.current = undefined;
     choice.current++;
-    void navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf, flushSync: true });
+    void navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf, flushSync });
   };
   // Les liens suivent le nouveau choix dès le clic. L’ajout doit attendre
   // que le devis et les emplacements correspondants soient disponibles.
@@ -408,7 +408,7 @@ export default function Catalogue() {
   const otherQuotes = quotes.filter((q) => q.id !== openQuote?.id);
   const adder = useFetcher<{ ok?: string; error?: string; quote?: number; line?: string; lines?: string[] }>();
   const undoer = useFetcher<{ ok?: string; error?: string }>();
-  const [added, setAdded] = useState<{ title: string; product: string; where: string; quote: number } | null>(null);
+  const [added, setAdded] = useState<{ title: string; product: string; where: string; quote: number; choice: number; room?: string } | null>(null);
   const [roomId, setRoomId] = useState("");
   // Depuis le projet entier, proposer de choisir la pièce au moment de l'ajout.
   useEffect(() => {
@@ -433,6 +433,8 @@ export default function Catalogue() {
     const initialChoice = choice.current;
     const distribute = choices.enabled && !placement;
     let ids: string[] = [];
+    let names: string[] = [];
+    let dest = openQuote.id;
     const variant =
       distribute || p.variants > 1
         ? await chooseFinish({
@@ -442,20 +444,31 @@ export default function Catalogue() {
             action: !distribute && where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
             destination: distribute ? {
               project: openQuote.title, rooms: openQuote.sections, initial: room?.id, qty: Number(qty),
-              select: (picked, quantity) => { ids = picked; qty = String(quantity); },
+              catalogue: {
+                id: openQuote.id,
+                choices: [selectedQuote ?? { ...openQuote, customer: null }, ...otherQuotes].map((q) => ({
+                  id: q.id, title: q.title, detail: [q.number, q.customer].filter(Boolean).join(" · "),
+                })),
+              },
+              select: (picked, quantity, quoteId, titles) => {
+                ids = picked;
+                qty = String(quantity);
+                dest = quoteId ?? openQuote.id;
+                names = titles ?? [];
+              },
             } : undefined,
           })
         : p.id;
     if (!variant || initialChoice !== choice.current) return;
     if (distribute) {
-      const names = openQuote.sections.filter((r) => ids.includes(r.id)).map((r) => r.title);
       where = tt("dans {room}", { room: names.join(", ") || tt("À répartir") });
     }
-    setAdded({ title: p.title, product: p.numericId, where, quote: openQuote.id });
+    setAdded({ title: p.title, product: p.numericId, where, quote: dest, choice: initialChoice,
+      room: distribute ? (ids.length === 1 ? ids[0] : "") : undefined });
     const data = new FormData();
     data.set("variant", variant);
     data.set("qty", qty);
-    data.set("quote", String(openQuote.id));
+    data.set("quote", String(dest));
     if (distribute) {
       data.set("distribute", "1");
       ids.forEach((id) => data.append("roomId", id));
@@ -502,6 +515,13 @@ export default function Catalogue() {
   useEffect(() => {
     const d = adder.data;
     if (adder.state !== "idle" || !d?.ok || !added) return;
+    if (d.quote !== added.quote) return;
+    if (added.choice === choice.current && added.room !== undefined) {
+      saveRoom(added.quote, added.room);
+      // Après la réponse serveur, React termine déjà un rendu. Seul un clic direct exige un changement synchrone.
+      if (added.quote !== openQuote?.id) chooseQuote(added.quote, false);
+      else setRoomId(added.room);
+    }
     const quote = String(added.quote),
       product = added.product;
     toast(
@@ -959,7 +979,7 @@ export default function Catalogue() {
           )}
         </div>
       )}
-      {pieces && choices.enabled && (
+      {pieces && choices.canQuote && (
         <div className="service-note">
           <span>{tt("Vous parcourez toutes les pièces détachées. Seules celles que vous ajoutez figurent au devis.")}</span>
           <Link to={keepQuote(`/app/demandes?type=autre&piece=${encodeURIComponent(filters.q || "")}`)}>{tt("Demander une pièce introuvable")}</Link>
@@ -1037,7 +1057,9 @@ export default function Catalogue() {
                 )}
                 {!p.group && <ProductChoices choices={choices} id={p.numericId} title={p.title} />}
                 {!openQuote && !p.group && choices.enabled && (
-                  <Link className="card-choose" to={cardHref(p)}>{tt("Ajouter au devis")}</Link>
+                  <Link className="card-choose" to={cardHref(p)}>
+                    {choices.canQuote ? tt("Ajouter au devis") : tt("Voir la fiche")}
+                  </Link>
                 )}
                 <Link
                   className={p.group ? "catalogue-card is-group" : "catalogue-card"}

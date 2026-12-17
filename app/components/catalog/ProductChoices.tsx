@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bookmark, Check, Columns2, Minus, Plus } from "lucide-react";
+import { Bookmark, Check, Columns2 } from "lucide-react";
 import { Link, useFetcher, useRouteLoaderData } from "react-router";
 import { translateLead } from "../../i18n/core";
 import { useT } from "../../i18n/react";
@@ -27,7 +27,7 @@ export function useProductChoices() {
   const { t } = useT();
   const toast = useToast();
   const user = app?.user?.id;
-  const enabled = !!app?.canQuote && !!user && app.user?.role !== "admin";
+  const enabled = !!app?.user && (app.canQuote || app.user.role === "admin");
   const prefix = `mikado-catalogue-${user}-`;
   const [ids, setIds] = useState<Record<List, string[]>>({ favorites: [], compare: [] });
   const [dialog, setDialog] = useState<List | null>(null);
@@ -57,7 +57,7 @@ export function useProductChoices() {
       toast(t("Ce choix restera sur cette page uniquement."));
     }
   };
-  return { enabled, ids, dialog, setDialog, toggle };
+  return { enabled, canQuote: !!app?.canQuote, ids, dialog, setDialog, toggle };
 }
 type Choices = ReturnType<typeof useProductChoices>;
 
@@ -141,25 +141,4 @@ function ChoiceDialog({ list, choices, target }: { list: List; choices: Choices;
   );
 }
 
-export function Quantity({ title, value, onChange }: {
-  title: string;
-  value?: number;
-  onChange?: (qty: number) => void;
-}) {
-  const { t } = useT();
-  const [local, setLocal] = useState(1);
-  const qty = value ?? local;
-  const setQty = onChange ?? setLocal;
-  return (
-    <div className="card-quantity" role="group" aria-label={t("Quantité {name}", { name: title })}>
-      <input type="hidden" name="qty" value={qty} />
-      <Button variant="secondary" type="button" disabled={qty === 1} aria-label={t("Moins")} onClick={() => setQty(qty - 1)}>
-        <Minus size={14} aria-hidden="true" />
-      </Button>
-      <output>{qty}</output>
-      <Button variant="secondary" type="button" disabled={qty === 10000} aria-label={t("Plus")} onClick={() => setQty(qty + 1)}>
-        <Plus size={14} aria-hidden="true" />
-      </Button>
-    </div>
-  );
-}
+export { Quantity } from "./Quantity";

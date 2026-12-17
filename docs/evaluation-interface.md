@@ -23,13 +23,15 @@ Ces deux formats couvrent aussi les parcours suivants.
 
 ## Ce qui est mesuré
 
-La densité initiale est le nombre de mots visibles plus le nombre de commandes visibles dans la zone principale de la page, y compris sous le premier écran. Les liens, boutons, champs et en-têtes dépliables comptent chacun pour une commande. On compte le libellé et la valeur affichée des champs, sans les options non sélectionnées. La navigation commune, les contenus repliés et les textes réservés aux lecteurs d’écran sont exclus.
+La densité est le nombre de mots visibles plus le nombre de commandes visibles dans la zone principale de la page, y compris sous le premier écran. Les liens, boutons, champs et en-têtes dépliables comptent chacun pour une commande. On compte le libellé et la valeur affichée des champs, sans les options non sélectionnées. La navigation commune, les contenus repliés et les textes réservés aux lecteurs d’écran sont exclus.
 
 La référence figée dans `scripts/interface/avant.json` vient du code `a18c576216b94af2824776ca9b7297d88b742325`, avec les mêmes rôles, données métier et dimensions. Le script ne la régénère jamais. Pour étendre le périmètre, mesurer le nouvel écran sur cette version avant de modifier la référence. Conserver les clés existantes et faire relire le changement.
 
 Un projet réel peut comporter davantage de tâches urgentes, d’alertes ou d’échéances. L’application continue à les exposer. Cette mesure décrit la quantité d’information présentée sur les scénarios testés. Pour évaluer l’effort ressenti, mesurer aussi les erreurs, le temps de réalisation et la difficulté déclarée par des utilisateurs sur les mêmes tâches.
 
 ## Seuils et parcours
+
+Pour le devis, le rapport conserve deux mesures. La liste s’ouvre avec les sept lignes modifiables. Sa densité complète (`expanded`) doit rester inférieure ou égale à celle du devis de référence. Le seuil de 50 % s’applique au récapitulatif obtenu avec « Tout replier » (`after`). Les trois pièces doivent rester visibles et « Tout déplier » doit restituer intégralement la liste. La capture et les contrôles d’accessibilité portent sur la liste ouverte.
 
 Chaque tour comporte 45 contrôles d’écran, soit 135 sur trois tours. Chaque écran doit à la fois réduire sa densité d’au moins 50 % et obtenir au moins 9/10. Une erreur de parcours, une exception JavaScript ou une réponse locale en erreur suffit à refuser le tour. Aucune moyenne ne peut compenser une régression.
 

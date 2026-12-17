@@ -41,9 +41,16 @@ export const meta = () => [
 
 // Un seul fichier, ensemble.css, réunit les feuilles dans l'ordre.
 const STYLES = [ensembleCss];
-// Seuls les titres de ces pages utilisent Cormorant dans l’espace architecte.
+// Le titre principal est commun aux deux espaces.
 const CORMORANT_PAGES = new Set([
   "routes/app._index",
+  "routes/app.admin",
+  "routes/app.commandes",
+  "routes/app.a-facturer",
+  "routes/app.activite",
+  "routes/app.activite_.$id",
+  "routes/app.matieres",
+  "routes/app.utilisateurs",
   "routes/app.catalogue._index",
   "routes/app.demandes",
   "routes/app.devis",
@@ -178,7 +185,7 @@ export default function App() {
   const lang = usePageLang();
   useDictionary(lang);
   const { sheets, inline, route } = useZoneSheets();
-  const titleFont = app?.user?.role === "architect" && route && CORMORANT_PAGES.has(route);
+  const titleFont = app?.user && route && CORMORANT_PAGES.has(route);
   const outil = sheets.find((href) => href === ensembleCss);
   useEffect(() => installSteadyButtons(), []);
   return (

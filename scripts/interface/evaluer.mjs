@@ -56,7 +56,7 @@ async function screen(page, url, role, width, path, scenario, round) {
 
   const main = page.locator("main");
   const admin = role === "admin";
-  let after;
+  let after, expanded;
 
   try {
     const res = await page.goto(url + path, { waitUntil: "load" });
@@ -69,9 +69,22 @@ async function screen(page, url, role, width, path, scenario, round) {
     });
     await check("rôle", async () => {
       assert.equal(await page.locator(".pro-app").count(), 1);
-      assert.equal(await page.locator(".pro-app[data-architecte]").count(), admin ? 0 : 1);
-      const account = !admin && path === "/app/compte";
-      assert.equal(await page.locator(".architect-nav").count(), admin || account ? 0 : 1);
+      assert.equal(await page.locator(".pro-app").getAttribute("data-espace-pro"), admin ? "admin" : "architect");
+      const account = path === "/app/compte";
+      assert.equal(await page.locator(".architect-nav").count(), account ? 0 : 1);
+      if (!account && width === 1440) {
+        const centers = await page.locator(".architect-pages > a, .architect-pages > details > summary").evaluateAll((els) =>
+          els.map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el.firstChild);
+            const { y, height } = range.getBoundingClientRect();
+            return y + height / 2;
+          }));
+        assert.equal(centers.length, 7);
+        assert(Math.max(...centers) - Math.min(...centers) <= 1, "Plus est décalé");
+      }
+      assert.equal(await page.locator(".pro-nav, .nav-collapse").count(), 0);
+      assert.equal(await page.locator('.architect-pages > a[href="/app/admin"]').count(), admin && !account ? 1 : 0);
       assert.equal(await page.locator(".account-return a").count(), account ? 1 : 0);
       assert.equal(await page.locator('.architect-nav form[action="/app?index"] button').count(), admin || account ? 0 : 1);
     });
@@ -105,6 +118,19 @@ async function screen(page, url, role, width, path, scenario, round) {
 
     if (round === 1) await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
     await check("accessibilité", () => audit(page));
+    // Le devis s’ouvre désormais avec toutes ses lignes éditables. Vérifier
+    // les deux états et conserver les mesures brutes de la liste complète.
+    if (scenario.collapse) {
+      expanded = after;
+      assert(units(expanded) <= units(before), "Liste complète plus dense que le devis de référence");
+      const toggle = main.locator(scenario.collapse);
+      await toggle.press("Enter");
+      assert.equal(await main.locator(".product-row:visible").count(), 0);
+      assert.equal(await main.locator(".quote-lot:visible").count(), 3);
+      after = await main.evaluate(mesure);
+      await toggle.press("Enter");
+      assert.deepEqual(await main.evaluate(mesure), expanded, "La liste ne retrouve pas tout son contenu");
+    }
     await check("ouverture", () =>
       scenario.unfold ? scenario.unfold(main) : reveal(main, ...scenario.panel),
     );
@@ -129,7 +155,7 @@ async function screen(page, url, role, width, path, scenario, round) {
     await page.screenshot({ path: `${dir}/echec-${round}-${name}.png` }).catch(() => {});
   }
 
-  return { path, before, after, checks, score, errors, passed };
+  return { path, before, after, expanded, checks, score, errors, passed };
 }
 
 export async function evaluate(urls) {

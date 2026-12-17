@@ -161,24 +161,17 @@ export default function Brands() {
   const keepQuote = useCatalogueLinks();
   const [requesting, setRequesting] = useState(false);
   return (
-    <main className={admin ? "workspace brands-page" : "workspace mk-directory"}>
-      <header className={admin ? "brands-head" : "list-header mk-heading"}>
+    <main className="workspace mk-directory">
+      <header className="list-header mk-heading">
         <h1>{t("Marques")}</h1>
-        {admin ? (
-          <label className="brands-search">
-            <span className="visually-hidden">{t("Chercher une marque")}</span>
-            <Input type="search" placeholder={t("Chercher une marque")} value={q} onChange={(e) => setQ(e.currentTarget.value)} />
-          </label>
-        ) : (
-          <>
-            <DirectorySearch value={q} change={setQ} label={t("Chercher une marque")} />
-            <Button variant="ghost" type="button" id="demander" className="mk-action" onClick={() => setRequesting(true)}>
-              <Plus size={17} />{t("Demander une marque")}
-            </Button>
-          </>
+        <DirectorySearch value={q} change={setQ} label={t("Chercher une marque")} />
+        {!admin && (
+          <Button variant="ghost" type="button" id="demander" className="mk-action" onClick={() => setRequesting(true)}>
+            <Plus size={17} />{t("Demander une marque")}
+          </Button>
         )}
       </header>
-      {admin && (
+      {admin && brands.some((b) => !b.visible) && (
         <p className="muted brands-admin-note">
           Les marques masquées restent visibles ici pour l’équipe.
         </p>
@@ -201,7 +194,7 @@ export default function Brands() {
         </p>
       ) : (
         collections.length > 0 && (
-          <ul className={admin ? "brands-grid" : "mk-collection"}>
+          <ul className="mk-collection">
             {collections.map((b) => (
               <BrandCard key={b.vendor} brand={b} admin={admin} />
             ))}
@@ -288,70 +281,35 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
   const catalogueHref = keepQuote(brandHref(b.vendor, { pieces: !!b.parts && !b.count }));
   const [resources, setResources] = useState(false);
   const count = b.count;
-  const cover = Boolean(b.logo || b.image);
-
-  if (!admin) {
-    return (
-      <li className="brand-card">
-        <Link className="mk-feature" tabIndex={-1} aria-hidden="true" to={catalogueHref}>
-          <div className="mk-frame">
-            {b.image ? <img src={sized(b.image, 640)} alt="" loading="lazy" /> :
-              b.logo ? <BrandMark logo={b.logo} /> : <span><b>{b.vendor}</b></span>}
-          </div>
-        </Link>
-        <div className="mk-brand-title">
-          <h2><Link to={catalogueHref}>{b.vendor}</Link></h2>
-          <ArrowRight size={20} aria-hidden />
-        </div>
-        <div className="mk-brand-meta">
-          {count > 0 && <span>{count > 1 ? t("{n} produits", { n: count }) : t("{n} produit", { n: count })}</span>}
-          {(b.mediabox || b.catalogues.length > 0 || b.library || b.productFiles) && (
-            <Button variant="ghost" type="button" aria-haspopup="dialog" onClick={() => setResources(true)}>
-              <FolderOpen size={16} />{t("Ressources")}<span className="sr-only">{b.vendor}</span>
-            </Button>
-          )}
-        </div>
-        {b.leadTime && <p className="brand-lead">{t("Délai habituel : {v1}", { v1: b.leadTime })}</p>}
-        {b.note && <p className="brand-note-text">{b.note}</p>}
-        {resources && (
-          <Modal title={t("Ressources") + " · " + b.vendor} onClose={() => setResources(false)}>
-            {b.logo && <BrandMark logo={b.logo} />}
-            <BrandLinks brand={b} catalogueHref={catalogueHref} />
-          </Modal>
-        )}
-      </li>
-    );
-  }
   return (
-    <li className={`brand-card${b.visible ? "" : " is-hidden"}${cover ? "" : " brand-card-bare"}`}>
-      {cover && (
-        <Link to={catalogueHref} className="brand-cover" tabIndex={-1} aria-hidden="true">
-          {b.logo ? <BrandMark logo={b.logo} /> : (
-            <img className="brand-product" src={sized(b.image, 480)} alt="" loading="lazy" />
-          )}
-        </Link>
-      )}
-      <div className="brand-body">
-        <div className="brand-title">
-          <h2>
-            <Link to={catalogueHref}>{b.vendor}</Link>
-          </h2>
-          {!b.visible && <span className="brand-badge">Masquée</span>}
-          {b.visible && count > 0 && (
-            <span className="brand-count">
-              {count > 1 ? t("{n} pièces", { n: count }) : t("{n} pièce", { n: count })}
-            </span>
-          )}
+    <li className="brand-card">
+      <Link className="mk-feature" tabIndex={-1} aria-hidden="true" to={catalogueHref}>
+        <div className="mk-frame">
+          {b.image ? <img src={sized(b.image, 640)} alt="" loading="lazy" /> :
+            b.logo ? <BrandMark logo={b.logo} /> : <span><b>{b.vendor}</b></span>}
         </div>
-        {b.leadTime && (
-          <p className="brand-lead">
-            {t("Délai habituel : {v1}", { v1: b.leadTime })}
-          </p>
-        )}
-        <BrandLinks brand={b} catalogueHref={catalogueHref} />
-        {b.note && <p className="brand-note-text">{b.note}</p>}
-        {admin && <BrandAdmin brand={b} />}
+      </Link>
+      <div className="mk-brand-title">
+        <h2><Link to={catalogueHref}>{b.vendor}</Link></h2>
+        <ArrowRight size={20} aria-hidden />
       </div>
+      <div className="mk-brand-meta">
+        {count > 0 && <span>{count > 1 ? t("{n} produits", { n: count }) : t("{n} produit", { n: count })}</span>}
+        {(b.mediabox || b.catalogues.length > 0 || b.library || b.productFiles || (admin && b.logo)) && (
+          <Button variant="ghost" type="button" aria-haspopup="dialog" onClick={() => setResources(true)}>
+            <FolderOpen size={16} />{t("Ressources")}<span className="sr-only">{b.vendor}</span>
+          </Button>
+        )}
+      </div>
+      {b.leadTime && <p className="brand-lead">{t("Délai habituel : {v1}", { v1: b.leadTime })}</p>}
+      {b.note && <p className="brand-note-text">{b.note}</p>}
+      {resources && (
+        <Modal title={t("Ressources") + " · " + b.vendor} onClose={() => setResources(false)}>
+          {b.logo && <BrandMark logo={b.logo} />}
+          <BrandLinks brand={b} catalogueHref={catalogueHref} />
+        </Modal>
+      )}
+      {admin && <BrandAdmin brand={b} />}
     </li>
   );
 }
@@ -437,6 +395,7 @@ function BrandMark({ logo }: { logo: string }) {
 }
 
 function BrandAdmin({ brand: b }: { brand: Brand }) {
+  const { t } = useT();
   const toggle = useFetcher<typeof action>();
   const edit = useFetcher<typeof action>();
   const logo = useFetcher<typeof action>();
@@ -450,11 +409,9 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
   const logoBusy = logo.state !== "idle";
   return (
     <div className="brand-admin">
-      <toggle.Form method="post" className="brand-form">
-        <input type="hidden" name="vendor" value={b.vendor} />
+      <div className="brand-form">
         <label className="switch">
           <Switch
-            name="visible"
             checked={on}
             aria-label={`${b.vendor} visible pour les architectes`}
             onCheckedChange={(visible) =>
@@ -463,10 +420,11 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
           />
           <span>{on ? "Visible" : "Masquée"}</span>
         </label>
-      </toggle.Form>
-      <button type="button" className="brand-edit-open" onClick={() => setOpen(true)}>
+      </div>
+      <Button type="button" variant="secondary" className="brand-edit-open" aria-label={`Modifier ${b.vendor}`} onClick={() => setOpen(true)}>
         Modifier
-      </button>
+      </Button>
+      {toggle.data && "error" in toggle.data && toggle.data.error && <span role="alert" className="error">{t(toggle.data.error)}</span>}
       {open && (
       <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
         <section className="brand-logo-edit" aria-label="Logo">

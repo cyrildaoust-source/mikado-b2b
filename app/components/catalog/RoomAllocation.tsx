@@ -3,7 +3,7 @@ import { Checkbox } from "../ui/checkbox";
 import type { Dispatch, SetStateAction } from "react";
 
 export function RoomAllocation({ project, options, rooms, setRooms, qty }: {
-  project: string;
+  project?: string;
   options: { id: string; title: string }[];
   rooms: string[];
   setRooms: Dispatch<SetStateAction<string[]>>;
@@ -12,7 +12,7 @@ export function RoomAllocation({ project, options, rooms, setRooms, qty }: {
   const { t } = useT();
   return (
     <fieldset className="room-allocation">
-      <legend>{t("Projet")} · <strong>{project}</strong></legend>
+      <legend>{project ? <>{t("Projet")} · <strong>{project}</strong></> : t("Pièces")}</legend>
       <div className="room-options">
         <label>
           <Checkbox checked={!rooms.length} onCheckedChange={() => setRooms([])} />

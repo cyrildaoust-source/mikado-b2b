@@ -17,7 +17,7 @@ export async function ouvrirPieces(page) {
   if (await gallery.isVisible()) await gallery.press("Enter");
   const list = page.locator(".product-view-list[aria-pressed=false]");
   if (await list.isVisible()) await list.press("Enter");
-  const boutons = page.locator(".room-preview");
+  const boutons = page.locator('.room-fold[aria-expanded="false"]');
   const total = await boutons.count();
   for (let i = 0; i < total; i++) await boutons.first().press("Enter");
 }

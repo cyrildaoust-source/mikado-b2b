@@ -797,24 +797,26 @@ export const en = {
     "Sign out",
   "Revenir à l'administration":
     "Back to administration",
+  "Isoler la pièce": "Isolate room",
+  "Photo de la pièce « {title} »": "Photo of “{title}”",
+  "La photo reste dans le projet et n’apparaît pas sur le devis client.": "This photo stays in the project and will not appear on the client quote.",
+  "Choisir une photo": "Choose a photo",
+  "Revenir à la photo automatique": "Use automatic photo",
+  "Impossible de charger les pièces de ce devis.": "Could not load rooms for this quote.",
+  "Tout replier": "Collapse all",
+  "Tout déplier": "Expand all",
+  "Commission de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).": "{REFERRAL_RATE} % commission ({REFERRAL_MONTHS} months).",
+  "Vue architecte": "Architect view",
   "Ouvrir le compte architecte":
     "Open the architect account",
   "Ouvrir Mikado Studio":
     "Open Mikado Studio",
   "Vous signez au nom de {studio}.":
     "You are signing on behalf of {studio}.",
-  "Mode local · catalogue fictif":
-    "Local mode · sample catalogue",
   "Navigation principale":
     "Main navigation",
-  "ouvrir le menu":
-    "open the menu",
-  "Ouvrir le menu":
-    "Open the menu",
   "accueil":
     "home",
-  "Réduire le menu aux icônes":
-    "Collapse the menu to icons",
   "Accueil":
     "Home",
   "Devis":
@@ -865,8 +867,6 @@ export const en = {
     "My practice",
   "Nouveau devis":
     "New quote",
-  "Nouveau":
-    "New",
   "devis":
     "quote",
   "Menu":
@@ -2992,8 +2992,6 @@ export const en = {
     "{title} added{v1}",
   "{REFERRAL_RATE} % des commandes de vos filleuls pendant {REFERRAL_MONTHS} mois.":
     "You earn {REFERRAL_RATE}% of orders from studios you refer, for {REFERRAL_MONTHS} months.",
-  "Demandes d’accès par parrainage et commissions de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).":
-    "Referral access requests and {REFERRAL_RATE}% commissions ({REFERRAL_MONTHS} months).",
   "Pas encore de parrainage.":
     "No referrals yet.",
   "Choisir un nouveau mot de passe":

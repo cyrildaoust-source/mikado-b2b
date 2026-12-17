@@ -1133,7 +1133,7 @@ if (fiche && pages.includes("/app/catalogue/:fiche")) {
       const nav = document.querySelector(".architect-nav");
       // Le navigateur réserve déjà la gouttière de défilement du document.
       const client = document.body.clientWidth;
-      const main = document.querySelector(".pro-app[data-architecte]");
+      const main = document.querySelector(".pro-app[data-espace-pro]");
       return nav?.offsetWidth === client && main?.offsetWidth === client &&
         parseFloat(getComputedStyle(main).paddingLeft) === 0 &&
         !document.querySelector(".pro-nav, .nav-collapse") &&
@@ -2971,6 +2971,9 @@ if (ouvert) {
       if (await all.getAttribute("aria-pressed") !== "true" || await page.locator(".catalogue-pane").isVisible())
         throw new Error("une pièce ou le catalogue est imposé à l’ouverture");
       const count = await cards.count();
+      if (await page.locator(".product-view-list").getAttribute("aria-pressed") !== "true")
+        throw new Error("la liste doit être le mode initial");
+      await page.locator(".product-view-gallery").press("Enter");
       const products = await page.locator(".gallery-product:visible").count();
       if (!products) throw new Error("la galerie de produits est vide");
       if (count < 2) throw new Error("deux pièces attendues dans la démo");
@@ -2978,6 +2981,9 @@ if (ouvert) {
       const name = await room.locator("strong").innerText();
       await room.press("Enter");
       await page.locator(".quote-lot:visible .gallery-product").first().waitFor();
+      if (await page.locator(".quote-lot:visible").count() !== count)
+        throw new Error("un clic sur la pièce a masqué le reste du projet");
+      await page.locator(".quote-lot").first().locator(".isolate-room").press("Enter");
       if (await page.locator(".quote-lot:visible").count() !== 1 ||
           await room.getAttribute("aria-controls") !== await page.locator(".quote-lot:visible").getAttribute("id"))
         throw new Error("la galerie ne correspond pas à la pièce choisie");

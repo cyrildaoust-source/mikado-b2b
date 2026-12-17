@@ -176,8 +176,10 @@ p.email-suggestions {
   color: var(--ink-2);
 }
 
+/* Dans le volet du devis, le sommaire est en haut. Garder en bas la
+   marge de l’éditeur pour que le focus ne fasse pas défiler un bouton déjà visible. */
 .quote-pane {
-  scroll-padding-bottom: var(--espace-88);
+  scroll-padding-bottom: var(--espace-32);
 }
 @media (max-width: 1000px) {
   html:has(.quote-workspace) {

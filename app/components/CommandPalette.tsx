@@ -20,9 +20,8 @@ export function useCommandPalette({
   mobile,
   pages,
   canQuote,
-  collapsed,
   icon,
-}: Sources & { enabled: boolean; mobile: boolean; collapsed: boolean; icon: ReactNode }) {
+}: Sources & { enabled: boolean; mobile: boolean; icon: ReactNode }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   const [mac, setMac] = useState(true);
@@ -65,16 +64,12 @@ export function useCommandPalette({
         title={label}
         onFocus={() => void loadDialog()}
         onPointerEnter={() => void loadDialog()}
-        aria-label={mobile || collapsed ? t("Rechercher") : `${t("Rechercher")} ${shortcut}`}
+        aria-label={mobile ? t("Rechercher") : `${t("Rechercher")} ${shortcut}`}
         aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
       >
         {icon}
-        {!collapsed && (
-          <>
-            <span className="nav-label">{t("Rechercher")}</span>{" "}
-            {!mobile && <Kbd className="nav-search-key min-w-(--taille-44)" aria-hidden="true">{shortcut}</Kbd>}
-          </>
-        )}
+        <span className="nav-label">{t("Rechercher")}</span>{" "}
+        {!mobile && <Kbd className="nav-search-key min-w-(--taille-44)" aria-hidden="true">{shortcut}</Kbd>}
       </Button>
     ),
     dialog: open && (

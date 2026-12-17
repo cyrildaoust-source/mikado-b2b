@@ -123,36 +123,40 @@ const shared = {
   "/app/quotes/3": {
     heading: /Montjoie/,
     primary: ".row-menu button[aria-label=Projet]",
-    compact: [".room-preview, .room-tile", 3],
+    compact: [".room-tile", 3],
+    collapse: ".rooms-fold",
     panel: [".quote-summary .disclosure", ".sumrow", /Produits retenus/],
-    async task(main, admin) {
+    async task(main) {
       await photos(main);
       const total = main.locator(".total-gross");
       await verify(total, /TVAC[\s\S]*29\s*197,36/);
       const before = await total.innerText();
-      if (admin) assert.equal(await main.locator(".product-row").count(), 0);
+      assert.equal(await main.locator(".product-view-list").getAttribute("aria-pressed"), "true");
+      assert.equal(await main.locator(".product-row:visible").count(), 7);
       const rooms = main.locator(".quote-lot");
-
       for (const [i, n] of [3, 2, 2].entries()) {
         const room = rooms.nth(i);
         const tile = main.locator(".room-tile").nth(i);
-        await (admin ? room.locator(".room-preview") : tile).press("Enter");
-        if (!admin) {
-          assert.equal(await tile.getAttribute("aria-pressed"), "true");
-          await verify(room);
-          assert.equal(await main.locator(".quote-lot:visible").count(), 1);
-          assert.equal(await main.locator(".gallery-product:visible").count(), n);
-          await main.locator(".product-view-list").press("Enter");
-          assert.equal(await main.locator(".product-row:visible").count(), n);
-        }
-        const rows = room.locator(".product-row");
-        await verify(rows.first().locator('input[type="number"]').first());
-        assert.equal(await rows.count(), n);
-        await fit(main);
-        if (!admin) continue;
+        assert.equal(await tile.locator("img").count(), 1);
+        await tile.press("Enter");
+        assert.equal(await tile.getAttribute("aria-pressed"), "true");
+        await verify(room);
+        assert.equal(await main.locator(".quote-lot:visible").count(), 3);
+        assert.equal(await room.locator(".product-row:visible").count(), n);
+        const fold = room.locator(".room-fold");
+        await fold.press("Space");
+        assert.equal(await room.locator(".product-row:visible").count(), 0);
         await verify(room.locator(".room-fold:focus"));
-        await room.locator(".room-fold").press("Space");
-        await verify(room.locator(".room-preview:focus"));
+        await fold.press("Space");
+        await main.locator(".product-view-gallery").press("Enter");
+        assert.equal(await main.locator(".quote-lot:visible").count(), 3);
+        assert.equal(await room.locator(".gallery-product:visible").count(), n);
+        await room.locator(".isolate-room").press("Enter");
+        assert.equal(await main.locator(".quote-lot:visible").count(), 1);
+        await room.locator(".gallery-product").first().press("Enter");
+        await verify(room.locator(".product-row").first().locator('input[type="number"]').first());
+        await fit(main);
+        await main.locator(".room-current").press("Enter");
       }
 
       assert.equal(await total.innerText(), before);

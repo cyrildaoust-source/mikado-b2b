@@ -75,6 +75,9 @@ async function rooms(page, origin, reduced) {
   const image = await preview.locator("img").first().getAttribute("src");
   await preview.press("Enter");
   await page.locator(".room-tile:focus[aria-pressed=true]").waitFor();
+  assert.equal(await page.locator(".quote-lot:visible").count(), 3);
+  assert.equal(await page.locator(".product-view-list").getAttribute("aria-pressed"), "true");
+  await page.locator(".product-view-gallery").press("Enter");
   await page.locator(".gallery-product:visible").first().waitFor();
   await page.locator(".product-view-list").press("Enter");
   const thumbnail = page.locator(".product-thumb:visible").first();
@@ -83,9 +86,10 @@ async function rooms(page, origin, reduced) {
   await all.press("Enter");
   assert.equal(await page.locator(".quote-lot:visible").count(), 3);
   await preview.click();
+  await page.locator(".quote-lot").first().locator(".isolate-room").click();
   assert.equal(await page.locator(".quote-lot:visible").count(), 1);
   await page.locator(".product-view-list").press("Enter");
-  const move = page.locator(".quote-lot:visible .room-move button").last();
+  const move = page.locator(".quote-lot:visible").first().locator(".room-move button").last();
   await move.click();
   const undo = page.locator("[data-sonner-toast] [data-action]");
   await undo.waitFor();
@@ -110,6 +114,7 @@ async function rooms(page, origin, reduced) {
   assert.deepEqual(await order(), initial);
   assert.equal(await page.locator(".sync-line.is-failed").count(), 0);
   await preview.click();
+  assert.equal(await page.locator(".quote-lot:visible").count(), 3);
   await move.click();
   await undo.waitFor();
   await saved.waitFor();
