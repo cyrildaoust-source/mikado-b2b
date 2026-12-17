@@ -46,11 +46,11 @@
   padding-inline: var(--compact-pad);
   color: var(--ink-2);
 }
-.pro-app[data-espace-pro] :is(.project-views [aria-pressed=true], .room-current[aria-pressed=true]) {
+.pro-app[data-espace-pro] :is(.project-views [aria-pressed=true], .room-current[data-filtered=true]) {
   background: color-mix(in srgb, var(--mikado) 10%, var(--surface));
   color: var(--mikado);
 }
-.pro-app[data-espace-pro] .room-current[aria-pressed=false] {
+.pro-app[data-espace-pro] .room-current[data-filtered=false] {
   color: var(--mikado);
   box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-secondaire-survol-filet);
 }
@@ -143,17 +143,6 @@
 }
 .gallery-entry .gallery-move { align-self: flex-start; color: var(--mikado); }
 .gallery-entry .gallery-amount { align-items: center; }
-.lot-footer:has(.isolate-room) > button.add-action {
-  flex: 1 1 var(--taille-160);
-  width: auto;
-}
-.lot-footer:has(.isolate-room) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--espace-8);
-}
 .pro-app[data-espace-pro] .quote-lot.is-target > .lot-heading { color: var(--mikado); }
 .gallery-product > strong {
   color: var(--ink);
@@ -304,4 +293,119 @@
   gap: var(--espace-8);
 }
 .product-section-title .rooms-fold { color: var(--mikado); font-size: var(--t-meta); }
-.room-fold { display: inline-flex; align-items: center; justify-content: center; }
+/* La pièce qui défile reste identifiable, même en partageant la largeur avec le catalogue. */
+.devis-sommaire .room-current {
+  min-width: 0;
+  max-width: min(42%, var(--taille-300));
+  gap: var(--espace-6);
+}
+.quote-editor .editor-main {
+  --room-edge: var(--room-summary-height, var(--taille-56));
+  --room-scroll: var(--room-edge);
+}
+@media (max-width: 1000px) {
+  .quote-editor .editor-main {
+    --room-edge: calc(var(--nav-h) + var(--room-summary-height, var(--taille-56)));
+    /* La page réserve déjà la hauteur de la navigation et sa marge. */
+    --room-scroll: calc(var(--room-summary-height, var(--taille-56)) - var(--espace-24));
+  }
+}
+.pro-app[data-espace-pro] .quote-lot:has(> .room-heading) {
+  scroll-margin-top: calc(var(--room-scroll) + var(--espace-8));
+}
+.quote-lot > .room-heading {
+  background: color-mix(in srgb, var(--mikado) 6%, var(--surface));
+  border-radius: var(--rayon-8);
+  padding: var(--espace-8) var(--espace-12) var(--espace-8) var(--espace-16);
+  margin-bottom: var(--espace-12);
+  column-gap: var(--espace-12);
+}
+@media (min-height: 600px) {
+  .quote-lot > .room-heading {
+    position: sticky;
+    top: var(--room-edge);
+    z-index: var(--plan-3);
+  }
+  .quote-lot:has(> .room-heading) :is(.product-row, .product-row button, .product-row input, .add-action) {
+    scroll-margin-top: calc(var(--room-scroll) + var(--taille-120));
+  }
+}
+.quote-lot > .room-heading :is(.titre-champ, strong) {
+  min-width: 0;
+  font-weight: var(--graisse-600);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.quote-lot > .room-heading .titre-champ {
+  flex: 1;
+  max-width: none;
+  padding-block: var(--espace-4);
+}
+.pro-app[data-espace-pro] .quote-lot.is-target > .room-heading {
+  background: color-mix(in srgb, var(--mikado) 10%, var(--surface));
+}
+.quote-lot > .room-heading .room-move {
+  margin-right: 0;
+}
+.quote-lot > .room-heading .room-subtotal {
+  margin-left: auto;
+  color: var(--ink);
+  font-size: var(--t-body);
+  font-weight: var(--graisse-600);
+  white-space: normal;
+}
+.quote-lot > .room-heading .room-fold {
+  color: var(--mikado);
+  gap: var(--espace-4);
+  padding-inline: var(--espace-8);
+}
+@media (pointer: coarse) {
+  .quote-lot > .room-heading .room-fold { min-height: var(--touch); }
+}
+@media (hover: hover) {
+  .room-heading .room-fold:hover {
+    background: var(--surface);
+  }
+}
+@container devis (max-width: 640px) {
+  .quote-lot > .room-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: var(--espace-4) var(--espace-8);
+    padding: var(--espace-8) var(--espace-12);
+  }
+  .quote-lot > .room-heading :is(.titre-champ, strong) {
+    grid-column: 1 / -1;
+  }
+  .quote-lot > .room-heading .room-subtotal {
+    grid-area: 2 / 1;
+    margin: 0;
+  }
+  .quote-lot > .room-heading .room-move {
+    grid-area: 2 / 2;
+    justify-self: end;
+    margin-left: 0;
+  }
+  .quote-lot > .room-heading .room-fold {
+    grid-area: 2 / 3;
+    justify-self: end;
+    padding-inline: var(--espace-4);
+  }
+}
+@container devis (max-width: 520px) {
+  .devis-sommaire .room-current { max-width: calc(100% - var(--taille-104)); }
+}
+@container devis (max-width: 300px) {
+  .pro-app[data-espace-pro] .devis-sommaire .room-current {
+    padding-inline: var(--espace-6);
+    gap: var(--espace-4);
+  }
+  .quote-lot > .room-heading {
+    column-gap: var(--espace-4);
+    padding-inline: var(--espace-8);
+  }
+  .quote-lot > .room-heading .room-subtotal {
+    font-size: var(--t-meta);
+    overflow-wrap: anywhere;
+  }
+}

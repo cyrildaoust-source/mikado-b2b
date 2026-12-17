@@ -873,7 +873,9 @@ export const nl = {
     "Mijn account",
   "Se déconnecter":
     "Afmelden",
-  "Isoler la pièce": "Ruimte apart tonen",
+  "Filtrer par pièce": "Filteren op ruimte",
+  "Déplier": "Uitklappen",
+  "Replier": "Inklappen",
   "Photo de la pièce « {title} »": "Foto van ‘{title}’",
   "La photo reste dans le projet et n’apparaît pas sur le devis client.": "Deze foto blijft in het project en verschijnt niet op de offerte voor de klant.",
   "Déposez la photo ici": "Sleep hier een foto naartoe",
@@ -4412,8 +4414,8 @@ export const nl = {
     "Verplaatsen",
   "Déplacer {name}":
     "{name} verplaatsen",
-  "Ouvrir la pièce {title}":
-    "Ruimte {title} openen",
+  "Déplier la pièce {title}":
+    "Ruimte {title} uitklappen",
   "Replier la pièce {title}":
     "Ruimte {title} inklappen",
   "Pose, menuiserie, peinture…":

@@ -1,3 +1,4 @@
+import { filtrerPieces } from "../filtre-pieces.mjs";
 import { relations } from "./relations.mjs";
 import assert from "node:assert/strict";
 import { devices } from "playwright";
@@ -143,20 +144,36 @@ const shared = {
         await verify(room);
         assert.equal(await main.locator(".quote-lot:visible").count(), 3);
         assert.equal(await room.locator(".product-row:visible").count(), n);
+        assert.equal(await room.locator(".lot-footer button").count(), 1);
         const fold = room.locator(".room-fold");
+        await verify(fold, /Replier/);
+        if (i === 0) {
+          const gap = await room.evaluate(async (el) => {
+            el.scrollIntoView({ block: "start", behavior: "instant" });
+            const pane = el.closest(".quote-pane");
+            const scroller = pane && getComputedStyle(pane).overflowY === "auto" ? pane : window;
+            scroller.scrollBy({ top: 120, behavior: "instant" });
+            await new Promise(requestAnimationFrame);
+            const summary = document.querySelector(".devis-sommaire").getBoundingClientRect();
+            const header = el.querySelector(".lot-heading").getBoundingClientRect();
+
+            return header.top - summary.bottom;
+          });
+          assert(Math.abs(gap) <= 1, "La pièce doit rester sous le sommaire pendant le défilement");
+        }
         await fold.press("Space");
         assert.equal(await room.locator(".product-row:visible").count(), 0);
-        await verify(room.locator(".room-fold:focus"));
+        await verify(room.locator(".room-fold:focus"), /Déplier/);
         await fold.press("Space");
         await main.locator(".product-view-gallery").press("Enter");
         assert.equal(await main.locator(".quote-lot:visible").count(), 3);
         assert.equal(await room.locator(".gallery-product:visible").count(), n);
-        await room.locator(".isolate-room").press("Enter");
+        await filtrerPieces(main.page(), i);
         assert.equal(await main.locator(".quote-lot:visible").count(), 1);
         await room.locator(".gallery-product").first().press("Enter");
         await verify(room.locator(".product-row").first().locator('input[type="number"]').first());
         await fit(main);
-        await main.locator(".room-current").press("Enter");
+        await filtrerPieces(main.page());
       }
 
       assert.equal(await total.innerText(), before);

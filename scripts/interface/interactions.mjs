@@ -1,3 +1,4 @@
+import { filtrerPieces } from "../filtre-pieces.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { fit } from "./parcours.mjs";
@@ -259,7 +260,6 @@ async function rooms(page, origin, reduced) {
   const initial = await order();
   assert.equal(initial.length, 3);
   const preview = page.locator(".room-tile").first();
-  const all = page.locator(".room-current");
   const image = await preview.locator("img").first().getAttribute("src");
   await preview.press("Enter");
   await page.locator(".room-tile:focus[aria-pressed=true]").waitFor();
@@ -271,10 +271,10 @@ async function rooms(page, origin, reduced) {
   const thumbnail = page.locator(".product-thumb:visible").first();
   await thumbnail.evaluate((el) => el.decode());
   assert.equal(await thumbnail.getAttribute("src"), image);
-  await all.press("Enter");
+  await filtrerPieces(page);
   assert.equal(await page.locator(".quote-lot:visible").count(), 3);
   await preview.click();
-  await page.locator(".quote-lot").first().locator(".isolate-room").click();
+  await filtrerPieces(page, 0, false);
   assert.equal(await page.locator(".quote-lot:visible").count(), 1);
   await page.locator(".product-view-list").press("Enter");
   const move = page.locator(".quote-lot:visible").first().locator(".room-move button").last();
