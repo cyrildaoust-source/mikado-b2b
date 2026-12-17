@@ -383,10 +383,10 @@ export default function Catalogue() {
     return p.size ? `/app/catalogue?${p}` : "/app/catalogue";
   };
   const choice = useRef(0);
-  const chooseQuote = (id: number | null) => {
+  const chooseQuote = (id: number | null, flushSync = true) => {
     afterQuote.current = undefined;
     choice.current++;
-    void navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf, flushSync: true });
+    void navigate(withFilters(id), { replace: !changingShelf, preventScrollReset: !changingShelf, flushSync });
   };
   // Les liens suivent le nouveau choix dès le clic. L’ajout doit attendre
   // que le devis et les emplacements correspondants soient disponibles.
@@ -518,7 +518,8 @@ export default function Catalogue() {
     if (d.quote !== added.quote) return;
     if (added.choice === choice.current && added.room !== undefined) {
       saveRoom(added.quote, added.room);
-      if (added.quote !== openQuote?.id) chooseQuote(added.quote);
+      // Après la réponse serveur, React termine déjà un rendu. Seul un clic direct exige un changement synchrone.
+      if (added.quote !== openQuote?.id) chooseQuote(added.quote, false);
       else setRoomId(added.room);
     }
     const quote = String(added.quote),

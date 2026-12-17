@@ -3,6 +3,10 @@ import { ouvrir } from "./ouvrir.mjs";
 
 export default async function changerDevis(browser, base) {
   const page = await ouvrir(browser, base, "/app/catalogue?devis=3", { width: 390, height: 844 });
+  const warnings = [];
+  page.on("console", (msg) => {
+    if (/flushSync was called from inside/i.test(msg.text())) warnings.push(msg.text());
+  });
   const dialog = page.getByRole("dialog");
   const picker = dialog.locator('.finish-quote [data-field="quote"]');
   const rooms = dialog.locator(".room-options");
@@ -56,6 +60,7 @@ export default async function changerDevis(browser, base) {
     await page.getByText("Ajout annulé.", { exact: true }).waitFor();
     await page.goto(base + "/app/catalogue?devis=3", { waitUntil: "networkidle" });
     assert.equal(await page.locator(".dock-total").innerText(), total);
+    assert.deepEqual(warnings, []);
   } finally {
     await page.close();
   }
