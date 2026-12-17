@@ -1,10 +1,8 @@
-/* Photos des produits retenus. Même format avec 0, 1, 2 ou 3 images. */
+/* Une seule couverture, sans recadrer les produits détourés. */
 .project-preview {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-  gap: var(--trait-2);
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: var(--taille-84);
   height: var(--taille-60);
   overflow: hidden;
@@ -15,23 +13,10 @@
 .project-preview img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
-.project-preview img[src^="data:image/svg+xml"] {
-  object-fit: fill;
-}
-.project-preview > img:nth-child(1 of img:not([hidden])),
-.project-preview > img:nth-last-child(1 of img:not([hidden])):nth-child(2 of img:not([hidden])),
-.project-preview svg {
-  grid-row: span 2;
-}
-.project-preview:has(> img:not([hidden])) svg {
-  display: none;
-}
-.project-preview svg {
-  place-self: center;
-  height: 65%;
-}
+.project-preview[data-landscape] img { object-fit: cover; }
+.project-preview svg { height: 55%; }
 .project-list {
   list-style: none;
   padding: 0;

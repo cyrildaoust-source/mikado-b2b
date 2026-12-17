@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useSubmit } from "react-router";
 import { useT } from "../i18n/react";
 import { Button } from "./ui/button";
@@ -9,8 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 
-export default function AccountActions({ onOpen, role, fromAdmin, demo, title, label, className, children }: {
-  onOpen?: () => void;
+export default function AccountActions({ role, fromAdmin, demo, title, label, className, children }: {
   role: string;
   demo?: boolean;
   fromAdmin?: boolean;
@@ -21,16 +20,14 @@ export default function AccountActions({ onOpen, role, fromAdmin, demo, title, l
 }) {
   const { t } = useT();
   const submit = useSubmit();
-  const opened = useRef(onOpen);
-  useEffect(() => { opened.current?.(); }, []);
   return (
-    <DropdownMenu defaultOpen modal={false} onOpenChange={(open) => open && onOpen?.()}>
+    <DropdownMenu defaultOpen modal={false}>
       <DropdownMenuTrigger asChild>
         <Button type="button" className={className} aria-label={label} title={title} variant="ghost">
           {children}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side={role === "admin" ? "top" : "bottom"} align={role === "admin" ? "start" : "end"}>
+      <DropdownMenuContent side="bottom" align="end">
         <DropdownMenuItem asChild>
           <Link to="/app/compte">{t("Mon compte")}</Link>
         </DropdownMenuItem>

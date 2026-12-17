@@ -3,7 +3,7 @@
 }
 /* Garder le bouton du menu à sa place quand le défilement passe de
    la page aux volets du devis. */
-html:has(.pro-app[data-architecte] .quote-workspace) {
+html:has(.pro-app[data-espace-pro] .quote-workspace) {
   scrollbar-gutter: stable;
 }
 @media (min-width: 1181px) {
@@ -20,7 +20,7 @@ html:has(.pro-app[data-architecte] .quote-workspace) {
 }
 /* Garder le display des cartes dans la même couche que la pagination.
    Une déclaration hors couche masquerait les règles de rangées incomplètes. */
-.pro-app[data-architecte] .catalogue-results .catalogue-grid .catalogue-item {
+.pro-app[data-espace-pro] .catalogue-results .catalogue-grid .catalogue-item {
   display: grid;
 }
 /* Tant que la suite arrive, attendre une rangée complète dès le premier
@@ -47,10 +47,10 @@ html:has(.pro-app[data-architecte] .quote-workspace) {
     }
   }
   @media (min-width: 1360px) {
-    .pro-app[data-architecte] & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3),
-    .pro-app[data-architecte] & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3) ~ .catalogue-item,
-    .pro-app:not([data-architecte]) & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4),
-    .pro-app:not([data-architecte]) & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4) ~ .catalogue-item {
+    .pro-app[data-espace-pro] & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3),
+    .pro-app[data-espace-pro] & > .catalogue-item:nth-child(4n+5):nth-last-child(-n+3) ~ .catalogue-item,
+    .pro-app:not([data-espace-pro]) & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4),
+    .pro-app:not([data-espace-pro]) & > .catalogue-item:nth-child(5n+6):nth-last-child(-n+4) ~ .catalogue-item {
       display: none;
     }
   }

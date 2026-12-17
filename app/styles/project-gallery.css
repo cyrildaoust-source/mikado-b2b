@@ -1,14 +1,14 @@
 /* Devis architecte. Le choix de la pièce et le mode de lecture sont indépendants. */
 @media (min-width: 1001px) {
   /* Centrer les commandes sur la première ligne du titre, sans le statut. */
-  .pro-app[data-architecte] .quote-header .header-actions {
+  .pro-app[data-espace-pro] .quote-header .header-actions {
     align-self: flex-start;
     padding-top: var(--espace-10);
   }
 }
 @media (max-width: 700px) {
-  .pro-app[data-architecte] :is(.header-actions, .section-toolbar > div) { gap: var(--espace-12); }
-  .pro-app[data-architecte] .section-toolbar > div > button { min-height: var(--touch); }
+  .pro-app[data-espace-pro] :is(.header-actions, .section-toolbar > div) { gap: var(--espace-12); }
+  .pro-app[data-espace-pro] .section-toolbar > div > button { min-height: var(--touch); }
 }
 .project-room-header {
   display: flex;
@@ -33,7 +33,7 @@
   text-decoration: none;
   font-weight: var(--graisse-600);
 }
-.pro-app[data-architecte] .devis-sommaire:has(.project-views) {
+.pro-app[data-espace-pro] .devis-sommaire:has(.project-views) {
   margin-bottom: var(--espace-4);
   gap: var(--espace-4) var(--espace-12);
 }
@@ -42,19 +42,19 @@
   gap: var(--espace-6);
   justify-content: center;
 }
-.pro-app[data-architecte] :is(.project-views [data-slot], .room-current) {
+.pro-app[data-espace-pro] :is(.project-views [data-slot], .room-current) {
   padding-inline: var(--compact-pad);
   color: var(--ink-2);
 }
-.pro-app[data-architecte] :is(.project-views [aria-pressed=true], .room-current[aria-pressed=true]) {
+.pro-app[data-espace-pro] :is(.project-views [aria-pressed=true], .room-current[aria-pressed=true]) {
   background: color-mix(in srgb, var(--mikado) 10%, var(--surface));
   color: var(--mikado);
 }
-.pro-app[data-architecte] .room-current[aria-pressed=false] {
+.pro-app[data-espace-pro] .room-current[aria-pressed=false] {
   color: var(--mikado);
   box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-secondaire-survol-filet);
 }
-.pro-app[data-architecte] .quote-lot:has(.project-product-grid) {
+.pro-app[data-espace-pro] .quote-lot:has(.project-product-grid) {
   background: none;
   box-shadow: none;
   border: none;
@@ -124,21 +124,37 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   border-radius: inherit;
 }
 .gallery-edit {
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-4);
   position: absolute;
   top: var(--espace-8);
   right: var(--espace-8);
   background: var(--surface);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius-field);
   color: var(--ink);
-  width: var(--compact);
-  height: var(--compact);
+  font-size: var(--t-meta);
+  font-weight: var(--graisse-500);
+  padding: var(--espace-6) var(--espace-8);
 }
+.gallery-entry .gallery-move { align-self: flex-start; color: var(--mikado); }
+.gallery-entry .gallery-amount { align-items: center; }
+.lot-footer:has(.isolate-room) > button.add-action {
+  flex: 1 1 var(--taille-160);
+  width: auto;
+}
+.lot-footer:has(.isolate-room) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+}
+.pro-app[data-espace-pro] .quote-lot.is-target > .lot-heading { color: var(--mikado); }
 .gallery-product > strong {
   color: var(--ink);
   font-size: var(--t-section);
@@ -155,7 +171,7 @@
   font-variant-numeric: tabular-nums;
 }
 .gallery-amount b { color: var(--ink); font-weight: var(--graisse-600); }
-.pro-app[data-architecte] .drag-row[id^="edit-product-"]:focus .product-row {
+.pro-app[data-espace-pro] .drag-row[id^="edit-product-"]:focus .product-row {
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-moins-2);
 }
@@ -171,7 +187,7 @@
 }
 @media (pointer: coarse) {
   .project-room-header .project-inspiration,
-  .pro-app[data-architecte] :is(.project-views [data-slot], .room-current) { min-height: var(--touch); }
+  .pro-app[data-espace-pro] :is(.project-views [data-slot], .room-current) { min-height: var(--touch); }
 }
 @container devis (max-width: 640px) {
   .project-views [data-slot] > span { display: none; }
@@ -183,24 +199,24 @@
 }
 @container devis (max-width: 520px) {
   .project-views { margin-left: auto; }
-  .pro-app[data-architecte] .devis-sommaire:has(.project-views) .devis-sommaire-total { width: 100%; }
-  .pro-app[data-architecte] .devis-sommaire:has(.project-views) .devis-sommaire-total > span { flex-basis: auto; }
+  .pro-app[data-espace-pro] .devis-sommaire:has(.project-views) .devis-sommaire-total { width: 100%; }
+  .pro-app[data-espace-pro] .devis-sommaire:has(.project-views) .devis-sommaire-total > span { flex-basis: auto; }
 }
 @media (max-width: 700px) {
-  .pro-app[data-architecte] .header-actions:has(.client-preview-open) {
+  .pro-app[data-espace-pro] .header-actions:has(.client-preview-open) {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
-  .pro-app[data-architecte] .header-actions .client-preview-open svg { display: none; }
-  .pro-app[data-architecte] .header-actions .client-preview-open:only-of-type { grid-column: span 2; }
+  .pro-app[data-espace-pro] .header-actions .client-preview-open svg { display: none; }
+  .pro-app[data-espace-pro] .header-actions .client-preview-open:only-of-type { grid-column: span 2; }
 }
 @media (max-width: 380px) {
-  .pro-app[data-architecte] .header-actions:has(.client-preview-open) {
+  .pro-app[data-espace-pro] .header-actions:has(.client-preview-open) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .pro-app[data-architecte] .header-actions .client-preview-open:not(:only-of-type) {
+  .pro-app[data-espace-pro] .header-actions .client-preview-open:not(:only-of-type) {
     grid-column: 1 / -1;
   }
-  .pro-app[data-architecte] .header-actions .client-preview-open:only-of-type {
+  .pro-app[data-espace-pro] .header-actions .client-preview-open:only-of-type {
     grid-column: auto;
   }
 }
@@ -274,8 +290,18 @@
 }
 
 .room-count { display: inline-flex; align-items: center; gap: var(--espace-4); }
-.pro-app[data-architecte] .section-toolbar h2 small {
+.pro-app[data-espace-pro] .section-toolbar h2 small {
   color: var(--ink-3);
   font-size: var(--t-body);
   font-weight: var(--graisse-400);
 }
+
+.pro-app[data-espace-pro] .section-toolbar .product-section-title {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+}
+.product-section-title .rooms-fold { color: var(--mikado); font-size: var(--t-meta); }
+.room-fold { display: inline-flex; align-items: center; justify-content: center; }

@@ -14,7 +14,9 @@ export type FinishRequest = {
     rooms: { id: string; title: string }[];
     initial?: string;
     qty: number;
-    select: (ids: string[], quantity: number) => void;
+    // L'éditeur reste lié au devis ouvert. Le catalogue peut choisir sa destination.
+    catalogue?: { id: number; choices: { id: number; title: string; detail: string }[] };
+    select: (ids: string[], quantity: number, quoteId?: number, names?: string[]) => void;
   };
 };
 

@@ -1,3 +1,4 @@
+import { roomScenes } from "../services/room-cover.server";
 import { errorFields } from "../domain/fields";
 import { documentSeller, ownerVatFranchise } from "../services/seller.server";
 import { archiveLoss } from "../domain/loss";
@@ -25,7 +26,6 @@ import {
   isExternal,
   ownerScope,
   requireAdmin,
-  canCreateQuotes,
   requireCanCreateQuotes,
 } from "../services/context.server";
 import {
@@ -124,6 +124,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     leadTimes,
     directOrder,
     issues,
+    scenes,
   ] = await Promise.all([
     ownerVatFranchise(full.ownerId),
     activeShare(full.id),
@@ -144,6 +145,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       ? directOrderPreview(c.shop, full.id, full.version, c.user.id, c.admin)
       : null,
     quoteIssues(full.id).catch(() => []),
+    roomScenes(c.admin, c.shop, state).catch(() => ({})),
   ]);
   const q = {
     ...full,
@@ -157,6 +159,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   };
   return data({
     q,
+    scenes,
     demo: c.demo,
     // Commande Shopify : réservée à l'administration de Mikado.
     admin: c.user?.role === "admin",
@@ -170,7 +173,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     orders: orders?.projects[0] ?? null,
     ordersEditable: !isExternal(c),
     issues,
-    canQuote: canCreateQuotes(c),
     signerName: c.user?.name ?? "",
     canSign,
     firmMissing: firm ? firmMissing(firm) : [],
@@ -628,7 +630,9 @@ function Project() {
     !["creating", "uncertain", "complete"].includes(
       data.q.conversion?.status || "",
     );
-  if (!editable || !data.canQuote)
+  // Pour un devis existant, les deux rôles modifient le même brouillon.
+  // La création d’un nouveau devis conserve son contrôle de rôle côté serveur.
+  if (!editable)
     return (
       <Editor key={editorKey} {...data} initial={initial} result={result} handled={handled} />
     );

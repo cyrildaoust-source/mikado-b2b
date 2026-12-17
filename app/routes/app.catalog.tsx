@@ -1,6 +1,7 @@
 import { productGallery } from "../domain/product-photos";
 import type { LoaderFunctionArgs } from "react-router";
-import { context, isExternal } from "../services/context.server";
+import { quotePanel, quoteParam } from "../services/current-quote.server";
+import { context, isExternal, catalogReadOnly, ownerScope } from "../services/context.server";
 import {
   products,
   customers,
@@ -21,6 +22,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
     u = new URL(request.url),
     q = (u.searchParams.get("q") || "").slice(0, 150),
     after = u.searchParams.get("after") || undefined;
+  if (u.searchParams.get("kind") === "quote-rooms") {
+    const id = quoteParam(request);
+    const panel = typeof id === "number" && !catalogReadOnly(c)
+      ? await quotePanel(c.shop, id, ownerScope(c)) : null;
+    const headers = { "Cache-Control": "private, no-store" };
+    if (!panel) return Response.json({ error: "Devis introuvable." }, { status: 404, headers });
+    return Response.json({
+      id: panel.id, rooms: panel.sections.map(({ id, title }) => ({ id, title })),
+    }, { headers });
+  }
   if (u.searchParams.get("kind") === "customers" && isExternal(c))
     return Response.json(
       {

@@ -216,8 +216,8 @@ export default function Echantillons() {
       tab={linked || created ? "demandes" : tab || ""} />;
   }
   return (
-    <main className="workspace samples-page">
-      <header className="list-header">
+    <main className="workspace samples-page mk-finishes">
+      <header className="list-header mk-heading">
         <div>
           <h1>{t("Échantillons")}</h1>
           {admin && (
@@ -229,9 +229,9 @@ export default function Echantillons() {
           )}
         </div>
         <div className="samples-header-actions">
-          <Link to="/app/echantillons/magasin" className="button">
-            {admin ? t("Échantillons en main") : t("Au magasin")}
-          </Link>
+          <Button asChild variant="secondary" className="mk-action">
+            <Link to="/app/echantillons/magasin">{admin ? t("Échantillons en main") : t("Au magasin")}</Link>
+          </Button>
 
         </div>
       </header>

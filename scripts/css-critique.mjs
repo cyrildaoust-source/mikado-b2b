@@ -31,9 +31,8 @@ function collect({ dynamic, href }) {
     return r.top < innerHeight && r.bottom >= 0;
   };
   const matches = (selector) => {
-    // Le menu « Menu » s'ouvre sans JavaScript : ses règles viennent toutes.
+    // Le cadre de l’outil charge sa propre feuille avant le premier affichage.
     if (selector.includes(".menu-open")) return false;
-    if (/pro-nav|\.cp-|\.is-admin/.test(selector)) return true;
     for (const part of selector.split(/,(?![^(]*\))/)) {
       const plain = part.replace(re, "").trim() || "*";
       try {

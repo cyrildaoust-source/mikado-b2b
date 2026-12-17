@@ -43,10 +43,10 @@
 /* Menu réduit aux icônes et éditeur de devis : la marque seule, centrée. */
 @media (min-width: 1181px) {
   .pro-app .pro-nav.is-collapsed .pro-brand .mk-logo-mark,
-  .pro-app:not([data-architecte]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-mark {
+  .pro-app:not([data-espace-pro]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-mark {
     height: var(--taille-12);
   }
-  .pro-app:not([data-architecte]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-pro {
+  .pro-app:not([data-espace-pro]):has(.quote-workspace) .pro-nav .pro-brand .mk-logo-pro {
     display: none;
   }
 }

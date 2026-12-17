@@ -1,6 +1,7 @@
 import { coverVariant } from "../../domain/product-photos";
 import { catalogueTitle } from "../../domain/dimensions";
-import { Quantity } from "./ProductChoices";
+import { Quantity } from "./Quantity";
+import { ChoiceSelect } from "../ChoiceSelect";
 import { RoomAllocation } from "./RoomAllocation";
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
@@ -40,9 +41,29 @@ export default function FinishDialog({ req, onFinish }: {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<Shown | null>(null);
   const target = req.destination;
+  const catalogue = target?.catalogue;
+  const [quote, setQuote] = useState(catalogue?.id);
+  const [loadedRooms, setLoadedRooms] = useState<{ id: number; rooms: { id: string; title: string }[] }>();
+  const [roomError, setRoomError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const options = quote === catalogue?.id ? target?.rooms : loadedRooms?.id === quote ? loadedRooms?.rooms : undefined;
   const [quantity, setQuantity] = useState(target?.qty ?? 1);
   const [rooms, setRooms] = useState<string[]>(target?.initial ? [target.initial] : []);
   const [value, setValue] = useState(req.variantId || "");
+
+  useEffect(() => {
+    if (!quote || quote === catalogue?.id) return;
+    const ctrl = new AbortController();
+    fetch(`/app/catalog?kind=quote-rooms&devis=${quote}`, { signal: ctrl.signal })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        const result = await response.json();
+        if (result.id !== quote || !Array.isArray(result.rooms)) throw Error();
+        if (!ctrl.signal.aborted) setLoadedRooms(result);
+      })
+      .catch(() => { if (!ctrl.signal.aborted) setRoomError(true); });
+    return () => ctrl.abort();
+  }, [quote, catalogue?.id, retry]);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -131,8 +152,30 @@ export default function FinishDialog({ req, onFinish }: {
           </div>
         </div>
       )}
-      {target && data && (
-        <RoomAllocation project={target.project} options={target.rooms} rooms={rooms} setRooms={setRooms} qty={quantity} />
+      {catalogue && data && (
+        <div className="finish-quote">
+          <ChoiceSelect name="quote" label={t("Devis")} inline value={String(quote)}
+            options={catalogue.choices.map((q) => ({ value: String(q.id), label: q.title, detail: q.detail }))}
+            onChange={(value) => {
+              if (Number(value) === quote) return;
+              setRooms([]);
+              setLoadedRooms(undefined);
+              setRoomError(false);
+              setQuote(Number(value));
+            }} />
+        </div>
+      )}
+      {target && data && (options
+        ? <RoomAllocation project={catalogue ? undefined : target.project} options={options}
+            rooms={rooms} setRooms={setRooms} qty={quantity} />
+        : roomError ? (
+          <div role="alert">
+            {t("Impossible de charger les pièces de ce devis.")}
+            <Button type="button" variant="link" onClick={() => { setRoomError(false); setRetry(retry + 1); }}>
+              {t("Réessayer")}
+            </Button>
+          </div>
+        ) : <span role="status">{t("Chargement…")}</span>
       )}
       <DialogFooter className="flex-col sm:items-center">
         <span className="mr-auto text-muted-foreground">
@@ -142,8 +185,8 @@ export default function FinishDialog({ req, onFinish }: {
             variant && <CataloguePrice cents={variant.price * quantity * Math.max(1, rooms.length)} className="inline" />
           )}
         </span>
-        <Button type="button" disabled={!variant || used || rooms.length > 100} onClick={() => {
-          target?.select(rooms, quantity);
+        <Button type="button" disabled={!variant || used || rooms.length > 100 || (!!target && !options)} onClick={() => {
+          target?.select(rooms, quantity, quote, options?.filter((r) => rooms.includes(r.id)).map((r) => r.title));
           onFinish(value);
         }}>
           {rooms.length > 1 ? t("Ajouter à {count} pièces", { count: rooms.length }) : req.action || t("Ajouter au devis")}

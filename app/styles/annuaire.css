@@ -1,19 +1,19 @@
 /* Répertoire des marques et choix des finitions. */
-.pro-app[data-architecte] main:is(.mk-directory, .mk-finishes) {
+.pro-app[data-espace-pro] main:is(.mk-directory, .mk-finishes) {
   --directory-soft: var(--couleur-eaf0fc);
   --directory-blue: var(--bleu-mikado-pro);
   --directory-gap: var(--espace-24);
   color: var(--ink);
   padding-bottom: var(--espace-64);
 }
-.pro-app[data-architecte] main .mk-heading {
+.pro-app[data-espace-pro] main .mk-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--espace-12);
   margin: 0 0 var(--espace-28);
 }
-.pro-app[data-architecte] main .mk-heading h1 {
+.pro-app[data-espace-pro] main .mk-heading h1 {
   margin: 0 auto 0 0;
 }
 .mk-heading .mk-search {
@@ -49,13 +49,13 @@
 }
 :is(.mk-directory, .mk-finishes)
   :is(.mk-heading, .mk-collection, .mk-parts, .mk-switch, .mk-guide)
-  :is(button, a) {
+  :is(button, a):not(:where(.brand-admin *)) {
   color: inherit;
   font: inherit;
   text-decoration: none;
   box-shadow: none;
 }
-:is(.mk-directory, .mk-finishes) :is(.mk-heading, .mk-collection) button,
+:is(.mk-directory, .mk-finishes) :is(.mk-heading, .mk-collection) button:not(:where(.brand-admin *)),
 .mk-switch .mk-primary,
 .mk-guide a {
   display: inline-flex;
@@ -216,7 +216,7 @@
   font-weight: var(--graisse-400);
   color: var(--ink-2);
 }
-.pro-app[data-architecte] main.mk-finishes .mk-heading {
+.pro-app[data-espace-pro] main.mk-finishes .mk-heading {
   margin-bottom: var(--espace-12);
 }
 .mk-switch {
@@ -472,11 +472,11 @@
   .mk-heading .mk-search input[type="search"] {
     font-size: var(--t-section);
   }
-  .pro-app[data-architecte] main .mk-heading {
+  .pro-app[data-espace-pro] main .mk-heading {
     gap: var(--espace-14) var(--espace-8);
     margin-bottom: var(--espace-20);
   }
-  .pro-app[data-architecte] main.mk-finishes .mk-heading {
+  .pro-app[data-espace-pro] main.mk-finishes .mk-heading {
     margin-bottom: var(--espace-6);
   }
   .mk-review .sample-basket {
@@ -536,7 +536,7 @@
     display: flex;
     margin: var(--espace-8) 0;
   }
-  .pro-app[data-architecte] main.mk-finishes {
+  .pro-app[data-espace-pro] main.mk-finishes {
     padding-bottom: calc(var(--espace-96) + env(safe-area-inset-bottom));
   }
   .mk-finishes p.mk-hint {
@@ -624,4 +624,25 @@
 .pro-app .ref-page .ref-sim .ref-sim-dots span.on {
   background: var(--couleur-267353);
   border-color: var(--couleur-267353);
+}
+
+.mk-directory .brand-card:has(.brand-admin) { display: flex; flex-direction: column; }
+.mk-collection .brand-admin {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+}
+.mk-collection .brand-admin [data-slot="switch"][data-state="checked"] { background: var(--mikado); }
+.mk-collection .brand-admin [data-slot="switch"][data-state="unchecked"] { background: var(--ink-3); }
+.mk-collection .brand-admin [data-slot="switch-thumb"] { background: var(--surface); }
+.mk-collection .brand-admin .brand-form { margin: 0; }
+
+.mk-collection .brand-admin .switch { gap: var(--espace-6); }
+.mk-collection .brand-admin > button { padding-inline: var(--espace-8); }
+.mk-collection .brand-admin [data-slot="switch"] { justify-content: flex-start; }
+@media (max-width: 700px) {
+  .mk-directory .brand-card:has(.brand-admin) .mk-brand-meta { min-height: var(--taille-60); align-content: start; }
 }

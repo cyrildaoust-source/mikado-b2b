@@ -18,7 +18,7 @@
   font-weight: 400 500;
   size-adjust: 106%;
 }
-.pro-app[data-architecte] .product-info {
+.pro-app[data-espace-pro] .product-info {
   font-family: "Inter", FicheSecours, var(--font);
 }
 /* Si la police préchargée arrive tard, garder le retour à la ligne du
@@ -29,7 +29,7 @@
   font-weight: 500;
   font-display: optional;
 }
-.pro-app[data-architecte] .product-info h1 {
+.pro-app[data-espace-pro] .product-info h1 {
   font-family: FicheTitre, FicheSecours, var(--police-9);
 }
 

@@ -153,7 +153,11 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
       )
       .max(200),
     rooms: z
-      .array(z.object({ id: z.string().min(1).max(100), title: z.string().max(150) }))
+      .array(z.object({
+        id: z.string().min(1).max(100),
+        title: z.string().max(150),
+        cover: z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional(),
+      }))
       .max(50)
       .optional(),
     extras: z
@@ -1074,6 +1078,7 @@ export function moveRoom(s: QuoteState, id: string, step: -1 | 1): QuoteState {
   [list[from], list[to]] = [list[to], list[from]];
   const rooms = list.map((x) => ({
     ...x,
+    cover: s.rooms?.find((r) => r.id === x.id)?.cover,
     id: x.id.startsWith("legacy:") ? crypto.randomUUID() : x.id,
   }));
   return {
@@ -1081,6 +1086,7 @@ export function moveRoom(s: QuoteState, id: string, step: -1 | 1): QuoteState {
     rooms: rooms.map((x) => ({
       id: x.id,
       title: (x.groups[0]?.section ?? x.title).slice(0, 150),
+      ...(x.cover && { cover: x.cover }),
     })),
     groups: rooms.flatMap((x) => x.groups.map((g) => ({ ...g, sectionId: x.id }))),
   };

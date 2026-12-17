@@ -1,10 +1,9 @@
-import { ArrowLeft, ChevronDown, Plus, Search } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ChevronDown, Plus, Search } from "lucide-react";
 import type { LoaderFunctionArgs } from "react-router";
 import { skipRevalidateWhenOffline } from "../lib/offline";
 import {
   Form,
   Link,
-  NavLink,
   Outlet,
   PrefetchPageLinks,
   isRouteErrorResponse,
@@ -50,7 +49,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
     track: !c.demo && !!c.user && c.user.role !== "admin",
-    menuIcons: /(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(request.headers.get("cookie") ?? ""),
   };
 }
 export default function App() {
@@ -59,7 +57,6 @@ export default function App() {
     user,
     canQuote,
     track,
-    menuIcons,
     navWidth,
   } = useLoaderData<typeof loader>();
   useActivity(track);
@@ -71,10 +68,10 @@ export default function App() {
   return (
     <div
       className={`pro-app${editor ? " pro-app-editor" : ""}${user?.role === "admin" ? " is-admin" : ""}`}
-      data-architecte={user && user.role !== "admin" ? "" : undefined}
+      data-espace-pro={user?.role}
     >
       <QuoteDestination key={user?.id}>
-        <ProNav demo={demo} user={user} canQuote={canQuote} menuIcons={menuIcons} navWidth={navWidth} />
+        <ProNav demo={demo} user={user} canQuote={canQuote} navWidth={navWidth} />
         <Outlet />
       </QuoteDestination>
     </div>
@@ -124,12 +121,10 @@ function AccountMenu({
   user,
   demo,
   active,
-  onOpen,
 }: {
   user: NavUser;
   demo: boolean;
   active: boolean;
-  onOpen?: () => void;
 }) {
   const [requested, setRequested] = useState(false);
   const { t } = useT();
@@ -180,7 +175,6 @@ function AccountMenu({
       {requested ? (
         <Suspense fallback={trigger}>
           <AccountActions
-            onOpen={onOpen}
             demo={demo}
             role={user.role}
             fromAdmin={user.fromAdmin}
@@ -197,27 +191,6 @@ function AccountMenu({
 }
 
 type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
-
-function MobileAccountActions({ user }: { user: NavUser }) {
-  const { t } = useT();
-  return (
-    <>
-      {user?.role === "admin" && (
-        <Form method="post" action="/app/changer-de-vue">
-          <Button variant="secondary" name="vue" value="studio">{t("Ouvrir Mikado Studio")}</Button>
-        </Form>
-      )}
-      {(user?.role === "admin" || user?.fromAdmin) && (
-        <Form method="post" action="/app/changer-de-vue">
-          <Button variant="secondary">{user.fromAdmin ? t("Revenir à l'administration") : t("Ouvrir le compte architecte")}</Button>
-        </Form>
-      )}
-      <Form method="post" action="/deconnexion">
-        <Button variant="secondary">{t("Se déconnecter")}</Button>
-      </Form>
-    </>
-  );
-}
 
 let navReady = false;
 function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": string }) {
@@ -270,13 +243,11 @@ function ProNav({
   demo,
   user,
   canQuote = true,
-  menuIcons = false,
   navWidth,
 }: {
   demo: boolean;
   user: NavUser;
   canQuote?: boolean;
-  menuIcons?: boolean;
   navWidth: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -286,15 +257,18 @@ function ProNav({
   const toggle = useRef<HTMLElement>(null);
   const [MobileMenu, setMobileMenu] = useState<typeof import("../components/NavigationSheet").NavigationSheet | null>(null);
   const mobile = !!MobileMenu;
-  const [iconsOnly, setCollapsed] = useState(menuIcons);
   const architect = !!user && !admin;
-  const collapsed = !architect && iconsOnly && !mobile;
-  const settings = architect && /^\/app\/(compte|cabinet|pratique)(?:\/|$)/.test(pathname);
-  const previous = useRef("/app");
+  const settings = !!user && /^\/app\/(compte|cabinet|pratique)(?:\/|$)/.test(pathname);
+  const previous = useRef({ url: admin ? "/app/admin" : "/app", title: "" });
   const selected = useQuoteDestination();
   const withQuote = catalogueLinks(selected);
   useEffect(() => {
-    if (!settings) previous.current = pathname + search;
+    if (settings) return;
+    const title = document.title.split(" · ")[0].trim();
+    previous.current = {
+      url: pathname + search,
+      title: title === APP_NAME || title.length > 55 ? "" : title,
+    };
   }, [pathname, search, settings]);
   const destination = (to: string) =>
     architect && /^\/app\/(catalogue|marques|echantillons)(?:[/?]|$)/.test(to) ? withQuote(to) : to;
@@ -329,16 +303,12 @@ function ProNav({
         setMobileMenu(() => NavigationSheet);
       }).catch(() => undefined);
     };
-    const sync = () => {
-      if (!media.matches) setCollapsed(/(?:^|;\s*)mikado-menu=icones(?:;|$)/.test(document.cookie));
-      update();
-    };
     update();
-    media.addEventListener("change", sync);
+    media.addEventListener("change", update);
     window.addEventListener("online", update);
     return () => {
       active = false;
-      media.removeEventListener("change", sync);
+      media.removeEventListener("change", update);
       window.removeEventListener("online", update);
     };
   }, [navWidth]);
@@ -346,10 +316,6 @@ function ProNav({
   useEffect(() => {
     if (open) openMenus().forEach((menu) => (menu.open = false));
   }, [open]);
-  const collapse = (next: boolean) => {
-    setCollapsed(next);
-    remember(next);
-  };
   const moving = useNavigation();
   const going =
     moving.location &&
@@ -368,7 +334,6 @@ function ProNav({
     moving.formMethod === "POST" &&
     !!moving.formAction?.startsWith("/app?index");
   const ahead = useNavPrefetch();
-  const account = demo ? t("Mode local · catalogue fictif") : user?.team ? STUDIO_NAME : user?.name;
   // Le menu et la recherche ⌘K partagent les mêmes destinations et les mêmes droits.
   const items: NavItem[] = [
     {
@@ -379,7 +344,7 @@ function ProNav({
     },
     {
       to: "/app/devis",
-      label: admin ? t("Devis") : t("Projets et devis"),
+      label: t("Projets et devis"),
       words: "projets",
       icon: (
         <>
@@ -502,21 +467,25 @@ function ProNav({
     quote: selected,
     pages: palettePages,
     canQuote,
-    collapsed,
     mobile,
     icon: <Search className="nav-icon" aria-hidden="true" />,
   });
   if (settings) return (
     <div className="account-return">
-      <Link to={previous.current}><ArrowLeft size={16} aria-hidden="true" />{t("Retour")}</Link>
+      <Link to={previous.current.url}>
+        <ArrowLeft size={16} aria-hidden="true" />
+        {t("Retour")}{previous.current.title && ` · ${previous.current.title}`}
+      </Link>
     </div>
   );
-  const primary = ["/app/devis", "/app/catalogue", "/app/inspirations", "/app/marques", "/app/echantillons", "/app/demandes"];
+  const primary = admin
+    ? ["/app/admin", "/app/devis", "/app/catalogue", "/app/commandes", "/app/a-facturer", "/app/demandes"]
+    : ["/app/devis", "/app/catalogue", "/app/inspirations", "/app/marques", "/app/echantillons", "/app/demandes"];
   const links = (
     <div
       className="pro-nav-links"
       id="pro-nav-links"
-      data-compact={mobile && !admin ? "" : undefined}
+      data-compact={mobile ? "" : undefined}
       onClick={(e) => {
         // Ctrl, Cmd ou Maj + clic : la page ne change pas, le tiroir reste.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
@@ -524,30 +493,26 @@ function ProNav({
         if (open && a && a.getAttribute("target") !== "_blank") setOpen(false);
       }}
     >
-      {user && (!architect || mobile) && palette.trigger}
+      {mobile && palette.trigger}
       {items.map((item) => {
         const { to, label, icon, children = [] } = item;
-        if (architect && item.to === "/app/compte") return null;
+        if (item.to === "/app/compte") return null;
         const current = active(item);
         const parent = children.some(active);
-        // Dans le tiroir architecte, le catalogue et le compte gardent leur
-        // place jusque pendant la fermeture, même si la destination change.
-        const expanded = current || parent || (mobile ? !admin : to === "/app/catalogue");
         const state = current ? "active" : parent ? "parent-active" : "";
         return (
           <Fragment key={to}>
             <Link
               to={destination(to)}
               title={label}
-              onClick={collapsed && children.length ? () => collapse(false) : undefined}
               aria-label={label}
               aria-current={current ? "page" : undefined}
-              className={to === "/app/compte" ? `nav-account ${state}` : state}
+              className={state}
             >
               <svg className="nav-icon" viewBox="0 0 16 16" aria-hidden="true">{icon}</svg>
               <span className="nav-label">{label}</span>
             </Link>
-            {children.length > 0 && expanded && (
+            {children.length > 0 && (
               <NavSub aria-label={label}>
                 {children.map((page) => (
                   <Link
@@ -564,140 +529,56 @@ function ProNav({
           </Fragment>
         );
       })}
-      {mobile && !architect && (
-        <div className="pro-nav-account">
-          <span className="muted">{account}</span>
-          {!demo && <MobileAccountActions user={user} />}
-        </div>
-      )}
     </div>
   );
-  if (architect) {
-    const link = (entry: PalettePage) => (
-      <Link key={entry.to} to={destination(entry.to)}
-        aria-current={active(entry) ? "page" : undefined}>{entry.label}</Link>
-    );
-    const secondary = palettePages.filter(({ to }) =>
-      !primary.includes(to) && !["/app", "/app/compte", "/app/cabinet", "/app/pratique"].includes(to));
-    return (
-      <nav className="architect-nav" aria-label={t("Navigation principale")} {...ahead.handlers}>
-        {ahead.links}
-        <Link to="/app" className="architect-logo" aria-label={`${APP_NAME}, ${t("accueil")}`}><Logo /></Link>
-        <div className="architect-pages">
-          {primary.map((path) => palettePages.find((p) => p.to === path)).filter((p) => p !== undefined).map(link)}
-          <details className="action-menu" key={`secondary-${locationKey}`}>
-            <summary className={secondary.some(active) ? "active" : undefined}>
-              {t("Plus")} <ChevronDown size={14} aria-hidden="true" />
-            </summary>
-            <div>{secondary.map(link)}</div>
-          </details>
-        </div>
-        {palette.trigger}
-        {palette.dialog}
-        {canQuote && (
-          <Form method="post" action="/app?index">
-            <Button type="submit" variant="secondary" aria-label={t(LIBELLES.nouveauDevis)} title={t(LIBELLES.nouveauDevis)} disabled={creating}>
-              <Plus size={16} aria-hidden="true" /><span>{t(LIBELLES.nouveauDevis)}</span>
-            </Button>
-          </Form>
-        )}
-        <AccountMenu key={locationKey} user={user} demo={demo} active={false} />
-        {MobileMenu ? (
-          <MobileMenu open={open} setOpen={setOpen}
-            trigger={<Button type="button" variant="secondary" className="pro-nav-toggle">{t("Menu")}</Button>}>
-            {links}
-          </MobileMenu>
-        ) : (
-          <details className="architect-small" key={`small-${locationKey}`}>
-            <summary ref={toggle} className="pro-nav-toggle">{t("Menu")}</summary>
-            {links}
-          </details>
-        )}
-      </nav>
-    );
-  }
+  const link = (entry: PalettePage) => (
+    <Link key={entry.to} to={destination(entry.to)}
+      aria-current={active(entry) ? "page" : undefined}>{entry.label}</Link>
+  );
+  const secondary = palettePages.filter(({ to }) =>
+    !primary.includes(to) && !["/app", "/app/compte", "/app/cabinet", "/app/pratique"].includes(to));
   return (
-    <nav
-      className={`pro-nav${collapsed ? " is-collapsed" : ""}`}
-      aria-label={t("Navigation principale")}
-      {...ahead.handlers}
-    >
+    <nav className="architect-nav" aria-label={t("Navigation principale")} {...ahead.handlers}>
       {ahead.links}
-      {collapsed ? (
-        <button
-          type="button"
-          className="pro-brand"
-          aria-label={`${APP_NAME}, ${t("ouvrir le menu")}`}
-          title={t("Ouvrir le menu")}
-          onClick={() => collapse(false)}
-        >
-          <Logo compact />
-        </button>
-      ) : (
-        <NavLink
-          to="/app"
-          end
-          className="pro-brand"
-          aria-label={`${APP_NAME} : ${t("accueil")}`}
-        >
-          <Logo />
-        </NavLink>
-      )}
-      {!collapsed && (
-        <button
-          type="button"
-          className="nav-collapse"
-          aria-label={t("Réduire le menu aux icônes")}
-          title={t("Réduire le menu aux icônes")}
-          onClick={() => collapse(true)}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="1.5" y="2.5" width="13" height="11" rx="2.5" />
-            <path d="M6 2.5v11" />
-          </svg>
-        </button>
-      )}
-      {!mobile && links}
-      {user && palette.dialog}
-      <div className="pro-nav-end">
-        {canQuote && (
-          <Form method="post" action="/app?index" className="pro-new-quote">
-            <Button className="lg:min-h-0 lg:justify-start lg:gap-1 lg:px-2 lg:py-1" aria-label={t(LIBELLES.nouveauDevis)} disabled={creating}>
-              <span>
-                {t("Nouveau")}<span className="nav-new-suffix"> {t("devis")}</span>
-              </span>
-            </Button>
-          </Form>
-        )}
-        <AccountMenu
-          key={locationKey}
-          user={user}
-          demo={demo}
-          active={within("/app/compte", "/app/cabinet", "/app/pratique")}
-          onOpen={collapsed ? () => collapse(false) : undefined}
-        />
-        {MobileMenu ? (
-          <MobileMenu
-            open={open}
-            setOpen={setOpen}
-            trigger={
-              <Button type="button" variant="secondary" className="pro-nav-toggle px-2 whitespace-nowrap">
-                {t("Menu")}
-              </Button>
-            }
-          >
-            {links}
-          </MobileMenu>
-        ) : (
-          <details className="pro-nav-menu">
-            <Button asChild variant="secondary" className="px-2 whitespace-nowrap">
-              <summary ref={toggle} className="pro-nav-toggle" aria-controls="pro-nav-links">
-                {t("Menu")}
-              </summary>
-            </Button>
-          </details>
-        )}
+      <Link to="/app" className="architect-logo" aria-label={`${APP_NAME}, ${t("accueil")}`}><Logo /></Link>
+      <div className="architect-pages">
+        {primary.map((path) => palettePages.find((p) => p.to === path)).filter((p) => p !== undefined).map(link)}
+        <details className="action-menu" key={`secondary-${locationKey}`}>
+          <summary className={secondary.some(active) ? "active" : undefined}>
+            {t("Plus")} <ChevronDown size={14} aria-hidden="true" />
+          </summary>
+          <div>{secondary.map(link)}</div>
+        </details>
       </div>
+      {palette.trigger}
+      {palette.dialog}
+      {canQuote && (
+        <Form method="post" action="/app?index">
+          <Button type="submit" variant="secondary" aria-label={t(LIBELLES.nouveauDevis)} title={t(LIBELLES.nouveauDevis)} disabled={creating}>
+            <Plus size={16} aria-hidden="true" /><span>{t(LIBELLES.nouveauDevis)}</span>
+          </Button>
+        </Form>
+      )}
+      {admin && !demo && !canQuote && (
+        <Form method="post" action="/app/changer-de-vue">
+          <Button type="submit" variant="secondary" aria-label={t("Ouvrir le compte architecte")}
+            title={t("Ouvrir le compte architecte")} disabled={moving.state !== "idle"}>
+            <ArrowLeftRight size={16} aria-hidden="true" /><span>{t("Vue architecte")}</span>
+          </Button>
+        </Form>
+      )}
+      <AccountMenu key={locationKey} user={user} demo={demo} active={false} />
+      {MobileMenu ? (
+        <MobileMenu open={open} setOpen={setOpen}
+          trigger={<Button type="button" variant="secondary" className="pro-nav-toggle">{t("Menu")}</Button>}>
+          {links}
+        </MobileMenu>
+      ) : (
+        <details className="architect-small" key={`small-${locationKey}`}>
+          <summary ref={toggle} className="pro-nav-toggle">{t("Menu")}</summary>
+          {links}
+        </details>
+      )}
     </nav>
   );
 }
@@ -764,12 +645,11 @@ function ErrorPage({ error }: { error: unknown }) {
   );
   if (!app) return body;
   return (
-    <div className="pro-app" data-architecte={app?.user && app.user.role !== "admin" ? "" : undefined}>
+    <div className="pro-app" data-espace-pro={app.user?.role}>
       <ProNav
         demo={app.demo}
         user={app.user}
         canQuote={app.canQuote}
-        menuIcons={app.menuIcons}
         navWidth={app.navWidth}
       />
       {body}

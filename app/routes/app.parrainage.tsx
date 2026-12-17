@@ -303,7 +303,7 @@ function AdminView({ data }: { data: AdminData }) {
         <div>
           <h1>{t("Parrainage")}</h1>
           <p>
-            {tx("Demandes d’accès par parrainage et commissions de {REFERRAL_RATE}\u00a0% ({REFERRAL_MONTHS} mois).", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
+            {tx("Commission de {REFERRAL_RATE}\u00a0% ({REFERRAL_MONTHS} mois).", { REFERRAL_RATE: REFERRAL_RATE, REFERRAL_MONTHS: REFERRAL_MONTHS })}
           </p>
         </div>
       </header>

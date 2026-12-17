@@ -797,24 +797,26 @@ export const nl = {
     "Afmelden",
   "Revenir à l'administration":
     "Terug naar het beheer",
+  "Isoler la pièce": "Ruimte apart tonen",
+  "Photo de la pièce « {title} »": "Foto van ‘{title}’",
+  "La photo reste dans le projet et n’apparaît pas sur le devis client.": "Deze foto blijft in het project en verschijnt niet op de offerte voor de klant.",
+  "Choisir une photo": "Foto kiezen",
+  "Revenir à la photo automatique": "Automatische foto gebruiken",
+  "Impossible de charger les pièces de ce devis.": "De ruimtes van deze offerte konden niet worden geladen.",
+  "Tout replier": "Alles inklappen",
+  "Tout déplier": "Alles uitklappen",
+  "Commission de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).": "{REFERRAL_RATE} % commissie ({REFERRAL_MONTHS} maanden).",
+  "Vue architecte": "Architectenweergave",
   "Ouvrir le compte architecte":
     "Architectenaccount openen",
   "Ouvrir Mikado Studio":
     "Mikado Studio openen",
   "Vous signez au nom de {studio}.":
     "Je ondertekent namens {studio}.",
-  "Mode local · catalogue fictif":
-    "Lokale modus · fictieve catalogus",
   "Navigation principale":
     "Hoofdnavigatie",
-  "ouvrir le menu":
-    "menu openen",
-  "Ouvrir le menu":
-    "Menu openen",
   "accueil":
     "start",
-  "Réduire le menu aux icônes":
-    "Menu tot pictogrammen beperken",
   "Accueil":
     "Start",
   "Devis":
@@ -865,8 +867,6 @@ export const nl = {
     "Mijn praktijk",
   "Nouveau devis":
     "Nieuwe offerte",
-  "Nouveau":
-    "Nieuwe",
   "devis":
     "offerte",
   "Menu":
@@ -2992,8 +2992,6 @@ export const nl = {
     "{title} toegevoegd{v1}",
   "{REFERRAL_RATE} % des commandes de vos filleuls pendant {REFERRAL_MONTHS} mois.":
     "U krijgt {REFERRAL_RATE} % van de bestellingen van bureaus die u aanbrengt, {REFERRAL_MONTHS} maanden lang.",
-  "Demandes d’accès par parrainage et commissions de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).":
-    "Toegangsaanvragen via peterschap en commissies van {REFERRAL_RATE} % ({REFERRAL_MONTHS} maanden).",
   "Pas encore de parrainage.":
     "Nog geen peterschap.",
   "Choisir un nouveau mot de passe":
