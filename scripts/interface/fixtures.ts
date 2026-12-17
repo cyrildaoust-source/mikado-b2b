@@ -31,6 +31,16 @@ for (const name of [
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
+await db.mikadoRequest.create({
+  data: {
+    shop: "demo.local",
+    userId: teams[1].id,
+    kind: "delai",
+    product: "Fauteuil Osier",
+    message: "La livraison est-elle possible ce mois-ci ?",
+  },
+});
+
 for (const [i, user] of teams.entries()) {
   await db.proVisit.create({
     data: {

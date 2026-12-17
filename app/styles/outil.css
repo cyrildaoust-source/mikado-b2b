@@ -1865,20 +1865,6 @@ dialog > p {
   background: var(--ground);
 }
 }
-.user-form {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  align-items: end;
-  gap: var(--espace-16);
-  padding: var(--espace-24);
-}
-.user-form h2 {
-  grid-column: 1 / -1;
-  margin-bottom: var(--espace-4);
-}
-.user-form label {
-  margin: 0;
-}
 .invite-link {
   display: flex;
   gap: var(--espace-8);
@@ -2221,10 +2207,6 @@ dialog > p {
   .list-toolbar input {
     min-width: 0;
     flex-basis: 100%;
-  }
-  .user-form {
-    grid-template-columns: minmax(0, 1fr);
-    padding: var(--espace-16);
   }
   s-section {
     padding: var(--espace-16) var(--espace-12);

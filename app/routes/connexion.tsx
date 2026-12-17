@@ -31,8 +31,11 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 ];
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const next = safeNext(new URL(request.url).searchParams.get("suite") || "");
-  if (await currentUser(request)) throw redirect(next);
+  const user = await currentUser(request);
+  const next = safeNext(new URL(request.url).searchParams.get("suite") || "", user?.role);
+
+  if (user) throw redirect(next);
+
   return { next };
 }
 

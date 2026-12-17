@@ -202,10 +202,26 @@ a.related-quotes {
   font-weight: var(--graisse-600);
   color: var(--ink);
 }
+.record-list .person-identity {
+  display: grid;
+  grid-template-columns: var(--taille-40) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--espace-12);
+}
+.record-list .person-identity > div {
+  display: grid;
+  justify-items: start;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+.record-list .person-identity small {
+  color: var(--ink-3);
+  font-size: var(--t-meta);
+  line-height: var(--interligne-1-45);
+}
 .record-list .person-mark {
   display: grid;
   place-items: center;
-  float: left;
   width: var(--taille-40);
   height: var(--taille-40);
   border-radius: var(--radius-pill);
@@ -213,23 +229,55 @@ a.related-quotes {
   color: var(--mikado);
   font-weight: var(--graisse-600);
   font-size: var(--t-meta);
-  margin-right: var(--espace-12);
 }
 .record-list > li:nth-child(even) .person-mark {
   background: var(--brass-bg);
   color: var(--brass);
 }
-.access-people .user-name {
-  display: block;
-  font-weight: var(--graisse-600);
+.access-people > li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.25fr) var(--touch);
+  padding: var(--espace-20);
+  scroll-margin-top: calc(var(--nav-h) + var(--espace-16));
 }
-.access-people .user-name a {
+.access-people > li:first-child { border-top: 0; }
+.access-people > li[aria-current] { background: var(--mikado-soft); }
+.access-people .user-name {
+  font-size: var(--t-body);
+  font-weight: var(--graisse-600);
+  line-height: var(--interligne-1-45);
+}
+.record-list .person-identity a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--taille-24);
+  text-decoration: none;
+}
+.access-people .access-state {
   display: flex;
   align-items: center;
-  min-height: var(--control);
+  flex-wrap: wrap;
+  gap: var(--espace-8);
 }
-.access-people .is-off .user-name {
-  color: var(--ink-3);
+.access-people .is-off .user-name a { color: var(--ink-3); }
+@media (max-width: 700px) {
+  .record-list.access-people > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--espace-8) var(--espace-12);
+    padding: var(--espace-16);
+  }
+  .access-people > li > div:last-child { grid-area: 1 / 2; }
+  .access-people > li > div:nth-child(2),
+  .access-people .access-state {
+    grid-column: 1 / -1;
+    padding-left: calc(var(--taille-40) + var(--espace-12));
+  }
+}
+@media (max-width: 359px) {
+  .record-list.access-people > li {
+    padding-inline: var(--espace-12);
+  }
 }
 .class-settings > li > div:not(.row-actions),
 .material-import > li > div:nth-child(n + 2):nth-child(-n + 3) {
@@ -353,27 +401,7 @@ a.related-quotes,
   .record-list:not(.material-import) > li > div:first-child {
     flex-basis: 100%;
   }
-  .record-list.access-people > li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    font-size: var(--t-meta);
-  }
-  .access-people > li > div:last-child {
-    grid-area: 1 / 2;
-  }
-  .access-people > li > div:nth-child(3) {
-    grid-column: 1 / -1;
-  }
   .activity-people > li > div:last-child {
     margin-left: auto;
-  }
-}
-@media (max-width: 420px) {
-  .access-people {
-    container-type: inline-size;
-  }
-  /* Éviter de laisser une bande de lien tactile derrière le menu. */
-  .access-people .row-menu > .row-menu-list {
-    width: var(--taille-100cqi);
   }
 }

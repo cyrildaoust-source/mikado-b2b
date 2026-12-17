@@ -182,7 +182,9 @@ function RequestItem({ r, admin }: { r: FeedRow; admin: boolean }) {
         {r.href && (
           <>
             {" · "}
-            <Link to={r.href}>{t("Voir")}</Link>
+            <Link to={r.href}>
+              {t("Voir")}<span className="sr-only"> {r.title || r.quoteTitle || t(r.kindLabel)}</span>
+            </Link>
           </>
         )}
       </p>
@@ -208,12 +210,13 @@ function AnswerForm({ r }: { r: FeedRow }) {
   const [status, setStatus] = useState<RequestStatus>(r.state === "done" ? "answered" : r.state);
   const [answer, setAnswer] = useState(r.answer);
   const [confirm, setConfirm] = useState(false);
+  const busy = f.state !== "idle";
+  const error = !busy && !confirm && f.data?.error;
   useEffect(() => {
-    if (f.state === "idle" && f.data?.ok) {
-      setConfirm(false);
-      toast(t("Réponse envoyée."));
-    }
-  }, [f.state, f.data]);
+    if (busy || !f.data) return;
+    setConfirm(false);
+    if (f.data.ok) toast(t("Réponse envoyée."));
+  }, [busy, f.data]);
   return (
     <form
       className="requests-answer-form"
@@ -239,19 +242,27 @@ function AnswerForm({ r }: { r: FeedRow }) {
       </label>
       <label>
         {t("Réponse")}
-        <Textarea rows={2} maxLength={2000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+        <Textarea
+          rows={2}
+          maxLength={2000}
+          required={status === "answered"}
+          value={answer}
+          onChange={(e) => setAnswer(e.target.value)}
+        />
       </label>
-      <Button variant="secondary">{t("Répondre")}</Button>
-      {f.data?.error && (
-        <p className="error" role="alert">
-          {t(f.data.error)}
+      <Button variant="secondary" disabled={busy} aria-describedby={error ? `erreur-${r.key}` : undefined}>
+        {t("Répondre")}<span className="sr-only"> {r.who} · {r.title || r.quoteTitle || t(r.kindLabel)}</span>
+      </Button>
+      {error && (
+        <p id={`erreur-${r.key}`} className="error" role="alert">
+          {t(error)}
         </p>
       )}
       {confirm && (
         <ConfirmDialog
           title={t("Envoyer la réponse ?")}
           confirmLabel={t("Envoyer la réponse")}
-          busy={f.state !== "idle"}
+          busy={busy}
           onClose={() => setConfirm(false)}
           onConfirm={() =>
             f.submit(

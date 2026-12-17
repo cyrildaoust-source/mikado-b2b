@@ -1,5 +1,6 @@
 import { getFormProps, useForm } from "@conform-to/react";
-import { Form } from "react-router";
+import { Form, useNavigation } from "react-router";
+import { useT } from "../../i18n/react";
 import { EMAIL_PATTERN } from "../../domain/form-messages";
 import { parseInvitation } from "../../domain/invitation";
 import { Button } from "../ui/button";
@@ -8,6 +9,9 @@ import { NativeSelect } from "../ui/native-select";
 import { Champ } from "./Champ";
 
 export default function InvitationForm({ count }: { count: number }) {
+  const { t } = useT();
+  const navigation = useNavigation();
+  const creating = navigation.formData?.get("intent") === "create";
   const [invite, fields] = useForm({
     id: "acces-" + count,
     shouldValidate: "onBlur",
@@ -36,7 +40,7 @@ export default function InvitationForm({ count }: { count: number }) {
         label="Adresse e-mail professionnelle"
         requis
         erreur={fields.email.errors?.[0]}
-        aide="Exemple : nom@cabinet.be. Le lien d'invitation est lié à cette adresse."
+        aide="Ex. nom@cabinet.be. Utilisez une adresse différente du compte admin."
       >
         <Input
           name={fields.email.name}
@@ -50,22 +54,23 @@ export default function InvitationForm({ count }: { count: number }) {
           pattern={EMAIL_PATTERN}
         />
       </Champ>
-      <Champ label="Type d'accès">
+      <Champ
+        label="Type d'accès"
+        aide={fields.kind.value === "house"
+          ? "L’équipe partage et contresigne les devis facturés au client."
+          : "L’architecte voit ses propres devis et démarre au premier palier."}
+      >
         <NativeSelect name={fields.kind.name} defaultValue="architect">
-          <option value="architect">Architecte</option>
-          <option value="house">
-            Compte Mikado Studio (devis communs à l'équipe, facturés au client)
-          </option>
+          <option value="architect">{t("Architecte")}</option>
+          <option value="house">{t("Compte Mikado Studio")}</option>
         </NativeSelect>
       </Champ>
-      <Button name="intent" value="create">
-        Créer l'accès
-      </Button>
-      <p className="user-form-help">
-        Utilisez une adresse différente du compte admin. Envoyez le lien créé à la personne invitée. Un
-        architecte voit ses propres devis et démarre au premier palier. Les membres de Mikado Studio
-        peuvent consulter et contresigner les devis de toute l’équipe.
-      </p>
+      <div className="user-form-submit">
+        <p>{t("Après la création, copiez le lien et envoyez-le à la personne invitée.")}</p>
+        <Button name="intent" value="create" disabled={creating}>
+          {creating ? t("Création…") : t("Créer l'accès")}
+        </Button>
+      </div>
     </Form>
   );
 }

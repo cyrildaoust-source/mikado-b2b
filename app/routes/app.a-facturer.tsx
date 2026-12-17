@@ -3,8 +3,8 @@ import { Disclosure } from "../components/Disclosure";
 import { Modal } from "../components/quote/Modal";
 import { Champ } from "../components/form/Champ";
 import { DialogFooter } from "../components/ui/dialog";
-import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, LoaderCircle, Search } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -36,6 +36,7 @@ import { publishStatusAfter } from "../services/program-status.server";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useT } from "../i18n/react";
 import { useConfirmation } from "../components/Confirmation";
+import { useAideCourte } from "../components/useAideCourte";
 import { voirPlus } from "../lib/voir-plus";
 import { VoirPlus } from "../components/VoirPlus";
 import { Button } from "~/components/ui/button";
@@ -275,7 +276,7 @@ function CreditReservation({ row }: { row: Row }) {
             Réserver le crédit de {money(row.referralCredit)} avant de facturer
           </Button>
         )}
-        {f.data?.error && <span className="error">{f.data.error}</span>}
+        {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
       </f.Form>
     </>
   );
@@ -297,7 +298,7 @@ function InvoiceForm({ row }: { row: Row }) {
   const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
   return (
     <>
-      <Button type="button" onClick={() => setOpen(true)}>
+      <Button type="button" aria-label={`Facturer ${row.number}`} onClick={() => setOpen(true)}>
         Facturer
       </Button>
       {open && (
@@ -318,7 +319,7 @@ function InvoiceForm({ row }: { row: Row }) {
                 Crédit déduit et verrouillé · {money(row.referralCredit)}
               </span>
             )}
-            <Champ label="N° de facture">
+            <Champ label="N° de facture" requis>
               <Input
                 name="invoiceNumber"
                 required
@@ -329,7 +330,7 @@ function InvoiceForm({ row }: { row: Row }) {
                 autoComplete="off"
               />
             </Champ>
-            <Champ label="Échéance">
+            <Champ label="Échéance" requis>
               <Input type="date" name="dueDate" defaultValue={in30} required />
             </Champ>
             {f.data?.error && (
@@ -393,7 +394,7 @@ function CancelOrder({ row }: { row: Row }) {
         >
           {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
         </Button>
-        {f.data?.error && <span className="error">{f.data.error}</span>}
+        {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
       </f.Form>
       {dialog}
     </Disclosure>
@@ -452,8 +453,8 @@ function ShopifyOrder({ row, order }: { row: Row; order?: Order }) {
       {!connected && (
         <small className="muted">{t("Boutique non connectée.")}</small>
       )}
-      {f.data?.ok && <span className="success">{f.data.ok}</span>}
-      {f.data?.error && <span className="error">{f.data.error}</span>}
+      {f.data?.ok && <span role="status" className="success">{f.data.ok}</span>}
+      {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
       {asking && (
         <ConfirmDialog
           title={t("Créer la commande Shopify ?")}
@@ -545,7 +546,7 @@ function PaymentForms({ row }: { row: Row }) {
           </credit.Form>
         </Disclosure>
       )}
-      {error && <span className="error">{error}</span>}
+      {error && <span role="alert" className="error">{error}</span>}
       {dialog}
     </div>
   );
@@ -718,7 +719,7 @@ function InvoiceRow({ r }: { r: Row }) {
       <div className="flex flex-wrap items-center justify-end gap-2">
         {r.status === "signed" && <InvoiceForm row={r} />}
         {r.status === "invoiced" && !paid && (
-          <Button variant="secondary" onClick={() => setOpen(true)}>
+          <Button variant="secondary" aria-label={`Noter payé · ${r.invoiceNumber || r.number}`} onClick={() => setOpen(true)}>
             Noter payé
           </Button>
         )}
@@ -856,8 +857,8 @@ function ReconcileForm() {
         Numéro, montant HTVA, statut et paiement. Les écarts seront signalés
         sans modifier les factures.
       </small>
-      {f.data?.ok && <span className="success">{f.data.ok}</span>}
-      {f.data?.error && <span className="error">{f.data.error}</span>}
+      {f.data?.ok && <span role="status" className="success">{f.data.ok}</span>}
+      {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
     </f.Form>
   );
 }
@@ -870,6 +871,13 @@ export default function ToInvoice() {
     nav.state === "loading" && nav.location?.pathname === "/app/a-facturer";
   const next = loading ? new URLSearchParams(nav.location.search) : null;
   const [importing, setImporting] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const hint = "Facture, projet ou client";
+  useAideCourte(search, [hint, "Rechercher…"]);
+  // Le retour arrière et « Effacer » mettent à jour le champ sans lui retirer le focus.
+  useEffect(() => {
+    if (search.current) search.current.value = q;
+  }, [q]);
   const sections = found
     ? [
         {
@@ -880,7 +888,7 @@ export default function ToInvoice() {
       ]
     : groups.filter((g) => g.page.total);
   return (
-    <main className="workspace" aria-busy={loading}>
+    <main className="workspace admin-panel" aria-busy={loading}>
       <header className="list-header">
         <h1>À facturer</h1>
         <Button
@@ -899,7 +907,7 @@ export default function ToInvoice() {
       <Form
         method="get"
         role="search"
-        className="flex max-w-md items-center gap-2"
+        className="flex max-w-md flex-wrap items-center gap-2"
       >
         <input type="hidden" name="tri" value={next?.get("tri") ?? sort} />
         <input
@@ -909,19 +917,26 @@ export default function ToInvoice() {
         />
         {period && <input type="hidden" name="facture" value={period} />}
         <Input
-          aria-label="Rechercher une facture ou un projet"
+          ref={search}
+          className="flex-1 basis-36"
+          aria-label="Rechercher une facture, un projet ou un client"
           name="q"
           type="search"
           defaultValue={q}
-          key={q}
-          placeholder="Facture, projet ou client"
+          maxLength={100}
+          placeholder={hint}
         />
-        {loading && <span role="status">Recherche…</span>}
+        <Button type="submit" variant="secondary" size="icon" aria-label="Rechercher" aria-busy={loading}>
+          {loading ? <LoaderCircle aria-hidden className="motion-safe:animate-spin" /> : <Search aria-hidden />}
+        </Button>
         {(q || period) && (
           <Link to={`?tri=${sort}&ordre=${direction}`}>Effacer</Link>
         )}
+        <span role="status" className="sr-only">
+          {loading ? "Recherche…" : found && `Résultats · ${found.total ?? found.items.length}`}
+        </span>
       </Form>
-      {!sections.length && <p>Rien à facturer.</p>}
+      {!sections.length && <p className="mt-4">Rien à facturer.</p>}
       {sections.map((g) => (
         <section key={g.key} id={g.key} className="my-7 min-w-0">
           <h2 className="mb-3">

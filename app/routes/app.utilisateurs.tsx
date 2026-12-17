@@ -1,9 +1,12 @@
+import { Search, UserPlus, X } from "lucide-react";
+import { accessList } from "../domain/access-list";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/ui/collapsible";
 import { DropdownMenuItem } from "../components/ui/DeferredMenu";
 import { StatusBadge } from "../components/StatusBadge";
 import { initials } from "../domain/account";
 import { CopyLink } from "../components/ui/CopyLink";
 import { professionLabel } from "../domain/practice";
-import { lazy, Suspense, useEffect, useRef } from "react";
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -50,7 +53,7 @@ import {
 } from "../services/access-admin.server";
 import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
-import { Button } from "~/components/ui/button";
+import { Button, buttonVariants } from "~/components/ui/button";
 
 export const meta = () => [{ title: pageTitle("Accès") }];
 
@@ -81,11 +84,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
     },
   });
   const now = new Date();
-  const [classes, raw, offices, unsent] = await Promise.all([
+  const [classes, raw, offices, unsent, pendingRequests] = await Promise.all([
     listClasses(),
     acceptedHistory(c.shop, null, now),
     officeMap(),
     db.auditLog.findMany({ where: { kind: "welcome.failed" }, select: { ref: true } }),
+    db.referralRequest.count({ where: { status: "open" } }),
   ]);
   const failed = new Set(unsent.map((l) => Number(l.ref)));
   const history = byOffice(raw, offices, users.map((u) => u.id));
@@ -121,9 +125,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   // Les deux listes partagent la même vue des bureaux et du chiffre réalisé.
   const url = new URL(request.url);
   const architects = rows.filter((u) => u.role !== "admin" && !u.house && u.active);
+  const { matches, query, filter, options, target } = accessList(rows, url.searchParams);
   return {
-    accountTarget: url.searchParams.has("compte") || url.searchParams.has("comptes"),
-    users: numberedPage(url, "comptes", rows, (u) => u.id === Number(url.searchParams.get("compte"))),
+    query, filter, options, target, pendingRequests,
+    total: rows.length,
+    accountTarget: url.searchParams.has("compte") || url.searchParams.has("comptes") || !!query || filter !== "tous",
+    users: numberedPage(url, "comptes", matches, (u) => u.id === target),
     architects: numberedPage(url, "statuts", architects),
     showTiers: url.searchParams.has("statuts"),
     classes,
@@ -248,12 +255,16 @@ export async function action({ request }: ActionFunctionArgs) {
 const InvitationForm = lazy(() => import("../components/form/InvitationForm"));
 
 export default function Users() {
-  const { users: accounts, architects, me, classes, purge, accountTarget, showTiers } = useLoaderData<typeof loader>();
+  const {
+    users: accounts, architects, me, classes, purge, accountTarget, showTiers,
+    query, filter, options, target, total, pendingRequests,
+  } = useLoaderData<typeof loader>();
 
-  const preview = useListPreview(accounts.items, 4, accounts.total,
-    accountTarget || accounts.items.some((u) => u.welcomeFailed || u.toVerify));
+  const preview = useListPreview(accounts.items, 4, accounts.total, accountTarget);
+  const attention = options.find((option) => option.key === "attention")?.count ?? 0;
 
   const users = preview.items;
+  const [adding, setAdding] = useState(!total);
   const result = useActionData<typeof action>();
   const { ask, dialog } = useConfirmation();
   const submit = useSubmit();
@@ -268,19 +279,32 @@ export default function Users() {
   // Le mot recopié ne reste pas dans le champ après l'envoi.
   const purgeForm = useRef<HTMLFormElement>(null);
   const resetForm = useRef<HTMLFormElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (search.current) search.current.value = query;
+  }, [query]);
   const feedback = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!result) return;
     purgeForm.current?.reset();
     resetForm.current?.reset();
+    feedback.current?.focus({ preventScroll: true });
     feedback.current?.scrollIntoView({ block: "center" });
   }, [result]);
   return (
-    <main className="workspace">
-      <header className="list-header">
-        <h1>Accès</h1>
-      </header>
-      <div ref={feedback}>
+    <main className="workspace admin-panel">
+      <Collapsible className="access-create" open={adding} onOpenChange={setAdding}>
+        <header className="list-header"><h1>Accès</h1></header>
+        <CollapsibleTrigger className={buttonVariants({ variant: adding ? "secondary" : "default" })}>
+          {adding ? <><X aria-hidden="true" /> Fermer le formulaire</> : <><UserPlus aria-hidden="true" /> Ajouter une personne</>}
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <Suspense fallback={<p role="status">Chargement…</p>}>
+            <InvitationForm key={total} count={total} />
+          </Suspense>
+        </CollapsibleContent>
+      </Collapsible>
+      <div ref={feedback} tabIndex={-1}>
         {result && "error" in result && (
           <p role="alert" className="error">
             {result.error}
@@ -298,20 +322,58 @@ export default function Users() {
           </div>
         )}
       </div>
-      <div className="list-card">
+      {pendingRequests > 0 && (
+        <p className="notice">
+          <Link to="/app/parrainage#ref-req-title">
+            {pendingRequests === 1 ? "1 demande d’accès en attente" : `${pendingRequests} demandes d’accès en attente`}
+          </Link>
+        </p>
+      )}
+      {total > 0 && (
+        <Form method="get" role="search" aria-label="Accès" className="access-search">
+          <Input name="q" type="search" placeholder="Nom, e-mail ou bureau" aria-label="Nom, e-mail ou bureau"
+            ref={search} defaultValue={query} maxLength={250} />
+          <NativeSelect name="etat" aria-label="État de l’accès" key={filter} defaultValue={filter}>
+            {options.map(({ key, label, count }) => (
+              <option key={key} value={key}>{label} ({count})</option>
+            ))}
+          </NativeSelect>
+          <Button variant="secondary" type="submit"><Search aria-hidden="true" /> Rechercher</Button>
+          {(query || filter !== "tous") && <Link to="/app/utilisateurs">Réinitialiser</Link>}
+          {attention > 0 && filter !== "attention" && (
+            <Link to="?etat=attention" className="access-attention">{attention} à traiter</Link>
+          )}
+        </Form>
+      )}
+      <span className="visually-hidden" role="status">
+        {accounts.total} accès {query && `pour « ${query} »`}
+      </span>
+      <div className="list-card access-directory">
         {users.length > 0 ? (
           <ul className="record-list access-people" id="comptes" tabIndex={-1}>
             {users.map((u) => (
-              <li key={u.id} id={`compte-${u.id}`} className={u.active ? undefined : "is-off"}>
-                <div>
+              <li
+                key={u.id}
+                id={`compte-${u.id}`}
+                aria-current={u.id === target || undefined}
+                className={u.active ? undefined : "is-off"}
+              >
+                <div className="person-identity">
                   <span className="person-mark" aria-hidden="true">{initials(u.name)}</span>
-                  <span className="user-name">
-                    {u.role === "architect" ? <Link to={`/app/activite/${u.id}`}>{u.name}</Link> : u.name}
-                    {u.id === me && <span className="muted"> · vous</span>}
-                  </span>
-                  <small>{u.email}</small>
-                  {u.profession && <small>{u.profession}</small>}
-                  {u.officeOf && <small className="muted">Bureau de {u.officeOf}</small>}
+                  <div>
+                    <span className="user-name">
+                      {u.role === "architect" ? <Link to={`/app/activite/${u.id}`}>{u.name}</Link> : u.name}
+                      {u.id === me && <span className="muted"> · vous</span>}
+                    </span>
+                    <small>
+                      {/* Des coupures naturelles sans ajouter d’espace à l’adresse copiée. */}
+                      {u.email.split(/(?=@)|(?<=[._+-])/).map((part, i) => (
+                        <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>
+                      ))}
+                    </small>
+                    {u.profession && <small>{u.profession}</small>}
+                    {u.officeOf && <small>Bureau de {u.officeOf}</small>}
+                  </div>
                 </div>
                 <div>
                   {u.role === "admin" ? (
@@ -322,10 +384,10 @@ export default function Users() {
                     "Architecte"
                   )}
                 </div>
-                <div>
+                <div className="access-state">
                   <UserState user={u} />
-                  {u.toVerify && <StatusBadge tone="warning">Bureau à vérifier</StatusBadge>}
-                  {u.welcomeFailed && <StatusBadge tone="critical">E-mail du lien non parti</StatusBadge>}
+                  {u.active && u.toVerify && <StatusBadge tone="warning">Bureau à vérifier</StatusBadge>}
+                  {u.active && u.welcomeFailed && <StatusBadge tone="critical">E-mail du lien non parti</StatusBadge>}
                 </div>
                 <div>
                   {(u.active || u.id !== me) && (
@@ -405,17 +467,12 @@ export default function Users() {
           </ul>
         ) : (
           <div className="empty-state">
-            <h2>Aucun accès pour l'instant</h2>
-            <p>Ajoutez une première personne ci-dessous.</p>
+            <h2>{total ? "Aucun accès ne correspond à ces critères" : "Aucun accès pour l'instant"}</h2>
+            {total ? <Link to="/app/utilisateurs">Afficher tous les accès</Link> : <p>Ajoutez une première personne ci-dessus.</p>}
           </div>
         )}
         {preview.short || accounts.count === 1 ? preview.toggle : <PageLinks page={accounts} target="comptes" label="Accès" />}
       </div>
-      <Disclosure title="Ajouter une personne" className="list-card access-create" defaultOpen={!users.length}>
-        <Suspense fallback={<p role="status">Chargement…</p>}>
-          <InvitationForm count={accounts.total} />
-        </Suspense>
-      </Disclosure>
       <Classes classes={classes} architects={architects} showTiers={showTiers} />
       {purge && (
         <Disclosure title="Sauvegarde et suppression des données" className="class-card">
@@ -471,7 +528,7 @@ function UserState({
   user: { active: boolean; ready: boolean; lastLoginAt: string | Date | null };
 }) {
   if (!user.active) return <StatusBadge tone="critical">Accès retiré</StatusBadge>;
-  if (!user.ready) return <StatusBadge>Invitation en attente</StatusBadge>;
+  if (!user.ready) return <StatusBadge>Invité</StatusBadge>;
   return (
     <StatusBadge tone="success">
       {user.lastLoginAt
@@ -534,7 +591,7 @@ function Classes({
                   defaultValue={k.name}
                   required
                   maxLength={60}
-                  aria-label="Nom du statut"
+                  aria-label={`Nom du statut ${k.name}`}
                 />
               </div>
               <div><span className="record-caption">Remise (%)</span>
@@ -544,7 +601,7 @@ function Classes({
                   defaultValue={String(k.discountPercent).replace(".", ",")}
                   inputMode="decimal"
                   required
-                  aria-label="Remise en pour cent"
+                  aria-label={`Remise en pour cent pour ${k.name}`}
                 />
               </div>
               <div><span className="record-caption">{THRESHOLD_LABEL}</span>
@@ -553,18 +610,19 @@ function Classes({
                   name="threshold"
                   defaultValue={euros(k.thresholdCentsExclVat)}
                   inputMode="numeric"
-                  aria-label="Palier en euros HTVA"
+                  aria-label={`Palier en euros HTVA pour ${k.name}`}
                 />
               </div>
               <div className="row-actions">
                 <Form method="post" id={`class-${k.id}`}>
                   <input type="hidden" name="id" value={k.id} />
-                  <Button variant="secondary" name="intent" value="class-update">
+                  <Button variant="secondary" name="intent" value="class-update" aria-label={`Enregistrer le statut ${k.name}`}>
                     Enregistrer
                   </Button>
                   <Button variant="destructive"
                     name="intent"
                     value="class-delete"
+                    aria-label={`Supprimer le statut ${k.name}`}
                     onClick={guardClick({
                       title: `Supprimer le statut ${k.name} ?`,
                       detail: "Ses architectes suivront leur chiffre.",
@@ -643,7 +701,6 @@ function Classes({
                       name="classId"
                       defaultValue={u.classId ?? ""}
                       aria-label={`Statut de ${u.name}`}
-                      onChange={(e) => e.currentTarget.form?.requestSubmit()}
                     >
                       <option value="">Selon le chiffre</option>
                       {classes.map((k) => (
@@ -652,9 +709,7 @@ function Classes({
                         </option>
                       ))}
                     </NativeSelect>
-                    <noscript>
-                      <Button variant="secondary">Enregistrer</Button>
-                    </noscript>
+                    <Button variant="secondary" aria-label={`Enregistrer le statut de ${u.name}`}>Enregistrer</Button>
                   </Form>
                 </div>
                 <div><span className="record-caption">Remise actuelle</span>

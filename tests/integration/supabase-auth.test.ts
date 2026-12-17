@@ -14,8 +14,6 @@ import {
   requestPasswordReset,
   RESET,
   startSession,
-  switchToAdmin,
-  switchToArchitect,
 } from "../../app/services/auth.server";
 import {
   CommitRefused,
@@ -167,24 +165,20 @@ test("après une panne Auth, l'invitation reste utilisable une seule fois même 
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: u.id } })).sessionVersion, 1);
 });
 
-test("la vue architecte de l'administrateur reste liée aux deux identités Supabase", async (t) => {
+test("l’administration reste liée à la seule identité Supabase du titulaire", async (t) => {
   const email = "chef@auth.test";
   process.env.ADMIN_EMAIL = email;
   const auth = goTrue(t, email);
   const admin = await db.user.create({
     data: { email, name: "Mikado", role: "admin", supabaseId: auth.user.id },
   });
-  const architect = await db.user.create({
-    data: { email: "chef+architecte@auth.test", name: "Mikado", supabaseId: randomUUID() },
-  });
-  const original = session(await login(request(), email, auth.password, "/app"));
-  const asArchitect = session(await switchToArchitect(original, admin.id));
-  assert.equal((await currentUser(asArchitect))?.id, architect.id);
-  const restored = session(await switchToAdmin(asArchitect));
-  assert.equal((await currentUser(restored))?.id, admin.id);
+  const response = await login(request(), email, auth.password, "/app");
+  assert.equal(response?.headers.get("location"), "/app/admin");
+  const signedIn = session(response);
+  assert.equal((await currentUser(signedIn))?.id, admin.id);
+  assert.equal(auth.creates, 0);
   await db.user.update({ where: { id: admin.id }, data: { supabaseId: randomUUID() } });
-  assert.equal(await currentUser(asArchitect), null);
-  assert.equal(await currentUser(restored), null);
+  assert.equal(await currentUser(signedIn), null);
 });
 
 test("une activation ne peut remplacer une identité ni reprendre un UUID déjà rattaché", async (t) => {

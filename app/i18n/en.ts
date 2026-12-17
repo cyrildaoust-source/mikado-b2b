@@ -1,5 +1,47 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Vérifier": "Check",
+  "Facturer": "Invoice",
+  "Résoudre": "Resolve",
+  "Livrer": "Deliver",
+  "Préparer": "Prepare",
+  "Confirmer": "Confirm",
+  "Période précédente": "Previous period",
+  "Il y a {n} jours": "{n} days ago",
+  "Actualisation…": "Updating…",
+  "Période": "Period",
+  "{n} j": "{n} d",
+  "Certaines données sont indisponibles.": "Some data is unavailable.",
+  "Voir les projets": "View projects",
+  "Facturé sur {n} j (HTVA)": "Invoiced in {n} days (excl. VAT)",
+  "À facturer (HTVA)": "To invoice (excl. VAT)",
+  "Signatures en retard": "Overdue signatures",
+  "Devis sans réponse": "Unanswered quotes",
+  "Aucune action en attente.": "No pending tasks.",
+  "1 bon à recevoir dans Shopify": "1 purchase order to receive in Shopify",
+  "{n} bons à recevoir dans Shopify": "{n} purchase orders to receive in Shopify",
+  "{n} sans transfert": "{n} without a transfer",
+  "1 action à traiter": "1 pending task",
+  "{n} actions à traiter": "{n} pending tasks",
+  "1 signature en retard": "1 overdue signature",
+  "{n} signatures en retard": "{n} overdue signatures",
+  "Données partielles": "Partial data",
+  "Échéance dépassée le {date}": "Overdue since {date}",
+  "Commandes passées · {n}/{total}": "Orders placed · {n}/{total}",
+  "Demandes d’accès": "Access requests",
+  "{n} finitions": "{n} finishes",
+  "{n} finition": "{n} finish",
+  "matin": "morning",
+  "après-midi": "afternoon",
+  "Identité visuelle": "Visual identity",
+  "Aller au contenu": "Skip to content",
+  "Création…": "Creating…",
+  "Type d'accès": "Access type",
+  "Compte Mikado Studio": "Mikado Studio account",
+  "Ex. nom@cabinet.be. Utilisez une adresse différente du compte admin.": "E.g. name@studio.be. Use a different address from the admin account.",
+  "L’équipe partage et contresigne les devis facturés au client.": "The team shares and countersigns quotes invoiced to the client.",
+  "L’architecte voit ses propres devis et démarre au premier palier.": "Architects see their own quotes and start at the first tier.",
+  "Après la création, copiez le lien et envoyez-le à la personne invitée.": "Once the account is created, copy the link and send it to the person you invited.",
   "Marque, produit ou finition":
     "Brand, product or finish",
   "Finitions":
@@ -795,8 +837,6 @@ export const en = {
     "My account",
   "Se déconnecter":
     "Sign out",
-  "Revenir à l'administration":
-    "Back to administration",
   "Isoler la pièce": "Isolate room",
   "Photo de la pièce « {title} »": "Photo of “{title}”",
   "La photo reste dans le projet et n’apparaît pas sur le devis client.": "This photo stays in the project and will not appear on the client quote.",
@@ -807,11 +847,6 @@ export const en = {
   "Tout déplier": "Expand all",
   "Commission de {REFERRAL_RATE} % ({REFERRAL_MONTHS} mois).": "{REFERRAL_RATE} % commission ({REFERRAL_MONTHS} months).",
   "Synthèse des projets": "Project overview",
-  "Statistiques": "Statistics",
-  "commande": "order",
-  "commandes": "orders",
-  "projet": "project",
-  "projets": "projects",
   "Plus de tâches": "More tasks",
   "Vous signez au nom de {studio}.":
     "You are signing on behalf of {studio}.",
@@ -1909,6 +1944,7 @@ export const en = {
     "Attach a document",
   "Texte":
     "Text",
+  "Commande par marque": "Order per brand",
   "Commandes par marque":
     "Orders by brand",
   "Démonstration · données et délais fictifs":
@@ -5164,6 +5200,10 @@ export const en = {
     "Their quotes",
   "Chercher « {q} » dans le catalogue":
     "Search the catalogue for “{q}”",
+  "Page, devis, client, accès, facture…": "Page, quote, customer, access, invoice…",
+  "Chercher « {q} » dans les accès": "Search accounts for “{q}”",
+  "Chercher « {q} » dans les factures": "Search invoices for “{q}”",
+  "Statistiques": "Statistics",
   "Page, devis, client, produit…":
     "Page, quote, client, product…",
   "Résultats":

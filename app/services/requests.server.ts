@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import db from "../db.server";
 import { ownerWhere, type OwnerScope } from "./context.server";
 import { audit } from "./audit-log.server";
@@ -141,6 +142,15 @@ export async function answerRequest(
   return true;
 }
 
+/** Les liens du tableau de bord ciblent les demandes en attente les plus anciennes. */
+export function pendingRequests(shop: string) {
+  return {
+    where: { shop, status: { in: ["open", "progress"] } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 50,
+  } satisfies Prisma.MikadoRequestFindManyArgs;
+}
+
 /**
  * Page Demandes. L'architecte : ses demandes, les signalements de ses devis
  * et ses demandes d'échantillons. Mikado Deco : tout, avec l'auteur.
@@ -149,17 +159,18 @@ export async function listFeed(
   shop: string,
   who: { userId: number; owner: OwnerScope; admin: boolean },
 ) {
+  const limit = 200;
   const [requests, issues, samples] = await Promise.all([
     db.mikadoRequest.findMany({
       where: who.admin ? { shop } : { shop, userId: who.userId },
       orderBy: { createdAt: "desc" },
-      take: 200,
+      take: limit,
       include: { user: { select: { name: true } } },
     }),
     db.deliveryIssue.findMany({
       where: { quote: { shop, ...ownerWhere(who.admin ? null : who.owner) } },
       orderBy: { createdAt: "desc" },
-      take: 200,
+      take: limit,
       select: {
         id: true,
         kind: true,
@@ -174,7 +185,7 @@ export async function listFeed(
     db.sampleRequest.findMany({
       where: who.admin ? {} : { userId: who.userId },
       orderBy: { createdAt: "desc" },
-      take: 200,
+      take: limit,
       select: {
         id: true,
         status: true,
@@ -187,6 +198,17 @@ export async function listFeed(
       },
     }),
   ]);
+
+  if (who.admin && requests.length === limit) {
+    const pending = await db.mikadoRequest.findMany({
+      ...pendingRequests(shop),
+      include: { user: { select: { name: true } } },
+    });
+
+    const shown = new Set(requests.map((r) => r.id));
+    for (const r of pending) if (!shown.has(r.id)) requests.push(r);
+  }
+
   return requestFeed({
     requests: requests.map((r) => ({ ...r, who: who.admin ? r.user.name : "" })),
     issues: issues.map((i) => ({

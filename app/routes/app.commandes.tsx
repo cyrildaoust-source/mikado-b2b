@@ -100,7 +100,7 @@ export default function Orders() {
         ? deliveredPage.items
         : [];
   return (
-    <main className="workspace">
+    <main className="workspace admin-panel">
       <header className="list-header">
         <div>
           <h1>Commandes</h1>
@@ -143,7 +143,13 @@ export default function Orders() {
                       <Link to={`/app/quotes/${p.quoteId}`}>{p.number} · {p.title}</Link>
                       <BrandSchedule brand={b} />
                     </div>
-                    <Disclosure title={step === "todo" ? "Préparer la commande" : "Réception"}
+                    <Disclosure
+                      title={
+                        <>
+                          {step === "todo" ? "Préparer la commande" : "Réception"}
+                          <span className="sr-only"> {vendor} · {p.number || p.title}</span>
+                        </>
+                      }
                       aside={`${receivedOf(b).total} pièce${receivedOf(b).total === 1 ? "" : "s"}`}
                       defaultOpen={Boolean(project)}>
                       <div className="orders-detail">

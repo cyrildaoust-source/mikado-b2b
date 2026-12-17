@@ -18,6 +18,8 @@
 //                   l'icône de l'une est plus haut ou plus bas que chez l'autre
 //   survol-choisi   sous la souris, un choix sélectionné perd son marquage (sur ordinateur)
 //   champ-style     des champs à remplir d'une même page n'ont pas le même fond
+//   cible-tactile   une commande du panneau admin fait moins de 44 px au doigt
+//   zoom-saisie     un champ admin sous 16 px risque de provoquer un zoom à la saisie
 //   texte-deborde   le libellé d'un bouton dépasse du bouton et passe sur ses voisins
 //   hors-ecran      un bouton, un lien ou un champ sort de l'écran sur le côté, même
 //                   quand la page masque ce qui dépasse (barre du haut coupée à 1280 px)
@@ -117,12 +119,13 @@ const ATTENDUS = {
 };
 if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").slice(1).join(",")]);
 const ETATS_ADMIN = [
+  ["/app/admin", ["ordi", "ipad", "tel-320"], "#admin-daily > [data-slot=collapsible-trigger]"],
   ["/app/marques", null, ".brand-edit-open"],
   ["/app/utilisateurs", ["ordi", "tel-320"], ".access-people .row-menu > button"],
-  ["/app/utilisateurs", ["ordi", "tel-320"], ".access-create > [data-slot=collapsible-trigger]"],
+  ["/app/utilisateurs", null, ".access-create > [data-slot=collapsible-trigger]"],
   ["/app/utilisateurs", ["ordi", "tel-320"], ".class-card > [data-slot=collapsible-trigger]"],
 ];
-const PAGES_ADMIN = ["/app", "/app/admin", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis"];
+const PAGES_ADMIN = ["/app", "/app/admin", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/demandes", "/app/compte"];
 
 const only = args.pages ? args.pages.split(",") : null;
 const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");
@@ -154,6 +157,23 @@ function inspect() {
     if (e.closest("dialog:not([open]), details:not([open]) > :not(summary), [hidden], .visually-hidden, .sr-only")) return false;
     return true;
   };
+  const panel = document.querySelector('[data-espace-pro="admin"] .admin-panel');
+  if (panel && matchMedia("(pointer: coarse)").matches) {
+    const controls = panel.querySelectorAll(
+      '.orders-tabs a, [data-slot="button"], button[data-size="icon"], [data-slot="toggle-group-item"], [data-slot="collapsible-trigger"]',
+    );
+    for (const el of controls) {
+      if (!visible(el)) continue;
+      const { width, height } = el.getBoundingClientRect();
+      if (width < 44 || height < 44)
+        out.push(["cible-tactile", `${label(el)} mesure ${Math.round(width)} × ${Math.round(height)} px`]);
+    }
+    for (const el of panel.querySelectorAll('[data-slot="input"], [data-slot="native-select"], [data-slot="textarea"]')) {
+      if (!visible(el)) continue;
+      const size = getComputedStyle(el).fontSize;
+      if (parseFloat(size) < 16) out.push(["zoom-saisie", `${label(el)} en ${size}`]);
+    }
+  }
   for (const badge of document.querySelectorAll(".mk-logo-pro")) {
     if (!visible(badge)) continue;
     const mark = badge.closest(".mk-logo").querySelector(".mk-logo-mark");

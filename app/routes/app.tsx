@@ -177,7 +177,6 @@ function AccountMenu({
           <AccountActions
             demo={demo}
             role={user.role}
-            fromAdmin={user.fromAdmin}
             className={cls}
             title={name}
             label={accountLabel}
@@ -190,7 +189,7 @@ function AccountMenu({
   );
 }
 
-type NavUser = { name: string; role: string; team?: number[]; fromAdmin?: true } | null | undefined;
+type NavUser = { name: string; role: string; team?: number[] } | null | undefined;
 
 let navReady = false;
 function NavSub({ children, ...rest }: { children: ReactNode; "aria-label": string }) {
@@ -242,7 +241,7 @@ type NavItem = PalettePage & {
 function ProNav({
   demo,
   user,
-  canQuote = true,
+  canQuote: quoteAllowed = true,
   navWidth,
 }: {
   demo: boolean;
@@ -254,11 +253,14 @@ function ProNav({
   const { pathname, search, key: locationKey } = useLocation();
   const { t } = useT();
   const admin = user?.role === "admin";
+  const canQuote = quoteAllowed && !admin;
   const toggle = useRef<HTMLElement>(null);
   const [MobileMenu, setMobileMenu] = useState<typeof import("../components/NavigationSheet").NavigationSheet | null>(null);
   const mobile = !!MobileMenu;
   const architect = !!user && !admin;
-  const settings = !!user && /^\/app\/(compte|cabinet|pratique)(?:\/|$)/.test(pathname);
+  // Le bureau et la pratique d’un tiers font partie de la gestion des accès.
+  const settings = !!user && (/^\/app\/compte(?:\/|$)/.test(pathname) ||
+    (architect && /^\/app\/(cabinet|pratique)(?:\/|$)/.test(pathname)));
   const previous = useRef({ url: admin ? "/app/admin" : "/app", title: "" });
   const selected = useQuoteDestination();
   const withQuote = catalogueLinks(selected);
@@ -335,24 +337,25 @@ function ProNav({
     !!moving.formAction?.startsWith("/app?index");
   const ahead = useNavPrefetch();
   // Le menu et la recherche ⌘K partagent les mêmes destinations et les mêmes droits.
-  const items: NavItem[] = [
+  const projects = {
+    to: "/app/devis",
+    label: t("Projets et devis"),
+    words: "projets",
+    icon: (
+      <>
+        <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
+        <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
+      </>
+    ),
+  };
+  const items: NavItem[] = admin ? [] : [
     {
-      to: admin ? "/app?vue=projets" : "/app",
-      label: admin ? t("Synthèse des projets") : t("Accueil"),
+      to: "/app",
+      label: t("Accueil"),
       words: "tableau de bord",
       icon: <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5v-4h-3v4H3a.5.5 0 0 1-.5-.5z" />,
     },
-    {
-      to: "/app/devis",
-      label: t("Projets et devis"),
-      words: "projets",
-      icon: (
-        <>
-          <path d="M4 1.5h5.5L12.5 4.5v9.5a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5V2a.5.5 0 0 1 .5-.5z" />
-          <path d="M9.5 1.5v3h3M5.5 8h5M5.5 10.5h5" />
-        </>
-      ),
-    },
+    projects,
   ];
   if (canQuote)
     items.push({
@@ -366,22 +369,7 @@ function ProNav({
         </>
       ),
     });
-  if (admin)
-    items.unshift({
-      to: "/app/admin",
-      label: t("Administration"),
-      words: "accueil gestion",
-      icon: <path d="M2 2h12v12H2zM5 6l1 1 2-2m1 1h2M5 10l1 1 2-2m1 1h2" />,
-      children: [
-        { to: "/app/commandes", label: t("Commandes"), words: "marques fournisseurs réception livraison livrer" },
-        { to: "/app/a-facturer", label: t("À facturer"), words: "factures" },
-        { to: "/app/utilisateurs", label: t("Accès"), words: "utilisateurs comptes" },
-        { to: "/app/activite", label: t("Activité"), words: "architectes visites temps" },
-        { to: "/app/matieres", label: t("Matières"), words: "tissus" },
-        { to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" },
-      ],
-    });
-  const addCatalogue = () => {
+  if (canQuote) {
     const catalogue: PalettePage[] = [{ to: "/app/marques", label: t("Marques") }];
     catalogue.push({ to: "/app/echantillons", label: t("Échantillons"), words: "panier sélection finitions magasin" });
     catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
@@ -399,15 +387,14 @@ function ProNav({
       ),
       children: user ? catalogue : [],
     });
-  };
-  if (canQuote && !admin) addCatalogue();
+  }
   if (architect && canQuote)
     items.push({
       to: "/app/inspirations",
       label: t("Inspirations"),
       icon: <path d="M2 2h12v12H2z M2 11l3-3 3 3 3-4 3 3 M5 5h1v1H5z" />,
     });
-  if (user)
+  if (architect)
     items.push({
       to: "/app/demandes",
       label: t("Demandes"),
@@ -421,10 +408,10 @@ function ProNav({
         <path d="M3 9V6.5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 13 6.5V9M1.5 9.5a1.25 1.25 0 0 1 2.5 0V11h8V9.5a1.25 1.25 0 0 1 2.5 0V12.5h-13zM3 12.5V14M13 12.5V14" />
       ),
     });
-  if (user)
+  const referral = { to: "/app/parrainage", label: t("Parrainage") };
+  if (architect)
     items.push({
-      to: "/app/parrainage",
-      label: t("Parrainage"),
+      ...referral,
       icon: (
         <>
           <rect x="2" y="6" width="12" height="8" rx="1" />
@@ -432,7 +419,27 @@ function ProNav({
         </>
       ),
     });
-  if (admin) addCatalogue();
+  if (admin)
+    items.unshift({
+      to: "/app/admin",
+      label: t("Administration"),
+      words: "accueil gestion tableau de bord indicateurs tâches",
+      icon: <path d="M2 2h12v12H2zM5 6l1 1 2-2m1 1h2M5 10l1 1 2-2m1 1h2" />,
+      children: [
+        { to: "/app/utilisateurs", label: t("Accès"), words: "utilisateurs comptes ajouter une personne inviter invitation droits statuts remises" },
+        { to: "/app/commandes", label: t("Commandes"), words: "marques fournisseurs réception livraisons livrer expéditions" },
+        { to: "/app/a-facturer", label: t("À facturer"), words: "factures signatures" },
+        { to: "/app/demandes", label: t("Demandes"), words: "messages réponses" },
+        projects,
+        { to: "/app?vue=projets", label: t("Synthèse des projets"), words: "tableau de bord" },
+        { to: "/app/activite", label: t("Activité"), words: "architectes visites temps journal" },
+        { ...referral, words: "demandes d'accès parrains filleuls relevés" },
+        { to: "/app/echantillons", label: t("Échantillons"), words: "préparation retours" },
+        { to: "/app/marques", label: t("Marques") },
+        { to: "/app/matieres", label: t("Matières"), words: "bibliothèque tissus" },
+        { to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" },
+      ],
+    });
   if (user)
     items.push({
       to: "/app/compte",
@@ -453,8 +460,10 @@ function ProNav({
     });
   const palettePages = items.flatMap((item) => [item, ...(item.children ?? [])]);
   const active = ({ to }: PalettePage) => {
-    if (to === "/app" || to === "/app?vue=projets") return here === "/app";
+    if (to === "/app") return here === to;
+    if (to === "/app?vue=projets") return here === "/app" && new URLSearchParams(hereSearch).get("vue") === "projets";
     if (to === "/app/devis") return within(to, "/app/quotes");
+    if (to === "/app/utilisateurs") return within(to, "/app/cabinet", "/app/pratique");
     if (to === "/app/catalogue") return within(to) && !inPieces;
     if (to === "/app/catalogue?rayon=pieces") return inPieces;
     return within(to);
@@ -463,6 +472,7 @@ function ProNav({
     enabled: !!user && !settings,
     quote: selected,
     pages: palettePages,
+    admin,
     canQuote,
     mobile,
     icon: <Search className="nav-icon" aria-hidden="true" />,
@@ -476,7 +486,7 @@ function ProNav({
     </div>
   );
   const primary = admin
-    ? ["/app/admin", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/demandes", "/app/utilisateurs"]
+    ? ["/app/admin", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/demandes", "/app/devis"]
     : ["/app/devis", "/app/catalogue", "/app/inspirations", "/app/marques", "/app/echantillons", "/app/demandes"];
   const links = (
     <div
@@ -532,19 +542,50 @@ function ProNav({
     <Link key={entry.to} to={destination(entry.to)}
       aria-current={active(entry) ? "page" : undefined}>{entry.label}</Link>
   );
-  const secondary = palettePages.filter(({ to }) =>
-    !primary.includes(to) && !["/app", "/app/compte", "/app/cabinet", "/app/pratique"].includes(to));
+  const secondary = ({ to }: PalettePage) =>
+    !primary.includes(to) && !["/app", "/app/compte", "/app/cabinet", "/app/pratique"].includes(to);
   return (
     <nav className="architect-nav" aria-label={t("Navigation principale")} {...ahead.handlers}>
       {ahead.links}
-      <Link to={admin ? "/app/admin" : "/app"} className="architect-logo" aria-label={`${APP_NAME}, ${t("accueil")}`}><Logo /></Link>
+      {admin && (
+        <Button
+          type="button"
+          className="absolute z-10 transition-none not-focus:sr-only"
+          onClick={() => {
+            const main = document.querySelector("main");
+            if (!main) return;
+            main.tabIndex = -1;
+            main.focus({ preventScroll: true });
+            main.scrollIntoView({ block: "start" });
+          }}
+        >
+          {t("Aller au contenu")}
+        </Button>
+      )}
+      <Link to={admin ? "/app/admin" : "/app"} className="architect-logo" aria-label={`${APP_NAME}, ${admin ? t("Administration") : t("accueil")}`}>
+        <Logo />
+      </Link>
       <div className="architect-pages">
         {primary.map((path) => palettePages.find((p) => p.to === path)).filter((p) => p !== undefined).map(link)}
         <details className="action-menu" key={`secondary-${locationKey}`}>
-          <summary className={secondary.some(active) ? "active" : undefined}>
+          <summary className={palettePages.some((p) => secondary(p) && active(p)) ? "active" : undefined}>
             {t("Plus")} <ChevronDown size={14} aria-hidden="true" />
           </summary>
-          <div>{secondary.map(link)}</div>
+          <div>
+            {items.map((item) => {
+              const pages = [item, ...(item.children ?? [])].filter(secondary);
+              if (!pages.length) return null;
+              if (!admin || !item.children?.length) return pages.map(link);
+              return (
+                <div key={item.to} role="group" aria-label={item.label} className="border-border not-first:mt-1 not-first:border-t not-first:pt-1">
+                  <span aria-hidden="true" className="block px-(--control-pad) py-1.5 text-xs font-medium text-muted-foreground">
+                    {item.label}
+                  </span>
+                  {pages.map(link)}
+                </div>
+              );
+            })}
+          </div>
         </details>
       </div>
       {palette.trigger}

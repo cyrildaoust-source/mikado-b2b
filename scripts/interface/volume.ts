@@ -10,7 +10,7 @@ if (!["localhost", "127.0.0.1"].includes(url.hostname) || !/^interface_[a-f0-9]+
 // incluent une dernière page partielle et des listes indépendantes en admin.
 const studio = await db.user.findUniqueOrThrow({ where: { email: "demo-long@local" } });
 const teams = Array.from({ length: 60 }, (_, i) => ({
-  email: `osier${i}@local`,
+  email: `atelier.osier${i}@example.be`,
   name: "Atelier Osier " + String(i + 1).padStart(2, "0"),
 }));
 await db.user.createMany({ data: teams });

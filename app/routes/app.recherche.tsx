@@ -6,9 +6,8 @@ import { demoThumbnail, listCatalog } from "../services/catalog.server";
 import { tidy } from "../domain/typography";
 
 /**
- * Recherche de la palette ⌘K (Cyril, 14/12/2026) : devis, clients et
- * produits en une réponse courte. Les devis sont ceux que le compte voit déjà
- * dans « Mes devis » ; les clients sont ceux de ces devis.
+ * La palette ⌘K retrouve les devis visibles par le compte et leurs clients.
+ * Les architectes et le Studio cherchent aussi parmi les produits.
  */
 export type SearchResult = {
   term: string;
@@ -24,12 +23,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const headers = { "Cache-Control": "no-store" };
 
   if (q.length < 2) return Response.json(empty, { headers });
-  const showOwner = c.user?.role === "admin";
+  const admin = c.user?.role === "admin";
 
   const [quotes, catalogue] = await Promise.all([
-    paletteQuotes(c.shop, q, ownerScope(c), showOwner),
+    paletteQuotes(c.shop, q, ownerScope(c), admin),
     // Shopify muet : les devis s'affichent quand même.
-    listCatalog(c.admin, { q }).catch(() => null),
+    admin ? null : listCatalog(c.admin, { q }).catch(() => null),
   ]);
 
   const needle = literalFold(q);
@@ -45,7 +44,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const result: SearchResult = {
     term: q,
     quotes: quotes.slice(0, 6).map(({ owner, ...quote }) =>
-      showOwner && owner != null ? { ...quote, owner } : quote,
+      admin && owner != null ? { ...quote, owner } : quote,
     ),
     customers,
     products: (catalogue?.items ?? []).slice(0, 6).map((p) => ({

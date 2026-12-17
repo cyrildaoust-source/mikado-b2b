@@ -11,6 +11,7 @@ export type PalettePage = { label: string; to: string; words?: string };
 export type Sources = {
   pages: PalettePage[];
   quote?: string | null;
+  admin: boolean;
   canQuote: boolean;
 };
 
@@ -19,6 +20,7 @@ export function useCommandPalette({
   quote,
   mobile,
   pages,
+  admin,
   canQuote,
   icon,
 }: Sources & { enabled: boolean; mobile: boolean; icon: ReactNode }) {
@@ -31,6 +33,7 @@ export function useCommandPalette({
   }, []);
   useEffect(() => {
     if (!enabled) return;
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.isComposing)
         return;
@@ -74,7 +77,7 @@ export function useCommandPalette({
     ),
     dialog: open && (
       <Suspense fallback={<span className="sr-only" role="status">{t("Chargement…")}</span>}>
-        <PaletteDialog quote={quote} pages={pages} canQuote={canQuote} shortcut={shortcut} close={() => setOpen(false)} opener={opener} />
+        <PaletteDialog quote={quote} pages={pages} admin={admin} canQuote={canQuote} shortcut={shortcut} close={() => setOpen(false)} opener={opener} />
       </Suspense>
     ),
   };

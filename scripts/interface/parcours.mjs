@@ -238,24 +238,52 @@ export const scenarios = {
     "/app/admin": {
       heading: /Administration/,
       primary: 'a[href="/app/a-facturer"]',
-      compact: [".operation-stages a", 4],
-      panel: ["#admin-daily", "a", /Facturé sur/],
+      compact: [".recent-project", 0],
+      panel: ["#admin-recent", ".recent-project", /./],
       async task(main) {
-        await verify(main.locator(".admin-tasks a").first());
-        await verify(main.locator('.operation-stages a[href$="vue=a-livrer"]'), /À livrer/);
+        assert.deepEqual(
+          await main.locator(".operation-stages a").evaluateAll((links) => links.map((a) => a.pathname + a.search)),
+          ["a-commander", "en-route", "a-livrer", "livres"].map((stage) => `/app/commandes?vue=${stage}`),
+        );
         await main.locator("#supplier-orders > [data-slot=collapsible-trigger]").press("Enter");
-        await verify(main.locator(".dash-late"), /transfert/);
+        await verify(main.locator("#supplier-orders .dash-late"), /transfert/);
         await reveal(main, "#supplier-receive", ".purchase-stream", /Muuto/);
-        await main.locator("#admin-projects > [data-slot=collapsible-trigger]").press("Enter");
-        await photos(main);
-        assert.equal(await main.locator(".recent-project").count(), 3);
-        await reveal(main, ".dash-task .disclosure", "small", /Temps estimé/);
-        await more(main, ".recent-project", 5);
+        const recent = main.locator("#admin-recent");
+        await recent.locator(":scope > [data-slot=collapsible-trigger]").press("Enter");
+        await photos(recent);
+        assert.equal(await recent.locator(".recent-project").count(), 3);
+        await reveal(recent, ".dash-task .disclosure", "small", /Temps estimé/);
+        await more(recent, ".recent-project", 5);
+
+        // L’adresse sans paramètre mène directement au bureau d’administration.
         const page = main.page();
-        await page.goto(new URL("/app", page.url()).href);
-        await page.waitForURL((u) => u.pathname === "/app/admin");
-        await main.locator('.operation-stages a[href$="vue=a-livrer"]').click();
-        await verify(main.locator('.orders-tabs [aria-current=page]'), /À livrer/);
+        const origin = new URL(page.url()).origin;
+        const response = await page.goto(origin + "/app");
+        assert.equal(response.status(), 200);
+        assert.equal(page.url(), origin + "/app/admin");
+        const from = response.request().redirectedFrom();
+        assert.equal(from?.url(), origin + "/app");
+        assert.equal(from.redirectedFrom(), null);
+        await verify(main.locator("h1"), /Administration/);
+        assert.equal(await main.locator(".daily-indicator").count(), 0);
+        await reveal(main, "#admin-daily", ".daily-indicator", /Facturé sur/);
+
+        const tasks = main.locator(".admin-tasks");
+        await verify(tasks.locator('a[href^="/app/commandes?projet="]').first(), /Commander/);
+        const reply = tasks.locator('a[href^="/app/demandes#"]');
+        await verify(reply, /Répondre/);
+        const target = await reply.getAttribute("href");
+        await reply.press("Enter");
+        await page.waitForURL((u) => u.pathname + u.hash === target);
+        await verify(main.locator(target.slice(target.indexOf("#"))));
+        await page.locator(".architect-logo").click();
+        await page.waitForURL("**/app/admin");
+        await verify(main.locator("#daily-tasks"));
+
+        const deliver = main.locator('.operation-stages a[href$="vue=a-livrer"]');
+        await verify(deliver, /À livrer/);
+        await deliver.click();
+        await verify(main.locator(".orders-tabs [aria-current=page]"), /À livrer/);
       },
     },
     "/app/activite": {
@@ -277,6 +305,49 @@ export const scenarios = {
       panel: [".access-create", "form", /Prénom/],
       async task(main, _admin, audit) {
         const page = main.page();
+        const first = main.locator(".access-people > li").first();
+        const [mark, name, email] = await Promise.all(
+          [".person-mark", ".user-name", "small"].map((selector) => first.locator(selector).first().boundingBox()),
+        );
+        assert(mark.x + mark.width < name.x && Math.abs(name.x - email.x) <= 1, "Identité et e-mail mal alignés");
+        assert(email.y > name.y + name.height, "Nom et e-mail trop proches");
+
+        const add = main.getByRole("button", { name: "Ajouter une personne" });
+        await add.press("Enter");
+        const form = main.locator(".user-form");
+        await verify(form.locator(".champ-aide").first());
+        const fields = form.locator("input, select");
+        const aligned = async () => {
+          const boxes = await fields.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+          const columns = page.viewportSize().width === 1440 ? 4 : page.viewportSize().width === 820 ? 2 : 1;
+          assert.equal(boxes.length, 4);
+          for (const [i, box] of boxes.entries()) {
+            const start = boxes[i - i % columns];
+            assert(Math.abs(box.y - start.y) <= 1, "Champs d’invitation décalés");
+            assert(Math.abs(box.x - boxes[i % columns].x) <= 1, "Colonnes d’invitation décalées");
+            if (i >= columns) assert(box.y > boxes[i - columns].bottom, "Champs superposés");
+          }
+        };
+        await aligned();
+        const address = form.locator('input[type="email"]');
+        await address.fill("invalide");
+        await address.press("Tab");
+        await verify(form.locator(".champ-erreur").first());
+        await aligned();
+        await form.locator("select").selectOption("house");
+        await verify(form.locator(".champ-aide").last(), /contresigne/);
+        await fit(main);
+        await main.getByRole("button", { name: "Fermer le formulaire" }).press("Enter");
+
+        const search = main.getByRole("searchbox");
+        await search.fill("zoe");
+        await search.press("Enter");
+        await page.waitForURL((u) => u.searchParams.get("q") === "zoe");
+        await verify(main.locator(".user-name").filter({ hasText: "Zoé Leroy" }));
+        assert.equal(await main.locator(".user-name").count(), 1);
+        assert(await search.evaluate((el) => document.activeElement === el));
+        await main.getByRole("link", { name: "Réinitialiser" }).click();
+        await verify(main.locator(".user-name").nth(3));
         const row = main.locator(".row-menu").first();
         await row.locator("button").press("Enter");
         await verify(page.getByRole("menuitem", { name: "Fiche bureau" }));

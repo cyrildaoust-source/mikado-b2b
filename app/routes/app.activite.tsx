@@ -90,16 +90,19 @@ export default function Activity() {
       <section className="dash-section" aria-labelledby="act-people">
         <div className="dash-section-head">
           <h2 id="act-people">Par architecte</h2>
+          <Link to="/app/utilisateurs">Gérer les accès</Link>
         </div>
         {active.length ? (
           <ul className="record-list activity-people" id="architectes" tabIndex={-1}>
             {active.map((r) => (
               <li key={r.id}>
-                <div>
+                <div className="person-identity">
                   <span className="person-mark" aria-hidden="true">{initials(r.name)}</span>
-                  <Link className="person-link" to={`/app/activite/${r.id}`}>{r.name}</Link>
-                  <small>{r.office}</small>
-                  <SignalBadges signals={r.signals} />
+                  <div>
+                    <Link className="person-link" to={`/app/activite/${r.id}`}>{r.name}</Link>
+                    <small>{r.office}</small>
+                    <SignalBadges signals={r.signals} />
+                  </div>
                 </div>
                 <div>
                   {r.latestProject ? (
@@ -120,10 +123,7 @@ export default function Activity() {
             ))}
           </ul>
         ) : (
-          <p className="dash-empty">
-            Aucun compte architecte pour l'instant. Les accès se créent dans
-            « Accès ».
-          </p>
+          <p className="dash-empty">Aucun compte architecte pour l'instant.</p>
         )}
         {preview.short || people.count === 1 ? preview.toggle : <PageLinks page={people} target="architectes" label="Par architecte" />}
         {retired.length > 0 && (
