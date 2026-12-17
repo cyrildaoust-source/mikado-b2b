@@ -1916,6 +1916,15 @@ export const en = {
     "Item to deliver",
   "Ajouter l'option":
     "Add option",
+  "Modifier la prestation": "Edit service",
+  "Modifier la prestation {name}": "Edit service {name}",
+  "Prix hors TVA": "Price excl. VAT",
+  "Prix TVAc": "Price incl. VAT",
+  "Coût interne hors TVA": "Internal cost excl. VAT",
+  "Ce coût reste invisible pour le client.": "The client won’t see this cost.",
+  "Inclure dans le total": "Include in total",
+  "Saisissez l’un des deux prix.": "Enter either price.",
+  "Le maximum est de {max}.": "The maximum is {max}.",
   "Ajouter la prestation":
     "Add service",
   "Ajouter la ligne":

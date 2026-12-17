@@ -72,7 +72,13 @@ export function sheetRows(s: QuoteState, mode: SheetMode, discount: number | nul
         rows.push(row(section.title, "Option", e, mode, discount));
     }
   }
-  for (const e of s.extras.filter((x) => x.selected && extraKind(s, x) === "service"))
-    rows.push(row("Prestations", "Prestation", e, mode, discount));
+
+  for (const e of s.extras.filter((x) => x.selected && extraKind(s, x) === "service")) {
+    const service = row("Prestations", "Prestation", e, mode, discount);
+
+    if (mode === "interne" && e.unitCost !== undefined) service.coutPro = e.unitCost * e.qty;
+    rows.push(service);
+  }
+
   return rows;
 }

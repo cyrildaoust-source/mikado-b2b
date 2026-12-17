@@ -1916,6 +1916,15 @@ export const nl = {
     "Te leveren artikel",
   "Ajouter l'option":
     "Optie toevoegen",
+  "Modifier la prestation": "Dienst bewerken",
+  "Modifier la prestation {name}": "Dienst {name} bewerken",
+  "Prix hors TVA": "Prijs excl. btw",
+  "Prix TVAc": "Prijs incl. btw",
+  "Coût interne hors TVA": "Interne kostprijs excl. btw",
+  "Ce coût reste invisible pour le client.": "De klant krijgt deze kostprijs niet te zien.",
+  "Inclure dans le total": "Opnemen in totaal",
+  "Saisissez l’un des deux prix.": "Vul een van beide prijzen in.",
+  "Le maximum est de {max}.": "Het maximum is {max}.",
   "Ajouter la prestation":
     "Dienst toevoegen",
   "Ajouter la ligne":

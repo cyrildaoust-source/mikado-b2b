@@ -17,6 +17,7 @@ export type CatalogueTarget = {
   mode: "alternative" | "option" | "room" | "lot";
   section?: string;
   family?: string;
+  resolvingFamily?: boolean;
   taken: string[];
   product?: { numericId: string; title: string; variants: number };
   refine?: boolean;

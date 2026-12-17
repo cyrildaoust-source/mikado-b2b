@@ -200,12 +200,68 @@ p.email-suggestions {
     border-color: var(--line-hover);
   }
 }
+.service-form .service-prices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.optional-row .card-title {
+  flex-wrap: wrap;
+  gap: var(--espace-8);
+}
+.optional-row .card-title label.check {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.option-fields > label,
+.service-unit-prices > label {
+  display: grid;
+  min-width: 0;
+  row-gap: var(--espace-6);
+  white-space: normal;
+}
+.option-fields > label:has(select),
+.service-unit-prices {
+  grid-column: span 2;
+}
+.service-unit-prices {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espace-12);
+  align-items: start;
+}
+.option-fields > strong {
+  grid-column: -3 / -1;
+  white-space: normal;
+  text-align: right;
+}
+@container devis (max-width: 720px) {
+  .option-fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .option-fields > label:has(select) {
+    grid-column: 1 / -1;
+  }
+}
 @container devis (max-width: 520px) {
+  .optional-row .card-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .optional-row .card-title label.check {
+    grid-column: 1 / -1;
+  }
+  .optional-row .card-title > span {
+    margin-left: 0;
+  }
   .option-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .option-fields label:has(select) {
-    grid-column: 1 / -1;
+  .option-fields:has(.service-unit-prices) > label:has(input[type="number"]) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .option-fields .service-unit-prices {
+    grid-row: 2;
   }
   .option-fields label {
     white-space: normal;

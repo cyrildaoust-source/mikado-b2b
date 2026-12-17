@@ -63,6 +63,24 @@ test("bordereau interne : prix client, coût pro et marge ; prestation sans coû
   assert.ok(line("Prestations").endsWith(";300,00;;"));
 });
 
+test("bordereau interne : coût de prestation par quantité, sans remise ni diffusion au chantier", () => {
+  const s = quote();
+  const pose = s.extras.find((e) => e.id === "pose")!;
+  pose.qty = 2;
+  pose.discount = 10;
+  pose.unitCost = 12345;
+  const option = s.extras.find((e) => e.id === "o1")!;
+  option.unitCost = 1;
+  const rows = sheetRows(s, "interne", 10);
+  assert.equal(rows.find((r) => r.type === "Option")?.coutPro, 13500);
+  const csv = sheetCsv(rows, "interne", { numero: "D-1", projet: "P", statut: "S" });
+  assert.match(csv, /^Prestations;.*;540,00;246,90;293,10\r?$/m);
+  const chantier = sheetRows(s, "chantier", null);
+  assert.ok(chantier.every((r) => !("coutPro" in r)));
+  pose.unitCost = 0;
+  assert.equal(sheetRows(s, "interne", null).find((r) => r.type === "Prestation")?.coutPro, 0);
+});
+
 test("bordereau : outils", () => {
   assert.deepEqual(splitFinish("Chaise - Chêne - Noir"), { produit: "Chaise", finition: "Chêne - Noir" });
   assert.equal(findDimensions("Table 80/120 cm", "<p>L 200 x P 90 cm</p>"), "L 200 x P 90 cm");

@@ -14,6 +14,7 @@ import {
   ProductInfo,
   ProductPicker,
   QuoteCheckDialog,
+  ServiceDialog,
   ShareDialog,
   UnshareConfirm,
 } from "./quote/QuoteDialogs";
@@ -74,6 +75,7 @@ import {
   addToLot,
   type Line,
 } from "../domain/quote";
+import { ServiceUnitPrices } from "./quote/ServicePrices";
 import type { getQuote } from "../services/quotes.server";
 import type { Seller } from "../domain/seller";
 import { dropOnQuote, type DragSource, type DropTarget } from "../domain/move";
@@ -283,6 +285,7 @@ export default function Editor({
     [working, setWorking] = useState(false),
     [picker, setPicker] = useState<Target | null>(null),
     [custom, setCustom] = useState<Target | null>(null),
+    [service, setService] = useState<{ line?: QuoteState["extras"][number] } | null>(null),
     [modal, setModal] = useState<
       | "client"
       | "pdf"
@@ -809,6 +812,9 @@ export default function Editor({
 
     if (reversible) undoable(tt("Modification appliquée."), next, withoutLines(lines));
     else change(next);
+    if (owner && catalogueTarget?.group === owner &&
+        catalogueTarget.mode === (target.parent ? "option" : "alternative"))
+      onCatalogueTarget?.(null);
     setPicker(null);
   }
   async function addCard(card: CatalogueCard, target: Target) {
@@ -862,16 +868,18 @@ export default function Editor({
   }
   function aim(g: QuoteState["groups"][number], mode: CatalogueTarget["mode"]) {
     if (!onCatalogueTarget) return;
-    const base = g.items[0],
-      target: CatalogueTarget = {
-        group: g.id,
-        name: base.name,
-        mode,
-        family: g.items.find((i) => i.family)?.family,
-        taken: [...g.items, ...optionsOf(s, g.id)].flatMap((l) =>
-          l.variantId ? [l.variantId, l.name] : [l.name],
-        ),
-      };
+    const base = g.items[0];
+    const family = g.items.find((i) => i.family)?.family;
+    const target: CatalogueTarget = {
+      group: g.id,
+      name: base.name,
+      mode,
+      family,
+      resolvingFamily: mode === "alternative" && !family && !!(base.variantId || base.sku),
+      taken: [...g.items, ...optionsOf(s, g.id)].flatMap((l) =>
+        l.variantId ? [l.variantId, l.name] : [l.name],
+      ),
+    };
     onCatalogueTarget(target);
     if (!base.variantId && !base.sku) return;
     const url = new URL("/app/catalog", location.origin);
@@ -881,12 +889,17 @@ export default function Editor({
     fetch(url)
       .then((r) => r.json())
       .then((d: { family?: string; product?: CatalogueTarget["product"] }) => {
-        const family = target.family || d.family || undefined;
-        const product = d.product || undefined;
-        if (family !== target.family || product)
-          onCatalogueTarget({ ...target, family, product, refine: true });
+        onCatalogueTarget({
+          ...target,
+          family: family || d.family || undefined,
+          product: d.product || undefined,
+          resolvingFamily: false,
+          refine: true,
+        });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (target.resolvingFamily) onCatalogueTarget({ ...target, resolvingFamily: false, refine: true });
+      });
   }
   function aimLot(lot: Line) {
     if (!onCatalogueTarget) {
@@ -1252,7 +1265,7 @@ export default function Editor({
   const starting = !locked && q.status === "draft" && !s.groups.length && !services(s).length;
   const emptyDraft = starting && !sections.length;
   const addService = (
-    <Button variant="secondary" onClick={() => setCustom({ kind: "products", extra: true })}>
+    <Button variant="secondary" onClick={() => setService({})}>
       {tt("Ajouter une prestation")}
     </Button>
   );
@@ -1601,6 +1614,13 @@ export default function Editor({
               <strong>{e.name}</strong>
             </label>
             <span>{e.selected ? tt("Incluse") : tt("Non comprise")}</span>
+            {!locked && !e.variantId && (
+              <Button variant="secondary" size="sm" type="button"
+                aria-label={tt("Modifier la prestation {name}", { name: e.name })}
+                onClick={() => setService({ line: e })}>
+                {tt("Modifier")}
+              </Button>
+            )}
             <button
               className="icon-button"
               aria-label={tt("Retirer {name}", { name: e.name })}
@@ -1645,20 +1665,24 @@ export default function Editor({
                     }
                   />
                 </label>
-                <label>
-                  {tt("Prix HTVA")}
-                  <DecimalField
-                    price
-                    aria-label={tt("Prix {name}", { name: e.name })}
-                    value={e.price / 100}
-                    onValue={(next) =>
-                      patch(e.id, {
-                        price: Math.round(next * 100),
-                        priceConfirmed: true,
-                      })
-                    }
-                  />
-                </label>
+                {e.variantId ? (
+                  <label>
+                    {tt("Prix HTVA")}
+                    <DecimalField
+                      price
+                      aria-label={tt("Prix {name}", { name: e.name })}
+                      value={e.price / 100}
+                      onValue={(next) =>
+                        patch(e.id, {
+                          price: Math.round(next * 100),
+                          priceConfirmed: true,
+                        })
+                      }
+                    />
+                  </label>
+                ) : (
+                  <ServiceUnitPrices line={e} onChange={(fields) => patch(e.id, fields)} />
+                )}
               </>
             ) : (
               <label>
@@ -2383,15 +2407,21 @@ export default function Editor({
           }}
         />
       )}
+      {service && (
+        <ServiceDialog
+          line={service.line}
+          onClose={() => setService(null)}
+          onSave={(line) => {
+            field("extras", service.line
+              ? s.extras.map((entry) => entry.id === line.id ? line : entry)
+              : [...s.extras, line]);
+            setService(null);
+          }}
+        />
+      )}
       {custom && (
         <Modal
-          title={
-            custom.parent
-              ? tt("Ajouter une option")
-              : custom.extra
-                ? tt("Ajouter une prestation")
-                : tt("Ajouter une ligne personnalisée")
-          }
+          title={custom.parent ? tt("Ajouter une option") : tt("Ajouter une ligne personnalisée")}
           onClose={() => setCustom(null)}
         >
           <form
@@ -2447,7 +2477,7 @@ export default function Editor({
                 {tt("Annuler")}
               </Button>
               <Button>
-                {custom.parent ? tt("Ajouter l'option") : custom.extra ? tt("Ajouter la prestation") : tt("Ajouter la ligne")}
+                {custom.parent ? tt("Ajouter l'option") : tt("Ajouter la ligne")}
               </Button>
             </footer>
           </form>

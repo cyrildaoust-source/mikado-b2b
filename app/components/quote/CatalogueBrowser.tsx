@@ -2,7 +2,8 @@ import { CATALOGUE_ADD, catalogueDrag, type CatalogueCard, type CatalogueTarget 
 import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice, usePriceView } from "../ProPrice";
 import { useFetcher } from "react-router";
@@ -23,6 +24,8 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+const paneAction = "min-h-7 px-0 py-1 text-xs pointer-coarse:min-h-touch text-left";
 
 type Page = {
   filters: CatalogQuery;
@@ -62,6 +65,7 @@ export function CatalogueBrowser({
 }) {
   const { t: tt, tx } = useT();
   const priceView = usePriceView();
+  const searchId = useId();
   const champ = useRef<HTMLInputElement>(null);
   useAideCourte(champ, [tt("Produit, designer, référence…"), tt("Produit, designer…"), tt("Rechercher…")]);
   const first = useFetcher<Page>();
@@ -98,11 +102,15 @@ export function CatalogueBrowser({
       }
       return;
     }
-    const trigger = document.activeElement;
+    const active = document.activeElement;
+    const menuButton = active?.closest('[role="menu"]')?.getAttribute("aria-labelledby");
+    const trigger = menuButton ? document.getElementById(menuButton) : active;
     // Au premier montage, StrictMode peut rejouer l’effet avec le focus
     // déjà dans le tiroir. Garder le déclencheur jusqu’à la fermeture.
     returnFocus.current ??= trigger instanceof HTMLElement && editor.contains(trigger)
-      ? trigger : editor.querySelector<HTMLElement>(".catalogue-toggle");
+      ? trigger
+      : editor.querySelector<HTMLElement>(".alternative-group.is-target .row-menu button")
+        ?? editor.querySelector<HTMLElement>(".catalogue-toggle");
     const sync = () => {
       // En tiroir le devis passe en position fixe. Sauver sa position avant
       // le verrouillage, puis la rendre à la page ou au volet côte à côte.
@@ -173,15 +181,19 @@ export function CatalogueBrowser({
   const [offline, setOffline] = useState(false);
   const loaded = useRef<URLSearchParams>();
   const aimed = useRef("");
+  const autoFamily = useRef("");
+  const resolvingFamily = pair?.resolvingFamily && !query.size;
   const aim = pair?.mode === "alternative" && family ? `${pair.group}:${family}` : "";
   useEffect(() => {
     // Ouvrir directement la famille de l’alternative, sans aller chercher
     // entre-temps une page de résultats qui serait aussitôt remplacée.
+    if (resolvingFamily) return;
     if (aim && aimed.current !== aim) {
-      aimed.current = aim;
-      if (!query.has("famille")) {
+      const selected = query.getAll("famille");
+      if (!selected.length || (selected.length === 1 && selected[0] === autoFamily.current && selected[0] !== family)) {
         const p = new URLSearchParams(query);
         p.set("famille", family);
+        autoFamily.current = family;
         setQuery(p);
         setRedraw((n) => n + 1);
 
@@ -189,8 +201,10 @@ export function CatalogueBrowser({
       }
     }
 
-    if (loaded.current === query) return;
-    if (!open) return;
+    // React peut rejouer l'effet avant que setQuery ne soit appliqué.
+    // Ne valider la cible qu'une fois son filtre présent dans la requête.
+    aimed.current = aim;
+    if (loaded.current === query || !open) return;
     const load = () => {
       // Ne pas demander le module de la route si la première ouverture
       // se fait sans réseau. Le reprendre dès que le volet peut se remplir.
@@ -212,7 +226,7 @@ export function CatalogueBrowser({
     return () => {
       window.removeEventListener("online", load);
     };
-  }, [query, open, aim, family]);
+  }, [query, open, aim, family, resolvingFamily]);
   useEffect(() => {
     requested.current = undefined;
     setPageError(null);
@@ -370,6 +384,7 @@ export function CatalogueBrowser({
   };
   const clear = () => {
     clearTimeout(timer.current);
+    autoFamily.current = "";
     // Les deux listes sont recréées ci-dessous. Vider aussi la recherche
     // par son champ pour que React détecte le collage du même texte.
     if (champ.current) champ.current.value = "";
@@ -380,7 +395,7 @@ export function CatalogueBrowser({
     ? data.families
     : (data?.facets.types || []).map((type) => ({ type, count: 0 }));
   const filtered = !!(query.get("q") || vendors.length || types.length);
-  const busy = first.state !== "idle";
+  const busy = first.state !== "idle" || !!resolvingFamily;
 
   const roomBanner = onTarget && roomList.length > 0 && (!alternative || alternative.mode === "room");
   const destination = roomList.find((r) => r.id === room?.section);
@@ -400,13 +415,16 @@ export function CatalogueBrowser({
           </small>
         </div>
         <PriceViewMenu className="pane-price-view" inQuote />
-        <button
+        <Button
           type="button"
-          className="text-button pane-close"
+          variant="ghost"
+          className="pane-close px-2 has-[>svg]:px-2"
+          aria-label={tt(LIBELLES.fermer)}
           onClick={onClose}
         >
-          {tt(LIBELLES.fermer)}
-        </button>
+          <X aria-hidden="true" />
+          <span>{tt(LIBELLES.fermer)}</span>
+        </Button>
       </header>
       {roomBanner && (
         <div className="room-destination">
@@ -427,7 +445,7 @@ export function CatalogueBrowser({
           <p>
             {tx("Lot {gras}{el}", { gras: <strong>{lot.name}</strong>, el: <small>{tt("Ajoutez les produits du lot avec +.")}</small> })}
           </p>
-          <Button variant="link" type="button" onClick={onCancelAlternative}>
+          <Button variant="link" type="button" className={paneAction} onClick={onCancelAlternative}>
             {tt("Terminé")}
           </Button>
         </div>
@@ -437,16 +455,16 @@ export function CatalogueBrowser({
           <p>
             <span className="pair-head">
               {pair.mode === "option" ? tt("Option pour") : tt("Alternative à")}
-              <Button variant="link" type="button" onClick={onCancelAlternative}>
+              <Button variant="link" type="button" className={paneAction} onClick={onCancelAlternative}>
                 {tt("Annuler")}
               </Button>
             </span>
-            <strong className="pair-target" title={pair.name}>
+            <strong className="pair-target line-clamp-3" title={pair.name}>
               {pair.name}
             </strong>
             <small className="pair-links">
               {pair.product && pair.product.variants > 1 && (
-                <Button variant="link"
+                <Button variant="link" className={paneAction}
                   type="button"
                   title={tt("{v1} · {variants} finitions", { v1: tidy(pair.product.title), variants: pair.product.variants })}
                   onClick={() => {
@@ -463,7 +481,6 @@ export function CatalogueBrowser({
                         },
                       }),
                     );
-                    onCancelAlternative?.();
                   }}
                 >
                   {tt("Autre finition")}
@@ -471,14 +488,14 @@ export function CatalogueBrowser({
               )}
               {family &&
                 (types.length === 1 && types[0] === family ? (
-                  <Button variant="link"
+                  <Button variant="link" className={paneAction}
                     type="button"
                     onClick={clear}
                   >
                     {tt("Tout le catalogue")}
                   </Button>
                 ) : (
-                  <Button variant="link"
+                  <Button variant="link" className={paneAction}
                     type="button"
                     onClick={() => {
                       clearTimeout(timer.current);
@@ -507,16 +524,26 @@ export function CatalogueBrowser({
           apply();
         }}
       >
-        <label className="catalogue-search">
-          <span>{tt("Rechercher un produit")}</span>
+        <div className="catalogue-search">
+          <label htmlFor={searchId}>{tt("Rechercher un produit")}</label>
+          <Button
+            variant="link"
+            type="button"
+            className={`pane-reset ${paneAction}${filtered ? "" : " is-empty"}`}
+            onClick={clear}
+            disabled={!filtered}
+          >
+            {tt("Tout effacer")}
+          </Button>
           <Input
+            id={searchId}
             name="q"
             type="search"
             placeholder={tt("Produit, designer, référence…")}
             ref={champ}
             onChange={() => apply(vendors, types, 250)}
           />
-        </label>
+        </div>
         <Picker
           key={`m-${redraw}`}
           name="marque"
@@ -541,19 +568,13 @@ export function CatalogueBrowser({
             keywords: data?.facets.keywords?.[f.type],
           }))}
           selected={types}
-          onChange={(values) => apply(vendors, values)}
+          onChange={(values) => {
+            autoFamily.current = "";
+            apply(vendors, values);
+          }}
           disabled={!types.length && families.length < (vendors.length ? 1 : 2)}
           hint={tt("Pas de catégorie à choisir")}
         />
-        <Button
-          variant="link"
-          type="button"
-          className={filtered ? "pane-reset" : "pane-reset is-empty"}
-          onClick={clear}
-          disabled={!filtered}
-        >
-          {tt("Tout effacer")}
-        </Button>
       </form>
       <div className="pane-scroll">
         {offline ? (
@@ -589,7 +610,6 @@ export function CatalogueBrowser({
                     },
                   }),
                 );
-                if (pair) onCancelAlternative?.();
               };
               return (
                 <li
@@ -756,7 +776,8 @@ export function CatalogueBrowser({
                   setPreview(null);
                 }}
               >
-                {tt("Ajouter au devis")}
+                {pair ? (pair.mode === "option" ? tt("Ajouter en option") : tt("Proposer en alternative"))
+                  : lot ? tt("Ajouter au lot") : tt("Ajouter au devis")}
               </Button>
             )
           }
