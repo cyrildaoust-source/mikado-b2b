@@ -833,11 +833,8 @@ async function measureWidth(w) {
       await page.waitForTimeout(450);
       const subpages = page.locator(`${nav} .pro-nav-links > a[href^="/app/catalogue"] + .nav-sub a:visible`);
       const withSamples = process.env.ARCHITECT_SAMPLES === "true";
-      const paths = await subpages.evaluateAll((links) => links.map(({ href }) => {
-        const { pathname, searchParams } = new URL(href);
-        return pathname === "/app/catalogue" ? pathname + "/" + searchParams.get("rayon") : pathname;
-      }));
-      const expected = ["/app/marques", ...(withSamples ? ["/app/echantillons"] : []), "/app/catalogue/pieces"];
+      const paths = await subpages.evaluateAll((links) => links.map(({ pathname }) => pathname));
+      const expected = ["/app/marques", ...(withSamples ? ["/app/echantillons"] : [])];
       if (paths.join() !== expected.join() || await page.locator(`${nav} a[href^="/app/selection"]`).count()) {
         unusable = "sous-pages du Catalogue incorrectes dans le tiroir : " + paths.join(", ");
       }
@@ -874,8 +871,7 @@ async function measureWidth(w) {
   // longueur, rien d'autre ne doit bouger.
   // Le haut du contenu (premier bloc visible après les filtres : produits,
   // ou message « rien ici ») doit être à la même hauteur dans tous les
-  // rayons, même vide : la démo n'a pas de pièces détachées, la grille seule
-  // ne suffit pas à le voir.
+  // rayons, même vides.
   const debut = () =>
     page
       .evaluate(() => {
@@ -892,9 +888,11 @@ async function measureWidth(w) {
   await take(page);
   const debuts = [["/app/catalogue", await debut()]];
   const selected = await activeProject(page);
+  if (await page.locator('.catalogue-shelves a[href*="rayon=pieces"]').count())
+    throw new Error("onglet Pièces détachées visible pour un architecte");
   for (const path of [
     "/app/catalogue?univers=luminaires",
-    "/app/catalogue?rayon=pieces",
+    "/app/catalogue?univers=objets",
     "/app/catalogue?univers=mobilier",
     "/app/catalogue",
   ]) {
@@ -1980,15 +1978,19 @@ for (const w of [375, 1440]) {
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     }
     const nav = await toggle.isVisible() ? NAV_SHEET : ".architect-pages";
-    await page.locator(`${nav} a[href*="rayon=pieces"]:visible`).first().click();
-    await page.waitForURL((u) => u.searchParams.get("rayon") === "pieces");
-    await page.locator('.catalogue-filters input[name="rayon"][value="pieces"]').waitFor({ state: "attached" });
+    const carnets = page.locator(`${nav} a[href="/app/carnets"]:visible`).first();
+    await carnets.waitFor();
+    if (await page.locator(`${nav} a[href*="rayon=pieces"]`).count())
+      throw new Error("pièces détachées dans le menu architecte");
+    await carnets.click();
+    await page.waitForURL((u) => u.pathname === "/app/carnets");
+    await page.locator("main.cn-list-page").waitFor();
     await page.goBack();
     await page.waitForURL((u) => u.searchParams.has("marque"));
     await page.waitForTimeout(400);
     const returned = await result.boundingBox();
     if (!returned || Math.abs(returned.y - before.y) > 2 || Math.abs((await scrollY(page)) - y) > 2)
-      throw new Error("carte déplacée au retour du rayon des pièces");
+      throw new Error("carte déplacée au retour des carnets");
     if (w === 1440) {
       const catalogue = forProject("/app/catalogue", await activeProject(page));
       await page.locator(`.architect-pages > a[href="${catalogue}"]`).click();

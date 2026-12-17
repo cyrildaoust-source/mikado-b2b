@@ -22,6 +22,7 @@ import { priceView, proPricing } from "../services/pro-price.server";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
 import { APP_NAME, STUDIO_NAME } from "../domain/brand";
+import { showSparePartsNav } from "../domain/spare-parts";
 import { QuoteDestination, useQuoteDestination } from "../components/catalog/QuoteDestination";
 import { catalogueLinks } from "../domain/add-target";
 import { jeton } from "../design/jetons";
@@ -359,8 +360,9 @@ function ProNav({
   const within = (...roots: string[]) =>
     roots.some((r) => here === r || here.startsWith(`${r}/`));
   const hereSearch = going ? going.search : search;
+  const showParts = showSparePartsNav(user);
   const inPieces =
-    here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
+    showParts && here === "/app/catalogue" && new URLSearchParams(hereSearch).get("rayon") === "pieces";
   const creating =
     moving.state !== "idle" &&
     moving.formMethod === "POST" &&
@@ -402,7 +404,7 @@ function ProNav({
   if (canQuote) {
     const catalogue: PalettePage[] = [{ to: "/app/marques", label: t("Marques") }];
     if (samples) catalogue.push({ to: "/app/echantillons", label: t("Échantillons"), words: "panier sélection finitions magasin" });
-    catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
+    if (showParts) catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
     items.push({
       to: "/app/catalogue",
       label: t("Catalogue"),

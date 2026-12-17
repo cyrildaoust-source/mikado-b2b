@@ -17,6 +17,12 @@ export const SPARE_TITLE_EXCEPTIONS = ["Aérosol", "Nettoyant", "Stylo"];
 
 export type Shelf = "catalogue" | "pieces";
 
+// Les comptes Studio ont aussi le rôle architecte. Seule la navigation
+// change : une recherche ou un lien direct peut toujours ouvrir le rayon.
+export function showSparePartsNav(user?: { id: number; role: string; team?: number[] } | null) {
+  return user?.role === "admin" || !!user?.team?.includes(user.id);
+}
+
 export const shelfOf = (v: string | null | undefined): Shelf =>
   v === "pieces" ? "pieces" : "catalogue";
 

@@ -4,6 +4,7 @@ import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { brandHref, brandQuotesHref } from "../domain/relations";
 import { BrandLink } from "../components/catalog/BrandLink";
 import { brandScene, listedBrands } from "../domain/brand-directory";
+import { showSparePartsNav } from "../domain/spare-parts";
 import { Disclosure } from "../components/Disclosure";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -48,6 +49,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const admin = !c.user || c.user.role === "admin";
+  const showParts = showSparePartsNav(c.user);
   // Réglages des marques (base) et liste des marques (Shopify) : lus ensemble.
   const [rows, listed, { usualLeadTimes }] = await Promise.all([
     brandRules(),
@@ -61,17 +63,19 @@ export async function loader({ request }: LoaderFunctionArgs) {
     names.filter((v) => settings.get(v)?.visible !== false),
     rows,
   ).catch((): Record<string, BrandCount> => ({}));
+  // Écarter uniquement les marques qui n'ont que des pièces de rechange.
+  const visibleNames = showParts ? names : names.filter((v) => !counts[v]?.parts || counts[v].count > 0);
   return {
     admin,
     unavailable: listed === null,
     demand: admin && listed ? await brandDemandView(c.shop, names).catch(() => []) : [],
-    brands: names.map((vendor) => {
+    brands: visibleNames.map((vendor) => {
       const row = settings.get(vendor);
       return {
         ...brandPage(vendor, row, usualLeadTimes[vendor]),
         scene: brandScene(vendor),
         count: counts[vendor]?.count ?? 0,
-        parts: counts[vendor]?.parts ?? 0,
+        parts: showParts ? counts[vendor]?.parts ?? 0 : 0,
         logo: admin && row?.logoMime
           ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
           : null,
