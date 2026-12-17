@@ -16,7 +16,7 @@ import {
 } from "react-router";
 import {
   canCreateQuotes,
-  context,
+  canAccessSamples, context,
   isMikadoDesk,
 } from "../services/context.server";
 import { pageTitle } from "../domain/brand";
@@ -61,7 +61,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const t0 = Date.now();
   const c = await context(request);
   const tAuth = Date.now() - t0;
-  if (!c.user) throw redirect("/app");
+  if (!c.user || !canAccessSamples(c)) throw redirect("/app");
   const admin = isMikadoDesk(c);
   if (!admin && !canCreateQuotes(c)) throw redirect("/app");
   if (!admin) {

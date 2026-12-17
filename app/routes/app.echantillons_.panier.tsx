@@ -1,7 +1,7 @@
 import { data, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { decodeJson } from "../domain/json-tree";
 import { rawText } from "../domain/form-value";
-import { canCreateQuotes, context } from "../services/context.server";
+import { canCreateQuotes, canAccessSamples, context } from "../services/context.server";
 import { readForm } from "../services/form.server";
 import {
   addToBasket,
@@ -17,7 +17,7 @@ import { sampleNumber } from "../domain/samples";
 
 async function who(request: Request) {
   const c = await context(request);
-  if (!c.user || c.user.id <= 0 || !canCreateQuotes(c))
+  if (!c.user || !canAccessSamples(c) || c.user.id <= 0 || !canCreateQuotes(c))
     throw new Response("Ce compte ne demande pas d'échantillons.", { status: 403 });
   return c.user.id;
 }

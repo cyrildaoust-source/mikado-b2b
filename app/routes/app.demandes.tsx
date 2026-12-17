@@ -10,7 +10,7 @@ import {
   type ActionFunctionArgs,
   type LoaderFunctionArgs,
 } from "react-router";
-import { context, isExternal, ownerScope, ownerWhere } from "../services/context.server";
+import { canAccessSamples, context, isExternal, ownerScope, ownerWhere } from "../services/context.server";
 import { readForm } from "../services/form.server";
 import db from "../db.server";
 import {
@@ -46,7 +46,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const admin = !isExternal(c) && c.user.role === "admin";
   const owner = ownerScope(c);
   const [feed, quotes] = await Promise.all([
-    listFeed(c.shop, { userId: c.user.id, owner, admin }),
+    listFeed(c.shop, { userId: c.user.id, owner, admin, samples: canAccessSamples(c) }),
     admin
       ? []
       : db.quote.findMany({

@@ -45,6 +45,7 @@ const STYLES = [ensembleCss];
 const CORMORANT_PAGES = new Set([
   "routes/app._index",
   "routes/app.admin",
+  "routes/app.statistiques",
   "routes/app.commandes",
   "routes/app.a-facturer",
   "routes/app.activite",

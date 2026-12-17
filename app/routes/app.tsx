@@ -17,7 +17,7 @@ import {
 import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import { canCreateQuotes, context } from "../services/context.server";
+import { canCreateQuotes, canAccessSamples, canTryClient, context } from "../services/context.server";
 import { priceView, proPricing } from "../services/pro-price.server";
 import { HEARTBEAT_MS } from "../domain/activity";
 import { initials } from "../domain/account";
@@ -45,6 +45,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
     navWidth: jeton("--rupture-1180"),
     user: c.user,
     canQuote: canCreateQuotes(c),
+    samples: canAccessSamples(c),
+    trial: canTryClient(c),
     pro: await proPricing(request, c),
     view: priceView(request),
     // Suivi d'usage : comptes architecte de l'outil pro seulement.
@@ -56,6 +58,8 @@ export default function App() {
     demo,
     user,
     canQuote,
+    samples,
+    trial,
     track,
     navWidth,
   } = useLoaderData<typeof loader>();
@@ -71,7 +75,7 @@ export default function App() {
       data-espace-pro={user?.role}
     >
       <QuoteDestination key={user?.id}>
-        <ProNav demo={demo} user={user} canQuote={canQuote} navWidth={navWidth} />
+        <ProNav demo={demo} user={user} canQuote={canQuote} samples={samples} trial={trial} navWidth={navWidth} />
         <Outlet />
       </QuoteDestination>
     </div>
@@ -242,11 +246,15 @@ function ProNav({
   demo,
   user,
   canQuote: quoteAllowed = true,
+  samples = false,
+  trial = false,
   navWidth,
 }: {
   demo: boolean;
   user: NavUser;
   canQuote?: boolean;
+  samples?: boolean;
+  trial?: boolean;
   navWidth: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -371,7 +379,7 @@ function ProNav({
     });
   if (canQuote) {
     const catalogue: PalettePage[] = [{ to: "/app/marques", label: t("Marques") }];
-    catalogue.push({ to: "/app/echantillons", label: t("Échantillons"), words: "panier sélection finitions magasin" });
+    if (samples) catalogue.push({ to: "/app/echantillons", label: t("Échantillons"), words: "panier sélection finitions magasin" });
     catalogue.push({ to: "/app/catalogue?rayon=pieces", label: t("Pièces détachées") });
     items.push({
       to: "/app/catalogue",
@@ -432,6 +440,7 @@ function ProNav({
         { to: "/app/demandes", label: t("Demandes"), words: "messages réponses" },
         projects,
         { to: "/app?vue=projets", label: t("Synthèse des projets"), words: "tableau de bord" },
+        { to: "/app/statistiques", label: t("Statistiques"), words: "ventes commandes produits marques architectes" },
         { to: "/app/activite", label: t("Activité"), words: "architectes visites temps journal" },
         { ...referral, words: "demandes d'accès parrains filleuls relevés" },
         { to: "/app/echantillons", label: t("Échantillons"), words: "préparation retours" },
@@ -439,6 +448,11 @@ function ProNav({
         { to: "/app/matieres", label: t("Matières"), words: "bibliothèque tissus" },
         { to: "/mark", label: t("Règles du design"), words: "identité visuelle marque shadcn" },
       ],
+    });
+  if (trial)
+    items.push({
+      to: "/essai-client", label: t("Essai client"), words: "tester e-mails devis signature",
+      icon: <path d="M1 3h14v10H1zM1 3l7 6 7-6" />,
     });
   if (user)
     items.push({
@@ -680,6 +694,8 @@ function ErrorPage({ error }: { error: unknown }) {
         demo={app.demo}
         user={app.user}
         canQuote={app.canQuote}
+        samples={app.samples}
+        trial={app.trial}
         navWidth={app.navWidth}
       />
       {body}

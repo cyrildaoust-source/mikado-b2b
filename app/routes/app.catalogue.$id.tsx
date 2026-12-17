@@ -28,7 +28,7 @@ import {
 import {
   canCreateQuotes,
   catalogReadOnly,
-  context,
+  canAccessSamples, context,
   ownerScope,
 } from "../services/context.server";
 import {
@@ -100,7 +100,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         select: { leadTime: true, updatedAt: true },
       })
       .catch(() => null),
-    stockForProduct(product),
+    canAccessSamples(c) ? stockForProduct(product) : [],
     brandData(),
     linkedQuoteCount(c.shop, ownerScope(c), { product }),
   ]);
@@ -147,7 +147,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     sampleVariants: product.productVariants.flatMap((v, i) => stock[i].length ? [v.id] : []),
     demo: c.demo,
     canQuote: canCreateQuotes(c),
-    canSample: canCreateQuotes(c) && !!c.user && c.user.id > 0,
+    canSample: canAccessSamples(c) && canCreateQuotes(c) && !!c.user && c.user.id > 0,
     readOnly,
   };
 }

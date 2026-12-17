@@ -75,7 +75,7 @@ async function adminNavigation(page, origin, mobile) {
   assert.deepEqual(links.slice(0, primary.length), primary);
   assert.equal(new Set(links).size, links.length);
   assert.deepEqual(new Set(links.slice(primary.length)), new Set([
-    "/app?vue=projets", "/app/activite", "/app/parrainage", "/app/echantillons", "/app/marques", "/app/matieres", "/mark",
+    "/app?vue=projets", "/app/statistiques", "/app/activite", "/app/parrainage", "/app/echantillons", "/app/marques", "/app/matieres", "/mark",
   ]));
   assert(await access.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
 

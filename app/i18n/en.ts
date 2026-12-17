@@ -1,5 +1,33 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Indicateurs financiers": "Financial overview",
+  "Commandé HTVA": "Ordered excl. VAT",
+  "Unités commandées": "Units ordered",
+  "Architectes actifs": "Active architects",
+  "Devis modifiés": "Updated quotes",
+  "Commandes facturées": "Invoiced orders",
+  "Détail incomplet pour {n} documents illisibles.": "Incomplete details for {n} unreadable documents.",
+  "Sans commande": "No orders",
+  "Visites des architectes, hors équipe Mikado. Le temps est estimé entre le début et le dernier signe d’activité de chaque visite.": "Architect visits exclude the Mikado team. Time is estimated from the start to the last activity of each visit.",
+  "Chaque référence compte une fois par devis modifié, variantes et options comprises. Seuls les choix confirmés comptent dans les commandes.": "Each item counts once per updated quote, including variants and options. Orders count only confirmed choices.",
+  "Aucun résultat pour cette période et ces filtres.": "No results for this period and these filters.",
+  "Commandes Mikado Pro contresignées sur la période, y compris les commandes directes et celles de la boutique. Montants avant notes de crédit.": "Mikado Pro orders countersigned in this period, including direct and shop orders. Amounts before credit notes.",
+  "Essai client": "Customer test",
+  "Simulation sans envoi, commande ni facture réelle.": "Simulation only. No emails, orders or invoices are sent.",
+  "E-mails": "Emails",
+  "Recommencer": "Start over",
+  "Accord reçu. La boutique doit encore confirmer la commande.": "Agreement received. The shop still needs to confirm the order.",
+  "Simuler la réouverture": "Simulate reopening",
+  "Simuler la contresignature": "Simulate countersigning",
+  "À facturer en simulation": "Simulated amount to invoice",
+  "Aucune ligne ajoutée à la facturation.": "Nothing was added to the invoice queue.",
+  "Boîte de réception du client": "Customer inbox",
+  "Saisir le code": "Enter code",
+  "Vérifiez les champs de la signature.": "Check the signature fields.",
+  "Code incorrect ou expiré.": "Incorrect or expired code.",
+  "Temps estimé": "Estimated time",
+  "Unités": "Units",
+  "Architectes": "Architects",
   "Vérifier": "Check",
   "Facturer": "Invoice",
   "Résoudre": "Resolve",
@@ -204,8 +232,8 @@ export const en = {
     "Compare",
   "Favoris":
     "Favourites",
-  "Les favoris sont enregistrés sur cet appareil, séparément des devis et des échantillons.":
-    "Favourites are saved on this device, separately from quotes and samples.",
+  "Les favoris sont enregistrés sur cet appareil, séparément des devis.":
+    "Favourites are saved on this device, separately from quotes.",
   "Aucun produit sélectionné.":
     "No products selected.",
   "Délai à confirmer":

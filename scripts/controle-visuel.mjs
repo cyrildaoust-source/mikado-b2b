@@ -98,8 +98,8 @@ const PAGES_ARCHI = [
   "/app/quotes/:devis/carnet",
   "/app/carnets",
   "/app/marques",
-  "/app/echantillons?onglet=selection",
-  "/app/echantillons",
+  ...(process.env.ARCHITECT_SAMPLES === "true" ? ["/app/echantillons?onglet=selection"] : []),
+  ...(process.env.ARCHITECT_SAMPLES === "true" ? ["/app/echantillons"] : []),
   "/app/parrainage",
   "/app/cabinet",
   "/app/compte",
@@ -125,7 +125,7 @@ const ETATS_ADMIN = [
   ["/app/utilisateurs", null, ".access-create > [data-slot=collapsible-trigger]"],
   ["/app/utilisateurs", ["ordi", "tel-320"], ".class-card > [data-slot=collapsible-trigger]"],
 ];
-const PAGES_ADMIN = ["/app", "/app/admin", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/demandes", "/app/compte"];
+const PAGES_ADMIN = ["/app", "/app/admin", "/app/statistiques", "/app/parrainage", "/app/marques", "/app/activite", "/app/matieres", "/app/utilisateurs", "/app/commandes", "/app/a-facturer", "/app/devis", "/app/demandes", "/app/compte"];
 
 const only = args.pages ? args.pages.split(",") : null;
 const formats = (args.formats ?? Object.keys(FORMATS).join(",")).split(",");

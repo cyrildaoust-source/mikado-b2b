@@ -40,14 +40,15 @@ const PAGES_ARCHI = [
   "/app/quotes/:devis",
   "/app/quotes/:devis/moodboard",
   "/app/marques",
-  "/app/echantillons",
+  ...(process.env.ARCHITECT_SAMPLES === "true" ? ["/app/echantillons"] : []),
   "/app/carnets",
-  "/app/echantillons?onglet=selection",
+  ...(process.env.ARCHITECT_SAMPLES === "true" ? ["/app/echantillons?onglet=selection"] : []),
   "/app/compte",
 ];
 const PAGES_ADMIN = [
   "/app",
   "/app/activite",
+  "/app/statistiques",
   "/app/devis",
   "/app/commandes",
   "/app/a-facturer",

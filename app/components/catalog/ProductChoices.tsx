@@ -111,7 +111,7 @@ function ChoiceDialog({ list, choices, target }: { list: List; choices: Choices;
   return (
     <Modal title={saved ? t("Favoris") : t("Comparer")} wide onClose={() => choices.setDialog(null)}>
       <p className="muted">{saved
-        ? t("Les favoris sont enregistrés sur cet appareil, séparément des devis et des échantillons.")
+        ? t("Les favoris sont enregistrés sur cet appareil, séparément des devis.")
         : t("Comparez jusqu’à quatre produits.")}</p>
       {!ids.length ? <p>{t("Aucun produit sélectionné.")}</p>
         : !data || state !== "idle" ? <p role="status">{t("Chargement…")}</p>

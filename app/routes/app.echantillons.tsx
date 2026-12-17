@@ -19,7 +19,7 @@ import {
 } from "react-router";
 import {
   canCreateQuotes,
-  context,
+  canAccessSamples, context,
   isMikadoDesk,
 } from "../services/context.server";
 import { pageTitle } from "../domain/brand";
@@ -62,7 +62,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
-  if (!c.user) throw redirect("/app");
+  if (!c.user || !canAccessSamples(c)) throw redirect("/app");
   const admin = isMikadoDesk(c);
   if (!admin && (!canCreateQuotes(c) || c.user.id <= 0)) throw redirect("/app");
   if (admin && c.admin) void warmSamples(c.admin).catch(() => {});
@@ -125,6 +125,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
 export async function action({ request }: ActionFunctionArgs) {
   const c = await context(request);
   if (!c.user) throw new Response("Connexion requise", { status: 401 });
+  if (!canAccessSamples(c)) throw new Response(null, { status: 403 });
   const form = await request.formData();
   const intent = form.get("intent");
   if (intent === "create") {

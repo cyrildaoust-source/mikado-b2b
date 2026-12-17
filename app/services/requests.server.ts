@@ -157,7 +157,7 @@ export function pendingRequests(shop: string) {
  */
 export async function listFeed(
   shop: string,
-  who: { userId: number; owner: OwnerScope; admin: boolean },
+  who: { userId: number; owner: OwnerScope; admin: boolean; samples?: boolean },
 ) {
   const limit = 200;
   const [requests, issues, samples] = await Promise.all([
@@ -182,7 +182,7 @@ export async function listFeed(
         quote: { select: { id: true, title: true, owner: { select: { name: true } } } },
       },
     }),
-    db.sampleRequest.findMany({
+    !who.admin && who.samples === false ? [] : db.sampleRequest.findMany({
       where: who.admin ? {} : { userId: who.userId },
       orderBy: { createdAt: "desc" },
       take: limit,
