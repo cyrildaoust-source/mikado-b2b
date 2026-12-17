@@ -570,7 +570,8 @@
 @media (max-width: 520px) {
   .workspace.catalogue .catalogue-shelves { grid-auto-flow: row; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .workspace.catalogue .catalogue-shelves > a { grid-column: span 3; }
-  .workspace.catalogue .catalogue-shelves:has(> a:nth-child(5)) > a:nth-child(-n+3) { grid-column: span 2; }
+  /* Le préchargement insère des <link> entre les onglets. Ne compter que les <a>. */
+  .workspace.catalogue .catalogue-shelves:has(> a:nth-of-type(5)) > a:nth-of-type(-n+3) { grid-column: span 2; }
   .pro-app[data-espace-pro] .catalogue-dock .dock-pick > button {
     display: grid;
     grid-template-columns: var(--taille-40) minmax(0, 1fr) auto;
