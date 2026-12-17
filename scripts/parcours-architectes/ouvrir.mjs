@@ -1,3 +1,4 @@
+import { filtrerPieces } from "../filtre-pieces.mjs";
 export async function ouvrir(browser, base, chemin, { width = 1440, height = 900, mobile = width <= 820 } = {}) {
   const context = await browser.newContext({
     locale: "fr-BE", viewport: { width, height }, hasTouch: mobile, isMobile: mobile, serviceWorkers: "block",
@@ -13,8 +14,7 @@ export async function ouvrir(browser, base, chemin, { width = 1440, height = 900
 }
 
 export async function ouvrirPieces(page) {
-  const gallery = page.locator("button.room-current[aria-pressed=false]");
-  if (await gallery.isVisible()) await gallery.press("Enter");
+  if (await page.locator("button.room-current[data-filtered=true]").isVisible()) await filtrerPieces(page);
   const list = page.locator(".product-view-list[aria-pressed=false]");
   if (await list.isVisible()) await list.press("Enter");
   const boutons = page.locator('.room-fold[aria-expanded="false"]');

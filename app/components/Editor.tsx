@@ -1,7 +1,8 @@
+import { RoomFilter } from "./quote/RoomFilter";
 import { RoomCover, RoomEntry } from "./quote/RoomCover";
 import { setRoomCover } from "../domain/room-cover";
 import { StatusBadge } from "~/components/StatusBadge";
-import { ChevronDown, ChevronRight, Eye, Images, LayoutGrid, List, Package } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Eye, Images, LayoutGrid, List, Package } from "lucide-react";
 import { shownError } from "../lib/browser-error";
 import { KeyedError } from "../lib/keyed-error";
 import { ShareStatus } from "./quote/ShareStatus";
@@ -335,7 +336,14 @@ export default function Editor({
     else setFolded((current) => new Set(current).add(id));
     requestAnimationFrame(() => {
       const button = document.getElementById(`lot-${id}`)?.querySelector<HTMLButtonElement>("[data-room-toggle]");
+
       if (!button || button.ariaExpanded !== String(opening)) return;
+
+      // En repliant depuis le milieu d'une longue liste, garder le bouton à portée.
+      if (!opening && summary.current && button.getBoundingClientRect().top < summary.current.getBoundingClientRect().bottom) {
+        button.closest(".quote-lot")?.scrollIntoView({ block: "start" });
+      }
+
       if (document.activeElement === document.body) button.focus({ preventScroll: true });
       if (pointer) reveal(opening ? document.getElementById(`lot-lignes-${id}`) : button, opening ? "open" : "close");
     });
@@ -358,7 +366,7 @@ export default function Editor({
     legacy = s.schemaVersion === 1,
     locked = legacy || !quoteEditable(q),
     sections = useMemo(() => quoteSections(s, { empty: true }), [s]);
-  // La pièce détermine la destination des ajouts. Seul « Isoler » filtre le devis.
+  // La vignette choisit la destination des ajouts. Seul le filtre du sommaire masque les autres pièces.
   const [localRoom, setLocalRoom] = useState<string>();
   const focusedRoom = sections.find((section) => section.id === (onCatalogueTarget ? roomId : localRoom));
   const hasRooms = sections.length > 0;
@@ -368,6 +376,27 @@ export default function Editor({
   const expanded = collapsibleRooms.some((section) => !folded.has(section.id));
   const [pictures, setPictures] = useState(false);
   const showPictures = hasRooms && !locked && pictures;
+  const summary = useRef<HTMLElement>(null);
+
+  // Le montant total passe sur une seconde ligne quand le catalogue s'élargit.
+  useClientLayoutEffect(() => {
+    const bar = summary.current;
+    const editor = bar?.parentElement;
+
+    if (!bar || !editor) return;
+
+    const measure = () => editor.style.setProperty("--room-summary-height", `${bar.offsetHeight}px`);
+    const observer = new ResizeObserver(measure);
+
+    measure();
+    observer.observe(bar);
+
+    return () => {
+      observer.disconnect();
+      editor.style.removeProperty("--room-summary-height");
+    };
+  }, [hasRooms]);
+
   function editProduct(id: string) {
     setPictures(false);
     const section = sections.find((r) => r.groups.some((g) => g.items.some((l) => l.id === id)));
@@ -378,7 +407,7 @@ export default function Editor({
       row?.scrollIntoView({ block: "center" });
     });
   }
-  function focusRoom(section: (typeof sections)[number], only = false) {
+  function focusRoom(section: { id: string; title: string }, only = false) {
     if (!locked) {
       unfold(section.id);
       setIsolate(only);
@@ -1331,22 +1360,7 @@ export default function Editor({
             title: section.title,
           })}
         >
-          <div className="lot-heading">
-            {!showPictures && section.groups.length > 0 && !locked && (
-              <button
-                type="button"
-                className="text-button room-fold"
-                data-room-toggle=""
-                aria-expanded={!folded.has(section.id)}
-                aria-controls={`lot-lignes-${section.id}`}
-                aria-label={folded.has(section.id)
-                  ? tt("Ouvrir la pièce {title}", { title: section.title })
-                  : tt("Replier la pièce {title}", { title: section.title })}
-                onClick={(event) => toggleRoom(section.id, event.detail > 0)}
-              >
-                {folded.has(section.id) ? <ChevronRight size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-              </button>
-            )}
+          <div className={showPictures ? "lot-heading" : "lot-heading room-heading"}>
             {section.id === UNASSIGNED_ROOM ? <strong>{tt("À répartir")}</strong> : <TitreChamp
               className="text-base leading-snug md:text-base"
               aria-label={tt("Nom de la pièce {title}", { title: section.title })}
@@ -1414,7 +1428,7 @@ export default function Editor({
               </Button>
             )}
             {section.groups.length > 0 && (
-              <span>
+              <span className="room-subtotal">
                 {tx("{v1} HTVA", { v1: money(
                   section.groups.reduce(
                     (n, g) =>
@@ -1423,6 +1437,22 @@ export default function Editor({
                   ),
                 ) })}
               </span>
+            )}
+            {!showPictures && section.groups.length > 0 && !locked && (
+              <Button variant="ghost"
+                type="button"
+                className="room-fold"
+                data-room-toggle=""
+                aria-expanded={!folded.has(section.id)}
+                aria-controls={`lot-lignes-${section.id}`}
+                aria-label={folded.has(section.id)
+                  ? tt("Déplier la pièce {title}", { title: section.title })
+                  : tt("Replier la pièce {title}", { title: section.title })}
+                onClick={(event) => toggleRoom(section.id, event.detail > 0)}
+              >
+                {folded.has(section.id) ? tt("Déplier") : tt("Replier")}
+                {folded.has(section.id) ? <ChevronDown aria-hidden="true" /> : <ChevronUp aria-hidden="true" />}
+              </Button>
             )}
           </div>
           {showPictures && section.groups.length > 0 && (
@@ -1567,12 +1597,6 @@ export default function Editor({
             >
               {tt("Ajouter un produit")}
             </button>
-            {sections.length > 1 && (
-              <Button variant="ghost" type="button" className="isolate-room"
-                onClick={() => isolated ? showProject() : focusRoom(section, true)}>
-                {isolated ? tt("Toutes les pièces") : tt("Isoler la pièce")}
-              </Button>
-            )}
           </div>}
         </div>
       ))}
@@ -2284,13 +2308,13 @@ export default function Editor({
             </nav>
           )}
           {hasRooms && (
-            <nav className="devis-sommaire" aria-label={tt("Sommaire des pièces")}>
+            <nav ref={summary} className="devis-sommaire" aria-label={tt("Sommaire des pièces")}>
               {!locked && (
                 <>
-                  <Button className="room-current" type="button" variant="ghost"
-                    aria-pressed={!focusedRoom} onClick={showProject}>
-                    {tt("Toutes les pièces")}
-                  </Button>
+                  {sections.length > 1 && (
+                    <RoomFilter rooms={sections} current={isolated || undefined}
+                      onChoose={(room) => room ? focusRoom(room, true) : showProject()} />
+                  )}
                   <div className="project-views" role="group" aria-label={tt("Affichage des produits")}>
                     <Button type="button" variant="ghost" className="product-view-list" aria-pressed={!showPictures}
                       aria-label={tt("Liste")} title={tt("Liste")} onClick={() => { setPictures(false); setFolded(new Set()); }}>

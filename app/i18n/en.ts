@@ -873,7 +873,9 @@ export const en = {
     "My account",
   "Se déconnecter":
     "Sign out",
-  "Isoler la pièce": "Isolate room",
+  "Filtrer par pièce": "Filter by room",
+  "Déplier": "Expand",
+  "Replier": "Collapse",
   "Photo de la pièce « {title} »": "Photo of “{title}”",
   "La photo reste dans le projet et n’apparaît pas sur le devis client.": "This photo stays in the project and will not appear on the client quote.",
   "Déposez la photo ici": "Drop a photo here",
@@ -4412,8 +4414,8 @@ export const en = {
     "Move",
   "Déplacer {name}":
     "Move {name}",
-  "Ouvrir la pièce {title}":
-    "Open room {title}",
+  "Déplier la pièce {title}":
+    "Expand room {title}",
   "Replier la pièce {title}":
     "Collapse room {title}",
   "Pose, menuiserie, peinture…":
