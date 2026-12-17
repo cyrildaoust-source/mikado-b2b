@@ -48,21 +48,6 @@
 .brand-card.is-hidden .brand-cover > * {
   opacity: var(--opacite-0-45);
 }
-/* Le logo fourni par la marque ou une de ses pièces visibles au catalogue. */
-.brand-cover:has(.brand-product) {
-  padding: 0;
-  overflow: hidden;
-  border: none;
-}
-.brand-product {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: cover;
-}
-.brand-product[src^="data:image/svg+xml"] {
-  object-fit: fill;
-}
 .brand-cover {
   display: grid;
   place-items: center;

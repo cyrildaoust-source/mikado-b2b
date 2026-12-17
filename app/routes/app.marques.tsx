@@ -3,7 +3,7 @@ import { DirectorySearch } from "../components/catalog/DirectorySearch";
 import { useCatalogueLinks } from "../components/catalog/QuoteDestination";
 import { brandHref, brandQuotesHref } from "../domain/relations";
 import { BrandLink } from "../components/catalog/BrandLink";
-import { sized } from "../components/catalog/image";
+import { defaultBrandLogo, listedBrands } from "../domain/brand-directory";
 import { Disclosure } from "../components/Disclosure";
 import { useMemo, useState, type ReactNode } from "react";
 import {
@@ -15,8 +15,7 @@ import {
 } from "react-router";
 import db from "../db.server";
 import { context, requireAdmin } from "../services/context.server";
-import { allVendors, brandCovers, brandRules, vendorListSchema, visibleVendors } from "../services/catalog.server";
-import { cached } from "../services/read-cache.server";
+import { allVendors, brandCounts, brandRules, type BrandCount } from "../services/catalog.server";
 import { brandDemandView } from "../services/brand-demand.server";
 import { RequestDialog, Modal } from "../components/ui/LazyDialogs";
 import { readForm } from "../services/form.server";
@@ -30,7 +29,6 @@ import {
   overrideValue,
   readBrandForm,
   type BrandPage,
-  type BrandRow,
 } from "../domain/brand-page";
 import { ACCESS_LABEL, ACCESS_NOTE } from "../domain/model-links";
 import { closest, matches } from "../domain/search-fold";
@@ -51,38 +49,29 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const c = await context(request);
   const admin = !c.user || c.user.role === "admin";
   // Réglages des marques (base) et liste des marques (Shopify) : lus ensemble.
-  const [ruleRows, listed, { usualLeadTimes }] = await Promise.all([
+  const [rows, listed, { usualLeadTimes }] = await Promise.all([
     brandRules(),
-    (admin
-      ? c.admin
-        ? cached("samples:vendors", 3600000, vendorListSchema, () => allVendors(c.admin))
-        : allVendors(c.admin)
-      : visibleVendors(c.admin)
-    ).catch((): string[] => []),
+    allVendors(c.admin).catch(() => null),
     brandData(),
   ]);
-  // SAFETY: brandRules lit ces colonnes de la table des marques.
-  const rows = ruleRows as (BrandRow & { logoMime?: string | null; updatedAt?: Date })[];
-  const vendors = admin
-    ? [...new Set([...listed, ...rows.map((r) => r.vendor)])]
-    : listed;
-  const names = vendors
-    .filter((v) => v && v !== "Mikado Deco")
-    .sort((a, b) => a.localeCompare(b, "fr"));
-  const covers = await brandCovers(
+  const settings = new Map(rows.map((r) => [r.vendor, r]));
+  const names = listedBrands(listed ?? [], rows, admin);
+  const counts = await brandCounts(
     c.admin,
-    names.filter((v) => rows.find((r) => r.vendor === v)?.visible !== false),
-  ).catch((): Awaited<ReturnType<typeof brandCovers>> => ({}));
+    names.filter((v) => settings.get(v)?.visible !== false),
+    rows,
+  ).catch((): Record<string, BrandCount> => ({}));
   return {
     admin,
-    demand: admin ? await brandDemandView(c.shop, names).catch(() => []) : [],
+    unavailable: listed === null,
+    demand: admin && listed ? await brandDemandView(c.shop, names).catch(() => []) : [],
     brands: names.map((vendor) => {
-      const row = rows.find((r) => r.vendor === vendor);
+      const row = settings.get(vendor);
       return {
         ...brandPage(vendor, row, usualLeadTimes[vendor]),
-        count: covers[vendor]?.count ?? 0,
-        parts: covers[vendor]?.parts ?? 0,
-        image: covers[vendor]?.image || "",
+        count: counts[vendor]?.count ?? 0,
+        parts: counts[vendor]?.parts ?? 0,
+        defaultLogo: defaultBrandLogo(vendor),
         logo: row?.logoMime
           ? `/app/marques/logo?marque=${encodeURIComponent(vendor)}&v=${row.updatedAt?.getTime() ?? 0}`
           : null,
@@ -148,22 +137,30 @@ type Brand = ReturnType<typeof useLoaderData<typeof loader>>["brands"][number];
 
 
 export default function Brands() {
-  const { brands, admin, demand } = useLoaderData<typeof loader>();
+  const { brands, admin, demand, unavailable } = useLoaderData<typeof loader>();
   const { t, tx } = useT();
   const [q, setQ] = useState("");
+  const [hiddenOnly, setHiddenOnly] = useState(false);
+  const hidden = admin ? brands.filter((b) => !b.visible).length : 0;
+  const masked = hidden > 0 && hiddenOnly;
   const shown = useMemo(
-    () => brands.filter((b) => matches(b.vendor, q)),
-    [brands, q],
+    () => brands.filter((b) => (!masked || !b.visible) && matches(b.vendor, q)),
+    [brands, q, masked],
   );
-  const suggestion = shown.length ? null : closest(brands.map((b) => b.vendor), q);
-  const collections = admin ? shown : shown.filter((b) => b.count || !b.parts);
+  const suggestion = shown.length || masked ? null : closest(brands.map((b) => b.vendor), q);
   const parts = admin ? [] : shown.filter((b) => b.parts);
   const keepQuote = useCatalogueLinks();
   const [requesting, setRequesting] = useState(false);
   return (
     <main className="workspace mk-directory">
       <header className="list-header mk-heading">
-        <h1>{t("Marques")}</h1>
+        <div className="mr-auto flex items-baseline gap-3">
+          <h1>{t("Marques")}</h1>
+          {!unavailable && <span role="status" className="text-sm text-muted-foreground tabular-nums">
+            {q || masked ? `${shown.length} / ${brands.length}` : brands.length}
+            <span className="sr-only"> {t("marques")}</span>
+          </span>}
+        </div>
         <DirectorySearch value={q} change={setQ} label={t("Chercher une marque")} />
         {!admin && (
           <Button variant="ghost" type="button" id="demander" className="mk-action" onClick={() => setRequesting(true)}>
@@ -171,12 +168,21 @@ export default function Brands() {
           </Button>
         )}
       </header>
-      {admin && brands.some((b) => !b.visible) && (
-        <p className="muted brands-admin-note">
-          Les marques masquées restent visibles ici pour l’équipe.
+      {unavailable && (
+        <p role="alert" className="mb-5 flex flex-wrap items-center gap-3">
+          {t("La liste des marques est momentanément indisponible.")}
+          <Button type="button" variant="outline" onClick={() => window.location.reload()}>{t("Réessayer")}</Button>
         </p>
       )}
-      {shown.length === 0 ? (
+      {hidden > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-3">
+          <Button type="button" variant="outline" aria-pressed={masked} onClick={() => setHiddenOnly(!masked)}>
+            {masked ? t("Toutes les marques") : t("Masquées · {n}", { n: hidden })}
+          </Button>
+          <span className="text-sm text-muted-foreground">{t("Les marques masquées restent visibles ici pour l’équipe.")}</span>
+        </div>
+      )}
+      {shown.length === 0 && !unavailable && (
         <p className="muted">
           {t("Aucune marque ne correspond à « {q} ».", { q })}
           {suggestion && (
@@ -192,14 +198,13 @@ export default function Brands() {
             </>
           )}
         </p>
-      ) : (
-        collections.length > 0 && (
-          <ul className="mk-collection">
-            {collections.map((b) => (
-              <BrandCard key={b.vendor} brand={b} admin={admin} />
-            ))}
-          </ul>
-        )
+      )}
+      {shown.length > 0 && (
+        <ul className="mk-collection">
+          {shown.map((b) => (
+            <BrandCard key={b.vendor} brand={b} admin={admin} />
+          ))}
+        </ul>
       )}
       {parts.length > 0 && (
         <section className="mk-parts" aria-labelledby="parts-title">
@@ -285,8 +290,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
     <li className="brand-card">
       <Link className="mk-feature" tabIndex={-1} aria-hidden="true" to={catalogueHref}>
         <div className="mk-frame">
-          {b.image ? <img src={sized(b.image, 640)} alt="" loading="lazy" /> :
-            b.logo ? <BrandMark logo={b.logo} /> : <span><b>{b.vendor}</b></span>}
+          <BrandMark brand={b} />
         </div>
       </Link>
       <div className="mk-brand-title">
@@ -295,6 +299,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
       </div>
       <div className="mk-brand-meta">
         {count > 0 && <span>{count > 1 ? t("{n} produits", { n: count }) : t("{n} produit", { n: count })}</span>}
+        {!count && b.parts > 0 && <span>{t("Pièces détachées")}</span>}
         {(b.mediabox || b.catalogues.length > 0 || b.library || b.productFiles || (admin && b.logo)) && (
           <Button variant="ghost" type="button" aria-haspopup="dialog" onClick={() => setResources(true)}>
             <FolderOpen size={16} />{t("Ressources")}<span className="sr-only">{b.vendor}</span>
@@ -305,7 +310,7 @@ function BrandCard({ brand: b, admin }: { brand: Brand; admin: boolean }) {
       {b.note && <p className="brand-note-text">{b.note}</p>}
       {resources && (
         <Modal title={t("Ressources") + " · " + b.vendor} onClose={() => setResources(false)}>
-          {b.logo && <BrandMark logo={b.logo} />}
+          {(b.logo || b.defaultLogo) && <BrandMark brand={b} />}
           <BrandLinks brand={b} catalogueHref={catalogueHref} />
         </Modal>
       )}
@@ -390,8 +395,13 @@ function Icon({ name }: { name: "book" | "photo" | "cube" }) {
   );
 }
 
-function BrandMark({ logo }: { logo: string }) {
-  return <img className="brand-logo" src={logo} alt="" loading="lazy" />;
+function BrandMark({ brand }: { brand: Brand }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const src = [brand.logo, brand.defaultLogo].find((url) => url && !failed.includes(url));
+  return src ? (
+    <img className="brand-logo" src={src} alt="" loading="lazy" decoding="async"
+      onError={() => setFailed((urls) => [...urls, src])} />
+  ) : <span className="px-3 text-center font-medium">{brand.vendor}</span>;
 }
 
 function BrandAdmin({ brand: b }: { brand: Brand }) {
@@ -429,13 +439,13 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
       <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
         <section className="brand-logo-edit" aria-label="Logo">
           <div className="brand-cover brand-logo-preview">
-            {b.logo && <BrandMark logo={b.logo} />}
+            <BrandMark brand={b} />
           </div>
           <div className="brand-logo-side">
             <logo.Form method="post" encType="multipart/form-data" className="brand-logo-actions">
               <input type="hidden" name="vendor" value={b.vendor} />
               <label className={`button${logoBusy ? " is-busy" : ""}`}>
-                {logoBusy ? "Envoi…" : b.logo ? "Remplacer le logo" : "Choisir un logo"}
+                {logoBusy ? "Envoi…" : b.logo || b.defaultLogo ? "Remplacer le logo" : "Choisir un logo"}
                 <input
                   type="file"
                   name="logo"
@@ -458,14 +468,14 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
                   value="logo-remove"
                   disabled={logoBusy}
                 >
-                  Retirer le logo
+                  {b.defaultLogo ? t("Rétablir le logo d’origine") : t("Retirer le logo")}
                 </Button>
               )}
             </logo.Form>
             <p className={logoResult && "error" in logoResult ? "error brand-logo-hint" : "muted brand-logo-hint"} role="status">
               {logoResult && "error" in logoResult
                 ? logoResult.error
-                : "SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte n'a pas de vignette."}
+                : t("SVG, PNG, JPEG ou WebP, 1 Mo au plus. Sans logo, la carte affiche le nom de la marque.")}
             </p>
           </div>
         </section>

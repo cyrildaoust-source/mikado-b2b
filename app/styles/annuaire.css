@@ -130,10 +130,18 @@
   object-fit: contain;
   margin: 0;
 }
-.mk-collection .mk-frame img.brand-logo {
-  width: 80%;
-  height: 40%;
+.mk-directory .mk-frame {
+  aspect-ratio: 2 / 1;
+  isolation: isolate;
+}
+.mk-directory .mk-frame img.brand-logo {
+  width: 64%;
+  height: 44%;
   margin: auto;
+  mix-blend-mode: multiply;
+}
+.mk-directory .mk-feature:focus-visible .mk-frame {
+  background: var(--directory-soft);
 }
 .mk-brand-title,
 .mk-brand-meta,
@@ -411,7 +419,10 @@
   .mk-finishes .mk-guide a:hover {
     color: var(--directory-blue);
   }
-  .mk-collection .mk-feature:hover img {
+  .mk-directory .mk-feature:hover .mk-frame {
+    background: var(--directory-soft);
+  }
+  .mk-finishes .mk-feature:hover img {
     filter: brightness(var(--nombre-0-96));
   }
   .mk-directory .mk-parts a:hover,
@@ -428,7 +439,10 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mk-feature img {
+  .mk-directory .mk-frame {
+    transition: background-color var(--duree-120ms) ease-out;
+  }
+  .mk-finishes .mk-feature img {
     transition: filter var(--duree-140ms) ease-out;
   }
   :is(.mk-directory, .mk-finishes)
@@ -485,6 +499,10 @@
   }
 }
 @media (max-width: 600px) {
+  .mk-directory .mk-frame img.brand-logo {
+    width: 74%;
+    height: 48%;
+  }
   .mk-brand-title {
     margin: var(--espace-8) 0 var(--espace-2);
   }
