@@ -294,6 +294,20 @@
   .room-entry .room-camera { width: var(--touch); height: var(--touch); }
   .room-photo-drop button { min-height: var(--touch); }
 }
+@media (max-width: 700px) {
+  .room-entry:has(.project-preview:not([data-landscape])) .room-camera {
+    top: 0;
+    right: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+@media (max-width: 374px) {
+  .room-entry:has(.room-camera) .project-preview:not([data-landscape]) img {
+    padding-right: var(--espace-32);
+  }
+}
 .room-tile > span:last-child {
   display: flex;
   flex-wrap: wrap;
