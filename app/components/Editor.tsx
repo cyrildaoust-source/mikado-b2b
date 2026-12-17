@@ -308,6 +308,10 @@ export default function Editor({
     [dragging, setDragging] = useState<DragSource | null>(null),
     [dropAt, setDropAt] = useState<string | null>(null),
     [coordsOpen, setCoordsOpen] = useState(false);
+  // Le catalogue s’ouvre en JavaScript. Avant l’hydratation, un premier clic
+  // sur le bouton rendu par le serveur serait perdu sur une connexion lente.
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   // Une confirmation périmée ne doit pas masquer le message de conflit
   // ni permettre une seconde tentative sur un état différent.
@@ -1282,7 +1286,7 @@ export default function Editor({
             </>
           )}
           {!starting && (
-            <Button variant={hasRooms ? "default" : "secondary"} onClick={addProducts}>
+            <Button variant={hasRooms ? "default" : "secondary"} disabled={!interactive} onClick={addProducts}>
               {tt("Ajouter des produits")}
             </Button>
           )}
@@ -1544,6 +1548,7 @@ export default function Editor({
           {!locked && (showPictures || !folded.has(section.id)) && <div className="lot-footer">
             <button
               className="add-action"
+              disabled={!interactive}
               onClick={() =>
                 aimRoom(section) ||
                 pick({ kind: "products", section: section.id })
@@ -1949,7 +1954,7 @@ export default function Editor({
           {q.status === "draft" && !legacy && (
             <Button
               type="button"
-              disabled={busy}
+              disabled={!interactive || busy}
               aria-busy={preparing || undefined}
               onClick={starting ? addProducts : openShare}
             >
