@@ -564,10 +564,6 @@
 .product-price-row > .product-price {
   margin: 0;
 }
-.pane-head > .pane-price-view {
-  order: 4;
-  flex-basis: 100%;
-}
 .account-static > .account-link {
   cursor: default;
 }
@@ -1277,19 +1273,28 @@ label > .field-hint,
   margin-top: 0;
   margin-bottom: 0;
 }
-@container catalogue (min-width: 420px) {
-  .catalogue-pane > .pane-head {
-    align-items: center;
-    row-gap: var(--espace-6);
+@container catalogue (width < 420px) {
+  .catalogue-pane .pane-head {
+    padding-bottom: var(--espace-8);
   }
-  .pane-head > .pane-price-view {
-    order: 0;
-    flex-basis: auto;
-    margin-left: auto;
+  .catalogue-pane .pane-head .pane-close {
+    padding-inline: var(--espace-8);
+    min-width: var(--control);
+  }
+  .pane-head .pane-close > span {
+    display: none;
+  }
+}
+@container catalogue (min-width: 420px) {
+  .pane-head .pane-close > svg {
+    display: none;
+  }
+  .pane-head .price-view-note {
+    grid-area: 2 / 2 / auto / -1;
     text-align: right;
   }
-  .pane-head > .pane-close {
-    margin-left: 0;
+  .pane-heading small {
+    grid-column: 1;
   }
 }
 .ref-landing-intro > ul.signup-perks {
@@ -1513,57 +1518,34 @@ label > .field-hint,
   }
 }
 
+.catalogue-pane .pair-banner {
+  padding: var(--espace-8) var(--espace-14);
+  border-color: transparent;
+}
 .catalogue-pane .pair-banner > p {
-  display: grid;
-  gap: var(--espace-2);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-4);
+  max-width: none;
 }
-.catalogue-pane .pair-banner .pair-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--espace-8);
-  height: var(--taille-20);
-  margin-bottom: var(--espace-2);
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  font-weight: var(--graisse-400);
-}
-.catalogue-pane .pair-banner .pair-head > .text-button,
-.catalogue-pane .pair-banner .pair-links > .text-button {
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  font-size: var(--t-small);
-  line-height: var(--interligne-18);
-}
-.catalogue-pane .pair-banner .pair-target {
-  display: block;
-  height: var(--taille-36);
-  padding: 0 var(--espace-12);
-  border: var(--trait-1) solid transparent;
-  border-radius: var(--radius-card);
-  background: var(--field, var(--couleur-f4f4f3));
-  font-size: var(--t-body);
-  font-weight: var(--graisse-600);
-  line-height: var(--interligne-34);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  overflow-wrap: normal;
-}
+.catalogue-pane .pair-banner .pair-head,
 .catalogue-pane .pair-banner .pair-links {
   display: flex;
   align-items: center;
-  gap: var(--espace-16);
-  height: var(--taille-18);
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-16);
+  color: var(--ink-2);
+  font-size: var(--t-small);
 }
-.catalogue-pane .pair-banner .pair-links > .text-button {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.catalogue-pane .pair-banner .pair-head {
+  justify-content: space-between;
+}
+.catalogue-pane .pair-banner .pair-target {
+  font-size: var(--t-body);
+  font-weight: var(--graisse-600);
+  overflow-wrap: anywhere;
+}
+.catalogue-pane .pair-banner [data-slot="button"] {
+  max-width: 100%;
 }
 
 .brand-picker-list .picker-find {

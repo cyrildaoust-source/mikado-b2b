@@ -66,6 +66,7 @@ export function accessMissing(s: {
 }
 const fixedAmount = z.object({
   price: z.number().int().min(0).max(LINE_PRICE_MAX),
+  serviceGross: cent.optional(),
   qty: z.number().int().min(1).max(10000),
   discount: z.number().min(0).max(100),
 });
@@ -104,9 +105,16 @@ const baseLine = z.object({
   vendor: z.string().max(250).optional(),
 });
 export const partSchema = baseLine;
-export const lineSchema = baseLine.extend({
+
+const productLine = baseLine.extend({
   parts: z.array(baseLine).min(1).max(20).optional(),
 });
+
+export const lineSchema = productLine.extend({
+  // TVAc unitaire saisi pour une prestation. Le prix source est réservé au catalogue.
+  serviceGross: cent.optional(),
+});
+
 const quoteWithCurrentKeys = (project: z.ZodString) => z
   .object({
     schemaVersion: z.union([z.literal(1), z.literal(2)]).default(1),
@@ -148,7 +156,7 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
           sectionId: z.string().max(100).default(""),
           selected: z.string(),
           syncQty: z.boolean().default(true),
-          items: z.array(lineSchema).min(1).max(20),
+          items: z.array(productLine).min(1).max(20),
         }),
       )
       .max(200),
@@ -165,6 +173,8 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
         lineSchema.extend({
           selected: z.boolean(),
           parent: z.string().max(100).optional(),
+          // Coût unitaire HTVA saisi par le bureau, en centimes. Absent si inconnu.
+          unitCost: lineSchema.shape.price.optional(),
           // Prix calculé (livraison en %) : plafond des totaux ; prix saisi :
           // plafond d'une ligne, vérifié plus bas.
           price: cent,
@@ -366,19 +376,34 @@ type PricedLine = Pick<
   | "sourceIncludesTax"
   | "sourceVatRate"
   | "fromShopGrossPrice"
-> & { parts?: PricedLine[] };
+  | "serviceGross"
+  | "deliveryFee"
+  | "chargePercent"
+  | "variantId"
+> & { parts?: PricedLine[]; parent?: string };
+
 export function grossUnit(l: PricedLine): number | null {
+  if (l.parts?.length || !l.taxable || l.vatRate === null) return null;
+
   if (
-    l.parts?.length ||
+    l.serviceGross !== undefined &&
+    l.sourcePrice === null &&
+    !l.variantId &&
+    !l.parent &&
+    !l.deliveryFee &&
+    l.chargePercent === null
+  )
+    return l.price === Math.round(l.serviceGross / (1 + l.vatRate / 100)) ? l.serviceGross : null;
+
+  if (
     !l.fromShopGrossPrice ||
-    !l.taxable ||
-    l.vatRate === null ||
     !l.sourceIncludesTax ||
     l.sourcePrice === null ||
     l.sourceVatRate !== l.vatRate ||
     l.price !== Math.round(l.sourcePrice / (1 + l.vatRate / 100))
   )
     return null;
+
   return l.sourcePrice;
 }
 const lineGross = (l: PricedLine) => {
@@ -496,6 +521,7 @@ export function franchiseView(s: QuoteState): QuoteState {
       sourceIncludesTax: false,
       sourceVatRate: null,
       fromShopGrossPrice: undefined,
+      serviceGross: undefined,
     };
   };
   return {
@@ -940,7 +966,13 @@ export function setChargeMode(
         return {
           ...e,
           chargePercent: 5,
-          stashedFixedAmount: { price: e.price, qty: e.qty, discount: e.discount },
+          serviceGross: undefined,
+          stashedFixedAmount: {
+            price: e.price,
+            qty: e.qty,
+            discount: e.discount,
+            serviceGross: e.serviceGross,
+          },
         };
       }
       if (e.chargePercent === null) return e;
@@ -949,6 +981,7 @@ export function setChargeMode(
         ...rest,
         chargePercent: null,
         price: stashed?.price ?? 0,
+        serviceGross: stashed?.serviceGross,
         qty: stashed?.qty ?? 1,
         discount: stashed?.discount ?? 0,
         priceConfirmed: Boolean(stashed),

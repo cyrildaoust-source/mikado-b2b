@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { ouvrir } from "./ouvrir.mjs";
+
+async function alignement(panel) {
+  const centre = async (selector) => {
+    const rect = await panel.locator(selector).boundingBox();
+
+    return rect.y + rect.height / 2;
+  };
+  const title = await centre(".pane-heading h2");
+  assert.ok(Math.abs(title - await centre(".price-view-menu button")) < 2, "Menu des prix décalé");
+  assert.ok(Math.abs(title - await centre(".pane-close")) < 2, "Fermeture décalée");
+  const clear = await panel.locator(".pane-reset").boundingBox();
+  const search = await panel.getByRole("searchbox", { name: "Rechercher un produit" }).boundingBox();
+  const cancel = await panel.locator(".pair-head button").boundingBox();
+  const product = await panel.locator(".pair-target").boundingBox();
+  assert.ok(clear.y + clear.height <= search.y, "Tout effacer chevauche la recherche");
+  assert.ok(cancel.y + cancel.height < product.y, "Annuler touche le produit");
+  assert.ok(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+}
+
+export default async function alternatives(browser, base) {
+  for (const width of [1440, 390]) {
+    const page = await ouvrir(browser, base, "/app/quotes/2", { width, height: 900 });
+
+    try {
+      const searches = [];
+      page.on("request", (request) => {
+        const url = new URL(request.url());
+        if (url.pathname === "/app/catalogue.data" && url.searchParams.has("panneau"))
+          searches.push(url.searchParams.get("famille"));
+      });
+      // Le volet doit pouvoir s'ouvrir avant que la catégorie ne soit connue.
+      let resolve;
+      const pending = new Promise((ok) => { resolve = ok; });
+      if (width > 1000) {
+        await page.route("**/app/catalog?kind=family&*", async (route) => {
+          await pending;
+          await route.continue();
+        });
+      }
+      await page.getByRole("button", { name: /^Autres actions pour Table/ }).first().click();
+      await page.getByText("Proposer une alternative", { exact: true }).click();
+      const panel = page.locator(".catalogue-pane.open");
+      await panel.waitFor();
+      resolve();
+      const finish = panel.getByRole("button", { name: "Autre finition" });
+      await finish.waitFor();
+      await panel.locator(".pane-reset:enabled").waitFor();
+      await panel.locator(".catalogue-item").first().waitFor();
+      assert.ok(searches.length && searches.every((name) => name?.includes("Tables")), "Requête sans catégorie");
+      assert.match(await panel.locator(".catalogue-item").first().innerText(), /Pawn/);
+      await alignement(panel);
+      if (width > 1000) {
+        const separator = page.locator(".quote-workspace [data-separator]");
+        const grip = await separator.boundingBox();
+        await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+        await page.mouse.down();
+        for (const x of [320, 680, 420]) {
+          await page.mouse.move(x, grip.y + grip.height / 2, { steps: 4 });
+          await alignement(panel);
+        }
+        await page.mouse.up();
+      }
+      await finish.click();
+      await page.getByRole("dialog").getByRole("button", { name: "Proposer en alternative" }).waitFor();
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog").waitFor({ state: "hidden" });
+      await finish.waitFor();
+      await panel.locator(".pane-reset").click();
+      await panel.getByRole("searchbox", { name: "Rechercher un produit" }).fill("introuvablexyz");
+      await panel.getByText("Aucun produit trouvé", { exact: true }).waitFor();
+      await panel.locator(".pane-reset").click();
+      await panel.locator(".catalogue-item").first().waitFor();
+      if (width > 1000) {
+        await panel.locator(".pair-head button").click();
+      } else {
+        await finish.click();
+        await page.getByRole("dialog").getByRole("button", { name: "Proposer en alternative" }).click();
+        await panel.waitFor({ state: "hidden" });
+        const group = page.getByRole("radiogroup", { name: /Alternative à/ });
+        await group.waitFor();
+        assert.equal(await group.getByRole("radio").count(), 2);
+        assert.equal(await group.getByRole("radio", { checked: true }).count(), 1);
+      }
+      await panel.locator(".pair-banner").waitFor({ state: "hidden" });
+    } finally { await page.close(); }
+  }
+}

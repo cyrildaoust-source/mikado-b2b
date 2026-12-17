@@ -11,5 +11,6 @@ export const PresentationsModal = deferredDialog(() => import("./PresentationsMo
 export const ProductInfo = deferredDialog(() => import("./ProductInfo").then((m) => m.ProductInfo));
 export const ProductPicker = deferredDialog(() => import("./ProductPicker").then((m) => m.ProductPicker));
 export const QuoteCheckDialog = deferredDialog(() => import("./QuoteCheckDialog").then((m) => m.QuoteCheckDialog));
+export const ServiceDialog = deferredDialog(() => import("./ServiceDialog").then((m) => m.ServiceDialog));
 export const ShareDialog = deferredDialog(() => import("./SharePanel").then((m) => m.ShareDialog));
 export const UnshareConfirm = deferredDialog(() => import("./SharePanel").then((m) => m.UnshareConfirm));

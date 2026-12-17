@@ -1,4 +1,4 @@
-import { expandLine, type QuoteState } from "./quote";
+import { expandLine, lineTax, type QuoteState } from "./quote";
 
 export function offerFingerprint(s: QuoteState) {
   const lines = [
@@ -7,7 +7,7 @@ export function offerFingerprint(s: QuoteState) {
         expandLine(i).map((l) => [g.id, l.name, l.sku, l.variantId, l.qty, l.price, l.discount]),
       ),
     ),
-    ...s.extras.map((l) => ["extra", l.name, l.sku, l.variantId, l.qty, l.price, l.discount]),
+    ...s.extras.map((l) => ["extra", l.name, l.sku, l.variantId, l.qty, l.price, l.discount, lineTax(l)]),
   ];
   return JSON.stringify(lines);
 }

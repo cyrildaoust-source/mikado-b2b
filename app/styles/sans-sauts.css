@@ -320,32 +320,31 @@ html.menus-places
   }
 }
 
-.catalogue-pane .catalogue-filters {
-  position: relative;
-}
 .catalogue-pane form.catalogue-filters {
   flex-wrap: wrap;
 }
 .catalogue-pane form.catalogue-filters > .catalogue-search {
   flex: 1 1 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--espace-8);
+  min-width: 0;
+}
+.catalogue-pane .catalogue-search > label {
+  margin: 0;
+  font: inherit;
+}
+.catalogue-pane .catalogue-search > input {
+  grid-column: 1 / -1;
 }
 .catalogue-pane form.catalogue-filters > .brand-picker {
   flex: 1 1 0;
   min-width: 0;
 }
-@media (min-width: 1001px) and (max-width: 1180px) {
+@container catalogue (width < 360px) {
   .catalogue-pane form.catalogue-filters > .brand-picker {
     flex-basis: 100%;
   }
-}
-.catalogue-pane .catalogue-filters > .pane-reset {
-  position: absolute;
-  top: 0;
-  right: var(--espace-20);
-  font-size: var(--t-small);
-  line-height: inherit;
-  padding: var(--espace-6) 0;
-  margin-top: var(--espace-moins-6);
 }
 
 .pro-app .mbe .mbe-top {
