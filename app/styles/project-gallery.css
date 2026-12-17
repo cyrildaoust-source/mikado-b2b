@@ -400,7 +400,12 @@
     padding-inline: var(--espace-6);
     gap: var(--espace-4);
   }
-  .quote-lot > .room-heading:has(.room-move) :is(.titre-champ, strong) { grid-column-end: 3; }
-  .quote-lot > .room-heading .room-move { grid-area: 1 / 3; }
-  .quote-lot > .room-heading .room-subtotal { grid-column-end: 3; }
+  .quote-lot > .room-heading {
+    column-gap: var(--espace-4);
+    padding-inline: var(--espace-8);
+  }
+  .quote-lot > .room-heading .room-subtotal {
+    font-size: var(--t-meta);
+    overflow-wrap: anywhere;
+  }
 }
