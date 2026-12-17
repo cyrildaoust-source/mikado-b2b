@@ -2652,7 +2652,12 @@ await parcours(1440, 900, "/app/catalogue", "catalogue · sortir de la liste par
   await openFilters(page);
   const picker = page.locator('.brand-picker:has(input[name="famille"])');
   await picker.locator("summary").click();
-  await picker.locator("[role=checkbox]").last().focus();
+  // Le premier positionnement du menu donne le focus au champ de recherche.
+  // Partir de la dernière option visible avant de tester la sortie par Tab.
+  const last = picker.locator("[role=checkbox]").last();
+  await last.waitFor({ state: "visible" });
+  await last.focus();
+  await last.and(page.locator(":focus")).waitFor();
   await page.keyboard.press("Tab");
   if (await picker.evaluate((el) => el.open || el.contains(document.activeElement)))
     throw new Error("liste ouverte ou focus retenu après la dernière option");
