@@ -1940,6 +1940,8 @@ for (const w of [375, 1440]) {
     await page.evaluate((y) => window.scrollTo(0, y), w === 375 ? 265 : 177);
     const brands = page.locator(".brand-picker").first();
     await brands.locator("summary").click();
+    // Sans attendre le placement, check() peut faire défiler la page vers la position provisoire de la case.
+    await brands.locator(".brand-picker-list.menu-placed").waitFor();
     await brands.locator('[role=checkbox][value="Flos" i]').check();
     await page.waitForURL((u) => u.searchParams.has("marque"));
     await page.keyboard.press("Escape");
