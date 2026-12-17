@@ -81,7 +81,9 @@ async function screen(page, url, role, width, path, scenario, round) {
             const { y, height } = range.getBoundingClientRect();
             return y + height / 2;
           }));
-        assert.equal(centers.length, 7);
+        const samples = admin || process.env.ARCHITECT_SAMPLES === "true";
+        assert.equal(centers.length, samples ? 7 : 6);
+        if (!admin) assert.equal(await page.locator('.architect-pages > a[href^="/app/echantillons"]').count(), samples ? 1 : 0);
         assert(Math.max(...centers) - Math.min(...centers) <= 1, "Plus est décalé");
       }
       assert.equal(await page.locator(".pro-nav, .nav-collapse").count(), 0);

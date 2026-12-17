@@ -19,6 +19,8 @@ export default async function trial(browser, base) {
   const email = page.frameLocator("iframe").locator("body");
   await email.getByText(/284\s*613/).first().waitFor();
   await page.getByRole("button", { name: "Saisir le code" }).click();
+  await agreement.locator('button[value="resend"]').click();
+  await page.getByRole("button", { name: "Saisir le code" }).click();
   const code = page.locator('input[name="code"]');
   await code.fill("123456");
   await agreement.locator('button[value="code"]').click();
@@ -40,5 +42,5 @@ export default async function trial(browser, base) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.getByRole("button", { name: "Ouvrir le devis" }).click();
   assert.equal(await page.getByRole("radio").first().getAttribute("aria-checked"), "true");
-  assert(posts.length >= 3 && posts.every((url) => /^\/essai-client(\.data)?$/.test(url)), posts.join(", "));
+  assert(posts.length >= 4 && posts.every((url) => /^\/essai-client(\.data)?$/.test(url)), posts.join(", "));
 }

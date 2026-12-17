@@ -77,9 +77,9 @@ export default function Administration() {
       <header className="dash-head admin-head">
         <div className="mr-auto">
           <h1>{t("Administration")}</h1>
-          <p className="dash-today">{daily.today}</p>
+          <p className="dash-today hidden sm:block">{daily.today}</p>
         </div>
-        {demo && <span className="demo-ribbon">{t("Démonstration · données et délais fictifs")}</span>}
+        {demo && <span className="demo-ribbon">{t("Démonstration · données fictives")}</span>}
         <Button asChild variant="outline">
           <Link to="/app/statistiques"><ChartNoAxesColumn aria-hidden />{t("Statistiques")}</Link>
         </Button>
