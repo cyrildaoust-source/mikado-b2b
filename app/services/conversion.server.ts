@@ -7,6 +7,7 @@ import { storedState } from "../domain/line-search";
 import { clientLeadText } from "../domain/lead-time";
 import { getQuote } from "./quotes.server";
 import { quoteSchema, reference, fiscalTotals, type QuoteState } from "../domain/quote";
+import { defaultPdfPriceMode } from "../domain/quote-prices";
 import { applyChoices } from "../domain/proposal";
 import { withOrderAddress } from "../domain/order-address";
 import { money } from "../domain/format";
@@ -92,10 +93,11 @@ export async function publishQuote(
     JSON.stringify(state),
   ).catch(() => null);
   const leadText = clientLeadText(leads?.delivery ?? null, state.language);
+  const pdfPriceMode = franchise ? undefined : defaultPdfPriceMode(state);
   const fixed =
-    state.vatFranchise === franchise && state.leadText === leadText
+    state.vatFranchise === franchise && state.leadText === leadText && state.pdfPriceMode === pdfPriceMode
       ? null
-      : storedState({ ...state, vatFranchise: franchise, leadText });
+      : storedState({ ...state, vatFranchise: franchise, leadText, pdfPriceMode });
   const owner = q.ownerId
     ? await db.user.findUnique({ where: { id: q.ownerId }, select: { role: true, house: true } })
     : null;

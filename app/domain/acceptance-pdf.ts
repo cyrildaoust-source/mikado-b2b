@@ -4,6 +4,7 @@ import type { PDFDocument, PDFFont, PDFPage } from "pdf-lib";
 let pdfLib: typeof import("pdf-lib") | null = null;
 const loadPdfLib = async () => (pdfLib ??= await import("pdf-lib"));
 import { lineTotal, type QuoteState } from "./quote";
+import { displayLineTotal, type PdfPriceMode } from "./quote-prices";
 import { applyChoices, type Choices } from "./proposal";
 import { SALES_TERMS_URL } from "./legal";
 import { readBillingFields } from "./billing";
@@ -72,6 +73,7 @@ export type AcceptanceRecord = {
   direct?: boolean;
   billing?: string | null;
   lines?: AcceptedLine[];
+  pdfPriceMode?: PdfPriceMode;
   issuedAt?: Date | null;
   shared?: boolean;
   lang?: Lang;
@@ -222,10 +224,11 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
     y -= 6;
   };
 
+  const tvac = !r.direct && r.pdfPriceMode === "tvac";
   const selection = (title: string) => {
     if (!r.lines?.length) return;
     text(title, { font: bold, size: 11, gap: 4 });
-    ({ page, y } = drawAcceptedLines(pdf, page, y, r.lines, { regular, bold }, lang));
+    ({ page, y } = drawAcceptedLines(pdf, page, y, r.lines, { regular, bold }, lang, tvac));
     y -= 8;
   };
   const annex = () =>
@@ -314,9 +317,12 @@ export async function withAcceptance(bytes: Uint8Array, r: AcceptanceRecord) {
   };
   room(80);
   text(tr("Montants acceptés"), { font: bold, size: 11, gap: 4 });
-  row(tr("Total HTVA"), money(r.net));
-  row(tr("TVA"), money(r.tax));
+  if (!tvac) {
+    row(tr("Total HTVA"), money(r.net));
+    row(tr("TVA"), money(r.tax));
+  }
   row(tr("Total TVAC"), money(r.gross));
+  if (tvac) row(tr("Dont TVA"), money(r.tax));
   y -= 10;
 
   if (r.payment) {
@@ -419,6 +425,7 @@ export type AcceptedLine = {
   sku: string;
   qty: number;
   net: number;
+  gross: number;
   vatRate: number | null;
   kind: "product" | "option" | "delivery";
 };
@@ -427,7 +434,7 @@ export function acceptedLines(state: QuoteState, choices: Partial<Choices>): Acc
   const product = s.groups.flatMap((g) => {
     const l = g.items.find((i) => i.id === g.selected);
     return l
-      ? [{ section: g.section, name: l.name, sku: l.sku ?? "", qty: l.qty, net: lineTotal(l), vatRate: l.taxable ? l.vatRate : 0, kind: "product" as const }]
+      ? [{ section: g.section, name: l.name, sku: l.sku ?? "", qty: l.qty, net: lineTotal(l), gross: displayLineTotal(l, "tvac"), vatRate: l.taxable ? l.vatRate : 0, kind: "product" as const }]
       : [];
   });
   const extras = s.extras
@@ -438,6 +445,7 @@ export function acceptedLines(state: QuoteState, choices: Partial<Choices>): Acc
       sku: e.sku ?? "",
       qty: e.qty,
       net: lineTotal(e),
+      gross: displayLineTotal(e, "tvac"),
       vatRate: e.taxable ? e.vatRate : 0,
       kind: e.deliveryFee ? ("delivery" as const) : ("option" as const),
     }));
@@ -451,6 +459,7 @@ export function drawAcceptedLines(
   lines: AcceptedLine[],
   fonts: { regular: PDFFont; bold: PDFFont },
   lang: Lang = "fr",
+  tvac = false,
 ) {
   const tr = (src: string) => translate(lang, src);
   const money = (c: number) => formatMoney(lang, c);
@@ -462,7 +471,7 @@ export function drawAcceptedLines(
   const muted = teinte(rgb, "--couleur-6b6b6b");
   let p = page;
   const head = () => {
-    for (const [label, x, align] of [[tr("Article"), left, "l"], [tr("Qté"), right - 150, "r"], [tr("TVA"), right - 90, "r"], [tr("HTVA"), right, "r"]] as const) {
+    for (const [label, x, align] of [[tr("Article"), left, "l"], [tr("Qté"), right - 150, "r"], [tr("TVA"), right - 90, "r"], [tvac ? tr("TVAC") : tr("HTVA"), right, "r"]] as const) {
       const w = fonts.bold.widthOfTextAtSize(label, 9);
       p.drawText(label, { x: align === "r" ? x - w : x, y, size: 9, font: fonts.bold, color: muted });
     }
@@ -481,7 +490,7 @@ export function drawAcceptedLines(
     const cells: [string, number][] = [
       [String(l.qty), right - 150],
       [l.vatRate === null ? "?" : `${l.vatRate} %`, right - 90],
-      [money(l.net), right],
+      [money(tvac ? l.gross : l.net), right],
     ];
     for (const [v, x] of cells) {
       const t = encodable(fonts.regular, v);

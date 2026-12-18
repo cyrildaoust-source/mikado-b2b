@@ -426,6 +426,10 @@ test("PDF signé : sélection acceptée en tête, annexe datée, sans IP dans la
   assert.match(p1, /Sélection acceptée/);
   assert.match(p1, /Salon · b/);
   assert.match(p1, /Salon · opt/);
+  assert.match(p1, /Salon · b.*968,00/);
+  assert.match(p1, /Salon · opt.*242,00/);
+  assert.match(p1, /Dont TVA.*220,50/);
+  assert.doesNotMatch(p1, /HTVA/);
   assert.doesNotMatch(p1, /Salon · a\b/);
   assert.match(p1, /1 270,50|1270,50/);
   assert.doesNotMatch(p1, /203\.0\.113\.9/);

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "./Modal";
+import { PdfOption, PdfPriceChoice } from "./PdfPriceChoice";
+import type { PdfPriceMode } from "../../domain/quote-prices";
 import {
   DOCUMENT_KINDS,
   DOCUMENT_MODELS,
@@ -82,6 +84,7 @@ export function PresentationsModal({
   version,
   versionLabel,
   published,
+  priceMode,
   dirty,
   canFreeze = false,
   onPrepare,
@@ -93,6 +96,7 @@ export function PresentationsModal({
   version: number;
   versionLabel: string;
   published: boolean;
+  priceMode?: PdfPriceMode;
   dirty: boolean;
   /** Ouvre « Figer la version » de l'éditeur. */
   onPrepare: () => void;
@@ -100,6 +104,7 @@ export function PresentationsModal({
 }) {
   const { t, tx } = useT();
   const [kind, setKind] = useState<DocumentKind>("inspiration");
+  const [selectedMode, setSelectedMode] = useState(priceMode);
   const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(
     () =>
       // SAFETY: DOCUMENT_KINDS liste toutes les clés de DocumentKind.
@@ -137,7 +142,11 @@ export function PresentationsModal({
     }
   };
   const blocked = kind === "commercial" && !published;
-  const query = optionsQuery(kind, o);
+  const params = new URLSearchParams(optionsQuery(kind, o));
+  // Ce choix est propre à la version et ne rejoint pas les réglages partagés.
+  if (kind === "commercial" && published && priceMode && selectedMode && selectedMode !== priceMode)
+    params.set("pdfPriceMode", selectedMode);
+  const query = params.toString();
   const href = `/app/quotes/${quoteId}/documents?modele=${kind}&version=${version}${query ? `&${query}` : ""}`;
   const changed = query !== "";
   const choice = <T extends string>(
@@ -145,23 +154,14 @@ export function PresentationsModal({
     values: readonly T[],
     labels: Record<T, string>,
   ) => (
-    <div className="presentation-option" key={key}>
-      <span>{OPTION_LABELS[key]}</span>
-      <RadioGroup
-        className="segmented inline-flex flex-wrap gap-1.5"
-        name={`${kind}-${key}`}
-        aria-label={OPTION_LABELS[key]}
-        value={o[key]}
-        onValueChange={(value) => set({ [key]: value })}
-      >
-        {values.map((v) => (
-          <label key={v} className={o[key] === v ? "on" : ""}>
-            <RadioGroupItem value={v} />
-            {labels[v]}
-          </label>
-        ))}
-      </RadioGroup>
-    </div>
+    <PdfOption
+      name={`${kind}-${key}`}
+      label={OPTION_LABELS[key]}
+      value={o[key]}
+      options={values}
+      labels={labels}
+      onChange={(value) => set({ [key]: value })}
+    />
   );
   return (
     <Modal
@@ -174,7 +174,10 @@ export function PresentationsModal({
         <footer className="modal-actions presentation-actions">
           <Button variant="secondary"
             type="button"
-            onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
+            onClick={() => {
+              set(DOCUMENT_MODELS[kind].defaults);
+              if (kind === "commercial") setSelectedMode(priceMode);
+            }}
             disabled={!changed}
           >
             {t("Réglages d’origine")}
@@ -250,6 +253,9 @@ export function PresentationsModal({
             choice("images", model.images, IMAGE_LABELS)}
           {model.options.includes("prices") &&
             choice("prices", model.prices, PRICE_LABELS)}
+          {kind === "commercial" && published && priceMode && selectedMode && (
+            <PdfPriceChoice mode={selectedMode} onChange={setSelectedMode} />
+          )}
           {model.options.includes("groupBy") &&
             choice("groupBy", GROUPINGS, GROUPING_LABELS)}
           {kind === "commercial" && (

@@ -45,6 +45,7 @@ import {
   publishQuote,
 } from "../services/conversion.server";
 import { quoteSchema, quoteSections, readState, upgradeQuote } from "../domain/quote";
+import { isPdfPriceMode } from "../domain/quote-prices";
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
@@ -265,8 +266,11 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         ? (await getQuote(c.shop, id)).state
         : String(form.get("state"));
       if (raw.length > 1000000) throw Error("Devis trop volumineux.");
+      const mode = form.get("pdfPriceMode");
+      if (mode !== null && !isPdfPriceMode(mode)) return { error: "Vérifiez les champs du devis." };
       const parsed = {
         ...quoteSchema.parse(JSON.parse(raw)),
+        ...(mode && { pdfPriceMode: mode }),
         hideDiscounts: false,
       };
       let checked: typeof parsed;

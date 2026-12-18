@@ -84,6 +84,7 @@ export function clientQuote(s: QuoteState) {
     hideDiscounts: s.hideDiscounts,
     taxesIncluded: s.taxesIncluded,
     vatFranchise: s.vatFranchise,
+    pdfPriceMode: s.pdfPriceMode,
     leadText: s.leadText,
     proClient: Boolean(s.customerVat.trim()),
     groups: s.groups.map((g) => ({

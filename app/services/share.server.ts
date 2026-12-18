@@ -5,6 +5,7 @@ import { readFile } from "./object-storage.server";
 import { readChoices } from "../domain/proposal";
 import { acceptedLines, withAcceptance, type AcceptanceRecord, type AcceptedLine } from "../domain/acceptance-pdf";
 import { endOfBrusselsDay, quoteSchema, reference, validityFrom, type QuoteState } from "../domain/quote";
+import type { PdfPriceMode } from "../domain/quote-prices";
 import { withOrderAddress } from "../domain/order-address";
 import { formatIban } from "../domain/firm-legal";
 import { transferFor } from "./payment-transfer.server";
@@ -284,6 +285,7 @@ export async function withAcceptanceFor(
   version: number,
   bytes: Uint8Array,
   number: string,
+  override?: PdfPriceMode,
 ) {
   const revision = await db.revision.findUnique({
     where: { quoteId_version: { quoteId, version } },
@@ -294,6 +296,7 @@ export async function withAcceptanceFor(
   return {
     bytes: await withAcceptance(bytes, {
       ...accepted,
+      pdfPriceMode: override ?? accepted.pdfPriceMode,
       number,
       version: revision.publishedNumber || version,
     }),
@@ -365,6 +368,7 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   }
   // Constat 31 : la sélection acceptée, depuis la révision figée et les choix.
   let lines: AcceptedLine[] = [];
+  let pdfPriceMode: PdfPriceMode | undefined;
   let consumer = false;
   let lang: Lang = "fr";
   let delivery: string[] = [];
@@ -372,6 +376,7 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   try {
     const state = quoteSchema.parse(JSON.parse(revision.state));
     lines = acceptedLines(state, readChoices(choices));
+    if (!state.vatFranchise) pdfPriceMode = state.pdfPriceMode;
     consumer = !state.customerVat.trim();
     lang = state.language;
     delivery = addressLines(withOrderAddress(state, deliveryAddress).shipping, lang);
@@ -382,7 +387,7 @@ export async function acceptanceForRevision(quoteId: number, revisionId: number)
   } catch {
     lines = [];
   }
-  return { ...rest, lines, issuedAt: revision.issuedAt, seller, consumer, lang, delivery, payment };
+  return { ...rest, lines, pdfPriceMode, issuedAt: revision.issuedAt, seller, consumer, lang, delivery, payment };
 }
 
 /** Adresse de livraison en lignes, pays en toutes lettres ; vide si inconnue. */

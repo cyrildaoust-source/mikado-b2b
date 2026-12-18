@@ -159,6 +159,7 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
     billingSame: z.boolean(),
     hideDiscounts: z.boolean().default(false),
     vatFranchise: z.boolean().default(false),
+    pdfPriceMode: z.enum(["htva", "tvac"]).optional(),
     leadText: z.string().max(300).default(""),
     validity: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     terms: text,
@@ -506,17 +507,17 @@ export function totals(s: QuoteState) {
       .reduce((n, e) => n + lineTotal(e), 0);
   return { base, delta: selected - base, extras, total: selected + extras };
 }
-export function costBreakdown(s: QuoteState) {
+export function costBreakdown(s: QuoteState, amountOf: (line: Line) => number = lineTotal) {
   const products = s.groups.reduce(
-      (n, g) => n + lineTotal(chosen(g)),
+      (n, g) => n + amountOf(chosen(g)),
       0,
     ),
     delivery = s.extras
       .filter((e) => e.selected && e.deliveryFee)
-      .reduce((n, e) => n + lineTotal(e), 0),
+      .reduce((n, e) => n + amountOf(e), 0),
     options = s.extras
       .filter((e) => e.selected && !e.deliveryFee)
-      .reduce((n, e) => n + lineTotal(e), 0);
+      .reduce((n, e) => n + amountOf(e), 0);
   const deliveryName = s.extras.find((e) => e.selected && e.deliveryFee)?.name ??
     deliveryFeeLabel(DELIVERY_PERCENT);
   return {

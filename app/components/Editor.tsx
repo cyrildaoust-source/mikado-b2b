@@ -20,7 +20,7 @@ import {
   ShareDialog,
   UnshareConfirm,
 } from "./quote/QuoteDialogs";
-import { ConfirmDialog, deferredDialog, Modal } from "./ui/LazyDialogs";
+import { deferredDialog, Modal } from "./ui/LazyDialogs";
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, TooltipButton } from "./ui/DeferredMenu";
 import { RowMenu } from "./ui/RowMenu";
 import { useToast } from "./ui/Toast";
@@ -358,9 +358,10 @@ export default function Editor({
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
   const [shareNext, setShareNext] = useState(false);
   const busy = navigation.state !== "idle" || working,
+    pendingIntent = navigation.formData?.get("intent"),
     preparing =
       navigation.state === "submitting" &&
-      navigation.formData?.get("intent") === "prepare",
+      (pendingIntent === "prepare" || pendingIntent === "refresh-pdf"),
     legacy = s.schemaVersion === 1,
     locked = legacy || !quoteEditable(q),
     sections = useMemo(() => quoteSections(s, { empty: true }), [s]);
@@ -2477,6 +2478,7 @@ export default function Editor({
               : tt("le brouillon")
           }
           published={Boolean(current?.publishedNumber)}
+          priceMode={s.vatFranchise ? undefined : s.pdfPriceMode ?? "htva"}
           dirty={dirty}
           canFreeze={!locked && (!ready || dirty)}
           onPrepare={() => {
@@ -2496,16 +2498,24 @@ export default function Editor({
           } : undefined}
         />
       )}
-      {modal === "pdf" && (
+      {(modal === "pdf" || modal === "refresh") && (
         <PrepareDialog
           document={{ ...clientDocument, version: nextNumber, issuedAt: undefined }}
+          refreshNotice={modal === "refresh" ? (
+            share && !share.expired && !share.replaced
+              ? tt("Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.", { n: share.publishedNumber ?? 1, client: clientName })
+              : tt("Les prix du catalogue sont relus et une nouvelle version est figée.")
+          ) : undefined}
           translatedError={error || (result?.error && tt(result.error, result.vars))}
-          busy={busy}
+          busy={busy || autoSaving}
           locked={locked}
           complete={fiscal.complete}
-          step={prepareStep}
+          step={autoSaving ? tt("Enregistrement…") : prepareStep}
           onClose={() => setModal(null)}
-          onPrepare={() => send("prepare", shareNext ? { suite: "share" } : {})}
+          onPrepare={(pdfPriceMode) => send(modal === "refresh" ? "refresh-pdf" : "prepare", {
+            ...(pdfPriceMode && { pdfPriceMode }),
+            ...(modal === "pdf" && shareNext && { suite: "share" }),
+          })}
           onComplete={completeEssentials}
           onEditClient={() => {
             setCustomer(null);
@@ -2624,24 +2634,6 @@ export default function Editor({
       )}
       {modal === "unshare" && (
         <UnshareConfirm clientName={clientName} onClose={() => setModal(null)} />
-      )}
-      {modal === "refresh" && (
-        <ConfirmDialog
-          title={tt("Figer la R{n} ?", { n: nextNumber })}
-          confirmLabel={tt("Figer la R{n}", { n: nextNumber })}
-          busy={busy}
-          onClose={() => setModal(null)}
-          onConfirm={() => {
-            send("refresh-pdf");
-            setModal(null);
-          }}
-        >
-          <p>
-            {share && !share.expired && !share.replaced
-              ? tt("Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.", { n: share.publishedNumber ?? 1, client: clientName })
-              : tt("Les prix du catalogue sont relus et une nouvelle version est figée.")}
-          </p>
-        </ConfirmDialog>
       )}
       {modal === "versions" && (
         <Modal title={tt("Versions")} stable={locked ? undefined : "sm"} onClose={() => setModal(null)}>

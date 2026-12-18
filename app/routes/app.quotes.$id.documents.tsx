@@ -12,6 +12,7 @@ import {
   readOptions,
 } from "../domain/documents";
 import { requestLang } from "../i18n/lang.server";
+import { isPdfPriceMode } from "../domain/quote-prices";
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -27,8 +28,11 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const src = await documentSource(c.shop, id, version);
   if (kind === "commercial" && !src.published)
     throw new Response("Figez une version du devis (« Projet › Documents ») avant de télécharger le devis commercial.", { status: 409 });
+  const mode = url.searchParams.get("pdfPriceMode");
+  const override = kind === "commercial" && !src.state.vatFranchise && isPdfPriceMode(mode)
+    && mode !== (src.state.pdfPriceMode ?? "htva") ? mode : undefined;
   let bytes: Uint8Array;
-  if (isFrozenLayout(kind, options)) {
+  if (!override && isFrozenLayout(kind, options)) {
     try {
       bytes = (await quotePdf(c.shop, id, version)).bytes;
     } catch (e) {
@@ -39,10 +43,13 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
         });
       throw e;
     }
-  } else bytes = await presentationPdf(src, kind, options, await requestLang(request));
+  } else {
+    const source = override ? { ...src, state: { ...src.state, pdfPriceMode: override } } : src;
+    bytes = await presentationPdf(source, kind, options, await requestLang(request));
+  }
   let suffix = "";
   if (kind === "commercial") {
-    const stamped = await withAcceptanceFor(id, version, bytes, src.number);
+    const stamped = await withAcceptanceFor(id, version, bytes, src.number, override);
     bytes = stamped.bytes;
     if (stamped.accepted) suffix = stamped.accepted.direct ? " commande" : " signe";
   }
@@ -51,7 +58,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     shop: c.shop,
     actor: c.actor,
     ref: id,
-    detail: { modele: kind, version, ...options },
+    detail: { modele: kind, version, ...options, pdfPriceMode: override ?? null },
   });
   const name = `${documentFileName(src.number, kind, src.fileVersion)}${suffix}.pdf`;
   const ascii = name.normalize("NFD").replace(/[^\x20-\x7e]/g, "");

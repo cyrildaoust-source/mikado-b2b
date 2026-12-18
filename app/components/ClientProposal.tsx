@@ -6,8 +6,6 @@ import {
   fiscalTotals,
   FRANCHISE_NOTICE,
   franchiseView,
-  lineTotal,
-  lineTax,
   optionsOf,
   paymentSchedule,
   quoteSections,
@@ -18,6 +16,7 @@ import {
   accessLines,
   inClientLanguage,
 } from "../domain/quote";
+import { displayLineTotal, displayUnitPrice, type PdfPriceMode } from "../domain/quote-prices";
 import {
   applyChoices,
   initialChoices,
@@ -42,23 +41,23 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 
-type PriceMode = "htva" | "tvac" | "franchise";
-const PriceModeContext = createContext<PriceMode>("htva");
+type PriceMode = PdfPriceMode | "franchise";
+const PriceModeContext = createContext<{ mode: PriceMode; measureMode?: PdfPriceMode }>({ mode: "htva" });
 function Price({ l }: { l: Line }) {
-  const mode = useContext(PriceModeContext);
+  const { mode, measureMode } = useContext(PriceModeContext);
   const { t, money, lang } = useT();
-  const tvac = mode === "tvac";
-  const total = lineTotal(l) + (tvac ? lineTax(l) : 0);
-  const unit = tvac && l.qty > 1 ? Math.round(total / l.qty) : l.price;
+  const basis = mode === "tvac" ? "tvac" : "htva";
+  const total = displayLineTotal(l, basis);
+  const unit = displayUnitPrice(l, basis);
   return (
     <span className="cp-price">
       {money(total)}
       <small>
         {[
-          publicMeasure(l, lang, mode !== "franchise"),
+          publicMeasure(l, lang, mode !== "franchise", measureMode),
           l.qty > 1 && `${l.qty} × ${money(unit)}`,
           l.discount > 0 && t("remise {n} %", { n: String(l.discount).replace(".", ",") }),
-          mode === "franchise" ? null : tvac ? t("TVAC") : t("HTVA"),
+          mode === "franchise" ? null : mode === "tvac" ? t("TVAC") : t("HTVA"),
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -379,11 +378,9 @@ export function ClientProposal({
   const consumer = !s.customerVat.trim();
   const priceMode: PriceMode = s.vatFranchise
     ? "franchise"
-    : s.customerVat.trim()
-      ? "htva"
-      : "tvac";
+    : s.pdfPriceMode ?? (consumer ? "tvac" : "htva");
   return (
-    <PriceModeContext.Provider value={priceMode}>
+    <PriceModeContext.Provider value={{ mode: priceMode, measureMode: s.pdfPriceMode }}>
     <div className={`cp${decision && !showSigned ? " is-signed" : ""}`}>
       <div className="cp-top">
       <div className="cp-main">
@@ -636,7 +633,7 @@ export function ClientProposal({
           <div className="cp-breakdown">
             {s.vatFranchise ? (
               <p className="cp-note">{t(FRANCHISE_NOTICE)}</p>
-            ) : (
+            ) : s.pdfPriceMode !== "tvac" && (
               <div>
                 <span>{t("Total HTVA")}</span>
                 <span>{money(f.net)}</span>
@@ -644,7 +641,7 @@ export function ClientProposal({
             )}
             {f.taxLines.map((tl) => (
               <div key={tl.rate}>
-                <span>{t("TVA {n} %", { n: tl.rate })}</span>
+                <span>{s.pdfPriceMode === "tvac" ? t("Dont TVA à {n} %", { n: tl.rate }) : t("TVA {n} %", { n: tl.rate })}</span>
                 <span>{money(tl.amount)}</span>
               </div>
             ))}

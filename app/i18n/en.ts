@@ -471,6 +471,11 @@ export const en = {
     "Only the selected products and options count towards the total.",
   "Prix HTVA, sauf total TVAC et échéances. Seuls les produits et options retenus comptent.":
     "Prices excl. VAT, except the total incl. VAT and instalments. Only chosen products and options count.",
+  "Prix TVAC. Seuls les produits et options retenus comptent.":
+    "Prices include VAT. Only selected products and options count towards the total.",
+  "Dont TVA à {n} %":
+    "Includes VAT at {n}%",
+  "Dont TVA": "VAT included",
   "Sommaire des pièces":
     "Rooms overview",
   "POS.":

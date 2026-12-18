@@ -6,7 +6,6 @@ import {
   quoteSections,
   clientView,
   extraKind,
-  lineTotal,
   costBreakdown,
   fiscalTotals,
   FRANCHISE_NOTICE,
@@ -17,6 +16,7 @@ import {
   DELIVERY_WISH_NOTE,
   accessLines,
 } from "../domain/quote";
+import { defaultPdfPriceMode, displayLineTotal, displayUnitPrice } from "../domain/quote-prices";
 import { billingMilestones } from "../domain/billing";
 import { distinctNames } from "../domain/person";
 import { LegacyQuoteDocument } from "./LegacyQuoteDocument";
@@ -83,6 +83,10 @@ export function QuoteDocument({
         demo={demo}
       />
     );
+  // Les révisions émises avant le choix du mode conservent leur présentation.
+  const mode = s.vatFranchise ? "htva" : s.pdfPriceMode ?? (issuedAt ? "htva" : defaultPdfPriceMode(s));
+  const tvac = mode === "tvac";
+  const amountOf = (line: Line) => displayLineTotal(line, mode);
   const f = fiscalTotals(s),
     // Keep the PDF aligned with the editor and the Odoo milestone plan. Shopify
     // can redistribute a few cents between net and tax when a tax-inclusive
@@ -90,11 +94,11 @@ export function QuoteDocument({
     gross = f.gross,
     tax = f.tax,
     net = f.net,
-    breakdown = costBreakdown(s),
+    breakdown = costBreakdown(s, amountOf),
     access = accessLines(s.access, lang),
-    roundingAdjustment = net - breakdown.total,
+    roundingAdjustment = (tvac ? gross : net) - breakdown.total,
     taxLines = f.taxLines,
-    schedule = f.complete ? billingMilestones(s) : [];
+    schedule = f.complete && s.taxPolicy === "BE21" ? billingMilestones(s) : [];
   const countryName = (code: string) => {
     try {
       return (
@@ -115,12 +119,16 @@ export function QuoteDocument({
     ]
       .filter(Boolean)
       .join("\n");
-  const sections = quoteSections(s),
-    prestations = s.extras.filter((e) => extraKind(s, e) !== "option");
+  const sections = quoteSections(s).map((section) => ({
+    ...section,
+    subtotal: section.groups.reduce((sum, group) => sum + amountOf(chosen(group)), 0),
+  }));
+  const prestations = s.extras.filter((e) => extraKind(s, e) !== "option");
   const note = (i: Line) =>
     !i.variantId ? i.detail || "" : layout.descriptions ? plainText(i.detail) : "";
 
-  const measure = (i: Line, priced = true) => publicMeasure(i, lang, priced && linePrices && !s.vatFranchise);
+  const measure = (i: Line, priced = true) =>
+    publicMeasure(i, lang, priced && linePrices && !s.vatFranchise, issuedAt && !s.pdfPriceMode ? undefined : mode);
   // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni
   // « Proposition de base » sous chaque ligne (parcours réel, 07/12/2026).
   const row = (
@@ -169,17 +177,17 @@ export function QuoteDocument({
       {layout.prices === "rooms" && <td />}
       {linePrices && (
       <>
-      <td data-label={t("PRIX UNITAIRE")}>{i.priceConfirmed ? money(i.price) : t("À vérifier")}</td>
+      <td data-label={t("PRIX UNITAIRE")}>{i.priceConfirmed ? money(displayUnitPrice(i, mode)) : t("À vérifier")}</td>
       {showDiscount && <td data-label={t("REMISE")}>{i.discount ? `${i.discount} %` : "—"}</td>}
       <td data-label={t("MONTANT")}>
         {selected && i.priceConfirmed ? (
-          money(lineTotal(i))
+          money(amountOf(i))
         ) : selected ? (
           t("À vérifier")
         ) : (
           <>
             <span className="excluded-price">
-              {i.priceConfirmed ? money(lineTotal(i)) : t("À vérifier")}
+              {i.priceConfirmed ? money(amountOf(i)) : t("À vérifier")}
             </span>
             <small>{t("indicatif / exclu")}</small>
           </>
@@ -285,7 +293,9 @@ export function QuoteDocument({
       <p className="doc-tax-note">
         {s.vatFranchise
           ? `${t(FRANCHISE_NOTICE)} ${t("Seuls les produits et options retenus entrent dans le total.")}`
-          : t("Prix HTVA, sauf total TVAC et échéances. Seuls les produits et options retenus comptent.")}
+          : tvac
+            ? t("Prix TVAC. Seuls les produits et options retenus comptent.")
+            : t("Prix HTVA, sauf total TVAC et échéances. Seuls les produits et options retenus comptent.")}
       </p>
       {sections.length > 1 && subtotals && (
         <nav className="doc-lot-summary" aria-label={t("Sommaire des pièces")}>
@@ -295,18 +305,7 @@ export function QuoteDocument({
               <span>
                 {index + 1}. {section.title}
               </span>
-              <span>
-                {money(
-                  section.groups.reduce(
-                    (sum, group) =>
-                      sum +
-                      lineTotal(
-                        chosen(group),
-                      ),
-                    0,
-                  ),
-                )}
-              </span>
+              <span>{money(section.subtotal)}</span>
             </a>
           ))}
         </nav>
@@ -342,7 +341,7 @@ export function QuoteDocument({
                       `${sectionIndex + 1}.${index + 1}${n ? String.fromCharCode(64 + n) : ""}`,
                       g.selected === i.id,
                       n
-                        ? `${t("Alternative à {name}", { name: g.items[0].name })}${linePrices ? ` · ${t("Écart {amount}", { amount: signedMoney(lineTotal(i) - lineTotal(g.items[0])) })}` : ""}${i.qty !== g.items[0].qty ? ` · ${t("Quantité différente")}` : ""}`
+                        ? `${t("Alternative à {name}", { name: g.items[0].name })}${linePrices ? ` · ${t("Écart {amount}", { amount: signedMoney(amountOf(i) - amountOf(g.items[0])) })}` : ""}${i.qty !== g.items[0].qty ? ` · ${t("Quantité différente")}` : ""}`
                         : t("Proposition de base"),
                       g.items.length === 1,
                     ),
@@ -362,16 +361,7 @@ export function QuoteDocument({
               {subtotals && (
               <tr className="section-total">
                 <td colSpan={cols - 1}>{t("Sous-total {room}", { room: section.title })}</td>
-                <td>
-                  {money(
-                    section.groups.reduce(
-                      (sum, g) =>
-                        sum +
-                        lineTotal(chosen(g)),
-                      0,
-                    ),
-                  )}
-                </td>
+                <td>{money(section.subtotal)}</td>
               </tr>
               )}
             </Fragment>
@@ -436,16 +426,7 @@ export function QuoteDocument({
           {roomAmounts && sections.map((section) => (
             <div key={section.id}>
               <span>{section.title}</span>
-              <span>
-                {money(
-                  section.groups.reduce(
-                    (sum, g) =>
-                      sum +
-                      lineTotal(chosen(g)),
-                    0,
-                  ),
-                )}
-              </span>
+              <span>{money(section.subtotal)}</span>
             </div>
           ))}
           {breakdown.options !== 0 && (
@@ -466,31 +447,25 @@ export function QuoteDocument({
               <span>{signedMoney(roundingAdjustment)}</span>
             </div>
           )}
-          {!s.vatFranchise && (
-          <div className="doc-total">
-            <strong>{t("Total hors TVA")}</strong>
-            <strong>{money(net)}</strong>
-          </div>
-          )}
-          {s.vatFranchise ? (
-            <div>
-              <span>{t("TVA")}</span>
-              <span>{t("Non applicable")}</span>
-            </div>
-          ) : f.complete ? (
-            taxLines.map((l) => (
-              <div key={l.rate}>
-                <span>{t("TVA {n} %", { n: l.rate })}</span>
-                <span>{money(l.amount)}</span>
-              </div>
-            ))
-          ) : (
-            <div>
-              <span>{t("TVA")}</span>
-              <span>{t("À calculer")}</span>
+          {!s.vatFranchise && !tvac && (
+            <div className="doc-total">
+              <strong>{t("Total hors TVA")}</strong>
+              <strong>{money(net)}</strong>
             </div>
           )}
-          {f.complete && taxLines.length > 1 && (
+          {(s.vatFranchise || !f.complete) && (
+            <div>
+              <span>{t("TVA")}</span>
+              <span>{s.vatFranchise ? t("Non applicable") : t("À calculer")}</span>
+            </div>
+          )}
+          {!tvac && f.complete && taxLines.map((l) => (
+            <div key={l.rate}>
+              <span>{t("TVA {n} %", { n: l.rate })}</span>
+              <span>{money(l.amount)}</span>
+            </div>
+          ))}
+          {!tvac && f.complete && taxLines.length > 1 && (
             <div>
               <span>{t("Total TVA")}</span>
               <span>{money(tax)}</span>
@@ -500,6 +475,12 @@ export function QuoteDocument({
             <strong>{s.vatFranchise ? t("Total") : t("Total TVAC")}</strong>
             <strong>{f.complete ? money(gross) : t("À calculer")}</strong>
           </div>
+          {tvac && f.complete && taxLines.map((l) => (
+            <div key={l.rate}>
+              <span>{t("Dont TVA à {n} %", { n: l.rate })}</span>
+              <span>{money(l.amount)}</span>
+            </div>
+          ))}
           {f.complete &&
             schedule.map((stage) => (
               <div key={stage.label}>
