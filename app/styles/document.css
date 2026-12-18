@@ -237,7 +237,7 @@
     padding: var(--espace-10) var(--espace-4);
   }
   .paper th,
-  .paper td {
+  .paper td:not([data-label]) {
     white-space: normal !important;
   }
   .doc-product img,
@@ -304,6 +304,15 @@
 }
 .b2b-paper .doc-tax-note {
   font-size: var(--texte-10);
+  max-width: var(--mesure);
+}
+.b2b-paper .docsummary > div > :last-child {
+  white-space: nowrap;
+}
+@media print, (min-width: 701px) {
+  .b2b-paper table tr > :nth-child(4):not(:last-child) {
+    padding-right: var(--espace-16);
+  }
 }
 .b2b-paper .draft-warning {
   font-weight: bold;

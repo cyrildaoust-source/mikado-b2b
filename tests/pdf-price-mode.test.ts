@@ -34,9 +34,9 @@ test("le mode proposé dépend du client et le choix explicite prime dans les de
 
 test("particulier en TVAC dans l’aperçu, ancienne version figée sans mode toujours en HTVA", () => {
   const state = quote();
-  assert.match(pdf(state)("tbody").text(), /121,00\s€/);
-  assert.match(pdf({ ...state, company: "Atelier SRL" })("tbody").text(), /100,00\s€/);
-  assert.match(pdf(state, new Date(0))("tbody").text(), /100,00\s€/);
+  assert.match(pdf(state)("tbody").text(), /121,00\s€ TVAC/);
+  assert.match(pdf({ ...state, company: "Atelier SRL" })("tbody").text(), /100,00\s€ HTVA/);
+  assert.match(pdf(state, new Date(0))("tbody").text(), /100,00\s€ HTVA/);
 });
 
 test("remise, option et livraison changent de présentation sans changer le montant à payer", () => {
@@ -49,11 +49,12 @@ test("remise, option et livraison changent de présentation sans changer le mont
   const firstLine = (doc: typeof gross) => doc("tbody tr.retained").first().children("[data-label]")
     .map((_, cell) => doc(cell).text().replaceAll(/\s/g, " ")).get();
   assert.doesNotMatch(gross("article").text(), /HTVA|hors TVA/i);
-  assert.deepEqual(firstLine(gross), ["3", "121,00 €", "10 %", "326,70 €"]);
-  assert.deepEqual(firstLine(net), ["3", "100,00 €", "10 %", "270,00 €"]);
-  assert.match(gross(".section-total").text(), /326,70\s€/);
-  assert.match(gross(".docsummary").text(), /Options et prestations retenues12,10\s€/);
-  assert.match(gross(".docsummary").text(), /Livraison \+ installation16,94\s€/);
+  assert.deepEqual(firstLine(gross), ["3", "121,00 € TVAC", "10 %", "326,70 € TVACAprès remise"]);
+  assert.deepEqual(firstLine(net), ["3", "100,00 € HTVA", "10 %", "270,00 € HTVAAprès remise"]);
+  assert.match(gross(".section-total").text(), /326,70\s€ TVAC/);
+  assert.match(gross(".docsummary").text(), /Options et prestations retenues12,10\s€ TVAC/);
+  assert.match(gross(".docsummary").text(), /Livraison \+ installation16,94\s€ TVAC/);
+  assert.match(net(".docsummary").text(), /Livraison \+ installation14,00\s€ HTVA/);
   assert.match(net(".docsummary").text(), /Total hors TVA294,00\s€/);
   for (const doc of [gross, net]) {
     const recap = doc(".docsummary").text();
@@ -74,9 +75,33 @@ test("le tarif au mètre et l’écart d’une alternative suivent le mode du PD
     groups: [{ id: "g", section: "Salon", selected: "c", items: [fabric, other] }],
   }));
   assert.match(doc("tbody").text(), /2,5 m × 48,40\s€ TVAC/);
-  assert.match(doc(".excluded").text(), /Écart \+24,20\s€/);
-  assert.match(doc(".excluded-price").text(), /145,20\s€/);
+  assert.match(doc(".excluded").text(), /Écart \+24,20\s€ TVAC/);
+  assert.match(doc(".excluded-price").text(), /145,20\s€ TVAC/);
+  assert.doesNotMatch(doc("table").text(), /REMISE|Après remise/);
   assert.match(doc(".doc-total").text(), /Total TVAC121,00\s€/);
+});
+
+test("en mode TVAC, un taux inconnu ne transforme pas le prix hors taxe en prix TVAC", () => {
+  const state = quote();
+  state.groups[0].items[0].vatRate = null;
+  const doc = pdf(state);
+  assert.match(doc("tbody").text(), /À vérifier/);
+  assert.doesNotMatch(doc("tbody, .docsummary").text(), /€ TVAC/);
+});
+
+test("les prix et remises sont lisibles dans les trois langues du devis", () => {
+  const state = quote();
+  state.groups[0].items[0].discount = 12.5;
+  for (const [language, label, rate, after] of [
+    ["fr", "TVAC", "12,5 %", "Après remise"],
+    ["nl", "incl. btw", "12,5 %", "Na korting"],
+    ["en", "incl. VAT", "12.5 %", "After discount"],
+  ] as const) {
+    const row = pdf({ ...state, language })("tr.retained").first();
+    assert.equal(row.text().split(label).length - 1, 2);
+    assert.ok(row.text().includes(rate));
+    assert.ok(row.text().includes(after));
+  }
 });
 
 test("un lot à taux mixtes conserve le prix catalogue TVAC malgré l’arrondi du prix HTVA", () => {

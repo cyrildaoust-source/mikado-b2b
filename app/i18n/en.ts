@@ -488,6 +488,8 @@ export const en = {
     "UNIT PRICE",
   "REMISE":
     "DISCOUNT",
+  "Après remise":
+    "After discount",
   "MONTANT":
     "AMOUNT",
   "Alternative à {name}":
