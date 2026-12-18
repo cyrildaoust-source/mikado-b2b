@@ -68,15 +68,18 @@ async function galerie(browser, base, width, height, index) {
     await page.evaluate(() => document.fonts.ready);
     const initial = await positions(images);
     assert.equal(initial.length, 8);
+    const priorites = await images.evaluateAll((elements) => elements.map((image) => image.loading));
+    assert.deepEqual(priorites, initial.map((_, i) => i < 4 ? "eager" : "lazy"),
+      "Charger en priorité les quatre premières photos avant le défilement");
     scripts.resolve();
     await page.waitForLoadState("load");
     await descendre();
     await page.locator('.scene-gallery[aria-busy="true"]').waitFor();
     assert.deepEqual(await positions(images), initial, "La grille a bougé à l’hydratation");
     verifierMosaique(initial, width);
-    const priorites = await images.evaluateAll((elements) => elements.map((image) => image.loading));
-    assert.deepEqual(priorites, initial.map((_, i) => i < 4 ? "eager" : "lazy"),
-      "Charger en priorité les quatre premières photos");
+    // Un geste sur la photo ne doit pas figer la largeur du bouton à chaque balayage.
+    await images.first().dispatchEvent("pointerdown", { pointerType: "touch" });
+    assert.equal(await page.locator(".scene-open").first().evaluate((el) => el.style.minWidth), "");
     await verifierLargeur();
     suite.resolve();
     const reprendre = actions.getByRole("button", { name: "Réessayer" });
@@ -105,6 +108,9 @@ async function galerie(browser, base, width, height, index) {
     await images.nth(23).waitFor();
     const resultat = await positions(images);
     const sources = resultat.map(({ src }) => src);
+    const prioritaires = await images.evaluateAll((elements) => elements
+      .filter((image) => image.getAttribute("fetchpriority") === "high").map((image) => image.src));
+    assert.deepEqual(prioritaires, sources.slice(0, 4), "Les lots suivants ne doivent pas concurrencer les premières photos");
     assert.equal(new Set(sources).size, resultat.length, "Ambiance en double");
     assert.deepEqual(resultat.slice(0, initial.length), initial, `Déplacement ou permutation à ${width} px`);
 
