@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import sharp from "sharp";
+import { verifierClic, verifierContour } from "../contour-devis.mjs";
 import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 export default async function fiches(browser, base) {
@@ -78,11 +79,29 @@ export default async function fiches(browser, base) {
     const row = page.locator(".product-row").filter({ has: title });
     assert.match(await row.innerText(), /Sauge · VS 12 · Livraison incluse/);
     assert.match(await row.locator("img").getAttribute("src"), /^data:image\/jpeg;base64,/);
+    const bloc = page.locator(".alternative-group").filter({ has: title });
+    await bloc.getByRole("combobox", { name: "Affecter à une pièce" }).click();
+    await page.getByRole("option").first().click();
+    await page.getByText(/^Enregistré le/).first().waitFor();
+    const catalogue = page.locator(".alternative-group").filter({
+      has: page.getByTitle("Voir la fiche du produit", { exact: true }),
+    }).first();
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const fiche of [catalogue, bloc]) {
+        await verifierClic(fiche.locator(".drag-row:only-child"), fiche);
+        assert.equal(await fiche.evaluate((el) => getComputedStyle(el).borderTopColor),
+          "rgba(0, 0, 0, 0)", "Le cadre gris reste visible autour du bleu");
+      }
+    }
     await page.locator(".product-view-gallery").click();
     const card = page.locator(".gallery-entry").filter({ hasText: "Peinture des murs du salon" });
     assert.match(await card.locator("img").getAttribute("src"), /^data:image\/jpeg;base64,/);
     assert.match(await card.innerText(), /Sauge · VS 12/);
     assert.match(await card.locator(".gallery-amount").innerText(), /25 m²/);
+    const photo = card.locator(".gallery-photo");
+    await photo.hover();
+    await verifierContour(photo);
     await ouvrirPieces(page);
     await title.click();
     assert.equal(await field("hours").inputValue(), "7,50");
