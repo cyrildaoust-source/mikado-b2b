@@ -58,4 +58,20 @@ export default async function documents(browser, base) {
       assert.deepEqual(await position(), erreur, "La relecture déplace la fenêtre de vérification");
     } finally { await page.close(); }
   }
+  const page = await ouvrir(browser, base, "/app/quotes/2");
+  try {
+    const bouton = (name) => page.getByRole("button", { name, exact: true });
+    const prix = page.getByRole("radiogroup", { name: "Prix affichés" });
+    const choix = () => prix.locator('[aria-checked="true"]').getAttribute("value");
+    await bouton("Créer mon PDF").click();
+    assert.equal(await choix(), "htva", "Une société reçoit la proposition HTVA");
+    await prix.getByText("TVAC", { exact: true }).click();
+    await bouton("Figer la version").click();
+    await bouton("Figer la R1").waitFor();
+    assert.equal(await choix(), "tvac");
+    await bouton("Figer la R1").click();
+    await page.getByText("Réglages · Devis commercial", { exact: true }).waitFor({ timeout: 30000 });
+    assert.equal(await choix(), "tvac", "La fenêtre reprend le choix de la version figée");
+    await page.getByRole("link", { name: "Télécharger", exact: true }).waitFor();
+  } finally { await page.close(); }
 }

@@ -239,6 +239,7 @@ export default function Editor({
     error?: string;
     field?: string;
     frozen?: boolean;
+    frozenVersion?: number;
     firm?: boolean;
     undo?: Record<string, string | number | undefined>;
     /** Variables du message, traduit à l'écran. */
@@ -457,13 +458,16 @@ export default function Editor({
     olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
     drift = !!decision && decision.offer !== offerFingerprint(s);
   useEffect(() => {
+    // L’action peut se terminer avant que le chargeur ne renvoie la version figée.
+    // Seul l’éditeur de cette version doit rouvrir le modèle ou le partage.
+    if (!result || handled.has(result)) return;
+    if (result.frozen && current?.version !== result.frozenVersion) return;
+    handled.add(result);
     if (result?.ok === "Devis enregistré." || result?.frozen) {
       draft.saved();
       setModal(null);
       feedbackMark.current = pendingFeedbackMark(feedbackMark.current, feedbackSent.current, true);
     }
-    if (!result || handled.has(result)) return;
-    handled.add(result);
     if (result.frozen && result.share) setModal("share");
     if (result.frozen && result.documentKind) openDocuments(result.documentKind);
     // Geste réversible (constat 1) : un message avec « Annuler » qui le défait.
@@ -473,7 +477,7 @@ export default function Editor({
       );
       toast(tt(result.ok, result.vars), () => submit(undo, { method: "post" }));
     }
-  }, [result]);
+  }, [result, current?.version]);
   const autosave = useFetcher<{
       ok?: string | false;
       error?: string;

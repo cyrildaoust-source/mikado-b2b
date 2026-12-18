@@ -302,12 +302,14 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
               : "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».",
           pdfPending: v,
           frozen: true,
+          frozenVersion: v,
           share,
         };
       }
       return {
         ok: "Version figée. Son PDF est prêt.",
         frozen: true,
+        frozenVersion: v,
         share,
         documentKind: isDocumentKind(next) ? next : undefined,
       };
@@ -524,7 +526,10 @@ function Project() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const editorKey = useKeyRemountedOnOutsideVersion(data.q);
+  // Une publication fixe aussi des champs calculés par le serveur (prix du PDF,
+  // délais…). Repartir de cette version même si le brouillon était déjà sauvé.
+  const lastPublished = data.q.revisions.find((r) => r.publishedNumber);
+  const editorKey = `${useKeyRemountedOnOutsideVersion(data.q)}-${lastPublished?.version ?? 0}`;
   // Résultats déjà traités : ils survivent au remontage de l'éditeur.
   const [handled] = useState(() => new WeakSet<object>());
   // Le catalogue et le brouillon partent du même devis validé.
