@@ -1060,6 +1060,19 @@ body:has(.mbe) {
   padding: var(--espace-24);
   overflow: auto;
 }
+.mbe .journal-row {
+  align-items: center;
+  gap: var(--espace-8);
+  padding: var(--espace-16) var(--espace-8);
+}
+@media (min-width: 761px) {
+  .mbe .journal-row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) var(--taille-100) minmax(0, 5fr) var(--taille-160);
+    gap: var(--espace-16);
+    padding: var(--espace-12) var(--espace-16);
+  }
+}
 .mbe .mbe-overview-room h2 {
   display: flex;
   align-items: baseline;

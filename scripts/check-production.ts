@@ -76,6 +76,25 @@ export async function checkRecovery(db: PrismaClient, numbers: string[]) {
   }, { isolationLevel: "RepeatableRead", timeout: 15_000 });
 }
 
+export async function checkStoredFiles(db: Prisma.TransactionClient) {
+  // Vercel effectue ce contrôle avant « prisma migrate deploy ». Seule la toute
+  // première installation du journal peut se présenter sans sa table de planches.
+  const [journal] = await db.$queryRaw<{ installed: boolean; attempted: boolean }[]>`
+    SELECT to_regclass('public."MoodJournalPage"') IS NOT NULL AS installed,
+      EXISTS (SELECT FROM public._prisma_migrations
+        WHERE migration_name = '20261218200000_project_journal' AND rolled_back_at IS NULL) AS attempted`;
+  if (!journal || (!journal.installed && journal.attempted)) throw invalid();
+  for (const field of storageFields) {
+    if (field.model === "MoodJournalPage" && !journal.installed) continue;
+    // Les identifiants sont tirés de la liste constante de champs binaires.
+    const table = Prisma.raw(`"${field.model}"`);
+    const column = Prisma.raw(`"${field.bytes}"`);
+    const [row] = await db.$queryRaw<{ pending: boolean }[]>`
+      SELECT EXISTS (SELECT FROM public.${table} WHERE ${column} IS NOT NULL) AS pending`;
+    if (row.pending) throw invalid();
+  }
+}
+
 async function run() {
   const env = process.env;
   if (env.VERCEL_ENV !== "production" || env.MIKADO_BACKEND !== "supabase" ||
@@ -85,14 +104,7 @@ async function run() {
     await checkProject(db);
     await ensurePrivateBucket(false);
     if (await db.user.count({ where: { passwordHash: { not: null } } })) throw invalid();
-    for (const field of storageFields) {
-      // Les identifiants sont tirés de la liste constante de champs binaires.
-      const table = Prisma.raw(`"${field.model}"`);
-      const column = Prisma.raw(`"${field.bytes}"`);
-      const [row] = await db.$queryRaw<{ pending: boolean }[]>`
-        SELECT EXISTS (SELECT FROM public.${table} WHERE ${column} IS NOT NULL) AS pending`;
-      if (row.pending) throw invalid();
-    }
+    await checkStoredFiles(db);
     if (accessCheck(env)) {
       const result = await checkRecovery(db, process.argv.slice(2));
       console.log("MIKADO_ACCESS", JSON.stringify(result));

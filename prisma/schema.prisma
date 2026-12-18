@@ -27,6 +27,7 @@ model Quote {
   inspirations    Inspiration[]
   moodBoard       MoodBoard?
   moodImages      MoodImage[]
+  moodJournal     MoodJournalEntry[]
   notes           ProjectNote[]
   notebooks       Notebook[]
   shares          QuoteShare[]
@@ -498,6 +499,36 @@ model MoodImage {
   createdAt DateTime @default(now())
 
   @@index([quoteId])
+}
+
+/// Étapes du mood board, numérotées indépendamment des versions commerciales du devis.
+model MoodJournalEntry {
+  id        String            @id @default(cuid())
+  quoteId   Int
+  quote     Quote             @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  number    Int
+  requestId String
+  title     String
+  changes   String
+  createdAt DateTime          @default(now())
+  pages     MoodJournalPage[]
+
+  @@unique([quoteId, number])
+  @@unique([quoteId, requestId])
+}
+
+/// Le rendu et le titre restent accessibles même si la pièce ou sa photo disparaît.
+model MoodJournalPage {
+  id       String           @id @default(cuid())
+  entryId  String
+  entry    MoodJournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  position Int
+  title    String
+  mime     String           @default("image/jpeg")
+  data     Bytes?
+  dataPath String?
+
+  @@unique([entryId, position])
 }
 
 model ProjectNote {

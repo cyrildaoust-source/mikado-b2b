@@ -1,22 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 import { BoardView } from "./BoardView";
+import { JournalTable } from "./JournalDocument";
 import type { Board, BoardItem } from "../../domain/moodboard";
+import { journalPages, type JournalEntry } from "../../domain/project-journal";
 import { useT } from "../../i18n/react";
 import useEmblaCarousel from "embla-carousel-react";
 
 export function Presenter({
   slides,
+  journal,
   start,
   resolve,
   onClose,
 }: {
   slides: { key: string; title: string; board: Board }[];
+  journal: JournalEntry[];
   start: number;
   resolve: (src: string, item: BoardItem) => string;
   onClose: (lastKey?: string) => void;
 }) {
   const { t: tt } = useT();
-  const initial = useRef(Math.min(start, slides.length - 1)).current;
+  const intro = journalPages(journal).map((entries) => ({
+    key: `journal-${entries[0].id}`,
+    title: tt("Journal du projet"),
+    entries,
+  }));
+  const pages = [...intro, ...slides];
+  const initial = useRef(intro.length ? 0 : Math.min(start, slides.length - 1)).current;
   const [index, setIndex] = useState(initial);
   const [viewport, api] = useEmblaCarousel({
     startIndex: initial,
@@ -24,8 +34,9 @@ export function Presenter({
   });
   const [idle, setIdle] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const current = slides[index];
-  const close = () => onClose(current?.key);
+  const current = pages[index];
+  const inJournal = index < intro.length;
+  const close = () => onClose(inJournal ? undefined : current?.key);
   const go = (step: number) => step > 0 ? api?.scrollNext() : api?.scrollPrev();
   useEffect(() => {
     if (!api) return;
@@ -65,7 +76,7 @@ export function Presenter({
   return (
     <div
       ref={root}
-      className={`mbe-present-view${idle ? " idle" : ""}`}
+      className={`mbe-present-view${idle && !inJournal ? " idle" : ""}`}
       role="dialog"
       aria-modal="true"
       aria-label={tt("Présentation, {title}", { title: current.title })}
@@ -87,9 +98,19 @@ export function Presenter({
     >
       <div ref={viewport} className="mbe-present-stage" onClick={() => setIdle(v => !v)}>
         <div className="mbe-present-track">
-          {slides.map(({key, board}, i) => (
-            <div className="mbe-present-slide" key={key} aria-hidden={i !== index}>
-              {Math.abs(i - index) <= 1 && <BoardView board={board} resolve={resolve} className="mbe-present-board" />}
+          {pages.map((page, i) => (
+            <div
+              className={"entries" in page ? "mbe-present-slide mbe-journal-slide" : "mbe-present-slide"}
+              key={page.key}
+              aria-hidden={i !== index}
+            >
+              {Math.abs(i - index) <= 1 && ("entries" in page ? (
+                <div className="mbe-journal-frame" tabIndex={i === index ? 0 : -1}>
+                  <JournalTable entries={page.entries} />
+                </div>
+              ) : (
+                <BoardView board={page.board} resolve={resolve} className="mbe-present-board" />
+              ))}
             </div>
           ))}
         </div>
@@ -100,15 +121,15 @@ export function Presenter({
           className="mbe-present-nav"
           onClick={() => go(-1)}
           disabled={index === 0}
-          aria-label={tt("Pièce précédente")}
+          aria-label={intro.length ? tt("Page précédente") : tt("Pièce précédente")}
         >
           ‹
         </button>
         <span className="mbe-present-title" aria-live="polite">
           <span>{current.title}</span>
-          {slides.length > 1 && (
+          {pages.length > 1 && (
             <span className="mbe-present-count">
-              {index + 1} / {slides.length}
+              {index + 1} / {pages.length}
             </span>
           )}
         </span>
@@ -116,8 +137,8 @@ export function Presenter({
           type="button"
           className="mbe-present-nav"
           onClick={() => go(1)}
-          disabled={index === slides.length - 1}
-          aria-label={tt("Pièce suivante")}
+          disabled={index === pages.length - 1}
+          aria-label={intro.length ? tt("Page suivante") : tt("Pièce suivante")}
         >
           ›
         </button>

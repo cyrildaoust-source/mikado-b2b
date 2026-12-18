@@ -10,6 +10,7 @@ import {
   quoteState,
 } from "../services/moodboard.server";
 import { libraryShelf } from "../services/library.server";
+import { listJournal, moodRevision } from "../services/project-journal.server";
 import { MoodBoardEditor } from "../components/moodboard/MoodBoardEditor";
 import { pageTitle } from "../domain/brand";
 import { firstRoomBoard, libraryId } from "../domain/moodboard";
@@ -27,11 +28,12 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const q = await getMoodQuote(c, id);
   const state = await quoteState(q.state);
 
-  const [sections, saved, uploads, shelf] = await Promise.all([
+  const [sections, saved, uploads, shelf, journal] = await Promise.all([
     projectInspirationPhotos(c, id).then((photos) => boardSections(state, c.admin, photos)),
     getMood(id),
     listUploads(id),
     libraryShelf(),
+    listJournal(id),
   ]);
   const mood = {
     boards: saved.boards.map((b) => ({
@@ -68,6 +70,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     project: state.project,
     client: state.client,
     sections,
+    journal,
+    quoteRevision: moodRevision(q.state),
+    archived: q.status === "archived" || q.status === "deleted",
     mood,
     createdFirstRoom: !!initial,
     revision: saved.revision,

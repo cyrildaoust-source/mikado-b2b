@@ -1,17 +1,20 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { context, ownerScope } from "../services/context.server";
-import { assertQuoteAccess, getQuote } from "../services/quotes.server";
+import { context } from "../services/context.server";
 import { reference } from "../domain/quote";
 import { isKeyOf } from "../domain/one-of";
 import { errorFields } from "../domain/fields";
-import { fileName, projectPages, roomOf } from "../domain/moodboard";
+import { fileName } from "../domain/moodboard";
+import { namedBoards } from "../domain/project-journal";
+import { listJournal } from "../services/project-journal.server";
 import {
   boardSections,
   getMood,
+  getMoodQuote,
   moodDocx,
   moodPdf,
   moodPng,
   moodPptx,
+  projectInspirationPhotos,
   quoteState,
 } from "../services/moodboard.server";
 
@@ -25,23 +28,16 @@ const TYPES = {
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
   const id = Number(params.id);
-  await assertQuoteAccess(c.shop, id, ownerScope(c));
+  const q = await getMoodQuote(c, id);
   const url = new URL(request.url);
   const format = url.searchParams.get("format");
   if (!isKeyOf(TYPES, format)) throw new Response("Format inconnu", { status: 400 });
-  const q = await getQuote(c.shop, id);
   const state = await quoteState(q.state);
-  const sections = await boardSections(state, null).catch(() => []);
-  const mood = await getMood(id);
-  const pages = (
-    sections.length ? projectPages(mood.boards, sections.map((s) => s.key)) : mood.boards
-  ).filter((b) => b.itemsBackToFront.length);
-  const boards = pages.map((board) => {
-    const room = roomOf(board);
-    const same = pages.filter((b) => roomOf(b) === room);
-    const title = sections.find((s) => s.key === room)?.title || "";
-    return { board, title: same.length > 1 ? `${title} ${same.indexOf(board) + 1}` : title };
-  });
+  const [sections, mood] = await Promise.all([
+    projectInspirationPhotos(c, id).then((photos) => boardSections(state, null, photos)),
+    getMood(id),
+  ]);
+  const boards = namedBoards(mood.boards, sections);
   const key = url.searchParams.get("board");
   const chosen = key ? boards.filter((b) => b.board.key === key) : boards;
   if (!chosen.length) throw new Response("Planche vide", { status: 404 });
@@ -51,14 +47,14 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     "mood board",
     key && chosen.length === 1 ? chosen[0].title : state.project,
   );
-  const render = () =>
-    format === "pdf"
-      ? moodPdf(id, chosen.map((b) => b.board))
-      : format === "png"
-        ? moodPng(id, chosen[0].board)
-        : format === "docx"
-          ? moodDocx(id, chosen, state.project)
-          : moodPptx(id, chosen, state.project);
+  const render = async () => {
+    if (format === "png") return moodPng(id, chosen[0].board);
+    const journal = key ? undefined : { entries: await listJournal(id), lang: state.language };
+    if (format === "pdf") return moodPdf(id, chosen.map((b) => b.board), journal);
+    return format === "docx"
+      ? moodDocx(id, chosen, state.project, journal)
+      : moodPptx(id, chosen, state.project, journal);
+  };
   let bytes: Awaited<ReturnType<typeof render>>;
   try {
     bytes = await render();
