@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import sharp from "sharp";
+import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
+
+export default async function fiches(browser, base) {
+  const page = await ouvrir(browser, base, "/app/quotes/2");
+  const dialog = page.getByRole("dialog");
+  const field = (name) => dialog.locator(`[name="${name}"]`);
+  const click = (name) => dialog.getByRole("button", { name, exact: true }).click();
+  const add = () => page.getByRole("button", { name: "Ajouter une ligne personnalisée" }).click();
+  const text = async () => (await dialog.innerText()).replace(/[\u00a0\u202f]/g, " ");
+
+  const fits = async () => {
+    assert.ok(await dialog.evaluate((el) => [el, el.querySelector(".modal-scroll"), el.querySelector("form")].every((box) =>
+      box.scrollWidth <= box.clientWidth + 1)), "La fiche dépasse en largeur");
+    await dialog.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
+    const box = await dialog.locator("footer").boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= page.viewportSize().height, `Actions hors écran à ${page.viewportSize().width} px : ${JSON.stringify(box)}`);
+  };
+
+  const save = async (label) => {
+    await Promise.all([
+      page.waitForResponse((response) =>
+        response.request().method() === "POST" && response.ok() &&
+        new URLSearchParams(response.request().postData()).get("intent") === "save"),
+      click(label),
+    ]);
+    await page.getByText(/^Enregistré le/).first().waitFor();
+    await page.reload({ waitUntil: "networkidle" });
+    await ouvrirPieces(page);
+  };
+
+  try {
+    await add();
+    await field("preset").selectOption("paint");
+    assert.equal(await field("saleUnit").inputValue(), "m2");
+    assert.equal(await field("materialUnit").inputValue(), "l");
+    assert.equal(await field("net").inputValue(), "");
+    await field("name").fill("Peinture des murs du salon");
+    await field("area").fill("25");
+    await field("net").fill("20");
+    await field("materialQty").fill("5");
+    await click("Ajouter la ligne");
+    assert.equal(await field("materialCost").getAttribute("aria-invalid"), "true");
+    await field("materialCost").fill("18");
+    await field("hours").fill("6");
+    await field("hourlyCost").fill("35");
+    assert.match(await text(), /Marge estimée\s+200,00 €/);
+    await field("hours").fill("7,5");
+    assert.match(await text(), /Marge estimée\s+147,50 €/);
+    assert.match(await text(), /500,00 € HTVA/);
+    await click("Modifier la fiche");
+    await field("reference").fill("Sauge · VS 12");
+    await field("delivery").selectOption("included");
+    await dialog.locator('input[type="color"]').fill("#96a58c");
+    const png = await sharp({ create: { width: 800, height: 600, channels: 3, background: "#96a58c" } }).png().toBuffer();
+    await dialog.locator('input[type="file"]').setInputFiles({ name: "peinture.png", mimeType: "image/png", buffer: png });
+    await dialog.getByRole("button", { name: "Retirer la photo" }).waitFor();
+
+    for (const [width, height] of [[320, 568], [390, 844], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await fits();
+    }
+
+    await save("Ajouter la ligne");
+    const title = page.getByRole("button", { name: "Peinture des murs du salon", exact: true });
+    const row = page.locator(".product-row").filter({ has: title });
+    assert.match(await row.innerText(), /Sauge · VS 12 · Livraison incluse/);
+    assert.match(await row.locator("img").getAttribute("src"), /^data:image\/jpeg;base64,/);
+    await title.click();
+    assert.equal(await field("hours").inputValue(), "7,50");
+    assert.equal(await field("delivery").inputValue(), "included");
+    await click("Modifier la fiche");
+    assert.equal(await dialog.getByRole("checkbox", { name: /Afficher la quantité/ }).isChecked(), false);
+    await click("Retirer la photo");
+    assert.equal(await dialog.locator('input[type="color"]').inputValue(), "#96a58c");
+    assert.match(await dialog.locator('img[alt="Sauge · VS 12"]').getAttribute("src"), /%2396a58c/i);
+    await click("Retirer la teinte");
+    await field("saleUnit").selectOption("l");
+    await field("area").fill("2,5");
+    await field("gross").fill("121,03");
+    await dialog.getByRole("checkbox", { name: /Afficher la quantité/ }).check();
+    await save("Enregistrer");
+    assert.equal(await row.locator("img").count(), 0);
+    await title.click();
+    assert.equal(await field("saleUnit").inputValue(), "l");
+    assert.equal(await field("area").inputValue(), "2,50");
+    assert.equal(await field("gross").inputValue(), "121,03");
+    assert.match(await text(), /302,58 € TVAc/);
+    await click("Modifier la fiche");
+    assert.equal(await dialog.getByRole("checkbox", { name: /Afficher la quantité/ }).isChecked(), true);
+    await click("Annuler");
+    await add();
+    await field("preset").selectOption("plumbing");
+    await field("net").fill("700");
+    await field("subcontract").fill("450");
+    assert.match(await text(), /Marge estimée\s+250,00 €/);
+    await save("Ajouter la ligne");
+    await page.getByRole("button", { name: "Plomberie", exact: true }).click();
+    assert.equal(await field("subcontract").inputValue(), "450,00");
+    await click("Annuler");
+  } finally {
+    await page.close();
+  }
+}

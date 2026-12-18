@@ -5,11 +5,15 @@ import { LANGS, translate, type Lang } from "../i18n/core";
 export { expandLine, isLot } from "./lot";
 import { renameKeys } from "./legacy-keys";
 import { dashed, money } from "./format";
+import { LINE_PRICE_MAX, manualFields, measure, normalizeManualFields } from "./manual-fields";
+
+export {
+  LINE_PRICE_MAX, MAX_AREA_HUNDREDTHS, MANUAL_PHOTO_MAX, MANUAL_PHOTO_SIDE,
+  manualPhotoSchema, manualColorSchema,
+} from "./manual-fields";
 export { commercialStatus } from "./quote-status";
 export { dashed, money };
 const text = z.string().max(4000);
-/** Plafond d'un prix unitaire saisi : 1 000 000 €. */
-export const LINE_PRICE_MAX = 100000000;
 /** Plafond des totaux ; la livraison calculée en % le suit (constat 14, 15/12/2026). */
 export const TOTAL_MAX = 1000000000000;
 export const TOTAL_TOO_BIG = "Le total du devis dépasserait 10 000 000 000 €.";
@@ -64,13 +68,12 @@ export function accessMissing(s: {
   if (!a || a.lift === "unknown") out.push("l'ascenseur");
   return out;
 }
-// Un métrage constitue un seul forfait dans le devis et dans Shopify.
+
 // Conserver le tarif saisi évite de le reconstituer à partir d'un total arrondi.
-export const MAX_AREA_HUNDREDTHS = 100_000_000;
-const areaPricing = z.object({
-  hundredths: z.number().int().positive().max(MAX_AREA_HUNDREDTHS),
-  unitCents: cent,
-});
+// Seuls les anciens métrages, sans unité explicite, n'ont pas de choix d'affichage.
+const areaPricing = measure.extend({ unitCents: cent }).transform((value) =>
+  value.unit && value.show === undefined ? { ...value, show: false } : value,
+);
 const fixedAmount = z.object({
   areaPricing: areaPricing.optional(),
   price: z.number().int().min(0).max(LINE_PRICE_MAX),
@@ -122,12 +125,15 @@ export const lineSchema = baseLine.extend({
 
 // Le coût HTVA est propre au devis interne, jamais à une fiche du catalogue.
 const quotePart = baseLine.extend({
-  unitCost: baseLine.shape.price.optional(),
+  ...manualFields,
   areaPricing: areaPricing.optional(),
 });
-export const quoteLineSchema = quotePart.extend({
-  parts: z.array(quotePart).min(1).max(20).optional(),
+
+const quoteLineFields = quotePart.extend({
+  parts: z.array(quotePart.transform(normalizeManualFields)).min(1).max(20).optional(),
 });
+
+export const quoteLineSchema = quoteLineFields.transform(normalizeManualFields);
 
 const quoteWithCurrentKeys = (project: z.ZodString) => z
   .object({
@@ -184,13 +190,13 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
       .optional(),
     extras: z
       .array(
-        quoteLineSchema.extend({
+        quoteLineFields.extend({
           selected: z.boolean(),
           parent: z.string().max(100).optional(),
           // Prix calculé (livraison en %) : plafond des totaux ; prix saisi :
           // plafond d'une ligne, vérifié plus bas.
           price: cent,
-        }),
+        }).transform(normalizeManualFields),
       )
       .max(100),
   })
@@ -278,7 +284,7 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
         s.extras
           .filter((e) => e.selected)
           .reduce(
-            (n, e) => n + (e.chargePercent === null ? lineTotal(e) : percentOf(base, e.chargePercent)),
+            (n, e) => n + (e.chargePercent === null ? lineTotal(e) : percentOf(base(e), e.chargePercent)),
             0,
           );
       if (total > TOTAL_MAX) ctx.addIssue({ code: "custom", message: TOTAL_TOO_BIG });
@@ -307,7 +313,7 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
               variantId: null,
               qty: 1,
               discount: 0,
-              price: percentOf(base, e.chargePercent),
+              price: percentOf(base(e), e.chargePercent),
               priceConfirmed: true,
             },
       ),
@@ -461,7 +467,15 @@ export function syncLot<L extends Line>(l: L): L {
     fromShopGrossPrice: undefined,
     manualGross: undefined,
     unitCost: undefined,
+    costBreakdown: undefined,
+    manualPreset: undefined,
+    manualDelivery: undefined,
+    manualRef: undefined,
+    manualColor: undefined,
+    manualPhoto: undefined,
+    stashedFixedAmount: undefined,
     areaPricing: undefined,
+    requiresShipping: l.parts.some((p) => p.requiresShipping),
     image: l.image || l.parts.find((p) => p.image)?.image || "",
     family: l.family || l.parts[0].family,
   };
@@ -947,24 +961,30 @@ export function newQuote(taxesIncluded = false): QuoteState {
 export const DEFAULT_DEPOSIT_PERCENT = 40;
 
 function chargeBase(s: {
-  groups: { id: string; selected: string; items: z.infer<typeof lineSchema>[] }[];
-  extras: (z.infer<typeof lineSchema> & { selected: boolean; parent?: string })[];
-}): number {
-  const shipped = (l: z.infer<typeof lineSchema>) =>
-    expandLine(l)
-      .filter((p) => p.requiresShipping !== false)
-      .reduce((n, p) => n + lineTotal(p), 0);
-  return (
-    s.groups.reduce(
-      (n, g) => n + shipped(chosen(g)),
-      0,
-    ) +
-    s.extras
-      .filter(
-        (e) => e.selected && e.chargePercent === null && extraKind(s, e) === "option",
-      )
-      .reduce((n, e) => n + shipped(e), 0)
-  );
+  groups: { id: string; selected: string; items: Line[] }[];
+  extras: (Line & { selected: boolean; parent?: string })[];
+}) {
+  let products = 0;
+  let delivery = 0;
+
+  function add(line: Line) {
+    for (const p of expandLine(line)) {
+      if (p.requiresShipping === false) continue;
+      const amount = lineTotal(p);
+      products += amount;
+
+      // Une livraison comprise ne dispense pas des autres prestations au pourcentage.
+      if (p.manualDelivery !== "included") delivery += amount;
+    }
+  }
+
+  for (const g of s.groups) add(chosen(g));
+
+  for (const e of s.extras) {
+    if (e.selected && e.chargePercent === null && extraKind(s, e) === "option") add(e);
+  }
+
+  return (charge: Line) => charge.deliveryFee ? delivery : products;
 }
 export function setChargeMode(
   s: QuoteState,
@@ -1018,7 +1038,7 @@ export function repriceExtras(s: QuoteState): QuoteState {
             variantId: null,
             qty: 1,
             discount: 0,
-            price: percentOf(base, e.chargePercent),
+            price: percentOf(base(e), e.chargePercent),
             priceConfirmed: true,
           },
     ),

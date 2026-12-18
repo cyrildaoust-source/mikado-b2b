@@ -27,7 +27,8 @@ import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/se
 import { SALES_TERMS_URL } from "../domain/legal";
 import { safeImage } from "./LegacyQuoteDocument";
 import { sized } from "./catalog/image";
-import { surfaceLabel } from "../domain/manual-pricing";
+import { manualCaption, publicMeasure } from "../domain/manual-display";
+import { ManualVisual } from "./quote/ManualVisual";
 import { splitName } from "../domain/person";
 import { Champ, useVerification } from "./form/Champ";
 import { OrderAddressFields } from "./quote/OrderAddressFields";
@@ -54,7 +55,7 @@ function Price({ l }: { l: Line }) {
       {money(total)}
       <small>
         {[
-          l.areaPricing && surfaceLabel(l.areaPricing.hundredths, lang),
+          publicMeasure(l, lang, mode !== "franchise"),
           l.qty > 1 && `${l.qty} × ${money(unit)}`,
           l.discount > 0 && t("remise {n} %", { n: String(l.discount).replace(".", ",") }),
           mode === "franchise" ? null : tvac ? t("TVAC") : t("HTVA"),
@@ -67,7 +68,7 @@ function Price({ l }: { l: Line }) {
 }
 
 function LotParts({ l }: { l: Line }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   if (!l.parts?.length) return null;
   return (
     <>
@@ -79,7 +80,8 @@ function LotParts({ l }: { l: Line }) {
       <span className="cp-parts">
         {l.parts.map((p) => (
           <span key={p.id}>
-            {p.qty * l.qty} × {p.name}
+            <ManualVisual line={p} className="cp-photo" />
+            {p.qty * l.qty} × {[p.name, manualCaption(p, lang), publicMeasure(p, lang, false)].filter(Boolean).join(" · ")}
           </span>
         ))}
       </span>
@@ -91,12 +93,16 @@ export function nameParts(name: string) {
   const [title, ...rest] = name.split(" - ");
   return { title: title.trim(), finish: rest.map((r) => r.trim()).filter(Boolean).join(" · ") };
 }
-function ProductName({ name }: { name: string }) {
-  const { title, finish } = nameParts(name);
+
+function ProductName({ line, detail = false }: { line: Line; detail?: boolean }) {
+  const { lang } = useT();
+  const { title, finish } = nameParts(line.name);
   return (
     <>
       <span className="cp-title">{title}</span>
       {finish && <small className="cp-finish">{finish}</small>}
+      {(line.manualRef || line.manualDelivery) && <small>{manualCaption(line, lang)}</small>}
+      {detail && line.detail && <small className="preline">{line.detail}</small>}
     </>
   );
 }
@@ -160,8 +166,9 @@ function FirstSentence({ text, more }: { text: string; more: string }) {
  */
 function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
   const { t } = useT();
-  const src = safeImage(l.image);
-  if (!src) return null;
+  const src = l.manualPhoto || safeImage(l.image);
+
+  if (!src) return <ManualVisual line={l} className="cp-photo" />;
   return (
     <button
       type="button"
@@ -468,7 +475,7 @@ export function ClientProposal({
                                 <Photo l={item} onZoom={setZoom} />
                                 <span className="cp-body">
                                   <span className="cp-name">
-                                    <ProductName name={item.name} />
+                                    <ProductName line={item} />
                                     <LotParts l={item} />
                                     {item.id !== g.selected && diff !== 0 && (
                                       <small>
@@ -490,7 +497,7 @@ export function ClientProposal({
                       <Photo l={chosen} onZoom={setZoom} />
                       <span className="cp-body">
                         <span className="cp-name">
-                          <ProductName name={chosen.name} />
+                          <ProductName line={chosen} />
                           <LotParts l={chosen} />
                         </span>
                         <Price l={chosen} />
@@ -518,7 +525,7 @@ export function ClientProposal({
                       <Photo l={o} onZoom={setZoom} />
                       <span className="cp-body">
                         <span className="cp-name">
-                          <ProductName name={o.name} />
+                          <ProductName line={o} detail={!o.image} />
                           <small className="cp-option-state">
                             {o.selected ? t("Ajoutée à votre total") : t("Pas comprise dans le total")}
                           </small>
@@ -542,8 +549,9 @@ export function ClientProposal({
             <article className="cp-product">
               {fixed.map((e) => (
                 <div key={e.id} className="cp-line">
+                  <Photo l={e} onZoom={setZoom} />
                   <span className="cp-body">
-                    <span className="cp-name">{e.name}</span>
+                    <span className="cp-name"><ProductName line={e} detail /></span>
                     <Price l={e} />
                   </span>
                 </div>
