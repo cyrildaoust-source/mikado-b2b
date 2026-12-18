@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { DialogError } from "../ui/DialogError";
+import { useId, useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { Modal } from "../quote/Modal";
 import { useT } from "../../i18n/react";
@@ -36,30 +37,43 @@ export function RequestDialog({
   onClose: () => void;
 }) {
   const { t } = useT();
+  const formId = useId();
   const f = useFetcher<{ ok?: boolean; id?: number; error?: string }>();
   const [kind, setKind] = useState<RequestKind>(initialKind);
   const offered = REQUEST_KINDS.filter((k) => !kinds || kinds.includes(k.key));
+  const size = offered.length > 1 ? "lg" : "md";
   const busy = f.state !== "idle";
   if (!busy && f.data?.ok) return (
-    <Modal title={t("Demande envoyée à Mikado Pro.")} onClose={onClose}>
-      <div role="status">
-        {product && <strong>{product.title}</strong>}
-        <p>{t("Mikado Pro vous répond dans Demandes et par e-mail.")}</p>
-        <p>{t("Première réponse visée sous un jour ouvré.")}</p>
-      </div>
-      <div className="modal-actions">
+    <Modal title={t("Demande envoyée à Mikado Pro.")} onClose={onClose} stable={size} footer={
+      <div className="modal-actions request-actions">
         <Button type="button" variant="secondary" onClick={onClose}>{t("Fermer")}</Button>
         <Button asChild>
           <Link to={`/app/demandes#demande-r${f.data.id}`} onClick={onClose}>{t("Suivre ma demande")}</Link>
         </Button>
+      </div>
+    }>
+      <div role="status">
+        {product && <strong>{product.title}</strong>}
+        <p>{t("Mikado Pro vous répond dans Demandes et par e-mail.")}</p>
+        <p>{t("Première réponse visée sous un jour ouvré.")}</p>
       </div>
     </Modal>
   );
   const title =
     subject || (offered.length === 1 ? t(offered[0].label) : t("Écrire à Mikado Pro"));
   return (
-    <Modal title={title} onClose={onClose}>
-      <f.Form method="post" action="/app/demandes" className="request-form">
+    <Modal title={title} onClose={onClose} stable={size} footer={
+        <div className="modal-actions request-actions">
+          <Button variant="secondary" type="button" onClick={onClose}>
+            {t("Annuler")}
+          </Button>
+          <Button type="submit" form={formId} disabled={busy} aria-busy={busy || undefined}
+            className="relative px-6 aria-busy:before:absolute aria-busy:before:left-2 aria-busy:before:mr-0">
+            {t("Envoyer à Mikado Pro")}
+          </Button>
+        </div>
+    }>
+      <f.Form id={formId} method="post" action="/app/demandes" className="request-form">
         <input type="hidden" name="intent" value="create" />
         {product && (
           <>
@@ -87,6 +101,19 @@ export function RequestDialog({
           </label>
         ) : (
           <input type="hidden" name="kind" value={offered[0]?.key ?? kind} />
+        )}
+        {quotes.length > 0 && (
+          <label>
+            {t("Devis (facultatif)")}
+            <NativeSelect name="quote" defaultValue={quote}>
+              <option value="">{t("Aucun")}</option>
+              {quotes.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.title}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
         )}
         {kind === "models3d" && (
           <fieldset className="request-formats">
@@ -116,19 +143,6 @@ export function RequestDialog({
             />
           </label>
         )}
-        {quotes.length > 0 && (
-          <label>
-            {t("Devis (facultatif)")}
-            <NativeSelect name="quote" defaultValue={quote}>
-              <option value="">{t("Aucun")}</option>
-              {quotes.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.title}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-        )}
         <label>
           {kind === "models3d" || kind === "marque" ? t("Message (facultatif)") : t("Message")}
           <Textarea
@@ -144,18 +158,8 @@ export function RequestDialog({
           {t("Première réponse visée sous un jour ouvré.")}
         </p>
         {f.data?.error && (
-          <p className="error" role="alert">
-            {t(f.data.error)}
-          </p>
+          <DialogError>{t(f.data.error)}</DialogError>
         )}
-        <div className="modal-actions">
-          <Button variant="secondary" type="button" onClick={onClose}>
-            {t("Annuler")}
-          </Button>
-          <Button disabled={busy} aria-busy={busy || undefined}>
-            {busy ? t("Envoi…") : t("Envoyer à Mikado Pro")}
-          </Button>
-        </div>
       </f.Form>
     </Modal>
   );

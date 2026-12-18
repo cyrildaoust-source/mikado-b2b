@@ -147,13 +147,32 @@ export default function FinishDialog({ req, onFinish }: {
     <RoomAllocation project={catalogue ? undefined : target.project} options={options}
       rooms={rooms} setRooms={setRooms} qty={quantity} />
   );
+  const footer = (
+    <DialogFooter className="flex-col sm:items-center">
+      <span className="mr-auto text-muted-foreground">
+        {used ? (
+          <span className="error">{t("Déjà proposée dans le devis")}</span>
+        ) : (
+          variant && <CataloguePrice cents={variant.price * quantity * Math.max(1, rooms.length)} className="inline" />
+        )}
+      </span>
+      <Button type="button" disabled={!variant || used || rooms.length > 100 || (!!target && !options)} onClick={() => {
+        target?.select(rooms, quantity, quote, options?.filter((r) => rooms.includes(r.id)).map((r) => r.title));
+        onFinish(value);
+      }}>
+        {quote === "new" ? t("Créer le devis") : rooms.length > 1 ? t("Ajouter à {count} pièces", { count: rooms.length }) : req.action || t("Ajouter au devis")}
+      </Button>
+    </DialogFooter>
+  );
 
   return (
     <Modal
+      stable={catalogue ? undefined : target ? "lg" : "md"}
+      footer={footer}
       className={cn(
         catalogue
           ? "catalogue-add-dialog data-[state=open]:animate-none data-[state=closed]:animate-none"
-          : "sm:max-w-(--taille-720)",
+          : "quote-finish-dialog sm:max-w-(--taille-720)",
         catalogue?.variants === 1 && "catalogue-add-simple",
       )}
       onClose={() => onFinish(null)}
@@ -210,21 +229,6 @@ export default function FinishDialog({ req, onFinish }: {
           )}
         </div>
       ) : <>{product}{allocation}</>}
-      <DialogFooter className="flex-col sm:items-center">
-        <span className="mr-auto text-muted-foreground">
-          {used ? (
-            <span className="error">{t("Déjà proposée dans le devis")}</span>
-          ) : (
-            variant && <CataloguePrice cents={variant.price * quantity * Math.max(1, rooms.length)} className="inline" />
-          )}
-        </span>
-        <Button type="button" disabled={!variant || used || rooms.length > 100 || (!!target && !options)} onClick={() => {
-          target?.select(rooms, quantity, quote, options?.filter((r) => rooms.includes(r.id)).map((r) => r.title));
-          onFinish(value);
-        }}>
-          {quote === "new" ? t("Créer le devis") : rooms.length > 1 ? t("Ajouter à {count} pièces", { count: rooms.length }) : req.action || t("Ajouter au devis")}
-        </Button>
-      </DialogFooter>
     </Modal>
   );
 }

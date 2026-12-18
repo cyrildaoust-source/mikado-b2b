@@ -667,7 +667,7 @@ export function CarnetEditor({ notebook, quotes }: { notebook: NotebookView; quo
         <CarnetDialog labelledBy="cn-files-title" onClose={() => setPanel("")}>
             <header>
               <h2 id="cn-files-title">{tt("Documents joints")}</h2>
-              <Button variant="secondary" type="button" onClick={() => setPanel("")}>
+              <Button variant="secondary" className="min-h-touch" type="button" onClick={() => setPanel("")}>
                 {tt(LIBELLES.fermer)}
               </Button>
             </header>
@@ -719,10 +719,10 @@ function AttachDialog({
     <CarnetDialog labelledBy="cn-attach-title" onClose={onClose} initial=".cn-search">
         <header>
           <h2 id="cn-attach-title">{t("Rattacher à un projet")}</h2>
-          <Button variant="secondary" type="button" onClick={onClose}>
+          <Button variant="secondary" className="min-h-touch" type="button" onClick={onClose}>
             {t(LIBELLES.fermer)}
-              </Button>
-            </header>
+          </Button>
+        </header>
         <p className="cn-dialog-lede">
           {t("Visible depuis le devis, jamais chez le client.")}
         </p>

@@ -503,14 +503,17 @@
   }
 }
 
-/* Panier d'échantillons : panneau latéral à droite, plein écran sur téléphone. */
-dialog.sample-basket-panel {
-  margin: 0 0 0 auto;
-  width: min(var(--taille-440), var(--taille-100vw));
-  max-width: var(--taille-100vw);
-  height: var(--taille-100dvh);
-  max-height: var(--taille-100dvh);
-  border-radius: 0;
+.sample-basket-selection { display: contents; }
+.sample-basket-panel .sample-basket-selection {
+  display: flex;
+  flex-direction: column;
+  height: var(--taille-180);
+  gap: var(--espace-8);
+}
+.sample-basket-panel .sample-basket-items {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  flex: 1;
   overflow-y: auto;
 }
 /* L'annulation suit les lignes, sans recouvrir le formulaire ni sortir du panneau. */
@@ -525,6 +528,10 @@ dialog.sample-basket-panel {
   margin-inline: auto;
   max-width: 100%;
   transform: none;
+}
+.sample-basket-panel .sample-basket-selection .toast-region { position: static; }
+.sample-basket-panel :is(.sample-basket, .sample-basket-form, .sample-basket-form > label) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .sample-basket {
   display: grid;
@@ -608,7 +615,9 @@ dialog.sample-basket-panel {
   white-space: pre-wrap;
 }
 .sample-basket-foot {
-  margin: var(--espace-16) 0 0;
+  margin: 0;
+  padding-top: var(--espace-12);
+  border-top: var(--trait-1) solid var(--line);
 }
 
 /* Échantillons : onglets En cours / Terminées ; rien ne déborde à 300 px. */
@@ -652,10 +661,12 @@ main.samples-page .samples-head > div {
 /* Demandes à Mikado Deco (constat 18). */
 .request-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espace-10);
 }
 .request-form > label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espace-4);
 }
 .request-form select,

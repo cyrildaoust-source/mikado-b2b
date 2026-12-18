@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { DialogError } from "../ui/DialogError";
+import { useEffect, useId } from "react";
 import { Link, useFetcher } from "react-router";
 import { LEGAL_FORMS } from "../../domain/firm-legal";
 import type { Address } from "../../domain/postal-address";
@@ -31,6 +32,7 @@ export function FirmFields({
   onDone: () => void;
 }) {
   const { t, list } = useT();
+  const formId = useId();
   const f = useFetcher<{ ok?: string; error?: string; field?: string; missing?: string[]; vars?: Vars }>();
   // Erreur du serveur, traduite ; les champs manquants le sont un par un.
   const message = f.data?.error
@@ -42,18 +44,31 @@ export function FirmFields({
   }, [f.state, f.data]);
   const issue = (name: string) =>
     f.state === "idle" && f.data?.error && f.data.field === name ? (
-      <p role="alert" className="error">
-        {message}
-      </p>
+      <DialogError>{message}</DialogError>
     ) : null;
   const has = (k: string) => fields.includes(k);
   const shown = (field?: string) =>
     Boolean(field) &&
     (has(field!) || (has("street") && ["postalCode", "city"].includes(field!)));
   return (
-    <Modal title={t("Compléter Mon bureau")} onClose={onClose}>
-      <p className="muted">{t("Le PDF imprime ces mentions. Elles restent dans Mon bureau.")}</p>
-      <f.Form method="post" className="quote-firm-form">
+    <Modal
+      title={t("Compléter Mon bureau")}
+      onClose={onClose}
+      stable={has("street") || fields.length > 3 ? "lg" : fields.length > 1 ? "md" : "sm"}
+      footer={
+        <footer className="modal-actions">
+          <Button variant="secondary" type="button" onClick={onClose}>
+            {t("Annuler")}
+          </Button>
+          <Button type="submit" form={formId} disabled={busy} aria-busy={busy || undefined}
+            className="relative px-6 aria-busy:before:absolute aria-busy:before:left-2 aria-busy:before:mr-0">
+            {t("Enregistrer et continuer")}
+          </Button>
+        </footer>
+      }
+    >
+      <p className="muted m-0">{t("Le PDF imprime ces mentions. Elles restent dans Mon bureau.")}</p>
+      <f.Form method="post" className="quote-firm-form" id={formId}>
         <input type="hidden" name="intent" value="firm" />
         {has("legalForm") && (
           <label>
@@ -103,14 +118,6 @@ export function FirmFields({
             <Link to={`/app/cabinet?retour=/app/quotes/${quoteId}`}>{t("Ouvrir Mon bureau")}</Link>
           </p>
         )}
-        <footer className="modal-actions">
-          <Button variant="secondary" type="button" onClick={onClose}>
-            {t("Annuler")}
-          </Button>
-          <Button disabled={busy} aria-busy={busy || undefined}>
-            {busy ? t("Enregistrement…") : t("Enregistrer et continuer")}
-          </Button>
-        </footer>
       </f.Form>
     </Modal>
   );

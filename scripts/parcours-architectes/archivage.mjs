@@ -28,9 +28,11 @@ export default async function (browser, base) {
     await b.goto(base + path, { waitUntil: "networkidle" });
     const premier = await confirmation(b);
     const perte = await confirmation(a);
+    const cadre = await perte.boundingBox();
     await perte.getByRole("radio", { name: "Projet perdu" }).check();
     await perte.getByRole("combobox").selectOption("delay");
     await perte.getByRole("textbox").fill("Report en janvier");
+    assert.deepEqual(await perte.boundingBox(), cadre, "Le motif de perte redimensionne la fenêtre");
     await confirmer(perte);
     await a.waitForURL(/\/app\/devis/);
     await conflit(premier);

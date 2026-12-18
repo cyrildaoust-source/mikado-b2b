@@ -1,0 +1,97 @@
+/* La recherche reste visible pendant le défilement et la pagination. */
+.quote-picker-dialog .modal-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  scrollbar-gutter: auto;
+}
+.quote-picker-dialog .picker-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.quote-picker-dialog .picker-list {
+  flex: 1;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  scrollbar-gutter: stable;
+}
+.quote-picker-dialog .picker-text :is(strong, small) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.quote-picker-dialog .modal-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: calc(var(--touch) + var(--espace-12));
+}
+.quote-picker-dialog .modal-actions button { min-height: var(--touch); }
+
+/* La photo ne s'étire pas à l'arrivée de la description. */
+.product-summary-dialog .product-summary-photo {
+  align-self: start;
+  width: 100%;
+}
+.product-summary-dialog .product-summary-description p {
+  max-height: none;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.product-summary-dialog .modal-actions > [data-slot="button"] { min-height: var(--touch); }
+
+/* Depuis un devis, la finition et la répartition défilent ensemble. */
+.quote-finish-dialog .finish-body {
+  grid-template-columns: var(--taille-180) minmax(0, 1fr);
+}
+.quote-finish-dialog .finish-choice { min-width: 0; }
+.quote-finish-dialog .room-options {
+  max-height: none;
+  overflow: visible;
+}
+.quote-finish-dialog [data-slot="dialog-footer"] {
+  border-top: var(--trait-1) solid var(--line);
+  padding-top: var(--espace-12);
+}
+.quote-finish-dialog [data-slot="dialog-footer"] > span {
+  display: flex;
+  align-items: center;
+  min-height: var(--taille-24);
+  overflow-wrap: anywhere;
+}
+.quote-finish-dialog [data-slot="dialog-footer"] > button { min-height: var(--touch); }
+@media (min-width: 640px) {
+  .quote-finish-dialog [data-slot="dialog-footer"] > button { width: var(--taille-220); }
+}
+@media (max-width: 700px) {
+  .product-summary-dialog .product-summary-photo { justify-self: center; }
+  .product-summary-dialog .modal-actions > [data-slot="button"] { width: 100%; }
+  .quote-finish-dialog .finish-body {
+    grid-template-columns: var(--taille-64) minmax(0, 1fr);
+    gap: var(--espace-12);
+    align-items: center;
+  }
+  .quote-finish-dialog .finish-choice:has(.finish-count) { display: contents; }
+  .quote-finish-dialog .finish-count { flex-wrap: wrap; }
+  .quote-finish-dialog .product-option { grid-column: 1 / -1; }
+}
+
+/* Conserver la largeur des colonnes en retirant une référence. */
+@media (min-width: 701px) {
+  .choice-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--taille-200)), 1fr));
+  }
+}
+.choice-grid[data-single="true"] { grid-template-columns: minmax(0, 1fr); }
+.choice-grid > div {
+  grid-row: span 6;
+  grid-template-rows: subgrid;
+}
+.choice-grid > div, .choice-grid a { grid-template-columns: minmax(0, 1fr); }
+.choice-grid a { align-content: start; }
+.choice-grid .shown-price { justify-items: start; }
+.choice-grid > div > button {
+  grid-row: -2;
+  min-height: var(--touch);
+}

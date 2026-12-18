@@ -1,4 +1,4 @@
-import { useState, type ComponentPropsWithoutRef } from "react";
+import { useId, useState, type ComponentPropsWithoutRef } from "react";
 import { cents, useManualPrices } from "./ManualPrices";
 import { dashed, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
 import {
@@ -51,6 +51,7 @@ export function ManualLineDialog({ entry, onClose, onSave }: {
   const { t, money, lang } = useT();
   const { kind, line } = entry;
   const check = useVerification();
+  const formId = useId();
   const fixed = line?.chargePercent == null;
   const { rate, format, field: source, calculation, value, setDraft } = useManualPrices(line);
   const [cost, setCost] = useState(() => format(line?.unitCost));
@@ -101,8 +102,20 @@ export function ManualLineDialog({ entry, onClose, onSave }: {
   }
 
   return (
-    <Modal title={line ? labels.edit : labels.title} onClose={onClose}>
+    <Modal
+      title={line ? labels.edit : labels.title}
+      onClose={onClose}
+      stable={fixed ? "xl" : "lg"}
+      className="sm:max-w-xl"
+      footer={
+        <footer className="modal-actions">
+          <Button variant="secondary" type="button" className="max-sm:px-2" onClick={onClose}>{t("Annuler")}</Button>
+          <Button type="submit" form={formId} className="max-sm:px-2">{line ? t("Enregistrer") : labels.submit}</Button>
+        </footer>
+      }
+    >
       <form
+        id={formId}
         className="grid min-w-0 grid-cols-1 gap-3 [&_.champ-nom]:text-sm"
         {...check.props}
         onSubmit={(event) => {
@@ -134,6 +147,21 @@ export function ManualLineDialog({ entry, onClose, onSave }: {
               {priceField("net")}
               {priceField("gross")}
             </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <p className="champ-aide">
+                {t("TVA {rate} %", { rate })}
+                <span className="max-sm:hidden"> · {t("Saisissez l’un des deux prix.")}</span>
+              </p>
+              {(!line || line.qty === 1 || measured) && (
+                <Button type="button" variant="link" size="sm" className="w-(--taille-160) justify-end px-0" aria-expanded={measured} onClick={() => {
+                  check.effacer("area");
+                  if (measured) setDraft({ field: source, text: format((total ?? calculation)?.[source]) });
+                  setSurface(measured ? null : "");
+                }}>
+                  {measured ? t("Revenir au prix fixe") : t("Calculer au m²")}
+                </Button>
+              )}
+            </div>
             {measured && (
               <div className="grid min-w-0 grid-cols-2 items-start gap-3">
                 <Champ label={t("Surface (m²)")} erreur={check.erreurs.area}>
@@ -156,21 +184,6 @@ export function ManualLineDialog({ entry, onClose, onSave }: {
                 </output>
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
-              <p className="champ-aide">
-                {t("TVA {rate} %", { rate })}
-                <span className="max-sm:hidden"> · {t("Saisissez l’un des deux prix.")}</span>
-              </p>
-              {(!line || line.qty === 1 || measured) && (
-                <Button type="button" variant="link" size="sm" className="px-0" onClick={() => {
-                  check.effacer("area");
-                  if (measured) setDraft({ field: source, text: format((total ?? calculation)?.[source]) });
-                  setSurface(measured ? null : "");
-                }}>
-                  {measured ? t("Revenir au prix fixe") : t("Calculer au m²")}
-                </Button>
-              )}
-            </div>
           </div>
         ) : (
           <p>{t("Pourcentage des produits")} · {line.chargePercent} %</p>
@@ -214,10 +227,6 @@ export function ManualLineDialog({ entry, onClose, onSave }: {
             {t("Article à livrer")}
           </label>
         </div>
-        <footer className="flex flex-wrap justify-end gap-2 border-t border-border pt-3">
-          <Button variant="secondary" type="button" className="max-sm:px-2" onClick={onClose}>{t("Annuler")}</Button>
-          <Button type="submit" className="max-sm:px-2">{line ? t("Enregistrer") : labels.submit}</Button>
-        </footer>
       </form>
     </Modal>
   );

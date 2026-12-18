@@ -103,7 +103,10 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--espace-8);
+  border-top: var(--trait-1) solid var(--line);
+  padding-top: var(--espace-12);
 }
+.issues-form-actions > button { min-height: var(--touch); }
 .issues-form > p {
   margin: 0;
 }

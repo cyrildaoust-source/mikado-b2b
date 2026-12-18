@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Form, Link, useFetcher, useLoaderData, useNavigate, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 import { ArrowRight, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import db from "../db.server";
@@ -224,6 +224,7 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
   const [projectKey, setProjectKey] = useState(project ? initial : "");
   const [listKey, setListKey] = useState(project ? "l:" : initial);
   const [name, setName] = useState("");
+  const formId = useId();
   const [removing, setRemoving] = useState(false);
   const photos = [scene, ...(scene.others ?? [])];
   const photo = photos[index];
@@ -247,8 +248,31 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
 
   return (
     <Modal title={scene.id ? t("Image enregistrée") : t("Enregistrer une inspiration")}
-      onClose={onClose} wide>
-      <div className="scene-dialog">
+      className="scene-dialog sm:max-w-(--taille-900)" stable="lg" onClose={onClose}
+      footer={
+        <footer className="modal-actions scene-actions">
+          {removing ? (
+            <>
+              <Button type="button" disabled={busy} variant="secondary" onClick={() => setRemoving(false)}>{t("Annuler")}</Button>
+              <Button type="submit" form={formId} disabled={busy} name="intent" value="remove">{t("Retirer")}</Button>
+            </>
+          ) : (
+            <>
+              <Button type="submit" form={formId} disabled={busy || same || !destination} aria-busy={busy || undefined}>
+                {same ? <><Check aria-hidden="true" />{t("Déjà enregistrée")}</>
+                  : scene.id ? t("Copier ici") : t("Enregistrer")}
+              </Button>
+              {scene.id && (
+                <Button type="submit" form={formId} variant="secondary" name="move" value={scene.id} disabled={busy || !destination || scene.collection === collection}>
+                  {t("Déplacer ici")}
+                </Button>
+              )}
+            </>
+          )}
+        </footer>
+      }
+    >
+      <div className="scene-layout">
         <div className="scene-detail">
           <img src={sized(photo.image, 1280)} alt={photo.alt} />
           {photos.length > 1 && (
@@ -268,19 +292,13 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
             <Link to={productLink(`/app/catalogue/${scene.productId}`)}>{t("Voir le produit")}<ArrowRight aria-hidden="true" /></Link>
           </Button>
         </div>
-        <editor.Form method="post" className="scene-save" preventScrollReset>
+        <editor.Form id={formId} method="post" className="scene-save" preventScrollReset>
           <input type="hidden" name="productId" value={scene.productId} />
           <input type="hidden" name="imageKey" value={photo.imageKey} />
           <input type="hidden" name="target" value={target} />
           {scene.id && <input type="hidden" name="id" value={scene.id} />}
           {removing ? (
-            <>
-              <strong>{t("Retirer cette image de la sélection ?")}</strong>
-              <div className="scene-actions">
-                <Button type="button" disabled={busy} variant="secondary" onClick={() => setRemoving(false)}>{t("Annuler")}</Button>
-                <Button type="submit" disabled={busy} name="intent" value="remove">{t("Retirer")}</Button>
-              </div>
-            </>
+            <strong>{t("Retirer cette image de la sélection ?")}</strong>
           ) : (
             <>
               <div className="scene-switch" role="group" aria-label={t("Enregistrer dans")}>
@@ -293,12 +311,12 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
               </div>
               {project ? (
                 projects.length > 0 ? (
-                  <ChoiceSelect label={t("Projet")} value={projectKey} onChange={setProjectKey} disabled={busy}
+                  <ChoiceSelect compact label={t("Projet")} value={projectKey} onChange={setProjectKey} disabled={busy}
                     options={[{ value: "", label: t("Choisir un projet") }, ...projects]} />
                 ) : <p>{t("Aucun projet actif. Utilisez une liste personnelle.")}</p>
               ) : (
                 <>
-                  <ChoiceSelect label={t("Liste")} value={listKey} onChange={setListKey} disabled={busy}
+                  <ChoiceSelect compact label={t("Liste")} value={listKey} onChange={setListKey} disabled={busy}
                     options={[...lists, { value: "new", label: t("Créer une liste") }]} />
                   {target === "new" && (
                     <Input name="name" required maxLength={80} aria-label={t("Nom de la liste")}
@@ -310,17 +328,6 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
               <p className="muted">{project
                 ? t("L’image sera disponible dans le mood board. Le devis reste inchangé.")
                 : t("Cette liste est privée. Vous pourrez aussi enregistrer l’image dans un projet.")}</p>
-              <div className="scene-actions">
-                <Button type="submit" disabled={busy || same || !destination} aria-busy={busy || undefined}>
-                  {same ? <><Check aria-hidden="true" />{t("Déjà enregistrée")}</>
-                    : scene.id ? t("Copier ici") : t("Enregistrer")}
-                </Button>
-                {scene.id && scene.collection !== collection && (
-                  <Button type="submit" variant="secondary" name="move" value={scene.id} disabled={busy || !destination}>
-                    {t("Déplacer ici")}
-                  </Button>
-                )}
-              </div>
               {scene.id && (
                 <Button type="button" variant="link" disabled={busy} onClick={() => setRemoving(true)}>
                   {t("Retirer de la sélection")}

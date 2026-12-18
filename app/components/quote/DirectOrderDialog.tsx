@@ -1,3 +1,4 @@
+import { DialogError } from "../ui/DialogError";
 import { useRef } from "react";
 import type { FetcherWithComponents } from "react-router";
 import { ConfirmFormDialog } from "../ui/ConfirmDialog";
@@ -35,6 +36,7 @@ export function DirectOrderDialog({
 
   return (
     <ConfirmFormDialog
+      stable="xl"
       title={t("Commander la R{n} ?", { n: p.publishedNumber })}
       confirmLabel={t("Commander")}
       busy={busy}
@@ -173,9 +175,7 @@ export function DirectOrderDialog({
         </label>
         {check.erreurs.firm && <p className="champ-erreur" id="order-firm-error">{check.erreurs.firm}</p>}
         {f.data?.error && !f.data.field && (
-          <p role="alert" className="error">
-            {t(f.data.error, f.data.vars)}
-          </p>
+          <DialogError>{t(f.data.error, f.data.vars)}</DialogError>
         )}
       </f.Form>
     </ConfirmFormDialog>

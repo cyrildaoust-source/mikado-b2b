@@ -167,8 +167,40 @@ export function PresentationsModal({
     <Modal
       title={t("Documents")}
       wide
+      stable="xl"
       className="presentation-dialog"
       onClose={onClose}
+      footer={(
+        <footer className="modal-actions presentation-actions">
+          <Button variant="secondary"
+            type="button"
+            onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
+            disabled={!changed}
+          >
+            {t("Réglages d’origine")}
+          </Button>
+          {(canFreeze || blocked) && (
+            <Button variant={blocked ? "default" : "secondary"} type="button" onClick={onPrepare}>
+              {t("Figer la version")}
+            </Button>
+          )}
+          {blocked ? (
+            <>
+              <Button variant="secondary" type="button" disabled>{t("Aperçu")}</Button>
+              <Button variant="secondary" type="button" disabled>{t("Télécharger")}</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" asChild>
+                <a href={`${href}&apercu=1`} target="_blank" rel="noopener">{t("Aperçu")}</a>
+              </Button>
+              <Button asChild>
+                <a href={href} download>{t("Télécharger")}</a>
+              </Button>
+            </>
+          )}
+        </footer>
+      )}
     >
       <div className="presentation-body">
         <p className="presentation-intro">
@@ -240,56 +272,14 @@ export function PresentationsModal({
             </p>
           )}
         </fieldset>
+        {(blocked || dirty) && (
+          <p className="presentation-status warn" role="status">
+            {blocked
+              ? t("Le devis commercial part d’une version figée.")
+              : t("Non enregistré : le PDF reprend le dernier brouillon enregistré.")}
+          </p>
+        )}
       </div>
-      <footer className="modal-actions">
-        {blocked ? (
-          <span className="presentation-status warn">
-            {t("Le devis commercial part d’une version figée.")}
-          </span>
-        ) : dirty ? (
-          <span className="presentation-status warn">
-            {t("Non enregistré : le PDF reprend le dernier brouillon enregistré.")}
-          </span>
-        ) : (
-          <span className="presentation-status" />
-        )}
-        <Button variant="secondary"
-          type="button"
-          onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
-          disabled={!changed}
-        >
-          {t("Réglages d’origine")}
-        </Button>
-        {blocked ? (
-          <>
-            <Button variant="secondary" type="button" disabled>
-              {t("Aperçu")}
-            </Button>
-            <Button type="button" onClick={onPrepare}>
-              {t("Figer la version")}
-            </Button>
-          </>
-        ) : (
-          <>
-            {canFreeze && (
-              <Button variant="secondary" type="button" onClick={onPrepare}>
-                {t("Figer la version")}
-              </Button>
-            )}
-            <a
-              className="button"
-              href={`${href}&apercu=1`}
-              target="_blank"
-              rel="noopener"
-            >
-              {t("Aperçu")}
-            </a>
-            <a className="button primary" href={href} download>
-              {t("Télécharger")}
-            </a>
-          </>
-        )}
-      </footer>
     </Modal>
   );
 }

@@ -37,16 +37,21 @@ function PendingDialog({ failed, onClose, title, fallback }: DialogProps & { fai
       aria-label={content ? undefined : message}
       aria-labelledby={content ? heading : undefined}
       onCancel={onClose}
-      className={failed || waiting ? undefined : "opacity-0 backdrop:opacity-0"}
+      data-loading={failed ? undefined : waiting ? "visible" : "pending"}
     >
-      {content ? (
+      {!failed ? (
+        <>
+          <span role="status">{message}</span>
+          <Button type="button" variant="secondary" onClick={onClose}>{t("Annuler")}</Button>
+        </>
+      ) : content ? (
         <>
           <span id={heading} hidden>{title}</span>
           {content}
         </>
       ) : (
         <>
-          <p role={failed ? "alert" : "status"}>{message}</p>
+          <p role="alert">{message}</p>
           <div className="modal-actions">
             <Button type="button" variant="secondary" onClick={onClose}>{t("Annuler")}</Button>
           </div>

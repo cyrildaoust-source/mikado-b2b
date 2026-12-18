@@ -1,3 +1,4 @@
+import { DialogError } from "../ui/DialogError";
 import { formatList } from "../../i18n/core";
 import { shareDay } from "./ShareStatus";
 import { useEffect, useRef, useState } from "react";
@@ -142,7 +143,72 @@ export function ShareDialog({
   );
 
   return (
-    <Modal title={t("Partager la R{n}", { n })} wide onClose={onClose}>
+    <Modal
+      title={t("Partager la R{n}", { n })}
+      className="share-dialog sm:max-w-(--taille-720)"
+      stable="lg"
+      onClose={onClose}
+      footer={(
+        <footer className="modal-actions share-actions">
+          {mode === "link" && live && !url && (
+            <Button variant="link" type="button" onClick={() => setConfirm("unshare")}>
+              {t("Retirer le lien")}
+            </Button>
+          )}
+          {mode === "pdf" && (
+            <Button variant="secondary" type="button" onClick={onDownload}>
+              {t("Télécharger le PDF")}
+            </Button>
+          )}
+          {mode === "email" && (
+            <Button
+              type="button"
+              disabled={!clientEmail || sending}
+              aria-busy={sending || undefined}
+              onClick={() =>
+                mail.submit({ intent: "share-send", version, message }, { method: "post" })
+              }
+            >
+              {sending ? t("Envoi…") : t("Envoyer")}
+            </Button>
+          )}
+          {mode === "link" &&
+            (url ? (
+              <Button type="button" onClick={copy}>
+                {copied ? t("Copié") : t("Copier le lien")}
+              </Button>
+            ) : live ? (
+              <Button
+                type="button"
+                disabled={linkBusy}
+                onClick={() => setConfirm("replace")}
+              >
+                {t("Remplacer le lien")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                disabled={linkBusy}
+                aria-busy={linkBusy || undefined}
+                onClick={() => createLink(false)}
+              >
+                {linkBusy ? t("Création du lien…") : t("Créer le lien")}
+              </Button>
+            ))}
+          {mode === "pdf" && !sentAt && (
+            <Button
+              type="button"
+              onClick={() => {
+                onMarkSent();
+                onClose();
+              }}
+            >
+              {t("Marquer comme envoyé")}
+            </Button>
+          )}
+        </footer>
+      )}
+    >
       <p className="share-dialog-recap">
         {tx("{client} · R{n} · {amount}", { client: clientName, n, amount })}
         {clientDocument && (
@@ -226,9 +292,7 @@ export function ShareDialog({
             )}
           </div>
           {mailError && (
-            <p role="alert" className="error">
-              {mailError}
-            </p>
+            <DialogError>{mailError}</DialogError>
           )}
         </div>
       )}
@@ -248,9 +312,7 @@ export function ShareDialog({
                 />
               </div>
               {mailError && (
-                <p role="alert" className="error">
-                  {mailError}
-                </p>
+                <DialogError>{mailError}</DialogError>
               )}
               {copied && <p className="muted">{t("Copié. La R{n} est marquée envoyée.", { n })}</p>}
             </>
@@ -270,9 +332,7 @@ export function ShareDialog({
             </p>
           )}
           {!linkBusy && link.data?.error && (
-            <p role="alert" className="error">
-              {t(link.data.error)}
-            </p>
+            <DialogError>{t(link.data.error)}</DialogError>
           )}
         </div>
       )}
@@ -286,65 +346,6 @@ export function ShareDialog({
           </p>
         </div>
       )}
-
-      <footer className="modal-actions">
-        {mode === "link" && live && !url && (
-          <Button variant="link" type="button" onClick={() => setConfirm("unshare")}>
-            {t("Retirer le lien")}
-          </Button>
-        )}
-        {mode === "pdf" && (
-          <Button variant="secondary" type="button" onClick={onDownload}>
-            {t("Télécharger le PDF")}
-          </Button>
-        )}
-        {mode === "email" && (
-          <Button
-            type="button"
-            disabled={!clientEmail || sending}
-            aria-busy={sending || undefined}
-            onClick={() =>
-              mail.submit({ intent: "share-send", version, message }, { method: "post" })
-            }
-          >
-            {sending ? t("Envoi…") : t("Envoyer")}
-          </Button>
-        )}
-        {mode === "link" &&
-          (url ? (
-            <Button type="button" onClick={copy}>
-              {copied ? t("Copié") : t("Copier le lien")}
-            </Button>
-          ) : live ? (
-            <Button
-              type="button"
-              disabled={linkBusy}
-              onClick={() => setConfirm("replace")}
-            >
-              {t("Remplacer le lien")}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              disabled={linkBusy}
-              aria-busy={linkBusy || undefined}
-              onClick={() => createLink(false)}
-            >
-              {linkBusy ? t("Création du lien…") : t("Créer le lien")}
-            </Button>
-          ))}
-        {mode === "pdf" && !sentAt && (
-          <Button
-            type="button"
-            onClick={() => {
-              onMarkSent();
-              onClose();
-            }}
-          >
-            {t("Marquer comme envoyé")}
-          </Button>
-        )}
-      </footer>
 
       {confirm === "replace" && live && (
         <ConfirmDialog
@@ -410,9 +411,7 @@ export function UnshareConfirm({
     >
       <p>{t("{client} ne pourra plus ouvrir la proposition ni l’accepter.", { client: clientName })}</p>
       {f.data?.error && (
-        <p role="alert" className="error">
-          {t(f.data.error)}
-        </p>
+        <DialogError>{t(f.data.error)}</DialogError>
       )}
     </ConfirmDialog>
   );

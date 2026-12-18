@@ -1823,7 +1823,13 @@ export default function Editor({
   let leaveDialog: ReactNode = null;
   if (leave.state === "blocked" && dirty) {
     const title = failed ? tt("Modifications non enregistrées") : tt("Enregistrement…");
-    const content = (
+    // Garder « Continuer » au même endroit si l’enregistrement échoue.
+    const actions = (
+      <footer className="modal-actions">
+        <Button variant="secondary" onClick={leave.reset}>{tt("Continuer le devis")}</Button>
+      </footer>
+    );
+    const messages = (
       <>
         <p role="status">
           {failed ? error : tt("Le devis se fermera après l’enregistrement.")}
@@ -1831,26 +1837,25 @@ export default function Editor({
         {failed && draft.storageError && (
           <p role="alert">{tt("Impossible de garder une copie sur cet appareil.")}</p>
         )}
-        <footer className="modal-actions">
-          <Button variant="secondary" onClick={leave.reset}>{tt("Continuer le devis")}</Button>
-          {failed && (
-            <>
-              <Button variant="destructive" onClick={discard}>{tt("Abandonner les modifications")}</Button>
-              {!draft.storageError && (
-                <Button onClick={() => {
-                  if (draft.keep()) leave.proceed();
-                }}>
-                  {tt("Garder une copie et quitter")}
-                </Button>
-              )}
-            </>
-          )}
-        </footer>
       </>
     );
+    const alternatives = failed && (
+      <div className="grid gap-2">
+        {!draft.storageError && (
+          <Button onClick={() => {
+            if (draft.keep()) leave.proceed();
+          }}>
+            {tt("Garder une copie et quitter")}
+          </Button>
+        )}
+        <Button variant="destructive" onClick={discard}>{tt("Abandonner les modifications")}</Button>
+      </div>
+    );
     leaveDialog = (
-      <Modal title={title} onClose={leave.reset} fallback={<><h2>{title}</h2>{content}</>}>
-        {content}
+      <Modal title={title} stable="sm" onClose={leave.reset} footer={actions}
+        fallback={<><h2>{title}</h2>{messages}{actions}{alternatives}</>}>
+        {messages}
+        {alternatives}
       </Modal>
     );
   }
@@ -2630,7 +2635,7 @@ export default function Editor({
         </ConfirmDialog>
       )}
       {modal === "versions" && (
-        <Modal title={tt("Versions")} onClose={() => setModal(null)}>
+        <Modal title={tt("Versions")} stable={locked ? undefined : "sm"} onClose={() => setModal(null)}>
           <ul className="quote-versions">
             {q.revisions
               .filter((r) => r.publishedNumber)

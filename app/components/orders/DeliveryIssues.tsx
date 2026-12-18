@@ -1,5 +1,6 @@
+import { DialogError } from "../ui/DialogError";
 import { StatusBadge } from "~/components/StatusBadge";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useFetcher } from "react-router";
 import { ISSUE_KINDS, ISSUE_STATUSES } from "../../domain/delivery-issue";
 import type { IssueView } from "../../services/delivery-issues.server";
@@ -184,6 +185,7 @@ function IssueDialog({
   const { t } = useT();
   const toast = useToast();
   const f = useFetcher<Result>();
+  const formId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -194,8 +196,18 @@ function IssueDialog({
   }, [f.state, f.data]);
   const sending = busy || f.state !== "idle";
   return (
-    <Modal title={t("Signaler un problème")} onClose={onClose}>
-      <form
+    <Modal title={t("Signaler un problème")} onClose={onClose} stable="lg" footer={
+        <div className="issues-form-actions">
+          <Button variant="secondary" type="button" onClick={onClose}>
+            {t("Annuler")}
+          </Button>
+          <Button type="submit" form={formId} disabled={sending} aria-busy={sending || undefined}
+            className="relative px-6 aria-busy:before:absolute aria-busy:before:left-2 aria-busy:before:mr-0">
+            {t("Envoyer à Mikado Pro")}
+          </Button>
+        </div>
+    }>
+      <form id={formId}
         className="issues-form"
         onSubmit={async (e) => {
           e.preventDefault();
@@ -262,18 +274,8 @@ function IssueDialog({
           {t("Mikado Pro suit le signalement avec la marque et vous répond ici.")}
         </p>
         {(error || f.data?.error) && (
-          <p className="error" role="alert">
-            {error || t(f.data?.error ?? "")}
-          </p>
+          <DialogError>{error || t(f.data?.error ?? "")}</DialogError>
         )}
-        <div className="issues-form-actions">
-          <Button variant="secondary" type="button" onClick={onClose}>
-            {t("Annuler")}
-          </Button>
-          <Button disabled={sending} aria-busy={sending || undefined}>
-            {sending ? t("Envoi…") : t("Envoyer à Mikado Pro")}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

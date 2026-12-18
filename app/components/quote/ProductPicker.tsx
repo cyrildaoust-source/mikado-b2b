@@ -54,7 +54,7 @@ export function ProductPicker({
       setItems((old) => (after ? [...old, ...d.items] : d.items));
       setNext(d.next);
     } catch {
-      setError("Recherche indisponible. Réessayez.");
+      if (n === seq.current) setError("Recherche indisponible. Réessayez.");
     } finally {
       if (n === seq.current) setBusy(false);
     }
@@ -68,6 +68,10 @@ export function ProductPicker({
   }, []);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const type = (value: string) => {
+    // Ignorer la réponse précédente dès la frappe, même pendant le délai de recherche.
+    seq.current++;
+    setBusy(true);
+    setError("");
     setSearch(value);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void lookup(undefined, value), 300);
@@ -75,8 +79,25 @@ export function ProductPicker({
   const isProducts = kind === "products";
   return (
     <Modal
+      stable="lg"
+      className="quote-picker-dialog"
       title={isProducts ? t("Choisir des produits") : t("Choisir un client")}
       onClose={onClose}
+      footer={isProducts && (
+        <footer className="modal-actions">
+          <span>
+            {selected.length
+              ? (selected.length > 1 ? t("{length} produits choisis", { length: selected.length }) : t("{length} produit choisi", { length: selected.length }))
+              : t("Cochez les produits à ajouter")}
+          </span>
+          <Button
+            disabled={!selected.length || busy}
+            onClick={() => onSelect({ kind: "lines", lines: selected })}
+          >
+            {t("Ajouter")}
+          </Button>
+        </footer>
+      )}
     >
       <form
         className="picker-search"
@@ -94,7 +115,6 @@ export function ProductPicker({
             isProducts ? t("Nom du produit ou référence") : t("Nom, société ou e-mail")
           }
           value={search}
-          autoFocus
           onChange={(e) => type(e.target.value)}
         />
       </form>
@@ -183,21 +203,6 @@ export function ProductPicker({
         >
           {t("Afficher plus")}
         </button>
-      )}
-      {isProducts && (
-        <footer className="modal-actions">
-          <span>
-            {selected.length
-              ? (selected.length > 1 ? t("{length} produits choisis", { length: selected.length }) : t("{length} produit choisi", { length: selected.length }))
-              : t("Cochez les produits à ajouter")}
-          </span>
-          <Button
-            disabled={!selected.length || busy}
-            onClick={() => onSelect({ kind: "lines", lines: selected })}
-          >
-            {t("Ajouter")}
-          </Button>
-        </footer>
       )}
     </Modal>
   );

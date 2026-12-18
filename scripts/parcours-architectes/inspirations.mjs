@@ -14,9 +14,11 @@ export default async function inspirations(browser, base) {
   try {
     await image.click();
     assert.match(await source.getAttribute("href"), /\?devis=aucun$/);
+    const cadre = await dialog.boundingBox();
     await dialog.getByRole("combobox", { name: "Liste" }).click();
     await page.getByRole("option", { name: "Créer une liste" }).click();
     await dialog.getByLabel("Nom de la liste").fill("Bois clair");
+    assert.deepEqual(await dialog.boundingBox(), cadre, "Le champ de la nouvelle liste déplace la fenêtre");
     await save("Enregistrer");
     await page.getByRole("link", { name: "Mes listes" }).click();
     await page.getByRole("link", { name: "Bois clair" }).click();

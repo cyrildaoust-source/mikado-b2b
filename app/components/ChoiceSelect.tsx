@@ -5,7 +5,7 @@ type Choice = { value: string; label: string; detail?: string };
 const fullLabel = (choice: Choice) => [choice.label, choice.detail].filter(Boolean).join(" · ");
 
 export function ChoiceSelect({
-  label, options, value, onChange, name, disabled, describedBy, inline = false, placeholder, contentClassName,
+  label, options, value, onChange, name, disabled, describedBy, inline = false, compact = !!name, placeholder, contentClassName,
 }: {
   label: string;
   options: readonly Choice[];
@@ -15,6 +15,7 @@ export function ChoiceSelect({
   disabled?: boolean;
   describedBy?: string;
   inline?: boolean;
+  compact?: boolean;
   placeholder?: string;
   contentClassName?: string;
 }) {
@@ -70,8 +71,8 @@ export function ChoiceSelect({
       <SelectTrigger data-field={name} aria-label={label} aria-describedby={describedBy} title={current && fullLabel(current)}
         className="w-full min-w-0 cursor-pointer gap-3 bg-background px-3.5 py-2.5 text-left whitespace-normal shadow-none data-[size=default]:h-auto min-h-touch hover:border-muted-foreground data-[state=open]:border-(--choix)">
         {inline && <span className="shrink-0 text-muted-foreground">{label}</span>}
-        <span className={name ? "min-w-0 flex-1 truncate font-medium" : "min-w-0 flex-1 leading-snug font-medium wrap-anywhere"}
-          data-coupe-admise={name ? "Intitulé complet dans la liste" : undefined}>
+        <span className={compact ? "min-w-0 flex-1 truncate font-medium" : "min-w-0 flex-1 leading-snug font-medium wrap-anywhere"}
+          data-coupe-admise={compact ? "Intitulé complet dans la liste" : undefined}>
           <SelectValue placeholder={placeholder}>{current && fullLabel(current)}</SelectValue>
         </span>
       </SelectTrigger>
