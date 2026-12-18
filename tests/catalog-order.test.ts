@@ -27,3 +27,9 @@ test("tri stable des produits, délais inconnus en dernier et pertinence révers
   assert.deepEqual(prices("finitions"), [2, 3, 1, 4]);
   assert.deepEqual(prices(""), [3, 1, 2, 4]);
 });
+
+test("un prix inconnu vient en dernier dans les deux sens, même à côté d’un article gratuit", () => {
+  const cards = [NaN, 0, 250, 10].map((minPrice) => ({ minPrice, variants: 1, leadTime: null }));
+  assert.deepEqual(orderCards(cards, "prix-desc").map((p) => p.minPrice), [250, 10, 0, NaN]);
+  assert.deepEqual(orderCards(cards, "prix-asc").map((p) => p.minPrice), [0, 10, 250, NaN]);
+});

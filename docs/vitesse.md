@@ -56,13 +56,34 @@ demandes de photos à la fois, chacune sur une instance serveur neuve ; à 21 h 
 visite a attendu une connexion à la base (« Timed out fetching a new connection from the
 connection pool », limite de 5).
 
+## Tri du catalogue
+
+La page d'accueil du catalogue et la recherche libre par pertinence gardent la lecture
+paginée de Shopify. À l'ouverture des filtres, la liste des designers est disponible
+même sans marque. Pour une sélection de marques, catégories ou designers et pour
+les tris explicites, le serveur filtre et classe les fiches avant de charger les
+cartes de la page. Pour un modèle, il retient le prix de départ et additionne les
+finitions des versions sélectionnées.
+
+La tâche Vercel `/internal/catalogue` utilise le même `CRON_SECRET` que les autres
+tâches planifiées. Elle écrit dans `ReadCache` un index compressé par boutique,
+sans images ni liste de variantes. Elle relit les modifications toutes les dix
+minutes et reconstruit l'index complet chaque jour pour retirer aussi les fiches
+supprimées. Chaque instance en garde une copie en mémoire pendant deux minutes.
+
+Après la première mise en ligne, la première demande de tri ou de filtre peut
+attendre la création de l'index si la tâche n'a pas encore abouti. Une actualisation
+interrompue laisse l'index précédent disponible. Le serveur vérifie la visibilité
+et le stock demandé en relisant les cartes. Les fiches produit et le devis gardent
+leurs propres lectures de prix.
+
 ## Gains classés
 
 Une page déjà ouverte répond en 100 à 250 ms. Les attentes longues sont celles qui
 passent par Shopify ou par une instance neuve. C'est là que le facteur 10 existe.
 
-1. **Catalogue copié dans la base de l'outil.** Chaque recherche, filtre ou page de
-   catalogue jamais vue interroge l'API Admin Shopify : 0,8 à 1,2 s mesurées. Une copie
+1. **Catalogue copié dans la base de l'outil.** Au 14/12, chaque recherche, filtre ou
+   page de catalogue jamais vue interrogeait l'API Admin Shopify : 0,8 à 1,2 s mesurées. Une copie
    des 23 552 fiches et 179 280 variantes dans Postgres, tenue à jour par les webhooks
    Shopify (fiches, stock) et relue chaque nuit, ramènerait ces lectures vers 50 à
    150 ms, soit 8 à 10 fois plus vite sur le cœur de l'outil. Chantier de plusieurs

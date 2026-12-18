@@ -858,7 +858,7 @@ export function demoThumbnail(image: string) {
   return `/demo/illustrations/${key}.svg`;
 }
 
-function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
+export function demoMatches(filters: CatalogFilters, rules: BrandRule[]) {
   const words = literalFold(filters.q || "").split(/\s+/).filter(Boolean);
   const types = chosenTypes(filters);
   const pieces = shelfOf(filters.rayon) === "pieces";

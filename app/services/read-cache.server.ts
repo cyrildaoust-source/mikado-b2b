@@ -37,11 +37,11 @@ export function cached<T>(
 
 const running = new Map<string, Promise<unknown>>();
 
-export function recache<T>(key: string, load: () => Promise<T>): Promise<T> {
-  return refresh(key, load);
+export function recache<T>(key: string, load: () => Promise<T>, options?: { requireWrite: boolean }): Promise<T> {
+  return refresh(key, load, options?.requireWrite);
 }
 
-function refresh<T>(key: string, load: () => Promise<T>): Promise<T> {
+function refresh<T>(key: string, load: () => Promise<T>, requireWrite = false): Promise<T> {
   const busy = running.get(key);
   if (busy) /* SAFETY: la lecture en cours sous cette clé est celle de load, de type T. */ return busy as Promise<T>;
   const p = (async () => {
@@ -49,7 +49,10 @@ function refresh<T>(key: string, load: () => Promise<T>): Promise<T> {
     const json = JSON.stringify(value);
     await db.readCache
       .upsert({ where: { key }, create: { key, value: json }, update: { value: json, at: new Date() } })
-      .catch((e) => console.warn("[cache] écriture", key, e instanceof Error ? e.message.slice(0, 200) : e));
+      .catch((e) => {
+        if (requireWrite) throw e;
+        console.warn("[cache] écriture", key, e instanceof Error ? e.message.slice(0, 200) : e);
+      });
     return value;
   })().finally(() => running.delete(key));
   running.set(key, p);

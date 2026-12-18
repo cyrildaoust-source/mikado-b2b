@@ -155,6 +155,9 @@ export function Picker({
             </div>
           )}
           {options.map((o, i) => {
+            // Toutes marques confondues, les designers peuvent être nombreux.
+            // Menu fermé, seules les cases choisies participent au formulaire.
+            if (name === "designer" && searchAtOpen === null && !selected.includes(o.value)) return null;
             const match = matches?.[i];
             return (
               <Fragment key={o.value}>
