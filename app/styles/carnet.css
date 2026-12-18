@@ -83,7 +83,6 @@
   color: var(--surface);
 }
 .cn-count {
-  opacity: var(--opacite-0-7);
   font-variant-numeric: tabular-nums;
 }
 .cn-search {

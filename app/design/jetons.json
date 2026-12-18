@@ -3254,9 +3254,9 @@
     },
     {
       "variable": "--police-titre-pro",
-      "valeur": "\"Cormorant Garamond\", Georgia, serif",
+      "valeur": "\"Cormorant Garamond\", TitreProSecours, Georgia, serif",
       "groupe": "Polices",
-      "role": "Grands titres de l’espace architecte"
+      "role": "Grands titres des espaces architecte et administrateur"
     },
     {
       "variable": "--police-3",

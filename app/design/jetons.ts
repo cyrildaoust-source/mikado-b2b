@@ -547,7 +547,7 @@ export const JETONS = {
   "--ombre-5": "0 6px 18px rgba(16, 24, 40, 0.1)",
   "--ombre-13": "0 20px 60px rgba(0, 0, 0, 0.45)",
   "--ombre-16": "2px 0 6px rgba(22, 24, 26, 0.05)",
-  "--police-titre-pro": "\"Cormorant Garamond\", Georgia, serif",
+  "--police-titre-pro": "\"Cormorant Garamond\", TitreProSecours, Georgia, serif",
   "--police-3": "MikadoInter, Arial, sans-serif",
   "--police-4": "Arial, Helvetica, sans-serif",
   "--police-7": "\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
