@@ -1279,7 +1279,7 @@ p.payment-between {
   height: auto;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-small);
   background: none;
   color: var(--ink);
   font: inherit;
@@ -1307,7 +1307,7 @@ p.payment-between {
   height: auto;
   padding: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-small);
   background: none;
   cursor: zoom-in;
 }

@@ -24,8 +24,7 @@ import {
 } from "../domain/proposal";
 import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/seller";
 import { SALES_TERMS_URL } from "../domain/legal";
-import { safeImage } from "./LegacyQuoteDocument";
-import { sized } from "./catalog/image";
+import { onShopifyCdn, sized } from "./catalog/image";
 import { manualCaption, publicMeasure } from "../domain/manual-display";
 import { ManualVisual } from "./quote/ManualVisual";
 import { splitName } from "../domain/person";
@@ -36,7 +35,7 @@ import type { Vars } from "../i18n/core";
 import { SignCard } from "./SignCard";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
-import * as ServerRadio from "./ui/radio-group";
+import { RadioGroup, RadioGroupItem } from "./quote/VariantRadios";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
@@ -189,7 +188,7 @@ function FirstSentence({ text, more }: { text: string; more: string }) {
  */
 function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
   const { t } = useT();
-  const src = l.manualPhoto || safeImage(l.image);
+  const src = l.manualPhoto || (onShopifyCdn(l.image) ? l.image : "");
 
   if (!src) return <ManualVisual line={l} className="cp-photo" />;
   return (
@@ -209,11 +208,6 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
 }
 
 type Zoom = { src: string; name: string };
-
-// Garder toutes les propositions dans le HTML, même sans JavaScript.
-// Le navigateur charge les contrôles si le devis contient des alternatives.
-const RadioGroup = import.meta.env?.SSR ? ServerRadio.RadioGroup : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroup })));
-const RadioGroupItem = import.meta.env?.SSR ? ServerRadio.RadioGroupItem : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroupItem })));
 
 // Garder le formulaire dans le HTML, sans charger la recherche d’adresse
 // sur les propositions qui n’ont pas besoin d’une adresse de livraison.

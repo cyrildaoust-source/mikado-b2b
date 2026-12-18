@@ -126,7 +126,7 @@ import {
 } from "../domain/quote-status";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
-import { RadioGroup } from "~/components/ui/radio-group";
+import { RadioGroup } from "./quote/VariantRadios";
 import { NativeSelect } from "~/components/ui/native-select";
 import { Textarea } from "~/components/ui/textarea";
 import { Input } from "~/components/ui/input";
@@ -1241,20 +1241,22 @@ export default function Editor({
     if (g.items.length < 2) return rows;
 
     return (
-      <RadioGroup
-        className="block"
-        aria-label={tt("Variante de {name}", { name: g.items[0].name })}
-        disabled={busy || locked}
-        value={g.selected}
-        onValueChange={(selected) =>
-          change({
-            ...s,
-            groups: s.groups.map((x) => x.id === g.id ? { ...x, selected } : x),
-          })
-        }
-      >
-        {rows}
-      </RadioGroup>
+      <Suspense fallback={<p role="status">{tt("Chargement…")}</p>}>
+        <RadioGroup
+          className="block"
+          aria-label={tt("Variante de {name}", { name: g.items[0].name })}
+          disabled={busy || locked}
+          value={g.selected}
+          onValueChange={(selected) =>
+            change({
+              ...s,
+              groups: s.groups.map((x) => x.id === g.id ? { ...x, selected } : x),
+            })
+          }
+        >
+          {rows}
+        </RadioGroup>
+      </Suspense>
     );
   }
 

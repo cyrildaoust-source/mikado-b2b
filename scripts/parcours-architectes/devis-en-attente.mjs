@@ -37,6 +37,10 @@ export default async function devisEnAttente(browser, base) {
     await save("Ajouter la ligne");
     const badge = row.getByRole("button", { name: /Devis en attente/ });
     await badge.waitFor();
+    await page.setViewportSize({ width: 320, height: 740 });
+    await row.getByText("R-17", { exact: true }).waitFor();
+    assert.ok(await row.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    await page.setViewportSize({ width: 1440, height: 900 });
     assert.match(await row.innerText(), /R-17/);
     assert.doesNotMatch(await row.innerText(), /€/);
     await button("Autres actions pour " + name).click();

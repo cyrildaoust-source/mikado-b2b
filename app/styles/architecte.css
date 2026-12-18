@@ -788,7 +788,7 @@ body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [d
 .catalogue-pane .catalogue-item[draggable=true]:is(:active, .is-dragging) {
   background: var(--surface);
 }
-.quote-lot .product-heading :is(.product-thumb, .product-placeholder, .product-thumb-button) {
+.quote-lot .product-heading :is(.product-thumb, .product-placeholder) {
   border-radius: var(--radius-small);
 }
 .pro-app[data-espace-pro] .product-row .product-thumb {

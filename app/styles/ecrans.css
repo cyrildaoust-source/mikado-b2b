@@ -85,10 +85,12 @@
     overflow-wrap: anywhere;
     text-align: left;
   }
-  .quote-lot .product-name > .muted,
-  .quote-lot .lot-part-name > .muted,
-  .quote-lot .product-heading:has(> [role="radio"]) .product-name > small {
+  .quote-lot .product-name > span.muted:not([data-reference]),
+  .quote-lot .lot-part-name > .muted {
     display: none;
+  }
+  .quote-lot .product-name > [data-reference] {
+    overflow-wrap: anywhere;
   }
   .quote-lot .lot-part {
     grid-template-columns: var(--taille-64) minmax(0, 1fr) var(--taille-36);

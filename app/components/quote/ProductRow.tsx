@@ -15,7 +15,7 @@ import { DropdownMenuItem } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
 import { Disclosure } from "../Disclosure";
 import { Checkbox } from "~/components/ui/checkbox";
-import { RadioGroupItem } from "~/components/ui/radio-group";
+import { RadioGroupItem } from "./VariantRadios";
 import { Textarea } from "~/components/ui/textarea";
 
 /**
@@ -148,7 +148,9 @@ export function ProductRow({
             </div>
           )}
           {(caption || fromCatalogue) && (
-            <span className="muted">{caption || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}</span>
+            <span className="muted" data-reference={i.manualRef || i.sku ? "" : undefined}>
+              {caption || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
+            </span>
           )}
           {lead && <span className="line-lead">{translateLead(lang, lead)}</span>}
           {base && !base.pendingQuote && !pending && (

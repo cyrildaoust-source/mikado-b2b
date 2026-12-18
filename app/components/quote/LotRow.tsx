@@ -10,7 +10,7 @@ import { RowMenu } from "../ui/RowMenu";
 import { manualCaption } from "../../domain/manual-display";
 import { isManualLine, ManualIcon } from "./ManualLineVisuals";
 import { ManualVisual } from "./ManualVisual";
-import { RadioGroupItem } from "~/components/ui/radio-group";
+import { RadioGroupItem } from "./VariantRadios";
 import { Textarea } from "~/components/ui/textarea";
 
 export function LotRow({
