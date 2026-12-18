@@ -193,20 +193,11 @@
 }
 @media (max-width: 700px) {
   .pro-app[data-espace-pro] .header-actions:has(.client-preview-open) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .pro-app[data-espace-pro] .header-actions .client-preview-open svg { display: none; }
-  .pro-app[data-espace-pro] .header-actions .client-preview-open:only-of-type { grid-column: span 2; }
-}
-@media (max-width: 380px) {
-  .pro-app[data-espace-pro] .header-actions:has(.client-preview-open) {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .pro-app[data-espace-pro] .header-actions .client-preview-open:not(:only-of-type) {
+  .pro-app[data-espace-pro] .header-actions .create-pdf:nth-last-child(3) {
     grid-column: 1 / -1;
-  }
-  .pro-app[data-espace-pro] .header-actions .client-preview-open:only-of-type {
-    grid-column: auto;
   }
 }
 /* Dans les aperçus seulement, les montants passent sous la désignation.

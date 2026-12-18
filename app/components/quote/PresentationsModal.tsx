@@ -81,6 +81,7 @@ function Thumb({ kind }: { kind: DocumentKind }) {
  */
 export function PresentationsModal({
   quoteId,
+  initialKind,
   version,
   versionLabel,
   published,
@@ -93,18 +94,19 @@ export function PresentationsModal({
   /** Le brouillon diffère de la dernière version : on peut en figer une. */
   canFreeze?: boolean;
   quoteId: number;
+  initialKind: DocumentKind;
   version: number;
   versionLabel: string;
   published: boolean;
   priceMode?: PdfPriceMode;
   dirty: boolean;
   /** Ouvre « Figer la version » de l'éditeur. */
-  onPrepare: () => void;
+  onPrepare: (kind: DocumentKind, mode?: PdfPriceMode) => void;
   onClose: () => void;
 }) {
   const { t, tx } = useT();
-  const [kind, setKind] = useState<DocumentKind>("inspiration");
-  const [selectedMode, setSelectedMode] = useState(priceMode);
+  const [kind, setKind] = useState<DocumentKind>(initialKind);
+  const [choiceMode, setChoiceMode] = useState<PdfPriceMode>();
   const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(
     () =>
       // SAFETY: DOCUMENT_KINDS liste toutes les clés de DocumentKind.
@@ -142,9 +144,10 @@ export function PresentationsModal({
     }
   };
   const blocked = kind === "commercial" && !published;
+  const selectedMode = o.prices !== "none" && priceMode ? choiceMode ?? priceMode : undefined;
   const params = new URLSearchParams(optionsQuery(kind, o));
   // Ce choix est propre à la version et ne rejoint pas les réglages partagés.
-  if (kind === "commercial" && published && priceMode && selectedMode && selectedMode !== priceMode)
+  if (selectedMode && selectedMode !== priceMode)
     params.set("pdfPriceMode", selectedMode);
   const query = params.toString();
   const href = `/app/quotes/${quoteId}/documents?modele=${kind}&version=${version}${query ? `&${query}` : ""}`;
@@ -176,14 +179,15 @@ export function PresentationsModal({
             type="button"
             onClick={() => {
               set(DOCUMENT_MODELS[kind].defaults);
-              if (kind === "commercial") setSelectedMode(priceMode);
+              if (kind !== "fournisseur") setChoiceMode(undefined);
             }}
             disabled={!changed}
           >
             {t("Réglages d’origine")}
           </Button>
           {(canFreeze || blocked) && (
-            <Button variant={blocked ? "default" : "secondary"} type="button" onClick={onPrepare}>
+            <Button variant={blocked ? "default" : "secondary"} type="button"
+              onClick={() => onPrepare(kind, selectedMode && choiceMode)}>
               {t("Figer la version")}
             </Button>
           )}
@@ -253,8 +257,8 @@ export function PresentationsModal({
             choice("images", model.images, IMAGE_LABELS)}
           {model.options.includes("prices") &&
             choice("prices", model.prices, PRICE_LABELS)}
-          {kind === "commercial" && published && priceMode && selectedMode && (
-            <PdfPriceChoice mode={selectedMode} onChange={setSelectedMode} />
+          {selectedMode && (
+            <PdfPriceChoice mode={selectedMode} onChange={setChoiceMode} />
           )}
           {model.options.includes("groupBy") &&
             choice("groupBy", GROUPINGS, GROUPING_LABELS)}

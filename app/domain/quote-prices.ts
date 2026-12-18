@@ -10,8 +10,9 @@ export function suggestedPdfPriceMode(s: QuoteState): PdfPriceMode {
   return clientNames(s).company.trim() || s.customerVat.trim() ? "htva" : "tvac";
 }
 
-export function defaultPdfPriceMode(s: QuoteState): PdfPriceMode {
-  return s.pdfPriceMode ?? suggestedPdfPriceMode(s);
+export function defaultPdfPriceMode(s: QuoteState, published = false): PdfPriceMode {
+  // Les anciennes versions figées, sans choix enregistré, étaient en HTVA.
+  return s.pdfPriceMode ?? (published ? "htva" : suggestedPdfPriceMode(s));
 }
 
 // La TVA est arrondie par ligne après remise, et par composant dans un lot.

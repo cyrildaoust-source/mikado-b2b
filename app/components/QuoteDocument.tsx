@@ -84,7 +84,7 @@ export function QuoteDocument({
       />
     );
   // Les révisions émises avant le choix du mode conservent leur présentation.
-  const mode = s.vatFranchise ? "htva" : s.pdfPriceMode ?? (issuedAt ? "htva" : defaultPdfPriceMode(s));
+  const mode = s.vatFranchise ? "htva" : defaultPdfPriceMode(s, Boolean(issuedAt));
   const tvac = mode === "tvac";
   const amountOf = (line: Line) => displayLineTotal(line, mode);
   const f = fiscalTotals(s),
@@ -429,19 +429,19 @@ export function QuoteDocument({
               <span>{money(section.subtotal)}</span>
             </div>
           ))}
-          {breakdown.options !== 0 && (
+          {roomAmounts && breakdown.options !== 0 && (
             <div>
               <span>{t("Options et prestations retenues")}</span>
               <span>{money(breakdown.options)}</span>
             </div>
           )}
-          {breakdown.delivery !== 0 && (
+          {roomAmounts && breakdown.delivery !== 0 && (
             <div>
               <span>{breakdown.deliveryName}</span>
               <span>{money(breakdown.delivery)}</span>
             </div>
           )}
-          {roundingAdjustment !== 0 && (
+          {roomAmounts && roundingAdjustment !== 0 && (
             <div>
               <span>{t("Ajustement d’arrondi fiscal")}</span>
               <span>{signedMoney(roundingAdjustment)}</span>

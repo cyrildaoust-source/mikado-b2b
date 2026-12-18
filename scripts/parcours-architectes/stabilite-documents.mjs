@@ -18,6 +18,22 @@ export default async function documents(browser, base) {
       return [cadre(el), ...[...el.querySelectorAll(".modal-actions > *")].map(cadre)];
     });
     try {
+      const pdf = page.getByRole("button", { name: "Créer mon PDF", exact: true });
+      const partage = page.getByRole("button", { name: "Partager", exact: true });
+      const [a, b] = await Promise.all([pdf.boundingBox(), partage.boundingBox()]);
+      assert.equal(a.y, b.y, "Le bouton PDF reste à côté de Partager");
+      await pdf.click();
+      await fenetre.waitFor();
+      await fenetre.getByText("Réglages · Devis commercial", { exact: true }).waitFor();
+      const prix = fenetre.getByRole("radiogroup", { name: "Prix affichés" });
+      await prix.getByText("TVAC", { exact: true }).click();
+      await fenetre.getByText("Présentation inspiration", { exact: true }).click();
+      assert.equal(await prix.locator('[aria-checked="true"]').getAttribute("value"), "tvac");
+      await fenetre.getByText("Sans prix", { exact: true }).click();
+      assert.equal(await prix.count(), 0);
+      await fenetre.getByRole("button", { name: "Réglages d’origine" }).click();
+      await page.keyboard.press("Escape");
+      await fenetre.waitFor({ state: "hidden" });
       await projet("Documents");
       const initiale = await position();
       const modeles = fenetre.locator(".presentation-model");

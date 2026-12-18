@@ -94,7 +94,7 @@ test("devis commercial : alternatives masquées, références, prix par pièce o
   assert.match(rooms, /Sous-total Séjour/);
   assert.doesNotMatch(rooms, /Écart/);
   const total = render("prices=total");
-  assert.doesNotMatch(total, /MONTANT|Sous-total|Sommaire/);
+  assert.doesNotMatch(total, /MONTANT|Sous-total|Sommaire|Options et prestations retenues|Ajustement d’arrondi fiscal/);
   assert.match(total, /Total TVAC/);
 });
 

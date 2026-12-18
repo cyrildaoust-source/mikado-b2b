@@ -46,6 +46,7 @@ import {
 } from "../services/conversion.server";
 import { quoteSchema, quoteSections, readState, upgradeQuote } from "../domain/quote";
 import { isPdfPriceMode } from "../domain/quote-prices";
+import { isDocumentKind } from "../domain/documents";
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
@@ -287,8 +288,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
       await markFeedbackAfterSave(c.shop, id, form);
       await publishQuote(c.shop, id, v, c.admin);
-      // Figée depuis « Partager » : l'écran ouvre ensuite la fenêtre de partage.
-      const share = form.get("suite") === "share";
+      const next = form.get("suite");
+      const share = next === "share";
       // Constat 80 : la version est figée quoi qu'il arrive au rendu ; un PDF
       // en préparation ou en échec se reprend depuis « Télécharger ».
       try {
@@ -308,6 +309,7 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         ok: "Version figée. Son PDF est prêt.",
         frozen: true,
         share,
+        documentKind: isDocumentKind(next) ? next : undefined,
       };
     }
     if (intent === "photos") {

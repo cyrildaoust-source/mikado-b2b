@@ -1,10 +1,14 @@
 import {
+  clientView,
   costBreakdown,
   extraKind,
   fiscalTotals,
-  lineTotal,
+  FRANCHISE_NOTICE,
+  franchiseView,
+  type Line,
   type QuoteState,
 } from "../../domain/quote";
+import { displayLineTotal } from "../../domain/quote-prices";
 import { plural } from "../../i18n/core";
 import { tools } from "../../i18n/react";
 import {
@@ -20,7 +24,7 @@ export type BoardImage = { room: string; src: string };
 const two = (n: number) => String(n).padStart(2, "0");
 
 export function InspirationDocument({
-  state: s,
+  state,
   options: o,
   boards,
   number,
@@ -32,21 +36,30 @@ export function InspirationDocument({
   number: string;
   versionLabel: string;
 }) {
+  const s = franchiseView(clientView(state));
   const { t, money } = tools(s.language ?? "fr");
   const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
-  const rooms = retainedRooms(s).filter((r) => r.products.length);
+  const mode = s.vatFranchise ? "htva" : s.pdfPriceMode ?? "htva";
+  const tvac = mode === "tvac";
+  const amountOf = (line: Line) => displayLineTotal(line, mode);
+  const rooms = retainedRooms(s, amountOf).filter((r) => r.products.length);
   const f = fiscalTotals(s);
-  const breakdown = costBreakdown(s);
+  const budget = (amount: number) => tvac && !f.complete ? t("À confirmer") : money(amount);
+  const breakdown = costBreakdown(s, amountOf);
+
   const services = s.extras.filter(
     (e) => e.selected && extraKind(s, e) === "service",
   );
-  const rounding = f.net - breakdown.total;
+
+  const rounding = (tvac ? f.gross : f.net) - breakdown.total;
   const roomBudget = o.prices === "lines" || o.prices === "rooms";
   const width = o.images === "large" ? 1100 : 640;
+
   return (
     <article className={`deck images-${o.images}`}>
       {rooms.map((room, index) => {
         const pages = o.moodboard ? boards.filter((b) => b.room === room.id) : [];
+
         return (
           <section className="deck-room" key={room.id}>
             <header className="deck-room-head">
@@ -55,8 +68,8 @@ export function InspirationDocument({
               {roomBudget && (
                 <p className="deck-room-budget">
                   <small>{t("Budget de la pièce")}</small>
-                  <strong>{money(room.total)}</strong>
-                  <small>{t("HTVA")}</small>
+                  <strong>{budget(room.total)}</strong>
+                  {!s.vatFranchise && <small>{tvac ? t("TVAC") : t("HTVA")}</small>}
                 </p>
               )}
             </header>
@@ -66,9 +79,10 @@ export function InspirationDocument({
               </figure>
             ))}
             <div className={`deck-products${pages.length ? " deck-after-board" : ""}`}>
-              {room.products.map(({ line, produit, finition, options }) => {
+              {room.products.map(({ line, produit, finition, options, total }) => {
                 const src = documentImage(line.image || line.parts?.find((p) => p.image)?.image);
                 const description = o.descriptions && line.variantId ? plainText(line.detail, o.images === "large" ? 260 : 150) : "";
+
                 return (
                   <div className="deck-product" key={line.id}>
                     {o.images !== "none" && (
@@ -101,11 +115,7 @@ export function InspirationDocument({
                       <p className="deck-product-foot">
                         <span>{t("Quantité {n}", { n: line.qty })}</span>
                         {o.prices === "lines" && (
-                          <strong>
-                            {line.priceConfirmed
-                              ? money(lineTotal(line) + options.reduce((a, e) => a + lineTotal(e), 0))
-                              : t("À confirmer")}
-                          </strong>
+                          <strong>{line.priceConfirmed ? budget(total) : t("À confirmer")}</strong>
                         )}
                       </p>
                     </div>
@@ -130,7 +140,7 @@ export function InspirationDocument({
                     <tr key={r.id}>
                       <th>{r.title}</th>
                       <td>{t(plural(r.products.length, "{n} produit", "{n} produits"), { n: r.products.length })}</td>
-                      <td>{money(r.total)}</td>
+                      <td>{budget(r.total)}</td>
                     </tr>
                   ))}
                 {roomBudget &&
@@ -138,14 +148,14 @@ export function InspirationDocument({
                     <tr key={e.id}>
                       <th>{e.name}</th>
                       <td>{t("Prestation")}</td>
-                      <td>{money(lineTotal(e))}</td>
+                      <td>{budget(amountOf(e))}</td>
                     </tr>
                   ))}
                 {roomBudget && breakdown.delivery !== 0 && (
                   <tr>
                     <th>{breakdown.deliveryName}</th>
                     <td />
-                    <td>{money(breakdown.delivery)}</td>
+                    <td>{budget(breakdown.delivery)}</td>
                   </tr>
                 )}
                 {roomBudget && rounding !== 0 && (
@@ -158,22 +168,31 @@ export function InspirationDocument({
               </tbody>
             </table>
             <div className="deck-budget-total">
-              <p>
-                <span>{t("Total HTVA")}</span>
-                <strong>{money(f.net)}</strong>
-              </p>
-              {f.complete && (
+              {!s.vatFranchise && !tvac && (
                 <>
-                  <p className="muted">
-                    <span>{t("TVA")}</span>
-                    <span>{money(f.tax)}</span>
+                  <p>
+                    <span>{t("Total HTVA")}</span>
+                    <strong>{money(f.net)}</strong>
                   </p>
-                  <p className="deck-budget-gross">
-                    <span>{t("Total TVAC")}</span>
-                    <strong>{money(f.gross)}</strong>
-                  </p>
+                  {f.complete && (
+                    <p className="muted">
+                      <span>{t("TVA")}</span>
+                      <span>{money(f.tax)}</span>
+                    </p>
+                  )}
                 </>
               )}
+              <p className="deck-budget-gross">
+                <span>{s.vatFranchise ? t("Total") : t("Total TVAC")}</span>
+                <strong>{f.complete ? money(f.gross) : t("À confirmer")}</strong>
+              </p>
+              {tvac && f.complete && (
+                <p className="muted">
+                  <span>{t("Dont TVA")}</span>
+                  <span>{money(f.tax)}</span>
+                </p>
+              )}
+              {s.vatFranchise && <small>{t(FRANCHISE_NOTICE)}</small>}
               <small>
                 {t(
                   "Budget d’après le devis {number} ({version}). Seul le devis signé fait foi.",

@@ -26,6 +26,8 @@ import { RowMenu } from "./ui/RowMenu";
 import { useToast } from "./ui/Toast";
 import { INTL } from "../i18n/core";
 import { FranchiseContext } from "./quote/Margin";
+import type { DocumentKind } from "../domain/documents";
+import { defaultPdfPriceMode, type PdfPriceMode } from "../domain/quote-prices";
 import { clientLeadText, quoteDelivery } from "../domain/lead-time";
 import { followRooms } from "./quote/roomMotion";
 import { reveal, useChangement, useEtapes } from "../lib/mouvement";
@@ -241,8 +243,9 @@ export default function Editor({
     undo?: Record<string, string | number | undefined>;
     /** Variables du message, traduit à l'écran. */
     vars?: Record<string, string | number>;
-    /** Version figée depuis « Partager » : la fenêtre de partage s'ouvre. */
+    /** Retour à la fenêtre d'origine après avoir figé la version. */
     share?: boolean;
+    documentKind?: DocumentKind;
   };
   /**
    * Résultats déjà traités, gardés par la page : une version figée remonte
@@ -356,7 +359,15 @@ export default function Editor({
   // Produit dont on règle la place (pièce, ordre, quantités) : fenêtre « Déplacer ».
   const [moving, setMoving] = useState<string | null>(null);
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
-  const [shareNext, setShareNext] = useState(false);
+  const [documentKind, setDocumentKind] = useState<DocumentKind>("commercial");
+  const [afterPrepare, setAfterPrepare] = useState<{
+    next?: "share" | DocumentKind;
+    mode?: PdfPriceMode;
+  }>({});
+  function openDocuments(kind: DocumentKind) {
+    setDocumentKind(kind);
+    setModal("documents");
+  }
   const busy = navigation.state !== "idle" || working,
     pendingIntent = navigation.formData?.get("intent"),
     preparing =
@@ -454,6 +465,7 @@ export default function Editor({
     if (!result || handled.has(result)) return;
     handled.add(result);
     if (result.frozen && result.share) setModal("share");
+    if (result.frozen && result.documentKind) openDocuments(result.documentKind);
     // Geste réversible (constat 1) : un message avec « Annuler » qui le défait.
     if (result.ok && result.undo) {
       const undo = Object.fromEntries(
@@ -1100,9 +1112,8 @@ export default function Editor({
       />
     );
   }
-  // `share` : la version figée s'ouvre ensuite dans « Partager ».
-  function prepare(share = false) {
-    setShareNext(share);
+  function prepare(next?: "share" | DocumentKind, mode?: PdfPriceMode) {
+    setAfterPrepare({ next, mode });
     // Fiche du bureau incomplète : la fenêtre demande les seuls champs qui
     // manquent (constat 13, 15/12/2026). Un collègue, qui ne modifie pas la
     // fiche, va la voir dans « Mon bureau ».
@@ -1867,7 +1878,7 @@ export default function Editor({
       setModal("share");
       return;
     }
-    prepare(true);
+    prepare("share");
   };
   const clientDocument = {
     state: { ...s, leadText: clientLeadText(delivery, s.language) },
@@ -1939,11 +1950,10 @@ export default function Editor({
           </div>
         </div>
         <div className="header-actions">
-          {!legacy && !starting && (
-            <Button className="client-preview-open" type="button" variant="secondary"
-              disabled={busy} onClick={() => setModal("client-preview")}>
-              <Eye size={16} aria-hidden="true" />
-              {tt("Aperçu client")}
+          {!legacy && active && !starting && (
+            <Button className="create-pdf" type="button" variant="secondary"
+              disabled={!interactive || busy} onClick={() => openDocuments("commercial")}>
+              {tt("Créer mon PDF")}
             </Button>
           )}
           {q.status === "draft" && !legacy && (
@@ -1954,6 +1964,13 @@ export default function Editor({
               onClick={starting ? addProducts : openShare}
             >
               {starting ? tt("Ajouter des produits") : tt("Partager")}
+            </Button>
+          )}
+          {!legacy && !starting && (
+            <Button className="client-preview-open" type="button" variant="secondary"
+              disabled={busy} onClick={() => setModal("client-preview")}>
+              <Eye size={16} aria-hidden="true" />
+              {tt("Aperçu client")}
             </Button>
           )}
           <RowMenu
@@ -1974,7 +1991,7 @@ export default function Editor({
               </>
             )}
             {!legacy && active && (
-              <DropdownMenuItem disabled={busy} onSelect={() => setModal("documents")}>
+              <DropdownMenuItem disabled={busy} onSelect={() => openDocuments("inspiration")}>
                 {tt("Documents")}
               </DropdownMenuItem>
             )}
@@ -2471,6 +2488,7 @@ export default function Editor({
       {modal === "documents" && (
         <PresentationsModal
           quoteId={q.id}
+          initialKind={documentKind}
           version={q.version}
           versionLabel={
             current?.publishedNumber && !dirty
@@ -2478,12 +2496,12 @@ export default function Editor({
               : tt("le brouillon")
           }
           published={Boolean(current?.publishedNumber)}
-          priceMode={s.vatFranchise ? undefined : s.pdfPriceMode ?? "htva"}
+          priceMode={s.vatFranchise ? undefined : defaultPdfPriceMode(s, Boolean(current))}
           dirty={dirty}
           canFreeze={!locked && (!ready || dirty)}
-          onPrepare={() => {
+          onPrepare={(kind, mode) => {
             setModal(null);
-            prepare();
+            prepare(kind, mode);
           }}
           onClose={() => setModal(null)}
         />
@@ -2501,6 +2519,7 @@ export default function Editor({
       {(modal === "pdf" || modal === "refresh") && (
         <PrepareDialog
           document={{ ...clientDocument, version: nextNumber, issuedAt: undefined }}
+          initialMode={modal === "pdf" ? afterPrepare.mode : undefined}
           refreshNotice={modal === "refresh" ? (
             share && !share.expired && !share.replaced
               ? tt("Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.", { n: share.publishedNumber ?? 1, client: clientName })
@@ -2514,7 +2533,7 @@ export default function Editor({
           onClose={() => setModal(null)}
           onPrepare={(pdfPriceMode) => send(modal === "refresh" ? "refresh-pdf" : "prepare", {
             ...(pdfPriceMode && { pdfPriceMode }),
-            ...(modal === "pdf" && shareNext && { suite: "share" }),
+            ...(modal === "pdf" && afterPrepare.next && { suite: afterPrepare.next }),
           })}
           onComplete={completeEssentials}
           onEditClient={() => {

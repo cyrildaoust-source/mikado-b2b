@@ -12,7 +12,7 @@ import {
   readOptions,
 } from "../domain/documents";
 import { requestLang } from "../i18n/lang.server";
-import { isPdfPriceMode } from "../domain/quote-prices";
+import { defaultPdfPriceMode, isPdfPriceMode } from "../domain/quote-prices";
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   const c = await context(request);
@@ -29,8 +29,9 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   if (kind === "commercial" && !src.published)
     throw new Response("Figez une version du devis (« Projet › Documents ») avant de télécharger le devis commercial.", { status: 409 });
   const mode = url.searchParams.get("pdfPriceMode");
-  const override = kind === "commercial" && !src.state.vatFranchise && isPdfPriceMode(mode)
-    && mode !== (src.state.pdfPriceMode ?? "htva") ? mode : undefined;
+  const original = defaultPdfPriceMode(src.state, src.published);
+  const override = options.prices !== "none" && !src.state.vatFranchise && isPdfPriceMode(mode)
+    && mode !== original ? mode : undefined;
   let bytes: Uint8Array;
   if (!override && isFrozenLayout(kind, options)) {
     try {
@@ -44,7 +45,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
       throw e;
     }
   } else {
-    const source = override ? { ...src, state: { ...src.state, pdfPriceMode: override } } : src;
+    const source = { ...src, state: { ...src.state, pdfPriceMode: override ?? original } };
     bytes = await presentationPdf(source, kind, options, await requestLang(request));
   }
   let suffix = "";

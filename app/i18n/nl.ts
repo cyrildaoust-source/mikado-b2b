@@ -4319,6 +4319,8 @@ export const nl = {
     "Het dossier kon niet worden voorbereid. Probeer het opnieuw.",
   "Partager":
     "Delen",
+  "Créer mon PDF":
+    "Mijn pdf maken",
   "Versions":
     "Versies",
   "PDF de la R{n}":

@@ -11,6 +11,7 @@ import { PdfPriceChoice } from "./PdfPriceChoice";
 
 export function PrepareDialog({
   document,
+  initialMode,
   refreshNotice,
   translatedError,
   busy,
@@ -23,6 +24,7 @@ export function PrepareDialog({
   onClose,
 }: {
   document: ComponentProps<typeof QuoteDocument>;
+  initialMode?: PdfPriceMode;
   refreshNotice?: string;
   translatedError?: string;
   busy: boolean;
@@ -36,7 +38,7 @@ export function PrepareDialog({
 }) {
   const { t, tx } = useT();
   const { state, version } = document;
-  const [mode, setMode] = useState(() => defaultPdfPriceMode(state));
+  const [mode, setMode] = useState(() => initialMode ?? defaultPdfPriceMode(state));
   const canChoose = state.schemaVersion === 2 && !state.vatFranchise;
   const client = state.client.trim();
   const missing = missingEssentials(state);

@@ -4319,6 +4319,8 @@ export const en = {
     "The folder could not be prepared. Please try again.",
   "Partager":
     "Share",
+  "Créer mon PDF":
+    "Create my PDF",
   "Versions":
     "Versions",
   "PDF de la R{n}":
