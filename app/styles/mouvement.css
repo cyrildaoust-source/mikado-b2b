@@ -325,6 +325,7 @@ button,
     :disabled,
     .drag-handle,
     .coords-band > button,
+    .finish-quote > button,
     .product-photo-open,
     [draggable="true"],
     .shared-quote *

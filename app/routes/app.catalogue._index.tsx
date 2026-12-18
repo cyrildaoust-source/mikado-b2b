@@ -447,6 +447,7 @@ export default function Catalogue() {
               project: openQuote?.title ?? "", rooms: openQuote?.sections ?? [], initial: room?.id, qty: Number(qty),
               catalogue: {
                 id: openQuote?.id,
+                variants: p.variants,
                 choices: (openQuote ? [selectedQuote ?? { ...openQuote, customer: null }, ...otherQuotes] : quotes).map((q) => ({
                   id: q.id, title: q.title, detail: [q.number, q.customer].filter(Boolean).join(" · "),
                 })),

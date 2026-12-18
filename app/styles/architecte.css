@@ -921,6 +921,108 @@
 }
 
 
+/* L’ajout depuis la grille garde le même cadre pendant les deux chargements.
+   Le choix du devis reste au-dessus de la zone réservée aux pièces. */
+.catalogue-add-dialog {
+  max-width: min(var(--taille-680), calc(100% - var(--espace-32)));
+  height: var(--taille-680);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+.finish-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--taille-140), auto) auto minmax(var(--taille-180), 1fr);
+  gap: var(--espace-16);
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+}
+.finish-details, .finish-details .finish-body {
+  margin: var(--espace-moins-4);
+  padding: var(--espace-4);
+  overflow-y: auto;
+}
+.finish-details .finish-body {
+  grid-template-columns: var(--taille-180) minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+.finish-details .room-allocation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.finish-details .room-allocation > legend { padding: 0; margin-bottom: var(--espace-12); }
+.finish-details .room-options {
+  margin: var(--espace-moins-4);
+  max-height: none;
+  min-height: 0;
+}
+.finish-details .room-allocation > p { margin-top: var(--espace-12); }
+.finish-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--espace-12);
+  background: var(--field);
+  border-radius: var(--radius-field);
+  color: var(--ink-3);
+}
+.catalogue-add-dialog [data-slot="dialog-footer"] {
+  border-top: var(--trait-1) solid var(--line);
+  padding-top: var(--espace-12);
+}
+.catalogue-add-dialog [data-slot="dialog-footer"] > span { min-height: var(--taille-20); }
+.catalogue-add-dialog [data-slot="dialog-footer"] > button { min-height: var(--touch); }
+@media (min-width: 374px) {
+  .catalogue-add-dialog [data-slot="dialog-footer"] { flex-direction: row; align-items: center; }
+  .catalogue-add-dialog [data-slot="dialog-footer"] > button { width: min(55%, var(--taille-220)); }
+}
+@media (min-width: 374px) and (max-width: 520px) {
+  .catalogue-add-dialog [data-slot="dialog-footer"] > button { min-height: var(--taille-56); }
+}
+@media (max-width: 520px) {
+  .catalogue-add-dialog .shown-price.inline { flex-wrap: wrap; gap: 0 var(--espace-8); }
+}
+@media (max-width: 700px) {
+  .catalogue-add-dialog { height: var(--taille-800); gap: var(--espace-12); }
+  .finish-details {
+    gap: var(--espace-12);
+    grid-template-rows: minmax(var(--taille-96), auto) auto minmax(min(42%, var(--taille-240)), 1fr);
+  }
+  .finish-details .finish-body {
+    grid-template-columns: var(--taille-48) minmax(0, 1fr);
+    align-items: center;
+  }
+  .finish-details .finish-choice[role="group"] { display: contents; }
+  .finish-details .product-option { grid-column: 1 / -1; }
+  .finish-details .product-option legend { margin-bottom: var(--espace-8); }
+  .finish-details .finish-count { flex-wrap: wrap; }
+}
+@media (max-height: 640px) {
+  .finish-details .room-allocation {
+    display: block;
+    overflow-y: auto;
+    margin-inline: var(--espace-moins-4);
+    padding-inline: var(--espace-4);
+  }
+  .finish-details .room-options { overflow: visible; }
+  .finish-notice { padding: var(--espace-4); font-size: var(--t-small); }
+  .finish-notice button { padding: 0; }
+}
+/* Le nombre de variantes est connu dès le clic, avant le retour de la fiche. */
+.catalogue-add-simple { height: var(--taille-560); }
+.catalogue-add-simple .finish-details {
+  grid-template-rows: auto auto minmax(var(--taille-180), 1fr);
+}
+@media (min-width: 701px) {
+  .catalogue-add-simple .finish-body {
+    grid-template-columns: var(--taille-120) minmax(0, 1fr);
+    align-items: center;
+  }
+}
 .finish-quote { min-width: 0; }
 .finish-quote [data-slot="select-trigger"] { width: 100%; min-height: var(--touch); }
 .finish-count {
@@ -931,7 +1033,7 @@
   font-size: var(--t-body);
 }
 .finish-count .card-quantity button { min-height: var(--touch); }
-[data-slot="dialog-content"]:has(.finish-count) {
+[data-slot="dialog-content"]:has(> .finish-body .finish-count) {
   height: auto;
   grid-template-rows: auto;
 }

@@ -15,7 +15,7 @@ export type FinishRequest = {
     initial?: string;
     qty: number;
     // L'éditeur reste lié au devis ouvert. Le catalogue peut choisir sa destination.
-    catalogue?: { id?: number; choices: { id: number; title: string; detail: string }[] };
+    catalogue?: { id?: number; variants: number; choices: { id: number; title: string; detail: string }[] };
     select: (ids: string[], quantity: number, quoteId?: number | "new", names?: string[]) => void;
   };
 };
