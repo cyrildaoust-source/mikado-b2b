@@ -415,6 +415,7 @@ function Gallery({ entry, target, titles, open }: {
   const sentinel = useRef<HTMLLIElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const requested = useRef<string>();
+  const [prepared, setPrepared] = useState<ScenePage>();
   const focusIndex = useRef<number>();
   const fetcherId = useId();
   const { load, data, state } = useFetcher<typeof loader>({ key: fetcherId + next });
@@ -430,17 +431,28 @@ function Gallery({ entry, target, titles, open }: {
 
   const loadMore = useCallback((fromKeyboard = moreButton.current === document.activeElement) => {
     if (!next || loading || requested.current) return;
-    requested.current = next;
     if (fromKeyboard) focusIndex.current = count;
+    if (prepared) {
+      setPrepared(undefined);
+      setGallery((current) => appendScenes(current, prepared));
+      return;
+    }
+    requested.current = next;
     void load(browse(target, q, next) + "&suite=1");
-  }, [load, loading, next, q, target, count]);
+  }, [load, loading, next, q, target, count, prepared]);
+
+  const canPrime = useCallback(() => !lead && page?.next === next && !lightThumbnails && !limitedConnection()
+    && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches, [lead, page?.next, next, lightThumbnails]);
 
   useEffect(() => {
     if (state !== "idle" || !next || !data?.page || requested.current !== next || data.after !== next || data.q !== q) return;
     requested.current = undefined;
     const result = data.page;
-    setGallery((current) => appendScenes(current, result));
-  }, [data, state, gallery, q]);
+    // Garder les données seules tant que la suite reste loin de l'écran.
+    // Monter les cartes dès maintenant déclencherait des téléchargements dans Chrome.
+    if (!failed && !result.failed && focusIndex.current === undefined && canPrime()) setPrepared(result);
+    else setGallery((current) => appendScenes(current, result));
+  }, [data, state, gallery, q, canPrime]);
 
   useEffect(() => {
     if (focusIndex.current === undefined || requested.current) return;
@@ -461,8 +473,7 @@ function Gallery({ entry, target, titles, open }: {
 
     // Sur téléphone, le premier balayage peut traverser tout le lot avant que
     // le serveur réponde. Préparer la première suite en conservant les images lazy.
-    const prime = !lead && page?.next === next && !lightThumbnails && !limitedConnection()
-      && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches;
+    const prime = !prepared && canPrime();
     const margin = lead ? `${lead * 2}px` : prime ? `${thumbnailLead()}px` : jeton("--taille-960");
     const observer = new IntersectionObserver(
       (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(); },
@@ -472,7 +483,7 @@ function Gallery({ entry, target, titles, open }: {
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [loadMore, next, failed, loading, lead, page?.next, lightThumbnails]);
+  }, [loadMore, next, failed, loading, lead, prepared, canPrime]);
 
   const savedSet = useMemo(() => new Set(saved.map((s) => s.imageKey)), [saved]);
 
