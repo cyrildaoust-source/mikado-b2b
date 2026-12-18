@@ -43,13 +43,13 @@ export function ProjectJournal({
         <h3 className="mb-3 text-base font-medium">{t("Tableau des révisions")}</h3>
         {entries.length ? (
           <div className="divide-y border-y text-sm">
-            <div className="journal-row hidden bg-muted/50 font-medium" aria-hidden="true">
+            <div className="journal-row bg-muted/50 font-medium" aria-hidden="true">
               <span>{t("Étape")}</span><span>{t("Date")}</span>
               <span>{t("Modifications")}</span><span className="text-right">{t("Planches")}</span>
             </div>
             <ol className="m-0 list-none divide-y p-0">
               {entries.map((entry) => (
-                <li className="journal-row grid" key={entry.id}>
+                <li className="journal-row" key={entry.id}>
                   <div className="flex min-w-0 items-baseline gap-3 font-medium">
                     <span className="text-muted-foreground tabular-nums">{String(entry.number).padStart(2, "0")}</span>
                     <span>{entry.title}</span>
