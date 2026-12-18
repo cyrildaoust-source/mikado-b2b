@@ -7,33 +7,50 @@ import {
 } from "./quote";
 
 type Line = QuoteState["groups"][number]["items"][number];
+
 type Extra = QuoteState["extras"][number];
 
 type Part = NonNullable<Line["parts"]>[number];
-const partFields = (l: Part) => {
+
+const partFields = (l: Part, showRate: boolean) => {
   const fields = {
-  id: l.id,
-  name: l.name,
-  detail: l.detail,
-  image: l.image,
-  qty: l.qty,
-  price: l.price,
-  discount: l.discount,
-  taxable: l.taxable,
-  vatRate: l.vatRate,
-  priceConfirmed: l.priceConfirmed,
-  chargePercent: l.chargePercent,
-  gross: grossUnit(l),
-  ...(l.areaPricing && { areaPricing: l.areaPricing }),
+    id: l.id,
+    name: l.name,
+    detail: l.detail,
+    image: l.image,
+    qty: l.qty,
+    price: l.price,
+    discount: l.discount,
+    taxable: l.taxable,
+    vatRate: l.vatRate,
+    priceConfirmed: l.priceConfirmed,
+    chargePercent: l.chargePercent,
+    gross: grossUnit(l),
+    requiresShipping: l.requiresShipping,
+    ...(l.manualRef && { manualRef: l.manualRef }),
+    ...(l.manualDelivery && { manualDelivery: l.manualDelivery }),
+    ...(l.manualPhoto ? { manualPhoto: l.manualPhoto } : l.manualColor ? { manualColor: l.manualColor } : {}),
+    ...(l.areaPricing && l.areaPricing.show !== false && {
+      areaPricing: l.areaPricing.show && showRate ? l.areaPricing : {
+        hundredths: l.areaPricing.hundredths,
+        ...(l.areaPricing.unit && { unit: l.areaPricing.unit }),
+      },
+    }),
   };
+
   const withFee: typeof fields & { deliveryFee?: true } = fields;
+
   if (l.deliveryFee) withFee.deliveryFee = true;
+
   return withFee;
 };
+
 // Lot : ses produits suivent, avec leurs seuls champs publics.
-const lineFields = (l: Line) => {
-  const fields: ReturnType<typeof partFields> & { parts?: ReturnType<typeof partFields>[] } = partFields(l);
-  if (l.parts?.length) fields.parts = l.parts.map(partFields);
+const lineFields = (l: Line, showRate: boolean) => {
+  const fields: ReturnType<typeof partFields> & { parts?: ReturnType<typeof partFields>[] } = partFields(l, showRate);
+
+  if (l.parts?.length) fields.parts = l.parts.map((p) => partFields(p, false));
+
   return fields;
 };
 
@@ -74,11 +91,13 @@ export function clientQuote(s: QuoteState) {
       section: g.section,
       sectionId: g.sectionId,
       selected: g.selected,
-      items: g.items.map(lineFields),
+      items: g.items.map((l) => lineFields(l, !s.vatFranchise)),
     })),
     extras: s.extras.map((e: Extra) => {
-      const extra: ClientLine & { selected: boolean; parent?: string } = { ...lineFields(e), selected: e.selected };
+      const extra: ClientLine & { selected: boolean; parent?: string } = { ...lineFields(e, !s.vatFranchise), selected: e.selected };
+
       if (e.parent) extra.parent = e.parent;
+
       return extra;
     }),
   };
@@ -87,24 +106,32 @@ export function clientQuote(s: QuoteState) {
 export type ClientQuote = ReturnType<typeof clientQuote>;
 
 type ClientPart = ReturnType<typeof partFields>;
-const blankPart = ({ gross, ...l }: ClientPart): Part => {
+
+const blankPart = ({ gross, areaPricing, ...l }: ClientPart): Part => {
   const part: Part = {
     ...l,
     sku: "",
     variantId: null,
-    requiresShipping: true,
+    requiresShipping: l.requiresShipping ?? true,
+    ...(areaPricing && { areaPricing: { unitCents: 0, ...areaPricing } }),
     sourcePrice: gross ?? null,
     sourceIncludesTax: gross != null,
     sourceVatRate: gross != null ? l.vatRate : null,
   };
+
   if (gross != null) part.fromShopGrossPrice = true;
+
   return part;
 };
+
 const blankLine = ({ parts, ...l }: ClientLine): Line => {
   const line: Line = blankPart(l);
+
   if (parts?.length) line.parts = parts.map(blankPart);
+
   return line;
 };
+
 const blankAddress = {
   address1: "",
   address2: "",

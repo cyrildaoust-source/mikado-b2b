@@ -6,16 +6,24 @@ import {
   manualPrice,
   manualPriceMax,
   manualUnitGross,
-  surfaceLabel,
+  type ManualUnit,
   type ManualPriceField,
 } from "../../domain/manual-pricing";
 import { useT } from "../../i18n/react";
+import { measureLabel, unitLabel } from "../../domain/manual-display";
+import { translate, type Lang } from "../../i18n/core";
 import { LIBELLES } from "../../i18n/libelles";
 import { MoneyInput } from "../MoneyInput";
 import { Button } from "../ui/button";
 
 export function cents(value: string) {
   return /\d/.test(value) ? Math.round(Number(value.replace(",", ".")) * 100) : undefined;
+}
+
+export function manualPriceLabel(field: ManualPriceField, unit: ManualUnit | null, lang: Lang) {
+  if (!unit) return field === "net" ? translate(lang, "Prix hors TVA") : translate(lang, "Prix TVAc");
+
+  return translate(lang, field === "net" ? "Prix HTVA/{unit}" : "Prix TVAc/{unit}", { unit: unitLabel(unit, lang) });
 }
 
 // Seul le champ réellement modifié fait foi, y compris si le focus change.
@@ -44,12 +52,14 @@ export function LineSurface({ area, name, onEdit, product }: {
   product?: boolean;
 }) {
   const { t, lang } = useT();
-  const label = surfaceLabel(area.hundredths, lang);
+  const label = measureLabel(area, lang);
+  const surface = !area.unit || area.unit === "m2";
   return (
     <div className={product ? "line-fixed-price min-w-0" : "grid min-w-0 gap-1 text-sm"}>
-      <span className="field-label">{t("Surface (m²)")}</span>
+      <span className="field-label">{surface ? t("Surface (m²)") : t("Quantité")}</span>
       <Button type="button" variant="link" className="h-auto min-w-0 px-0 tabular-nums whitespace-normal wrap-anywhere"
-        aria-label={t("Modifier la surface de {name}", { name })} disabled={!onEdit} onClick={onEdit}>
+        aria-label={surface ? t("Modifier la surface de {name}", { name }) : t("Modifier la mesure de {name}", { name })}
+        disabled={!onEdit} onClick={onEdit}>
         {label}
       </Button>
     </div>
@@ -61,25 +71,26 @@ export function ManualUnitPrices({ line, onChange, product = false }: {
   line: Line;
   onChange: (patch: Partial<Line>) => void;
 }) {
-  const { t, money } = useT();
+  const { t, money, lang } = useT();
   const { rate, calculation, field: source, value, draft, setDraft } = useManualPrices(line);
   const area = line.areaPricing;
   const total = area && calculation
-    ? areaPrice(source, calculation[source], area.hundredths, rate)
+    ? areaPrice(source, calculation[source], area.hundredths, rate,
+        area.show !== undefined || area.unit ? { unit: area.unit ?? "m2", show: area.show === true } : undefined)
     : calculation;
 
   function input(field: ManualPriceField) {
     const invalid = draft?.field === field && !total;
-    const label = area
-      ? (field === "net" ? t("Prix HTVA/m²") : t("Prix TVAc/m²"))
-      : (field === "net" ? t("Prix hors TVA") : t("Prix TVAc"));
+    const unit = area ? area.unit ?? "m2" : null;
+    const label = manualPriceLabel(field, unit, lang);
 
     return (
       <label>
-        {product ? <span className="field-label">{area ? `${t("HTVA")}/m²` : t(LIBELLES.prix)}</span> : label}
+        {product ? <span className="field-label">{unit ? `${t("HTVA")}/${unitLabel(unit, lang)}` : t(LIBELLES.prix)}</span> : label}
         <MoneyInput
           aria-label={product
-            ? area ? t("Prix au m² de {name}", { name: line.name }) : t("Prix {name}", { name: line.name })
+            ? unit === "m2" ? t("Prix au m² de {name}", { name: line.name })
+              : unit ? t("Prix par {unit} de {name}", { unit: unitLabel(unit, lang), name: line.name }) : t("Prix {name}", { name: line.name })
             : undefined}
           className="text-right tabular-nums"
           value={value(field)}

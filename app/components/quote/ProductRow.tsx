@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { translateLead } from "../../i18n/core";
 import { LineSurface, ManualUnitPrices } from "./ManualPrices";
+import { ManualVisual } from "./ManualVisual";
+import { manualCaption } from "../../domain/manual-display";
 import { DecimalField, NumberField } from "./NumberField";
 import { lineTotal, type Line } from "../../domain/quote";
 import { documentImage } from "../../domain/document-image";
@@ -62,7 +64,10 @@ export function ProductRow({
   const edit = fromCatalogue || disabled ? undefined : onEdit;
   const editLabel = option ? t("Modifier l’option") : t("Modifier la ligne personnalisée");
   const image = documentImage(i.image);
-  const thumbnail = image ? (
+
+  const thumbnail = i.manualPhoto || i.manualColor ? (
+    <ManualVisual line={i} className="product-thumb" />
+  ) : image ? (
     <img className="product-thumb" src={sized(image, 160)} alt="" />
   ) : (
     <span className="product-placeholder" aria-hidden="true">
@@ -120,7 +125,7 @@ export function ProductRow({
           )}
           <span className="muted">
             {!fromCatalogue && i.vendor && `${i.vendor} · `}
-            {i.sku || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
+            {manualCaption(i, lang) || i.sku || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
           </span>
           {lead && <span className="line-lead">{translateLead(lang, lead)}</span>}
           {base && (

@@ -37,7 +37,7 @@ function row(
     type,
     ...splitFinish(l.name),
     marque: l.vendor ?? "",
-    reference: l.sku ?? "",
+    reference: l.sku || l.manualRef || "",
     quantite: l.qty,
     dimensions: findDimensions(l.name, l.detail ?? ""),
   };
