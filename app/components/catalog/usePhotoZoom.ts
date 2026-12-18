@@ -70,6 +70,8 @@ export function usePhotoZoom(
     onStep: go,
   });
 
+  // L’apparition du bouton « Dézoomer » peut ajouter une ligne au titre.
+  // Recentrer dès ce rendu, avant la première image et le ResizeObserver.
   useLayoutEffect(() => {
     const box = viewport.current;
     const image = box?.querySelector("img");
@@ -146,7 +148,7 @@ export function usePhotoZoom(
       image.removeEventListener("load", measure);
       box.removeEventListener("touchmove", preventFling);
     };
-  }, [trigger, index, fallback, points]);
+  }, [trigger, index, fallback, points, buttons.cropped]);
 
   const zoom = (level: "fit" | 1 | 2) => {
     const view = current.current;

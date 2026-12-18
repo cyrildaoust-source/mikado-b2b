@@ -15,7 +15,7 @@ import { MoreProducts } from "../catalog/MoreProducts";
 import { ProductInfo } from "./QuoteDialogs";
 import { marquerChargee } from "../../lib/mouvement";
 import { useT } from "../../i18n/react";
-import { catalogSearch, parseCatalogQuery, type CatalogQuery } from "../../domain/catalog-query";
+import { catalogSearch, mergeCatalogPage, parseCatalogQuery, type CatalogQuery } from "../../domain/catalog-query";
 import { useAideCourte } from "../useAideCourte";
 import { LIBELLES } from "../../i18n/libelles";
 import { jeton } from "../../design/jetons";
@@ -29,6 +29,7 @@ const paneAction = "min-h-7 px-0 py-1 text-xs pointer-coarse:min-h-touch text-le
 
 type Page = {
   filters: CatalogQuery;
+  restart: boolean;
   items: (CatalogueCard & {
     vendor: string;
     variantTitle: string;
@@ -252,17 +253,16 @@ export function CatalogueBrowser({
     if (catalogSearch({ ...d.filters, after: undefined }).toString() !== grille) return;
     if (d.error) return setPageError(d.error);
     setPages((p) => {
-      const previous = p?.scope === scope ? p.items : [];
-      const known = new Set([...(data?.items || []), ...previous].map((i) => i.id));
+      const previous = p?.scope === scope ? p.items : data?.items ?? [];
       return {
         scope,
-        items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
+        items: mergeCatalogPage(previous, d),
         next: d.next,
       };
     });
   }, [more.data, more.state]);
 
-  const items = [...(data?.items || []), ...(extra?.items ?? [])];
+  const items = extra?.items ?? data?.items ?? [];
   const loadMore = (manual = false) => {
     if (!cursor || more.state !== "idle" || (!manual && requested.current === cursor)) return;
     // Maj+Tab peut faire défiler le volet jusqu'au bouton de pagination.

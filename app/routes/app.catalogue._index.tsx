@@ -2,9 +2,8 @@ import { FilePlus2, Images, SlidersHorizontal, Truck } from "lucide-react";
 import type { AddResult } from "../components/catalog/AddToQuote";
 import { ChoiceLists, ProductChoices, Quantity, useProductChoices } from "../components/catalog/ProductChoices";
 import { translateLead } from "../i18n/core";
-import { orderCards } from "../domain/catalog-order";
 import { Button } from "../components/ui/button";
-import { brandHref, brandQuotesHref, categoryHref, tagLabel } from "../domain/relations";
+import { brandHref, brandQuotesHref, tagLabel } from "../domain/relations";
 import { linkedQuoteCount } from "../services/quotes.server";
 import { tidy } from "../domain/typography";
 import { useAutoDismiss } from "../components/useAutoDismiss";
@@ -30,13 +29,12 @@ import { catalogReadOnly, context, ownerScope } from "../services/context.server
 import { currentQuotePanel } from "../services/current-quote.server";
 import { openQuotes } from "../services/catalog-quote.server";
 import {
-  brandFamilies,
   catalogFacets,
   demoThumbnail,
   listCatalog,
   otherShelfCount,
 } from "../services/catalog.server";
-import { browseBrands, globalHint, type BrowseCard } from "../services/catalog-index.server";
+import { browseCatalog, globalHint, type BrowseCard } from "../services/catalog-index.server";
 import { loadUsualLeadTimes, withUsualLead } from "../services/lead-times.server";
 import { shelfOf, showSparePartsNav } from "../domain/spare-parts";
 import { money } from "../domain/format";
@@ -57,7 +55,7 @@ import { catalogueLinks, NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/a
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
-import { catalogSearch, parseCatalogQuery } from "../domain/catalog-query";
+import { catalogSearch, mergeCatalogPage, parseCatalogQuery } from "../domain/catalog-query";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
@@ -89,7 +87,12 @@ type BrowseExtras = {
 };
 type Facets = Awaited<ReturnType<typeof catalogFacets>>;
 
-/** Recherche Shopify, sans marque : ni familles, ni designers, ni modèle. */
+function usesIndex(filters: ReturnType<typeof parseCatalogQuery>) {
+  // Pour une recherche libre, Shopify peut classer directement les résultats
+  // par pertinence et ne renvoyer que la page demandée.
+  return !!(filters.vendors.length || filters.types.length || filters.designers.length || filters.sort);
+}
+
 function noBrowseExtras(): BrowseExtras {
   return { families: null, designers: [], model: null, total: null, hint: null };
 }
@@ -109,30 +112,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const panel = params.get("panneau") === "devis" && request.headers.get("Sec-Fetch-Dest") === "empty";
   try {
     const page = !!filters.after;
-    const browse = filters.vendors.length > 0;
-    const shopify = (f: typeof filters) =>
-      listCatalog(c.admin, f).then((l) => {
-        const items: BrowseCard[] = c.demo
-          ? l.items.map((item) => ({ ...item, image: demoThumbnail(item.image) }))
-          : l.items;
-        return { ...l, items, ...noBrowseExtras() };
-      });
     const read = async (f: typeof filters) => {
-      if (!browse) return shopify(f);
-      const b = await browseBrands(c.admin, f);
-      if (f.q && !b.items.length && !f.after && !f.model) {
-        const s = await shopify(f).catch(() => null);
-        if (s?.items.length) return { ...s, families: b.families, designers: b.designers };
-      }
-      return b;
+      if (usesIndex(f)) return browseCatalog(c.admin, c.shop, { ...f, panel });
+      const list = await listCatalog(c.admin, f);
+      const items: BrowseCard[] = c.demo
+        ? list.items.map((item) => ({ ...item, image: demoThumbnail(item.image) }))
+        : list.items;
+      return { ...list, items, restart: false, ...noBrowseExtras() };
     };
 
-    const [first, facets, families, quotes, openQuote, elsewhere, usual, related] = await Promise.all([
+    const [first, facets, quotes, openQuote, elsewhere, usual, related] = await Promise.all([
       read(filters),
       page ? noFacets() : catalogFacets(c.admin),
-      page || browse
-        ? null
-        : brandFamilies(c.admin, filters.vendors, filters.rayon, filters.enStock).catch(() => []),
       page || panel || readOnly ? [] : openQuotes(c.shop, ownerScope(c)).catch(() => []),
       page || panel || readOnly
         ? null
@@ -145,7 +136,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
     const hint =
       filters.q && !first.items.length && !page
         ? (first.hint ??
-          (!browse
+          (!filters.vendors.length
             ? await globalHint(c.admin, filters.q, [...facets.vendors, ...facets.types]).catch(() => null)
             : null))
         : null;
@@ -158,7 +149,7 @@ export async function loader({ request }: LoaderFunctionArgs) {
       hint: corrected ? null : hint,
       corrected,
       facets,
-      families: list.families ?? families ?? [],
+      families: list.families ?? [],
       filters,
       openQuote,
       quotes,
@@ -177,6 +168,7 @@ function unavailable(filters: ReturnType<typeof parseCatalogQuery>, demo: boolea
   const quotes: QuoteChoice[] = [];
   return {
     items: [],
+    restart: false,
     next: null,
     facets: noFacets(),
     ...noBrowseExtras(),
@@ -322,11 +314,7 @@ export default function Catalogue() {
     if (!destination) return apply(form, delay);
     const params = new URLSearchParams(destination);
     params.delete(name);
-    if (name === "marque") {
-      params.delete("famille");
-      params.delete("designer");
-      params.delete("modele");
-    }
+    if (name === "marque") params.delete("modele");
     for (const value of new FormData(form).getAll(name))
       if (typeof value === "string" && value) params.append(name, value);
     params.delete("apres");
@@ -355,6 +343,7 @@ export default function Catalogue() {
     designer: selection.designers,
     modele: selection.model,
     stock: selection.enStock,
+    tri: selection.sort,
   };
   const [picked, setPicked] = useState({ key: selectionKey, ...defaults });
   if (picked.key !== selectionKey) {
@@ -555,14 +544,26 @@ export default function Catalogue() {
   );
   const addedHere = added && adder.data?.quote === openQuote?.id && adder.state === "idle" && adder.data?.ok ? added.product : "";
 
-  const query = (apres?: string) => `?${catalogSearch({ ...filters, after: apres })}`;
+  const query = (apres?: string) => `?${catalogSearch({ ...filters, q: corrected ?? filters.q, after: apres })}`;
+  const available = useFetcher<typeof import("./app.catalogue-designers").loader>();
+  const lazyDesigners = !usesIndex(filters);
+  const designerQuery = catalogSearch({
+    rayon: filters.rayon, univers: filters.univers, enStock: filters.enStock, tag: filters.tag,
+  }).toString();
+  const designerData = available.data && catalogSearch(available.data.filters).toString() === designerQuery
+    ? available.data : null;
+  useEffect(() => {
+    if (advanced && lazyDesigners && !designerData?.designers) {
+      available.load(`/app/catalogue-designers?${designerQuery}`);
+    }
+  }, [advanced, lazyDesigners, designerQuery]);
+  const designerOptions = lazyDesigners ? designerData?.designers ?? [] : designers;
+  const waitingForDesigners = advanced && lazyDesigners && (!designerData || available.state !== "idle");
   /** Adresse du catalogue avec une autre recherche ou un modèle ouvert. */
   const link = (change: { q?: string; model?: string }) =>
     keepQuote(`/app/catalogue?${catalogSearch({
       ...filters,
-      q: change.q ?? (change.model ? "" : filters.q),
-      types: change.model ? [] : filters.types,
-      designers: change.model ? [] : filters.designers,
+      q: change.q ?? corrected ?? filters.q,
       model: change.model,
       after: undefined,
     })}`);
@@ -570,7 +571,7 @@ export default function Catalogue() {
   const filtered = !!(
     (navigation.formData && nextFilters && !changingShelf ? nextFilters.q : selection.q) ||
     filters.tag ||
-    selection.sort ||
+    picked.tri ||
     picked.marque.length ||
     picked.famille.length ||
     picked.designer.length ||
@@ -617,12 +618,11 @@ export default function Catalogue() {
     // reste visible au retour de fiche et pendant un changement de devis.
     beforeAppend();
     setPages((p) => {
-      const previous = p?.scope === scope ? p.items : [];
-      const known = new Set([...items, ...previous].map((i) => i.id));
+      const previous = p?.scope === scope ? p.items : items;
       return {
         key: location.key,
         scope,
-        items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
+        items: mergeCatalogPage(previous, d),
         next: d.error ? after : d.next,
         error: d.error,
       };
@@ -661,13 +661,13 @@ export default function Catalogue() {
   // supplémentaire pour retrouver la grille complète au retour d'une fiche.
   const initialCount = choices.enabled ? 8 : 12;
   const preview = !filters.sort && !filtered && !pieces && !univers && !extra && items.length > initialCount;
-  const shown = orderCards(preview ? items.slice(0, initialCount) : extra ? [...items, ...extra.items] : items, filters.sort);
-  const sortChoices = [
+  const shown = preview ? items.slice(0, initialCount) : extra?.items ?? items;
+  const sortChoices: { id: typeof filters.sort; title: string }[] = [
     { id: "", title: tt("Pertinence") },
-    { id: "prix-asc", title: tt("Prix croissant"), detail: cursor ? tt("Produits chargés") : undefined },
-    { id: "prix-desc", title: tt("Prix décroissant"), detail: cursor ? tt("Produits chargés") : undefined },
-    { id: "delai", title: tt("Délai le plus court"), detail: tt("Produits chargés") },
-    { id: "finitions", title: tt("Le plus de finitions"), detail: tt("Produits chargés") },
+    { id: "prix-asc", title: tt("Prix croissant") },
+    { id: "prix-desc", title: tt("Prix décroissant") },
+    { id: "delai", title: tt("Délai le plus court") },
+    { id: "finitions", title: tt("Le plus de finitions") },
   ];
   const reset = filtered ? (
     <Link
@@ -678,7 +678,7 @@ export default function Catalogue() {
         if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         // Une sélection faite avant la réponse doit partir de champs vides.
         if (champ.current) champ.current.value = "";
-        setPicked({ key: selectionKey, marque: [], famille: [], designer: [], modele: "", stock: false });
+        setPicked({ key: selectionKey, marque: [], famille: [], designer: [], modele: "", stock: false, tri: "" });
       }}
     >
       {tt("Tout effacer")}
@@ -767,16 +767,13 @@ export default function Catalogue() {
           <span>{tt("Filtres")}<span aria-hidden={!filterCount}> · {filterCount}</span></span>
         </button>
         <div className="catalogue-sort">
-          <input type="hidden" name="tri" value={selection.sort} />
+          <input type="hidden" name="tri" value={picked.tri} />
           <DockMenu kind="sort" label={tt("Trier par")} title={tt("Trier par")}
-            current={sortChoices.find((choice) => choice.id === selection.sort)?.title}
-            value={selection.sort} choices={sortChoices} setError={setMenuError}
+            current={sortChoices.find((choice) => choice.id === picked.tri)?.title}
+            value={picked.tri} choices={sortChoices} setError={setMenuError}
             onChange={(sort) => {
-              const form = champ.current?.form;
-              const input = form?.querySelector<HTMLInputElement>('input[name="tri"]');
-              if (!form || !input) return;
-              input.value = sort;
-              filter(form, "tri");
+              const choice = sortChoices.find((item) => item.id === sort);
+              if (choice) pick("tri", { tri: choice.id });
             }}
           />
         </div>
@@ -788,7 +785,7 @@ export default function Catalogue() {
           plural="marques"
           options={facets.vendors.map((v) => ({ value: v, count: 0 }))}
           selected={picked.marque}
-          onChange={(marque) => pick("marque", { marque, famille: [], designer: [], modele: undefined })}
+          onChange={(marque) => pick("marque", { marque, modele: "" })}
         />
         <Picker
           name="famille"
@@ -803,24 +800,23 @@ export default function Catalogue() {
           }))}
           selected={picked.famille}
           onChange={(famille) => pick("famille", { famille })}
-          disabled={!picked.famille.length && familyList.length < (picked.marque.length ? 1 : 2)}
+          disabled={!picked.famille.length && !familyList.length}
           hint={tt("Pas de catégorie à choisir")}
         />
         <Picker
           className="picker-designer"
           name="designer"
           compact={tt("Designers")}
-          all="Tous les designers"
+          all={waitingForDesigners ? "Chargement…" : "Tous les designers"}
           plural="designers"
-          options={designers.map((d) => ({ value: d.name, count: d.count }))}
+          options={designerOptions.map((d) => ({ value: d.name, count: d.count }))}
           selected={picked.designer}
           onChange={(designer) => pick("designer", { designer })}
-          disabled={designers.length < 2 && picked.designer.length === 0}
-          hint={
-            picked.marque.length
-              ? tt("Pas de designer à choisir pour cette marque")
-              : tt("Choisissez d'abord une marque")
-          }
+          disabled={!designerOptions.length && !picked.designer.length}
+          hint={waitingForDesigners ? tt("Chargement…")
+            : lazyDesigners && designerData?.designers === null
+              ? tt("Connexion interrompue. Vérifiez votre réseau, puis réessayez.")
+              : tt("Aucun designer pour cette sélection")}
         />
         {picked.modele && <input type="hidden" name="modele" value={picked.modele} />}
         {!pieces && (
@@ -837,12 +833,10 @@ export default function Catalogue() {
         )}
         </div>
       </Form>
-      {cursor && !!filters.sort &&
-        <p className="muted">{tt("Tri sur les produits chargés. Affichez la suite pour les inclure dans le tri.")}</p>}
       {brand && !model && !filters.q && !filters.types.length && familyList.length > 1 && (
         <nav className="related-paths" aria-label={tt("Catégories")}>
           {familyList.slice(0, 5).map((family) => (
-            <Link key={family.type} to={keepQuote(categoryHref(brand, family.type, { pieces }))}>
+            <Link key={family.type} to={keepQuote(`/app/catalogue?${catalogSearch({ ...filters, types: [family.type], after: undefined })}`)}>
               {family.type} · {family.count}
             </Link>
           ))}
@@ -999,7 +993,7 @@ export default function Catalogue() {
           <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
         </p>
       )}
-      {items.length ? (
+      {shown.length ? (
         <div key={shelf} className="catalogue-results">
           <CatalogueGrid
             className={openQuote && !addingBlocked ? "can-drag" : undefined}
@@ -1108,11 +1102,9 @@ export default function Catalogue() {
                         className="catalogue-finish"
                         title={p.group ? p.group.versions.join(", ") : undefined}
                       >
-                        {p.group
-                          ? p.group.versions.join(", ")
-                          : p.variants > 1 && !p.variantTitle
-                            ? tt("{variants} finitions", { variants: p.variants })
-                            : p.variantTitle}
+                        {p.variants > 1 && (filters.sort === "finitions" || (!p.group && !p.variantTitle))
+                          ? tt("{variants} finitions", { variants: p.variants })
+                          : p.group?.versions.join(", ") ?? p.variantTitle}
                       </span>
                       <span className="catalogue-price">
                         <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} reserveViews />
@@ -1137,7 +1129,7 @@ export default function Catalogue() {
             <ListActions>
               <Button variant="secondary" type="button" onClick={(event) => {
                 beforeAppend();
-                setPages({ scope, key: location.key, items: [], next, error: null });
+                setPages({ scope, key: location.key, items, next, error: null });
                 if (event.detail === 0) {
                   requestAnimationFrame(() => {
                     page.current?.querySelectorAll<HTMLAnchorElement>(".catalogue-item .catalogue-card")[initialCount]?.focus();

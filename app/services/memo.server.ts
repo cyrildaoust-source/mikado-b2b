@@ -16,3 +16,7 @@ export function memo<T>(
   if (store.size > 500) store.delete(store.keys().next().value!);
   return value;
 }
+
+export function forgetMemo(key: string) {
+  store.delete(key);
+}

@@ -770,11 +770,15 @@
   max-width: none;
   margin: var(--espace-12) 0 0;
   padding: var(--espace-6) var(--compact-pad);
-  background: var(--papier-mikado-pro);
+  background: var(--mikado-soft);
+  backdrop-filter: none;
   z-index: var(--plan-5);
-  box-shadow: none;
+  box-shadow: var(--shadow-pill);
   border-radius: var(--radius-field);
-  border: var(--trait-1) solid var(--line);
+  border: var(--trait-1) solid color-mix(in srgb, var(--mikado) 30%, var(--surface));
+}
+@media (prefers-contrast: more) {
+  .pro-app[data-espace-pro] .catalogue .catalogue-dock { border-color: var(--mikado); }
 }
 /* Après filtrage en pleine lecture, conserver les résultats à portée
    de vue sous la destination, y compris ses deux lignes sur téléphone. */
@@ -912,7 +916,7 @@
   .pro-app[data-espace-pro] .catalogue .catalogue-dock:has(.dock-pick-room) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 0;
+    row-gap: var(--espace-2);
   }
   .pro-app[data-espace-pro] .catalogue-dock .dock-pick-room { grid-column: 1; }
   .pro-app[data-espace-pro] .catalogue-dock .dock-pick > button { min-height: var(--touch); }
@@ -1081,7 +1085,10 @@ body:has(.pro-app[data-espace-pro]) :is([data-slot="dialog-content"], [data-slot
   --bouton-principal-filet: var(--bleu-mikado-pro);
 }
 @media (max-width: 374px) {
-  .pro-app[data-espace-pro] .catalogue-dock .dock-pick > button small { display: none; }
+  .pro-app[data-espace-pro] .catalogue-dock .dock-pick > button small {
+    position: absolute;
+    clip-path: inset(50%);
+  }
   .pro-app[data-espace-pro] .catalogue-dock .dock-pick > button { padding-inline: var(--espace-6); }
 }
 

@@ -428,8 +428,8 @@ export async function whiteboard(page, origin, mobile) {
   if (mobile) await drawByTouch(y + 125);
   else {
     await page.mouse.click(x, y);
-    await page.keyboard.press("Control+a");
-    await page.keyboard.press("Control+d");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("ControlOrMeta+d");
   }
   await check(await second, 2);
   assert.deepEqual(reports, [], "Police de tableau blanc non locale");
