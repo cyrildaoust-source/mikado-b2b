@@ -104,7 +104,7 @@
   border-radius: var(--radius-field);
   background: var(--field);
   width: 100%;
-  height: var(--taille-400);
+  height: var(--taille-380);
   object-fit: contain;
 }
 .scene-photo-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--espace-12); }
@@ -139,6 +139,6 @@
   .scene-photo-actions { gap: var(--espace-4); justify-content: space-evenly; }
   .scene-switch button { padding-inline: var(--espace-4); }
   .scene-dialog .scene-layout { grid-template-columns: minmax(0, 1fr); gap: var(--espace-16); }
-  .scene-detail img { height: clamp(var(--taille-120), calc(var(--taille-92dvh) - var(--taille-400)), var(--taille-260)); }
+  .scene-detail img { height: clamp(var(--taille-120), calc(var(--taille-92dvh) - var(--taille-400)), var(--taille-240)); }
   .scene-detail, .scene-save { gap: var(--espace-8); }
 }
