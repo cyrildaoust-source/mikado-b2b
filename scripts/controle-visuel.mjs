@@ -121,6 +121,7 @@ if (args.etat) ETATS.push([args.etat.split(",")[0], null, args.etat.split(",").s
 const ETATS_ADMIN = [
   ["/app/admin", ["ordi", "ipad", "tel-320"], "#admin-daily > [data-slot=collapsible-trigger]"],
   ["/app/marques", null, ".brand-edit-open"],
+  ["/app/a-facturer", null, 'button:has-text("Comparer un CSV")'],
   ["/app/utilisateurs", ["ordi", "tel-320"], ".access-people .row-menu > button"],
   ["/app/utilisateurs", null, ".access-create > [data-slot=collapsible-trigger]"],
   ["/app/utilisateurs", ["ordi", "tel-320"], ".class-card > [data-slot=collapsible-trigger]"],

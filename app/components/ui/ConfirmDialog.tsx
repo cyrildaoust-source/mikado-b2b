@@ -72,7 +72,7 @@ export function ConfirmDialog({
           </AlertDialogCancel>
           <AlertDialogAction
             variant={danger ? "destructive" : "default"}
-            className="max-w-full shadow-none pointer-coarse:min-h-touch"
+            className="relative max-w-full px-6 shadow-none aria-busy:before:absolute aria-busy:before:left-2 aria-busy:before:mr-0 pointer-coarse:min-h-touch"
             disabled={busy}
             aria-busy={busy || undefined}
             onClick={(event) => {

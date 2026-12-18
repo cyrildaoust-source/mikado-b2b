@@ -2,9 +2,10 @@ import { DAY, readKpiPeriod } from "../domain/trend";
 import { Disclosure } from "../components/Disclosure";
 import { Modal } from "../components/quote/Modal";
 import { Champ } from "../components/form/Champ";
+import { DialogError } from "../components/ui/DialogError";
 import { DialogFooter } from "../components/ui/dialog";
 import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, LoaderCircle, Search } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import {
   Form,
   Link,
@@ -233,6 +234,12 @@ const day = (iso: string) =>
 
 type Row = Awaited<ReturnType<typeof invoiceQueue>>[number];
 
+// Le témoin de traitement ne doit pas pousser le libellé ou le bouton voisin.
+const processingButton =
+  "relative max-w-full px-6 aria-busy:before:absolute aria-busy:before:left-2 aria-busy:before:mr-0";
+const invoiceFields =
+  "invoice-form grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_var(--taille-220)] [&>label]:grid-cols-1 [&>p]:col-span-full";
+
 function CreditReservation({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const { guard, dialog } = useConfirmation();
@@ -241,7 +248,7 @@ function CreditReservation({ row }: { row: Row }) {
       {dialog}
       <f.Form
         method="post"
-        className="invoice-form invoice-reserve"
+        className="invoice-form invoice-reserve grid min-w-0 grid-cols-1"
         onSubmit={guard({
           title: row.creditReserved
             ? "Libérer le crédit ?"
@@ -276,7 +283,7 @@ function CreditReservation({ row }: { row: Row }) {
             Réserver le crédit de {money(row.referralCredit)} avant de facturer
           </Button>
         )}
-        {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
+        {f.state === "idle" && f.data?.error && <DialogError>{f.data.error}</DialogError>}
       </f.Form>
     </>
   );
@@ -290,6 +297,7 @@ function invoiceAmount(row: Row) {
 
 function InvoiceForm({ row }: { row: Row }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const busy = f.state !== "idle";
   const close = () => {
@@ -302,8 +310,29 @@ function InvoiceForm({ row }: { row: Row }) {
         Facturer
       </Button>
       {open && (
-        <Modal title={`Facturer ${row.number}`} onClose={close}>
-          <f.Form method="post" className="grid min-w-0 grid-cols-1 gap-4">
+        <Modal
+          title={`Facturer ${row.number}`}
+          stable="md"
+          className="sm:max-w-md"
+          onClose={close}
+          footer={
+            <DialogFooter className="border-t pt-3">
+              <Button variant="ghost" type="button" onClick={close} disabled={busy}>
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                form={formId}
+                disabled={busy}
+                aria-busy={busy || undefined}
+                className={processingButton}
+              >
+                Marquer facturé
+              </Button>
+            </DialogFooter>
+          }
+        >
+          <f.Form id={formId} method="post" className="grid min-w-0 grid-cols-1 gap-4 wrap-anywhere">
             <input type="hidden" name="id" value={row.id} />
             <input type="hidden" name="credit" value={row.referralCredit} />
             <div className="min-w-0 wrap-anywhere">
@@ -333,24 +362,7 @@ function InvoiceForm({ row }: { row: Row }) {
             <Champ label="Échéance" requis>
               <Input type="date" name="dueDate" defaultValue={in30} required />
             </Champ>
-            {f.data?.error && (
-              <span role="alert" className="error">
-                {f.data.error}
-              </span>
-            )}
-            <DialogFooter className="mt-2">
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={close}
-                disabled={busy}
-              >
-                Annuler
-              </Button>
-              <Button type="submit" disabled={busy}>
-                {busy ? "Enregistrement…" : "Marquer facturé"}
-              </Button>
-            </DialogFooter>
+            {!busy && f.data?.error && <DialogError>{f.data.error}</DialogError>}
           </f.Form>
         </Modal>
       )}
@@ -365,7 +377,7 @@ function CancelOrder({ row }: { row: Row }) {
     <Disclosure title="Annuler la commande">
       <f.Form
         method="post"
-        className="invoice-form"
+        className={invoiceFields}
         onSubmit={guard({
           title: `Annuler la commande du devis ${row.number} ?`,
           detail:
@@ -391,10 +403,12 @@ function CancelOrder({ row }: { row: Row }) {
           name="intent"
           value="cancel"
           disabled={f.state !== "idle"}
+          aria-busy={f.state !== "idle" || undefined}
+          className={processingButton}
         >
-          {f.state !== "idle" ? "Annulation…" : "Annuler la commande"}
+          Annuler la commande
         </Button>
-        {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
+        {f.state === "idle" && f.data?.error && <DialogError>{f.data.error}</DialogError>}
       </f.Form>
       {dialog}
     </Disclosure>
@@ -440,12 +454,13 @@ function ShopifyOrder({ row, order }: { row: Row; order?: Order }) {
   const pending =
     order?.status === "order-creating" || order?.status === "order-uncertain";
   return (
-    <div className="invoice-shopify">
+    <div className="invoice-shopify min-w-0 max-w-full">
       <Button
         variant="secondary"
         type="button"
         disabled={busy || !connected}
         aria-busy={busy || undefined}
+        className={processingButton}
         onClick={() => (pending ? send() : setAsking(true))}
       >
         {pending ? t("Vérifier dans Shopify") : t("Créer la commande Shopify")}
@@ -454,7 +469,7 @@ function ShopifyOrder({ row, order }: { row: Row; order?: Order }) {
         <small className="muted">{t("Boutique non connectée.")}</small>
       )}
       {f.data?.ok && <span role="status" className="success">{f.data.ok}</span>}
-      {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
+      {!busy && f.data?.error && <DialogError>{f.data.error}</DialogError>}
       {asking && (
         <ConfirmDialog
           title={t("Créer la commande Shopify ?")}
@@ -483,13 +498,13 @@ function PaymentForms({ row }: { row: Row }) {
   const { guard, dialog } = useConfirmation();
   const error = paid.data?.error || credit.data?.error;
   return (
-    <div className="payment-forms">
+    <div className="payment-forms grid-cols-1 justify-items-stretch gap-3">
       {row.paidAt ? (
         <span className="invoice-paid">Payé le {day(row.paidAt)}</span>
       ) : (
         <paid.Form
           method="post"
-          className="invoice-form"
+          className={invoiceFields}
           onSubmit={guard({
             title: `Noter la facture du devis ${row.number} comme payée ?`,
             detail: "La commission de parrainage devient acquise.",
@@ -523,7 +538,7 @@ function PaymentForms({ row }: { row: Row }) {
         >
           <credit.Form
             method="post"
-            className="invoice-form"
+            className={invoiceFields}
             onSubmit={guard({
               title: `Confirmer l’avoir sur ${row.number} ?`,
               confirm: "Ajouter l’avoir",
@@ -546,7 +561,7 @@ function PaymentForms({ row }: { row: Row }) {
           </credit.Form>
         </Disclosure>
       )}
-      {error && <span role="alert" className="error">{error}</span>}
+      {paid.state === "idle" && credit.state === "idle" && error && <DialogError>{error}</DialogError>}
       {dialog}
     </div>
   );
@@ -732,8 +747,12 @@ function InvoiceRow({ r }: { r: Row }) {
         </Suspense>
       </div>
       {open && (
-        <Modal title={`Détail de ${r.number}`} onClose={() => setOpen(false)}>
-          <div className="grid gap-3 wrap-anywhere">
+        <Modal
+          title={`Détail de ${r.number}`}
+          onClose={() => setOpen(false)}
+          stable={r.status === "accepted" ? "sm" : "lg"}
+        >
+          <div className="grid min-w-0 grid-cols-1 gap-3 wrap-anywhere">
             <strong>{r.project}</strong>
             <small>
               {r.firm} · {r.client} · {r.direct ? "Commandé" : "Accepté"} le{" "}
@@ -824,42 +843,54 @@ function InvoiceList({ rows }: { rows: Row[] }) {
   );
 }
 
-function ReconcileForm() {
+function ReconcileDialog({ onClose }: { onClose: () => void }) {
   const f = useFetcher<{ ok?: string; error?: string }>();
   const busy = f.state !== "idle";
   return (
-    <f.Form
-      method="post"
-      encType="multipart/form-data"
-      className="invoice-form invoice-reconcile"
+    <Modal
+      title="Comparer un CSV"
+      stable="sm"
+      className="sm:max-w-md"
+      onClose={onClose}
+      footer={
+        <DialogFooter className="border-t pt-3">
+          <f.Form
+            method="post"
+            encType="multipart/form-data"
+            className="invoice-form invoice-reconcile min-w-0 sm:w-(--taille-220)"
+          >
+            <input type="hidden" name="intent" value="reconcile" />
+            <label className={`button w-full min-h-touch whitespace-normal ${busy ? "is-busy" : ""}`}>
+              Choisir l’export CSV
+              <input
+                className="visually-hidden"
+                type="file"
+                name="file"
+                accept=".csv,text/csv"
+                required
+                disabled={busy}
+                onChange={(e) => {
+                  const input = e.currentTarget;
+                  if (input.files?.length) f.submit(input.form);
+                  input.value = "";
+                }}
+              />
+            </label>
+          </f.Form>
+        </DialogFooter>
+      }
     >
-      <input type="hidden" name="intent" value="reconcile" />
       <span className="invoice-reconcile-title">
         Rapprocher avec l’export comptable
       </span>
-      <label className={`button${busy ? " is-busy" : ""}`}>
-        {busy ? "Comparaison…" : "Choisir l’export CSV"}
-        <input
-          className="visually-hidden"
-          type="file"
-          name="file"
-          accept=".csv,text/csv"
-          required
-          disabled={busy}
-          onChange={(e) => {
-            const input = e.currentTarget;
-            if (input.files?.length) f.submit(input.form);
-            input.value = "";
-          }}
-        />
-      </label>
       <small className="muted">
         Numéro, montant HTVA, statut et paiement. Les écarts seront signalés
         sans modifier les factures.
       </small>
-      {f.data?.ok && <span role="status" className="success">{f.data.ok}</span>}
-      {f.data?.error && <span role="alert" className="error">{f.data.error}</span>}
-    </f.Form>
+      {busy && <span role="status">Comparaison…</span>}
+      {!busy && f.data?.ok && <span role="status" className="success wrap-anywhere">{f.data.ok}</span>}
+      {!busy && f.data?.error && <DialogError>{f.data.error}</DialogError>}
+    </Modal>
   );
 }
 
@@ -899,11 +930,7 @@ export default function ToInvoice() {
           Comparer un CSV
         </Button>
       </header>
-      {importing && (
-        <Modal title="Comparer un CSV" onClose={() => setImporting(false)}>
-          <ReconcileForm />
-        </Modal>
-      )}
+      {importing && <ReconcileDialog onClose={() => setImporting(false)} />}
       <Form
         method="get"
         role="search"

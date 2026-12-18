@@ -29,6 +29,15 @@ export default async function clientConditions(browser, base) {
       const cadre = await fiche.boundingBox();
       assert.ok(cadre.width <= 576 && cadre.x >= 0 && cadre.x + cadre.width <= format.width);
       assert.ok(await fiche.evaluate((el) => el.scrollWidth <= el.clientWidth));
+      const terminer = fiche.getByRole("button", { name: "Terminé", exact: true });
+      const action = await terminer.boundingBox();
+      const note = fiche.getByRole("button", { name: "Note visible sur le devis" });
+      for (const expanded of ["true", "false"]) {
+        await note.click();
+        await note.and(fiche.locator(`[aria-expanded="${expanded}"]`)).waitFor();
+        assert.deepEqual(await fiche.boundingBox(), cadre, "La note redimensionne la fiche");
+        assert.deepEqual(await terminer.boundingBox(), action, "La note déplace le bouton Terminé");
+      }
 
       await page.keyboard.press("Escape");
       await modifier.and(page.locator(":focus")).waitFor();

@@ -38,7 +38,7 @@ export function ClientConditionsDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="coords-dialog max-h-(--taille-92dvh) grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden border-0 p-0 text-sm sm:max-w-xl data-[state=open]:animate-none data-[state=closed]:animate-none"
+        className="coords-dialog h-(--taille-760) max-h-(--taille-92dvh) grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden border-0 p-0 text-sm sm:max-w-xl data-[state=open]:animate-none data-[state=closed]:animate-none"
         aria-describedby={undefined}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -59,7 +59,7 @@ export function ClientConditionsDialog({
         <DialogHeader className="border-b py-4 pl-4 pr-12 text-left sm:pl-6">
           <DialogTitle>{t("Client et conditions")}</DialogTitle>
         </DialogHeader>
-        <div className="min-w-0 overflow-y-auto overscroll-contain px-4 sm:px-6">
+        <div className="min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 [scrollbar-gutter:stable] sm:px-6">
           <section className="wrap-anywhere py-4">
             <CustomerCard state={state} admin={admin} disabled={disabled} onEdit={onEdit} onSearch={onSearch} />
           </section>

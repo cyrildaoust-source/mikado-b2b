@@ -45,7 +45,7 @@ export default function PaletteDialog({ quote, pages, admin, canQuote, shortcut,
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="command-scrim bg-(--command-scrim)"
-        className={`top-[min(var(--espace-32),var(--espace-12dvh))] translate-y-0 gap-0 overflow-hidden rounded-xl border-0 p-0 shadow-xl sm:max-w-153 ${admin ? "" : "data-[state=open]:animate-none data-[state=closed]:animate-none"}`}
+        className="top-[min(var(--espace-32),var(--espace-12dvh))] translate-y-0 gap-0 overflow-hidden rounded-xl border-0 p-0 shadow-xl sm:max-w-153 data-[state=open]:animate-none data-[state=closed]:animate-none"
         onEscapeKeyDown={(e) => e.stopPropagation()}
         onCloseAutoFocus={(event) => {
           const previous = opener.current;
@@ -148,7 +148,7 @@ function PaletteSearch({
       vimBindings={false}
       label={t("Rechercher")}
       loop
-      className={admin ? "h-auto max-h-(--taille-76dvh) min-w-0" : "h-(--taille-560) max-h-(--taille-76dvh) min-w-0"}
+      className="h-(--taille-560) max-h-(--taille-76dvh) min-w-0"
     >
       <div className="flex shrink-0 items-center border-b border-border">
         <CommandInput
@@ -225,10 +225,10 @@ function PaletteSearch({
         {adminSearch && (
           <CommandGroup heading={t("Actions")}>
             <CommandItem value="access-search" onSelect={() => go(`/app/utilisateurs?q=${encodeURIComponent(term)}`)}>
-              {t("Chercher « {q} » dans les accès", { q: term })}
+              <span className="max-w-(--mesure) wrap-anywhere">{t("Chercher « {q} » dans les accès", { q: term })}</span>
             </CommandItem>
             <CommandItem value="invoice-search" onSelect={() => go(`/app/a-facturer?q=${encodeURIComponent(term)}`)}>
-              {t("Chercher « {q} » dans les factures", { q: term })}
+              <span className="max-w-(--mesure) wrap-anywhere">{t("Chercher « {q} » dans les factures", { q: term })}</span>
             </CommandItem>
           </CommandGroup>
         )}

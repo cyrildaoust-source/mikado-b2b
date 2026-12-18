@@ -1,10 +1,33 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { PlaceAddress } from "../domain/address";
 import { useT } from "../i18n/react";
 import { jeton } from "../design/jetons";
 import { Input } from "~/components/ui/input";
 
 type Suggestion = { id: string; main: string; secondary: string };
+const useClientLayout = typeof document === "undefined" ? useEffect : useLayoutEffect;
+
+// Une réponse tardive ne doit pas déplacer l'écran. Dans une fiche, seul
+// le formulaire peut défiler, et juste assez pour voir les suggestions.
+export function useSuggestionList<T extends HTMLElement>(visible: boolean, items: readonly unknown[]) {
+  const list = useRef<T>(null);
+  useClientLayout(() => {
+    const box = list.current;
+    const field = document.activeElement;
+    if (!visible || !box || !items.length || !field || field.getAttribute("aria-controls") !== box.id) return;
+    const pane = box.closest<HTMLElement>(".modal-scroll");
+    if (!pane && !matchMedia(`(max-width: ${jeton("--rupture-700")})`).matches) return;
+
+    const frame = pane?.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const top = Math.max(frame?.top ?? 0, viewport?.offsetTop ?? 0);
+    const bottom = Math.min(frame?.bottom ?? innerHeight, viewport ? viewport.offsetTop + viewport.height : innerHeight);
+    const missing = box.getBoundingClientRect().bottom - bottom;
+    const delta = Math.min(missing, field.getBoundingClientRect().top - top);
+    if (delta > 0) (pane ?? window).scrollBy({ top: delta, behavior: "instant" });
+  }, [visible, items]);
+  return list;
+}
 
 const newSession = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -78,11 +101,7 @@ export function AddressSearch({
         setItems(down ? [] : (data.suggestions ?? []));
         setFailed(down && data.enabled !== false);
         setActive(-1);
-        setOpen(data.enabled !== false && !down);
-        // Téléphone : le champ remonte pour laisser voir les suggestions
-        // au-dessus du clavier.
-        if (data.enabled !== false && window.matchMedia(`(max-width: ${jeton("--rupture-700")})`).matches)
-          input.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+        setOpen(data.enabled !== false && !down && input.current === document.activeElement);
       } catch {
         if (!ctl.signal.aborted) setFailed(true);
       } finally {
@@ -111,6 +130,11 @@ export function AddressSearch({
   };
 
   const showList = open && !failed && (items.length > 0 || (!busy && value.trim().length >= 3));
+  const list = useSuggestionList<HTMLUListElement>(showList, items);
+  useClientLayout(() => {
+    if (active < 0 || document.activeElement !== input.current) return;
+    list.current?.children[active]?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [active, list]);
   return (
     <div className="address-search">
       <Input
@@ -152,7 +176,7 @@ export function AddressSearch({
         }}
       />
       {showList && (
-        <ul className="address-suggestions" id={listId} role="listbox">
+        <ul ref={list} className="address-suggestions" id={listId} role="listbox">
           {items.map((s, i) => (
             <li
               key={s.id}

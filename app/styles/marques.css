@@ -231,9 +231,7 @@
   align-items: start;
 }
 .brand-edit-form > fieldset,
-.brand-edit-form > label:has(textarea),
-.brand-edit-form > .brand-edit-help,
-.brand-edit-form > .brand-edit-actions {
+.brand-edit-form > label:has(textarea) {
   grid-column: 1 / -1;
 }
 .brand-edit-form label,
@@ -271,22 +269,6 @@
 }
 .brand-edit-pair + .brand-edit-pair {
   margin-top: var(--espace-8);
-}
-.brand-add {
-  justify-self: start;
-  margin-top: var(--espace-8);
-}
-.brand-edit-help {
-  margin: 0;
-  font-size: var(--t-tiny);
-}
-.brand-edit-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-12);
-}
-.brand-edit-actions .error {
-  color: var(--error);
 }
 
 @media (max-width: 700px) {
