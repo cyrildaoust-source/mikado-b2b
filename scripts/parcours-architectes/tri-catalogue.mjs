@@ -13,10 +13,20 @@ export default async function triCatalogue(browser, base) {
   });
   const premiere = async () => new URL(await cartes.first().getAttribute("href"), base).pathname;
 
+  // L'URL peut changer quand l'ancienne grille est encore visible et au repos.
+  // Chaque nouveau jeu de filtres remplace le conteneur de résultats.
+  async function changerFiltre(action, parametre, valeur) {
+    const ancienne = await page.locator(".catalogue-results").elementHandle();
+    await action();
+    await page.waitForURL((url) => url.searchParams.get(parametre) === valeur);
+    await page.waitForFunction((element) => !element.isConnected, ancienne);
+    await page.locator('.catalogue-grid[aria-busy="false"]').waitFor();
+    await ancienne.dispose();
+  }
+
   try {
     assert.deepEqual(await page.pageErrors(), [], "Premier affichage du catalogue");
-    await page.locator("a.catalogue-reset:visible").first().click();
-    await page.waitForURL((url) => !url.searchParams.has("famille"));
+    await changerFiltre(() => page.locator("a.catalogue-reset:visible").first().click(), "famille", null);
     await cartes.nth(7).waitFor({ state: "attached" });
     assert.equal(await cartes.count(), 8);
 
@@ -27,9 +37,7 @@ export default async function triCatalogue(browser, base) {
     ]) {
       await page.getByRole("menu", { includeHidden: true }).waitFor({ state: "detached" });
       await page.locator('.catalogue-sort button[aria-expanded="false"]').click();
-      await page.getByRole("menuitemradio", { name: choix, exact: true }).click();
-      await page.waitForURL((url) => url.searchParams.get("tri") === tri);
-      await page.locator('.catalogue-grid[aria-busy="false"]').waitFor();
+      await changerFiltre(() => page.getByRole("menuitemradio", { name: choix, exact: true }).click(), "tri", tri);
       assert.equal(await cartes.count(), 8, choix);
       assert.equal(await premiere(), `/app/catalogue/${produit}`, choix);
     }
@@ -37,10 +45,10 @@ export default async function triCatalogue(browser, base) {
     await page.locator(".filter-disclosure").click();
     const categories = page.locator('.brand-picker:has(input[name="famille"])');
     await categories.locator("summary").click();
-    await categories.getByRole("checkbox", { name: /Suspensions/ }).check();
-    await page.keyboard.press("Escape");
-    await page.waitForURL((url) => url.searchParams.get("famille") === "Suspensions");
-    await page.locator('.catalogue-grid[aria-busy="false"]').waitFor();
+    await changerFiltre(async () => {
+      await categories.getByRole("checkbox", { name: /Suspensions/ }).check();
+      await page.keyboard.press("Escape");
+    }, "famille", "Suspensions");
     assert.equal(new URL(page.url()).searchParams.get("tri"), "prix-asc");
     assert.equal(await premiere(), "/app/catalogue/221");
     await page.locator(".catalogue-more").scrollIntoViewIfNeeded();
@@ -56,10 +64,10 @@ export default async function triCatalogue(browser, base) {
     ]) {
       const liste = page.locator(selecteur);
       await liste.locator("summary").click();
-      await liste.locator(`[role=checkbox][value="${valeur}"]`).check();
-      await page.keyboard.press("Escape");
-      await page.waitForURL((u) => u.searchParams.get(nom) === valeur);
-      await page.locator('.catalogue-grid[aria-busy="false"]').waitFor();
+      await changerFiltre(async () => {
+        await liste.locator(`[role=checkbox][value="${valeur}"]`).check();
+        await page.keyboard.press("Escape");
+      }, nom, valeur);
     }
 
     const params = new URL(page.url()).searchParams;
