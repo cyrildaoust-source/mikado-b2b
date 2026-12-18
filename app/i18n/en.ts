@@ -208,6 +208,10 @@ export const en = {
     "{qty} per room · {total} in total",
   "Inclus au devis. Vous pourrez choisir la pièce plus tard.":
     "Included in the quote. You can choose a room later.",
+  "Choisissez un devis pour afficher ses pièces.":
+    "Choose a quote to see its rooms.",
+  "Vous pourrez choisir la pièce dans le nouveau devis.":
+    "You can choose a room in the new quote.",
   "Choisir à l’ajout":
     "Choose when adding",
   "Cet aperçu n’envoie rien au client.":

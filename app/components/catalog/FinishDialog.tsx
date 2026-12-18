@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { sized } from "./image";
 import { FinishPicker } from "./FinishPicker";
 import { CataloguePrice } from "../ProPrice";
+import { cn } from "../../lib/utils";
 import { useT } from "../../i18n/react";
 import { Modal } from "../quote/Modal";
 import { DialogFooter } from "../ui/dialog";
@@ -102,9 +103,59 @@ export default function FinishDialog({ req, onFinish }: {
   const image = variant?.image || data?.image || "";
   const { name, size } = catalogueTitle(req.title);
 
+  const product = error ? (
+    <p role="alert" className="error">
+      {t(error.text, error.vars)}
+    </p>
+  ) : !data ? (
+    <div className="finish-body" role="status">
+      <span className="sr-only">{t("Chargement des finitions…")}</span>
+      <Skeleton aria-hidden="true" className="finish-photo" />
+      <div className="finish-choice" aria-hidden="true">
+        <Skeleton className="h-4 w-2/3" />
+        <div className="flex gap-2">
+          <Skeleton className="h-9 w-1/4" />
+          <Skeleton className="h-9 w-1/3" />
+          <Skeleton className="h-9 w-1/4" />
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div className="finish-body">
+      <div className="finish-photo">
+        {image && <img src={sized(image, 400)} alt={variant?.image && variant.title !== "Default Title" ? `${data.title} — ${variant.title}` : data.imageAlt} />}
+      </div>
+      <div className="finish-choice" role="group" aria-label={t("Finition de {title}", { title: req.title })}>
+        {target && <div className="finish-count">
+          <span>{t("Quantité")}</span>
+          <Quantity title={req.title} value={quantity} onChange={setQuantity} />
+        </div>}
+        <FinishPicker
+          options={data.options}
+          variants={data.variants}
+          value={value}
+          onChange={setValue}
+          taken={(id) => {
+            const v = data.variants.find((x) => x.id === id);
+            return !!v && isTaken(v, data.title, taken);
+          }}
+        />
+      </div>
+    </div>
+  );
+  const allocation = target && data && options && quote !== "new" && (
+    <RoomAllocation project={catalogue ? undefined : target.project} options={options}
+      rooms={rooms} setRooms={setRooms} qty={quantity} />
+  );
+
   return (
     <Modal
-      className="sm:max-w-(--taille-720)"
+      className={cn(
+        catalogue
+          ? "catalogue-add-dialog data-[state=open]:animate-none data-[state=closed]:animate-none"
+          : "sm:max-w-(--taille-720)",
+        catalogue?.variants === 1 && "catalogue-add-simple",
+      )}
       onClose={() => onFinish(null)}
       title={
         <>
@@ -116,75 +167,49 @@ export default function FinishDialog({ req, onFinish }: {
         </>
       }
     >
-      {error ? (
-        <p role="alert" className="error">
-          {t(error.text, error.vars)}
-        </p>
-      ) : !data ? (
-        <div className="finish-body" role="status">
-          <span className="sr-only">{t("Chargement des finitions…")}</span>
-          <Skeleton aria-hidden="true" className="finish-photo" />
-          <div className="finish-choice" aria-hidden="true">
-            <Skeleton className="h-4 w-2/3" />
-            <div className="flex gap-2">
-              <Skeleton className="h-9 w-1/4" />
-              <Skeleton className="h-9 w-1/3" />
-              <Skeleton className="h-9 w-1/4" />
-            </div>
-          </div>
+      {catalogue ? (
+        <div className="finish-details">
+          {product}
+          {data && (
+            <>
+              <div className="finish-quote">
+                <ChoiceSelect name="quote" label={t("Devis")} inline value={String(quote ?? "")} placeholder={t("Choisir…")}
+                  options={[
+                    ...catalogue.choices.map((q) => ({ value: String(q.id), label: q.title, detail: q.detail })),
+                    { value: "new", label: t("Nouveau devis") },
+                  ]}
+                  onChange={(value) => {
+                    const next = value === "new" ? "new" : Number(value);
+                    if (next === quote) return;
+                    setRooms([]);
+                    setLoadedRooms(undefined);
+                    setRoomError(false);
+                    setQuote(next);
+                  }} />
+              </div>
+              {allocation || (
+                <div className="grid min-h-0 grid-rows-[auto_1fr] gap-3">
+                  <span>{t("Pièces")}</span>
+                  {roomError ? (
+                    <div className="finish-notice" role="alert">
+                      {t("Impossible de charger les pièces de ce devis.")}
+                      <Button type="button" variant="link" onClick={() => { setRoomError(false); setRetry(retry + 1); }}>
+                        {t("Réessayer")}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="finish-notice" role="status">
+                      {!quote ? t("Choisissez un devis pour afficher ses pièces.")
+                        : quote === "new" ? t("Vous pourrez choisir la pièce dans le nouveau devis.")
+                        : t("Chargement…")}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </div>
-      ) : (
-        <div className="finish-body">
-          <div className="finish-photo">
-            {image && <img src={sized(image, 400)} alt={variant?.image && variant.title !== "Default Title" ? `${data.title} — ${variant.title}` : data.imageAlt} />}
-          </div>
-          <div className="finish-choice" role="group" aria-label={t("Finition de {title}", { title: req.title })}>
-            {target && <div className="finish-count">
-              <span>{t("Quantité")}</span>
-              <Quantity title={req.title} value={quantity} onChange={setQuantity} />
-            </div>}
-            <FinishPicker
-              options={data.options}
-              variants={data.variants}
-              value={value}
-              onChange={setValue}
-              taken={(id) => {
-                const v = data.variants.find((x) => x.id === id);
-                return !!v && isTaken(v, data.title, taken);
-              }}
-            />
-          </div>
-        </div>
-      )}
-      {catalogue && data && (
-        <div className="finish-quote">
-          <ChoiceSelect name="quote" label={t("Devis")} inline value={String(quote ?? "")} placeholder={t("Choisir…")}
-            options={[
-              ...catalogue.choices.map((q) => ({ value: String(q.id), label: q.title, detail: q.detail })),
-              { value: "new", label: t("Nouveau devis") },
-            ]}
-            onChange={(value) => {
-              const next = value === "new" ? "new" : Number(value);
-              if (next === quote) return;
-              setRooms([]);
-              setLoadedRooms(undefined);
-              setRoomError(false);
-              setQuote(next);
-            }} />
-        </div>
-      )}
-      {target && data && (!catalogue || typeof quote === "number") && (options
-        ? <RoomAllocation project={catalogue ? undefined : target.project} options={options}
-            rooms={rooms} setRooms={setRooms} qty={quantity} />
-        : roomError ? (
-          <div role="alert">
-            {t("Impossible de charger les pièces de ce devis.")}
-            <Button type="button" variant="link" onClick={() => { setRoomError(false); setRetry(retry + 1); }}>
-              {t("Réessayer")}
-            </Button>
-          </div>
-        ) : <span role="status">{t("Chargement…")}</span>
-      )}
+      ) : <>{product}{allocation}</>}
       <DialogFooter className="flex-col sm:items-center">
         <span className="mr-auto text-muted-foreground">
           {used ? (

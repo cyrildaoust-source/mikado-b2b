@@ -208,6 +208,10 @@ export const nl = {
     "{qty} per kamer · {total} in totaal",
   "Inclus au devis. Vous pourrez choisir la pièce plus tard.":
     "Opgenomen in de offerte. Je kunt later een kamer kiezen.",
+  "Choisissez un devis pour afficher ses pièces.":
+    "Kies een offerte om de kamers te zien.",
+  "Vous pourrez choisir la pièce dans le nouveau devis.":
+    "Je kunt de kamer kiezen in de nieuwe offerte.",
   "Choisir à l’ajout":
     "Kiezen bij toevoegen",
   "Cet aperçu n’envoie rien au client.":
