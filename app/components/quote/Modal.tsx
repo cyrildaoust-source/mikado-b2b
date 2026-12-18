@@ -24,11 +24,12 @@ export function useDialogOpener() {
   };
 }
 
-// Hauteur choisie à l’ouverture, indépendante du contenu chargé ou filtré.
+// Les actions empilées et les libellés sur plusieurs lignes demandent un
+// peu plus de place sur téléphone. Le contenu ne change jamais ce gabarit.
 export const dialogHeights = {
   sm: "h-(--taille-360)",
-  md: "h-(--taille-480)",
-  lg: "h-(--taille-600)",
+  md: "h-(--taille-480) max-sm:h-(--taille-560)",
+  lg: "h-(--taille-600) max-sm:h-(--taille-640)",
   xl: "h-(--taille-760)",
 };
 

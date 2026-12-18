@@ -127,7 +127,7 @@
 .loss-reasons {
   display: grid;
   gap: var(--espace-6);
-  margin: var(--espace-12) 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
