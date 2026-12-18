@@ -4,17 +4,17 @@ import { ChevronDownIcon } from "lucide-react"
 
 const NativeSelect = React.forwardRef<
   HTMLSelectElement,
-  Omit<React.ComponentPropsWithoutRef<"select">, "size"> & { size?: "sm" | "default" }
->(function NativeSelect({ className, size = "default", ...props }, ref) {
+  Omit<React.ComponentPropsWithoutRef<"select">, "size"> & { size?: "sm" | "default"; systemPicker?: boolean }
+>(function NativeSelect({ className, size = "default", systemPicker, ...props }, ref) {
   const control = React.useRef<HTMLSelectElement>(null)
   React.useImperativeHandle(ref, () => control.current!, [])
   const [Picker, setPicker] = React.useState<typeof import("../form/SelectFallback").SelectFallback>()
   React.useEffect(() => {
-    if (props.multiple || CSS.supports("appearance", "base-select")) return
+    if (systemPicker || props.multiple || CSS.supports("appearance", "base-select")) return
     void import("../form/SelectFallback").then(({ SelectFallback }) => setPicker(() => SelectFallback))
       .catch(() => { /* Le formulaire reste utilisable hors ligne. */ })
-  }, [props.multiple])
-  const enhanced = Picker && !props.multiple && control.current
+  }, [props.multiple, systemPicker])
+  const enhanced = !systemPicker && Picker && !props.multiple && control.current
   return (
     <span
       className="group/native-select relative inline-block w-full has-[select:disabled]:opacity-50"
@@ -22,7 +22,7 @@ const NativeSelect = React.forwardRef<
     >
       <select
         ref={control}
-        data-slot="native-select"
+        data-slot={systemPicker ? "system-select" : "native-select"}
         data-size={size}
         className={cn(
           "h-9 w-full min-w-0 appearance-none rounded-md border border-input bg-background px-3 py-2 pr-9 text-sm shadow-xs transition-[color,box-shadow] outline-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed data-[size=sm]:h-8 data-[size=sm]:py-1",
@@ -36,7 +36,7 @@ const NativeSelect = React.forwardRef<
       />
       {enhanced && Picker ? (
         <Picker control={enhanced} size={size} />
-      ) : <ChevronDownIcon
+      ) : !systemPicker && <ChevronDownIcon
         className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-muted-foreground opacity-50 select-none"
         aria-hidden="true"
         data-slot="native-select-icon"

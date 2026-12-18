@@ -10,10 +10,10 @@ const positions = (images) => images.evaluateAll((elements) => elements.map((ima
 
 // Chaque colonne a sa propre hauteur, même à la jonction de deux lots.
 function verifierMosaique(photos, largeur) {
-  const colonnes = largeur <= 700 ? 2 : largeur <= 1000 ? 3 : 4;
+  const colonnes = largeur <= 300 ? 1 : largeur <= 700 ? 2 : largeur <= 1000 ? 3 : 4;
   const haut = Math.min(...photos.map(({ cadre }) => cadre[1]));
   const premiere = photos.slice(0, colonnes).map(({ cadre }) => cadre);
-  const ecart = premiere[1][0] - premiere[0][0] - premiere[0][2];
+  const ecart = colonnes === 1 ? 6 : premiere[1][0] - premiere[0][0] - premiere[0][2];
   assert.ok(Math.abs(ecart - (largeur <= 700 ? 6 : 8)) < 1, `Espacement horizontal de ${ecart} px à ${largeur} px`);
   for (let i = 1; i < premiere.length; i++) {
     const [x, , taille] = premiere[i - 1];
@@ -30,6 +30,56 @@ function verifierMosaique(photos, largeur) {
     bas.set(x, y + hauteur);
   }
   assert.equal(bas.size, colonnes, `Nombre de colonnes à ${largeur} px`);
+}
+
+// Un petit écran peut aussi être une fenêtre rétrécie par le zoom ou le clavier.
+async function petitEcran(browser, base) {
+  const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 256, height: 192 });
+  try {
+    const suites = [];
+    page.on("request", (req) => {
+      if (new URL(req.url()).searchParams.has("apres")) suites.push(req.url());
+    });
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, "IntersectionObserver");
+      Reflect.deleteProperty(window, "ResizeObserver");
+    });
+    await page.goto(base + "/app/inspirations", { waitUntil: "networkidle" });
+    const images = page.locator(".scene-open img");
+    assert.equal(await images.count(), 8);
+    await page.locator(".scene-paging button").tap();
+    await images.nth(15).waitFor();
+    assert.equal(suites.length, 1, "Un geste doit suffire pour charger la suite sans observateur");
+    for (const [width, height] of [[160, 144], [240, 320], [256, 192], [300, 500], [301, 500]]) {
+      await page.setViewportSize({ width, height });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        `Débordement sur un écran de ${width} px`);
+      verifierMosaique(await positions(images), width);
+    }
+    await page.locator(".scene-open").first().tap();
+    const fenetre = page.locator(".scene-dialog");
+    await fenetre.waitFor();
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    for (const [width, height] of [[256, 192], [160, 144], [280, 653]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
+      if (width === 160) {
+        await fenetre.locator('select[aria-label="Liste"]').selectOption("new");
+        await fenetre.getByLabel("Nom de la liste").fill("Chambre");
+      }
+      assert.ok(await fenetre.evaluate(async (el) => {
+        await Promise.allSettled(el.getAnimations().map((a) => a.finished));
+        const form = el.querySelector(".scene-save");
+        const actions = el.querySelector(".scene-actions");
+        return el.scrollWidth <= el.clientWidth && actions.getBoundingClientRect().top >= form.getBoundingClientRect().bottom;
+      }), `Formulaire recouvert ou coupé à ${width} × ${height}`);
+    }
+    await fenetre.getByRole("button", { name: "Annuler" }).tap();
+    await fenetre.waitFor({ state: "detached" });
+    assert.deepEqual(await page.pageErrors(), []);
+  } finally {
+    await page.close();
+  }
 }
 
 async function galerie(browser, base, width, height, index) {
@@ -169,6 +219,7 @@ async function galerie(browser, base, width, height, index) {
 }
 
 export default async function inspirationsGalerie(browser, base) {
+  await petitEcran(browser, base);
   await galerie(browser, base, 320, 568, 0);
   await galerie(browser, base, 768, 1024, 1);
   await galerie(browser, base, 1440, 900, 2);

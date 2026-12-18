@@ -156,6 +156,10 @@ test("les photos Shopify sont demandées à la bonne taille", () => {
   );
   assert.equal(widths("data:image/svg+xml,abc", [300, 600]), undefined);
   assert.equal(widths("https://example.com/a.jpg", [300, 600]), undefined);
+  const photo = "https://cdn.shopify.com/s/files/a.jpg?v=2&width=800&crop=center";
+  assert.equal(widths(photo, [240, 400, 180]), [240, 400, 180].map((w) =>
+    `https://cdn.shopify.com/s/files/a.jpg?v=2&width=${w}&crop=center ${w}w`,
+  ).join(", "));
 });
 
 test("une référence cherchée exactement présélectionne sa finition", async () => {

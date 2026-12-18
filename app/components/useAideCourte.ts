@@ -36,13 +36,13 @@ export function useAideCourte(
       input.placeholder = choisirAide(textes, place, (t) => ctx.measureText(t).width);
     };
     choisir();
-    const ro = new ResizeObserver(choisir);
-    ro.observe(input);
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(choisir) : null;
+    ro?.observe(input);
     // La police d'interface peut arriver après le premier calcul.
     document.fonts?.ready.then(choisir).catch(() => {});
     return () => {
       active = false;
-      ro.disconnect();
+      ro?.disconnect();
       input.placeholder = textes[0];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

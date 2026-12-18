@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { jeton } from "../design/jetons";
 import { NativeSelect } from "./ui/native-select";
 
 type Choice = { value: string; label: string; detail?: string };
 const fullLabel = (choice: Choice) => [choice.label, choice.detail].filter(Boolean).join(" · ");
 
 export function ChoiceSelect({
-  label, options, value, onChange, name, disabled, describedBy, inline = false, compact = !!name, placeholder, contentClassName,
+  label, options, value, onChange, name, disabled, describedBy, inline = false, compact = !!name, placeholder, contentClassName, nativeWhenShort,
 }: {
   label: string;
   options: readonly Choice[];
@@ -18,9 +19,19 @@ export function ChoiceSelect({
   compact?: boolean;
   placeholder?: string;
   contentClassName?: string;
+  nativeWhenShort?: boolean;
 }) {
   const control = useRef<HTMLSelectElement>(null);
   const [parts, setParts] = useState<typeof import("./ui/select")>();
+  const [short, setShort] = useState(false);
+  useEffect(() => {
+    if (!nativeWhenShort) return;
+    const media = window.matchMedia(`(max-height: ${jeton("--rupture-420")})`);
+    const update = () => setShort(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [nativeWhenShort]);
   useEffect(() => {
     const field = control.current;
 
@@ -55,9 +66,9 @@ export function ChoiceSelect({
   };
 
   // La fiche produit doit aussi pouvoir envoyer son formulaire sans JavaScript.
-  if (!parts) {
+  if (short || !parts) {
     return (
-      <NativeSelect ref={control} name={name} className="min-h-touch" disabled={disabled} aria-label={label} aria-describedby={describedBy}
+      <NativeSelect ref={control} systemPicker={short} name={name} className="min-h-touch" disabled={disabled} aria-label={label} aria-describedby={describedBy}
         value={current?.value ?? ""} onChange={(event) => choose(event.target.value)}>
         {placeholder && <option value="" disabled>{placeholder}</option>}
         {options.map((item) => <option key={item.value} value={item.value}>{fullLabel(item)}</option>)}
