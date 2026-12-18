@@ -584,7 +584,10 @@
   .workspace.catalogue .filter-disclosure { padding-inline: var(--espace-8); }
   .workspace.catalogue .catalogue-shelves > a { padding-inline: var(--espace-4); }
 }
-.pro-app[data-espace-pro] main.workspace.catalogue { max-width: var(--taille-1440); }
+.pro-app[data-espace-pro] main.workspace.catalogue {
+  --dock-top: calc(var(--nav-h) + var(--espace-8));
+  max-width: var(--taille-1440);
+}
 .pro-app[data-espace-pro] .catalogue .catalogue-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--espace-36) var(--espace-24);
@@ -764,7 +767,7 @@
 /* Destination dans le flux, au-dessus des produits, jamais par-dessus Ajouter. */
 .pro-app[data-espace-pro] .catalogue .catalogue-dock {
   position: sticky;
-  inset: var(--nav-h) auto auto;
+  inset: var(--dock-top) auto auto;
   transform: none;
   width: 100%;
   max-width: none;
@@ -780,16 +783,23 @@
 @media (prefers-contrast: more) {
   .pro-app[data-espace-pro] .catalogue .catalogue-dock { border-color: var(--mikado); }
 }
-/* Après filtrage en pleine lecture, conserver les résultats à portée
-   de vue sous la destination, y compris ses deux lignes sur téléphone. */
 @media (height > 480px) {
+  /* Laisser un espace uni entre la navigation et le projet pendant le défilement. */
+  .pro-app[data-espace-pro] .catalogue .catalogue-dock {
+    box-shadow: var(--shadow-pill), 0 0 0 var(--espace-8) var(--surface);
+  }
+  /* Le scroll-padding de la page dépasse le haut du bouton déjà visible. */
+  .pro-app[data-espace-pro] .catalogue-dock :is(button, .dock-open) {
+    scroll-margin-top: var(--espace-moins-8);
+  }
+  /* Après filtrage, garder la première rangée sous le projet et la pièce. */
   .pro-app[data-espace-pro] .catalogue .catalogue-dock ~ :is(.catalogue-results, .empty-state) {
-    top: calc(var(--nav-h) + var(--taille-56));
+    top: calc(var(--dock-top) + var(--taille-56));
   }
 }
 @media (height > 480px) and (max-width: 520px) {
   .pro-app[data-espace-pro] .catalogue .catalogue-dock:has(.dock-pick-room) ~ :is(.catalogue-results, .empty-state) {
-    top: calc(var(--nav-h) + var(--taille-104));
+    top: calc(var(--dock-top) + var(--taille-104));
   }
 }
 .pro-app[data-espace-pro] .catalogue .dock-open {
