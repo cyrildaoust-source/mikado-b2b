@@ -26,7 +26,7 @@ async function verifier(name) {
     RESEND_API_KEY: "", SMTP_URL: "",
     MIKADO_BACKEND: "postgres", APP_DEMO_MODE: "true", APP_DEMO_CATALOGUE: "reel", APP_MODE: "standalone",
     // Tester le focus du volet et le tri du catalogue sur plusieurs pages.
-    ...(["clavier.mjs", "tri-catalogue.mjs"].includes(name) && { CATALOG_PAGE_SIZE: "8" }),
+    ...(["clavier.mjs", "tri-catalogue.mjs", "inspirations-galerie.mjs"].includes(name) && { CATALOG_PAGE_SIZE: "8" }),
     ARCHITECT_SAMPLES: String(name === "echantillons.mjs"),
     APP_DEMO_AS: name === "essai-client.mjs" ? "shop@mikadodeco.be" : "demo-long@local", NODE_ENV: "development", SHOPIFY_APP_URL: base,
     SHOPIFY_API_KEY: "local-preview", SHOPIFY_API_SECRET: "local-preview",

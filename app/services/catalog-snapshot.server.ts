@@ -1,6 +1,7 @@
 import { gzipSync, gunzipSync } from "node:zlib";
 import { z } from "zod";
 import db from "../db.server";
+import { countAmbiances } from "../domain/inspiration-photos";
 import { categoryOfProduct } from "../domain/categories";
 import { isSparePart } from "../domain/spare-parts";
 import { demoProducts, isVisible, netPrice, visibilityQuery, type RawCard } from "./catalog.server";
@@ -22,6 +23,7 @@ const entry = z.object({
   variants: z.number(),
   leadTime: z.string().nullable(),
   stock: z.number(),
+  ambiances: z.number().int().nonnegative().optional(),
 });
 
 type Entry = z.infer<typeof entry>;
@@ -49,6 +51,7 @@ type Product = Pick<RawCard, "id" | "title" | "vendor" | "productType" | "status
   priceRangeV2: { minVariantPrice: { amount: string } } | null;
   designer: { value: string } | null;
   mikadoDesigner: { value: string } | null;
+  roles?: { jsonValue: unknown } | null;
 };
 
 const keyFor = (shop: string) => `catalogue:v1:${shop}`;
@@ -81,7 +84,9 @@ async function syncProducts(admin: Admin, previous: Awaited<ReturnType<typeof sa
   const since = Date.now();
   const { taxesIncluded } = await shopInfo(admin);
 
-  const base = previous && previous.value.taxesIncluded === taxesIncluded &&
+  // Un ancien index reste lisible le temps de son premier renouvellement complet.
+  const base = previous && previous.products.every((p) => p.ambiances != null) &&
+    previous.value.taxesIncluded === taxesIncluded &&
     since - previous.value.fullAt < 24 * 60 * minute ? previous : null;
 
   const products = new Map(base?.products.map((p) => [p.id, p]));
@@ -102,6 +107,7 @@ async function syncProducts(admin: Admin, previous: Awaited<ReturnType<typeof sa
             variantsCount { count }
             leadTime: metafield(namespace: "custom", key: "lead_time") { value }
             designer: metafield(namespace: "custom", key: "designer") { value }
+            roles: metafield(namespace: "mikado", key: "media_roles") { jsonValue }
             mikadoDesigner: metafield(namespace: "mikado", key: "designer") { value }
           }
           pageInfo { hasNextPage }
@@ -124,6 +130,7 @@ async function syncProducts(admin: Admin, previous: Awaited<ReturnType<typeof sa
         variants: p.variantsCount?.count ?? 1,
         leadTime: p.leadTime?.value ?? null,
         stock: p.totalInventory ?? 0,
+        ambiances: countAmbiances(p.roles?.jsonValue),
       });
     }
 

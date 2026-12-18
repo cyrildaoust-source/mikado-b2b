@@ -21,10 +21,10 @@ function silhouette(type: string) {
   return '<path d="M82 68V79C82 92 62 93 62 116Q62 135 82 146H118Q138 135 138 116C138 93 118 92 118 79V68M68 100Q100 109 132 100M62 116Q100 127 138 116"/><ellipse cx="100" cy="68" rx="18" ry="5"/>';
 }
 
-export function demoIllustration(type: string, color: string) {
+export function demoIllustration(type: string, color: string, id: number) {
   const paper = jeton("--couleur-ffffff");
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  const svg = `<svg id="objet-${id}" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
     <rect width="100%" height="100%" fill="${color}"/>
     <rect y="72%" width="100%" height="28%" fill="${paper}" opacity=".08"/>
     <svg viewBox="0 16 200 176">

@@ -105,7 +105,7 @@ export type BrowseFilters = CatalogFilters & {
 
 // La recherche Shopify couvre aussi les références et les libellés de
 // variantes, absents de l'index. Seuls les identifiants sont nécessaires.
-async function matchingIds(admin: Admin | null, shop: string, rules: BrandRule[], f: BrowseFilters) {
+export async function matchingIds(admin: Admin | null, shop: string, rules: BrandRule[], f: BrowseFilters) {
   const criteria = { q: f.q, vendors: f.vendors, rayon: f.rayon, tag: f.tag, enStock: f.enStock };
 
   if (!admin) return demoMatches(criteria, rules).map((p) => p.id);

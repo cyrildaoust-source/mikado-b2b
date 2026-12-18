@@ -118,8 +118,8 @@ export const en = {
     "No images found.",
   "Cette image n’est plus disponible.":
     "This image is no longer available.",
-  "Cette liste est privée. Vous pourrez aussi enregistrer l’image dans un projet.":
-    "This list is private. You can also save the image to a project.",
+  "Cette liste est privée.":
+    "This list is private.",
   "Chargement impossible.":
     "Unable to load images.",
   "Choisir un projet":
@@ -180,8 +180,8 @@ export const en = {
     "Remove this image from the selection?",
   "Retirer de la sélection":
     "Remove from selection",
-  "Revenir au début":
-    "Back to the start",
+  "Suite des photos indisponible.":
+    "Unable to load more photos.",
   "Tous les projets":
     "All projects",
   "Toutes les listes":
