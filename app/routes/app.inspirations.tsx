@@ -37,7 +37,7 @@ type Destination = { label: string; value: string; detail?: string };
 const unavailable: ScenePage = { scenes: [], next: null, failed: true };
 
 function continuation(q: string, after: string, page: ScenePage) {
-  return { section: "discover", projects: [], saved: [], page, project: undefined, selected: "", suggested: "", q, after };
+  return { section: "discover", projects: [], saved: [], page, project: undefined, selected: "", suggested: "", q, after, compact: false };
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
@@ -77,7 +77,18 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const suggested = projects.some((p) => `p:${p.id}` === target) || saved.some((s) => s.collection === target)
     ? target : "";
 
-  return { section, projects, saved, page, project, selected, suggested, q, after };
+  const compact = request.headers.get("Save-Data") === "on";
+
+  return { section, projects, saved, page, project, selected, suggested, q, after, compact };
+}
+
+function limitedConnection() {
+  const connection = "connection" in navigator && navigator.connection;
+
+  if (!connection || typeof connection !== "object") return false;
+
+  return ("saveData" in connection && connection.saveData === true) ||
+    ("effectiveType" in connection && ["slow-2g", "2g", "3g"].includes(String(connection.effectiveType)));
 }
 
 // Une coupure réseau pendant la suite laisse la galerie ouverte et le même curseur disponible.
@@ -85,7 +96,11 @@ export async function clientLoader({ request, serverLoader }: ClientLoaderFuncti
   const params = new URL(request.url).searchParams;
   const after = params.get("apres");
 
-  if (!after || params.get("suite") !== "1") return serverLoader<typeof loader>();
+  if (!after || params.get("suite") !== "1") {
+    const data = await serverLoader<typeof loader>();
+
+    return { ...data, compact: data.compact || limitedConnection() };
+  }
   const failure = continuation(params.get("q") || "", after, unavailable);
 
   try {
@@ -246,10 +261,11 @@ function prioritizeFirstRow(list: HTMLUListElement | null) {
   }
 }
 
-const SceneCard = memo(function SceneCard({ item, saved, priority, source, open }: {
+const SceneCard = memo(function SceneCard({ item, saved, priority, compact, source, open }: {
   item: Scene;
   saved: boolean;
   priority: boolean;
+  compact: boolean;
   source?: string;
   open: (scene: Scene) => void;
 }) {
@@ -271,7 +287,7 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, source, open 
         ) : (
           <img src={sized(item.image, 640)} alt={item.alt} width={item.width} height={item.height}
             sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-46vw")}, (max-width: ${jeton("--rupture-1000")}) ${jeton("--taille-33vw")}, ${jeton("--taille-300")}`}
-            srcSet={widths(item.image, [180, 240, 320, 400, 480, 640, 960])}
+            srcSet={widths(item.image, compact ? [180, 240] : [180, 240, 320, 400, 480, 640, 960])}
             loading={priority ? "eager" : "lazy"} {...(priority && { fetchpriority: "high" })}
             ref={(img) => { if (img?.currentSrc && img.complete && !img.naturalWidth) setBroken(true); }}
             onError={() => setBroken(true)} />
@@ -296,7 +312,9 @@ function Gallery({ entry, target, titles, open }: {
   open: (scene: Scene) => void;
 }) {
   const { t } = useT();
-  const { page, q, after, selected, saved, section } = useLoaderData<typeof loader>();
+  const { page, q, after, selected, saved, section, compact } = useLoaderData<typeof loader>();
+  // Garder le même format au fil des lots et des enregistrements, sans recharger la grille.
+  const [lightThumbnails] = useState(compact);
   const navigationType = useNavigationType();
 
   const [gallery, setGallery] = useState<GalleryState>(() => {
@@ -384,7 +402,7 @@ function Gallery({ entry, target, titles, open }: {
         {visible.map((batch, group) => (
           <ul key={batch[0].imageKey} ref={group === 0 ? prioritizeFirstRow : undefined}>
             {batch.map((item, index) => (
-              <SceneCard key={item.id ?? item.imageKey} item={item} open={open}
+              <SceneCard key={item.id ?? item.imageKey} item={item} open={open} compact={lightThumbnails}
                 saved={savedSet.has(item.imageKey)} priority={group === 0 && index === 0}
                 source={item.collection && !selected ? titles.get(item.collection) : undefined} />
             ))}

@@ -45,7 +45,8 @@
   margin: 0;
   padding: 0;
 }
-.scene-gallery li { break-inside: avoid; margin: 0 0 var(--espace-20); padding: 0; }
+/* Une marge de fin de colonne décale la première photo de la suivante sous WebKit. */
+.scene-gallery li { break-inside: avoid; margin: 0; padding: 0 0 var(--espace-20); }
 .scene-gallery .scene-open {
   position: relative;
   display: block;
@@ -130,7 +131,7 @@
 }
 @media (max-width: 700px) {
   .scene-gallery > ul { column-count: 2; column-gap: var(--espace-12); }
-  .scene-gallery li { margin-bottom: var(--espace-12); }
+  .scene-gallery li { padding-bottom: var(--espace-12); }
   .scene-loading { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-12); }
   .scene-loading > :nth-child(n + 3) { display: none; }
   .scene-tabs { gap: var(--espace-12); justify-content: space-between; margin-bottom: var(--espace-16); font-size: var(--t-body); }

@@ -49,6 +49,9 @@ async function galerie(browser, base, width, height, index) {
     await page.locator('.scene-gallery[aria-busy="true"]').waitFor();
     assert.deepEqual(await positions(images), initial, "La grille a bougé à l’hydratation");
     const tete = Math.min(...initial.map(({ cadre }) => cadre[1]));
+    const colonnes = new Set(initial.map(({ cadre }) => cadre[0]));
+    assert.equal(initial.filter(({ cadre }) => cadre[1] === tete).length, colonnes.size,
+      `Les premières photos des colonnes sont décalées à ${width} px`);
     const priorites = await images.evaluateAll((elements) => elements.map((image) => image.loading));
     assert.deepEqual(priorites, initial.map(({ cadre }) => cadre[1] === tete ? "eager" : "lazy"),
       "Charger en priorité le haut de chaque colonne");
