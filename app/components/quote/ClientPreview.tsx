@@ -30,7 +30,7 @@ export function ClientPreview({ document, onShare, onClose }: {
       )}
     >
       <p className="muted">{t("Cet aperçu n’envoie rien au client.")}</p>
-      <div className="preview-scroll">
+      <div className="preview-scroll" role="region" aria-label={t("Aperçu client")} tabIndex={0}>
         <QuoteDocument {...document} />
       </div>
     </Modal>

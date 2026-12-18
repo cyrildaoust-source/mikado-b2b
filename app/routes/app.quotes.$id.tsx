@@ -45,6 +45,8 @@ import {
   publishQuote,
 } from "../services/conversion.server";
 import { quoteSchema, quoteSections, readState, upgradeQuote } from "../domain/quote";
+import { isPdfPriceMode } from "../domain/quote-prices";
+import { isDocumentKind } from "../domain/documents";
 import { productsByIds } from "../services/shopify-api.server";
 import { readForm } from "../services/form.server";
 import { PdfPending, quotePdf } from "../services/pdf.server";
@@ -265,8 +267,11 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
         ? (await getQuote(c.shop, id)).state
         : String(form.get("state"));
       if (raw.length > 1000000) throw Error("Devis trop volumineux.");
+      const mode = form.get("pdfPriceMode");
+      if (mode !== null && !isPdfPriceMode(mode)) return { error: "Vérifiez les champs du devis." };
       const parsed = {
         ...quoteSchema.parse(JSON.parse(raw)),
+        ...(mode && { pdfPriceMode: mode }),
         hideDiscounts: false,
       };
       let checked: typeof parsed;
@@ -283,8 +288,8 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
       const v = await saveQuote(c.shop, id, version, state, intent === "refresh-pdf");
       await markFeedbackAfterSave(c.shop, id, form);
       await publishQuote(c.shop, id, v, c.admin);
-      // Figée depuis « Partager » : l'écran ouvre ensuite la fenêtre de partage.
-      const share = form.get("suite") === "share";
+      const next = form.get("suite");
+      const share = next === "share";
       // Constat 80 : la version est figée quoi qu'il arrive au rendu ; un PDF
       // en préparation ou en échec se reprend depuis « Télécharger ».
       try {
@@ -297,13 +302,16 @@ async function quoteAction({ request, params }: ActionFunctionArgs) {
               : "Version figée, mais son PDF n’a pas pu être produit pour l’instant : réessayez depuis « Projet › Exporter ».",
           pdfPending: v,
           frozen: true,
+          frozenVersion: v,
           share,
         };
       }
       return {
         ok: "Version figée. Son PDF est prêt.",
         frozen: true,
+        frozenVersion: v,
         share,
+        documentKind: isDocumentKind(next) ? next : undefined,
       };
     }
     if (intent === "photos") {
@@ -518,7 +526,10 @@ function Project() {
   const { t: tt } = useT();
   const data = useLoaderData<typeof loader>();
   const result = useActionData<typeof action>();
-  const editorKey = useKeyRemountedOnOutsideVersion(data.q);
+  // Une publication fixe aussi des champs calculés par le serveur (prix du PDF,
+  // délais…). Repartir de cette version même si le brouillon était déjà sauvé.
+  const lastPublished = data.q.revisions.find((r) => r.publishedNumber);
+  const editorKey = `${useKeyRemountedOnOutsideVersion(data.q)}-${lastPublished?.version ?? 0}`;
   // Résultats déjà traités : ils survivent au remontage de l'éditeur.
   const [handled] = useState(() => new WeakSet<object>());
   // Le catalogue et le brouillon partent du même devis validé.

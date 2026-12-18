@@ -191,7 +191,7 @@ export type RoomProduct = {
 };
 export type Room = { id: string; title: string; products: RoomProduct[]; total: number };
 
-export function retainedRooms(s: QuoteState): Room[] {
+export function retainedRooms(s: QuoteState, amountOf: (line: Line) => number = lineTotal): Room[] {
   return quoteSections(s).map((section) => {
     const products = section.groups.flatMap((g) => {
       const line = g.items.find((i) => i.id === g.selected);
@@ -201,7 +201,7 @@ export function retainedRooms(s: QuoteState): Room[] {
         line,
         ...splitFinish(line.name),
         options,
-        total: lineTotal(line) + options.reduce((a, e) => a + lineTotal(e), 0),
+        total: amountOf(line) + options.reduce((a, e) => a + amountOf(e), 0),
       }];
     });
     return { id: section.id, title: section.title, products, total: products.reduce((a, p) => a + p.total, 0) };

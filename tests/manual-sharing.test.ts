@@ -84,6 +84,18 @@ async function page(state: QuoteState) {
   return text(output);
 }
 
+test("la page client reprend le choix de prix du PDF sans modifier le statut du client", async () => {
+  const state = quote(paint({ price: 10000, areaPricing: undefined }));
+  const person = { ...state, pdfPriceMode: "htva" as const };
+  const company = { ...state, customerVat: "BE0123456749", pdfPriceMode: "tvac" as const };
+  assert.equal(share(person).proClient, false);
+  assert.equal(share(company).proClient, true);
+  assert.match(await page(person), /100,00\s€<small>HTVA/);
+  const gross = await page(company);
+  assert.match(gross, /121,00\s€<small>TVAC/);
+  assert.doesNotMatch(gross, /Total HTVA|BE0123456749/);
+});
+
 test("la proposition demande une adresse uniquement pour une livraison sans adresse connue", async () => {
   const state = quote(paint());
   assert.doesNotMatch(await page(state), /name="shipAddress1"/);

@@ -1,6 +1,7 @@
 import { formatMoney, INTL, translate, type Lang } from "../i18n/core";
 import { grossUnit, type Line } from "./quote";
-import type { ManualUnit } from "./manual-pricing";
+import { manualPrice, type ManualUnit } from "./manual-pricing";
+import type { PdfPriceMode } from "./quote-prices";
 
 export const saleUnits = {
   m2: "Au m²",
@@ -42,14 +43,18 @@ export function measureLabel(area: NonNullable<Line["areaPricing"]>, lang: Lang)
 
 // Les premières lignes au m² affichaient la surface seule. Seul un choix
 // explicite sur une nouvelle fiche rend aussi le tarif de vente visible.
-export function publicMeasure(line: Line, lang: Lang, withPrice = true) {
+export function publicMeasure(line: Line, lang: Lang, withPrice = true, mode?: PdfPriceMode) {
   const area = line.areaPricing;
 
   if (!area || area.show === false) return "";
   const measure = measureLabel(area, lang);
 
   if (!area.show || !withPrice) return measure;
-  const basis = grossUnit(line) === null ? translate(lang, "HTVA") : translate(lang, "TVAc");
+  const field = grossUnit(line) === null ? "net" : "gross";
+  const rate = line.taxable ? line.vatRate ?? 0 : 0;
+  const price = manualPrice(field, area.unitCents, rate);
+  const tvac = mode ? mode === "tvac" : field === "gross";
+  const basis = tvac ? translate(lang, mode ? "TVAC" : "TVAc") : translate(lang, "HTVA");
 
-  return `${measure} × ${formatMoney(lang, area.unitCents)} ${basis}`;
+  return `${measure} × ${formatMoney(lang, tvac ? price.gross : price.net)} ${basis}`;
 }

@@ -471,6 +471,11 @@ export const nl = {
     "Alleen de gekozen producten en opties tellen mee in het totaal.",
   "Prix HTVA, sauf total TVAC et échéances. Seuls les produits et options retenus comptent.":
     "Prijzen excl. btw, behalve totaal incl. btw en termijnen. Alleen gekozen producten en opties tellen.",
+  "Prix TVAC. Seuls les produits et options retenus comptent.":
+    "Prijzen incl. btw. Alleen de gekozen producten en opties tellen mee in het totaal.",
+  "Dont TVA à {n} %":
+    "Waarvan btw tegen {n} %",
+  "Dont TVA": "Waarvan btw",
   "Sommaire des pièces":
     "Overzicht van de ruimtes",
   "POS.":
@@ -4314,6 +4319,8 @@ export const nl = {
     "Het dossier kon niet worden voorbereid. Probeer het opnieuw.",
   "Partager":
     "Delen",
+  "Créer mon PDF":
+    "Mijn pdf maken",
   "Versions":
     "Versies",
   "PDF de la R{n}":

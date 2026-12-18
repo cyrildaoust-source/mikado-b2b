@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "./Modal";
+import { PdfOption, PdfPriceChoice } from "./PdfPriceChoice";
+import type { PdfPriceMode } from "../../domain/quote-prices";
 import {
   DOCUMENT_KINDS,
   DOCUMENT_MODELS,
@@ -79,9 +81,11 @@ function Thumb({ kind }: { kind: DocumentKind }) {
  */
 export function PresentationsModal({
   quoteId,
+  initialKind,
   version,
   versionLabel,
   published,
+  priceMode,
   dirty,
   canFreeze = false,
   onPrepare,
@@ -90,16 +94,19 @@ export function PresentationsModal({
   /** Le brouillon diffère de la dernière version : on peut en figer une. */
   canFreeze?: boolean;
   quoteId: number;
+  initialKind: DocumentKind;
   version: number;
   versionLabel: string;
   published: boolean;
+  priceMode?: PdfPriceMode;
   dirty: boolean;
   /** Ouvre « Figer la version » de l'éditeur. */
-  onPrepare: () => void;
+  onPrepare: (kind: DocumentKind, mode?: PdfPriceMode) => void;
   onClose: () => void;
 }) {
   const { t, tx } = useT();
-  const [kind, setKind] = useState<DocumentKind>("inspiration");
+  const [kind, setKind] = useState<DocumentKind>(initialKind);
+  const [choiceMode, setChoiceMode] = useState<PdfPriceMode>();
   const [all, setAll] = useState<Record<DocumentKind, DocumentOptions>>(
     () =>
       // SAFETY: DOCUMENT_KINDS liste toutes les clés de DocumentKind.
@@ -137,7 +144,12 @@ export function PresentationsModal({
     }
   };
   const blocked = kind === "commercial" && !published;
-  const query = optionsQuery(kind, o);
+  const selectedMode = o.prices !== "none" && priceMode ? choiceMode ?? priceMode : undefined;
+  const params = new URLSearchParams(optionsQuery(kind, o));
+  // Ce choix est propre à la version et ne rejoint pas les réglages partagés.
+  if (selectedMode && selectedMode !== priceMode)
+    params.set("pdfPriceMode", selectedMode);
+  const query = params.toString();
   const href = `/app/quotes/${quoteId}/documents?modele=${kind}&version=${version}${query ? `&${query}` : ""}`;
   const changed = query !== "";
   const choice = <T extends string>(
@@ -145,23 +157,14 @@ export function PresentationsModal({
     values: readonly T[],
     labels: Record<T, string>,
   ) => (
-    <div className="presentation-option" key={key}>
-      <span>{OPTION_LABELS[key]}</span>
-      <RadioGroup
-        className="segmented inline-flex flex-wrap gap-1.5"
-        name={`${kind}-${key}`}
-        aria-label={OPTION_LABELS[key]}
-        value={o[key]}
-        onValueChange={(value) => set({ [key]: value })}
-      >
-        {values.map((v) => (
-          <label key={v} className={o[key] === v ? "on" : ""}>
-            <RadioGroupItem value={v} />
-            {labels[v]}
-          </label>
-        ))}
-      </RadioGroup>
-    </div>
+    <PdfOption
+      name={`${kind}-${key}`}
+      label={OPTION_LABELS[key]}
+      value={o[key]}
+      options={values}
+      labels={labels}
+      onChange={(value) => set({ [key]: value })}
+    />
   );
   return (
     <Modal
@@ -174,13 +177,17 @@ export function PresentationsModal({
         <footer className="modal-actions presentation-actions">
           <Button variant="secondary"
             type="button"
-            onClick={() => set(DOCUMENT_MODELS[kind].defaults)}
+            onClick={() => {
+              set(DOCUMENT_MODELS[kind].defaults);
+              if (kind !== "fournisseur") setChoiceMode(undefined);
+            }}
             disabled={!changed}
           >
             {t("Réglages d’origine")}
           </Button>
           {(canFreeze || blocked) && (
-            <Button variant={blocked ? "default" : "secondary"} type="button" onClick={onPrepare}>
+            <Button variant={blocked ? "default" : "secondary"} type="button"
+              onClick={() => onPrepare(kind, selectedMode && choiceMode)}>
               {t("Figer la version")}
             </Button>
           )}
@@ -250,6 +257,9 @@ export function PresentationsModal({
             choice("images", model.images, IMAGE_LABELS)}
           {model.options.includes("prices") &&
             choice("prices", model.prices, PRICE_LABELS)}
+          {selectedMode && (
+            <PdfPriceChoice mode={selectedMode} onChange={setChoiceMode} />
+          )}
           {model.options.includes("groupBy") &&
             choice("groupBy", GROUPINGS, GROUPING_LABELS)}
           {kind === "commercial" && (

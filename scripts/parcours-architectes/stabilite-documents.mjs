@@ -18,6 +18,22 @@ export default async function documents(browser, base) {
       return [cadre(el), ...[...el.querySelectorAll(".modal-actions > *")].map(cadre)];
     });
     try {
+      const pdf = page.getByRole("button", { name: "Créer mon PDF", exact: true });
+      const partage = page.getByRole("button", { name: "Partager", exact: true });
+      const [a, b] = await Promise.all([pdf.boundingBox(), partage.boundingBox()]);
+      assert.equal(a.y, b.y, "Le bouton PDF reste à côté de Partager");
+      await pdf.click();
+      await fenetre.waitFor();
+      await fenetre.getByText("Réglages · Devis commercial", { exact: true }).waitFor();
+      const prix = fenetre.getByRole("radiogroup", { name: "Prix affichés" });
+      await prix.getByText("TVAC", { exact: true }).click();
+      await fenetre.getByText("Présentation inspiration", { exact: true }).click();
+      assert.equal(await prix.locator('[aria-checked="true"]').getAttribute("value"), "tvac");
+      await fenetre.getByText("Sans prix", { exact: true }).click();
+      assert.equal(await prix.count(), 0);
+      await fenetre.getByRole("button", { name: "Réglages d’origine" }).click();
+      await page.keyboard.press("Escape");
+      await fenetre.waitFor({ state: "hidden" });
       await projet("Documents");
       const initiale = await position();
       const modeles = fenetre.locator(".presentation-model");
@@ -42,4 +58,20 @@ export default async function documents(browser, base) {
       assert.deepEqual(await position(), erreur, "La relecture déplace la fenêtre de vérification");
     } finally { await page.close(); }
   }
+  const page = await ouvrir(browser, base, "/app/quotes/2");
+  try {
+    const bouton = (name) => page.getByRole("button", { name, exact: true });
+    const prix = page.getByRole("radiogroup", { name: "Prix affichés" });
+    const choix = () => prix.locator('[aria-checked="true"]').getAttribute("value");
+    await bouton("Créer mon PDF").click();
+    assert.equal(await choix(), "htva", "Une société reçoit la proposition HTVA");
+    await prix.getByText("TVAC", { exact: true }).click();
+    await bouton("Figer la version").click();
+    await bouton("Figer la R1").waitFor();
+    assert.equal(await choix(), "tvac");
+    await bouton("Figer la R1").click();
+    await page.getByText("Réglages · Devis commercial", { exact: true }).waitFor({ timeout: 30000 });
+    assert.equal(await choix(), "tvac", "La fenêtre reprend le choix de la version figée");
+    await page.getByRole("link", { name: "Télécharger", exact: true }).waitFor();
+  } finally { await page.close(); }
 }

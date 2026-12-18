@@ -1,14 +1,18 @@
-import type { ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { missingEssentials, needsDeliveryAddress } from "../../domain/quote";
+import { defaultPdfPriceMode, type PdfPriceMode } from "../../domain/quote-prices";
 import { formatList } from "../../i18n/core";
 import { LIBELLES } from "../../i18n/libelles";
 import { useT } from "../../i18n/react";
 import { QuoteDocument } from "../QuoteDocument";
 import { Button } from "../ui/button";
 import { Modal } from "./Modal";
+import { PdfPriceChoice } from "./PdfPriceChoice";
 
 export function PrepareDialog({
   document,
+  initialMode,
+  refreshNotice,
   translatedError,
   busy,
   locked,
@@ -20,24 +24,28 @@ export function PrepareDialog({
   onClose,
 }: {
   document: ComponentProps<typeof QuoteDocument>;
+  initialMode?: PdfPriceMode;
+  refreshNotice?: string;
   translatedError?: string;
   busy: boolean;
   locked: boolean;
   complete: boolean;
   step: string;
-  onPrepare: () => void;
+  onPrepare: (pdfPriceMode?: PdfPriceMode) => void;
   onComplete: () => void;
   onEditClient: () => void;
   onClose: () => void;
 }) {
   const { t, tx } = useT();
   const { state, version } = document;
+  const [mode, setMode] = useState(() => initialMode ?? defaultPdfPriceMode(state));
+  const canChoose = state.schemaVersion === 2 && !state.vatFranchise;
   const client = state.client.trim();
   const missing = missingEssentials(state);
 
   return (
     <Modal
-      title={t("Figer la R{n}", { n: version })}
+      title={refreshNotice ? t("Figer la R{n} ?", { n: version }) : t("Figer la R{n}", { n: version })}
       wide
       className="document-preview-dialog"
       stable="xl"
@@ -49,7 +57,7 @@ export function PrepareDialog({
             <Button
               disabled={busy || locked || !complete}
               aria-busy={busy || undefined}
-              onClick={onPrepare}
+              onClick={() => onPrepare(canChoose ? mode : undefined)}
             >
               {busy ? step : t("Figer la R{n}", { n: version })}
             </Button>
@@ -62,7 +70,7 @@ export function PrepareDialog({
       )}
     >
       <p>
-        {t("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: version })}
+        {refreshNotice ?? t("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: version })}
       </p>
       {translatedError && <p role="alert" className="error">{translatedError}</p>}
       {!client && (
@@ -83,8 +91,11 @@ export function PrepareDialog({
           </Button>
         </p>
       )}
-      <div className="preview-scroll">
-        <QuoteDocument {...document} />
+      {client && canChoose && (
+        <PdfPriceChoice mode={mode} onChange={setMode} disabled={busy || locked} />
+      )}
+      <div className="preview-scroll" role="region" aria-label={t("Aperçu client")} tabIndex={0}>
+        <QuoteDocument {...document} state={canChoose ? { ...state, pdfPriceMode: mode } : state} />
       </div>
     </Modal>
   );

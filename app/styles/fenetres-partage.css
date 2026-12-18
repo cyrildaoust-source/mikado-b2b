@@ -4,6 +4,10 @@
   max-height: none;
   margin-inline: 0;
 }
+.document-preview-dialog .paper footer {
+  max-width: var(--mesure);
+  overflow-wrap: anywhere;
+}
 .document-preview-dialog .modal-scroll > p,
 .share-dialog .share-dialog-recap,
 .share-dialog .share-dialog-tabs {
