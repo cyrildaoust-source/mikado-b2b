@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { literalFold } from "../../domain/search-fold";
 import type { CompatiblePart } from "../../domain/spare-parts";
 import type { Spec, SpecGroup } from "../../domain/specs";
+import type { CatalogVariant } from "../../services/catalog.server";
 import { tidy } from "../../domain/typography";
 import {
   COLLECTION_KEYS,
@@ -12,6 +14,7 @@ import {
 import { useT } from "../../i18n/react";
 
 type SpecLinks = { vendor: string; keepQuote: (path: string) => string };
+type Selection = Pick<CatalogVariant, "title" | "options" | "sku">;
 
 /**
  * Détails d'une fiche en volets (Cyril, 14/12/2026 : « la description doit
@@ -26,12 +29,12 @@ export function ProductDetails({
   groups,
   description,
   spareParts = [],
-  sku,
+  variant,
   ...links
 }: SpecLinks & {
   groups: SpecGroup[];
   description: string;
-  sku?: string;
+  variant?: Selection;
   spareParts?: readonly CompatiblePart[];
 }) {
   const { t } = useT();
@@ -42,13 +45,14 @@ export function ProductDetails({
   const about = groups.find((g) => g.title === "Informations");
   const rest = groups.filter((g) => g !== dims && g !== docs && g !== about);
   const paragraphs = description.split(/\n+/).filter((p) => p.trim());
+  const sku = variant?.sku;
   const parts = spareParts.filter((p) => !p.skus || (sku && p.skus.includes(sku)));
   if (!groups.length && !paragraphs.length && !parts.length) return null;
   return (
     <div className="fiche-volets">
       {dims && (
         <Volet title={t("Dimensions")} open>
-          <Dimensions specs={dims.specs} {...links} />
+          <Dimensions specs={dims.specs} variant={variant} {...links} />
         </Volet>
       )}
       {rest.map((g) => (
@@ -120,7 +124,32 @@ function formatRows(value: string) {
   return rows;
 }
 
-function Dimensions({ specs, ...links }: SpecLinks & { specs: Spec[] }) {
+function formatKey(label: string) {
+  return literalFold(label)
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/\s*\/\s*/g, "/")
+    .replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1×");
+}
+
+// Le format complet prime sur une option commune à plusieurs finitions.
+// En cas d'ambiguïté, laisser toutes les lignes au même niveau.
+function currentFormat(rows: Spec[], vendor: string, variant?: Selection) {
+  if (!variant) return;
+  const title = formatKey(variant.title);
+  const exact = rows.filter((s) => formatKey(s.label) === title);
+  if (exact.length) return exact.length === 1 ? exact[0] : undefined;
+
+  const options = new Set(variant.options.map((o) => formatKey(o.value)));
+  // « Mocchina » est l'ancien libellé de la 9090/M (10 tasses) chez Alessi.
+  if (vendor === "Alessi" && variant.sku.endsWith("-9090-M") && title === "10 tasses") {
+    options.add("mocchina");
+  }
+  const matches = rows.filter((s) => options.has(formatKey(s.label)));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+function Dimensions({ specs, variant, ...links }: SpecLinks & { specs: Spec[]; variant?: Selection }) {
   const main = specs.find((s) => s.key === "custom.dimensions" || /^dimensions?$/i.test(s.label));
   const rows = main && formatRows(main.value);
   const measures = specs.filter((s) => s !== main);
@@ -129,7 +158,7 @@ function Dimensions({ specs, ...links }: SpecLinks & { specs: Spec[] }) {
       {main && (
         <div className="tabular-nums wrap-anywhere">
           {rows?.length ? (
-            <SpecList specs={rows} {...links} />
+            <SpecList specs={rows} current={currentFormat(rows, links.vendor, variant)} {...links} />
           ) : (
             <p className="fiche-texte">{tidy(main.value)}</p>
           )}
@@ -172,11 +201,11 @@ function Volet({
 }
 
 /** Une liste libellé / valeur. Un designer ou une collection mène à sa page. */
-function SpecList({ specs, ...links }: SpecLinks & { specs: Spec[] }) {
+function SpecList({ specs, current, ...links }: SpecLinks & { specs: Spec[]; current?: Spec }) {
   return (
     <dl className="fiche-liste">
       {specs.map((s) => (
-        <div key={`${s.label}-${s.value}`}>
+        <div key={`${s.label}-${s.value}`} aria-current={s === current ? "true" : undefined}>
           <dt>{s.label}</dt>
           <dd>
             <SpecValue spec={s} {...links} />

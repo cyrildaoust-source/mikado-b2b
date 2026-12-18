@@ -19,7 +19,7 @@ function fiche(spareParts: CompatiblePart[], target: string | null, description 
     vendor: "Marque",
     description,
     groups: [],
-    sku,
+    variant: sku ? { sku, title: "Finition", options: [] } : undefined,
     spareParts,
     keepQuote: catalogueLinks(target),
   });

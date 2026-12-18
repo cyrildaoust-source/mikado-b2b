@@ -178,6 +178,12 @@
 .fiche-liste dt {
   color: var(--ink-3);
 }
+.fiche-liste > [aria-current="true"] {
+  font-weight: var(--graisse-600);
+}
+.fiche-liste > [aria-current="true"] dt {
+  color: var(--ink);
+}
 .fiche-liste dd {
   margin: 0;
   color: var(--ink);
