@@ -1,9 +1,9 @@
 /* Espace de travail commun aux architectes et à l’administration. */
 @font-face {
   font-family: "Cormorant Garamond";
-  /* La graisse des titres est disponible dès la première lecture de la feuille,
-     même à froid, sans requête séparée ni substitution par Georgia Bold. */
-  src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2?inline") format("woff2");
+  src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2") format("woff2");
+  /* Attendre la police préchargée, même à froid. Avec optional, une réponse
+     tardive laissait Georgia Bold jusqu’à la prochaine visite. */
   font-display: block;
   font-weight: 600;
 }
