@@ -61,7 +61,7 @@ export async function quotePanel(
     sections: quoteSections(s, { empty: true }).filter((section) => section.id !== UNASSIGNED_ROOM).map((section) => ({
       id: section.id,
       title: section.title,
-      groups: section.groups.map((g) => {
+      groups: section.groups.filter((g) => !g.items.some((i) => i.pendingQuote)).map((g) => {
         const chosen = g.items.find((i) => i.id === g.selected) || g.items[0];
         return {
           id: g.id,

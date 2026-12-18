@@ -42,7 +42,7 @@ function row(
     dimensions: findDimensions(l.name, l.detail ?? ""),
   };
   if (mode === "interne") {
-    r.prixClient = lineTotal(l);
+    if (!l.pendingQuote) r.prixClient = lineTotal(l);
     r.coutPro =
       discount !== null && type !== "Prestation" && isCataloguePrice(l)
         ? proPrice(publicUnitPrice(l) * l.qty, discount)

@@ -23,10 +23,12 @@ export type PickerChoice = { kind: "customer"; customer: Customer } | { kind: "l
  */
 export function ProductPicker({
   kind,
+  choice,
   onClose,
   onSelect,
 }: {
   kind: "products" | "customers";
+  choice?: { option: boolean; onManual: () => void };
   onClose: () => void;
   onSelect: (choice: PickerChoice) => void;
 }) {
@@ -81,7 +83,8 @@ export function ProductPicker({
     <Modal
       stable="lg"
       className="quote-picker-dialog"
-      title={isProducts ? t("Choisir des produits") : t("Choisir un client")}
+      title={choice ? (choice.option ? t("Ajouter une option") : t("Proposer une variante"))
+        : isProducts ? t("Choisir des produits") : t("Choisir un client")}
       onClose={onClose}
       footer={isProducts && (
         <footer className="modal-actions">
@@ -99,6 +102,16 @@ export function ProductPicker({
         </footer>
       )}
     >
+      {choice && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="muted">{choice.option
+            ? t("Le client peut ajouter cette option ou la laisser de côté.")
+            : t("Le client choisit une seule variante.")}</span>
+          <Button variant="link" onClick={choice.onManual}>
+            {choice.option ? t("Saisir une option libre") : t("Saisir une variante libre")}
+          </Button>
+        </div>
+      )}
       <form
         className="picker-search"
         role="search"

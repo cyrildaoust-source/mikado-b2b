@@ -42,7 +42,7 @@ test("traduction : chaque clé des dictionnaires sert encore dans le code", () =
 });
 
 test("traduction : une clé posée dans une constante compte comme utilisée", () => {
-  assert.deepEqual(unusedKeys({ "Proposer une alternative": "x", "Clé jamais écrite nulle part": "y" }), [
+  assert.deepEqual(unusedKeys({ "Proposer une variante": "x", "Clé jamais écrite nulle part": "y" }), [
     "Clé jamais écrite nulle part",
   ]);
 });

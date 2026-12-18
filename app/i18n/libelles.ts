@@ -5,7 +5,7 @@
  */
 export const LIBELLES = {
   nouveauDevis: "Nouveau devis",
-  alternative: "Proposer une alternative",
+  alternative: "Proposer une variante",
   option: "Ajouter une option",
   lot: "Faire un lot",
   deplacer: "Déplacer",

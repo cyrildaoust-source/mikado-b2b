@@ -1,5 +1,35 @@
 /** Anglais. Clé : le texte français du code (core.ts). */
 export const en = {
+  "Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.": "This variant is already offered for this product. Choose another finish or another product.",
+  "Votre variante": "Your variant",
+  "Choisissez une seule variante": "Choose one variant",
+  "Options facultatives": "Optional extras",
+  "Renseignez le prix des lignes en attente avant de continuer.": "Enter a price for all pending items before continuing.",
+  "Le nombre maximal de variantes ou d’options est atteint.": "The maximum number of variants or options has been reached.",
+  "Proposer en variante": "Offer as a variant",
+  "Variante ajoutée.": "Variant added.",
+  "Option ajoutée, hors total.": "Option added, not included in the total.",
+  "Rattacher à un produit": "Link to a product",
+  "Variante de {name}": "Variant of {name}",
+  "Produit associé": "Linked product",
+  "Choisir le produit associé": "Choose the product to link to",
+  "Le client choisit une seule variante.": "The customer chooses one variant.",
+  "Transformer en variante": "Convert to a variant",
+  "Le client peut ajouter cette option ou la laisser de côté.": "The customer can add or skip this option.",
+  "Transformer en option": "Convert to an option",
+  "Choisissez la variante dans le catalogue": "Choose the variant from the catalogue",
+  "Saisir une variante libre": "Enter a custom variant",
+  "Frais communs à tout le devis.": "Costs for the whole quote.",
+  "Variante": "Variant",
+  "Variante de": "Variant of",
+  "Proposer {title} en variante de {name}": "Offer {title} as a variant of {name}",
+  "Variante non retenue": "Variant not selected",
+  "Proposer une variante": "Offer a variant",
+  "Ajouter la variante": "Add variant",
+  "Devis en attente": "Awaiting quote",
+  "Cette ligne reste hors total. Renseignez son prix avant de partager le devis.": "This item is excluded from the total. Enter its price before sharing the quote.",
+  "en option de {name}": "as an option for {name}",
+  "en variante de {name}": "as a variant of {name}",
   "Personnaliser le menu": "Customise menu",
   "Choisissez jusqu’à cinq raccourcis après Administration. Les autres pages restent dans Rubriques.": "Choose up to five shortcuts after Administration. The remaining pages stay under Sections.",
   "Utiliser les plus consultées": "Use most visited",
@@ -355,10 +385,6 @@ export const en = {
     "{from} logo",
   "Proposition pour {who}":
     "Proposal for {who}",
-  "Votre choix parmi {n} propositions":
-    "Your choice among {n} options",
-  "{n} propositions, à vous de choisir":
-    "{n} options, pick one",
   "{amount} TVAC sur votre total":
     "{amount} incl. VAT on your total",
   "Détails":
@@ -492,8 +518,6 @@ export const en = {
     "After discount",
   "MONTANT":
     "AMOUNT",
-  "Alternative à {name}":
-    "Alternative to {name}",
   "Écart {amount}":
     "Difference {amount}",
   "Quantité différente":
@@ -1383,8 +1407,6 @@ export const en = {
     "{v1}{v2} excl. VAT vs first choice",
   "Retenu dans le devis":
     "Chosen in the quote",
-  "Alternative non retenue":
-    "Alternative not chosen",
   "Quantité":
     "Quantity",
   "Quantité {name}":
@@ -1767,12 +1789,8 @@ export const en = {
     "Product",
   "Choisissez l’option dans le catalogue":
     "Choose the option from the catalogue",
-  "Choisissez l’alternative dans le catalogue":
-    "Choose the alternative from the catalogue",
   "Saisir une option libre":
     "Enter a custom option",
-  "Proposer une alternative":
-    "Propose an alternative",
   "Ajouter une option":
     "Add an option",
   "Faire un lot":
@@ -2332,18 +2350,12 @@ export const en = {
     "Add the bundle's products with +.",
   "Option pour":
     "Option for",
-  "Alternative à":
-    "Alternative to",
   "{v1} · {variants} finitions":
     "{v1} · {variants} finishes",
   "Autre finition":
     "Other finish",
   "Tout le catalogue":
     "Whole catalogue",
-  "Ajoutez avec + ; hors total si non coché.":
-    "Add with +; outside the total until ticked.",
-  "+ ou glisser sur la ligne":
-    "+ or drag onto the line",
   "Produit, designer, référence…":
     "Product, designer, reference…",
   "Tout effacer":
@@ -2356,8 +2368,6 @@ export const en = {
     "Add {title} to {name}",
   "Ajouter {title} en option de {name}":
     "Add {title} as an option to {name}",
-  "Proposer {title} en alternative à {name}":
-    "Propose {title} as an alternative to {name}",
   "Ajouter {title} au devis":
     "Add {title} to the quote",
   "Ajouter au lot":
@@ -2366,8 +2376,6 @@ export const en = {
     "Add to room",
   "Ajouter en option":
     "Add as option",
-  "Proposer en alternative":
-    "Propose as alternative",
   "Alternative":
     "Alternative",
   "Photo à venir":
@@ -2456,8 +2464,6 @@ export const en = {
     "View the whole catalogue",
   "Nouveau produit dans cette pièce":
     "New product in this room",
-  "En alternative":
-    "As alternative",
   "Devis vide":
     "Empty quote",
   "Déposer ici pour commencer":
@@ -4514,8 +4520,6 @@ export const en = {
     "Expand room {title}",
   "Replier la pièce {title}":
     "Collapse room {title}",
-  "Pose, menuiserie, peinture…":
-    "Fitting, joinery, painting…",
   "Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.":
     "Mikado Deco invoices you 40/60. Here, your terms for your client.",
   "Le devis reste en prix public HTVA.":
@@ -4748,8 +4752,6 @@ export const en = {
     "This product is already in the bundle ‘{name}’. Change its quantity in the bundle.",
   "Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.":
     "This variant is already offered for ‘{name}’. Choose another finish or another product.",
-  "Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.":
-    "This variant is already offered for this product. Choose another finish or another product.",
   "Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %.":
     "A Shopify item is set up without tax. Correct its tax setting in Shopify before adding it to the quote at 21%.",
   "Ce produit n’a pas pu être ajouté. Réessayez.":
@@ -4776,8 +4778,6 @@ export const en = {
     "in {room}",
   "Ajouter {where}":
     "Add {where}",
-  "en alternative à {name}":
-    "as an alternative to {name}",
   "au devis":
     "to the quote",
   "en option":

@@ -64,7 +64,9 @@ export default async function documents(browser, base) {
     const prix = page.getByRole("radiogroup", { name: "Prix affichés" });
     const choix = () => prix.locator('[aria-checked="true"]').getAttribute("value");
     await bouton("Créer mon PDF").click();
-    assert.equal(await choix(), "htva", "Une société reçoit la proposition HTVA");
+    assert.equal(await choix(), "tvac", "Une société reçoit aussi la proposition TVAC");
+    await prix.getByText("HTVA", { exact: true }).click();
+    assert.equal(await choix(), "htva");
     await prix.getByText("TVAC", { exact: true }).click();
     await bouton("Figer la version").click();
     await bouton("Figer la R1").waitFor();

@@ -8,8 +8,9 @@ import { LIBELLES } from "../../i18n/libelles";
 import { DropdownMenuItem, TooltipButton } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
 import { manualCaption } from "../../domain/manual-display";
+import { isManualLine, ManualIcon } from "./ManualLineVisuals";
 import { ManualVisual } from "./ManualVisual";
-import { RadioGroupItem } from "~/components/ui/radio-group";
+import { RadioGroupItem } from "./VariantRadios";
 import { Textarea } from "~/components/ui/textarea";
 
 export function LotRow({
@@ -51,11 +52,13 @@ export function LotRow({
   const fallbackName = parts[0]?.name || "Lot";
   useLayoutEffect(() => {
     const el = nameRef.current;
+
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [lot.name]);
   const image = lot.image && onShopifyCdn(lot.image) ? sized(lot.image, 160) : "";
+
   return (
     <div
       className={`product-row lot-row${base ? " alternative-row" : ""}${
@@ -73,6 +76,8 @@ export function LotRow({
           <ManualVisual line={parts[0]} className="product-thumb" />
         ) : image ? (
           <img className="product-thumb" src={image} alt="" />
+        ) : parts[0] && isManualLine(parts[0]) ? (
+          <ManualIcon line={parts[0]} />
         ) : (
           <span className="product-placeholder" aria-hidden="true">
             ◇
@@ -108,6 +113,7 @@ export function LotRow({
               className="text-button lot-rename"
               onClick={() => {
                 const el = nameRef.current;
+
                 if (!el) return;
                 el.focus();
                 el.select();
@@ -125,7 +131,7 @@ export function LotRow({
           )}
           {hasAlternatives && (
             <small className={selected ? "selection-label" : "muted"}>
-              {selected ? t("Retenu dans le devis") : t("Alternative non retenue")}
+              {selected ? t("Retenu dans le devis") : t("Variante non retenue")}
             </small>
           )}
         </div>

@@ -434,7 +434,7 @@ body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [d
 }
 @media (hover: hover) and (pointer: fine) {
   .room-gallery .room-tile:not(:disabled):hover { background: transparent; color: var(--mikado); }
-  .room-gallery .room-tile:not([aria-pressed=true]):hover .project-preview {
+  .room-gallery .room-tile:not([aria-pressed=true], .drop-over):hover .project-preview {
     outline: var(--trait-1) solid var(--line-hover);
     outline-offset: var(--espace-3);
   }
@@ -763,15 +763,117 @@ body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [d
 }
 .card-add-label ~ :is(.catalogue-add-signe, .catalogue-add-coche) { display: none; }
 .pro-app[data-espace-pro] .quote-lot.is-target { background: transparent; box-shadow: none; }
+/* Le cadre appartient au groupe. Un seul filet sépare deux propositions. */
 .pro-app[data-espace-pro] .quote-lot .product-row {
   border: 0;
-  border-top: var(--trait-1) solid var(--line);
-  border-radius: 0;
+  border-radius: calc(var(--radius-card) - var(--trait-1));
   box-shadow: none;
   padding-block: var(--espace-12);
 }
-.pro-app[data-espace-pro] .product-row .product-thumb { width: var(--taille-64); height: var(--taille-64); object-fit: contain; }
+.quote-lot .drag-row:has(> :is(.alternative-row, .option-row))::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--radius-card) auto;
+  border-top: var(--trait-1) solid var(--line);
+  pointer-events: none;
+}
+.quote-lot .drag-row,
+.catalogue-pane .catalogue-item[draggable=true],
+.catalogue-pane .catalogue-card {
+  border-radius: var(--radius-card);
+}
+/* L’aperçu natif reprend le fond de la ligne ou de la carte glissée. */
+.drag-row:has(> .drag-handle:active),
+.alternative-group.is-dragging .drag-row,
+.catalogue-pane .catalogue-item[draggable=true]:is(:active, .is-dragging) {
+  background: var(--surface);
+}
+.quote-lot .product-heading :is(.product-thumb, .product-placeholder) {
+  border-radius: var(--radius-small);
+}
+.pro-app[data-espace-pro] .product-row .product-thumb {
+  display: block;
+  width: var(--taille-64);
+  height: var(--taille-64);
+  object-fit: contain;
+}
+.pro-app[data-espace-pro] .product-heading:has(.product-details) .product-thumb {
+  width: var(--taille-44);
+  height: var(--taille-44);
+}
+.manual-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--taille-44);
+  height: var(--taille-44);
+  border-radius: var(--radius-small);
+  background: var(--papier-mikado-pro);
+  color: var(--couleur-7d6e5a);
+}
+.manual-icon svg {
+  width: var(--taille-32);
+  height: var(--taille-32);
+  stroke-width: var(--trait-1-2);
+}
+.gallery-photo .manual-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.gallery-photo .manual-icon svg {
+  width: 45%;
+  height: 45%;
+}
+.product-heading:has(.product-details) .product-name { flex: 1; }
+.product-heading:has(.product-details .disclosure[data-state="open"]) { align-items: flex-start; }
+.product-name .product-details {
+  margin: 0;
+  font-size: var(--t-meta);
+  color: var(--ink-3);
+}
+.product-name .product-details .disclosure > [data-slot="collapsible-trigger"] {
+  max-width: 100%;
+  flex-flow: row-reverse nowrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  font-weight: var(--graisse-400);
+  line-height: var(--interligne-1-4);
+  overflow-wrap: anywhere;
+}
+.product-name .product-details .disclosure > [data-slot="collapsible-trigger"] > span {
+  min-width: 0;
+}
+.product-name .product-details textarea {
+  max-height: var(--taille-240);
+  resize: vertical;
+}
+.pending-quote {
+  max-width: 100%;
+  min-height: var(--control);
+  white-space: normal;
+  font-size: var(--t-small);
+}
+.product-row > .pending-quote {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+@container devis (min-width: 761px) {
+  .product-row:has(> .pending-quote) > .product-heading { grid-column: 1 / 4; }
+  .product-row > .pending-quote { grid-column: 4 / -2; }
+}
+@container devis (max-width: 300px) {
+  .quote-lot .product-heading { gap: var(--espace-6); }
+  .quote-lot :is(.alternative-row, .option-row) .product-heading { padding-left: 0; }
+  .quote-lot :is(.alternative-row, .option-row) .product-heading::before { display: none; }
+  .quote-lot .product-row > label input { padding-inline: var(--espace-4); }
+  .quote-lot .lot-parts { padding-left: var(--espace-6); }
+}
+@media (pointer: coarse) {
+  .pending-quote { min-height: var(--touch); }
+}
 @media (hover: hover) and (pointer: fine) {
+  .pending-quote:not(:disabled):hover { text-decoration: underline; }
   .pro-app[data-espace-pro] .catalogue-add:not(:disabled):hover,
   .pro-app[data-espace-pro] .card-choose:hover { background: var(--couleur-1a3f8e); color: var(--surface); }
   .pro-app[data-espace-pro] .catalogue-card:hover .catalogue-photo { box-shadow: inset 0 0 0 var(--trait-1) var(--bouton-secondaire-survol-filet); }

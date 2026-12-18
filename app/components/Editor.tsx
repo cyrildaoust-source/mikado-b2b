@@ -56,6 +56,7 @@ import {
 } from "react-router";
 import {
   chosen,
+  hasPendingQuote,
   missingEssentials,
   applyMikadoPolicy,
   commercialStatus,
@@ -82,7 +83,7 @@ import { LineSurface, ManualUnitPrices } from "./quote/ManualPrices";
 import type { ManualEntry } from "./quote/ManualLineDialog";
 import type { getQuote } from "../services/quotes.server";
 import type { Seller } from "../domain/seller";
-import { dropOnQuote, type DragSource, type DropTarget } from "../domain/move";
+import { canAttach, dropOnQuote, reclassifyLine, type DragSource, type DropTarget } from "../domain/move";
 import {
   CATALOGUE_ADD,
   catalogueDrag,
@@ -125,7 +126,7 @@ import {
 } from "../domain/quote-status";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
-import { RadioGroup } from "~/components/ui/radio-group";
+import { RadioGroup } from "./quote/VariantRadios";
 import { NativeSelect } from "~/components/ui/native-select";
 import { Textarea } from "~/components/ui/textarea";
 import { Input } from "~/components/ui/input";
@@ -359,6 +360,7 @@ export default function Editor({
   }
   // Produit dont on règle la place (pièce, ordre, quantités) : fenêtre « Déplacer ».
   const [moving, setMoving] = useState<string | null>(null);
+  const [attach, setAttach] = useState<{ source: string; target: string } | null>(null);
   const [pdfAfterClient, setPdfAfterClient] = useState(false);
   const [documentKind, setDocumentKind] = useState<DocumentKind>("commercial");
   const [afterPrepare, setAfterPrepare] = useState<{
@@ -756,20 +758,24 @@ export default function Editor({
     const owner = target.group || target.parent;
     if (owner) {
       const g = s.groups.find((x) => x.id === owner);
+      if (!g || g.items[0].pendingQuote) {
+        setError(tt("Renseignez le prix des lignes en attente avant de continuer."));
+        return;
+      }
+      if (target.group && g.items.length + lines.length > 20 || target.parent && s.extras.length + lines.length > 100) {
+        setError(tt("Le nombre maximal de variantes ou d’options est atteint."));
+        return;
+      }
       const taken = new Set(
-        [...(g?.items || []), ...optionsOf(s, owner)].flatMap((l) =>
-          l.variantId ? [l.variantId, l.name] : [l.name],
-        ),
+        [...g.items, ...optionsOf(s, owner)].map((l) => l.variantId || l.manualRef || l.name),
       );
       if (
         lines.some(
-          (l) => (l.variantId && taken.has(l.variantId)) || taken.has(l.name),
+          (l) => taken.has(l.variantId || l.manualRef || l.name),
         )
       ) {
         setError(
-          g
-            ? tt("Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.", { name: g.items[0].name })
-            : tt("Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit."),
+          tt("Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.", { name: g.items[0].name }),
         );
         return;
       }
@@ -889,7 +895,7 @@ export default function Editor({
           : target.extra
             ? tt("Ajouter en option")
             : target.group
-              ? tt("Proposer en alternative")
+              ? tt("Proposer en variante")
               : tt("Ajouter au devis"),
       });
       if (!chosen) return;
@@ -1046,6 +1052,15 @@ export default function Editor({
   }
   // Ref en plus de l'état : le navigateur peut envoyer dragover avant le rendu.
   const dragRef = useRef<DragSource | null>(null);
+  function blockedDrop(target: DropTarget) {
+    if (target.kind !== "group") return false;
+    const source = dragRef.current;
+    const group = s.groups.find((g) => g.id === target.groupId);
+    if (!group || group.items[0].pendingQuote) return true;
+    if (source?.kind === "group")
+      return source.groupId === group.id || s.groups.some((g) => g.id === source.groupId && g.items[0].pendingQuote);
+    return source?.kind === "line" && group.items.some((i) => i.id === source.lineId);
+  }
   function dropProps(key: string, target: DropTarget) {
     if (locked) return {};
     return {
@@ -1053,6 +1068,11 @@ export default function Editor({
         if (!dragRef.current && !catalogueDrag.current) return;
         e.preventDefault();
         e.stopPropagation();
+        if (blockedDrop(target)) {
+          e.dataTransfer.dropEffect = "none";
+          setDropAt(null);
+          return;
+        }
         e.dataTransfer.dropEffect = dragRef.current ? "move" : "copy";
         if (dropAt !== key) setDropAt(key);
       },
@@ -1062,6 +1082,12 @@ export default function Editor({
       },
       onDrop: (e: React.DragEvent) => {
         const card = catalogueDrag.current;
+        if (blockedDrop(target)) {
+          e.preventDefault();
+          e.stopPropagation();
+          setDropAt(null);
+          return;
+        }
         if (card && !dragRef.current) {
           e.preventDefault();
           e.stopPropagation();
@@ -1069,10 +1095,17 @@ export default function Editor({
           setDropAt(null);
           if (catalogueTarget && catalogueTarget.mode !== "room")
             onCatalogueTarget?.(null);
+          const optionParent = card.mode === "option"
+            ? target.kind === "group" ? target.groupId : card.group
+            : undefined;
           void addCard(
             card,
-            target.kind === "group"
+            optionParent
+              ? { kind: "products", extra: true, parent: optionParent }
+              : target.kind === "group"
               ? { kind: "products", group: target.groupId }
+              : card.mode === "alternative" && card.group
+                ? { kind: "products", group: card.group }
               : target.sectionId
                 ? { kind: "products", section: target.sectionId }
                 : { kind: "products" },
@@ -1085,7 +1118,7 @@ export default function Editor({
         e.stopPropagation();
         const next = dropOnQuote(s, source, target);
         if (next !== s)
-          undoable(tt("Modification appliquée."), (current) => dropOnQuote(current, source, target));
+          undoable(target.kind === "group" ? tt("Variante ajoutée.") : tt("Modification appliquée."), next);
         dragRef.current = null;
         setDragging(null);
         setDropAt(null);
@@ -1117,6 +1150,10 @@ export default function Editor({
     );
   }
   function prepare(next?: "share" | DocumentKind, mode?: PdfPriceMode) {
+    if (hasPendingQuote(s)) {
+      setError(tt("Renseignez le prix des lignes en attente avant de continuer."));
+      return;
+    }
     setAfterPrepare({ next, mode });
     // Fiche du bureau incomplète : la fenêtre demande les seuls champs qui
     // manquent (constat 13, 15/12/2026). Un collègue, qui ne modifie pas la
@@ -1136,8 +1173,37 @@ export default function Editor({
   useEffect(() => {
     if (takePdfRequest() && !firmMissing.length) prepare();
   }, [firmMissing, prepare]);
+  function editManual(line: Line) {
+    const group = s.groups.find((g) => g.items.some((i) => i.id === line.id));
+    const allowPending = group?.items.length === 1 && !optionsOf(s, group.id).length;
+    setManual({ kind: "product", line, allowPending });
+  }
+  function manualChoice(parent: string, option: boolean) {
+    setPicker(null);
+    onCatalogueTarget?.(null);
+    setManual(option ? { kind: "option", parent } : { kind: "product", variantOf: parent });
+  }
+  function reclassify(item: Line, parent: string, role: "option" | "variant") {
+    const next = reclassifyLine(s, item.id, parent, role);
+    if (next === s) {
+      setError(tt("Le nombre maximal de variantes ou d’options est atteint."));
+      return;
+    }
+    setAttach(null);
+    onCatalogueTarget?.(null);
+    undoable(role === "option" ? tt("Option ajoutée, hors total.") : tt("Variante ajoutée."), next);
+  }
+  function targetsFor(g: QuoteState["groups"][number]) {
+    return s.groups.filter((x) => x !== g && x.sectionId === g.sectionId && !x.items[0].pendingQuote);
+  }
   // Constat 5 : les gestes rares d'un produit, dans son menu ⋯.
   function groupActions(g: QuoteState["groups"][number]) {
+    const movable = (
+      <DropdownMenuItem onSelect={() => setMoving(g.id)}>
+        {tt(LIBELLES.deplacer)}
+      </DropdownMenuItem>
+    );
+    if (g.items[0].pendingQuote) return movable;
     return (
       <>
         <DropdownMenuItem
@@ -1161,9 +1227,12 @@ export default function Editor({
             {tt(LIBELLES.lot)}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem onSelect={() => setMoving(g.id)}>
-          {tt(LIBELLES.deplacer)}
-        </DropdownMenuItem>
+        {canAttach(s, g) && targetsFor(g).length > 0 && (
+          <DropdownMenuItem onSelect={() => setAttach({ source: g.id, target: "" })}>
+            {tt("Rattacher à un produit")}
+          </DropdownMenuItem>
+        )}
+        {movable}
       </>
     );
   }
@@ -1172,20 +1241,22 @@ export default function Editor({
     if (g.items.length < 2) return rows;
 
     return (
-      <RadioGroup
-        className="block"
-        aria-label={tt("Alternative à {name}", { name: g.items[0].name })}
-        disabled={busy || locked}
-        value={g.selected}
-        onValueChange={(selected) =>
-          change({
-            ...s,
-            groups: s.groups.map((x) => x.id === g.id ? { ...x, selected } : x),
-          })
-        }
-      >
-        {rows}
-      </RadioGroup>
+      <Suspense fallback={<p role="status">{tt("Chargement…")}</p>}>
+        <RadioGroup
+          className="block"
+          aria-label={tt("Variante de {name}", { name: g.items[0].name })}
+          disabled={busy || locked}
+          value={g.selected}
+          onValueChange={(selected) =>
+            change({
+              ...s,
+              groups: s.groups.map((x) => x.id === g.id ? { ...x, selected } : x),
+            })
+          }
+        >
+          {rows}
+        </RadioGroup>
+      </Suspense>
     );
   }
 
@@ -1233,6 +1304,33 @@ export default function Editor({
       groups: s.groups.map((g) => g === movingGroup ? neighbor : g === neighbor ? movingGroup : g),
     });
   }
+  const sourceGroup = attach && s.groups.find((g) => g.id === attach.source);
+  const attachDialog = sourceGroup && attach && (
+    <Modal title={tt("Rattacher à un produit")} onClose={() => setAttach(null)}>
+      <div className="move-dialog-body">
+        <strong>{sourceGroup.items[0].name}</strong>
+        <label>
+          {tt("Produit associé")}
+          <NativeSelect value={attach.target} onChange={(e) => setAttach({ ...attach, target: e.target.value })}>
+            <option value="" disabled>{tt("Choisir le produit associé")}</option>
+            {targetsFor(sourceGroup).map((g) => (
+              <option key={g.id} value={g.id}>
+                {[g.items[0].name, g.items[0].manualRef || g.items[0].sku].filter(Boolean).join(" · ")}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+        <p className="muted">{tt("Le client choisit une seule variante.")}</p>
+        <Button variant="secondary" disabled={!attach.target} onClick={() => reclassify(sourceGroup.items[0], attach.target, "variant")}>
+          {tt("Transformer en variante")}
+        </Button>
+        <p className="muted">{tt("Le client peut ajouter cette option ou la laisser de côté.")}</p>
+        <Button variant="secondary" disabled={!attach.target} onClick={() => reclassify(sourceGroup.items[0], attach.target, "option")}>
+          {tt("Transformer en option")}
+        </Button>
+      </div>
+    </Modal>
+  );
   const moveDialog = movingRoom && movingGroup && (
     <Modal
       title={tt("Déplacer {name}", { name: movingGroup.items[0].name })}
@@ -1471,6 +1569,7 @@ export default function Editor({
           </div>
           {showPictures && section.groups.length > 0 && (
             <ProductGallery groups={section.groups} state={s} onEdit={editProduct}
+              onManual={busy || locked ? undefined : editManual}
               onQty={(id, qty) => patch(id, { qty })} onMove={setMoving}
               assignment={section.id === UNASSIGNED_ROOM ? assignment : undefined} />
           )}
@@ -1488,7 +1587,8 @@ export default function Editor({
               className={`alternative-group${dropAt === `g:${g.id}` ? " drop-over" : ""}${
                 catalogueTarget?.group === g.id ? " is-target" : ""
               }${
-                dragging?.kind === "group" && dragging.groupId === g.id
+                (dragging?.kind === "group" && dragging.groupId === g.id) ||
+                (dragging?.kind === "line" && g.items.some((line) => line.id === dragging.lineId))
                   ? " is-dragging"
                   : ""
               }`}
@@ -1533,7 +1633,11 @@ export default function Editor({
                       disabled={busy || locked}
                       priceLocked={!admin}
                       line={i}
-                      actions={n ? undefined : groupActions(g)}
+                      actions={n ? (
+                        <DropdownMenuItem onSelect={() => reclassify(i, g.id, "option")}>
+                          {tt("Transformer en option")}
+                        </DropdownMenuItem>
+                      ) : groupActions(g)}
                       error={lineErrors[i.id]}
                       base={n ? g.items[0] : undefined}
                       selected={g.items.length > 1 && g.selected === i.id}
@@ -1541,7 +1645,7 @@ export default function Editor({
                       onChange={(p) => patch(i.id, p)}
                       onRemove={() => remove(i.id, i.name)}
                       onInfo={() => setInfoLine(i)}
-                      onEdit={() => setManual({ kind: "product", line: i })}
+                      onEdit={() => editManual(i)}
                       lead={leadTimes.labels[i.variantId || i.sku] ?? null}
                     />
                   )}
@@ -1553,6 +1657,11 @@ export default function Editor({
                     disabled={busy || locked}
                     priceLocked={!admin}
                     line={e}
+                    actions={e.chargePercent == null && !e.deliveryFee && !e.parts && (
+                      <DropdownMenuItem onSelect={() => reclassify(e, g.id, "variant")}>
+                        {tt("Transformer en variante")}
+                      </DropdownMenuItem>
+                    )}
                     error={lineErrors[e.id]}
                     selected={e.selected}
                     option={{
@@ -1573,16 +1682,13 @@ export default function Editor({
                   <p className="alternative-hint" role="status">
                     {catalogueTarget.mode === "option"
                       ? tt("Choisissez l’option dans le catalogue")
-                      : tt("Choisissez l’alternative dans le catalogue")}
-                    {catalogueTarget.mode === "option" && (
+                      : tt("Choisissez la variante dans le catalogue")}
+                    {(catalogueTarget.mode === "option" || catalogueTarget.mode === "alternative") && (
                       <Button variant="link"
                         type="button"
-                        onClick={() => {
-                          onCatalogueTarget?.(null);
-                          setManual({ kind: "option", parent: g.id });
-                        }}
+                        onClick={() => manualChoice(g.id, catalogueTarget.mode === "option")}
                       >
-                        {tt("Saisir une option libre")}
+                        {catalogueTarget.mode === "option" ? tt("Saisir une option libre") : tt("Saisir une variante libre")}
                       </Button>
                     )}
                     <Button variant="link"
@@ -1618,13 +1724,14 @@ export default function Editor({
         </button>
       )}
       {moveDialog}
+      {attachDialog}
     </s-section>
   );
   const optionsSection = (
     <s-section heading={tt("Prestations")}>
       <div className="section-toolbar">
         <p className="muted">
-          {tt("Pose, menuiserie, peinture…")}
+          {tt("Frais communs à tout le devis.")}
         </p>
         <div>{addService}</div>
       </div>
@@ -1878,7 +1985,7 @@ export default function Editor({
 
   // « Partager » : la version figée part ; un brouillon modifié se fige d'abord.
   const openShare = () => {
-    if (ready && !dirty) {
+    if (ready && !dirty && !hasPendingQuote(s)) {
       setModal("share");
       return;
     }
@@ -2377,6 +2484,10 @@ export default function Editor({
       {picker && (
         <ProductPicker
           kind={picker.kind}
+          choice={picker.group || picker.parent ? {
+            option: !!picker.parent,
+            onManual: () => manualChoice(picker.parent || picker.group!, !!picker.parent),
+          } : undefined}
           onClose={() => setPicker(null)}
           onSelect={(choice) =>
             choice.kind === "customer" ? pickCustomer(choice.customer) : add(choice.lines, picker)
@@ -2415,6 +2526,7 @@ export default function Editor({
       {manual && (
         <ManualLineDialog
           entry={manual}
+          priceMode={s.vatFranchise ? "htva" : defaultPdfPriceMode(s)}
           onClose={() => setManual(null)}
           photoFits={(fields) => {
             // Le formulaire encodé est limité à 1 Mo, y compris les caractères
@@ -2433,6 +2545,7 @@ export default function Editor({
 
               if (manual.kind === "service") field("extras", [...s.extras, { ...line, selected: include }]);
               else if (manual.kind === "option") add([line], { kind: "products", extra: true, parent: manual.parent });
+              else if (manual.variantOf) add([line], { kind: "products", group: manual.variantOf });
               else add([line], {
                 kind: "products",
                 rooms: focusedRoom && focusedRoom.id !== UNASSIGNED_ROOM ? [focusedRoom.id] : [],

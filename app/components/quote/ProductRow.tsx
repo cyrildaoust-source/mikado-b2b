@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { translateLead } from "../../i18n/core";
 import { LineSurface, ManualUnitPrices } from "./ManualPrices";
+import { isManualLine, ManualIcon, PendingQuoteBadge } from "./ManualLineVisuals";
 import { ManualVisual } from "./ManualVisual";
 import { manualCaption } from "../../domain/manual-display";
 import { DecimalField, NumberField } from "./NumberField";
@@ -14,7 +15,7 @@ import { DropdownMenuItem } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
 import { Disclosure } from "../Disclosure";
 import { Checkbox } from "~/components/ui/checkbox";
-import { RadioGroupItem } from "~/components/ui/radio-group";
+import { RadioGroupItem } from "./VariantRadios";
 import { Textarea } from "~/components/ui/textarea";
 
 /**
@@ -58,8 +59,9 @@ export function ProductRow({
   onRemove: () => void;
 }) {
   const { t, lang, money, signedMoney } = useT();
-  // Produit du catalogue (variante Shopify, ou prix venu du catalogue en démo).
-  const fromCatalogue = Boolean(i.variantId) || isCataloguePrice(i);
+  const fromCatalogue = !isManualLine(i);
+  const pending = !fromCatalogue && i.pendingQuote;
+  const caption = [!fromCatalogue && i.vendor, manualCaption(i, lang) || i.sku].filter(Boolean).join(" · ");
   const info = fromCatalogue ? onInfo : undefined;
   const edit = fromCatalogue || disabled ? undefined : onEdit;
   const editLabel = option ? t("Modifier l’option") : t("Modifier la ligne personnalisée");
@@ -69,11 +71,14 @@ export function ProductRow({
     <ManualVisual line={i} className="product-thumb" />
   ) : image ? (
     <img className="product-thumb" src={sized(image, 160)} alt="" />
+  ) : !fromCatalogue ? (
+    <ManualIcon line={i} />
   ) : (
     <span className="product-placeholder" aria-hidden="true">
       ◇
     </span>
   );
+
   return (
     <div
       className={`product-row ${base ? "alternative-row" : ""}${
@@ -98,12 +103,13 @@ export function ProductRow({
             aria-label={t("Retenir {name}", { name: i.name })}
           />
         )}
-        {info ? (
+        {info || edit ? (
           <button
             type="button"
             className="product-thumb-button"
-            onClick={info}
-            aria-label={t("Voir la fiche de {name}", { name: i.name })}
+            onClick={info ?? edit}
+            aria-label={info ? t("Voir la fiche de {name}", { name: i.name }) : `${editLabel} · ${i.name}`}
+            title={edit && editLabel}
             tabIndex={-1}
           >
             {thumbnail}
@@ -123,12 +129,31 @@ export function ProductRow({
           ) : (
             <strong>{i.name}</strong>
           )}
-          <span className="muted">
-            {!fromCatalogue && i.vendor && `${i.vendor} · `}
-            {manualCaption(i, lang) || i.sku || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
-          </span>
+          {!fromCatalogue && (
+            <div className="product-details">
+              <Disclosure title={i.detail.trim() ? (
+                <>
+                  <span className="line-clamp-3 whitespace-pre-line group-data-[state=open]/disclosure:hidden">{i.detail}</span>
+                  <span className="hidden group-data-[state=open]/disclosure:inline">{t("Description")}</span>
+                </>
+              ) : t("Description")}>
+                <Textarea
+                  aria-label={t("Description {name}", { name: i.name })}
+                  value={i.detail}
+                  readOnly={disabled}
+                  maxLength={4000}
+                  onChange={(e) => onChange({ detail: e.target.value })}
+                />
+              </Disclosure>
+            </div>
+          )}
+          {(caption || fromCatalogue) && (
+            <span className="muted" data-reference={i.manualRef || i.sku ? "" : undefined}>
+              {caption || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
+            </span>
+          )}
           {lead && <span className="line-lead">{translateLead(lang, lead)}</span>}
-          {base && (
+          {base && !base.pendingQuote && !pending && (
             <span className="alternative-caption">
               {i.qty !== base.qty
                 ? (i.qty > 1 ? t("{qty} unités · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }) : t("{qty} unité · {v3} HTVA", { qty: i.qty, v3: money(lineTotal(i)) }))
@@ -142,61 +167,67 @@ export function ProductRow({
           )}
           {hasAlternatives && (
             <small className={selected ? "selection-label" : "muted"}>
-              {selected ? t("Retenu dans le devis") : t("Alternative non retenue")}
+              {selected ? t("Retenu dans le devis") : t("Variante non retenue")}
             </small>
           )}
         </div>
       </div>
-      {!fromCatalogue && i.areaPricing && i.qty === 1 ? (
-        <LineSurface area={i.areaPricing} name={i.name} onEdit={edit} product />
+      {pending ? (
+        <PendingQuoteBadge name={i.name} onEdit={edit} />
       ) : (
-        <label>
-          <span className="field-label">{t(LIBELLES.quantite)}</span>
-          <NumberField
-            aria-label={t("Quantité {name}", { name: i.name })}
-            type="number"
-            min={1}
-            max={10000}
-            value={i.qty}
-            onChange={(e) => onChange({ qty: Number(e.target.value) })}
-          />
-        </label>
+        <>
+          {!fromCatalogue && i.areaPricing && i.qty === 1 ? (
+            <LineSurface area={i.areaPricing} name={i.name} onEdit={edit} product />
+          ) : (
+            <label>
+              <span className="field-label">{t(LIBELLES.quantite)}</span>
+              <NumberField
+                aria-label={t("Quantité {name}", { name: i.name })}
+                type="number"
+                min={1}
+                max={10000}
+                value={i.qty}
+                onChange={(e) => onChange({ qty: Number(e.target.value) })}
+              />
+            </label>
+          )}
+          {!fromCatalogue ? (
+            <ManualUnitPrices line={i} onChange={onChange} product />
+          ) : priceLocked && isCataloguePrice(i) ? (
+            <div className="line-fixed-price">
+              <span className="field-label">{t(LIBELLES.prix)}</span>
+              <span>{money(i.price)}</span>
+            </div>
+          ) : (
+            <label>
+              <span className="field-label">{t(LIBELLES.prix)}</span>
+              <DecimalField
+                price
+                aria-label={t("Prix {name}", { name: i.name })}
+                value={i.price / 100}
+                onValue={(next) =>
+                  onChange({
+                    price: Math.round(next * 100),
+                    priceConfirmed: true,
+                  })
+                }
+              />
+            </label>
+          )}
+          <label>
+            <span className="field-label">{t(LIBELLES.remise)}</span>
+            <DecimalField
+              aria-label={t("Remise {name}", { name: i.name })}
+              value={i.discount}
+              onValue={(next) => onChange({ discount: next })}
+            />
+          </label>
+          <div className="line-amount">
+            <span>{t(LIBELLES.total)}</span>
+            <strong>{money(lineTotal(i))}</strong>
+          </div>
+        </>
       )}
-      {!fromCatalogue ? (
-        <ManualUnitPrices line={i} onChange={onChange} product />
-      ) : priceLocked && isCataloguePrice(i) ? (
-        <div className="line-fixed-price">
-          <span className="field-label">{t(LIBELLES.prix)}</span>
-          <span>{money(i.price)}</span>
-        </div>
-      ) : (
-        <label>
-          <span className="field-label">{t(LIBELLES.prix)}</span>
-          <DecimalField
-            price
-            aria-label={t("Prix {name}", { name: i.name })}
-            value={i.price / 100}
-            onValue={(next) =>
-              onChange({
-                price: Math.round(next * 100),
-                priceConfirmed: true,
-              })
-            }
-          />
-        </label>
-      )}
-      <label>
-        <span className="field-label">{t(LIBELLES.remise)}</span>
-        <DecimalField
-          aria-label={t("Remise {name}", { name: i.name })}
-          value={i.discount}
-          onValue={(next) => onChange({ discount: next })}
-        />
-      </label>
-      <div className="line-amount">
-        <span>{t(LIBELLES.total)}</span>
-        <strong>{money(lineTotal(i))}</strong>
-      </div>
       <RowMenu disabled={disabled} label={t("Autres actions pour {name}", { name: i.name })} hint={t("Autres actions")}>
         {edit && <DropdownMenuItem onSelect={edit}>{editLabel}</DropdownMenuItem>}
         {actions}
@@ -209,21 +240,6 @@ export function ProductRow({
           {t(LIBELLES.supprimer)}
         </DropdownMenuItem>
       </RowMenu>
-      {!fromCatalogue && (
-        <div className="product-details">
-          <Disclosure title={t("Description")}>
-            <label>
-              {t("Description")}
-              <Textarea
-                aria-label={t("Description {name}", { name: i.name })}
-                value={i.detail}
-                maxLength={4000}
-                onChange={(e) => onChange({ detail: e.target.value })}
-              />
-            </label>
-          </Disclosure>
-        </div>
-      )}
       {error && (
         <p className="product-row-error" role="alert">
           {t(error)}

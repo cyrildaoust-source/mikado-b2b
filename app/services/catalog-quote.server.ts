@@ -4,6 +4,7 @@ import db from "../db.server";
 import {
   newQuote,
   lineSchema,
+  optionsOf,
   quoteSchema,
   quoteSections,
   fillRoom,
@@ -22,15 +23,19 @@ export type Placement =
   | { kind: "section"; id: string }
   | { kind: "newSection"; title: string }
   | { kind: "alternative"; group: string }
-  | { kind: "option"; group?: string };
+  | { kind: "option"; group: string };
 
 export function parsePlacement(raw: string): Placement {
   const [kind, ...rest] = raw.split(":"),
     value = rest.join(":").slice(0, 150);
   if (kind === "section" && value) return { kind, id: value };
   if (kind === "newSection" && value.trim()) return { kind, title: value.trim() };
-  if (kind === "alternative" && value) return { kind, group: value };
-  if (kind === "option") return value ? { kind, group: value } : { kind };
+
+  if (kind === "alternative" || kind === "option") {
+    if (!value) throw Error("Choisir le produit associé");
+
+    return { kind, group: value };
+  }
   return { kind: "end" };
 }
 
@@ -43,21 +48,26 @@ export function addLineToState(
 ) {
   const s = state.schemaVersion === 1 ? upgradeQuote(state) : state;
   const item = { ...line, id: itemId, qty };
-  if (placement.kind === "option") {
-    if (placement.group && !s.groups.some((g) => g.id === placement.group))
-      throw Error("Ce produit n'est plus dans le devis. Rechargez la page.");
-    const extra: typeof item & { selected: boolean; parent?: string } = { ...item, selected: false };
-    if (placement.group) extra.parent = placement.group;
-    return repriceExtras(
-      quoteSchema.parse({
-        ...s,
-        extras: [...s.extras, extra],
-      }),
-    );
-  }
-  if (placement.kind === "alternative") {
+
+  if (placement.kind === "alternative" || placement.kind === "option") {
     const group = s.groups.find((g) => g.id === placement.group);
     if (!group) throw Error("Ce produit n'est plus dans le devis. Rechargez la page.");
+
+    if (group.items.some((i) => i.pendingQuote))
+      throw Error("Renseignez le prix des lignes en attente avant de continuer.");
+
+    if (placement.kind === "option") {
+      return repriceExtras(
+        quoteSchema.parse({
+          ...s,
+          extras: [...s.extras, { ...item, selected: false, parent: group.id }],
+        }),
+      );
+    }
+
+    if (item.variantId && [...group.items, ...optionsOf(s, group.id)].some((i) => i.variantId === item.variantId))
+      throw Error("Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.");
+
     return repriceExtras(
       quoteSchema.parse({
         ...s,

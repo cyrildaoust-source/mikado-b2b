@@ -423,16 +423,29 @@ export default function Catalogue() {
     if (!choices.canQuote || addingBlocked || (placement && !openQuote)) return;
     const initialChoice = choice.current;
     const distribute = !placement && (choices.enabled || !openQuote);
+
+    // Une option sans produit deviendrait une prestation invisible sur le lien client.
+    const parents = placement === "option" && openQuote
+      ? openQuote.sections.flatMap((s) => s.groups.map((g) => ({ value: g.id, label: g.name, detail: s.title })))
+      : [];
+
+    if (placement === "option" && !parents.length) return;
+    let parent = parents.length === 1 ? parents[0] : undefined;
     let ids: string[] = [];
     let names: string[] = [];
     let dest: number | "new" | undefined = openQuote?.id;
     const variant =
-      distribute || p.variants > 1
+      distribute || p.variants > 1 || parents.length > 1
         ? await chooseFinish({
             numericId: p.numericId,
             title: p.title,
             variantId: p.variants > 1 && !p.variantTitle ? undefined : p.id,
-            action: !distribute && where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
+            action: parents.length ? tt("Ajouter en option")
+              : !distribute && where ? tt("Ajouter {where}", { where }) : tt("Ajouter au devis"),
+            optionTarget: parents.length > 1 ? {
+              products: parents,
+              select: (id) => { parent = parents.find((g) => g.value === id); },
+            } : undefined,
             destination: distribute ? {
               project: openQuote?.title ?? "", rooms: openQuote?.sections ?? [], initial: room?.id, qty: Number(qty),
               catalogue: {
@@ -452,6 +465,12 @@ export default function Catalogue() {
           })
         : p.id;
     if (!variant || !dest || initialChoice !== choice.current) return;
+
+    if (placement === "option") {
+      if (!parent) return;
+      placement = `option:${parent.value}`;
+      where = tt("en option de {name}", { name: parent.label });
+    }
     if (distribute) where = names.join(", ") || tt("À répartir");
     setAdded({ title: p.title, product: p.numericId, where, quote: dest, choice: initialChoice,
       room: distribute ? (ids.length === 1 ? ids[0] : "") : undefined });
@@ -1201,12 +1220,12 @@ export default function Catalogue() {
                 <div
                   key={g.id}
                   className={`drop-group${dropKey === `g:${g.id}` ? " over" : ""}`}
-                  {...dropZone(`g:${g.id}`, `alternative:${g.id}`, tt("en alternative à {name}", { name: g.name }))}
+                  {...dropZone(`g:${g.id}`, `alternative:${g.id}`, tt("en variante de {name}", { name: g.name }))}
                 >
                   {g.image ? <img src={sized(g.image, 96)} alt="" /> : <span className="thumb" />}
                   <span>
                     {g.name}
-                    <small>{tt("En alternative")}</small>
+                    <small>{tt("Variante")}</small>
                   </span>
                 </div>
               ))}
@@ -1221,13 +1240,15 @@ export default function Catalogue() {
               <p className="drop-hint">{tt("Déposer ici pour commencer")}</p>
             </section>
           )}
-          <section
-            className={`drop-option${dropKey === "option" ? " over" : ""}`}
-            {...dropZone("option", "option", tt("en option"))}
-          >
-            <h3>{tt("En option")}</h3>
-            <p className="drop-hint">{tt("Hors total")}</p>
-          </section>
+          {openQuote.sections.some((s) => s.groups.length > 0) && (
+            <section
+              className={`drop-option${dropKey === "option" ? " over" : ""}`}
+              {...dropZone("option", "option", tt("en option"))}
+            >
+              <h3>{tt("En option")}</h3>
+              <p className="drop-hint">{tt("Le client peut ajouter cette option ou la laisser de côté.")}</p>
+            </section>
+          )}
         </aside>
       )}
     </main>

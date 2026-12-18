@@ -1,4 +1,4 @@
-import { quoteSections, type QuoteState } from "./quote";
+import { optionsOf, quoteSections, type Line, type QuoteState } from "./quote";
 
 type Group = QuoteState["groups"][number];
 
@@ -11,6 +11,63 @@ export type DragSource =
 
 const MAX_ITEMS = 20;
 
+export function canAttach(s: QuoteState, group: Group) {
+  const [line] = group.items;
+  return group.items.length === 1 && !line.parts && !line.pendingQuote &&
+    !optionsOf(s, group.id).length;
+}
+
+/** Un changement de rôle conserve la ligne complète, y compris les mesures,
+ * la référence et la photo. Une nouvelle option reste à cocher explicitement. */
+export function reclassifyLine(
+  s: QuoteState,
+  id: string,
+  parent: string,
+  role: "variant" | "option",
+): QuoteState {
+  const to = s.groups.find((g) => g.id === parent);
+  if (!to || to.items[0].pendingQuote) return s;
+  const from = s.groups.find((g) => g.items.some((i) => i.id === id));
+  let line: Line;
+  let groups = s.groups;
+  let extras = s.extras;
+  if (from) {
+    const item = from.items.find((i) => i.id === id);
+    if (!item || item.parts || item.pendingQuote) return s;
+    line = item;
+    if (from === to) {
+      if (role !== "option" || from.items[0] === item) return s;
+      groups = groups.map((g) => g !== from ? g : {
+        ...g,
+        items: g.items.filter((i) => i !== item),
+        selected: g.selected === id ? g.items[0].id : g.selected,
+      });
+    } else {
+      if (!canAttach(s, from) || from.sectionId !== to.sectionId) return s;
+      groups = groups.filter((g) => g !== from);
+    }
+  } else {
+    const extra = extras.find((e) => e.id === id && e.parent === parent);
+    if (!extra || role !== "variant" || extra.chargePercent != null || extra.deliveryFee || extra.parts) return s;
+    const { selected: _selected, parent: _parent, ...item } = extra;
+    line = item;
+    extras = extras.filter((e) => e !== extra);
+  }
+  if (role === "option") {
+    if (extras.length >= 100) return s;
+    return { ...s, groups, extras: [...extras, { ...line, parent, selected: false }] };
+  }
+  if (to.items.length >= MAX_ITEMS) return s;
+  return {
+    ...s,
+    extras,
+    groups: groups.map((g) => g !== to ? g : {
+      ...g, items: [...g.items, line],
+      syncQty: g.syncQty && g.items[0].qty === line.qty,
+    }),
+  };
+}
+
 export function dropOnQuote(
   s: QuoteState,
   source: DragSource,
@@ -21,6 +78,8 @@ export function dropOnQuote(
       ? s.groups.find((g) => g.id === source.groupId)
       : s.groups.find((g) => g.items.some((i) => i.id === source.lineId));
   if (!from) return s;
+  if (target.kind === "group" && (from.items[0].pendingQuote ||
+      s.groups.find((g) => g.id === target.groupId)?.items[0].pendingQuote)) return s;
 
   if (source.kind === "group" && target.kind === "section") {
     if (from.sectionId === target.sectionId) return s;

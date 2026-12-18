@@ -1,7 +1,9 @@
 import { useContext, useId, useState, type ComponentPropsWithoutRef } from "react";
 import { Eye } from "lucide-react";
 import { cents, manualPriceLabel, useManualPrices } from "./ManualPrices";
-import { dashed, franchiseLine, lineTotal, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
+import { canAwaitQuote, dashed, franchiseLine, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
+import { displayLineTotal, type PdfPriceMode } from "../../domain/quote-prices";
+import { pendingPrice } from "../../domain/manual-fields";
 import { deliveries, measureLabel, saleUnits, unitLabel } from "../../domain/manual-display";
 import { isKeyOf, keysOf } from "../../domain/one-of";
 import {
@@ -27,13 +29,13 @@ import { ManualVisual } from "./ManualVisual";
 import { presets, type ManualPreset } from "./manual-presets";
 
 export type ManualEntry =
-  | { kind: "product"; line?: Line }
+  | { kind: "product"; line?: Line; allowPending?: boolean; variantOf?: string }
   | { kind: "option"; parent: string; line?: Line }
   | { kind: "service"; line?: Line & { selected: boolean } };
 
 type Fields = Pick<Line, "name" | "detail" | "vendor" | "requiresShipping" | "unitCost" | "costBreakdown"
   | "manualPreset" | "manualDelivery" | "manualPhoto" | "manualColor" | "manualRef"> &
-  Partial<Pick<Line, "price" | "areaPricing" | "manualGross" | "vatRate" | "priceConfirmed">>;
+  Partial<Pick<Line, "price" | "areaPricing" | "manualGross" | "vatRate" | "priceConfirmed" | "pendingQuote">>;
 
 function Euros({ max, ...props }: ComponentPropsWithoutRef<typeof MoneyInput> & { max: number }) {
   const { t, money, lang } = useT();
@@ -55,8 +57,9 @@ function Euros({ max, ...props }: ComponentPropsWithoutRef<typeof MoneyInput> & 
   );
 }
 
-export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
+export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, photoFits }: {
   entry: ManualEntry;
+  priceMode?: PdfPriceMode;
   onClose: () => void;
   onSave: (values: Fields, include: boolean) => void;
   photoFits: (fields: Fields) => boolean;
@@ -67,7 +70,11 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
   const check = useVerification();
   const formId = useId();
   const fixed = line?.chargePercent == null;
-  const { rate, format, field: source, calculation, value, setDraft } = useManualPrices(line);
+  const variant = entry.kind === "product" && entry.variantOf;
+  const canWait = entry.kind === "product" && !variant && entry.allowPending !== false && (!line || canAwaitQuote(line));
+  const [pending, setPending] = useState(canWait && line?.pendingQuote === true);
+  const { rate, format, field: source, calculation: priced, value, draft, setDraft } = useManualPrices(line);
+  const calculation = pending ? undefined : priced;
   const [preset, setPreset] = useState<ManualPreset>(line?.manualPreset ?? "custom");
   const [name, setName] = useState(line?.name ?? "");
   const [detail, setDetail] = useState(line?.detail ?? "");
@@ -96,7 +103,10 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
   const preview = line && net !== undefined
     ? { ...line, price: net, manualGross: total?.patch.manualGross, vatRate: rate } : undefined;
 
-  const offered = preview ? lineTotal(franchise ? franchiseLine(preview) : preview) : franchise ? total?.gross : net;
+  const tvac = priceMode === "tvac";
+  const offered = preview
+    ? displayLineTotal(franchise ? franchiseLine(preview) : preview, priceMode)
+    : franchise || tvac ? total?.gross : net;
 
   const areaError = area !== undefined && (area <= 0 || area > MAX_AREA_HUNDREDTHS)
     ? unit === "m2" ? t("Saisissez une surface de 0,01 à 1 000 000 m².") : t("Saisissez une quantité de 0,01 à 1 000 000.")
@@ -105,7 +115,11 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
       : "";
 
   const labels = {
-    product: { title: t("Ajouter une ligne personnalisée"), edit: t("Modifier la ligne personnalisée"), submit: t("Ajouter la ligne") },
+    product: {
+      title: variant ? t("Proposer une variante") : t("Ajouter une ligne personnalisée"),
+      edit: t("Modifier la ligne personnalisée"),
+      submit: variant ? t("Ajouter la variante") : t("Ajouter la ligne"),
+    },
     option: { title: t("Ajouter une option"), edit: t("Modifier l’option"), submit: t("Ajouter l'option") },
     service: { title: t("Ajouter une prestation"), edit: t("Modifier la prestation"), submit: t("Ajouter la prestation") },
   }[kind];
@@ -201,8 +215,11 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
           if (event.defaultPrevented) return;
           event.preventDefault();
 
-          if (busy || (fixed && !total)) return;
+          if (busy || (fixed && !pending && !total)) return;
           const data = new FormData(event.currentTarget);
+          const measurement = measured && area
+            ? { hundredths: area, ...(show !== undefined && { unit, show }) }
+            : undefined;
 
           const fields: Fields = {
             name: dashed(name.trim()), detail,
@@ -214,7 +231,9 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
             manualColor: color,
             manualRef: reference.trim() || undefined,
             ...(kind === "product" && { vendor: String(data.get("vendor") ?? "").trim() || undefined }),
-            ...(fixed && { areaPricing: undefined, ...total?.patch }),
+            ...(fixed && (pending
+              ? { vatRate: rate, ...pendingPrice(measurement) }
+              : { pendingQuote: undefined, areaPricing: undefined, ...total?.patch })),
           };
 
           if (photo && !photoFits(fields)) {
@@ -241,6 +260,19 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
         </div>
         {fixed ? (
           <section className="grid min-w-0 gap-2">
+            {canWait && (
+              <label className="check">
+                <Checkbox name="pendingQuote" checked={pending} onCheckedChange={(checked) => {
+                  check.effacer("net");
+                  check.effacer("gross");
+                  check.effacer("area");
+                  // Le zéro technique du brouillon ne vaut jamais confirmation d'un prix.
+                  if (!checked && line?.pendingQuote && !draft) setDraft({ field: source, text: "" });
+                  setPending(checked === true);
+                }} />
+                {t("Devis en attente")}
+              </label>
+            )}
             <div className={measured ? "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-4" : "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-3"}>
               {editableUnit ? (
                 <Champ className={measured ? "" : "col-span-2 sm:col-span-1"} label={t("Prix proposé")}>
@@ -254,7 +286,7 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
               {measured && (
                 <Champ label={unit === "m2" ? t("Surface (m²)") : t("Quantité ({unit})", { unit: unitLabel(unit, lang) })}
                   erreur={check.erreurs.area}>
-                  <MoneyInput required name="area" value={quantity}
+                  <MoneyInput required={!pending} name="area" value={quantity}
                     ref={(input) => input?.setCustomValidity(areaError)}
                     data-chiffres="1" data-format={t("Saisissez une valeur.")}
                     className="min-h-touch tabular-nums md:text-base"
@@ -266,11 +298,13 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
                   />
                 </Champ>
               )}
-              {priceField("net")}
-              {priceField("gross")}
+              {!pending && priceField("net")}
+              {!pending && priceField("gross")}
             </div>
             <ManualVat rate={rate} franchise={franchise}
-              summary={measured && priceSummary ? priceSummary : !total && (
+              summary={pending ? (
+                <span className="champ-aide">{t("Cette ligne reste hors total. Renseignez son prix avant de partager le devis.")}</span>
+              ) : measured && priceSummary ? priceSummary : !total && (
                 <span className="champ-aide max-sm:hidden">{t("Saisissez l’un des deux prix.")}</span>
               )}>
               {editableUnit && preset === "custom" && (
@@ -362,11 +396,11 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
               {delivery && <span className="block">{t(deliveries[delivery])}</span>}
               {measured && area && total && calculation && show !== false ? (
                 <p>{measureLabel({ unit, hundredths: area, unitCents: calculation[source] }, lang)}
-                  {show && !franchise && ` × ${money(calculation[source])} ${source === "net" ? t("HTVA") : t("TVAc")}`}</p>
+                  {show && !franchise && ` × ${money(tvac ? calculation.gross : calculation.net)} ${tvac ? t("TVAC") : t("HTVA")}`}</p>
               ) : null}
             </div>
-            <strong className="tabular-nums">{offered === undefined ? "—"
-              : franchise ? money(offered) : t("{v1} HTVA", { v1: money(offered) })}</strong>
+            <strong className="tabular-nums">{pending ? t("Devis en attente") : offered === undefined ? "—"
+              : franchise ? money(offered) : t(tvac ? "{v1} TVAC" : "{v1} HTVA", { v1: money(offered) })}</strong>
           </div>
         </section>
       </form>

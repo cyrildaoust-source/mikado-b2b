@@ -1,5 +1,5 @@
 import { clientLeadText, type DeliveryEstimate } from "../domain/lead-time";
-import { lazy, Suspense, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Form, useLocation, useNavigation } from "react-router";
 import {
   chosen as chosenItem,
@@ -24,8 +24,7 @@ import {
 } from "../domain/proposal";
 import { safeLogo, sellerLines, sellerVatLabel, type Seller } from "../domain/seller";
 import { SALES_TERMS_URL } from "../domain/legal";
-import { safeImage } from "./LegacyQuoteDocument";
-import { sized } from "./catalog/image";
+import { onShopifyCdn, sized } from "./catalog/image";
 import { manualCaption, publicMeasure } from "../domain/manual-display";
 import { ManualVisual } from "./quote/ManualVisual";
 import { splitName } from "../domain/person";
@@ -36,7 +35,7 @@ import type { Vars } from "../i18n/core";
 import { SignCard } from "./SignCard";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
-import * as ServerRadio from "./ui/radio-group";
+import { RadioGroup, RadioGroupItem } from "./quote/VariantRadios";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
@@ -87,20 +86,44 @@ function LotParts({ l }: { l: Line }) {
   );
 }
 
-export function nameParts(name: string) {
-  const [title, ...rest] = name.split(" - ");
-  return { title: title.trim(), finish: rest.map((r) => r.trim()).filter(Boolean).join(" · ") };
+export function nameParts(name: string, reference?: string) {
+  const [title, ...parts] = name.split(" - ").map((s) => s.trim());
+  const finish = parts.filter((s) => s && s !== title);
+
+  if (reference && ![name, title, ...finish, finish.join(" · ")].includes(reference)) finish.push(reference);
+
+  return { title, finish: finish.join(" · ") };
 }
 
-function ProductName({ line, detail = false }: { line: Line; detail?: boolean }) {
+// Garder les noms des modèles distincts. Un nom commun peut être placé
+// en tête si chaque choix reste identifiable par sa finition ou sa référence.
+function sharedTitle(items: Line[]) {
+  if (items.length < 2) return "";
+  const names = items.map((i) => nameParts(i.name, i.manualRef));
+  const title = names[0].title;
+
+  return names.every((n) => n.title === title && n.finish) &&
+    new Set(names.map((n) => n.finish)).size === items.length ? title : "";
+}
+
+function description(line: Line) {
+  const [first, ...rest] = line.detail.trim().split(/\r?\n/);
+  const { title, finish } = nameParts(line.name, line.manualRef);
+
+  return [line.name, title, finish, line.manualRef].includes(first.trim())
+    ? rest.join("\n").trim() : line.detail.trim();
+}
+
+function ProductName({ line, detail = false, grouped = false }: { line: Line; detail?: boolean; grouped?: boolean }) {
   const { lang } = useT();
-  const { title, finish } = nameParts(line.name);
+  const { title, finish } = nameParts(line.name, line.manualRef);
+  const caption = [finish, manualCaption({ manualDelivery: line.manualDelivery }, lang)].filter(Boolean).join(" · ");
+  const note = detail && description(line);
   return (
     <>
-      <span className="cp-title">{title}</span>
-      {finish && <small className="cp-finish">{finish}</small>}
-      {(line.manualRef || line.manualDelivery) && <small>{manualCaption(line, lang)}</small>}
-      {detail && line.detail && <small className="preline">{line.detail}</small>}
+      <span className="cp-title">{grouped ? caption : title}</span>
+      {!grouped && caption && <small className="cp-finish">{caption}</small>}
+      {note && <small className="preline">{note}</small>}
     </>
   );
 }
@@ -164,7 +187,7 @@ function FirstSentence({ text, more }: { text: string; more: string }) {
  */
 function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
   const { t } = useT();
-  const src = l.manualPhoto || safeImage(l.image);
+  const src = l.manualPhoto || (onShopifyCdn(l.image) ? l.image : "");
 
   if (!src) return <ManualVisual line={l} className="cp-photo" />;
   return (
@@ -184,11 +207,6 @@ function Photo({ l, onZoom }: { l: Line; onZoom: (z: Zoom) => void }) {
 }
 
 type Zoom = { src: string; name: string };
-
-// Garder toutes les propositions dans le HTML, même sans JavaScript.
-// Le navigateur charge les contrôles si le devis contient des alternatives.
-const RadioGroup = import.meta.env?.SSR ? ServerRadio.RadioGroup : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroup })));
-const RadioGroupItem = import.meta.env?.SSR ? ServerRadio.RadioGroupItem : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroupItem })));
 
 // Garder le formulaire dans le HTML, sans charger la recherche d’adresse
 // sur les propositions qui n’ont pas besoin d’une adresse de livraison.
@@ -433,6 +451,8 @@ export function ClientProposal({
             </h2>
             {section.groups.map((g) => {
               const chosen = chosenItem(g);
+              const heading = sharedTitle(g.items);
+              const note = description(chosen);
               const opts = optionsOf(s, g.id).filter((e) => !e.deliveryFee);
               return (
                 <article key={g.id} className="cp-product">
@@ -453,9 +473,8 @@ export function ClientProposal({
                       >
                         <fieldset className="cp-choices">
                           <legend>
-                            {locked
-                              ? t("Votre choix parmi {n} propositions", { n: g.items.length })
-                              : t("{n} propositions, à vous de choisir", { n: g.items.length })}
+                            {heading && <strong className="block text-sm text-foreground wrap-anywhere">{heading}</strong>}
+                            {locked ? t("Votre variante") : t("Choisissez une seule variante")}
                           </legend>
                           {g.items.map((item) => {
                             const diff =
@@ -468,27 +487,29 @@ export function ClientProposal({
                                     }),
                                   ).gross - f.gross;
                             return (
-                              <label
-                                key={item.id}
-                                className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
-                              >
-                                <RadioGroupItem value={item.id} />
-                                <Photo l={item} onZoom={setZoom} />
-                                <span className="cp-body">
-                                  <span className="cp-name">
-                                    <ProductName line={item} />
-                                    <LotParts l={item} />
-                                    {item.id !== g.selected && diff !== 0 && (
-                                      <small>
-                                        {t(s.vatFranchise ? "Écart {amount}" : "{amount} TVAC sur votre total", {
-                                          amount: (diff > 0 ? "+" : "−") + money(Math.abs(diff)),
-                                        })}
-                                      </small>
-                                    )}
+                              <Fragment key={item.id}>
+                                <label
+                                  className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
+                                >
+                                  <RadioGroupItem value={item.id} />
+                                  <Photo l={item} onZoom={setZoom} />
+                                  <span className="cp-body">
+                                    <span className="cp-name">
+                                      <ProductName line={item} grouped={!!heading} />
+                                      <LotParts l={item} />
+                                      {item.id !== g.selected && diff !== 0 && (
+                                        <small>
+                                          {t(s.vatFranchise ? "Écart {amount}" : "{amount} TVAC sur votre total", {
+                                            amount: (diff > 0 ? "+" : "−") + money(Math.abs(diff)),
+                                          })}
+                                        </small>
+                                      )}
+                                    </span>
+                                    <Price l={item} />
                                   </span>
-                                  <Price l={item} />
-                                </span>
-                              </label>
+                                </label>
+                                {item.id === g.selected && note && <Detail text={note} />}
+                              </Fragment>
                             );
                           })}
                         </fieldset>
@@ -506,10 +527,10 @@ export function ClientProposal({
                       </span>
                     </div>
                   )}
-                  {chosen.detail.trim() && <Detail text={chosen.detail} />}
+                  {g.items.length === 1 && note && <Detail text={note} />}
                   {opts.length > 0 && (
                     <p className="cp-options-head">
-                      {locked ? t("En option") : t("En option")}
+                      {locked ? t("En option") : t("Options facultatives")}
                     </p>
                   )}
                   {opts.map((o) => (

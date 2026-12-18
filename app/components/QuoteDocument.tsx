@@ -345,7 +345,7 @@ export function QuoteDocument({
                       `${sectionIndex + 1}.${index + 1}${n ? String.fromCharCode(64 + n) : ""}`,
                       g.selected === i.id,
                       n
-                        ? `${t("Alternative à {name}", { name: g.items[0].name })}${linePrices && known(i) && known(g.items[0]) ? ` · ${t("Écart {amount}", { amount: signedPrice(amountOf(i) - amountOf(g.items[0])) })}` : ""}${i.qty !== g.items[0].qty ? ` · ${t("Quantité différente")}` : ""}`
+                        ? `${t("Variante de {name}", { name: g.items[0].name })}${linePrices && known(i) && known(g.items[0]) ? ` · ${t("Écart {amount}", { amount: signedPrice(amountOf(i) - amountOf(g.items[0])) })}` : ""}${i.qty !== g.items[0].qty ? ` · ${t("Quantité différente")}` : ""}`
                         : t("Proposition de base"),
                       g.items.length === 1,
                     ),

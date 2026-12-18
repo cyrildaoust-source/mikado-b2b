@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
 import { clientNames, hasDeliveryAddress, withClientNames, type QuoteState } from "../../domain/quote";
-import { suggestedPdfPriceMode } from "../../domain/quote-prices";
 import { PHONE_EXAMPLE, PHONE_MESSAGE, VAT_EXAMPLE } from "../../domain/form-messages";
 import { asLang, LANG_NAMES, LANGS } from "../../i18n/core";
 import { useT } from "../../i18n/react";
@@ -123,7 +122,6 @@ export function CustomerDialog({
             phone: d.phone.trim(),
             customerId: d.customerId,
             customerVat: d.customerVat,
-            pdfPriceMode: suggestedPdfPriceMode(d) === suggestedPdfPriceMode(s) ? s.pdfPriceMode : undefined,
             language: d.language,
             shipping: d.shipping,
             billing: d.billingSame ? d.shipping : d.billing,

@@ -81,9 +81,11 @@ export default async function lignes(browser, base) {
     for (const width of [390, 320, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
-      const [left, right] = await Promise.all([net.boundingBox(), gross.boundingBox()]);
-      assert.equal(left.y, right.y);
-      assert.ok(left.x + left.width < right.x);
+      // Une seule image pour les deux mesures, même si la fenêtre finit de se recentrer.
+      const positions = await dialog.evaluate((el) =>
+        ["net", "gross"].map((name) => el.querySelector(`[name="${name}"]`).getBoundingClientRect().toJSON()));
+      assert.equal(positions[0].y, positions[1].y);
+      assert.ok(positions[0].right < positions[1].x);
     }
     await save(() => submit("Ajouter la ligne"));
     const section = page.locator(".quote-lot").filter({ has: button(title) });
@@ -124,6 +126,33 @@ export default async function lignes(browser, base) {
     await button("Coussin amovible").click();
     assert.equal(await gross.inputValue(), "60,50");
     await submit("Annuler");
+
+    const convert = async (item, action) => {
+      await button("Autres actions pour " + item).click();
+      await save(() => page.getByRole("menuitem", { name: action, exact: true }).click());
+    };
+    const cushion = "Coussin amovible";
+    await convert(cushion, "Transformer en variante");
+    const radio = (item) => page.getByRole("radio", { name: "Retenir " + item, exact: true });
+    assert.equal(await radio(title).isChecked(), true);
+    await save(() => radio(cushion).click());
+    assert.equal(await radio(title).isChecked(), false);
+    await convert(cushion, "Transformer en option");
+    assert.equal(await page.getByRole("checkbox", { name: /Inclure l’option Coussin amovible/ }).isChecked(), false);
+    assert.equal(await radio(cushion).count(), 0);
+    await button(cushion).click();
+    assert.equal(await gross.inputValue(), "60,50");
+    await submit("Annuler");
+
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Proposer une variante" }).click();
+    await button("Saisir une variante libre").click();
+    await name.fill("Banquette en lin");
+    await gross.fill("290,40");
+    assert.equal(await dialog.getByRole("checkbox", { name: "Devis en attente" }).count(), 0);
+    await save(() => submit("Ajouter la variante"));
+    assert.equal(await radio("Banquette en lin").isChecked(), false);
+    assert.equal(await radio(title).isChecked(), true);
 
     await button("Nouveau devis").click();
     await page.waitForURL((url) => url.pathname.startsWith("/app/quotes/") && url.pathname !== "/app/quotes/2");
