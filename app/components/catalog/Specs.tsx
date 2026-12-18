@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import type { CompatiblePart } from "../../domain/spare-parts";
 import type { Spec, SpecGroup } from "../../domain/specs";
+import { tidy } from "../../domain/typography";
 import {
   COLLECTION_KEYS,
   DESIGNER_KEYS,
@@ -23,10 +25,14 @@ type SpecLinks = { vendor: string; keepQuote: (path: string) => string };
 export function ProductDetails({
   groups,
   description,
+  spareParts = [],
+  sku,
   ...links
 }: SpecLinks & {
   groups: SpecGroup[];
   description: string;
+  sku?: string;
+  spareParts?: readonly CompatiblePart[];
 }) {
   const { t } = useT();
   const dims = groups.find((g) => /^dimension/i.test(g.title));
@@ -36,7 +42,8 @@ export function ProductDetails({
   const about = groups.find((g) => g.title === "Informations");
   const rest = groups.filter((g) => g !== dims && g !== docs && g !== about);
   const paragraphs = description.split(/\n+/).filter((p) => p.trim());
-  if (!dims && !docs && !about && !rest.length && !paragraphs.length) return null;
+  const parts = spareParts.filter((p) => !p.skus || (sku && p.skus.includes(sku)));
+  if (!groups.length && !paragraphs.length && !parts.length) return null;
   return (
     <div className="fiche-volets">
       {dims && (
@@ -82,6 +89,22 @@ export function ProductDetails({
               </a>
             ))}
           </div>
+        </Volet>
+      )}
+      {parts.length > 0 && (
+        <Volet title={t("Pièces de rechange")}>
+          <ul className="fiche-texte list-none p-0 wrap-anywhere">
+            {parts.map(({ numericId, title, variant }) => (
+              <li key={variant ?? numericId}>
+                <Link
+                  className="flex min-h-touch items-center py-2"
+                  to={links.keepQuote(`/app/catalogue/${numericId}${variant ? `?variante=${variant}` : ""}`)}
+                >
+                  <span className="underline underline-offset-3">{tidy(title)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Volet>
       )}
     </div>

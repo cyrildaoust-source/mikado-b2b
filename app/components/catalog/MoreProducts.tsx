@@ -14,6 +14,7 @@ export function MoreProducts({ loading, disabled, error, load }: {
       {error && <span className="visually-hidden" role="alert">{t(error)}</span>}
       <Button
         variant="secondary"
+        className="inline-grid max-w-full place-items-center"
         type="button"
         onClick={load}
         disabled={disabled || loading}

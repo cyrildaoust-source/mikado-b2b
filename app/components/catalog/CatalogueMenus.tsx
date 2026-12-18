@@ -22,7 +22,6 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
   disabled?: boolean;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
-  // Au chargement comme après ouverture, conserver le fond de la barre du catalogue.
   const button = options.kind === "sort" ? (
     <Button type="button" variant="secondary" className="sort-field" aria-label={[label, current].join(" · ")}>
       <span>{current}</span>
@@ -33,9 +32,9 @@ export function DockMenu({ label, current, placeholder, title, disabled, setErro
       ref={trigger}
       data-slot="button"
       type="button"
-      variant="ghost"
+      variant="outline"
       disabled={disabled}
-      className="justify-between gap-1.5 whitespace-nowrap shadow-none pointer-coarse:min-h-touch"
+      className="justify-between gap-1.5 whitespace-nowrap border-primary/70 hover:border-primary aria-expanded:border-primary shadow-none pointer-coarse:min-h-touch"
       title={title}
     >
       <small>{label}</small>

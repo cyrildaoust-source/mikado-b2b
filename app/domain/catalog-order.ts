@@ -3,17 +3,27 @@ import { parseLeadTime } from "./dashboard";
 
 type Card = { minPrice: number; variants: number; leadTime: string | null };
 
-function days(card: Card) {
-  const lead = parseLeadTime(card.leadTime?.split(": ").pop());
-  return lead?.kind === "days" ? lead.max : Infinity;
+function value(card: Card, sort: CatalogSort) {
+  if (sort === "finitions") return -card.variants;
+
+  if (sort === "delai") {
+    const lead = parseLeadTime(card.leadTime?.split(": ").pop());
+
+    return lead?.kind === "days" ? lead.max : Infinity;
+  }
+
+  if (!Number.isFinite(card.minPrice)) return Infinity;
+
+  return sort === "prix-desc" ? -card.minPrice : card.minPrice;
 }
 
-// Shopify Admin n’accepte pas PRICE dans ProductSortKeys. Le tri s’applique
-// à toute la grille chargée, y compris les pages ajoutées précédemment.
+// Avant la pagination. Une seule lecture du délai par fiche et, à égalité,
+// l'ordre initial de pertinence. Les valeurs inconnues viennent en dernier.
 export function orderCards<T extends Card>(cards: T[], sort: CatalogSort) {
-  if (sort === "prix-asc" || sort === "prix-desc")
-    return [...cards].sort((a, b) => (a.minPrice - b.minPrice) * (sort === "prix-desc" ? -1 : 1));
-  if (sort === "delai") return [...cards].sort((a, b) => days(a) - days(b));
-  if (sort === "finitions") return [...cards].sort((a, b) => b.variants - a.variants);
-  return cards;
+  if (!sort) return cards;
+
+  return cards
+    .map((card) => ({ card, key: value(card, sort) }))
+    .sort((a, b) => a.key - b.key)
+    .map(({ card }) => card);
 }

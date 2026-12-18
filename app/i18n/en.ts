@@ -270,16 +270,12 @@ export const en = {
     "Relevance",
   "Prix croissant":
     "Price, low to high",
-  "Produits chargés":
-    "Loaded products",
   "Prix décroissant":
     "Price, high to low",
   "Délai le plus court":
     "Shortest lead time",
   "Le plus de finitions":
     "Most finishes",
-  "Tri sur les produits chargés. Affichez la suite pour les inclure dans le tri.":
-    "Sorting applies to loaded products. Load more to include them in the results.",
   "Ajouté":
     "Added",
   "Photos et vidéos":
@@ -936,6 +932,8 @@ export const en = {
     "Materials",
   "Pièces détachées":
     "Spare parts",
+  "Pièces de rechange":
+    "Replacement parts",
   "Visites":
     "Visits",
   "Activité":
@@ -2388,8 +2386,7 @@ export const en = {
     "{hiddenVariants} finish hidden, data incomplete.",
   "Voir la liste":
     "View list",
-  "Pas de designer à choisir pour cette marque": "No designer to choose for this brand",
-  "Choisissez d'abord une marque": "Choose a brand first",
+  "Aucun designer pour cette sélection": "No designer for this selection",
   "Pas de catégorie à choisir": "No category to choose",
   "Stock d’Uccle, quantité confirmée au devis.": "Uccle stock, confirmed on the quote.",
   "Produit, designer…": "Product, designer…",
@@ -4153,6 +4150,8 @@ export const en = {
     "No archived quotes.",
   "Chercher une marque":
     "Search for a brand",
+  "Pagination de la recherche interrompue.": "Search pagination was interrupted.",
+  "Pagination de l’index du catalogue interrompue.": "Catalogue indexing was interrupted.",
   "Pagination des marques interrompue.": "Brand pagination was interrupted.",
   "Masquées · {n}": "Hidden · {n}",
   "Les marques masquées restent visibles ici pour l’équipe.": "Only the team can see hidden brands.",

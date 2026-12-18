@@ -25,7 +25,7 @@ export async function ajouterTexte(page, tactile = false) {
 // après rechargement vérifie à la fois son contenu et sa réédition.
 export async function lireTexte(page, texte) {
   await toile(page).click();
-  await page.keyboard.press("Control+a");
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Enter");
   await champ(page).waitFor();
   assert.equal(await champ(page).inputValue(), texte);
@@ -77,7 +77,7 @@ export default async function (browser, base) {
     await renommer("Baies nord");
     await renommer("Baies");
     await remplacer(page, "180 cm", "185 cm");
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press("ControlOrMeta+z");
     await remplacer(page, "180 cm", "185 cm");
     await page.reload({ waitUntil: "networkidle" });
     assert.equal(await titre.inputValue(), "Baies");

@@ -7,6 +7,10 @@
   ],
   "crons": [
     {
+      "path": "/internal/catalogue",
+      "schedule": "*/10 * * * *"
+    },
+    {
       "path": "/internal/decisions",
       "schedule": "0 7 * * *"
     },

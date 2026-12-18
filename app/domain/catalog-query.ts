@@ -16,6 +16,15 @@ function catalogSort(value: string | null): CatalogSort {
 
 export type CatalogQuery = ReturnType<typeof parseCatalogQuery>;
 
+/** Une nouvelle première page remplace le classement qui a changé en cours de lecture. */
+export function mergeCatalogPage<T extends { id: string }>(
+  shown: T[], page: { items: T[]; restart: boolean },
+): T[] {
+  if (page.restart) return page.items;
+  const known = new Set(shown.map((item) => item.id));
+  return [...shown, ...page.items.filter((item) => !known.has(item.id))];
+}
+
 const list = (p: URLSearchParams, key: string, max: number) =>
   [...new Set(p.getAll(key))].flatMap((v) => v.slice(0, max) || []).slice(0, 30);
 

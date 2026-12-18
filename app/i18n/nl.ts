@@ -270,16 +270,12 @@ export const nl = {
     "Relevantie",
   "Prix croissant":
     "Prijs oplopend",
-  "Produits chargés":
-    "Geladen producten",
   "Prix décroissant":
     "Prijs aflopend",
   "Délai le plus court":
     "Kortste levertermijn",
   "Le plus de finitions":
     "Meeste afwerkingen",
-  "Tri sur les produits chargés. Affichez la suite pour les inclure dans le tri.":
-    "De sortering geldt voor geladen producten. Laad er meer om ze mee te sorteren.",
   "Ajouté":
     "Toegevoegd",
   "Photos et vidéos":
@@ -935,6 +931,8 @@ export const nl = {
   "Matières":
     "Materialen",
   "Pièces détachées":
+    "Wisselstukken",
+  "Pièces de rechange":
     "Wisselstukken",
   "Visites":
     "Bezoeken",
@@ -2388,8 +2386,7 @@ export const nl = {
     "{hiddenVariants} afwerking verborgen, gegevens onvolledig.",
   "Voir la liste":
     "Lijst bekijken",
-  "Pas de designer à choisir pour cette marque": "Geen designer te kiezen voor dit merk",
-  "Choisissez d'abord une marque": "Kies eerst een merk",
+  "Aucun designer pour cette sélection": "Geen designer voor deze selectie",
   "Pas de catégorie à choisir": "Geen categorie te kiezen",
   "Stock d’Uccle, quantité confirmée au devis.": "Voorraad Ukkel, bevestigd bij offerte.",
   "Produit, designer…": "Product, ontwerper…",
@@ -4153,6 +4150,8 @@ export const nl = {
     "Geen gearchiveerde offertes.",
   "Chercher une marque":
     "Een merk zoeken",
+  "Pagination de la recherche interrompue.": "Het ophalen van de zoekresultaten is onderbroken.",
+  "Pagination de l’index du catalogue interrompue.": "De indexering van de catalogus is onderbroken.",
   "Pagination des marques interrompue.": "Het ophalen van de merken is onderbroken.",
   "Masquées · {n}": "Verborgen · {n}",
   "Les marques masquées restent visibles ici pour l’équipe.": "Alleen het team kan verborgen merken zien.",
