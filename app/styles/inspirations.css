@@ -164,6 +164,8 @@
     font-size: max(var(--texte-16), var(--texte-1rem));
     padding-inline: var(--espace-8) var(--espace-26);
     background-position: right var(--taille-8) center;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   [data-slot="dialog-content"].scene-dialog {
     width: 100%;

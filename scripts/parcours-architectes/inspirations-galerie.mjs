@@ -59,9 +59,14 @@ async function petitEcran(browser, base) {
     await page.locator(".scene-open").first().tap();
     const fenetre = page.locator(".scene-dialog");
     await fenetre.waitFor();
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     for (const [width, height] of [[256, 192], [160, 144], [280, 653]]) {
       await page.setViewportSize({ width, height });
       await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height]);
+      if (width === 160) {
+        await fenetre.locator('select[aria-label="Liste"]').selectOption("new");
+        await fenetre.getByLabel("Nom de la liste").fill("Chambre");
+      }
       assert.ok(await fenetre.evaluate(async (el) => {
         await Promise.allSettled(el.getAnimations().map((a) => a.finished));
         const form = el.querySelector(".scene-save");

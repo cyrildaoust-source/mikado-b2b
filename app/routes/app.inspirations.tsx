@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import {
   Form, Link, isRouteErrorResponse, useFetcher, useLoaderData, useLocation, useNavigate, useNavigationType,
   useRouteLoaderData, type ActionFunctionArgs, type ClientLoaderFunctionArgs, type LoaderFunctionArgs,
@@ -362,7 +362,7 @@ function thumbnailLead() {
   return Math.min(1800, Math.max(960, window.innerHeight * 2));
 }
 
-function useThumbnailLead(enabled: boolean, count: number) {
+function useThumbnailLead(enabled: boolean, count: number, light: boolean) {
   const list = useRef<HTMLUListElement>(null);
   const watched = useRef(0);
   const observer = useRef<IntersectionObserver>();
@@ -378,7 +378,7 @@ function useThumbnailLead(enabled: boolean, count: number) {
   }, [enabled]);
 
   useEffect(() => {
-    if (!lead) return;
+    if (!lead || light) return;
     const ahead = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
         if (!isIntersecting || !(target instanceof HTMLImageElement)) continue;
@@ -393,7 +393,7 @@ function useThumbnailLead(enabled: boolean, count: number) {
       observer.current = undefined;
       watched.current = 0;
     };
-  }, [lead]);
+  }, [lead, light]);
 
   useEffect(() => {
     if (!list.current || !observer.current) return;
@@ -433,32 +433,39 @@ function Gallery({ entry, target, titles, open }: {
   });
 
   const { count, ends, next, failed } = gallery;
-  const { list, lead } = useThumbnailLead(!!page && !lightNext, count);
+  const { list, lead } = useThumbnailLead(!!page, count, lightNext);
   const sentinel = useRef<HTMLLIElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const requested = useRef<{ cursor: string; prime: boolean }>();
   const [prepared, setPrepared] = useState<ScenePage>();
   const focusIndex = useRef<number>();
   const fetcherId = useId();
-  const { load, data, state } = useFetcher<typeof loader>({ key: fetcherId + next });
-  const loading = state !== "idle" || requested.current?.cursor === next;
+  // Détacher une suite déjà en réserve pour ne pas la redemander quand
+  // l'enregistrement d'une photo actualise les signets.
+  const { load, data, state } = useFetcher<typeof loader>({ key: prepared ? fetcherId : fetcherId + next });
+  const [appending, startTransition] = useTransition();
+  const loading = appending || state !== "idle" || requested.current?.cursor === next;
 
   useEffect(() => {
     if (!page || !count) return;
     rememberGallery(entry, gallery);
   }, [entry, page, gallery]);
 
+  const append = useCallback((result: ScenePage) => {
+    setGallery((current) => current.next === next ? appendScenes(current, result) : current);
+  }, [next]);
+
   const loadMore = useCallback((fromKeyboard = moreButton.current === document.activeElement, prime = false) => {
     if (!next || loading || requested.current) return;
     if (fromKeyboard) focusIndex.current = count;
     if (prepared) {
       setPrepared(undefined);
-      setGallery((current) => appendScenes(current, prepared));
+      append(prepared);
       return;
     }
     requested.current = { cursor: next, prime };
     void load(browse(target, q, next) + "&suite=1");
-  }, [load, loading, next, q, target, count, prepared]);
+  }, [load, loading, next, q, target, count, prepared, append]);
 
   useEffect(() => {
     if (state !== "idle" || !next || !data?.page || requested.current?.cursor !== next || data.after !== next || data.q !== q) return;
@@ -468,8 +475,10 @@ function Gallery({ entry, target, titles, open }: {
     // Garder les données seules tant que la suite reste loin de l'écran.
     // Monter les cartes dès maintenant déclencherait des téléchargements dans Chrome.
     if (prime && !lead && !result.failed && focusIndex.current === undefined) setPrepared(result);
-    else setGallery((current) => appendScenes(current, result));
-  }, [data, state, gallery, q, lead]);
+    // Laisser React rendre la main entre les nouvelles cartes pendant le balayage.
+    else if (lead && !result.failed && focusIndex.current === undefined) startTransition(() => append(result));
+    else append(result);
+  }, [data, state, next, q, lead, append]);
 
   useEffect(() => {
     if (focusIndex.current === undefined || requested.current) return;
@@ -488,13 +497,23 @@ function Gallery({ entry, target, titles, open }: {
 
     if (!element || !next || failed || loading || typeof IntersectionObserver !== "function") return;
 
+    // Au premier geste, le lot préparé est déjà à portée. Le monter sans
+    // attendre un nouveau cycle de mesure de la fin de la grille.
+    if (prepared && lead) {
+      loadMore();
+      return;
+    }
+
     // Sur téléphone, le premier balayage peut traverser tout le lot avant que
     // le serveur réponde. Préparer la première suite en conservant les images lazy.
     const prime = !prepared && !lead && page?.next === next && !lightNext
       && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches;
     // Même sur un téléphone peu haut, préparer les données du deuxième lot
     // avant le premier geste. Les images restent en attente.
-    const margin = lead ? `${lead * 2}px` : prime ? `${Math.max(1600, thumbnailLead())}px` : jeton("--taille-960");
+    // Sur débit réduit, anticiper aussi la réponse du serveur après un geste,
+    // en laissant le navigateur décider du chargement des vignettes.
+    const distance = lead ? (lightNext ? 1600 : lead * 2) : prime ? Math.max(1600, thumbnailLead()) : 0;
+    const margin = distance ? `${distance}px` : jeton("--taille-960");
     const observer = new IntersectionObserver(
       (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(undefined, prime); },
       { rootMargin: `${jeton("--taille-960")} 0px ${margin}` },
