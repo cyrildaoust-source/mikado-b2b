@@ -97,3 +97,25 @@ test("une mesure simple et une note libre restent entières, sans inventer de fo
     assert.equal($("details").text().replace(/\s/g, " "), "Dimensions" + value);
   }
 });
+
+test("une fiche sans mesures écrites peut présenter son dessin agrandissable", () => {
+  const drawing = { url: "https://cdn.shopify.com/plan.jpg", alt: "Dessin de dimensions — Chaise" };
+  const $ = load(renderToStaticMarkup(createElement(ProductDetails, {
+    vendor: "Marque", description: "", groups: [], drawings: [drawing], keepQuote: (path) => path,
+  })));
+  assert.equal($("details[open] summary").text(), "Dimensions");
+  assert.equal($("details button img").attr("alt"), drawing.alt);
+  assert.match($("details button").text(), /Agrandir/);
+  assert.equal($("dialog").length, 0);
+});
+
+test("les réglages gardent leurs précisions sur des lignes distinctes et sans emphase", () => {
+  const $ = fiche("58 × 57–66 × 83–92 cm", [
+    { key: "custom.width_cm", label: "Largeur", value: "58 cm" },
+    { key: "custom.additional_dimensions", label: "Dimensions complémentaires",
+      value: "Hauteur d’assise réglable de 47 à 57 cm · Profondeur 57 à 66 cm selon l’inclinaison" },
+  ]);
+  assert.equal($("summary").length, 1);
+  assert.equal($("dd").last().text(), "Hauteur d’assise réglable de 47 à 57 cm\nProfondeur 57 à 66 cm selon l’inclinaison");
+  assert.equal($("strong, [aria-current]").length, 0);
+});

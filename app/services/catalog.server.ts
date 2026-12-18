@@ -25,6 +25,7 @@ import db from "../db.server";
 import { compatibleParts } from "./compatible-parts.server";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
+import { splitProductMedia, type ProductMedia } from "../domain/product-photos";
 import { splitPriceCategories, type PriceCategories } from "../domain/price-categories";
 import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
@@ -73,6 +74,7 @@ export type CatalogProduct = CatalogCard & {
   specs: SpecGroup[];
   models3d: Models3d | null;
   images: { url: string; alt: string }[];
+  dimensionDrawings?: { url: string; alt: string }[];
   options: { name: string; values: string[] }[];
   productVariants: CatalogVariant[];
   priceCategories: PriceCategories | null;
@@ -587,6 +589,41 @@ export async function allVendors(admin: Admin | null) {
   return memo("vendors:all", 300000, () => readVendors(admin));
 }
 
+type ProductMediaPage = {
+  nodes: ProductMedia[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+};
+
+const mediaPageFields = `
+  nodes { ... on MediaImage { alt image { url altText } } }
+  pageInfo { hasNextPage endCursor }
+`;
+
+// Le dessin peut suivre toutes les photos de finition. Une page de médias
+// indisponible ne doit pas empêcher l'ouverture de la fiche déjà chargée.
+async function moreProductMedia(admin: Admin, id: string, first: ProductMediaPage) {
+  const nodes: ProductMedia[] = [];
+  const seen = new Set<string>();
+  let page = first;
+  while (page.pageInfo?.hasNextPage) {
+    const after = page.pageInfo.endCursor;
+    if (!after || seen.has(after)) break;
+    seen.add(after);
+    const data = await gql<{ product: { media: ProductMediaPage } | null }>(
+      admin,
+      `query MoreProductMedia($id: ID!, $after: String!) {
+         product(id: $id) { media(first: 250, after: $after) { ${mediaPageFields} } }
+       }`,
+      { id, after },
+    ).catch(() => null);
+    const next = data?.product?.media;
+    if (!next?.nodes?.length) break;
+    page = next;
+    nodes.push(...page.nodes);
+  }
+  return nodes;
+}
+
 type VariantPage = {
   nodes: {
     id: string;
@@ -604,8 +641,8 @@ const variantPageFields = `
   pageInfo { hasNextPage endCursor }
 `;
 
-// Les références compatibles peuvent viser une finition au-delà de la
-// première page. La fiche et l'ajout au devis doivent retrouver le même choix.
+// La fiche et l'ajout au devis doivent retrouver toutes les finitions,
+// même si le produit n'a aucune pièce de rechange.
 async function completeVariants(admin: Admin, id: string, first: VariantPage) {
   const nodes = [...first.nodes];
   const seen = new Set<string>();
@@ -669,9 +706,7 @@ export async function getCatalogProduct(
     product:
       | (RawCard & {
           description: string;
-          media: {
-            nodes: { image?: { url: string; altText: string | null } | null }[];
-          };
+          media: ProductMediaPage;
           options: { name: string; values: string[] }[];
           parts: { value: string } | null;
           variants: VariantPage;
@@ -683,7 +718,7 @@ export async function getCatalogProduct(
       product(id: $id) {
         ${cardFields}
         description
-        media(first: 20) { nodes { ... on MediaImage { image { url altText } } } }
+        media(first: ${withSpecs ? 250 : 20}) { ${mediaPageFields} }
         options { name values }
         parts: metafield(namespace: "mikado_pro", key: "spare_parts") { value }
         variants(first: 100) { ${variantPageFields} }
@@ -698,7 +733,7 @@ export async function getCatalogProduct(
   const p = data.product;
   if (!p || !isVisible(p, rules)) return null;
   const remaining = () => completeVariants(admin, p.id, p.variants);
-  const variants = p.parts?.value && p.variants?.pageInfo?.hasNextPage
+  const variants = p.variants?.pageInfo?.hasNextPage
     ? await (cached ? memo(`finishes:${numericId}:${p.variants.pageInfo.endCursor}`, 60_000, remaining) : remaining())
     : p.variants?.nodes ?? [];
   const productVariants = variants.flatMap((v) => {
@@ -726,10 +761,15 @@ export async function getCatalogProduct(
     base = card({ ...p, priceRangeV2: null }, info.taxesIncluded, sourced);
   }
   const readParts = () => compatibleParts(admin, base, p.parts?.value, (part) => isVisible(part, rules));
-  const spareParts = withSpecs && p.parts?.value
-    ? await (cached ? memo(`parts:${numericId}`, 60_000, readParts) : readParts())
-        .catch(() => [])
-    : [];
+  const readMedia = () => moreProductMedia(admin, p.id, p.media);
+  const [spareParts, extraMedia] = await Promise.all([
+    withSpecs && p.parts?.value
+      ? (cached ? memo(`parts:${numericId}`, 60_000, readParts) : readParts()).catch(() => [])
+      : [],
+    withSpecs && p.media?.pageInfo?.hasNextPage
+      ? cached ? memo(`media:${numericId}:${p.media.pageInfo.endCursor}`, 60_000, readMedia) : readMedia()
+      : [],
+  ]);
   return {
     ...base,
     spareParts,
@@ -742,9 +782,8 @@ export async function getCatalogProduct(
     models3d: withSpecs
       ? productModels3d(specs.product?.metafields.nodes || [], p.vendor, brandLibraries(rules))
       : null,
-    images: (p.media?.nodes ?? [])
-      .filter((m) => m.image?.url)
-      .map((m) => ({ url: m.image!.url, alt: m.image!.altText || p.title })),
+    ...splitProductMedia(p, [...(p.media?.nodes ?? []), ...extraMedia],
+      p.options?.filter((o) => o.values.length > 1).length > 1 ? productVariants : []),
     options: (p.options ?? []).filter((o) => o.name !== "Title"),
     productVariants,
   };

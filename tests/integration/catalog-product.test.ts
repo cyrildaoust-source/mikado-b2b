@@ -98,6 +98,64 @@ test("aucune variante lisible : erreur fournisseur explicite, pas une fiche vide
   await assert.rejects(() => getCatalogProduct(adminFor(f), "10254131921225"), CatalogDataError);
 });
 
+test("fiche Vitra : le dessin après 125 photos est lu en un appel, sans alourdir le devis", async () => {
+  const { product } = fixture();
+  const title = "Chaise de bureau Soft Pad EA 231 Laser RE";
+  const alt = `Dessin de dimensions — ${title}`;
+  const url = "https://cdn.example/plan.jpg";
+  const photos = Array.from({ length: 125 }, (_, i) => ({ image: { url: `https://cdn.example/${i}.jpg` } }));
+  const requested: number[] = [];
+  let extra = 0;
+  const admin = {
+    graphql: async (q: string) => {
+      if (q.includes("MoreProductMedia")) extra++;
+      if (q.includes("CatalogProduct")) {
+        const limit = Number(/media\(first:\s*(\d+)/.exec(q)?.[1]);
+        requested.push(limit);
+        const nodes = [...photos, { alt, image: { url } }].slice(0, limit);
+        const media = { nodes, pageInfo: { hasNextPage: nodes.length < 126, endCursor: "suite" } };
+        return Response.json({ data: { product: { ...product, title, vendor: "Vitra", media } } });
+      }
+      if (q.includes("CatalogSpecs")) return Response.json({ data: { product: null } });
+      return Response.json({ data: { shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true } } });
+    },
+  };
+  const page = await getCatalogProduct(admin, "10254131921225");
+  assert.deepEqual(page?.dimensionDrawings, [{ url, alt }]);
+  assert.equal(page?.images.length, 20);
+  const quote = await getCatalogProduct(admin, "10254131921225", { specs: false });
+  assert.deepEqual(quote?.productVariants, page?.productVariants);
+  assert.deepEqual(requested, [250, 20]);
+  assert.equal(extra, 0);
+});
+
+test("une erreur de pagination des médias laisse les photos et dessins déjà reçus", async () => {
+  const { product } = fixture();
+  const url = "https://cdn.example/plan.jpg";
+  const altText = "Dessin de dimensions — Chaise test";
+  const cursors: unknown[] = [];
+  const admin = {
+    graphql: async (q: string, opts?: { variables?: { after?: unknown } }) => {
+      if (q.includes("MoreProductMedia")) {
+        cursors.push(opts?.variables?.after);
+        if (cursors.length > 1) throw Error("Page suivante indisponible");
+        const media = { nodes: [{ image: { url, altText } }], pageInfo: { hasNextPage: true, endCursor: "page3" } };
+        return Response.json({ data: { product: { media } } });
+      }
+      if (q.includes("CatalogProduct")) {
+        const media = { ...product.media, pageInfo: { hasNextPage: true, endCursor: "page2" } };
+        return Response.json({ data: { product: { ...product, media } } });
+      }
+      if (q.includes("CatalogSpecs")) return Response.json({ data: { product: null } });
+      return Response.json({ data: { shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true } } });
+    },
+  };
+  const page = await getCatalogProduct(admin, "10254131921225");
+  assert.deepEqual(cursors, ["page2", "page3"]);
+  assert.deepEqual(page?.dimensionDrawings, [{ url, alt: altText }]);
+  assert.deepEqual(page?.images, [{ url: "https://cdn.example/cover.jpg", alt: product.title }]);
+});
+
 test("une finition sur la page suivante retrouve sa pièce et reste disponible pour le devis", async () => {
   const { product } = fixture();
   const last = product.variants.nodes.at(-1)!;
@@ -136,4 +194,50 @@ test("une finition sur la page suivante retrouve sa pièce et reste disponible p
     if (specs) assert.deepEqual(p.spareParts?.[0].skus, [last.sku]);
   }
   assert.equal(reads, 1);
+});
+
+test("125 finitions sans pièce de rechange, y compris au devis et en cache", async () => {
+  const { product } = fixture();
+  const numericId = "10424977031497";
+  const nodes = Array.from({ length: 125 }, (_, i) => ({
+    ...product.variants.nodes[0],
+    id: `gid://shopify/ProductVariant/${i + 1}`,
+    sku: `TEST-${i + 1}`,
+    title: `Finition ${i + 1}`,
+    selectedOptions: [{ name: "Finition", value: `Finition ${i + 1}` }],
+  }));
+  const first = {
+    ...product,
+    id: `gid://shopify/Product/${numericId}`,
+    parts: null,
+    variantsCount: { count: nodes.length },
+    options: [{ name: "Finition", values: nodes.map((v) => v.title) }],
+    variants: { nodes: nodes.slice(0, 100), pageInfo: { hasNextPage: true, endCursor: "cent" } },
+  };
+  let firstReads = 0;
+  let nextReads = 0;
+  const admin = {
+    graphql: async (q: string, options?: { variables?: { after?: unknown; id?: unknown } }) => {
+      if (q.includes("MoreProductVariants")) {
+        nextReads++;
+        assert.deepEqual(options?.variables, { id: first.id, after: "cent" });
+        const variants = { nodes: nodes.slice(100), pageInfo: { hasNextPage: false, endCursor: "fin" } };
+        return Response.json({ data: { product: { variants } } });
+      }
+      if (q.includes("CatalogProduct")) {
+        firstReads++;
+        return Response.json({ data: { product: first } });
+      }
+      if (q.includes("CatalogSpecs")) return Response.json({ data: { product: null } });
+      return Response.json({ data: { shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true } } });
+    },
+  };
+  for (const options of [{ cached: true }, { cached: true }, { specs: false }]) {
+    const p = (await getCatalogProduct(admin, numericId, options))!;
+    assert.deepEqual(p.productVariants.map((v) => v.sku), nodes.map((v) => v.sku));
+    assert.deepEqual(p.productVariants.at(-1)?.options, nodes.at(-1)?.selectedOptions);
+    assert.equal(p.hiddenVariants, 0);
+  }
+  assert.equal(firstReads, 2);
+  assert.equal(nextReads, 2);
 });

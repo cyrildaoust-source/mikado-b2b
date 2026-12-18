@@ -355,6 +355,9 @@ export default function Product() {
               </span>
             )}
           </div>
+          {!variant?.image && photo && coverVariant(photo.url, product.productVariants) && (
+            <p className="fiche-texte">{tt("Photo d’une autre finition")}</p>
+          )}
           {images.length > 1 && (
             <ToggleGroup
               type="single"
@@ -431,6 +434,7 @@ export default function Product() {
             </p>
           )}
           <FinishPicker
+            key={`options-${product.numericId}`}
             options={product.options}
             variants={product.productVariants}
             value={variant?.id || ""}
@@ -532,6 +536,7 @@ export default function Product() {
           )}
           <ProductDetails
             key={product.numericId}
+            drawings={product.dimensionDrawings}
             spareParts={product.spareParts}
             variant={variant}
             groups={product.specs}
