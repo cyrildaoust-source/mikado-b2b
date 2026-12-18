@@ -1,8 +1,12 @@
-import { useEffect, useId, useRef, useState } from "react";
-import { Form, Link, useFetcher, useLoaderData, useNavigate, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
-import { ArrowRight, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  Form, Link, isRouteErrorResponse, useFetcher, useLoaderData, useLocation, useNavigate, useNavigationType,
+  useRouteLoaderData, type ActionFunctionArgs, type ClientLoaderFunctionArgs, type LoaderFunctionArgs,
+} from "react-router";
+import { ArrowRight, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, ImageOff, Search, X } from "lucide-react";
 import db from "../db.server";
 import { pageTitle } from "../domain/brand";
+import { newScene } from "../domain/inspiration-identity";
 import { langOfMatches, translate } from "../i18n/core";
 import { useAideCourte } from "../components/useAideCourte";
 import { useT } from "../i18n/react";
@@ -15,11 +19,26 @@ import { jeton } from "../design/jetons";
 import { Modal } from "../components/quote/Modal";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { Skeleton } from "../components/ui/skeleton";
 import { useToast } from "../components/ui/Toast";
 
 export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }) => [
   { title: pageTitle(translate(langOfMatches(matches), "Inspirations")) },
 ];
+
+type Photo = { sourceKey?: string; image: string; imageKey: string; alt: string; width?: number; height?: number };
+
+type Scene = Photo & { productId: string; id?: number; collection?: string; views?: Photo[] };
+
+type ScenePage = { scenes: Scene[]; next: string | null; failed: boolean };
+
+type Destination = { label: string; value: string; detail?: string };
+
+const unavailable: ScenePage = { scenes: [], next: null, failed: true };
+
+function continuation(q: string, after: string, page: ScenePage) {
+  return { section: "discover", projects: [], saved: [], page, project: undefined, selected: "", suggested: "", q, after, compact: false };
+}
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const access = await inspirationAccess(request);
@@ -27,6 +46,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const section = params.has("projet") ? "projects" : params.has("liste") ? "lists" : "discover";
   const q = params.get("q")?.trim().slice(0, 100) || "";
   const after = params.get("apres")?.slice(0, 600);
+  const discovery = section === "discover" ? discover(access, q, after).catch(() => unavailable) : null;
+
+  // Les destinations et les signets restent ceux de la page ouverte.
+  if (discovery && after && params.get("suite") === "1" && request.headers.get("Sec-Fetch-Dest") !== "document")
+    return continuation(q, after, await discovery);
+
   const [projects, saved, page] = await Promise.all([
     db.quote.findMany({
       where: access.permitted, orderBy: { updatedAt: "desc" },
@@ -37,22 +62,56 @@ export async function loader({ request }: LoaderFunctionArgs) {
       select: { id: true, collection: true, quoteId: true, productId: true, image: true, imageKey: true, alt: true },
       orderBy: { createdAt: "desc" },
     }),
-    section === "discover"
-      ? discover(access, q, after).catch(() => ({ scenes: [], next: null, failed: true }))
-      : null,
+    discovery,
   ]);
 
   const requested = params.get("projet");
   const project = projects.find((p) => p.id === Number(requested));
+
   if (requested && !project) throw new Response(null, { status: 404 });
 
   const list = params.get("liste")?.slice(0, 82) || "";
   const selected = project ? `p:${project.id}` : list;
   const target = params.get("pour") || "";
+
   const suggested = projects.some((p) => `p:${p.id}` === target) || saved.some((s) => s.collection === target)
     ? target : "";
 
-  return { section, projects, saved, page, project, selected, suggested, q, after };
+  const compact = request.headers.get("Save-Data") === "on";
+
+  return { section, projects, saved, page, project, selected, suggested, q, after, compact };
+}
+
+function limitedConnection() {
+  const connection = "connection" in navigator && navigator.connection;
+
+  if (!connection || typeof connection !== "object") return false;
+
+  return ("saveData" in connection && connection.saveData === true) ||
+    ("effectiveType" in connection && ["slow-2g", "2g", "3g"].includes(String(connection.effectiveType)));
+}
+
+// Une coupure réseau pendant la suite laisse la galerie ouverte et le même curseur disponible.
+export async function clientLoader({ request, serverLoader }: ClientLoaderFunctionArgs) {
+  const params = new URL(request.url).searchParams;
+  const after = params.get("apres");
+
+  if (!after || params.get("suite") !== "1") {
+    const data = await serverLoader<typeof loader>();
+
+    return { ...data, compact: data.compact || limitedConnection() };
+  }
+  const failure = continuation(params.get("q") || "", after, unavailable);
+
+  try {
+    const result = await serverLoader<typeof loader>();
+
+    return result?.page ? result : failure;
+  } catch (error) {
+    if (request.signal.aborted || ((error instanceof Response || isRouteErrorResponse(error)) && error.status < 500)) throw error;
+
+    return failure;
+  }
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -60,13 +119,10 @@ export async function action({ request }: ActionFunctionArgs) {
     return await changeInspiration(request);
   } catch (error) {
     if (error instanceof Response) throw error;
+
     return { failure: "retry" };
   }
 }
-
-type Photo = { image: string; imageKey: string; alt: string };
-type Scene = Photo & { productId: string; id?: number; collection?: string; others?: Photo[] };
-type Destination = { label: string; value: string; detail?: string };
 
 const address = (key: string) => key.startsWith("p:")
   ? `/app/inspirations?projet=${key.slice(2)}`
@@ -74,15 +130,22 @@ const address = (key: string) => key.startsWith("p:")
 
 function browse(target: string, search = "", after?: string) {
   const params = new URLSearchParams();
+
   if (target) params.set("pour", target);
+
   if (search) params.set("q", search);
+
   if (after) params.set("apres", after);
+
   return `/app/inspirations${params.size ? `?${params}` : ""}`;
 }
 
 export default function Inspirations() {
   const { t } = useT();
-  const { projects, project, saved, page, selected, suggested, section, q, after } = useLoaderData<typeof loader>();
+  const { projects, project, saved, page, selected, suggested, section, q } = useLoaderData<typeof loader>();
+  const { key, search } = useLocation();
+  const user = useRouteLoaderData<typeof import("./app").loader>("routes/app")?.user;
+  const entry = JSON.stringify([user?.id, key, search]);
   const searchField = useRef<HTMLInputElement>(null);
   const hint = t("Matière, ambiance, marque…");
   useAideCourte(searchField, [hint, t("Matière, ambiance…"), t("Rechercher…")], section + q);
@@ -92,15 +155,13 @@ export default function Inspirations() {
   const personal = section === "lists";
   const lists = new Set(["l:", ...saved.filter((s) => !s.quoteId).map((s) => s.collection)]);
   const listOptions = Array.from(lists, (value) => ({ value, label: value.slice(2) || t("Mes idées") }));
+
   const projectOptions = projects.map((p) => ({
     value: `p:${p.id}`, label: p.title || t("Projet"), detail: p.number || undefined,
   }));
+
   const destinations = [...listOptions, ...projectOptions];
   const titles = new Map(destinations.map((d) => [d.value, d.label]));
-  const savedSet = new Set(saved.map((s) => s.imageKey));
-  const visible: Scene[] = page ? page.scenes : saved.filter((s) =>
-    selected ? s.collection === selected : personal ? !s.quoteId : !!s.quoteId,
-  );
   const target = selected || suggested;
   const explore = browse(target);
   const scope = personal ? listOptions : projectOptions;
@@ -163,49 +224,205 @@ export default function Inspirations() {
           <Link to={browse("", q)}>{t("Parcourir librement")}</Link>
         </div>
       )}
-      {page?.failed ? (
-        <p role="alert">{t("Chargement impossible.")} <Link to={browse(target, q, after)}>{t("Réessayer")}</Link></p>
-      ) : visible.length === 0 ? (
-        <div className="scene-empty">
-          <Bookmark aria-hidden="true" />
-          <p>{page ? t("Aucune image trouvée.") : t("Enregistrez une image pour la retrouver ici. Le devis reste inchangé.")}</p>
-          <Link to={explore}>{page ? t("Tout effacer") : t("Découvrir des inspirations")}</Link>
-        </div>
-      ) : (
-        <ul className="scene-gallery">
-          {visible.map((item, index) => {
-            const savedHere = savedSet.has(item.imageKey);
-            return (
-              <li key={item.id ?? item.imageKey}>
-                <button type="button" className="scene-open" onClick={() => setScene(item)}
-                  aria-label={`${savedHere ? t("Image enregistrée") : t("Enregistrer")} · ${item.alt}`}>
-                  <img src={sized(item.image, 640)} alt={item.alt}
-                    sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-46vw")}, (max-width: ${jeton("--rupture-1000")}) ${jeton("--taille-33vw")}, ${jeton("--taille-400")}`}
-                    srcSet={widths(item.image, [320, 480, 640, 960])}
-                    loading={index < 6 ? "eager" : "lazy"} />
-                  <span className="scene-bookmark" data-saved={savedHere}>
-                    {savedHere ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-                  </span>
-                </button>
-                {item.collection && !selected && (
-                  <Link className="scene-source" to={address(item.collection)}>{titles.get(item.collection)}</Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {page && (page.next || after) && (
-        <nav className="scene-paging" aria-label={t("Inspirations")}>
-          {after && <Link to={browse(target, q)}>{t("Revenir au début")}</Link>}
-          {page.next && <Button variant="secondary" asChild><Link to={browse(target, q, page.next)}>{t("Voir la suite")}</Link></Button>}
-        </nav>
-      )}
+      <Gallery key={entry} entry={entry} target={target} titles={titles} open={setScene} />
       {scene && (
         <SaveScene scene={scene} initial={scene.collection || target || "l:"} projects={projectOptions}
           lists={listOptions} saved={saved} onClose={() => setScene(null)} />
       )}
     </main>
+  );
+}
+
+type GalleryState = { seen: Set<string>; batches: Scene[][]; next: string | null; failed: boolean };
+
+// Comme dans le catalogue, rétablir toute la hauteur avant ScrollRestoration au retour d'une fiche.
+const recentGalleries = new Map<string, GalleryState>();
+
+function appendScenes(current: GalleryState, page: ScenePage): GalleryState {
+  if (page.failed || (current.next && page.next === current.next)) return { ...current, failed: true };
+
+  const seen = new Set(current.seen);
+  const added = page.scenes.filter((scene) => newScene(seen, scene));
+  const batches = added.length ? [...current.batches, added] : current.batches;
+
+  return { seen, batches, next: page.next, failed: false };
+}
+
+// Le navigateur choisit les débuts de colonne selon les formats et la largeur réelle.
+function prioritizeFirstRow(list: HTMLUListElement | null) {
+  if (!list) return;
+
+  const top = list.getBoundingClientRect().top;
+  const first = [...list.querySelectorAll("img")].filter((img) => Math.abs(img.getBoundingClientRect().top - top) < 1);
+
+  for (const img of first) {
+    img.fetchPriority = "high";
+    img.loading = "eager";
+  }
+}
+
+const SceneCard = memo(function SceneCard({ item, saved, priority, compact, source, open }: {
+  item: Scene;
+  saved: boolean;
+  priority: boolean;
+  compact: boolean;
+  source?: string;
+  open: (scene: Scene) => void;
+}) {
+  const { t } = useT();
+  const [broken, setBroken] = useState(false);
+  const retry = broken && !item.id;
+  const label = retry ? t("Réessayer") : saved ? t("Image enregistrée") : t("Enregistrer");
+
+  return (
+    <li>
+      <button type="button" className="scene-open" onClick={() => retry ? setBroken(false) : open(item)}
+        style={item.width && item.height ? { aspectRatio: item.width / item.height } : undefined}
+        aria-label={`${label} · ${item.alt}`}>
+        {broken ? (
+          <span className="scene-missing">
+            <ImageOff aria-hidden="true" />
+            {retry ? t("Réessayer") : t("Cette image n’est plus disponible.")}
+          </span>
+        ) : (
+          <img src={sized(item.image, 640)} alt={item.alt} width={item.width} height={item.height}
+            sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-46vw")}, (max-width: ${jeton("--rupture-1000")}) ${jeton("--taille-33vw")}, ${jeton("--taille-300")}`}
+            srcSet={widths(item.image, compact ? [180, 240] : [180, 240, 320, 400, 480, 640, 960])}
+            loading={priority ? "eager" : "lazy"} {...(priority && { fetchpriority: "high" })}
+            ref={(img) => { if (img?.currentSrc && img.complete && !img.naturalWidth) setBroken(true); }}
+            onError={() => setBroken(true)} />
+        )}
+        {!broken && (
+          <span className="scene-bookmark" data-saved={saved}>
+            {saved ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
+          </span>
+        )}
+      </button>
+      {source && item.collection && (
+        <Link className="scene-source" to={address(item.collection)}>{source}</Link>
+      )}
+    </li>
+  );
+});
+
+function Gallery({ entry, target, titles, open }: {
+  entry: string;
+  target: string;
+  titles: Map<string, string>;
+  open: (scene: Scene) => void;
+}) {
+  const { t } = useT();
+  const { page, q, after, selected, saved, section, compact } = useLoaderData<typeof loader>();
+  // Garder le même format au fil des lots et des enregistrements, sans recharger la grille.
+  const [lightThumbnails] = useState(compact);
+  const navigationType = useNavigationType();
+
+  const [gallery, setGallery] = useState<GalleryState>(() => {
+    const restored = navigationType === "POP" && page ? recentGalleries.get(entry) : undefined;
+    const empty = { seen: new Set<string>(), batches: [], next: null, failed: false };
+
+    return restored ?? (page ? appendScenes(empty, page) : empty);
+  });
+
+  const { batches, next, failed } = gallery;
+  const list = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const requested = useRef<string>();
+  const focusBatch = useRef<number>();
+  const fetcherId = useId();
+  const { load, data, state } = useFetcher<typeof loader>({ key: fetcherId + next });
+  const loading = state !== "idle" || requested.current === next;
+
+  useEffect(() => {
+    if (!page || !batches.length) return;
+    recentGalleries.delete(entry);
+    recentGalleries.set(entry, gallery);
+
+    if (recentGalleries.size > 5) recentGalleries.delete(recentGalleries.keys().next().value!);
+  }, [entry, page, gallery]);
+
+  const loadMore = useCallback((fromKeyboard = false) => {
+    if (!next || loading || requested.current) return;
+    requested.current = next;
+    focusBatch.current = fromKeyboard ? batches.length : undefined;
+    void load(browse(target, q, next) + "&suite=1", { flushSync: true });
+  }, [load, loading, next, q, target, batches.length]);
+
+  useEffect(() => {
+    if (state !== "idle" || !next || !data?.page || requested.current !== next || data.after !== next || data.q !== q) return;
+    requested.current = undefined;
+    setGallery(appendScenes(gallery, data.page));
+  }, [data, state, gallery, q]);
+
+  useEffect(() => {
+    if (focusBatch.current === undefined || requested.current) return;
+    const first = list.current?.children[focusBatch.current]?.querySelector<HTMLButtonElement>(".scene-open");
+    focusBatch.current = undefined;
+    const button = sentinel.current?.querySelector("button");
+    (failed ? button : first ?? button)?.focus();
+  }, [gallery]);
+
+  useEffect(() => {
+    const element = sentinel.current;
+
+    if (!element || !next || failed || loading || !("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(); },
+      { rootMargin: `${jeton("--taille-960")} 0px` },
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [loadMore, next, failed, loading]);
+
+  const savedSet = new Set(saved.map((s) => s.imageKey));
+
+  const visible: Scene[][] = page ? batches : [saved.filter((s) =>
+    selected ? s.collection === selected : section === "lists" ? !s.quoteId : !!s.quoteId,
+  )];
+
+  if (!visible[0]?.length && !next) {
+    if (page?.failed)
+      return <p role="alert">{t("Chargement impossible.")} <Link to={browse(target, q, after)}>{t("Réessayer")}</Link></p>;
+
+    return (
+      <div className="scene-empty">
+        <Bookmark aria-hidden="true" />
+        <p>{page ? t("Aucune image trouvée.") : t("Enregistrez une image pour la retrouver ici. Le devis reste inchangé.")}</p>
+        <Link to={browse(target)}>{page ? t("Tout effacer") : t("Découvrir des inspirations")}</Link>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="scene-gallery" ref={list} aria-busy={loading}>
+        {visible.map((batch, group) => (
+          <ul key={batch[0].imageKey} ref={group === 0 ? prioritizeFirstRow : undefined}>
+            {batch.map((item, index) => (
+              <SceneCard key={item.id ?? item.imageKey} item={item} open={open} compact={lightThumbnails}
+                saved={savedSet.has(item.imageKey)} priority={group === 0 && index === 0}
+                source={item.collection && !selected ? titles.get(item.collection) : undefined} />
+            ))}
+          </ul>
+        ))}
+      </div>
+      {next && (
+        <div className="scene-paging" ref={sentinel} key={next}>
+          {loading && (
+            <div className="scene-loading" aria-hidden="true">
+              {Array.from({ length: 4 }, (_, i) => <Skeleton className="aspect-square" key={i} />)}
+            </div>
+          )}
+          {failed && !loading && <span role="alert">{t("Chargement impossible.")}</span>}
+          <Button type="button" variant="secondary" disabled={loading} onClick={(event) => loadMore(event.detail === 0)}>
+            <span aria-live="polite">{loading ? t("Chargement…") : failed ? t("Réessayer") : t("Voir la suite")}</span>
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -226,7 +443,7 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
   const [name, setName] = useState("");
   const formId = useId();
   const [removing, setRemoving] = useState(false);
-  const photos = [scene, ...(scene.others ?? [])];
+  const [photos] = useState(() => [scene, ...(scene.views ?? []).filter((p) => p.imageKey !== scene.imageKey)]);
   const photo = photos[index];
   const target = project ? projectKey : listKey;
   const selectedProject = useQuoteDestination();
@@ -274,23 +491,27 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
     >
       <div className="scene-layout">
         <div className="scene-detail">
-          <img src={sized(photo.image, 1280)} alt={photo.alt} />
-          {photos.length > 1 && (
-            <div className="scene-steppers">
-              <Button type="button" size="icon" variant="secondary" disabled={busy}
-                aria-label={t("Photo précédente")} onClick={() => setIndex((index + photos.length - 1) % photos.length)}>
-                <ChevronLeft aria-hidden="true" />
-              </Button>
-              <span aria-live="polite">{index + 1} / {photos.length}</span>
-              <Button type="button" size="icon" variant="secondary" disabled={busy}
-                aria-label={t("Photo suivante")} onClick={() => setIndex((index + 1) % photos.length)}>
-                <ChevronRight aria-hidden="true" />
-              </Button>
-            </div>
-          )}
-          <Button variant="link" asChild>
-            <Link to={productLink(`/app/catalogue/${scene.productId}`)}>{t("Voir le produit")}<ArrowRight aria-hidden="true" /></Link>
-          </Button>
+          <img src={sized(photo.image, 960)} alt={photo.alt}
+            sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-88vw")}, ${jeton("--taille-480")}`}
+            srcSet={widths(photo.image, [320, 480, 640, 960, 1280])} />
+          <div className="scene-photo-actions">
+            {photos.length > 1 && (
+              <div className="scene-steppers">
+                <Button type="button" size="icon" variant="secondary" disabled={busy}
+                  aria-label={t("Photo précédente")} onClick={() => setIndex((index + photos.length - 1) % photos.length)}>
+                  <ChevronLeft aria-hidden="true" />
+                </Button>
+                <span aria-live="polite">{index + 1} / {photos.length}</span>
+                <Button type="button" size="icon" variant="secondary" disabled={busy}
+                  aria-label={t("Photo suivante")} onClick={() => setIndex((index + 1) % photos.length)}>
+                  <ChevronRight aria-hidden="true" />
+                </Button>
+              </div>
+            )}
+            <Button variant="link" asChild>
+              <Link to={productLink(`/app/catalogue/${scene.productId}`)}>{t("Voir le produit")}<ArrowRight aria-hidden="true" /></Link>
+            </Button>
+          </div>
         </div>
         <editor.Form id={formId} method="post" className="scene-save" preventScrollReset>
           <input type="hidden" name="productId" value={scene.productId} />
@@ -327,7 +548,7 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
               )}
               <p className="muted">{project
                 ? t("L’image sera disponible dans le mood board. Le devis reste inchangé.")
-                : t("Cette liste est privée. Vous pourrez aussi enregistrer l’image dans un projet.")}</p>
+                : t("Cette liste est privée.")}</p>
               {scene.id && (
                 <Button type="button" variant="link" disabled={busy} onClick={() => setRemoving(true)}>
                   {t("Retirer de la sélection")}

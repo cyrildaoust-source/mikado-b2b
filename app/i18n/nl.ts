@@ -118,8 +118,8 @@ export const nl = {
     "Geen afbeeldingen gevonden.",
   "Cette image n’est plus disponible.":
     "Deze afbeelding is niet meer beschikbaar.",
-  "Cette liste est privée. Vous pourrez aussi enregistrer l’image dans un projet.":
-    "Deze lijst is privé. Je kunt de afbeelding ook in een project bewaren.",
+  "Cette liste est privée.":
+    "Deze lijst is privé.",
   "Chargement impossible.":
     "Afbeeldingen laden is niet gelukt.",
   "Choisir un projet":
@@ -180,8 +180,8 @@ export const nl = {
     "Deze afbeelding uit de selectie verwijderen?",
   "Retirer de la sélection":
     "Uit selectie verwijderen",
-  "Revenir au début":
-    "Terug naar het begin",
+  "Suite des photos indisponible.":
+    "Meer foto’s laden is niet gelukt.",
   "Tous les projets":
     "Alle projecten",
   "Toutes les listes":

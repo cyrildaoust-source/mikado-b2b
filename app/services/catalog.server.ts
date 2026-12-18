@@ -843,7 +843,7 @@ function demo(
     image: "",
   }));
   const prices = productVariants.map((v) => v.price);
-  const image = demoIllustration(productType, color);
+  const image = demoIllustration(productType, color, n);
 
   return {
     id: `gid://shopify/Product/${n}`,
