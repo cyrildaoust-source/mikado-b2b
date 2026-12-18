@@ -83,12 +83,16 @@ export async function loader({ request }: LoaderFunctionArgs) {
   return { section, projects, saved, page, project, selected, suggested, q, after, compact };
 }
 
-function limitedConnection() {
+function preferLightThumbnails() {
+  if ("deviceMemory" in navigator && typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2) return true;
   const connection = "connection" in navigator && navigator.connection;
 
   if (!connection || typeof connection !== "object") return false;
 
-  return ("saveData" in connection && connection.saveData === true) ||
+  // Certains navigateurs annoncent encore « 4g » à moins de 2 Mbit/s.
+  const rate = "downlink" in connection ? Number(connection.downlink) : 0;
+  return (rate > 0 && rate <= 2) ||
+    ("saveData" in connection && connection.saveData === true) ||
     ("effectiveType" in connection && ["slow-2g", "2g", "3g"].includes(String(connection.effectiveType)));
 }
 
@@ -100,7 +104,7 @@ export async function clientLoader({ request, serverLoader }: ClientLoaderFuncti
   if (!after || params.get("suite") !== "1") {
     const data = await serverLoader<typeof loader>();
 
-    return { ...data, compact: data.compact || limitedConnection() };
+    return { ...data, compact: data.compact || preferLightThumbnails() };
   }
   const failure = continuation(params.get("q") || "", after, unavailable);
 
@@ -199,7 +203,7 @@ export default function Inspirations() {
       {!page && (
         <div className="scene-tools">
           <div className="scene-picker">
-            <ChoiceSelect
+            <ChoiceSelect nativeWhenShort
               label={personal ? t("Liste") : t("Projet")}
               name="collection" value={selected}
               onChange={(v) => {
@@ -245,6 +249,19 @@ type GalleryState = Omit<ScenePage, "scenes"> & Omit<Placement, "positions"> & {
 // Comme dans le catalogue, rétablir toute la hauteur avant ScrollRestoration au retour d'une fiche.
 const recentGalleries = new Map<string, GalleryState>();
 
+// Conserver la galerie courante entière pour le retour de fiche. Les anciennes
+// recherches se partagent un budget d'environ vingt lots de cartes.
+function rememberGallery(entry: string, gallery: GalleryState) {
+  recentGalleries.delete(entry);
+  recentGalleries.set(entry, gallery);
+  let remaining = 512;
+  for (const [key, state] of Array.from(recentGalleries).reverse()) {
+    remaining -= state.count;
+    if (key !== entry && remaining < 0) recentGalleries.delete(key);
+  }
+  if (recentGalleries.size > 5) recentGalleries.delete(recentGalleries.keys().next().value!);
+}
+
 function appendScenes(current: GalleryState, page: ScenePage): GalleryState {
   if (page.failed || (current.next && page.next === current.next)) return { ...current, failed: true };
 
@@ -263,6 +280,8 @@ function appendScenes(current: GalleryState, page: ScenePage): GalleryState {
 // Sur les téléphones à densité triple, viser deux pixels par point dans la grille.
 // La visionneuse conserve ses propres sources haute résolution.
 const thumbnailSizes = [
+  `(max-width: ${jeton("--rupture-300")}) and (min-resolution: 3dppx) calc((${jeton("--taille-100vw")} - ${jeton("--espace-16")}) * 2 / 3)`,
+  `(max-width: ${jeton("--rupture-300")}) calc(${jeton("--taille-100vw")} - ${jeton("--espace-16")})`,
   `(max-width: ${jeton("--rupture-520")}) and (min-resolution: 3dppx) calc(${jeton("--taille-46vw")} * 2 / 3)`,
   `(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-46vw")}`,
   `(max-width: ${jeton("--rupture-1000")}) ${jeton("--taille-33vw")}`,
@@ -351,7 +370,7 @@ function useThumbnailLead(enabled: boolean, count: number) {
 
   // Laisser le navigateur décider au repos et sur les connexions économes.
   useEffect(() => {
-    if (!enabled || limitedConnection() || !("IntersectionObserver" in window)) return;
+    if (!enabled || typeof IntersectionObserver !== "function") return;
     const start = () => setLead(thumbnailLead());
     window.addEventListener("scroll", start, { passive: true, once: true });
 
@@ -399,6 +418,9 @@ function Gallery({ entry, target, titles, open }: {
   const { page, q, after, selected, saved, section, compact } = useLoaderData<typeof loader>();
   // Garder le même format au fil des lots et des enregistrements, sans recharger la grille.
   const [lightThumbnails] = useState(compact);
+  // Une arrivée directe peut ne pas avoir d'en-tête Save-Data. Garder les
+  // images déjà reçues du serveur et alléger uniquement les lots suivants.
+  const [lightNext] = useState(() => compact || (typeof navigator !== "undefined" && preferLightThumbnails()));
   const navigationType = useNavigationType();
 
   const [gallery, setGallery] = useState<GalleryState>(() => {
@@ -411,25 +433,22 @@ function Gallery({ entry, target, titles, open }: {
   });
 
   const { count, ends, next, failed } = gallery;
-  const { list, lead } = useThumbnailLead(!!page && !lightThumbnails, count);
+  const { list, lead } = useThumbnailLead(!!page && !lightNext, count);
   const sentinel = useRef<HTMLLIElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
-  const requested = useRef<string>();
+  const requested = useRef<{ cursor: string; prime: boolean }>();
   const [prepared, setPrepared] = useState<ScenePage>();
   const focusIndex = useRef<number>();
   const fetcherId = useId();
   const { load, data, state } = useFetcher<typeof loader>({ key: fetcherId + next });
-  const loading = state !== "idle" || requested.current === next;
+  const loading = state !== "idle" || requested.current?.cursor === next;
 
   useEffect(() => {
     if (!page || !count) return;
-    recentGalleries.delete(entry);
-    recentGalleries.set(entry, gallery);
-
-    if (recentGalleries.size > 5) recentGalleries.delete(recentGalleries.keys().next().value!);
+    rememberGallery(entry, gallery);
   }, [entry, page, gallery]);
 
-  const loadMore = useCallback((fromKeyboard = moreButton.current === document.activeElement) => {
+  const loadMore = useCallback((fromKeyboard = moreButton.current === document.activeElement, prime = false) => {
     if (!next || loading || requested.current) return;
     if (fromKeyboard) focusIndex.current = count;
     if (prepared) {
@@ -437,28 +456,26 @@ function Gallery({ entry, target, titles, open }: {
       setGallery((current) => appendScenes(current, prepared));
       return;
     }
-    requested.current = next;
+    requested.current = { cursor: next, prime };
     void load(browse(target, q, next) + "&suite=1");
   }, [load, loading, next, q, target, count, prepared]);
 
-  const canPrime = useCallback(() => !lead && page?.next === next && !lightThumbnails && !limitedConnection()
-    && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches, [lead, page?.next, next, lightThumbnails]);
-
   useEffect(() => {
-    if (state !== "idle" || !next || !data?.page || requested.current !== next || data.after !== next || data.q !== q) return;
+    if (state !== "idle" || !next || !data?.page || requested.current?.cursor !== next || data.after !== next || data.q !== q) return;
+    const { prime } = requested.current;
     requested.current = undefined;
     const result = data.page;
     // Garder les données seules tant que la suite reste loin de l'écran.
     // Monter les cartes dès maintenant déclencherait des téléchargements dans Chrome.
-    if (!failed && !result.failed && focusIndex.current === undefined && canPrime()) setPrepared(result);
+    if (prime && !lead && !result.failed && focusIndex.current === undefined) setPrepared(result);
     else setGallery((current) => appendScenes(current, result));
-  }, [data, state, gallery, q, canPrime]);
+  }, [data, state, gallery, q, lead]);
 
   useEffect(() => {
     if (focusIndex.current === undefined || requested.current) return;
     // Un lot ne contenant que des doublons peut être immédiatement suivi du suivant.
     const index = focusIndex.current;
-    if (!failed && next && count === index && "IntersectionObserver" in window) return;
+    if (!failed && next && count === index && typeof IntersectionObserver === "function") return;
     focusIndex.current = undefined;
     const button = moreButton.current;
     if (document.activeElement !== document.body && document.activeElement !== button) return;
@@ -469,21 +486,24 @@ function Gallery({ entry, target, titles, open }: {
   useEffect(() => {
     const element = sentinel.current;
 
-    if (!element || !next || failed || loading || !("IntersectionObserver" in window)) return;
+    if (!element || !next || failed || loading || typeof IntersectionObserver !== "function") return;
 
     // Sur téléphone, le premier balayage peut traverser tout le lot avant que
     // le serveur réponde. Préparer la première suite en conservant les images lazy.
-    const prime = !prepared && canPrime();
-    const margin = lead ? `${lead * 2}px` : prime ? `${thumbnailLead()}px` : jeton("--taille-960");
+    const prime = !prepared && !lead && page?.next === next && !lightNext
+      && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches;
+    // Même sur un téléphone peu haut, préparer les données du deuxième lot
+    // avant le premier geste. Les images restent en attente.
+    const margin = lead ? `${lead * 2}px` : prime ? `${Math.max(1600, thumbnailLead())}px` : jeton("--taille-960");
     const observer = new IntersectionObserver(
-      (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(); },
+      (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(undefined, prime); },
       { rootMargin: `${jeton("--taille-960")} 0px ${margin}` },
     );
 
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [loadMore, next, failed, loading, lead, prepared, canPrime]);
+  }, [loadMore, next, failed, loading, lead, prepared, page?.next, lightNext]);
 
   const savedSet = useMemo(() => new Set(saved.map((s) => s.imageKey)), [saved]);
 
@@ -535,7 +555,7 @@ function Gallery({ entry, target, titles, open }: {
       <div className="scene-gallery" aria-busy={loading} data-no-steady="">
         <ul className={page ? "scene-mosaic" : "scene-collection"} ref={list}>
           {batches.map((batch) => (
-            <SceneBatch key={batch.offset} batch={batch} open={open} compact={lightThumbnails}
+            <SceneBatch key={batch.offset} batch={batch} open={open} compact={batch.offset ? lightNext : lightThumbnails}
               saved={savedSet} measure={measure} sources={page || selected ? undefined : titles} />
           ))}
           {next && ends.map((style, index) => (
@@ -607,6 +627,7 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
             </>
           ) : (
             <>
+              <Button type="button" className="scene-cancel" variant="secondary" disabled={busy} onClick={onClose}>{t("Annuler")}</Button>
               <Button type="submit" form={formId} disabled={busy || same || !destination} aria-busy={busy || undefined}>
                 {same ? <><Check aria-hidden="true" />{t("Déjà enregistrée")}</>
                   : scene.id ? t("Copier ici") : t("Enregistrer")}
@@ -623,9 +644,9 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
     >
       <div className="scene-layout">
         <div className="scene-detail">
-          <img src={sized(photo.image, 960)} alt={photo.alt}
+          <img alt={photo.alt}
             sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-88vw")}, ${jeton("--taille-480")}`}
-            srcSet={widths(photo.image, [320, 480, 640, 960, 1280])} />
+            srcSet={widths(photo.image, [320, 480, 640, 960, 1280])} src={sized(photo.image, 960)} />
           <div className="scene-photo-actions">
             {photos.length > 1 && (
               <div className="scene-steppers">
@@ -664,12 +685,12 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
               </div>
               {project ? (
                 projects.length > 0 ? (
-                  <ChoiceSelect compact label={t("Projet")} value={projectKey} onChange={setProjectKey} disabled={busy}
+                  <ChoiceSelect nativeWhenShort compact label={t("Projet")} value={projectKey} onChange={setProjectKey} disabled={busy}
                     options={[{ value: "", label: t("Choisir un projet") }, ...projects]} />
                 ) : <p>{t("Aucun projet actif. Utilisez une liste personnelle.")}</p>
               ) : (
                 <>
-                  <ChoiceSelect compact label={t("Liste")} value={listKey} onChange={setListKey} disabled={busy}
+                  <ChoiceSelect nativeWhenShort compact label={t("Liste")} value={listKey} onChange={setListKey} disabled={busy}
                     options={[...lists, { value: "new", label: t("Créer une liste") }]} />
                   {target === "new" && (
                     <Input name="name" required maxLength={80} aria-label={t("Nom de la liste")}
