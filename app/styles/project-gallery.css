@@ -160,7 +160,19 @@
   font-variant-numeric: tabular-nums;
 }
 .gallery-amount b { color: var(--ink); font-weight: var(--graisse-600); }
-.pro-app[data-espace-pro] .drag-row[id^="edit-product-"]:focus {
+/* Une fiche seule reprend le cadre du bloc, y compris au retour de la galerie. */
+.quote-lot .alternative-group > .drag-row:only-child:focus {
+  outline: none;
+}
+.quote-lot .alternative-group:has(> .drag-row:only-child:focus) {
+  border-color: transparent;
+}
+/* Dans un groupe, seul le produit actif passe devant le séparateur suivant. */
+.quote-lot .drag-row:not(:only-child):focus {
+  z-index: var(--plan-1);
+}
+.quote-lot .alternative-group:has(> .drag-row:only-child:focus),
+.quote-lot .drag-row:not(:only-child):focus {
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-moins-2);
 }
@@ -169,9 +181,13 @@
   .project-room-header .project-inspiration:hover { text-decoration: underline; }
   .project-product-grid .gallery-product:hover { background: transparent; }
   .gallery-product:hover > strong { color: var(--mikado); }
-  .gallery-product:hover .gallery-photo {
-    outline: var(--trait-2) solid var(--mikado);
-    outline-offset: var(--espace-moins-2);
+  .gallery-product:hover .gallery-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: var(--trait-2) solid var(--mikado);
+    border-radius: inherit;
+    pointer-events: none;
   }
 }
 @media (pointer: coarse) {
@@ -317,7 +333,7 @@
     top: var(--room-edge);
     z-index: var(--plan-3);
   }
-  .quote-lot:has(> .room-heading) :is(.product-row, .product-row button, .product-row input, .add-action) {
+  .quote-lot:has(> .room-heading) :is(.drag-row, .product-row, .product-row button, .product-row input, .add-action) {
     scroll-margin-top: calc(var(--room-scroll) + var(--taille-120));
   }
 }
