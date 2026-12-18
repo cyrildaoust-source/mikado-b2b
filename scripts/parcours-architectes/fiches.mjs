@@ -10,6 +10,12 @@ export default async function fiches(browser, base) {
   const add = () => page.getByRole("button", { name: "Ajouter une ligne personnalisée" }).click();
   const text = async () => (await dialog.innerText()).replace(/[\u00a0\u202f]/g, " ");
 
+  const checkVat = async () => {
+    assert.equal(await dialog.getByText("TVA 21 %", { exact: true }).count(), 1);
+    assert.equal(await dialog.getByRole("button", { name: /TVA|Vérifier le taux/ }).count(), 0);
+    assert.doesNotMatch(await dialog.textContent(), /\b6\s*%|Vérifier le taux|autoliquidation|SPF Finances/);
+  };
+
   const fits = async () => {
     assert.ok(await dialog.evaluate((el) => [el, el.querySelector(".modal-scroll"), el.querySelector("form")].every((box) =>
       box.scrollWidth <= box.clientWidth + 1)), "La fiche dépasse en largeur");
@@ -46,14 +52,10 @@ export default async function fiches(browser, base) {
     await field("hours").fill("6");
     await field("hourlyCost").fill("35");
     assert.match(await text(), /Marge estimée\s+200,00 €/);
-    await click("TVA 21 % · Vérifier le taux");
-    assert.match(await text(), /peinture des murs et le tapissage peuvent bénéficier de 6 %/);
-    assert.match(await text(), /Cette ligne reste à 21 %/);
-    assert.match(await text(), /autoliquidation/);
+    await checkVat();
     assert.match(await text(), /605,00 € TVAc/);
     await page.setViewportSize({ width: 320, height: 568 });
     await fits();
-    await click("TVA 21 % · Fermer");
     await page.setViewportSize({ width: 1440, height: 900 });
     await field("hours").fill("7,5");
     assert.match(await text(), /Marge estimée\s+147,50 €/);
@@ -101,15 +103,14 @@ export default async function fiches(browser, base) {
     assert.equal(await field("saleUnit").inputValue(), "l");
     assert.equal(await field("area").inputValue(), "2,50");
     assert.equal(await field("gross").inputValue(), "121,03");
+    await checkVat();
     assert.match(await text(), /302,58 € TVAc/);
     await click("Modifier la fiche");
     assert.equal(await dialog.getByRole("checkbox", { name: /Afficher la quantité/ }).isChecked(), true);
     await click("Annuler");
     await add();
     await field("preset").selectOption("plumbing");
-    await click("TVA 21 % · Vérifier le taux");
-    assert.match(await text(), /lavabo raccordé/);
-    await click("TVA 21 % · Fermer");
+    await checkVat();
     await field("net").fill("700");
     await field("subcontract").fill("450");
     assert.match(await text(), /Marge estimée\s+250,00 €/);
