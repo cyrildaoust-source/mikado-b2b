@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { clientNames, hasDeliveryAddress, withClientNames, type QuoteState } from "../../domain/quote";
 import { PHONE_EXAMPLE, PHONE_MESSAGE, VAT_EXAMPLE } from "../../domain/form-messages";
 import { asLang, LANG_NAMES, LANGS } from "../../i18n/core";
@@ -59,6 +59,7 @@ export function CustomerDialog({
 }) {
   const { t: tt } = useT();
   const clientCheck = useVerification();
+  const formId = useId();
 
   const [clientDraft, setClientDraft] = useState(() => {
     const draft = draftFrom(s);
@@ -69,9 +70,19 @@ export function CustomerDialog({
   return (
     <Modal
       title={s.client ? tt("Client et adresses") : tt("Ajouter un client au devis")}
+      className="sm:max-w-xl"
+      stable="xl"
       onClose={onClose}
+      footer={
+        <footer className="modal-actions">
+          <Button variant="secondary" type="button" onClick={onClose}>
+            {tt("Annuler")}
+          </Button>
+          <Button type="submit" form={formId} disabled={locked}>{tt("Enregistrer le client")}</Button>
+        </footer>
+      }
     >
-      <p className="muted">
+      <p className="muted m-0">
         {admin
           ? tt("Enregistré dans le devis seulement, pas dans Shopify.")
           : tt("Mikado Pro ne s’en sert que pour livrer.")}
@@ -85,6 +96,7 @@ export function CustomerDialog({
         </Button>
       )}
       <form
+        id={formId}
         {...clientCheck.props}
         onSubmit={(e) => {
           clientCheck.props.onSubmit(e);
@@ -117,7 +129,7 @@ export function CustomerDialog({
           });
         }}
       >
-        <fieldset className="unframed" disabled={locked}>
+        <fieldset className="unframed grid gap-4" disabled={locked}>
           <div className="client-etape">
             <h3>{tt("Pour le devis")}</h3>
             <p>{tt("Seul le nom est obligatoire.")}</p>
@@ -283,12 +295,6 @@ export function CustomerDialog({
               />
             )}
           </ForOrder>
-          <footer className="modal-actions">
-            <Button variant="secondary" type="button" onClick={onClose}>
-              {tt("Annuler")}
-            </Button>
-            <Button>{tt("Enregistrer le client")}</Button>
-          </footer>
         </fieldset>
       </form>
     </Modal>

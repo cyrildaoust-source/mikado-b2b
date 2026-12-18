@@ -415,8 +415,8 @@ button.catalogue-add.is-ajoute {
     opacity: 0;
   }
 }
-dialog:not(.cp-zoom),
-dialog:not(.photo-viewer, .cp-zoom)::backdrop {
+dialog:not(.cp-zoom, [data-loading]),
+dialog:not(.photo-viewer, .cp-zoom, [data-loading])::backdrop {
   opacity: 0;
   transition:
     opacity var(--duree-150ms) var(--mvt-courbe),
@@ -424,21 +424,21 @@ dialog:not(.photo-viewer, .cp-zoom)::backdrop {
     overlay var(--duree-150ms) allow-discrete,
     display var(--duree-150ms) allow-discrete;
 }
-dialog:not(.photo-viewer, .cp-zoom) {
+dialog:not(.photo-viewer, .cp-zoom, [data-loading]) {
   scale: var(--echelle-0-96);
 }
-dialog[open]:not(.cp-zoom),
-dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
+dialog[open]:not(.cp-zoom, [data-loading]),
+dialog[open]:not(.photo-viewer, .cp-zoom, [data-loading])::backdrop {
   opacity: var(--opacite-1);
   scale: var(--echelle-1);
   transition-duration: var(--duree-250ms);
 }
 @starting-style {
-  dialog[open]:not(.cp-zoom),
-  dialog[open]:not(.photo-viewer, .cp-zoom)::backdrop {
+  dialog[open]:not(.cp-zoom, [data-loading]),
+  dialog[open]:not(.photo-viewer, .cp-zoom, [data-loading])::backdrop {
     opacity: 0;
   }
-  dialog[open]:not(.photo-viewer, .cp-zoom) {
+  dialog[open]:not(.photo-viewer, .cp-zoom, [data-loading]) {
     scale: var(--echelle-0-96);
   }
 }

@@ -36,6 +36,7 @@ export function ArchiveDialog({
   motives.push(["mistake", t("Créé par erreur")]);
   return (
     <ConfirmDialog
+      stable={askReason ? "md" : undefined}
       title={t("Archiver ce devis ?")}
       description={
         liveLink

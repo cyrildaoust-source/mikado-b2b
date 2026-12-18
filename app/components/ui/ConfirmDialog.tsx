@@ -1,6 +1,7 @@
 import { Children, type ReactNode } from "react";
+import { cn } from "../../lib/utils";
 import { useT } from "../../i18n/react";
-import { Modal, useDialogOpener } from "../quote/Modal";
+import { Modal, dialogHeights, useDialogOpener } from "../quote/Modal";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,6 +20,7 @@ type ConfirmationProps = {
   children?: ReactNode;
   confirmLabel: string;
   busy?: boolean;
+  stable?: keyof typeof dialogHeights;
   onConfirm: () => void;
   onClose: () => void;
 };
@@ -31,6 +33,7 @@ export function ConfirmDialog({
   cancelLabel,
   busy = false,
   danger = false,
+  stable,
   onConfirm,
   onClose,
 }: ConfirmationProps & {
@@ -45,7 +48,11 @@ export function ConfirmDialog({
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent
         {...focus}
-        className="max-h-(--taille-92dvh) min-w-0 grid-cols-1 overflow-y-auto overscroll-contain border-0 text-sm wrap-anywhere max-sm:p-4"
+        className={cn(
+          "max-h-(--taille-92dvh) min-w-0 grid-cols-1 overflow-y-auto overscroll-contain border-0 text-sm wrap-anywhere max-sm:p-4",
+          stable && dialogHeights[stable],
+          stable && "grid-rows-[auto_minmax(var(--taille-96),1fr)_auto] data-[state=open]:animate-none data-[state=closed]:animate-none",
+        )}
       >
         <AlertDialogHeader className="min-w-0">
           <AlertDialogTitle className="m-0">{title}</AlertDialogTitle>
@@ -55,7 +62,7 @@ export function ConfirmDialog({
             </AlertDialogDescription>
           )}
         </AlertDialogHeader>
-        {description != null && children}
+        {description != null && (stable ? <div className="modal-scroll">{children}</div> : children)}
         <AlertDialogFooter className="min-w-0 sm:flex-wrap">
           <AlertDialogCancel
             variant="ghost"
@@ -82,6 +89,7 @@ export function ConfirmDialog({
 }
 
 export function ConfirmFormDialog({
+  stable = "md",
   title,
   children,
   confirmLabel,
@@ -91,9 +99,8 @@ export function ConfirmFormDialog({
 }: ConfirmationProps) {
   const { t } = useT();
   return (
-    <Modal title={title} onClose={onClose} className="confirm-dialog">
-      <div className="confirm-dialog-body">{children}</div>
-      <DialogFooter className="sticky -bottom-4 bg-background py-4 sm:-bottom-6">
+    <Modal title={title} onClose={onClose} className="confirm-dialog" stable={stable} footer={
+      <DialogFooter className="border-t pt-3">
         <Button type="button" variant="ghost" onClick={onClose}>
           {t("Annuler")}
         </Button>
@@ -101,6 +108,8 @@ export function ConfirmFormDialog({
           {confirmLabel}
         </Button>
       </DialogFooter>
+    }>
+      <div className="confirm-dialog-body">{children}</div>
     </Modal>
   );
 }

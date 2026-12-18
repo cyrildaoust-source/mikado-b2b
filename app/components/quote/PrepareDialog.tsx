@@ -36,7 +36,31 @@ export function PrepareDialog({
   const missing = missingEssentials(state);
 
   return (
-    <Modal title={t("Figer la R{n}", { n: version })} wide onClose={onClose}>
+    <Modal
+      title={t("Figer la R{n}", { n: version })}
+      wide
+      className="document-preview-dialog"
+      stable="xl"
+      onClose={onClose}
+      footer={(
+        <footer className="modal-actions revision-actions">
+          <Button variant="secondary" onClick={onClose}>{t(LIBELLES.fermer)}</Button>
+          {client ? (
+            <Button
+              disabled={busy || locked || !complete}
+              aria-busy={busy || undefined}
+              onClick={onPrepare}
+            >
+              {busy ? step : t("Figer la R{n}", { n: version })}
+            </Button>
+          ) : (
+            <Button disabled={busy || locked} onClick={onEditClient}>
+              {t("Ajouter le client")}
+            </Button>
+          )}
+        </footer>
+      )}
+    >
       <p>
         {t("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: version })}
       </p>
@@ -62,22 +86,6 @@ export function PrepareDialog({
       <div className="preview-scroll">
         <QuoteDocument {...document} />
       </div>
-      <footer className="modal-actions">
-        <Button variant="secondary" onClick={onClose}>{t(LIBELLES.fermer)}</Button>
-        {client ? (
-          <Button
-            disabled={busy || locked || !complete}
-            aria-busy={busy || undefined}
-            onClick={onPrepare}
-          >
-            {busy ? step : t("Figer la R{n}", { n: version })}
-          </Button>
-        ) : (
-          <Button disabled={busy || locked} onClick={onEditClient}>
-            {t("Ajouter le client")}
-          </Button>
-        )}
-      </footer>
     </Modal>
   );
 }

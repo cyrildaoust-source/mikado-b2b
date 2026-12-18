@@ -45,7 +45,7 @@ export default function PaletteDialog({ quote, pages, admin, canQuote, shortcut,
         showCloseButton={false}
         aria-describedby={undefined}
         overlayClassName="command-scrim bg-(--command-scrim)"
-        className="top-[min(var(--espace-32),var(--espace-12dvh))] translate-y-0 gap-0 overflow-hidden rounded-xl border-0 p-0 shadow-xl sm:max-w-153"
+        className={`top-[min(var(--espace-32),var(--espace-12dvh))] translate-y-0 gap-0 overflow-hidden rounded-xl border-0 p-0 shadow-xl sm:max-w-153 ${admin ? "" : "data-[state=open]:animate-none data-[state=closed]:animate-none"}`}
         onEscapeKeyDown={(e) => e.stopPropagation()}
         onCloseAutoFocus={(event) => {
           const previous = opener.current;
@@ -148,7 +148,7 @@ function PaletteSearch({
       vimBindings={false}
       label={t("Rechercher")}
       loop
-      className="h-auto max-h-(--taille-76dvh) min-w-0"
+      className={admin ? "h-auto max-h-(--taille-76dvh) min-w-0" : "h-(--taille-560) max-h-(--taille-76dvh) min-w-0"}
     >
       <div className="flex shrink-0 items-center border-b border-border">
         <CommandInput
@@ -178,7 +178,7 @@ function PaletteSearch({
           <XIcon className="size-4" aria-hidden="true" />
         </DialogClose>
       </div>
-      <CommandList key={term} label={t("Résultats")} aria-busy={busy} className="min-h-0 max-h-(--taille-560) overscroll-contain p-1.75">
+      <CommandList key={term} label={t("Résultats")} aria-busy={busy} className="min-h-0 grow max-h-(--taille-560) overscroll-contain p-1.75">
         {create && (
           <CommandGroup heading={t("Actions")}>
             <CommandItem
@@ -279,8 +279,8 @@ function Shortcut({ keys, label }: { keys: string; label: string }) {
 function ResultText({ label, hint }: { label: string; hint: string }) {
   return (
     <span className="min-w-0">
-      <span className="block truncate" title={label}>{label}</span>
-      {hint && <span className="block truncate text-xs text-muted-foreground" title={hint}>{hint}</span>}
+      <span className="block max-w-(--mesure) wrap-anywhere">{label}</span>
+      {hint && <span className="block max-w-(--mesure) wrap-anywhere text-xs text-muted-foreground">{hint}</span>}
     </span>
   );
 }

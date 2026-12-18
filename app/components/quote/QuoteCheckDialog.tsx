@@ -78,7 +78,32 @@ export function QuoteCheckDialog({
   };
 
   return (
-    <Modal title={t("Vérification du devis")} wide onClose={onClose}>
+    <Modal
+      title={t("Vérification du devis")}
+      wide
+      stable="md"
+      onClose={onClose}
+      footer={(
+        <footer className="modal-actions check-actions">
+          <Button variant="secondary"
+            type="button"
+            onClick={checker.refresh}
+            disabled={loading}
+          >
+            {loading ? t("Lecture…") : t("Relire le catalogue")}
+          </Button>
+          {check && pending > 0 && !locked ? (
+            <Button type="button" onClick={apply}>
+              {t("Appliquer au devis")}
+            </Button>
+          ) : (
+            <Button type="button" onClick={onClose}>
+              {t(LIBELLES.fermer)}
+            </Button>
+          )}
+        </footer>
+      )}
+    >
       <div className="quote-check">
         {error && (
           <p role="alert" className="error">
@@ -207,31 +232,13 @@ export function QuoteCheckDialog({
             )}
           </>
         )}
-        <footer className="modal-actions">
-          {check && pending > 0 && !locked && (
-            <span className="muted">
-              {frozen
-                ? t("Crée une nouvelle version, l’envoyée ne change pas.")
-                : t("« Annuler » rétablit le brouillon.")}
-            </span>
-          )}
-          <Button variant="secondary"
-            type="button"
-            onClick={checker.refresh}
-            disabled={loading}
-          >
-            {loading ? t("Lecture…") : t("Relire le catalogue")}
-          </Button>
-          {check && pending > 0 && !locked ? (
-            <Button type="button" onClick={apply}>
-              {t("Appliquer au devis")}
-            </Button>
-          ) : (
-            <Button type="button" onClick={onClose}>
-              {t(LIBELLES.fermer)}
-            </Button>
-          )}
-        </footer>
+        {check && pending > 0 && !locked && (
+          <p className="muted">
+            {frozen
+              ? t("Crée une nouvelle version, l’envoyée ne change pas.")
+              : t("« Annuler » rétablit le brouillon.")}
+          </p>
+        )}
       </div>
     </Modal>
   );

@@ -1674,6 +1674,22 @@ dialog {
 dialog::backdrop {
   background: var(--couleur-16181a-a35);
 }
+/* Sur réseau lent, indiquer l’attente sur le voile sans ouvrir une première
+   petite fenêtre qui changerait de taille dès le chargement terminé. */
+dialog[open][data-loading] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espace-16);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--surface);
+}
+dialog[open][data-loading]::backdrop { background: var(--couleur-16181a-a72); }
+dialog[open][data-loading="pending"], dialog[open][data-loading="pending"]::backdrop { opacity: 0; }
 html:has(dialog[open]) {
   overflow: hidden;
 }
@@ -1688,6 +1704,25 @@ html:has(dialog[open]) {
   margin-bottom: var(--espace-20);
   padding-bottom: var(--espace-16);
   border-bottom: var(--trait-1) solid var(--line);
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) > .modal-scroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--espace-16);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  /* Préserver le contour de focus sans décaler le contenu sous le titre. */
+  margin: var(--espace-moins-4);
+  padding: var(--espace-4);
+}
+.modal-scroll + .modal-actions {
+  position: static;
+  align-items: stretch;
+  margin: 0;
+  padding: var(--espace-12) 0 0;
 }
 .modal-actions {
   position: sticky;

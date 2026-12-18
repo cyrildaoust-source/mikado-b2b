@@ -69,6 +69,7 @@ export default async function (browser, base) {
 
     await chercher();
 
+    const cadre = await palette.boundingBox();
     for (const nom of ["Société", "societe", "Société".normalize("NFD")]) {
       await champ.fill(nom);
       await palette.getByRole("option", { name: /Héronnière.*Ses devis/ }).waitFor();
@@ -78,6 +79,7 @@ export default async function (browser, base) {
     await champ.fill("zzintrouvable143");
     await champ.press("Enter");
     await palette.getByText(/Aucun résultat pour/).waitFor();
+    assert.deepEqual(await palette.boundingBox(), cadre, "Une recherche vide redimensionne la palette");
     assert.equal(await palette.getByRole("option", { name: /dans le catalogue/ }).count(), 1);
 
     // Entrée pendant la temporisation ne doit jamais rouvrir le devis précédent.

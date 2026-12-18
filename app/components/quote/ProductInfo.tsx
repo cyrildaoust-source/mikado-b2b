@@ -11,6 +11,7 @@ import { catalogueLinks } from "../../domain/add-target";
 import { Link } from "react-router";
 import { categoryHref } from "../../domain/relations";
 import { BrandLink } from "../catalog/BrandLink";
+import { Button } from "../ui/button";
 
 type Info = {
   numericId: string;
@@ -82,11 +83,19 @@ export function ProductInfo({
       ? info.adminUrl
       : keepQuote(`/app/catalogue/${info.numericId}${info.variantNumericId ? `?variante=${info.variantNumericId}` : ""}`)
     : "";
+  const openLabel = admin ? t("Ouvrir dans Shopify") : t("Ouvrir la fiche produit");
+  const primary = action || (href ? (
+    <Button asChild>
+      <a className="product-summary-link" href={href} target="_blank" rel="noopener">{openLabel}</a>
+    </Button>
+  ) : state === "loading" && <Button disabled>{openLabel}</Button>);
   return (
     <Modal
-      className="product-summary-dialog top-[max(var(--espace-16),calc((var(--taille-100svh)-var(--taille-760))/2))] max-h-[min(var(--taille-760),calc(var(--taille-100svh)-var(--taille-32)))] translate-y-0"
+      className="product-summary-dialog sm:max-w-2xl"
+      stable="lg"
       title={line.name}
       onClose={onClose}
+      footer={primary && <footer className="modal-actions">{primary}</footer>}
     >
       <div className="product-summary">
         <div className="product-summary-photo">
@@ -109,7 +118,6 @@ export function ProductInfo({
               </div>
             )}
           </dl>
-          {action}
           {state === "loading" && <p className="muted" role="status">{t("Chargement de la fiche…")}</p>}
           {state === "error" && (
             <p className="muted">{t("Fiche non chargée. Réessayez.")}</p>
@@ -120,14 +128,14 @@ export function ProductInfo({
           {state === "none" && line.variantId && (
             <p className="muted">{t("Ce produit n’est plus au catalogue.")}</p>
           )}
-          {href && (
+          {action && href && (
             <a
-              className={action ? "product-summary-more" : "button primary product-summary-link"}
+              className="product-summary-more"
               href={href}
               target="_blank"
               rel="noopener"
             >
-              {admin ? t("Ouvrir dans Shopify") : action ? t("Voir la fiche complète") : t("Ouvrir la fiche produit")}
+              {admin ? t("Ouvrir dans Shopify") : t("Voir la fiche complète")}
             </a>
           )}
           {info?.vendor && (

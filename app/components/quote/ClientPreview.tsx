@@ -16,15 +16,23 @@ export function ClientPreview({ document, onShare, onClose }: {
 }) {
   const { t } = useT();
   return (
-    <Modal title={t("Aperçu client")} wide onClose={onClose}>
+    <Modal
+      title={t("Aperçu client")}
+      wide
+      className="document-preview-dialog"
+      stable="xl"
+      onClose={onClose}
+      footer={(
+        <footer className="modal-actions revision-actions">
+          <Button type="button" variant="secondary" onClick={onClose}>{t(LIBELLES.fermer)}</Button>
+          {onShare && <Button type="button" onClick={onShare}>{t("Préparer le partage")}</Button>}
+        </footer>
+      )}
+    >
       <p className="muted">{t("Cet aperçu n’envoie rien au client.")}</p>
       <div className="preview-scroll">
         <QuoteDocument {...document} />
       </div>
-      <footer className="modal-actions">
-        <Button type="button" variant="secondary" onClick={onClose}>{t(LIBELLES.fermer)}</Button>
-        {onShare && <Button type="button" onClick={onShare}>{t("Préparer le partage")}</Button>}
-      </footer>
     </Modal>
   );
 }

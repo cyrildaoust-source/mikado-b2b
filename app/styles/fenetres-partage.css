@@ -1,0 +1,72 @@
+/* Un seul défilement pour le devis et ses avertissements. Le document
+   conserve son propre fond et peut encore défiler horizontalement. */
+.document-preview-dialog .preview-scroll {
+  max-height: none;
+  margin-inline: 0;
+}
+.document-preview-dialog .modal-scroll > p,
+.share-dialog .share-dialog-recap,
+.share-dialog .share-dialog-tabs {
+  margin: 0;
+}
+.document-preview-dialog .modal-scroll > p,
+.share-dialog .modal-scroll p { max-width: var(--mesure); }
+.share-dialog .share-dialog-preview,
+.quote-check { grid-template-columns: minmax(0, 1fr); }
+.share-dialog .share-dialog-body textarea { field-sizing: fixed; }
+.share-dialog .share-dialog-frame { min-width: 0; }
+.quote-check .quote-check-impact small { white-space: normal; }
+
+/* Les réglages suivent le modèle choisi. La barre d’actions reste alignée
+   quand l’aperçu et le téléchargement sont indisponibles. */
+.presentation-dialog .presentation-body {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.presentation-dialog .presentation-options { min-width: 0; }
+.presentation-dialog .presentation-status {
+  margin: var(--espace-8) 0 0;
+  color: var(--couleur-8a4b0f);
+}
+.modal-actions:is(.revision-actions, .share-actions, .presentation-actions, .check-actions) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, var(--taille-220)));
+  justify-content: end;
+  align-items: stretch;
+  gap: var(--espace-8);
+}
+.modal-actions.revision-actions {
+  grid-template-columns: auto minmax(0, var(--taille-300));
+}
+.modal-actions.share-actions > :only-child { grid-column: 2; }
+.modal-actions.presentation-actions {
+  grid-template-columns: repeat(4, minmax(0, var(--taille-180)));
+}
+.modal-actions.presentation-actions > :first-child:nth-last-child(3) { grid-column: 2; }
+.modal-actions:is(.revision-actions, .share-actions, .presentation-actions, .check-actions) > * {
+  min-width: 0;
+  min-height: var(--touch);
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .presentation-dialog .presentation-model {
+    grid-template-columns: var(--taille-64) minmax(0, 1fr);
+    gap: var(--espace-4) var(--espace-12);
+    overflow-wrap: anywhere;
+  }
+  .modal-actions.presentation-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .modal-actions.presentation-actions > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .modal-actions:is(.revision-actions, .share-actions, .presentation-actions, .check-actions) > * {
+    padding-inline: var(--espace-8);
+    line-height: var(--interligne-1-25);
+    min-height: var(--taille-56);
+  }
+}
+@media (max-width: 374px) {
+  .modal-actions:is(.revision-actions, .share-actions) > * { min-height: var(--taille-72); }
+}

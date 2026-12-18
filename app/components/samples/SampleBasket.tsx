@@ -209,40 +209,42 @@ export function SampleBasketList({
 
   return (
     <div className="sample-basket">
-      <ul className="sample-basket-items">
-        {items.map((i) => (
-          <li key={i.variantId}>
-            {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
-            <span className="sample-basket-what">
-              <small className="muted">
-                <BrandLink vendor={i.vendor} />
-              </small>
-              <Link
-                to={keepQuote(`/app/catalogue/${i.productId.split("/").pop()}?variante=${i.variantId.split("/").pop()}`)}
-                onClick={onNavigate}
+      <div className="sample-basket-selection">
+        <ul className="sample-basket-items">
+          {items.map((i) => (
+            <li key={i.variantId}>
+              {i.image ? <img src={sized(i.image, 120)} alt="" loading="lazy" /> : <span className="thumb" />}
+              <span className="sample-basket-what">
+                <small className="muted">
+                  <BrandLink vendor={i.vendor} />
+                </small>
+                <Link
+                  to={keepQuote(`/app/catalogue/${i.productId.split("/").pop()}?variante=${i.variantId.split("/").pop()}`)}
+                  onClick={onNavigate}
+                >
+                  {tidy(i.title)}
+                </Link>
+                {(i.finish || i.sku) && (
+                  <small>{[i.finish, i.sku && t("réf. {sku}", { sku: i.sku })].filter(Boolean).join(" · ")}</small>
+                )}
+              </span>
+              <Button
+                variant="link"
+                type="button"
+                aria-label={t("Retirer {title}", { title: [i.title, i.finish].filter(Boolean).join(" · ") })}
+                disabled={busy || !basket.ready}
+                onClick={() => {
+                  basket.remove(i.variantId);
+                  setRemoved(i);
+                }}
               >
-                {tidy(i.title)}
-              </Link>
-              {(i.finish || i.sku) && (
-                <small>{[i.finish, i.sku && t("réf. {sku}", { sku: i.sku })].filter(Boolean).join(" · ")}</small>
-              )}
-            </span>
-            <Button
-              variant="link"
-              type="button"
-              aria-label={t("Retirer {title}", { title: [i.title, i.finish].filter(Boolean).join(" · ") })}
-              disabled={busy || !basket.ready}
-              onClick={() => {
-                basket.remove(i.variantId);
-                setRemoved(i);
-              }}
-            >
-              {t("Retirer")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-      {undo}
+                {t("Retirer")}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {undo}
+      </div>
       <form
         className="sample-basket-form"
         method="post"
@@ -357,11 +359,12 @@ export function SampleBasketPanel({
   const keepQuote = useCatalogueLinks();
 
   return (
-    <Modal title={t("Échantillons à demander")} onClose={onClose} className="sample-basket-panel">
-      <SampleBasketList key={basket.current?.userId} basket={basket} onNavigate={onClose} />
+    <Modal title={t("Échantillons à demander")} onClose={onClose} stable="xl" className="sample-basket-panel" footer={
       <p className="sample-basket-foot">
         <Link to={keepQuote("/app/echantillons")}>{t("Choisir des finitions")}</Link> · <Link to={keepQuote("/app/echantillons?onglet=demandes")}>{t("Suivre mes demandes")}</Link>
       </p>
+    }>
+      <SampleBasketList key={basket.current?.userId} basket={basket} onNavigate={onClose} />
     </Modal>
   );
 }

@@ -24,17 +24,30 @@ export function useDialogOpener() {
   };
 }
 
+// Les actions empilées et les libellés sur plusieurs lignes demandent un
+// peu plus de place sur téléphone. Le contenu ne change jamais ce gabarit.
+export const dialogHeights = {
+  sm: "h-(--taille-360)",
+  md: "h-(--taille-480) max-sm:h-(--taille-560)",
+  lg: "h-(--taille-600) max-sm:h-(--taille-640)",
+  xl: "h-(--taille-760)",
+};
+
 export function Modal({
   title,
   children,
   onClose,
   wide = false,
+  stable,
+  footer,
   className,
 }: {
   title: ReactNode;
   children: ReactNode;
   onClose: () => void;
   wide?: boolean;
+  stable?: keyof typeof dialogHeights;
+  footer?: ReactNode;
   className?: string;
 }) {
   const focus = useDialogOpener();
@@ -44,6 +57,11 @@ export function Modal({
         className={cn(
           "max-h-(--taille-92dvh) min-w-0 grid-cols-1 overflow-y-auto overscroll-contain border-0 text-sm max-sm:p-4",
           wide && "sm:max-w-5xl",
+          stable && dialogHeights[stable],
+          stable && "w-[calc(100%-var(--espace-32))] data-[state=open]:animate-none data-[state=closed]:animate-none",
+          stable && (footer
+            ? "grid-rows-[auto_minmax(var(--taille-96),1fr)_auto]"
+            : "grid-rows-[auto_minmax(var(--taille-96),1fr)]"),
           className,
         )}
         aria-describedby={undefined}
@@ -64,7 +82,8 @@ export function Modal({
         <DialogHeader className="min-w-0 pr-6 text-left">
           <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
         </DialogHeader>
-        {children}
+        {stable ? <div className="modal-scroll">{children}</div> : children}
+        {footer}
       </DialogContent>
     </Dialog>
   );

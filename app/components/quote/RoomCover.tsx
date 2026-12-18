@@ -107,7 +107,7 @@ export function RoomEntry({ title, quoteId, custom, editable, disabled, onChange
         <span className="room-photo-feedback" role="status">{sending ? t("Envoi…") : t("Déposez la photo ici")}</span>
       )}
       {open && editable && (
-        <Modal title={label} onClose={() => {
+        <Modal title={label} stable="sm" onClose={() => {
           if (sending) return;
           setOver(false);
           setOpen(false);
@@ -122,19 +122,19 @@ export function RoomEntry({ title, quoteId, custom, editable, disabled, onChange
                   if (files?.length) void upload(files);
                   e.currentTarget.value = "";
                 }} />
-              <Button type="button" onClick={() => input.current?.click()} disabled={!available}>
+              <Button type="button" className="w-(--taille-180) max-w-full" onClick={() => input.current?.click()} disabled={!available}>
                 <Upload size={16} aria-hidden="true" />
                 {sending ? t("Envoi…") : t("Choisir une photo")}
               </Button>
             </div>
-            {error && <p role="alert">{t(error.text, error.vars)}</p>}
             {custom && (
               <Button type="button" variant="secondary" disabled={!available}
                 onClick={() => { onChange(); setOpen(false); }}>
                 {t("Revenir à la photo automatique")}
               </Button>
             )}
-            <p>{t("La photo reste dans le projet et n’apparaît pas sur le devis client.")}</p>
+            {error && <p role="alert" className="m-0">{t(error.text, error.vars)}</p>}
+            <p className="m-0">{t("La photo reste dans le projet et n’apparaît pas sur le devis client.")}</p>
           </div>
         </Modal>
       )}
