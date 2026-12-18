@@ -7,6 +7,35 @@
   font-display: block;
   font-weight: 600;
 }
+/* Pendant le chargement, le navigateur réserve la place du titre avec la
+   police locale. À 76 %, Georgia Bold garde les mêmes retours à la ligne
+   que Cormorant 600 sur le devis long de démonstration. */
+@font-face {
+  font-family: TitreProSecours;
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  font-weight: 600;
+  size-adjust: 76%;
+}
+/* Même fichier Inter préchargé que le texte courant. Les titres attendent
+   leur graisse sans changer le rendu des prix ou du corps de page. */
+@font-face {
+  font-family: InterTitres;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-display: block;
+  font-weight: 100 900;
+}
+/* Les fenêtres sont montées hors du conteneur pro. Les titres des cartes
+   et des carnets ne sont pas tous des éléments de titre HTML. */
+body:has(.pro-app[data-espace-pro]) :where(
+  h1, h2, h3, h4, h5, h6, [role="heading"], .menu-heading,
+  .cn-title-input, .cn-card-title, .project-open > strong, .task-copy > strong,
+  .photo-viewer-title, .mbe-present-title, .invoice-reconcile-title, .financier-title
+):not(:where(.b2b-paper *)) {
+  font-family: InterTitres, var(--font);
+}
+.pro-app[data-espace-pro] :is(.product-info h1, .catalogue-meta > strong) {
+  font-family: InterTitres, FicheSecours, var(--police-9);
+}
 .pro-app[data-espace-pro],
 .pro-app[data-espace-pro]:has(.quote-workspace) {
   --t-display: var(--texte-44);

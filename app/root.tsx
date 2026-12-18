@@ -186,7 +186,10 @@ export default function App() {
   const lang = usePageLang();
   useDictionary(lang);
   const { sheets, inline, route } = useZoneSheets();
-  const titleFont = app?.user && route && CORMORANT_PAGES.has(route);
+  const titleFont = app?.user && route && (
+    CORMORANT_PAGES.has(route) ||
+    (app.user.role === "admin" && (route === "routes/app.cabinet" || route === "routes/app.pratique"))
+  );
   const outil = sheets.find((href) => href === ensembleCss);
   useEffect(() => installSteadyButtons(), []);
   return (

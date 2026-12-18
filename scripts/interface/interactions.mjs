@@ -3,6 +3,46 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { fit } from "./parcours.mjs";
 
+// Une police « optional » peut être chargée en mémoire, mais ne jamais être
+// dessinée sur la première page. Lire les glyphes utilisés par Chromium.
+async function headingFonts(browser, urls) {
+  const page = await browser.newPage({ locale: "fr-BE", serviceWorkers: "block" });
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("DOM.enable");
+    await cdp.send("CSS.enable");
+    const rendered = async (selector) => {
+      await page.locator(selector).first().waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const { root } = await cdp.send("DOM.getDocument");
+      const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+      const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+      return fonts.filter((font) => font.glyphCount > 0).map((font) => font.postScriptName).sort();
+    };
+    let cold;
+    await page.route(/\.woff2$/, async (route) => {
+      if (cold) await new Promise((resolve) => setTimeout(resolve, 800));
+      await route.continue();
+    });
+    for (const [url, selector, expected] of [
+      [urls.architecte + "/app/compte", ".account-hero h1", "Inter"],
+      [urls.architecte + "/app/catalogue/221", ".product-info h1", "Inter"],
+      [urls.admin + "/app/admin", "main h1", "CormorantGaramond"],
+      [urls.admin + "/app/marques", ".mk-brand-title a > span", "Inter"],
+    ]) {
+      cold = true;
+      await page.goto(url);
+      const first = await rendered(selector);
+      cold = false;
+      await page.reload();
+      assert.deepEqual(first, await rendered(selector), `Police différente après actualisation de ${url}`);
+      assert.ok(first.some((name) => name.startsWith(expected)), `${url} · ${selector} · ${first.join(", ")}`);
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function paginate(page, origin, mobile) {
   await page.goto(origin + "/app/devis?q=Osier", { waitUntil: "networkidle" });
   const nav = page.locator('[data-slot="pagination"]');
@@ -575,6 +615,7 @@ export async function interactions(urls) {
   const browser = await chromium.launch();
   const errors = [];
   try {
+    await headingFonts(browser, urls);
     for (const mobile of [false, true]) {
       const page = await browser.newPage({
         locale: "fr-BE",

@@ -18,19 +18,15 @@
   font-weight: 400 500;
   size-adjust: 106%;
 }
+/* Les cartes du catalogue utilisent Inter 600, plus proche d’Arial gras. */
+@font-face {
+  font-family: FicheSecours;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  font-weight: 600;
+  size-adjust: 102.5%;
+}
 .pro-app[data-espace-pro] .product-info {
   font-family: "Inter", FicheSecours, var(--font);
-}
-/* Si la police préchargée arrive tard, garder le retour à la ligne du
-   premier affichage. Un changement de ligne du titre décalerait le prix. */
-@font-face {
-  font-family: FicheTitre;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
-  font-weight: 500;
-  font-display: optional;
-}
-.pro-app[data-espace-pro] .product-info h1 {
-  font-family: FicheTitre, FicheSecours, var(--police-9);
 }
 
 /* 1. Marque · catégorie · designer */
