@@ -514,6 +514,8 @@ export const nl = {
     "EENHEIDSPRIJS",
   "REMISE":
     "KORTING",
+  "Après remise":
+    "Na korting",
   "MONTANT":
     "BEDRAG",
   "Écart {amount}":

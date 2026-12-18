@@ -6,6 +6,7 @@ import {
   quoteSections,
   clientView,
   extraKind,
+  expandLine,
   costBreakdown,
   fiscalTotals,
   FRANCHISE_NOTICE,
@@ -56,7 +57,6 @@ export function QuoteDocument({
   calculation?: Calculation | null;
 }) {
   const { t, money, shortDate, lang } = tools(raw.language ?? "fr");
-  const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
   const milestone = (m: BillingMilestone) =>
     m.kind === "deposit"
       ? m.percent === 100
@@ -69,11 +69,14 @@ export function QuoteDocument({
           : t("Après livraison · 20 %");
   const s = raw.schemaVersion === 1 ? raw : inClientLanguage(franchiseView(clientView(raw))),
     linePrices = layout.prices === "lines",
-    showDiscount = !s.hideDiscounts && linePrices,
+    showAll = layout.alternatives,
+    showDiscount = linePrices && !s.hideDiscounts && (
+      s.groups.some((g) => g.items.some((i) => i.discount > 0 && (showAll || i.id === g.selected))) ||
+      s.extras.some((e) => e.discount > 0 && (showAll || e.selected))
+    ),
     cols = linePrices ? (showDiscount ? 6 : 5) : layout.prices === "rooms" ? 4 : 3,
     subtotals = showsSubtotals(layout),
-    roomAmounts = layout.prices !== "total",
-    showAll = layout.alternatives;
+    roomAmounts = layout.prices !== "total";
   if (s.schemaVersion === 1)
     return (
       <LegacyQuoteDocument
@@ -86,6 +89,11 @@ export function QuoteDocument({
   // Les révisions émises avant le choix du mode conservent leur présentation.
   const mode = s.vatFranchise ? "htva" : defaultPdfPriceMode(s, Boolean(issuedAt));
   const tvac = mode === "tvac";
+  const suffix = s.vatFranchise ? "" : ` ${tvac ? t("TVAC") : t("HTVA")}`;
+  const price = (cents: number) => money(cents) + suffix;
+  const known = (line: Line) => line.priceConfirmed &&
+    (!tvac || expandLine(line).every((part) => !part.taxable || part.vatRate !== null));
+  const signedPrice = (cents: number) => (cents > 0 ? "+" : "") + price(cents);
   const amountOf = (line: Line) => displayLineTotal(line, mode);
   const f = fiscalTotals(s),
     // Keep the PDF aligned with the editor and the Odoo milestone plan. Shopify
@@ -127,8 +135,9 @@ export function QuoteDocument({
   const note = (i: Line) =>
     !i.variantId ? i.detail || "" : layout.descriptions ? plainText(i.detail) : "";
 
+  const subtotal = (cents: number) => tvac && !f.complete ? t("À confirmer") : price(cents);
   const measure = (i: Line, priced = true) =>
-    publicMeasure(i, lang, priced && linePrices && !s.vatFranchise, issuedAt && !s.pdfPriceMode ? undefined : mode);
+    publicMeasure(i, lang, priced && linePrices && !s.vatFranchise && known(i), issuedAt && !s.pdfPriceMode ? undefined : mode);
   // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni
   // « Proposition de base » sous chaque ligne (parcours réel, 07/12/2026).
   const row = (
@@ -177,21 +186,16 @@ export function QuoteDocument({
       {layout.prices === "rooms" && <td />}
       {linePrices && (
       <>
-      <td data-label={t("PRIX UNITAIRE")}>{i.priceConfirmed ? money(displayUnitPrice(i, mode)) : t("À vérifier")}</td>
-      {showDiscount && <td data-label={t("REMISE")}>{i.discount ? `${i.discount} %` : "—"}</td>}
+      <td data-label={t("PRIX UNITAIRE")}>{known(i) ? price(displayUnitPrice(i, mode)) : t("À vérifier")}</td>
+      {showDiscount && <td data-label={t("REMISE")}>{i.discount ? `${i.discount.toLocaleString(lang, { maximumFractionDigits: 12 })} %` : "—"}</td>}
       <td data-label={t("MONTANT")}>
-        {selected && i.priceConfirmed ? (
-          money(amountOf(i))
-        ) : selected ? (
-          t("À vérifier")
-        ) : (
-          <>
-            <span className="excluded-price">
-              {i.priceConfirmed ? money(amountOf(i)) : t("À vérifier")}
-            </span>
-            <small>{t("indicatif / exclu")}</small>
-          </>
-        )}
+        <span>
+          <span className={selected ? undefined : "excluded-price"}>
+            {known(i) ? price(amountOf(i)) : t("À vérifier")}
+          </span>
+          {showDiscount && i.discount > 0 && known(i) && <small>{t("Après remise")}</small>}
+          {!selected && <small>{t("indicatif / exclu")}</small>}
+        </span>
       </td>
       </>
       )}
@@ -305,7 +309,7 @@ export function QuoteDocument({
               <span>
                 {index + 1}. {section.title}
               </span>
-              <span>{money(section.subtotal)}</span>
+              <span>{subtotal(section.subtotal)}</span>
             </a>
           ))}
         </nav>
@@ -341,7 +345,7 @@ export function QuoteDocument({
                       `${sectionIndex + 1}.${index + 1}${n ? String.fromCharCode(64 + n) : ""}`,
                       g.selected === i.id,
                       n
-                        ? `${t("Variante de {name}", { name: g.items[0].name })}${linePrices ? ` · ${t("Écart {amount}", { amount: signedMoney(amountOf(i) - amountOf(g.items[0])) })}` : ""}${i.qty !== g.items[0].qty ? ` · ${t("Quantité différente")}` : ""}`
+                        ? `${t("Variante de {name}", { name: g.items[0].name })}${linePrices && known(i) && known(g.items[0]) ? ` · ${t("Écart {amount}", { amount: signedPrice(amountOf(i) - amountOf(g.items[0])) })}` : ""}${i.qty !== g.items[0].qty ? ` · ${t("Quantité différente")}` : ""}`
                         : t("Proposition de base"),
                       g.items.length === 1,
                     ),
@@ -361,7 +365,7 @@ export function QuoteDocument({
               {subtotals && (
               <tr className="section-total">
                 <td colSpan={cols - 1}>{t("Sous-total {room}", { room: section.title })}</td>
-                <td>{money(section.subtotal)}</td>
+                <td>{subtotal(section.subtotal)}</td>
               </tr>
               )}
             </Fragment>
@@ -426,25 +430,25 @@ export function QuoteDocument({
           {roomAmounts && sections.map((section) => (
             <div key={section.id}>
               <span>{section.title}</span>
-              <span>{money(section.subtotal)}</span>
+              <span>{subtotal(section.subtotal)}</span>
             </div>
           ))}
           {roomAmounts && breakdown.options !== 0 && (
             <div>
               <span>{t("Options et prestations retenues")}</span>
-              <span>{money(breakdown.options)}</span>
+              <span>{subtotal(breakdown.options)}</span>
             </div>
           )}
           {roomAmounts && breakdown.delivery !== 0 && (
             <div>
               <span>{breakdown.deliveryName}</span>
-              <span>{money(breakdown.delivery)}</span>
+              <span>{subtotal(breakdown.delivery)}</span>
             </div>
           )}
-          {roomAmounts && roundingAdjustment !== 0 && (
+          {roomAmounts && f.complete && roundingAdjustment !== 0 && (
             <div>
               <span>{t("Ajustement d’arrondi fiscal")}</span>
-              <span>{signedMoney(roundingAdjustment)}</span>
+              <span>{signedPrice(roundingAdjustment)}</span>
             </div>
           )}
           {!s.vatFranchise && !tvac && (
