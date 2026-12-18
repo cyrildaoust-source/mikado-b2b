@@ -71,6 +71,7 @@ test("migration des fichiers sur PostgreSQL, reprise et pagination des clés ent
       VALUES ('Atelier', ${photo}, 'image/jpeg'), ('L''autre', ${photo}, NULL)`;
     await tx.$executeRaw`INSERT INTO "MoodImage" (id, data, mime)
       VALUES ('image-2', ${photo}, 'image/jpeg'), ('image-10', ${photo}, 'image/jpeg')`;
+    await tx.$executeRaw`INSERT INTO "MoodJournalPage" (id, data, mime) VALUES ('planche', ${photo}, 'image/jpeg')`;
     await tx.$executeRaw`INSERT INTO "ProjectNoteFile" (id, data, mime) VALUES ('note', ${pdf}, 'application/pdf')`;
     await tx.$executeRaw`INSERT INTO "NotebookFile" (id, data, mime) VALUES ('carnet', ${photo}, 'image/jpeg')`;
     await tx.$executeRaw`INSERT INTO "LibraryMaterial" (id, mime, remote, data)

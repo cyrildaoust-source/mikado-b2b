@@ -1,0 +1,111 @@
+/* Laisser le bouton Quitter hors de la feuille, même en mode portrait. */
+.mbe-present-slide.mbe-journal-slide {
+  padding: var(--espace-64) var(--espace-12) 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.mbe-journal-frame {
+  width: min(100%, max(var(--taille-960), var(--taille-100cqh) * 16 / 9));
+  min-height: min(100%, var(--taille-100cqw) * 9 / 16);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--papier-mikado-pro);
+  box-shadow: var(--ombre-13);
+}
+
+/* La même page est rendue à pleine définition dans les exports. */
+.mbe-journal-table {
+  container: journal / inline-size;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: clamp(var(--espace-16), var(--taille-4cqw), var(--espace-64));
+  color: var(--ink);
+  background: var(--papier-mikado-pro);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.mbe-journal-table h2 {
+  margin: 0;
+  font-size: clamp(var(--texte-26), var(--taille-4cqw), var(--texte-44));
+  line-height: var(--interligne-1-15);
+  letter-spacing: var(--approche-moins-0-02em);
+  font-weight: var(--graisse-600);
+}
+.mbe-journal-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: clamp(var(--texte-16), calc(var(--taille-100cqi) / 88), var(--texte-20));
+  line-height: var(--interligne-1-35);
+}
+.mbe-journal-table caption {
+  margin: var(--espace-8) 0 var(--espace-24);
+  text-align: left;
+  color: var(--ink-3);
+}
+.mbe-journal-table :is(th, td) {
+  padding: var(--espace-14) var(--espace-16) var(--espace-14) 0;
+  border-bottom: var(--trait-1) solid var(--couleur-d6d3cc);
+  text-align: left;
+  vertical-align: top;
+}
+.mbe-journal-table th {
+  font-weight: var(--graisse-600);
+}
+.mbe-journal-table thead th {
+  color: var(--bleu-mikado-pro);
+  border-color: currentColor;
+}
+.mbe-journal-table thead th:first-child {
+  width: 27%;
+}
+.mbe-journal-table thead th:nth-child(2) {
+  width: var(--taille-160);
+}
+.mbe-journal-table :is(th, td):last-child {
+  width: var(--taille-112);
+  padding-right: 0;
+  text-align: right;
+}
+.mbe-journal-table th span {
+  padding-right: var(--espace-8);
+  color: var(--bleu-mikado-pro);
+}
+@container journal (max-width: 720px) {
+  .mbe-journal-table thead {
+    position: absolute;
+    width: var(--taille-1);
+    height: var(--taille-1);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mbe-journal-table :is(table, tbody) {
+    display: block;
+  }
+  .mbe-journal-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espace-8);
+    border-top: var(--trait-1) solid var(--couleur-d6d3cc);
+    padding-block: var(--espace-16);
+  }
+  .mbe-journal-table tbody :is(th, td) {
+    border: 0;
+    padding: 0;
+  }
+  .mbe-journal-table tbody th,
+  .mbe-journal-table tbody td:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .mbe-journal-table tbody td:nth-child(2),
+  .mbe-journal-table tbody td:last-child {
+    grid-row: 3;
+    width: auto;
+    color: var(--ink-3);
+    font-size: var(--texte-14);
+  }
+  .mbe-journal-table tbody td:last-child::before {
+    content: attr(data-label) " ";
+  }
+}

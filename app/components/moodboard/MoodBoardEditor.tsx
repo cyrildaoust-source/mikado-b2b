@@ -1,7 +1,7 @@
 import { shrink } from "../../lib/shrink";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
 import { Toggle } from "~/components/ui/toggle";
-import { Check, Pencil } from "lucide-react";
+import { BookOpen, Check, Pencil } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { shownError, type Shown } from "../../lib/browser-error";
 import { KeyedError } from "../../lib/keyed-error";
@@ -21,6 +21,8 @@ import { createPortal, flushSync } from "react-dom";
 import { Link } from "react-router";
 import type { Upload } from "../../domain/moodboard-schema";
 import { BoardView } from "./BoardView";
+import { ProjectJournal } from "./ProjectJournal";
+import { namedBoards, type JournalEntry } from "../../domain/project-journal";
 import { textEditorStyle } from "../textEditorStyle";
 import { AlignLeft, AlignCenter, AlignRight, Undo2, Redo2, Trash2 } from "lucide-react";
 import { useToast } from "../ui/Toast";
@@ -54,7 +56,6 @@ import {
   mergePages,
   newId,
   photoHeight,
-  projectPages,
   replacePhoto,
   resize,
   restack,
@@ -90,6 +91,7 @@ import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 
 const loadPresenter = () => import("./Presenter");
+const JOURNAL = "#journal";
 const loadCrop = () => import("./CropDialog");
 const loadModal = () => import("../quote/Modal");
 const loadMaterials = () => import("./Materials");
@@ -183,6 +185,9 @@ type Props = {
   project: string;
   client: string;
   sections: BoardSection[];
+  journal: JournalEntry[];
+  quoteRevision: string;
+  archived: boolean;
   mood: MoodState;
   createdFirstRoom: boolean;
   revision: string;
@@ -259,6 +264,9 @@ export function MoodBoardEditor({
   project,
   client,
   sections,
+  journal: initialJournal,
+  quoteRevision,
+  archived,
   mood,
   createdFirstRoom,
   revision,
@@ -286,10 +294,14 @@ export function MoodBoardEditor({
   const library = libraryAll ?? libraryHead;
   const [boards, setBoards] = useState<Board[]>(mood.boards);
   const firstRoom = sections.find((s) => s.key !== WHOLE_PROJECT)?.key || "";
-  const [key, setKey] = useState(firstRoom);
+  const [journal, setJournal] = useState(initialJournal);
+  const [key, setKey] = useState(initialJournal.length ? JOURNAL : firstRoom);
   const [page, setPage] = useState(firstRoom);
-  const overview = key === WHOLE_PROJECT;
+  const lastRoom = useRef({ key: firstRoom, page: firstRoom });
+  const overview = key === WHOLE_PROJECT || key === JOURNAL;
+  const tabs = [{ key: JOURNAL, title: tt("Journal du projet") }, ...sections];
   const openRoom = (room: string, pageKey = room) => {
+    if (!overview) lastRoom.current = { key, page };
     setKey(room);
     setPage(pageKey);
     setSelected(null);
@@ -659,6 +671,9 @@ export function MoodBoardEditor({
   );
 
   const atOpen = useRef({ sections, boards: mood.boards, createdFirstRoom, layoutFor, scheduleSave });
+  const [composing, setComposing] = useState(() => sections.some(
+    (s) => s.key !== WHOLE_PROJECT && !mood.boards.some((b) => b.key === s.key),
+  ));
 
   useEffect(() => {
     const open = atOpen.current;
@@ -673,6 +688,7 @@ export function MoodBoardEditor({
     let alive = true;
     void Promise.all(missing.map((s) => open.layoutFor(s))).then((made) => {
       if (!alive) return;
+      setComposing(false);
       setBoards((cur) => {
         const next = [
           ...cur,
@@ -1062,7 +1078,7 @@ export function MoodBoardEditor({
     const onKey = (e: KeyboardEvent) => {
       // SAFETY: le pointerdown vient d'un élément de la planche.
       const target = e.target as HTMLElement;
-      if (e.defaultPrevented || target.closest('[role="menu"], [role="dialog"]')) return;
+      if (overview || e.defaultPrevented || target.closest('[role="menu"], [role="dialog"]')) return;
       const typing = target.closest(
         "input, textarea, select, [contenteditable]",
       );
@@ -1192,9 +1208,24 @@ export function MoodBoardEditor({
     const next = withoutUpload(latest.current);
     saved.current.boards = withoutUpload(saved.current.boards);
     setBoards(next);
-    latest.current = next;
+    // La suppression retire aussi les occurrences côté serveur. Reprendre
+    // la révision confirmée avant de figer une étape, même sans autre geste.
+    scheduleSave(next);
     setPast([]);
     setFuture([]);
+  }
+
+  async function recordStep(body: FormData) {
+    await flush();
+    if (dirty.current) throw Error("Enregistrez d'abord la planche.");
+    if (boards !== latest.current) throw Error("Les planches ont changé. Vérifiez-les avant de réessayer.");
+    body.set("revision", saved.current.revision);
+    body.set("quoteRevision", quoteRevision);
+    const r = await fetch(`/app/quotes/${id}/moodboard/journal`, { method: "POST", body });
+    const result = await r.json().catch(() => null);
+    if (!r.ok || !Array.isArray(result?.journal))
+      throw new KeyedError(result?.error || "Enregistrement impossible.");
+    setJournal(result.journal);
   }
 
   async function download(
@@ -1339,7 +1370,6 @@ export function MoodBoardEditor({
       : status === "error"
         ? tt("Non enregistré")
         : tt("Enregistré");
-  const nonEmpty = boards.some((b) => b.itemsBackToFront.length);
   const preparing =
     !!section && !overview && !boards.some((b) => b.key === page);
   // La première vignette garde sa place pendant le calcul de la disposition.
@@ -1358,25 +1388,11 @@ export function MoodBoardEditor({
       }),
     );
   };
-  const slides = useMemo(
-    () => projectPages(boards, sections.map((s) => s.key))
-      .filter((b) => b.itemsBackToFront.length),
-    [boards, sections],
-  );
-  const roomTitle = (room: string) =>
-    sections.find((s) => s.key === room)?.title || "";
-  const presentable = presenting ? slides.map((b, _i, all) => {
-    const same = all.filter((x) => roomOf(x) === roomOf(b));
-    return {
-      key: b.key,
-      room: roomOf(b),
-      title:
-        same.length > 1
-          ? `${roomTitle(roomOf(b))} · ${same.indexOf(b) + 1}/${same.length}`
-          : roomTitle(roomOf(b)),
-      board: b,
-    };
-  }) : [];
+  const slides = useMemo(() => namedBoards(boards, sections), [boards, sections]);
+  const nonEmpty = slides.length > 0;
+  const presentable = presenting ? slides.map(({ board, title }) => ({
+    key: board.key, room: roomOf(board), title, board,
+  })) : [];
 
   const exportItems = (
     <>
@@ -1465,6 +1481,22 @@ export function MoodBoardEditor({
       {children}
     </RowMenu>
   );
+  const notice = message && (
+    <p role="alert" className="mood-message mbe-message error">
+      <span>{tt(message.text, message.vars)}</span>
+      <span className="mood-message-actions">
+        {message.save && (
+          <Button variant="link" type="button" onClick={() => {
+            setStatus("saving");
+            void flush();
+          }}>{tt("Réessayer")}</Button>
+        )}
+        <Button variant="link" type="button" onClick={() => setMessage(null)}>
+          {tt(LIBELLES.fermer)}
+        </Button>
+      </span>
+    </p>
+  );
   const libraryHint = libraryOpen
     ? tt("Replier la bibliothèque")
     : tt("Ouvrir la bibliothèque");
@@ -1526,7 +1558,7 @@ export function MoodBoardEditor({
             <span className={`mbe-status ${status}`} role="status" data-saving={tt("Enregistrement…")}>
               <span>{saveLabel}</span>
             </span>
-            <span className="mbe-history">{historyButtons}</span>
+            {!overview && <span className="mbe-history">{historyButtons}</span>}
             <RowMenu
               className="mbe-export"
               label={tt("Exporter")}
@@ -1557,7 +1589,7 @@ export function MoodBoardEditor({
               <span className="mbe-label">{tt("Diaporama")}</span>
             </button>
             <RowMenu label={tt("Autres actions")} className="mbe-top-menu"
-              offline={(close) => <LocalActions title={tt("Autres actions")} close={close} actions={[
+              offline={(close) => <LocalActions title={tt("Autres actions")} close={close} actions={overview ? [] : [
                 { label: tt("Annuler"), run: undo, disabled: !past.length },
                 { label: tt("Rétablir"), run: redo, disabled: !future.length },
               ]} />}>
@@ -1567,10 +1599,10 @@ export function MoodBoardEditor({
               <DropdownMenuItem asChild>
                 <Link to={quoteLink + "/carnet"}>{tt("Tableaux blancs du projet")}</Link>
               </DropdownMenuItem>
-              <DropdownMenuGroup className="mbe-top-menu-history">
+              {!overview && <DropdownMenuGroup className="mbe-top-menu-history">
                 <DropdownMenuItem disabled={!past.length} onSelect={undo}>{tt("Annuler")}</DropdownMenuItem>
                 <DropdownMenuItem disabled={!future.length} onSelect={redo}>{tt("Rétablir")}</DropdownMenuItem>
-              </DropdownMenuGroup>
+              </DropdownMenuGroup>}
               <DropdownMenuSeparator />
               {exportItems}
             </RowMenu>
@@ -1578,12 +1610,12 @@ export function MoodBoardEditor({
         )}
       </header>
 
-      {sections.length > 1 && (
+      {sections.length > 0 && (
         <nav className="mbe-rooms" aria-label={tt("Pièces")}>
           <RowMenu
-            label={tt("Pièce : {title}", { title: section?.title || "" })}
+            label={key === JOURNAL ? tt("Journal du projet") : tt("Pièce : {title}", { title: section?.title || "" })}
             className="mbe-room-menu"
-            offline={(close) => <LocalActions title={tt("Pièces")} close={close} actions={sections.map((s) => ({
+            offline={(close) => <LocalActions title={tt("Pièces")} close={close} actions={tabs.map((s) => ({
               label: s.title, run: () => openRoom(s.key), disabled: key === s.key,
             }))} />}
             summary={
@@ -1592,34 +1624,41 @@ export function MoodBoardEditor({
                   className="mbe-room-current"
                   data-coupe-admise="En paysage compact, nom entier dans le menu des pièces et son infobulle"
                 >
-                  {section?.title}
+                  {key === JOURNAL ? tt("Journal du projet") : section?.title}
                 </span>
                 <ChevronIcon down />
               </>
             }
           >
             <DropdownMenuRadioGroup value={key} onValueChange={openRoom}>
-              {sections.map((s) => (
+              {tabs.map((s) => (
                 <DropdownMenuRadioItem key={s.key} value={s.key}>{s.title}</DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           </RowMenu>
           <TabsList className="w-full justify-start" aria-label={tt("Planches")}>
-            {sections.map((s) => (
+            {tabs.map((s) => (
               <TabsTrigger
                 key={s.key}
                 value={s.key}
                 className="flex-none px-3 text-center whitespace-normal"
                 title={s.title}
               >
-                {s.title}
+                {s.key === JOURNAL && <BookOpen aria-hidden="true" />}{s.title}
               </TabsTrigger>
             ))}
           </TabsList>
         </nav>
       )}
 
-      {sections.length === 0 ? (
+      {key === JOURNAL ? (
+        <TabsContent value={JOURNAL} className="mbe-overview" aria-label={tt("Journal du projet")}>
+          {notice}
+          <ProjectJournal quoteId={id} entries={journal} count={slides.length}
+            archived={archived} preparing={composing || !!busy} save={recordStep}
+            onContinue={firstRoom ? () => openRoom(lastRoom.current.key, lastRoom.current.page) : undefined} />
+        </TabsContent>
+      ) : sections.length === 0 ? (
         <section className="empty-state mood-empty">
           <h2>{tt("Aucun produit dans ce devis")}</h2>
           <p>
@@ -1631,6 +1670,7 @@ export function MoodBoardEditor({
         </section>
       ) : overview ? (
         <ProjectOverview
+          notice={notice}
           rooms={sections.filter((s) => s.key !== WHOLE_PROJECT)}
           boards={boards}
           resolve={thumbResolve}
@@ -1976,33 +2016,7 @@ export function MoodBoardEditor({
                 </Button>
               </p>
             )}
-            {message && (
-              <p
-                role="alert"
-                className="mood-message mbe-message error"
-              >
-                <span>{tt(message.text, message.vars)}</span>
-                  <span className="mood-message-actions">
-                    {message.save && (
-                      <Button variant="link"
-                        type="button"
-                        onClick={() => {
-                          setStatus("saving");
-                          void flush();
-                        }}
-                      >
-                        {tt("Réessayer")}
-                      </Button>
-                    )}
-                    <Button variant="link"
-                      type="button"
-                      onClick={() => setMessage(null)}
-                    >
-                      {tt(LIBELLES.fermer)}
-                    </Button>
-                  </span>
-              </p>
-            )}
+            {notice}
 
             <div
               className="mbe-canvas-area"
@@ -2425,6 +2439,7 @@ export function MoodBoardEditor({
       {Presenter && presenting && (
         <Presenter
           slides={presentable}
+          journal={journal}
           start={Math.max(
             0,
             presentable.findIndex((s) => s.key === page),
@@ -2443,11 +2458,13 @@ export function MoodBoardEditor({
 }
 
 function ProjectOverview({
+  notice,
   rooms,
   boards,
   resolve,
   onOpen,
 }: {
+  notice: ReactNode;
   rooms: BoardSection[];
   boards: Board[];
   resolve: (src: string) => string;
@@ -2456,6 +2473,7 @@ function ProjectOverview({
   const { tx } = useT();
   return (
     <TabsContent value={WHOLE_PROJECT} className="mbe-overview">
+      {notice}
       {rooms.map((r) => {
         const list = roomPages(boards, r.key);
         return (

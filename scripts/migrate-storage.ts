@@ -17,6 +17,7 @@ export const storageFields: readonly Field[] = [
   { model: "FirmProfile", key: "userId", bytes: "logo", mime: "logoMime" },
   { model: "BrandSetting", key: "vendor", bytes: "logo", mime: "logoMime" },
   { model: "MoodImage", key: "id", bytes: "data", mime: "mime", required: true },
+  { model: "MoodJournalPage", key: "id", bytes: "data", mime: "mime", required: true },
   { model: "ProjectNoteFile", key: "id", bytes: "data", mime: "mime", required: true },
   { model: "LibraryMaterial", key: "id", bytes: "data", mime: "mime" },
   { model: "QuoteDecision", key: "id", bytes: "termsPdf" },

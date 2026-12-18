@@ -1,9 +1,33 @@
 import test from "node:test";
 import type { PrismaClient } from "@prisma/client";
 import { emptyQuote } from "../app/domain/quote";
-import { accessCheck, checkRecovery } from "../scripts/check-production";
+import { accessCheck, checkRecovery, checkStoredFiles } from "../scripts/check-production";
 import assert from "node:assert/strict";
 import { authChecks, inspectPreview } from "../scripts/supabase-preflight";
+
+test("en production, la table du journal ne peut manquer qu’avant sa première migration", async () => {
+  const tables: string[] = [];
+  function check(installed: boolean, attempted: boolean, pending = "") {
+    tables.length = 0;
+    const db = {
+      $queryRaw: (_sql: TemplateStringsArray, table?: { sql: string }) => {
+        if (!table) return [{ installed, attempted }];
+        tables.push(table.sql);
+        return [{ pending: table.sql === pending }];
+      },
+    } as unknown as PrismaClient;
+    return checkStoredFiles(db);
+  }
+  await check(false, false);
+  assert.ok(tables.includes('"MoodImage"'));
+  assert.ok(!tables.includes('"MoodJournalPage"'));
+  await assert.rejects(check(false, false, '"MoodImage"'));
+  await assert.rejects(check(false, true));
+  await assert.rejects(check(true, false, '"MoodJournalPage"'));
+  await assert.rejects(check(true, true, '"MoodJournalPage"'));
+  await check(true, true);
+  assert.ok(tables.includes('"MoodJournalPage"'));
+});
 
 test("la préparation refuse les inscriptions publiques et les réponses incomplètes", async () => {
   const ready = (s?: Parameters<typeof authChecks>[0]) => Object.values(authChecks(s)).every(Boolean);
