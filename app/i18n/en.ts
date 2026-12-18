@@ -932,6 +932,8 @@ export const en = {
     "Materials",
   "Pièces détachées":
     "Spare parts",
+  "Pièces de rechange":
+    "Replacement parts",
   "Visites":
     "Visits",
   "Activité":

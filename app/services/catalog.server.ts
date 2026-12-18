@@ -22,6 +22,7 @@ import {
   type Universe,
 } from "../domain/categories";
 import db from "../db.server";
+import { compatibleParts } from "./compatible-parts.server";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
 import { splitPriceCategories, type PriceCategories } from "../domain/price-categories";
@@ -29,7 +30,7 @@ import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
 import { leadTimeLabel } from "../domain/lead-time";
 import { sourcedBrands } from "./lead-times.server";
-import { isSparePart, shelfOf, shelfQuery, type Shelf } from "../domain/spare-parts";
+import { isSparePart, shelfOf, shelfQuery, type CompatiblePart, type Shelf } from "../domain/spare-parts";
 import { KeyedError } from "../lib/keyed-error";
 import { jeton } from "../design/jetons";
 
@@ -76,6 +77,7 @@ export type CatalogProduct = CatalogCard & {
   productVariants: CatalogVariant[];
   priceCategories: PriceCategories | null;
   hiddenVariants?: number;
+  spareParts?: CompatiblePart[];
 };
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
@@ -596,17 +598,25 @@ export async function getCatalogProduct(
   const rules = await brandRules();
   if (!admin) {
     const p = demoProducts.find((x) => x.numericId === numericId);
-    return p && isVisible(p, rules) ? p : null;
+    if (!p || !isVisible(p, rules)) return null;
+    const part = withSpecs && demoProducts.find((x) => x.numericId === demoParts.get(numericId));
+    if (!part || !part.sparePart || !isVisible(part, rules)) return p;
+    return { ...p, spareParts: [{
+      numericId: part.numericId,
+      title: part.title,
+      skus: numericId === "102" ? ["DEMO-102-1"] : undefined,
+    }] };
   }
   const read = () =>
     Promise.all([
       shopInfo(admin),
     !withSpecs
       ? { product: null }
-      : gql<{ product: { metafields: { nodes: RawMetafield[] } } | null }>(
+      : gql<{ product: { parts?: { value: string } | null; metafields: { nodes: RawMetafield[] } } | null }>(
       admin,
       `query CatalogSpecs($id: ID!) {
         product(id: $id) {
+          parts: metafield(namespace: "mikado_pro", key: "spare_parts") { value }
           metafields(first: 50) {
             nodes { namespace key type value definition { name }
               references(first: 4) { nodes { ... on Metaobject { displayName } } } }
@@ -678,8 +688,14 @@ export async function getCatalogProduct(
   } catch {
     base = card({ ...p, priceRangeV2: null }, info.taxesIncluded, sourced);
   }
+  const readParts = () => compatibleParts(admin, base, specs.product?.parts?.value, (part) => isVisible(part, rules));
+  const spareParts = specs.product?.parts?.value
+    ? await (cached ? memo(`parts:${numericId}`, 60_000, readParts) : readParts())
+        .catch(() => [])
+    : [];
   return {
     ...base,
+    spareParts,
     publicTags: [...new Set(p.tags?.filter(tagLabel) ?? [])],
     minPrice: Number.isFinite(base.minPrice) ? base.minPrice : Math.min(...prices),
     maxPrice: Number.isFinite(base.maxPrice) ? base.maxPrice : Math.max(...prices),
@@ -834,6 +850,8 @@ const realDemo = (): CatalogProduct[] =>
   DEMO_REEL.map(([n, title, vendor, type, variants]) =>
     demo(n, title, vendor, type, "ACTIVE", DEMO_COLORS[n % DEMO_COLORS.length], variants.map(([t, sku, euros]) => [t, Math.round(euros * 100), sku])),
   );
+
+const demoParts = new Map([["101", "110"], ["102", "112"], ["103", "111"]]);
 
 export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE === "reel" ? realDemo() : [
   demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", jeton("--couleur-6b5b4b"), [["Chêne naturel", 24000], ["Noyer", 27500]]),
