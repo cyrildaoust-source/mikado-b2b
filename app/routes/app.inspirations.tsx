@@ -234,7 +234,13 @@ export default function Inspirations() {
   );
 }
 
-type GalleryState = ScenePage & ReturnType<typeof extendLayout> & { seen: Set<string> };
+type Placement = ReturnType<typeof extendLayout>;
+type Batch = { offset: number; scenes: Scene[]; positions?: Placement["positions"] };
+type GalleryState = Omit<ScenePage, "scenes"> & Omit<Placement, "positions"> & {
+  seen: Set<string>;
+  batches: Batch[];
+  count: number;
+};
 
 // Comme dans le catalogue, rétablir toute la hauteur avant ScrollRestoration au retour d'une fiche.
 const recentGalleries = new Map<string, GalleryState>();
@@ -244,13 +250,24 @@ function appendScenes(current: GalleryState, page: ScenePage): GalleryState {
 
   const seen = new Set(current.seen);
   const added = page.scenes.filter((scene) => newScene(seen, scene));
-  const placement = extendLayout(current.layout, added);
+  const { layout, ends, positions } = extendLayout(current.layout, added);
+  const batch = { offset: current.count, scenes: added, positions };
 
   return {
-    ...placement, seen, next: page.next, failed: false,
-    scenes: current.scenes.concat(added), positions: current.positions.concat(placement.positions),
+    layout, ends, seen, next: page.next, failed: false,
+    count: current.count + added.length,
+    batches: added.length ? [...current.batches, batch] : current.batches,
   };
 }
+
+// Sur les téléphones à densité triple, viser deux pixels par point dans la grille.
+// La visionneuse conserve ses propres sources haute résolution.
+const thumbnailSizes = [
+  `(max-width: ${jeton("--rupture-520")}) and (min-resolution: 3dppx) calc(${jeton("--taille-46vw")} * 2 / 3)`,
+  `(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-46vw")}`,
+  `(max-width: ${jeton("--rupture-1000")}) ${jeton("--taille-33vw")}`,
+  jeton("--taille-300"),
+].join(", ");
 
 const SceneCard = memo(function SceneCard({ item, saved, priority, compact, source, open, position, measure }: {
   item: Scene;
@@ -278,10 +295,11 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, compact, sour
             {retry ? t("Réessayer") : t("Cette image n’est plus disponible.")}
           </span>
         ) : (
-          <img src={sized(item.image, 640)} alt={item.alt} width={item.width} height={item.height}
-            sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-46vw")}, (max-width: ${jeton("--rupture-1000")}) ${jeton("--taille-33vw")}, ${jeton("--taille-300")}`}
-            srcSet={widths(item.image, compact ? [180, 240] : [180, 240, 320, 400, 480, 640, 960])}
+          <img alt={item.alt} width={item.width} height={item.height}
             decoding="async" loading={priority ? "eager" : "lazy"} {...(priority && { fetchpriority: "high" })}
+            sizes={thumbnailSizes}
+            srcSet={widths(item.image, compact ? [180, 240] : [180, 240, 320, 400, 480, 640, 960])}
+            src={sized(item.image, compact ? 240 : 640)}
             ref={(img) => {
               if (!img?.currentSrc || !img.complete) return;
               if (img.naturalWidth) measure?.(item, img);
@@ -303,6 +321,74 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, compact, sour
   );
 });
 
+// Les lots déjà affichés gardent leurs éléments React, dans une seule liste en ordre de lecture.
+const SceneBatch = memo(function SceneBatch({ batch, open, compact, saved, measure, sources }: {
+  batch: Batch;
+  open: (scene: Scene) => void;
+  compact: boolean;
+  saved: Set<string>;
+  measure: (item: Scene, image: HTMLImageElement) => void;
+  sources?: Map<string, string>;
+}) {
+  return batch.scenes.map((item, index) => (
+    <SceneCard key={item.id ?? item.imageKey} item={item} open={open} compact={compact}
+      saved={saved.has(item.imageKey)} priority={batch.offset + index < 4} position={batch.positions?.[index]}
+      measure={batch.positions && !(item.width && item.height) ? measure : undefined}
+      source={item.collection ? sources?.get(item.collection) : undefined} />
+  ));
+});
+
+// Deux hauteurs d'écran, avec des bornes pour le paysage et les grands écrans.
+function thumbnailLead() {
+  return Math.min(1800, Math.max(960, window.innerHeight * 2));
+}
+
+function useThumbnailLead(enabled: boolean, count: number) {
+  const list = useRef<HTMLUListElement>(null);
+  const watched = useRef(0);
+  const observer = useRef<IntersectionObserver>();
+  const [lead, setLead] = useState(0);
+
+  // Laisser le navigateur décider au repos et sur les connexions économes.
+  useEffect(() => {
+    if (!enabled || limitedConnection() || !("IntersectionObserver" in window)) return;
+    const start = () => setLead(thumbnailLead());
+    window.addEventListener("scroll", start, { passive: true, once: true });
+
+    return () => window.removeEventListener("scroll", start);
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!lead) return;
+    const ahead = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !(target instanceof HTMLImageElement)) continue;
+        ahead.unobserve(target);
+        if (!target.complete) target.loading = "eager";
+      }
+    }, { rootMargin: `0px 0px ${lead}px` });
+    observer.current = ahead;
+
+    return () => {
+      ahead.disconnect();
+      observer.current = undefined;
+      watched.current = 0;
+    };
+  }, [lead]);
+
+  useEffect(() => {
+    if (!list.current || !observer.current) return;
+    const children = list.current.children;
+    for (let i = watched.current; i < count; i++) {
+      const image = children[i]?.querySelector("img");
+      if (image && !image.complete && image.loading === "lazy") observer.current.observe(image);
+    }
+    watched.current = count;
+  }, [lead, count]);
+
+  return { list, lead };
+}
+
 function Gallery({ entry, target, titles, open }: {
   entry: string;
   target: string;
@@ -318,49 +404,65 @@ function Gallery({ entry, target, titles, open }: {
   const [gallery, setGallery] = useState<GalleryState>(() => {
     const restored = navigationType === "POP" && page ? recentGalleries.get(entry) : undefined;
     const empty: GalleryState = {
-      ...extendLayout(emptyLayout(), []), seen: new Set(), scenes: [], next: null, failed: false,
+      layout: emptyLayout(), ends: [], seen: new Set(), count: 0, batches: [], next: null, failed: false,
     };
 
     return restored ?? (page ? appendScenes(empty, page) : empty);
   });
 
-  const { scenes, positions, ends, next, failed } = gallery;
-  const list = useRef<HTMLUListElement>(null);
+  const { count, ends, next, failed } = gallery;
+  const { list, lead } = useThumbnailLead(!!page && !lightThumbnails, count);
   const sentinel = useRef<HTMLLIElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const requested = useRef<string>();
+  const [prepared, setPrepared] = useState<ScenePage>();
   const focusIndex = useRef<number>();
   const fetcherId = useId();
   const { load, data, state } = useFetcher<typeof loader>({ key: fetcherId + next });
   const loading = state !== "idle" || requested.current === next;
 
   useEffect(() => {
-    if (!page || !scenes.length) return;
+    if (!page || !count) return;
     recentGalleries.delete(entry);
     recentGalleries.set(entry, gallery);
 
     if (recentGalleries.size > 5) recentGalleries.delete(recentGalleries.keys().next().value!);
   }, [entry, page, gallery]);
 
-  const loadMore = useCallback((fromKeyboard = false) => {
+  const loadMore = useCallback((fromKeyboard = moreButton.current === document.activeElement) => {
     if (!next || loading || requested.current) return;
+    if (fromKeyboard) focusIndex.current = count;
+    if (prepared) {
+      setPrepared(undefined);
+      setGallery((current) => appendScenes(current, prepared));
+      return;
+    }
     requested.current = next;
-    focusIndex.current = fromKeyboard ? scenes.length : undefined;
     void load(browse(target, q, next) + "&suite=1");
-  }, [load, loading, next, q, target, scenes.length]);
+  }, [load, loading, next, q, target, count, prepared]);
+
+  const canPrime = useCallback(() => !lead && page?.next === next && !lightThumbnails && !limitedConnection()
+    && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches, [lead, page?.next, next, lightThumbnails]);
 
   useEffect(() => {
     if (state !== "idle" || !next || !data?.page || requested.current !== next || data.after !== next || data.q !== q) return;
     requested.current = undefined;
     const result = data.page;
-    setGallery((current) => appendScenes(current, result));
-  }, [data, state, gallery, q]);
+    // Garder les données seules tant que la suite reste loin de l'écran.
+    // Monter les cartes dès maintenant déclencherait des téléchargements dans Chrome.
+    if (!failed && !result.failed && focusIndex.current === undefined && canPrime()) setPrepared(result);
+    else setGallery((current) => appendScenes(current, result));
+  }, [data, state, gallery, q, canPrime]);
 
   useEffect(() => {
     if (focusIndex.current === undefined || requested.current) return;
-    const first = list.current?.children[focusIndex.current]?.querySelector<HTMLButtonElement>(".scene-open");
+    // Un lot ne contenant que des doublons peut être immédiatement suivi du suivant.
+    const index = focusIndex.current;
+    if (!failed && next && count === index && "IntersectionObserver" in window) return;
     focusIndex.current = undefined;
     const button = moreButton.current;
+    if (document.activeElement !== document.body && document.activeElement !== button) return;
+    const first = list.current?.children[Math.min(index, count - 1)]?.querySelector<HTMLButtonElement>(".scene-open");
     (failed ? button : first ?? button)?.focus();
   }, [gallery]);
 
@@ -369,15 +471,19 @@ function Gallery({ entry, target, titles, open }: {
 
     if (!element || !next || failed || loading || !("IntersectionObserver" in window)) return;
 
+    // Sur téléphone, le premier balayage peut traverser tout le lot avant que
+    // le serveur réponde. Préparer la première suite en conservant les images lazy.
+    const prime = !prepared && canPrime();
+    const margin = lead ? `${lead * 2}px` : prime ? `${thumbnailLead()}px` : jeton("--taille-960");
     const observer = new IntersectionObserver(
       (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(); },
-      { rootMargin: `${jeton("--taille-960")} 0px` },
+      { rootMargin: `${jeton("--taille-960")} 0px ${margin}` },
     );
 
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [loadMore, next, failed, loading]);
+  }, [loadMore, next, failed, loading, lead, prepared, canPrime]);
 
   const savedSet = useMemo(() => new Set(saved.map((s) => s.imageKey)), [saved]);
 
@@ -386,28 +492,32 @@ function Gallery({ entry, target, titles, open }: {
     const { naturalWidth: width, naturalHeight: height } = image;
     if (!width || !height) return;
     setGallery((current) => {
-      const index = current.scenes.indexOf(item);
-      if (index < 0) return current;
-      const resized = current.scenes.slice();
-      resized[index] = { ...item, width, height };
+      const start = current.batches.findIndex((batch) => batch.scenes.includes(item));
+      if (start < 0) return current;
+      let layout = emptyLayout();
+      let ends = current.ends;
+      const batches = current.batches.map((batch, index) => {
+        const scenes = index === start
+          ? batch.scenes.map((scene) => scene === item ? { ...item, width, height } : scene)
+          : batch.scenes;
+        const placement = extendLayout(layout, scenes);
+        layout = placement.layout;
+        ends = placement.ends;
 
-      return { ...current, scenes: resized, ...extendLayout(emptyLayout(), resized) };
+        return index < start ? batch : { ...batch, scenes, positions: placement.positions };
+      });
+
+      return { ...current, batches, layout, ends };
     });
   }, []);
 
-  const visible: Scene[] = page ? scenes : saved.filter((s) =>
+  const collection = page ? [] : saved.filter((s) =>
     selected ? s.collection === selected : section === "lists" ? !s.quoteId : !!s.quoteId,
   );
 
-  const sources = page || selected ? undefined : titles;
-  const cards = useMemo(() => visible.map((item, index) => (
-    <SceneCard key={item.id ?? item.imageKey} item={item} open={open} compact={lightThumbnails}
-      saved={savedSet.has(item.imageKey)} priority={index < 4} position={positions[index]}
-      measure={positions[index] && !(item.width && item.height) ? measure : undefined}
-      source={item.collection ? sources?.get(item.collection) : undefined} />
-  )), [visible, open, lightThumbnails, savedSet, positions, measure, sources]);
+  const batches = page ? gallery.batches : [{ offset: 0, scenes: collection }];
 
-  if (!visible.length && !next) {
+  if (!count && !collection.length && !next) {
     if (page?.failed)
       return <p role="alert">{t("Chargement impossible.")} <Link to={browse(target, q, after)}>{t("Réessayer")}</Link></p>;
 
@@ -422,9 +532,12 @@ function Gallery({ entry, target, titles, open }: {
 
   return (
     <>
-      <div className="scene-gallery" aria-busy={loading}>
+      <div className="scene-gallery" aria-busy={loading} data-no-steady="">
         <ul className={page ? "scene-mosaic" : "scene-collection"} ref={list}>
-          {cards}
+          {batches.map((batch) => (
+            <SceneBatch key={batch.offset} batch={batch} open={open} compact={lightThumbnails}
+              saved={savedSet} measure={measure} sources={page || selected ? undefined : titles} />
+          ))}
           {next && ends.map((style, index) => (
             <li className="scene-marker" aria-hidden="true" key={index}
               style={style} ref={index === 0 ? sentinel : undefined}>
