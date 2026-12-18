@@ -338,6 +338,11 @@ const SceneBatch = memo(function SceneBatch({ batch, open, compact, saved, measu
   ));
 });
 
+// Deux hauteurs d'écran, avec des bornes pour le paysage et les grands écrans.
+function thumbnailLead() {
+  return Math.min(1800, Math.max(960, window.innerHeight * 2));
+}
+
 function useThumbnailLead(enabled: boolean, count: number) {
   const list = useRef<HTMLUListElement>(null);
   const watched = useRef(0);
@@ -347,7 +352,7 @@ function useThumbnailLead(enabled: boolean, count: number) {
   // Laisser le navigateur décider au repos et sur les connexions économes.
   useEffect(() => {
     if (!enabled || limitedConnection() || !("IntersectionObserver" in window)) return;
-    const start = () => setLead(Math.min(1800, Math.max(960, window.innerHeight * 2)));
+    const start = () => setLead(thumbnailLead());
     window.addEventListener("scroll", start, { passive: true, once: true });
 
     return () => window.removeEventListener("scroll", start);
@@ -454,17 +459,20 @@ function Gallery({ entry, target, titles, open }: {
 
     if (!element || !next || failed || loading || !("IntersectionObserver" in window)) return;
 
-    // Au balayage, laisser au serveur un délai comparable à celui du téléchargement
-    // des vignettes. Seules les métadonnées sont demandées aussi loin en avance.
+    // Sur téléphone, le premier balayage peut traverser tout le lot avant que
+    // le serveur réponde. Préparer la première suite en conservant les images lazy.
+    const prime = !lead && page?.next === next && !lightThumbnails && !limitedConnection()
+      && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches;
+    const margin = lead ? `${lead * 2}px` : prime ? `${thumbnailLead()}px` : jeton("--taille-960");
     const observer = new IntersectionObserver(
       (entries) => { if (entries.some((e) => e.isIntersecting)) loadMore(); },
-      { rootMargin: lead ? `0px 0px ${lead * 2}px` : `${jeton("--taille-960")} 0px` },
+      { rootMargin: `${jeton("--taille-960")} 0px ${margin}` },
     );
 
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [loadMore, next, failed, loading, lead]);
+  }, [loadMore, next, failed, loading, lead, page?.next, lightThumbnails]);
 
   const savedSet = useMemo(() => new Set(saved.map((s) => s.imageKey)), [saved]);
 
