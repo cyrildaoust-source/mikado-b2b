@@ -1864,6 +1864,13 @@ for (const w of [375, 820]) {
     row.scroll = Math.max(Math.abs(during - before), Math.abs((await scrollY(page)) - before));
   });
 }
+async function checkDockGap(dock) {
+  const gap = await dock.evaluate((bar) =>
+    bar.getBoundingClientRect().top - document.querySelector(".architect-nav").getBoundingClientRect().bottom,
+  );
+  if (Math.abs(gap - 8) > 1) throw new Error(`Le projet est à ${gap}px de la navigation au lieu de 8px`);
+}
+
 // Le premier aperçu peut être moins haut que le geste mesuré.
 async function fullCatalogue(page) {
   const preview = page.locator(".catalogue-results .voir-plus button");
@@ -1888,6 +1895,7 @@ await parcours(1440, 840, "/app/catalogue", "catalogue · barre du devis après 
   await page.waitForFunction(() => window.scrollY > 840);
   await settle(page, 300);
   if (!(await dock.isVisible())) throw new Error("barre du devis masquée par une liste hors écran");
+  await checkDockGap(dock);
   row.scroll = await scrollY(page) - 960;
   const shifts = await take(page);
   row.cls = sum(shifts, true);
@@ -1909,6 +1917,9 @@ await parcours(412, 786, "/app/catalogue", "catalogue · liste cachée par la ba
   await page.waitForTimeout(300);
   if (!(await dock.isVisible())) throw new Error("liste masquée derrière la navigation, devis inaccessible");
   row.scroll = await scrollY(page) - y;
+  // La liste a disparu mais les filtres peuvent encore précéder le projet.
+  await page.evaluate(() => window.scrollBy({ top: innerHeight, behavior: "instant" }));
+  await checkDockGap(dock);
 });
 await parcours(1280, 508, "/app/catalogue", "catalogue · retour de fiche après fermeture du menu Plus", async (page) => {
   const card = page.locator(".catalogue-card").nth(-2);
