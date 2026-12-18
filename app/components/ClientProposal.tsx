@@ -49,19 +49,18 @@ function Price({ l }: { l: Line }) {
   const basis = mode === "tvac" ? "tvac" : "htva";
   const total = displayLineTotal(l, basis);
   const unit = displayUnitPrice(l, basis);
+  const taxLabel = mode === "franchise" ? "" : mode === "tvac" ? t("TVAC") : t("HTVA");
+  const details = [
+    publicMeasure(l, lang, mode !== "franchise", measureMode),
+    (l.qty > 1 || l.discount > 0) && `${l.qty} × ${money(unit)}${taxLabel ? ` ${taxLabel}` : ""}`,
+    l.discount > 0 && t("remise {n} %", { n: l.discount.toLocaleString(lang, { maximumFractionDigits: 12 }) }),
+  ].filter(Boolean).join(" · ");
   return (
     <span className="cp-price">
-      {money(total)}
-      <small>
-        {[
-          publicMeasure(l, lang, mode !== "franchise", measureMode),
-          l.qty > 1 && `${l.qty} × ${money(unit)}`,
-          l.discount > 0 && t("remise {n} %", { n: String(l.discount).replace(".", ",") }),
-          mode === "franchise" ? null : mode === "tvac" ? t("TVAC") : t("HTVA"),
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </small>
+      <span className="inline-flex items-baseline gap-1">
+        {money(total)}{taxLabel && <small>{taxLabel}</small>}
+      </span>
+      {details && <small>{details}</small>}
     </span>
   );
 }
@@ -481,8 +480,9 @@ export function ClientProposal({
                                     <LotParts l={item} />
                                     {item.id !== g.selected && diff !== 0 && (
                                       <small>
-                                        {diff > 0 ? "+" : "−"}
-                                        {t("{amount} TVAC sur votre total", { amount: money(Math.abs(diff)) })}
+                                        {t(s.vatFranchise ? "Écart {amount}" : "{amount} TVAC sur votre total", {
+                                          amount: (diff > 0 ? "+" : "−") + money(Math.abs(diff)),
+                                        })}
                                       </small>
                                     )}
                                   </span>
@@ -648,7 +648,7 @@ export function ClientProposal({
             {schedule.map((st) => (
               <div key={st.label}>
                 <span>{st.label}</span>
-                <span>{money(st.amount)}</span>
+                <span>{money(st.amount)}{!s.vatFranchise && ` ${t("TVAC")}`}</span>
               </div>
             ))}
           </div>

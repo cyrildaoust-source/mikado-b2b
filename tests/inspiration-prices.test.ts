@@ -32,9 +32,9 @@ function deck(state: QuoteState, prices: DocumentOptions["prices"]) {
 test("inspiration TVAC : remise, option retenue, prestation et livraison incluses dans le budget", () => {
   const doc = deck({ ...project(), pdfPriceMode: "tvac" }, "lines");
   assert.doesNotMatch(doc("article").text(), /HTVA|Plaid/);
-  assert.match(doc(".deck-product-foot strong").text(), /242,00\s€/);
-  assert.match(doc(".deck-room-budget").text(), /242,00\s€TVAC/);
-  assert.match(doc(".deck-budget-table").text(), /Salon.*242,00.*Pose.*36,30.*Livraison.*12,10/);
+  assert.match(doc(".deck-product-foot strong").text(), /^242,00\s€ TVAC$/);
+  assert.match(doc(".deck-room-budget").text(), /242,00\s€TVAC$/);
+  assert.match(doc(".deck-budget-table").text(), /Salon.*242,00\s€ TVAC.*Pose.*36,30\s€ TVAC.*Livraison.*12,10\s€ TVAC/);
   assert.match(doc(".deck-budget-total").text(), /Total TVAC290,40\s€/);
   assert.match(doc(".deck-budget-total").text(), /Dont TVA50,40\s€/);
 });
@@ -42,8 +42,8 @@ test("inspiration TVAC : remise, option retenue, prestation et livraison incluse
 test("inspiration HTVA : le budget par pièce est net, le montant final à payer reste identique", () => {
   const doc = deck({ ...project(), pdfPriceMode: "htva" }, "rooms");
   assert.equal(doc(".deck-product-foot strong").length, 0);
-  assert.match(doc(".deck-room-budget").text(), /200,00\s€HTVA/);
-  assert.match(doc(".deck-budget-table").text(), /Salon.*200,00.*Pose.*30,00.*Livraison.*10,00/);
+  assert.match(doc(".deck-room-budget").text(), /200,00\s€HTVA$/);
+  assert.match(doc(".deck-budget-table").text(), /Salon.*200,00\s€ HTVA.*Pose.*30,00\s€ HTVA.*Livraison.*10,00\s€ HTVA/);
   assert.match(doc(".deck-budget-total").text(), /Total HTVA240,00.*TVA50,40.*Total TVAC290,40/);
 });
 
@@ -61,7 +61,7 @@ test("inspiration TVAC : le prix catalogue et le taux de l’option sont respect
     extras: [{ ...state.extras[0], vatRate: 6 }],
   }, "lines");
 
-  assert.match(doc(".deck-product-foot strong").text(), /171,20\s€/);
+  assert.match(doc(".deck-product-foot strong").text(), /^171,20\s€ TVAC$/);
   assert.match(doc(".deck-budget-total").text(), /Total TVAC171,20\s€/);
 });
 
@@ -73,7 +73,7 @@ test("inspiration : budget global ou sans prix, les planches restent présentes"
   assert.match(total(".deck-budget-total").text(), /Total TVAC290,40/);
   const none = deck(state, "none");
   assert.equal(none(".deck-board").length, 1);
-  assert.doesNotMatch(none("article").text(), /€|TVA|Budget/);
+  assert.doesNotMatch(none("article").text(), /€|HTVA|TVA|Budget/);
 });
 
 test("inspiration en franchise : les prix et les libellés restent ceux du devis commercial", () => {
@@ -90,5 +90,6 @@ test("inspiration : une TVA inconnue ne donne jamais un montant HTVA étiqueté 
   const doc = deck({ ...state, pdfPriceMode: "tvac" }, "lines");
   assert.match(doc(".deck-room-budget").text(), /À confirmer/);
   assert.match(doc(".deck-budget-total").text(), /À confirmer/);
-  assert.doesNotMatch(doc(".deck-product-foot, .deck-room-budget, .deck-budget-total").text(), /€/);
+  assert.doesNotMatch(doc(".deck-product-foot, .deck-room-budget, .deck-budget-table").text(), /€|TVAC|HTVA/);
+  assert.doesNotMatch(doc(".deck-budget-total").text(), /€/);
 });

@@ -38,13 +38,15 @@ export function InspirationDocument({
 }) {
   const s = franchiseView(clientView(state));
   const { t, money } = tools(s.language ?? "fr");
-  const signedMoney = (c: number) => (c > 0 ? "+" : "") + money(c);
   const mode = s.vatFranchise ? "htva" : s.pdfPriceMode ?? "htva";
   const tvac = mode === "tvac";
   const amountOf = (line: Line) => displayLineTotal(line, mode);
   const rooms = retainedRooms(s, amountOf).filter((r) => r.products.length);
   const f = fiscalTotals(s);
-  const budget = (amount: number) => tvac && !f.complete ? t("À confirmer") : money(amount);
+  const unconfirmed = tvac && !f.complete;
+  const taxLabel = s.vatFranchise || unconfirmed ? "" : tvac ? t("TVAC") : t("HTVA");
+  const budget = (amount: number) => unconfirmed ? t("À confirmer") : money(amount);
+  const price = (amount: number) => taxLabel ? `${budget(amount)} ${taxLabel}` : budget(amount);
   const breakdown = costBreakdown(s, amountOf);
 
   const services = s.extras.filter(
@@ -69,7 +71,7 @@ export function InspirationDocument({
                 <p className="deck-room-budget">
                   <small>{t("Budget de la pièce")}</small>
                   <strong>{budget(room.total)}</strong>
-                  {!s.vatFranchise && <small>{tvac ? t("TVAC") : t("HTVA")}</small>}
+                  {taxLabel && <small>{taxLabel}</small>}
                 </p>
               )}
             </header>
@@ -115,7 +117,7 @@ export function InspirationDocument({
                       <p className="deck-product-foot">
                         <span>{t("Quantité {n}", { n: line.qty })}</span>
                         {o.prices === "lines" && (
-                          <strong>{line.priceConfirmed ? budget(total) : t("À confirmer")}</strong>
+                          <strong>{line.priceConfirmed ? price(total) : t("À confirmer")}</strong>
                         )}
                       </p>
                     </div>
@@ -140,7 +142,7 @@ export function InspirationDocument({
                     <tr key={r.id}>
                       <th>{r.title}</th>
                       <td>{t(plural(r.products.length, "{n} produit", "{n} produits"), { n: r.products.length })}</td>
-                      <td>{budget(r.total)}</td>
+                      <td>{price(r.total)}</td>
                     </tr>
                   ))}
                 {roomBudget &&
@@ -148,21 +150,21 @@ export function InspirationDocument({
                     <tr key={e.id}>
                       <th>{e.name}</th>
                       <td>{t("Prestation")}</td>
-                      <td>{budget(amountOf(e))}</td>
+                      <td>{price(amountOf(e))}</td>
                     </tr>
                   ))}
                 {roomBudget && breakdown.delivery !== 0 && (
                   <tr>
                     <th>{breakdown.deliveryName}</th>
                     <td />
-                    <td>{budget(breakdown.delivery)}</td>
+                    <td>{price(breakdown.delivery)}</td>
                   </tr>
                 )}
-                {roomBudget && rounding !== 0 && (
+                {roomBudget && !unconfirmed && rounding !== 0 && (
                   <tr>
                     <th>{t("Ajustement d’arrondi fiscal")}</th>
                     <td />
-                    <td>{signedMoney(rounding)}</td>
+                    <td>{rounding > 0 ? "+" : ""}{price(rounding)}</td>
                   </tr>
                 )}
               </tbody>

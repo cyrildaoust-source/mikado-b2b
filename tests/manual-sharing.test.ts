@@ -96,6 +96,16 @@ test("la page client reprend le choix de prix du PDF sans modifier le statut du 
   assert.doesNotMatch(gross, /Total HTVA|BE0123456749/);
 });
 
+test("page client : le prix unitaire avant remise et le montant remisé portent chacun leur mention", async () => {
+  const state = quote(paint({ qty: 2, price: 10000, discount: 10, areaPricing: undefined }));
+  const tvac = await page({ ...state, pdfPriceMode: "tvac" });
+  assert.match(tvac, /217,80\s€<small>TVAC/);
+  assert.match(tvac, /2 × 121,00\s€ TVAC · remise 10 %/);
+  const htva = await page({ ...state, pdfPriceMode: "htva" });
+  assert.match(htva, /180,00\s€<small>HTVA/);
+  assert.match(htva, /2 × 100,00\s€ HTVA · remise 10 %/);
+});
+
 test("la proposition demande une adresse uniquement pour une livraison sans adresse connue", async () => {
   const state = quote(paint());
   assert.doesNotMatch(await page(state), /name="shipAddress1"/);
