@@ -2091,6 +2091,11 @@ export default function Editor({
             {starting && (
               <DropdownMenuItem disabled={busy} onSelect={openShare}>{tt("Partager")}</DropdownMenuItem>
             )}
+            {!legacy && q.status !== "deleted" && (
+              <DropdownMenuItem onSelect={() => navigate(`/app/quotes/${q.id}/journal`)}>
+                {tt("Journal du projet")}
+              </DropdownMenuItem>
+            )}
             {active && (
               <>
                 <DropdownMenuItem onSelect={() => navigate(`/app/quotes/${q.id}/moodboard`)}>

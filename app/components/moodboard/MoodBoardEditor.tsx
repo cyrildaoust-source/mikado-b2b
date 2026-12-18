@@ -18,10 +18,10 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { Link } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { Upload } from "../../domain/moodboard-schema";
 import { BoardView } from "./BoardView";
-import { ProjectJournal } from "./ProjectJournal";
+import { Checkbox } from "../ui/checkbox";
 import { namedBoards, type JournalEntry } from "../../domain/project-journal";
 import { textEditorStyle } from "../textEditorStyle";
 import { AlignLeft, AlignCenter, AlignRight, Undo2, Redo2, Trash2 } from "lucide-react";
@@ -91,7 +91,6 @@ import { Input } from "~/components/ui/input";
 import { NativeSelect } from "~/components/ui/native-select";
 
 const loadPresenter = () => import("./Presenter");
-const JOURNAL = "#journal";
 const loadCrop = () => import("./CropDialog");
 const loadModal = () => import("../quote/Modal");
 const loadMaterials = () => import("./Materials");
@@ -186,8 +185,6 @@ type Props = {
   client: string;
   sections: BoardSection[];
   journal: JournalEntry[];
-  quoteRevision: string;
-  archived: boolean;
   mood: MoodState;
   createdFirstRoom: boolean;
   revision: string;
@@ -264,9 +261,7 @@ export function MoodBoardEditor({
   project,
   client,
   sections,
-  journal: initialJournal,
-  quoteRevision,
-  archived,
+  journal,
   mood,
   createdFirstRoom,
   revision,
@@ -294,14 +289,21 @@ export function MoodBoardEditor({
   const library = libraryAll ?? libraryHead;
   const [boards, setBoards] = useState<Board[]>(mood.boards);
   const firstRoom = sections.find((s) => s.key !== WHOLE_PROJECT)?.key || "";
-  const [journal, setJournal] = useState(initialJournal);
-  const [key, setKey] = useState(initialJournal.length ? JOURNAL : firstRoom);
-  const [page, setPage] = useState(firstRoom);
-  const lastRoom = useRef({ key: firstRoom, page: firstRoom });
-  const overview = key === WHOLE_PROJECT || key === JOURNAL;
-  const tabs = [{ key: JOURNAL, title: tt("Journal du projet") }, ...sections];
+  const navigate = useNavigate();
+  // Après un détour par le journal, reprendre la planche si elle existe toujours.
+  const [search] = useSearchParams();
+  const requested = search.get("planche");
+  const target = mood.boards.find((b) => b.key === requested);
+  const room = target ? roomOf(target) : requested;
+  const initialRoom = room && sections.some((s) => s.key === room) ? room : firstRoom;
+  const [key, setKey] = useState(initialRoom);
+  const [page, setPage] = useState(target && room === initialRoom ? target.key : initialRoom);
+  const overview = key === WHOLE_PROJECT;
+  // Le choix est propre à une seule sortie. On ne joint jamais une étape
+  // enregistrée par un collègue après la sélection dans cet onglet.
+  const [included, setIncluded] = useState<JournalEntry[]>([]);
+  const [inPresentation, setInPresentation] = useState<JournalEntry[]>([]);
   const openRoom = (room: string, pageKey = room) => {
-    if (!overview) lastRoom.current = { key, page };
     setKey(room);
     setPage(pageKey);
     setSelected(null);
@@ -670,11 +672,10 @@ export function MoodBoardEditor({
     [measure, project, client],
   );
 
-  const atOpen = useRef({ sections, boards: mood.boards, createdFirstRoom, layoutFor, scheduleSave });
   const [composing, setComposing] = useState(() => sections.some(
     (s) => s.key !== WHOLE_PROJECT && !mood.boards.some((b) => b.key === s.key),
   ));
-
+  const atOpen = useRef({ sections, boards: mood.boards, createdFirstRoom, layoutFor, scheduleSave });
   useEffect(() => {
     const open = atOpen.current;
     const missing = open.sections.filter(
@@ -1215,23 +1216,17 @@ export function MoodBoardEditor({
     setFuture([]);
   }
 
-  async function recordStep(body: FormData) {
+  async function openJournal() {
     await flush();
-    if (dirty.current) throw Error("Enregistrez d'abord la planche.");
-    if (boards !== latest.current) throw Error("Les planches ont changé. Vérifiez-les avant de réessayer.");
-    body.set("revision", saved.current.revision);
-    body.set("quoteRevision", quoteRevision);
-    const r = await fetch(`/app/quotes/${id}/moodboard/journal`, { method: "POST", body });
-    const result = await r.json().catch(() => null);
-    if (!r.ok || !Array.isArray(result?.journal))
-      throw new KeyedError(result?.error || "Enregistrement impossible.");
-    setJournal(result.journal);
+    if (!dirty.current) navigate(`/app/quotes/${id}/journal?planche=${encodeURIComponent(page)}`);
   }
 
   async function download(
     format: "pptx" | "pdf" | "png" | "docx",
     only?: string,
   ) {
+    const last = included.at(-1);
+    setIncluded([]);
     setBusy(format);
     setMessage(null);
     try {
@@ -1239,6 +1234,7 @@ export function MoodBoardEditor({
       if (dirty.current) throw Error("Enregistrez d'abord la planche.");
       const params = new URLSearchParams({ format });
       if (only) params.set("board", only);
+      else if (last && format !== "png") params.set("journalThrough", last.id);
       const r = await fetch(`/app/quotes/${id}/moodboard/export?${params}`);
       // Un échec rend `{ error }` ; jamais le texte brut d'une page d'erreur.
       if (!r.ok) {
@@ -1581,6 +1577,8 @@ export function MoodBoardEditor({
               onClick={() => {
                 setSelected(null);
                 setEditing(null);
+                setInPresentation(included);
+                setIncluded([]);
                 setPresenting(true);
               }}
               title={tt("Diaporama plein écran, pour votre client")}
@@ -1613,9 +1611,9 @@ export function MoodBoardEditor({
       {sections.length > 0 && (
         <nav className="mbe-rooms" aria-label={tt("Pièces")}>
           <RowMenu
-            label={key === JOURNAL ? tt("Journal du projet") : tt("Pièce : {title}", { title: section?.title || "" })}
+            label={tt("Pièce : {title}", { title: section?.title || "" })}
             className="mbe-room-menu"
-            offline={(close) => <LocalActions title={tt("Pièces")} close={close} actions={tabs.map((s) => ({
+            offline={(close) => <LocalActions title={tt("Pièces")} close={close} actions={sections.map((s) => ({
               label: s.title, run: () => openRoom(s.key), disabled: key === s.key,
             }))} />}
             summary={
@@ -1624,46 +1622,67 @@ export function MoodBoardEditor({
                   className="mbe-room-current"
                   data-coupe-admise="En paysage compact, nom entier dans le menu des pièces et son infobulle"
                 >
-                  {key === JOURNAL ? tt("Journal du projet") : section?.title}
+                  {section?.title}
                 </span>
                 <ChevronIcon down />
               </>
             }
           >
             <DropdownMenuRadioGroup value={key} onValueChange={openRoom}>
-              {tabs.map((s) => (
+              {sections.map((s) => (
                 <DropdownMenuRadioItem key={s.key} value={s.key}>{s.title}</DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           </RowMenu>
           <TabsList className="w-full justify-start" aria-label={tt("Planches")}>
-            {tabs.map((s) => (
+            {sections.map((s) => (
               <TabsTrigger
                 key={s.key}
                 value={s.key}
                 className="flex-none px-3 text-center whitespace-normal"
                 title={s.title}
               >
-                {s.key === JOURNAL && <BookOpen aria-hidden="true" />}{s.title}
+                {s.title}
               </TabsTrigger>
             ))}
           </TabsList>
+          <span className="mbe-journal-actions">
+            {journal.length > 0 && (
+              <>
+                <span id="journal-scope" className="sr-only">
+                  {tt("Pour le prochain diaporama ou export complet uniquement.")}
+                </span>
+                <Hint hint={tt("Pour le prochain diaporama ou export complet uniquement.")}>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                    <Checkbox checked={included.length > 0} disabled={!!busy} aria-describedby="journal-scope"
+                      onCheckedChange={(checked) => {
+                        setIncluded(checked === true ? journal : []);
+                        if (checked === true) toast(tt("Le prochain diaporama ou export complet inclura les étapes, dates et modifications."));
+                      }} />
+                    {tt("Inclure le journal")}
+                  </label>
+                </Hint>
+              </>
+            )}
+            <Button className="mbe-journal-open" type="button" variant="ghost"
+              aria-label={tt("Journal du projet")} title={tt("Journal du projet")}
+              disabled={!!busy || composing} onClick={() => void openJournal()}>
+              <BookOpen aria-hidden="true" />
+              <span>{tt("Journal du projet")}</span>
+            </Button>
+          </span>
         </nav>
       )}
 
-      {key === JOURNAL ? (
-        <TabsContent value={JOURNAL} className="mbe-overview" aria-label={tt("Journal du projet")}>
-          {notice}
-          <ProjectJournal quoteId={id} entries={journal} count={slides.length}
-            archived={archived} preparing={composing || !!busy} save={recordStep}
-            onContinue={firstRoom ? () => openRoom(lastRoom.current.key, lastRoom.current.page) : undefined} />
-        </TabsContent>
-      ) : sections.length === 0 ? (
+      {sections.length === 0 ? (
         <section className="empty-state mood-empty">
           <h2>{tt("Aucun produit dans ce devis")}</h2>
           <p>
             {tt("Ajoutez des produits au devis : chaque pièce aura sa planche.")}
           </p>
+          <Button type="button" variant="secondary" onClick={() => void openJournal()}>
+            {tt("Journal du projet")}
+          </Button>
           <Link className="button primary" to={quoteLink}>
             {tt("Ouvrir le devis")}
           </Link>
@@ -2439,7 +2458,7 @@ export function MoodBoardEditor({
       {Presenter && presenting && (
         <Presenter
           slides={presentable}
-          journal={journal}
+          journal={inPresentation}
           start={Math.max(
             0,
             presentable.findIndex((s) => s.key === page),

@@ -9,6 +9,22 @@ import { translator, type Lang } from "../i18n/core";
 
 export type JournalExport = { entries: JournalEntry[]; lang?: Lang };
 
+/** N'inclure que le journal choisi, jusqu'à la dernière étape vue à l'écran. */
+export async function journalForExport(
+  params: URLSearchParams,
+  list: () => Promise<JournalEntry[]>,
+  lang?: Lang,
+): Promise<JournalExport | undefined> {
+  if (params.has("board") || params.get("format") === "png") return;
+  const through = params.getAll("journalThrough");
+  if (!through.length) return;
+  const entries = through.length === 1 && through[0] ? await list() : [];
+  const last = entries.findIndex((entry) => entry.id === through[0]);
+  if (last < 0)
+    throw Response.json({ error: "Le journal a changé. Rechargez la page." }, { status: 409 });
+  return { entries: entries.slice(0, last + 1), lang };
+}
+
 /** Le PDF reprend chaque écran du diaporama. Les cellules restent sélectionnables. */
 export function journalHtml(journal?: JournalExport) {
   if (!journal?.entries.length) return "";
@@ -42,7 +58,7 @@ function officePages(journal?: JournalExport) {
     rows: [
       [t("Étape"), t("Date"), t("Modifications"), t("Planches")],
       ...page.map((entry) => [
-        `${String(entry.number).padStart(2, "0")}  ${clean(entry.title)}`,
+        clean(entry.title),
         journalDate(entry.createdAt),
         clean(entry.changes) || "—",
         String(entry.pages.length),

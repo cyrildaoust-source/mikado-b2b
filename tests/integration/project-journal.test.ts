@@ -3,9 +3,13 @@ import { createHash, randomUUID } from "node:crypto";
 import test from "node:test";
 import db from "../../app/db.server";
 import {
+  cancelJournalPlan,
   findJournalRequest,
   getJournalImage,
   listJournal,
+  listJournalPlans,
+  planJournalStep,
+  projectJournal,
   saveJournalEntry,
 } from "../../app/services/project-journal.server";
 import { storage } from "../supabase-storage";
@@ -24,6 +28,7 @@ const pages = [
   { title: "Salon", data: Buffer.from([255, 216, 1, 255, 217]) },
   { title: "Cuisine", data: Buffer.from([255, 216, 2, 255, 217]) },
 ];
+const conflict = (e: unknown) => e instanceof Response && e.status === 409;
 
 function project() {
   return db.quote.create({
@@ -91,7 +96,6 @@ test("deux envois simultanés d’une même étape ne consomment qu’un numéro
 
 test("un rendu obsolète ou incomplet ne crée aucune étape", async () => {
   const { id } = await project();
-  const conflict = (e: unknown) => e instanceof Response && e.status === 409;
   await assert.rejects(saveJournalEntry(id, input, []), /vide/);
   await assert.rejects(saveJournalEntry(id, { ...input, ownerId: 456 }, pages), conflict);
   await assert.rejects(saveJournalEntry(id, { ...input, quoteState: "{}" }, pages), conflict);
@@ -101,4 +105,84 @@ test("un rendu obsolète ou incomplet ne crée aucune étape", async () => {
   await db.quote.update({ where: { id }, data: { status: "archived" } });
   await assert.rejects(saveJournalEntry(id, input, pages), conflict);
   assert.deepEqual(await listJournal(id), []);
+});
+
+test("préparer des étapes sans moodboard ne crée ni planche ni révision visible dans les exports", async () => {
+  const { id } = await db.quote.create({ data: {
+    shop: "journal.test", title: "Avant-projet", customer: "", state,
+  } });
+  const plan = { title: "Esquisse 01", requestId: randomUUID(), ownerId: null };
+  assert.equal(await planJournalStep(id, plan), true);
+  assert.equal(await planJournalStep(id, plan), false);
+  await planJournalStep(id, { ...plan, requestId: randomUUID(), title: "Rendu 01" });
+  const plans = await listJournalPlans(id);
+  assert.deepEqual(plans.map((p) => p.title), ["Esquisse 01", "Rendu 01"]);
+  assert.deepEqual(await projectJournal(id), { journal: [], plans });
+  assert.deepEqual(await listJournal(id), []);
+  assert.equal(await db.moodBoard.count({ where: { quoteId: id } }), 0);
+
+  await cancelJournalPlan(id, plans[0].id, null);
+  await cancelJournalPlan(id, plans[0].id, null);
+  assert.equal(await planJournalStep(id, plan), false);
+  assert.deepEqual(await listJournalPlans(id), [plans[1]]);
+  await db.quote.delete({ where: { id } });
+  assert.equal(await db.moodJournalPlan.count({ where: { quoteId: id } }), 0);
+});
+
+test("réaliser une étape retire uniquement son nom des prévisions de ce devis, même après un double envoi", async () => {
+  const { id } = await project();
+  const other = await project();
+  const plan = { title: input.title, requestId: randomUUID(), ownerId: null };
+  await planJournalStep(id, plan);
+  await planJournalStep(other.id, plan);
+  const [first] = await listJournalPlans(id);
+  const next = { ...input, planId: first.id };
+  await assert.rejects(saveJournalEntry(other.id, next, pages), conflict);
+  await assert.rejects(cancelJournalPlan(other.id, first.id, null), conflict);
+  await assert.rejects(saveJournalEntry(id, { ...next, title: "Autre étape" }, pages), conflict);
+  await assert.rejects(saveJournalEntry(id, { ...next, revision: "autre" }, pages), conflict);
+  await assert.rejects(saveJournalEntry(id, next, []), /vide/);
+  assert.deepEqual(await projectJournal(id), { journal: [], plans: [first] });
+  const [a, b] = await Promise.all([saveJournalEntry(id, next, pages), saveJournalEntry(id, next, pages)]);
+  assert.deepEqual(a, b);
+  assert.equal(a.title, plan.title);
+  assert.equal(a.number, 1);
+  assert.equal(a.pages.length, 2);
+  assert.equal(await planJournalStep(id, plan), false);
+  assert.deepEqual(await projectJournal(id), { journal: [a], plans: [] });
+  assert.equal((await listJournalPlans(other.id)).length, 1);
+  await assert.rejects(saveJournalEntry(id, { ...next, requestId: randomUUID() }, pages), conflict);
+  assert.deepEqual(await listJournal(id), [a]);
+});
+
+test("l’orthographe normalisée empêche les doublons entre prévisions et étapes réalisées", async () => {
+  const { id } = await project();
+  const plan = { title: "Éclairage 01", requestId: randomUUID(), ownerId: null };
+  const duplicate = { ...plan, requestId: randomUUID(), title: "  e\u0301CLAIRAGE   01 " };
+  const results = await Promise.allSettled([planJournalStep(id, plan), planJournalStep(id, duplicate)]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.ok(results.some((r) => r.status === "rejected" && conflict(r.reason)));
+  const [step] = await listJournalPlans(id);
+  const snapshot = { ...input, title: step.title };
+  await assert.rejects(saveJournalEntry(id, snapshot, pages), conflict);
+  await saveJournalEntry(id, { ...snapshot, planId: step.id }, pages);
+  await assert.rejects(planJournalStep(id, { ...plan, requestId: randomUUID() }), conflict);
+  await assert.rejects(saveJournalEntry(id, { ...snapshot, title: plan.title, requestId: randomUUID() }, pages), conflict);
+  assert.equal((await listJournal(id)).length, 1);
+  assert.deepEqual(await listJournalPlans(id), []);
+});
+
+test("un devis transféré ou archivé garde sa liste d’étapes à venir intacte", async () => {
+  const { id } = await project();
+  await planJournalStep(id, input);
+  const plans = await listJournalPlans(id);
+  const planId = plans[0].id;
+  for (const ownerId of [123, null]) {
+    if (ownerId === null)
+      await db.quote.update({ where: { id }, data: { status: "archived" } });
+    await assert.rejects(planJournalStep(id, { ownerId, requestId: randomUUID(), title: "Rendu" }), conflict);
+    await assert.rejects(cancelJournalPlan(id, planId, ownerId), conflict);
+    await assert.rejects(saveJournalEntry(id, { ...input, ownerId, planId }, pages), conflict);
+    assert.deepEqual(await projectJournal(id), { plans, journal: [] });
+  }
 });

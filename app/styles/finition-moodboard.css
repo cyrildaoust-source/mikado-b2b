@@ -50,7 +50,7 @@ button.mood-photo .mood-photo-name {
 .mood-photos button.mood-tag {
   max-width: calc(100% - var(--taille-20));
   height: auto;
-  min-height: var(--taille-24);
+  min-height: var(--compact);
   cursor: pointer;
   overflow: hidden;
   text-overflow: ellipsis;

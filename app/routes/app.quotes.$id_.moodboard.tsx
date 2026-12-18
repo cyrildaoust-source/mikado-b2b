@@ -10,7 +10,7 @@ import {
   quoteState,
 } from "../services/moodboard.server";
 import { libraryShelf } from "../services/library.server";
-import { listJournal, moodRevision } from "../services/project-journal.server";
+import { listJournal } from "../services/project-journal.server";
 import { MoodBoardEditor } from "../components/moodboard/MoodBoardEditor";
 import { pageTitle } from "../domain/brand";
 import { firstRoomBoard, libraryId } from "../domain/moodboard";
@@ -71,8 +71,6 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     client: state.client,
     sections,
     journal,
-    quoteRevision: moodRevision(q.state),
-    archived: q.status === "archived" || q.status === "deleted",
     mood,
     createdFirstRoom: !!initial,
     revision: saved.revision,

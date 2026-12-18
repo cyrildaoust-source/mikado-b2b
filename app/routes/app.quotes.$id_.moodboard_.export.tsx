@@ -6,6 +6,7 @@ import { errorFields } from "../domain/fields";
 import { fileName } from "../domain/moodboard";
 import { namedBoards } from "../domain/project-journal";
 import { listJournal } from "../services/project-journal.server";
+import { journalForExport } from "../services/project-journal-export.server";
 import {
   boardSections,
   getMood,
@@ -49,7 +50,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   );
   const render = async () => {
     if (format === "png") return moodPng(id, chosen[0].board);
-    const journal = key ? undefined : { entries: await listJournal(id), lang: state.language };
+    const journal = await journalForExport(url.searchParams, () => listJournal(id), state.language);
     if (format === "pdf") return moodPdf(id, chosen.map((b) => b.board), journal);
     return format === "docx"
       ? moodDocx(id, chosen, state.project, journal)
@@ -59,6 +60,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   try {
     bytes = await render();
   } catch (e) {
+    if (e instanceof Response) return e;
     // Le texte d'une panne du rendu (Chromium, PowerPoint) est anglais :
     // l'écran reçoit une clé fixe, jamais la page d'erreur du serveur.
     console.error("[moodboard.export]", errorFields(e).name || "valeur levée hors Error");
