@@ -533,7 +533,7 @@ export default function Product() {
           <ProductDetails
             key={product.numericId}
             spareParts={product.spareParts}
-            sku={variant?.sku}
+            variant={variant}
             groups={product.specs}
             keepQuote={keepQuote}
             description={product.description}
