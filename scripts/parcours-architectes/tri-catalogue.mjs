@@ -12,6 +12,12 @@ export default async function triCatalogue(browser, base) {
     await route.continue().catch(() => null);
   });
   const premiere = async () => new URL(await cartes.first().getAttribute("href"), base).pathname;
+  // L’adresse peut changer avant que React marque l’ancienne grille occupée.
+  // Attendre la nouvelle première carte, même si les deux pages ont huit fiches.
+  const attendrePremiere = (id) => page.waitForFunction(
+    (chemin) => document.querySelector('.catalogue-grid[aria-busy="false"] .catalogue-card')?.pathname === chemin,
+    `/app/catalogue/${id}`,
+  );
 
   try {
     assert.deepEqual(await page.pageErrors(), [], "Premier affichage du catalogue");
@@ -29,7 +35,7 @@ export default async function triCatalogue(browser, base) {
       await page.locator('.catalogue-sort button[aria-expanded="false"]').click();
       await page.getByRole("menuitemradio", { name: choix, exact: true }).click();
       await page.waitForURL((url) => url.searchParams.get("tri") === tri);
-      await page.locator('.catalogue-grid[aria-busy="false"]').waitFor();
+      await attendrePremiere(produit);
       assert.equal(await cartes.count(), 8, choix);
       assert.equal(await premiere(), `/app/catalogue/${produit}`, choix);
     }
@@ -40,7 +46,7 @@ export default async function triCatalogue(browser, base) {
     await categories.getByRole("checkbox", { name: /Suspensions/ }).check();
     await page.keyboard.press("Escape");
     await page.waitForURL((url) => url.searchParams.get("famille") === "Suspensions");
-    await page.locator('.catalogue-grid[aria-busy="false"]').waitFor();
+    await attendrePremiere(221);
     assert.equal(new URL(page.url()).searchParams.get("tri"), "prix-asc");
     assert.equal(await premiere(), "/app/catalogue/221");
     await page.locator(".catalogue-more").scrollIntoViewIfNeeded();
