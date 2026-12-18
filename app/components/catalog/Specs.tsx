@@ -48,14 +48,7 @@ export function ProductDetails({
     <div className="fiche-volets">
       {dims && (
         <Volet title={t("Dimensions")} open>
-          <dl className="fiche-dims">
-            {dims.specs.map((s) => (
-              <div key={`${s.label}-${s.value}`}>
-                <dt>{s.label}</dt>
-                <dd>{s.value}</dd>
-              </div>
-            ))}
-          </dl>
+          <Dimensions specs={dims.specs} {...links} />
         </Volet>
       )}
       {rest.map((g) => (
@@ -108,6 +101,51 @@ export function ProductDetails({
         </Volet>
       )}
     </div>
+  );
+}
+
+// Une série de formats doit être lisible en entier. Si un segment n’a
+// pas de libellé ou de mesure, conserver le texte du fabricant tel quel.
+function formatRows(value: string) {
+  const segments = value.split(/[;\n]/).map((s) => s.trim()).filter(Boolean);
+  if (segments.length < 2) return [];
+  const rows: Spec[] = [];
+  for (const segment of segments) {
+    const colon = segment.indexOf(":");
+    const label = segment.slice(0, colon).trim();
+    const measure = segment.slice(colon + 1).trim();
+    if (colon < 1 || !label || !/\d/.test(measure)) return [];
+    rows.push({ label: tidy(label), value: tidy(measure) });
+  }
+  return rows;
+}
+
+function Dimensions({ specs, ...links }: SpecLinks & { specs: Spec[] }) {
+  const main = specs.find((s) => s.key === "custom.dimensions" || /^dimensions?$/i.test(s.label));
+  const rows = main && formatRows(main.value);
+  const measures = specs.filter((s) => s !== main);
+  return (
+    <>
+      {main && (
+        <div className="tabular-nums wrap-anywhere">
+          {rows?.length ? (
+            <SpecList specs={rows} {...links} />
+          ) : (
+            <p className="fiche-texte">{tidy(main.value)}</p>
+          )}
+        </div>
+      )}
+      {measures.length > 0 && (
+        <dl className="fiche-dims">
+          {measures.map((s) => (
+            <div key={s.key ?? s.label} className={s.key === "custom.additional_dimensions" ? "col-span-full" : undefined}>
+              <dt>{s.label}</dt>
+              <dd className="wrap-anywhere">{tidy(s.value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </>
   );
 }
 
