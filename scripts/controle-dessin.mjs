@@ -109,8 +109,8 @@ async function carnet() {
   const status = page.locator(".cn-status");
   await surface.click();
   await page.context().setOffline(true);
-  await page.keyboard.press("Control+a");
-  await page.keyboard.press("Control+d");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("ControlOrMeta+d");
   await status.filter({ hasText: "Hors ligne" }).waitFor({ state: "attached" });
   assert.equal(await page.evaluate((prefix) => {
     const k = Object.keys(localStorage).find((k) => k.startsWith(prefix));
