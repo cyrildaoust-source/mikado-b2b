@@ -3,8 +3,17 @@ import { getUpload } from "./mood-image.server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import inter400 from "../../public/fonts/inter-400.woff2?inline";
+import inter700 from "../../public/fonts/inter-700.woff2?inline";
+import journalCss from "../styles/journal-diaporama.css?raw";
+import jetonsCss from "../styles/jetons.css?raw";
 import db, { lockQuote } from "../db.server";
-import { createHash } from "node:crypto";
+import { moodRevision as revisionOf } from "./project-journal.server";
+import {
+  addJournalSlides,
+  journalDocx,
+  journalHtml,
+  type JournalExport,
+} from "./project-journal-export.server";
 import { quoteSchema, quoteSections, type QuoteState } from "../domain/quote";
 import {
   BOARD_RATIO,
@@ -52,15 +61,13 @@ export async function getMoodQuote(c: Context, id: number) {
 
   const q = await db.quote.findFirst({
     where: { id, shop: c.shop, ...ownerWhere(ownerScope(c)) },
-    select: { state: true, number: true, createdAt: true },
+    select: { state: true, number: true, createdAt: true, status: true, ownerId: true },
   });
 
   if (!q) throw new Response("Devis introuvable", { status: 404 });
 
   return q;
 }
-
-const revisionOf = (state: string) => createHash("sha256").update(state).digest("hex");
 
 function snapshot(row: { state: string } | null) {
   if (!row) return { boards: [], revision: revisionOf("") };
@@ -384,9 +391,18 @@ const dataUrl = (e: { mime: string; data: Buffer }) =>
   `data:${e.mime};base64,${e.data.toString("base64")}`;
 
 const FONT_CSS = `@font-face{font-family:"Inter";font-weight:${jeton("--graisse-400")};src:url(${inter400}) format("woff2")}`;
+const JOURNAL_CSS = `@font-face{font-family:"Inter";font-weight:${jeton("--graisse-700")};src:url(${inter700}) format("woff2")}
+${jetonsCss}${journalCss}
+.mbe-journal-table tbody tr{height:var(--taille-140)}
+.mbe-journal-table tbody :is(td,th){vertical-align:middle}`;
 
-async function boardsHtml(quoteId: number, boards: Board[]) {
+async function boardsHtml(
+  quoteId: number,
+  boards: Board[],
+  { journal, archive }: { journal?: JournalExport; archive?: boolean } = {},
+) {
   const images = await embedAll(quoteId, boards, 2400);
+  const intro = journalHtml(journal);
   const markup = boards
     .map((board) =>
       renderToStaticMarkup(
@@ -397,6 +413,7 @@ async function boardsHtml(quoteId: number, boards: Board[]) {
             board,
             resolve: (src) => {
               const e = images.get(src);
+              if (!e && archive) throw Error("Photo introuvable.");
               return e ? dataUrl(e) : "";
             },
             font: "Inter, Arial, sans-serif",
@@ -405,12 +422,13 @@ async function boardsHtml(quoteId: number, boards: Board[]) {
       ),
     )
     .join("");
-  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>${FONT_CSS}
+  return `<!doctype html><html lang="${journal?.lang ?? "fr"}"><head><meta charset="utf-8"><style>${FONT_CSS}
+${intro ? JOURNAL_CSS : ""}
 @page{size:${jeton("--taille-1920")} ${jeton("--taille-1080")};margin:0}
 *{box-sizing:border-box}html,body{margin:0;padding:0}
 .page{width:${jeton("--taille-1920")};height:${jeton("--taille-1080")};overflow:hidden;break-after:page}
 .page:last-child{break-after:auto}
-</style></head><body>${markup}</body></html>`;
+</style></head><body>${intro}${markup}</body></html>`;
 }
 
 async function withPage<T>(html: string, fn: (page: import("playwright").Page) => Promise<T>, scale = 1) {
@@ -431,14 +449,32 @@ async function withPage<T>(html: string, fn: (page: import("playwright").Page) =
   }
 }
 
-export async function moodPdf(quoteId: number, boards: Board[]) {
-  const html = await boardsHtml(quoteId, boards);
-  return withPage(html, (page) =>
-    page.pdf({ width: jeton("--taille-1920"), height: jeton("--taille-1080"), printBackground: true, pageRanges: "" }),
-  );
+export async function moodPdf(quoteId: number, boards: Board[], journal?: JournalExport) {
+  const html = await boardsHtml(quoteId, boards, { journal });
+  return withPage(html, async (page) => {
+    if (journal?.entries.length)
+      await page.evaluate(() => {
+        // De longues références peuvent imposer davantage de retours à la ligne.
+        for (const table of document.querySelectorAll<HTMLElement>(".mbe-journal-table table")) {
+          const sheet = table.closest(".page");
+          if (sheet && sheet.scrollHeight > sheet.clientHeight) table.style.fontSize = "var(--texte-16)";
+        }
+      });
+    return page.pdf({ width: jeton("--taille-1920"), height: jeton("--taille-1080"), printBackground: true, pageRanges: "" });
+  });
 }
 
-export async function moodImages(quoteId: number, boards: Board[], scale = 1) {
+export function moodImages(quoteId: number, boards: Board[], scale = 1) {
+  return captureBoards(quoteId, boards, scale, "png");
+}
+
+/** Une étape doit rester complète même si une photo change ou disparaît ensuite. */
+export function journalImages(quoteId: number, boards: Board[]): Promise<Buffer[]> {
+  return captureBoards(quoteId, boards, 1, "jpeg");
+}
+
+async function captureBoards(quoteId: number, boards: Board[], scale: number, format: "png" | "jpeg") {
+  const archive = format === "jpeg";
   const out: Buffer[] = [];
   const browser = await launchBrowser();
   const deadline = setTimeout(() => void browser.close().catch(() => {}), 55000);
@@ -446,9 +482,17 @@ export async function moodImages(quoteId: number, boards: Board[], scale = 1) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: scale });
     await page.route("**/*", (route) => route.abort());
     for (const board of boards) {
-      await page.setContent(await boardsHtml(quoteId, [board]), { waitUntil: "load", timeout: 20000 });
+      await page.setContent(await boardsHtml(quoteId, [board], { archive }), { waitUntil: "load", timeout: 20000 });
       await page.evaluate(() => document.fonts.ready);
-      out.push(await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 1920, height: 1080 } }));
+      if (archive)
+        await page.evaluate(async () => {
+          for (const image of document.images) await image.decode();
+        });
+      out.push(await page.screenshot({
+        type: format,
+        quality: archive ? 92 : undefined,
+        clip: { x: 0, y: 0, width: 1920, height: 1080 },
+      }));
     }
     return out;
   } finally {
@@ -464,6 +508,7 @@ export async function moodDocx(
   quoteId: number,
   boards: { board: Board; title: string }[],
   project: string,
+  journal?: JournalExport,
 ) {
   const { default: JSZip } = await import("jszip");
   const images = await moodImages(quoteId, boards.map((b) => b.board));
@@ -472,10 +517,11 @@ export async function moodDocx(
     margin = 720;
   const cx = (pageW - 2 * margin) * 635,
     cy = Math.round(cx / BOARD_RATIO);
-  const body = boards
+  const intro = journalDocx(journal, pageW - 2 * margin);
+  const body = intro + boards
     .map(({ title }, i) => {
       const n = i + 1;
-      const heading = `<w:p><w:pPr>${i ? '<w:pageBreakBefore/>' : ""}<w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Inter" w:hAnsi="Inter" w:cs="Arial"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${xml(title || project)}</w:t></w:r></w:p>`;
+      const heading = `<w:p><w:pPr>${i || intro ? '<w:pageBreakBefore/>' : ""}<w:spacing w:after="160"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Inter" w:hAnsi="Inter" w:cs="Arial"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${xml(title || project)}</w:t></w:r></w:p>`;
       const picture = `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Planche ${n}" descr="${xml(title)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="planche-${n}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="img${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       return heading + picture;
     })
@@ -566,12 +612,14 @@ export async function moodPptx(
   quoteId: number,
   boards: { board: Board; title: string }[],
   project: string,
+  journal?: JournalExport,
 ) {
   const { default: PptxGenJS } = await import("pptxgenjs");
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
   pptx.title = project;
   pptx.company = "Mikado Deco";
+  addJournalSlides(pptx, journal);
   const W = 13.333,
     H = W / BOARD_RATIO;
   const pt = (cqw: number) => Math.round(((cqw * W) / 100) * 72 * 10) / 10;
