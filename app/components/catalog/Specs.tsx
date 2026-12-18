@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Maximize2 } from "lucide-react";
 import { Link } from "react-router";
 import { literalFold } from "../../domain/search-fold";
 import type { CompatiblePart } from "../../domain/spare-parts";
@@ -12,9 +13,12 @@ import {
   designerHref,
 } from "../../domain/relations";
 import { useT } from "../../i18n/react";
+import { PhotoViewer } from "../ui/LazyDialogs";
+import { sized } from "./image";
 
 type SpecLinks = { vendor: string; keepQuote: (path: string) => string };
 type Selection = Pick<CatalogVariant, "title" | "options" | "sku">;
+type Drawing = { url: string; alt: string };
 
 /**
  * Détails d'une fiche en volets (Cyril, 14/12/2026 : « la description doit
@@ -30,11 +34,13 @@ export function ProductDetails({
   description,
   spareParts = [],
   variant,
+  drawings = [],
   ...links
 }: SpecLinks & {
   groups: SpecGroup[];
   description: string;
   variant?: Selection;
+  drawings?: Drawing[];
   spareParts?: readonly CompatiblePart[];
 }) {
   const { t } = useT();
@@ -47,12 +53,13 @@ export function ProductDetails({
   const paragraphs = description.split(/\n+/).filter((p) => p.trim());
   const sku = variant?.sku;
   const parts = spareParts.filter((p) => !p.skus || (sku && p.skus.includes(sku)));
-  if (!groups.length && !paragraphs.length && !parts.length) return null;
+  if (!groups.length && !paragraphs.length && !parts.length && !drawings.length) return null;
   return (
     <div className="fiche-volets">
-      {dims && (
+      {(dims || drawings.length > 0) && (
         <Volet title={t("Dimensions")} open>
-          <Dimensions specs={dims.specs} variant={variant} {...links} />
+          {drawings.length > 0 && <DimensionDrawings images={drawings} />}
+          {dims && <Dimensions specs={dims.specs} variant={variant} {...links} />}
         </Volet>
       )}
       {rest.map((g) => (
@@ -105,6 +112,44 @@ export function ProductDetails({
         </Volet>
       )}
     </div>
+  );
+}
+
+function DimensionDrawings({ images }: { images: Drawing[] }) {
+  const { t } = useT();
+  const [viewer, setViewer] = useState<{ index: number; trigger: HTMLButtonElement }>();
+  const [failed, setFailed] = useState<string[]>([]);
+  const available = images.filter((img) => !failed.includes(img.url));
+  return (
+    <>
+      {available.map((img, index) => (
+        <button
+          key={img.url}
+          type="button"
+          className="fiche-plan"
+          aria-label={`${t("Agrandir")} · ${img.alt}`}
+          onClick={(e) => setViewer({ index, trigger: e.currentTarget })}
+        >
+          <img
+            src={sized(img.url, 1040)}
+            alt={img.alt}
+            loading="lazy"
+            onError={() => setFailed((prev) => [...prev, img.url])}
+          />
+          <span><Maximize2 size={14} aria-hidden />{t("Agrandir")}</span>
+        </button>
+      ))}
+      {viewer && (
+        <PhotoViewer
+          images={available}
+          title={t("Dimensions")}
+          trigger={viewer.trigger}
+          index={viewer.index}
+          onIndex={(index) => setViewer({ ...viewer, index })}
+          onClose={() => setViewer(undefined)}
+        />
+      )}
+    </>
   );
 }
 
@@ -164,16 +209,7 @@ function Dimensions({ specs, variant, ...links }: SpecLinks & { specs: Spec[]; v
           )}
         </div>
       )}
-      {measures.length > 0 && (
-        <dl className="fiche-dims">
-          {measures.map((s) => (
-            <div key={s.key ?? s.label} className={s.key === "custom.additional_dimensions" ? "col-span-full" : undefined}>
-              <dt>{s.label}</dt>
-              <dd className="wrap-anywhere">{tidy(s.value)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {measures.length > 0 && <SpecList specs={measures} {...links} />}
     </>
   );
 }
@@ -205,7 +241,11 @@ function SpecList({ specs, current, ...links }: SpecLinks & { specs: Spec[]; cur
   return (
     <dl className="fiche-liste">
       {specs.map((s) => (
-        <div key={`${s.label}-${s.value}`} aria-current={s === current ? "true" : undefined}>
+        <div
+          key={`${s.label}-${s.value}`}
+          className={s.key === "custom.additional_dimensions" ? "fiche-precision" : undefined}
+          aria-current={s === current ? "true" : undefined}
+        >
           <dt>{s.label}</dt>
           <dd>
             <SpecValue spec={s} {...links} />
@@ -217,6 +257,9 @@ function SpecList({ specs, current, ...links }: SpecLinks & { specs: Spec[]; cur
 }
 
 function SpecValue({ spec, vendor, keepQuote }: SpecLinks & { spec: Spec }) {
+  if (spec.key === "custom.additional_dimensions") {
+    return <span className="whitespace-pre-line">{tidy(spec.value.replace(/\s+·\s+/g, "\n"))}</span>;
+  }
   if (spec.url)
     return (
       <a href={spec.url} target="_blank" rel="noreferrer noopener">

@@ -105,3 +105,4 @@ export const Modal = deferredDialog<ModalProps & { fallback?: ReactNode }>(() =>
 export const ConfirmDialog = deferredDialog(() => import("./ConfirmDialog").then((m) => m.ConfirmDialog));
 export const ConfirmFormDialog = deferredDialog(() => import("./ConfirmDialog").then((m) => m.ConfirmFormDialog));
 export const RequestDialog = deferredDialog(() => import("../requests/RequestDialog").then((m) => m.RequestDialog));
+export const PhotoViewer = deferredDialog(() => import("../catalog/PhotoViewer").then((m) => m.PhotoViewer));

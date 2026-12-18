@@ -136,27 +136,69 @@
   line-height: var(--interligne-1-6);
   white-space: pre-line;
 }
-/* Dimensions : les chiffres en grand, deux ou trois par ligne. */
-.fiche-dims {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--taille-120), 1fr));
-  gap: var(--espace-16) var(--espace-12);
-  margin: 0;
+/* Finitions. Le filtre reste au-dessus de la liste quand elle défile. */
+.product-option legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--espace-4) var(--espace-12);
+  width: 100%;
+  overflow-wrap: anywhere;
 }
-.fiche-dims > div {
-  display: grid;
-  gap: var(--espace-2);
+.product-option legend .muted {
+  font-size: var(--t-meta);
 }
-.fiche-dims dt {
-  color: var(--ink-3);
+.product-option .finish-list {
+  position: relative;
+  display: block;
+  max-height: var(--taille-260);
+  overflow-y: auto;
+}
+.finish-list .finish-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--taille-140)), 1fr));
+}
+.finish-list .finish-grid[data-preview] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--taille-200)), 1fr));
+}
+.finish-grid button img {
+  flex: none;
+  width: var(--taille-44);
+  height: var(--taille-44);
+  object-fit: contain;
+  border-radius: var(--rayon-4);
+  background: var(--ground);
+}
+.finish-grid button small {
+  color: var(--ink-2);
   font-size: var(--t-small);
 }
-.fiche-dims dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--texte-18);
-  font-weight: var(--graisse-500);
-  font-variant-numeric: tabular-nums;
+.finish-grid button svg {
+  margin-left: auto;
+}
+
+/* Le dessin reste agrandissable indépendamment de la galerie de finitions. */
+.fiche-volet .fiche-plan {
+  display: grid;
+  justify-items: end;
+  gap: var(--espace-4);
+  width: 100%;
+  padding: 0;
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 0;
+  cursor: zoom-in;
+}
+.fiche-plan img {
+  width: 100%;
+  max-height: var(--taille-340);
+  object-fit: contain;
+}
+.fiche-plan span {
+  display: flex;
+  gap: var(--espace-6);
+  align-items: center;
+  font-size: var(--t-meta);
 }
 /* Autres volets : libellé à gauche, valeur à droite, un filet entre deux. */
 .fiche-liste {
@@ -177,6 +219,15 @@
 }
 .fiche-liste dt {
   color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.fiche-liste > .fiche-precision {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-6);
+  line-height: var(--interligne-1-6);
+}
+.fiche-precision dt {
+  font-size: var(--t-meta);
 }
 .fiche-liste > [aria-current="true"] {
   font-weight: var(--graisse-600);

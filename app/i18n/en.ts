@@ -2585,8 +2585,9 @@ export const en = {
     "{length} choices",
   "Déjà proposé dans le devis":
     "Already proposed in the quote",
-  "Pas avec ce choix : l'autre option changera":
-    "Not with this choice: the other option will change",
+  "Avec {options}": "With {options}",
+  "Voir les {length} choix": "Show all {length} options",
+  "Photo d’une autre finition": "Photo of a different finish",
   "Modèles 3D":
     "3D models",
   "Télécharger {format}":

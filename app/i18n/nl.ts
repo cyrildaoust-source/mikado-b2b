@@ -2585,8 +2585,9 @@ export const nl = {
     "{length} keuzes",
   "Déjà proposé dans le devis":
     "Al voorgesteld in de offerte",
-  "Pas avec ce choix : l'autre option changera":
-    "Niet met deze keuze: de andere optie verandert",
+  "Avec {options}": "Met {options}",
+  "Voir les {length} choix": "Alle {length} opties tonen",
+  "Photo d’une autre finition": "Foto van een andere afwerking",
   "Modèles 3D":
     "3D-modellen",
   "Télécharger {format}":

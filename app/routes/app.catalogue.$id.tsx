@@ -61,7 +61,7 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { AddToQuote, type AddResult } from "../components/catalog/AddToQuote";
-import { SampleBasketPanel, useSampleBasket } from "../components/samples/SampleBasket";
+import { useSampleBasket } from "../components/samples/useSampleBasket";
 import type { RequestKind } from "../domain/requests";
 import { stockForProduct } from "../services/sample-stock.server";
 import { stockByVariant } from "../domain/sample-stock";
@@ -69,9 +69,9 @@ import { useT } from "../i18n/react";
 import type { SampleItemInput } from "../domain/samples";
 import { jeton } from "../design/jetons";
 import { Button } from "~/components/ui/button";
-import { deferredDialog, RequestDialog } from "../components/ui/LazyDialogs";
+import { deferredDialog, PhotoViewer, RequestDialog } from "../components/ui/LazyDialogs";
 
-const PhotoViewer = deferredDialog(() => import("../components/catalog/PhotoViewer").then((m) => m.PhotoViewer));
+const SampleBasketPanel = deferredDialog(() => import("../components/samples/SampleBasket").then((m) => m.SampleBasketPanel));
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
@@ -355,6 +355,9 @@ export default function Product() {
               </span>
             )}
           </div>
+          {!variant?.image && photo && coverVariant(photo.url, product.productVariants) && (
+            <p className="fiche-texte">{tt("Photo d’une autre finition")}</p>
+          )}
           {images.length > 1 && (
             <ToggleGroup
               type="single"
@@ -431,6 +434,7 @@ export default function Product() {
             </p>
           )}
           <FinishPicker
+            key={`options-${product.numericId}`}
             options={product.options}
             variants={product.productVariants}
             value={variant?.id || ""}
@@ -532,6 +536,7 @@ export default function Product() {
           )}
           <ProductDetails
             key={product.numericId}
+            drawings={product.dimensionDrawings}
             spareParts={product.spareParts}
             variant={variant}
             groups={product.specs}
