@@ -1,10 +1,14 @@
-import { useId, useState, type ComponentPropsWithoutRef } from "react";
-import { cents, useManualPrices } from "./ManualPrices";
-import { dashed, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
+import { useContext, useId, useState, type ComponentPropsWithoutRef } from "react";
+import { Eye } from "lucide-react";
+import { cents, manualPriceLabel, useManualPrices } from "./ManualPrices";
+import { dashed, franchiseLine, lineTotal, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
+import { deliveries, measureLabel, saleUnits, unitLabel } from "../../domain/manual-display";
+import { isKeyOf, keysOf } from "../../domain/one-of";
 import {
   areaPrice,
   manualPriceMax,
   type ManualPriceField,
+  type ManualUnit,
 } from "../../domain/manual-pricing";
 import { useT } from "../../i18n/react";
 import { Champ, useVerification } from "../form/Champ";
@@ -12,15 +16,23 @@ import { MoneyInput } from "../MoneyInput";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
+import { NativeSelect } from "../ui/native-select";
 import { Textarea } from "../ui/textarea";
 import { Modal } from "./Modal";
+import { ManualCosts } from "./ManualCosts";
+import { FranchiseContext } from "./Margin";
+import { ManualVat } from "./ManualVat";
+import { ManualVisualInput } from "./ManualVisualInput";
+import { ManualVisual } from "./ManualVisual";
+import { presets, type ManualPreset } from "./manual-presets";
 
 export type ManualEntry =
   | { kind: "product"; line?: Line }
   | { kind: "option"; parent: string; line?: Line }
   | { kind: "service"; line?: Line & { selected: boolean } };
 
-type Fields = Pick<Line, "name" | "detail" | "vendor" | "requiresShipping" | "unitCost"> &
+type Fields = Pick<Line, "name" | "detail" | "vendor" | "requiresShipping" | "unitCost" | "costBreakdown"
+  | "manualPreset" | "manualDelivery" | "manualPhoto" | "manualColor" | "manualRef"> &
   Partial<Pick<Line, "price" | "areaPricing" | "manualGross" | "vatRate" | "priceConfirmed">>;
 
 function Euros({ max, ...props }: ComponentPropsWithoutRef<typeof MoneyInput> & { max: number }) {
@@ -43,43 +55,96 @@ function Euros({ max, ...props }: ComponentPropsWithoutRef<typeof MoneyInput> & 
   );
 }
 
-export function ManualLineDialog({ entry, onClose, onSave }: {
+export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
   entry: ManualEntry;
   onClose: () => void;
   onSave: (values: Fields, include: boolean) => void;
+  photoFits: (fields: Fields) => boolean;
 }) {
   const { t, money, lang } = useT();
   const { kind, line } = entry;
+  const franchise = useContext(FranchiseContext);
   const check = useVerification();
   const formId = useId();
   const fixed = line?.chargePercent == null;
   const { rate, format, field: source, calculation, value, setDraft } = useManualPrices(line);
-  const [cost, setCost] = useState(() => format(line?.unitCost));
-  const [surface, setSurface] = useState(() => line?.areaPricing ? format(line.areaPricing.hundredths) : null);
-  const measured = surface !== null;
-  const area = measured ? cents(surface) : undefined;
+  const [preset, setPreset] = useState<ManualPreset>(line?.manualPreset ?? "custom");
+  const [name, setName] = useState(line?.name ?? "");
+  const [detail, setDetail] = useState(line?.detail ?? "");
+  const [reference, setReference] = useState(line?.manualRef ?? "");
+  const [photo, setPhoto] = useState(line?.manualPhoto);
+  const [color, setColor] = useState(line?.manualColor);
+  const [busy, setBusy] = useState(false);
+  const [oversize, setOversize] = useState(false);
+  const [delivery, setDelivery] = useState(line?.manualDelivery);
+  const [shipping, setShipping] = useState(line?.requiresShipping ?? false);
+  const [editing, setEditing] = useState(!line?.manualPreset || line.manualPreset === "custom");
+  const [costs, setCosts] = useState({ unitCost: line?.unitCost, costBreakdown: line?.costBreakdown });
+  const [unit, setUnit] = useState<ManualUnit | null>(line?.areaPricing ? line.areaPricing.unit ?? "m2" : null);
+  const [quantity, setQuantity] = useState(() => format(line?.areaPricing?.hundredths));
+  const [show, setShow] = useState(line?.areaPricing ? line.areaPricing.show : false);
+  const measured = unit !== null;
+  const area = measured ? cents(quantity) : undefined;
+
   const total = measured
-    ? calculation && areaPrice(source, calculation[source], area ?? 0, rate)
+    ? calculation && areaPrice(source, calculation[source], area ?? 0, rate,
+        show === undefined ? undefined : { unit, show })
     : calculation;
+
+  const net = fixed ? total?.net : line?.price;
+
+  const preview = line && net !== undefined
+    ? { ...line, price: net, manualGross: total?.patch.manualGross, vatRate: rate } : undefined;
+
+  const offered = preview ? lineTotal(franchise ? franchiseLine(preview) : preview) : franchise ? total?.gross : net;
+
   const areaError = area !== undefined && (area <= 0 || area > MAX_AREA_HUNDREDTHS)
-    ? t("Saisissez une surface de 0,01 à 1 000 000 m².")
+    ? unit === "m2" ? t("Saisissez une surface de 0,01 à 1 000 000 m².") : t("Saisissez une quantité de 0,01 à 1 000 000.")
     : measured && area && calculation && !total
       ? t("Le maximum est de {max}.", { max: money(manualPriceMax(source, rate)) })
       : "";
+
   const labels = {
     product: { title: t("Ajouter une ligne personnalisée"), edit: t("Modifier la ligne personnalisée"), submit: t("Ajouter la ligne") },
     option: { title: t("Ajouter une option"), edit: t("Modifier l’option"), submit: t("Ajouter l'option") },
     service: { title: t("Ajouter une prestation"), edit: t("Modifier la prestation"), submit: t("Ajouter la prestation") },
   }[kind];
 
+  function changeUnit(next: ManualUnit | null) {
+    if (unit === next || (!measured && line && line.qty !== 1)) return;
+    check.effacer("area");
+
+    if (!next) setDraft({ field: source, text: format(total?.[source] ?? calculation?.[source]) });
+    setUnit(next);
+    setQuantity("");
+    setShow(false);
+  }
+
+  function choosePreset(id: string) {
+    const next = presets.find((p) => p.id === id);
+
+    if (!next || next.id === preset) return;
+    const before = presets.find((p) => p.id === preset);
+
+    if (!name.trim() || name === t(before?.label ?? "")) {
+      setName(next.id === "custom" ? "" : t(next.label));
+      check.effacer("name");
+    }
+
+    if (!detail.trim() || detail === t(before?.description ?? "")) setDetail(t(next.description));
+
+    if (!calculation && !quantity) changeUnit(next.unit);
+
+    if (!line && preset === "custom" && !detail && !reference && !photo && !color) setEditing(false);
+    setPreset(next.id);
+  }
+
   function priceField(field: ManualPriceField) {
     const active = field === source;
 
     return (
       <Champ
-        label={measured
-          ? (field === "net" ? t("Prix HTVA/m²") : t("Prix TVAc/m²"))
-          : (field === "net" ? t("Prix hors TVA") : t("Prix TVAc"))}
+        label={manualPriceLabel(field, unit, lang)}
         erreur={check.erreurs[field]}
       >
         <Euros
@@ -101,22 +166,34 @@ export function ManualLineDialog({ entry, onClose, onSave }: {
     );
   }
 
+  const editableUnit = !line || line.qty === 1 || measured;
+
+  const priceSummary = total && (
+    <output className="flex flex-wrap gap-x-2 tabular-nums wrap-anywhere">
+      <strong>{t("{v1} HTVA", { v1: money(total.net) })}</strong>
+      <span className="text-muted-foreground">{t("{amount} TVAc", { amount: money(total.gross) })}</span>
+    </output>
+  );
+
   return (
     <Modal
       title={line ? labels.edit : labels.title}
       onClose={onClose}
-      stable={fixed ? "xl" : "lg"}
-      className="sm:max-w-xl"
+      stable="xl"
+      className="overflow-clip sm:max-w-2xl"
       footer={
-        <footer className="modal-actions">
-          <Button variant="secondary" type="button" className="max-sm:px-2" onClick={onClose}>{t("Annuler")}</Button>
-          <Button type="submit" form={formId} className="max-sm:px-2">{line ? t("Enregistrer") : labels.submit}</Button>
+        <footer className="grid min-w-0 gap-1 border-t border-border pt-3">
+          {oversize && <p className="champ-erreur" role="alert">{t("Ce devis est trop volumineux. Retirez la photo ou choisissez une teinte.")}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" type="button" className="max-sm:px-2" onClick={onClose}>{t("Annuler")}</Button>
+            <Button type="submit" form={formId} disabled={busy} className="max-sm:px-2">{line ? t("Enregistrer") : labels.submit}</Button>
+          </div>
         </footer>
       }
     >
       <form
         id={formId}
-        className="grid min-w-0 grid-cols-1 gap-3 [&_.champ-nom]:text-sm"
+        className="grid min-w-0 grid-cols-1 content-start gap-2 [&_.champ-nom]:text-sm"
         {...check.props}
         onSubmit={(event) => {
           check.props.onSubmit(event);
@@ -124,109 +201,174 @@ export function ManualLineDialog({ entry, onClose, onSave }: {
           if (event.defaultPrevented) return;
           event.preventDefault();
 
-          if (fixed && !total) return;
-
+          if (busy || (fixed && !total)) return;
           const data = new FormData(event.currentTarget);
-          onSave({
-            name: dashed(String(data.get("name")).trim()),
-            detail: String(data.get("detail")),
-            unitCost: cents(cost),
-            requiresShipping: data.has("shipping"),
+
+          const fields: Fields = {
+            name: dashed(name.trim()), detail,
+            ...costs,
+            requiresShipping: shipping,
+            manualPreset: preset === "custom" ? undefined : preset,
+            manualDelivery: delivery,
+            manualPhoto: photo,
+            manualColor: color,
+            manualRef: reference.trim() || undefined,
             ...(kind === "product" && { vendor: String(data.get("vendor") ?? "").trim() || undefined }),
             ...(fixed && { areaPricing: undefined, ...total?.patch }),
-          }, data.has("selected"));
+          };
+
+          if (photo && !photoFits(fields)) {
+            setOversize(true);
+            setEditing(true);
+
+            return;
+          }
+
+          onSave(fields, data.has("selected"));
         }}
       >
-        <Champ label={t("Désignation")} erreur={check.erreurs.name}>
-          <Input className="min-h-touch" name="name" required maxLength={250} defaultValue={line?.name}
-            data-requis={t("La désignation est obligatoire.")} />
-        </Champ>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-3">
+          <Champ label={t("Modèle de ligne")}>
+            <NativeSelect name="preset" className="min-h-touch" value={preset}
+              onChange={(e) => choosePreset(e.target.value)}>
+              {presets.map((p) => <option key={p.id} value={p.id}>{t(p.label)}</option>)}
+            </NativeSelect>
+          </Champ>
+          <Champ className="sm:col-span-2" label={t("Désignation")} erreur={check.erreurs.name}>
+            <Input className="min-h-touch" name="name" required maxLength={250} value={name}
+              onChange={(e) => setName(e.target.value)} data-requis={t("La désignation est obligatoire.")} />
+          </Champ>
+        </div>
         {fixed ? (
-          <div className="grid min-w-0 gap-2">
-            <div className="grid grid-cols-2 gap-3">
-              {priceField("net")}
-              {priceField("gross")}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
-              <p className="champ-aide">
-                {t("TVA {rate} %", { rate })}
-                <span className="max-sm:hidden"> · {t("Saisissez l’un des deux prix.")}</span>
-              </p>
-              {(!line || line.qty === 1 || measured) && (
-                <Button type="button" variant="link" size="sm" className="w-(--taille-160) justify-end px-0" aria-expanded={measured} onClick={() => {
-                  check.effacer("area");
-                  if (measured) setDraft({ field: source, text: format((total ?? calculation)?.[source]) });
-                  setSurface(measured ? null : "");
-                }}>
-                  {measured ? t("Revenir au prix fixe") : t("Calculer au m²")}
-                </Button>
-              )}
-            </div>
-            {measured && (
-              <div className="grid min-w-0 grid-cols-2 items-start gap-3">
-                <Champ label={t("Surface (m²)")} erreur={check.erreurs.area}>
-                  <MoneyInput
-                    required name="area" value={surface}
+          <section className="grid min-w-0 gap-2">
+            <div className={measured ? "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-4" : "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-3"}>
+              {editableUnit ? (
+                <Champ className={measured ? "" : "col-span-2 sm:col-span-1"} label={t("Prix proposé")}>
+                  <NativeSelect name="saleUnit" className="min-h-touch" value={unit ?? ""}
+                    onChange={(e) => changeUnit(isKeyOf(saleUnits, e.target.value) ? e.target.value : null)}>
+                    <option value="">{t("Forfait")}</option>
+                    {keysOf(saleUnits).map((u) => <option key={u} value={u}>{t(saleUnits[u])}</option>)}
+                  </NativeSelect>
+                </Champ>
+              ) : <p className="col-span-2 self-center sm:col-span-1">{t("Prix unitaire")} · {line.qty} ×</p>}
+              {measured && (
+                <Champ label={unit === "m2" ? t("Surface (m²)") : t("Quantité ({unit})", { unit: unitLabel(unit, lang) })}
+                  erreur={check.erreurs.area}>
+                  <MoneyInput required name="area" value={quantity}
                     ref={(input) => input?.setCustomValidity(areaError)}
                     data-chiffres="1" data-format={t("Saisissez une valeur.")}
                     className="min-h-touch tabular-nums md:text-base"
                     placeholder={lang === "en" ? "0.00" : "0,00"}
                     onValueChange={(next) => {
                       check.effacer("area");
-                      setSurface(next);
+                      setQuantity(next);
                     }}
                   />
                 </Champ>
-                <output className="grid min-w-0 content-center gap-1 self-center text-sm tabular-nums wrap-anywhere">
-                  <span className="text-muted-foreground">{t("Total")}</span>
-                  <strong>{total ? t("{v1} HTVA", { v1: money(total.net) }) : "—"}</strong>
-                  {total && <span>{t("{amount} TVAc", { amount: money(total.gross) })}</span>}
-                </output>
-              </div>
+              )}
+              {priceField("net")}
+              {priceField("gross")}
+            </div>
+            <ManualVat rate={rate} preset={preset} franchise={franchise}
+              summary={measured && priceSummary ? priceSummary : !total && (
+                <span className="champ-aide max-sm:hidden">{t("Saisissez l’un des deux prix.")}</span>
+              )}>
+              {editableUnit && preset === "custom" && (
+                <Button type="button" variant="link" size="sm" className="h-auto px-0 py-1" aria-expanded={measured}
+                  onClick={() => changeUnit(measured ? null : "m2")}>
+                  {measured ? t("Revenir au prix fixe") : t("Calculer au m²")}
+                </Button>
+              )}
+            </ManualVat>
+          </section>
+        ) : (
+          <ManualVat rate={rate} preset={preset} franchise={franchise}
+            summary={<span>{t("Pourcentage des produits")} · {line.chargePercent} %</span>} />
+        )}
+
+        <ManualCosts preset={preset} line={line} check={check} net={net} rate={rate}
+          measured={measured} manualGross={total?.patch.manualGross}
+          onChange={(unitCost, costBreakdown) => setCosts({ unitCost, costBreakdown })} />
+
+        <section className="grid min-w-0 gap-1 border-t border-border pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <Eye className="size-4 text-primary" aria-hidden="true" />{t("Devis client")}
+            </h3>
+            <Button type="button" size="sm" variant="link" className="h-auto px-0 py-1"
+              aria-expanded={editing} aria-controls={formId + "-fiche"} onClick={() => setEditing(!editing)}>
+              {editing ? t("Replier la fiche") : t("Modifier la fiche")}
+            </Button>
+          </div>
+          <div id={formId + "-fiche"} hidden={!editing} className={editing ? "grid min-w-0 gap-3 sm:grid-cols-2" : "hidden"}>
+            {kind === "product" && (
+              <Champ label={t("Marque")} facultatif>
+                <Input className="min-h-touch" name="vendor" maxLength={120} autoComplete="off" defaultValue={line?.vendor} />
+              </Champ>
+            )}
+            <Champ label={t("Teinte et référence")} facultatif className={kind !== "product" ? "sm:col-span-2" : ""}>
+              <Input className="min-h-touch" name="reference" maxLength={120} value={reference}
+                onChange={(e) => setReference(e.target.value)} />
+            </Champ>
+            <Champ label={t("Description")} className="sm:col-span-2">
+              <Textarea name="detail" rows={2} maxLength={4000} value={detail} onChange={(e) => setDetail(e.target.value)} />
+            </Champ>
+            <div className="sm:col-span-2">
+              <ManualVisualInput photo={photo} color={color} onBusy={setBusy} onColor={setColor}
+                onPhoto={(value) => { setPhoto(value); setOversize(false); }} />
+            </div>
+            <div className="grid min-w-0 items-center gap-2 sm:col-span-2 sm:grid-cols-2">
+              <label className="check">
+                <Checkbox name="shipping" checked={shipping}
+                  onCheckedChange={(v) => { setShipping(v === true); setDelivery(undefined); }} />
+                {t("Article à livrer")}
+              </label>
+              <NativeSelect name="delivery" aria-label={t("Livraison")} className="min-h-touch" value={delivery ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value;
+
+                  if (!isKeyOf(deliveries, v)) return setDelivery(undefined);
+                  setShipping(v === "included" || v === "extra");
+                  setDelivery(v);
+                }}>
+                <option value="">{t("Livraison non précisée")}</option>
+                {keysOf(deliveries).map((v) => <option key={v} value={v}>{t(deliveries[v])}</option>)}
+              </NativeSelect>
+            </div>
+            {measured && (
+              <label className="check sm:col-span-2">
+                <Checkbox name="showMeasure" checked={show === true} onCheckedChange={(v) => setShow(v === true)} />
+                {franchise ? t("Afficher la quantité sur le devis") : t("Afficher la quantité et le tarif de vente sur le devis")}
+              </label>
+            )}
+            {measured && show === undefined && (
+              <Button type="button" size="sm" variant="link" className="h-auto justify-self-start px-0 py-1 sm:col-span-2"
+                onClick={() => setShow(false)}>{t("Masquer aussi la surface sur ce devis")}</Button>
             )}
           </div>
-        ) : (
-          <p>{t("Pourcentage des produits")} · {line.chargePercent} %</p>
-        )}
-        <div className={kind === "product" ? "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2" : "min-w-0"}>
-          <Champ label={measured ? t("Coût interne total HTVA") : t("Coût interne hors TVA")} facultatif aide={t("Ce coût reste invisible pour le client.")}
-            erreur={check.erreurs.cost}>
-            <Euros
-              name="cost"
-              value={cost}
-              max={manualPriceMax("net")}
-              onValueChange={(next) => {
-                check.effacer("cost");
-                setCost(next);
-              }}
-              onBlur={() => {
-                const value = cents(cost);
-
-                if (value !== undefined && value <= manualPriceMax("net")) setCost(format(value));
-              }}
-            />
-          </Champ>
-          {kind === "product" && (
-            <Champ label={t("Marque")} facultatif>
-              <Input className="min-h-touch" name="vendor" maxLength={120} autoComplete="off" defaultValue={line?.vendor} />
-            </Champ>
-          )}
-        </div>
-        <Champ label={t("Description")}>
-          <Textarea name="detail" rows={3} maxLength={4000} defaultValue={line?.detail} />
-        </Champ>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-          {entry.kind === "service" && (
+          {kind === "service" && (
             <label className="check">
-              <Checkbox name="selected" defaultChecked={entry.line?.selected ?? false} />
+              <Checkbox name="selected" defaultChecked={entry.kind === "service" && (entry.line?.selected ?? false)} />
               {t("Inclure dans le total")}
             </label>
           )}
-          <label className="check">
-            <Checkbox name="shipping" defaultChecked={line?.requiresShipping ?? false} />
-            {t("Article à livrer")}
-          </label>
-        </div>
+          <div className="flex min-w-0 flex-wrap items-start gap-3 rounded-lg bg-(--papier-mikado-pro) p-3 wrap-anywhere">
+            <ManualVisual className="size-16 shrink-0 rounded-md object-cover"
+              line={{ manualColor: color, manualPhoto: photo, manualRef: reference }} />
+            <div className="min-w-0 flex-1 basis-40">
+              <strong>{name.trim() || t("Ligne personnalisée")}</strong>
+              {reference && <span className="block text-muted-foreground">{reference}</span>}
+              {detail && <span className="block whitespace-pre-line">{detail}</span>}
+              {delivery && <span className="block">{t(deliveries[delivery])}</span>}
+              {measured && area && total && calculation && show !== false ? (
+                <p>{measureLabel({ unit, hundredths: area, unitCents: calculation[source] }, lang)}
+                  {show && !franchise && ` × ${money(calculation[source])} ${source === "net" ? t("HTVA") : t("TVAc")}`}</p>
+              ) : null}
+            </div>
+            <strong className="tabular-nums">{offered === undefined ? "—"
+              : franchise ? money(offered) : t("{v1} HTVA", { v1: money(offered) })}</strong>
+          </div>
+        </section>
       </form>
     </Modal>
   );

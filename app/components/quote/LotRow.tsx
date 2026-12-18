@@ -7,6 +7,8 @@ import { useT } from "../../i18n/react";
 import { LIBELLES } from "../../i18n/libelles";
 import { DropdownMenuItem, TooltipButton } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
+import { manualCaption } from "../../domain/manual-display";
+import { ManualVisual } from "./ManualVisual";
 import { RadioGroupItem } from "~/components/ui/radio-group";
 import { Textarea } from "~/components/ui/textarea";
 
@@ -43,7 +45,7 @@ export function LotRow({
   onPartInfo?: (part: NonNullable<Line["parts"]>[number]) => void;
   adding?: boolean;
 }) {
-  const { t, tx, money, signedMoney } = useT();
+  const { t, tx, money, signedMoney, lang } = useT();
   const parts = lot.parts ?? [];
   const nameRef = useRef<HTMLTextAreaElement>(null);
   const fallbackName = parts[0]?.name || "Lot";
@@ -67,7 +69,9 @@ export function LotRow({
             aria-label={t("Retenir {name}", { name: lot.name })}
           />
         )}
-        {image ? (
+        {parts[0]?.manualPhoto || parts[0]?.manualColor ? (
+          <ManualVisual line={parts[0]} className="product-thumb" />
+        ) : image ? (
           <img className="product-thumb" src={image} alt="" />
         ) : (
           <span className="product-placeholder" aria-hidden="true">
@@ -175,7 +179,7 @@ export function LotRow({
               ) : (
                 <span>{p.name}</span>
               )}
-              <span className="muted">{p.sku || t("Ligne personnalisée")}</span>
+              <span className="muted">{manualCaption(p, lang) || p.sku || t("Ligne personnalisée")}</span>
             </div>
             <label>
               <span className="field-label">{t("Qté par lot")}</span>

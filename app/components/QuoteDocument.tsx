@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { surfaceLabel } from "../domain/manual-pricing";
+import { manualCaption, publicMeasure } from "../domain/manual-display";
+import { ManualVisual } from "./quote/ManualVisual";
 import {
   chosen,
   quoteSections,
@@ -118,6 +119,8 @@ export function QuoteDocument({
     prestations = s.extras.filter((e) => extraKind(s, e) !== "option");
   const note = (i: Line) =>
     !i.variantId ? i.detail || "" : layout.descriptions ? plainText(i.detail) : "";
+
+  const measure = (i: Line, priced = true) => publicMeasure(i, lang, priced && linePrices && !s.vatFranchise);
   // Un produit sans alternative n'a rien à choisir : ni « Retenu » ni
   // « Proposition de base » sous chaque ligne (parcours réel, 07/12/2026).
   const row = (
@@ -133,12 +136,13 @@ export function QuoteDocument({
       <td>{rep}</td>
       <td>
         <div className="doc-product">
-          {layout.images !== "none" && safeImage(i.image) && (
-            <img src={sized(safeImage(i.image), 600)} alt="" />
-          )}
+          {layout.images !== "none" && (i.manualPhoto || i.manualColor
+            ? <ManualVisual line={i} />
+            : safeImage(i.image) && <img src={sized(safeImage(i.image), 600)} alt="" />)}
           <div>
             <strong>{i.name}</strong>
-            {i.areaPricing && <small>{surfaceLabel(i.areaPricing.hundredths, lang)}</small>}
+            {(i.manualDelivery || i.manualRef) && <small>{manualCaption(i, lang)}</small>}
+            {measure(i) && <small>{measure(i)}</small>}
             {(i.parts?.length || layout.references) && (
               <small>
                 {i.parts?.length
@@ -199,8 +203,13 @@ export function QuoteDocument({
       <tr key={p.id} className={`lot-part-row ${selected ? "retained" : "excluded"}`}>
         <td />
         <td colSpan={cols - 1}>
-          {p.qty * i.qty} × {p.name}{p.areaPricing && ` · ${surfaceLabel(p.areaPricing.hundredths, lang)}`}
-          {layout.references && p.sku && <> · {p.sku}</>}
+          <div className="doc-product">
+            {layout.images !== "none" && <ManualVisual line={p} />}
+            <div>
+              {p.qty * i.qty} × {[p.name, manualCaption(p, lang), measure(p, false),
+                layout.references && p.sku].filter(Boolean).join(" · ")}
+            </div>
+          </div>
         </td>
       </tr>
     ))}

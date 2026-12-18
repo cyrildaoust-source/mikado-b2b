@@ -2394,6 +2394,15 @@ export default function Editor({
         <ManualLineDialog
           entry={manual}
           onClose={() => setManual(null)}
+          photoFits={(fields) => {
+            // Le formulaire encodé est limité à 1 Mo, y compris les caractères
+            // échappés du JPEG. Garder de la place pour les identifiants générés.
+            const length = (item: QuoteState | typeof fields) => new URLSearchParams({ state: JSON.stringify(item) }).toString().length;
+            const previous = manual.line;
+            const extra = previous ? length({ ...previous, ...fields }) - length(previous) : length(fields) + 1500;
+
+            return extra <= 0 || length(s) + extra < 998_000;
+          }}
           onSave={(fields, include) => {
             if (manual.line) {
               patch(manual.line.id, manual.kind === "service" ? { ...fields, selected: include } : fields);

@@ -400,6 +400,7 @@ export function draftInput(
           : {
               title: l.name,
               sku: l.sku,
+              ...(l.manualRef && { customAttributes: [{ key: "Teinte et référence", value: l.manualRef }] }),
               originalUnitPriceWithCurrency: {
                 amount: amount(price),
                 currencyCode: s.currency,
