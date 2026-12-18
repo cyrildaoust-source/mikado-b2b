@@ -12,8 +12,10 @@ type Deps = {
 };
 
 export async function fetchPdf(quoteId: number, version: number, d: Deps): Promise<Blob> {
+  // Le navigateur refuse d’appeler window.fetch avec d comme valeur de this.
+  const { fetch } = d;
   const ask = () =>
-    d.fetch(`/app/quotes/${quoteId}/pdf`, {
+    fetch(`/app/quotes/${quoteId}/pdf`, {
       method: "POST",
       body: new URLSearchParams({ version: String(version) }),
     });
@@ -21,8 +23,7 @@ export async function fetchPdf(quoteId: number, version: number, d: Deps): Promi
   for (let n = 0; r.status === 202 && n < (d.tries ?? 30); n++) {
     d.onWait?.("Le PDF est en préparation…");
     await d.wait(d.every ?? 3000);
-    const st = await d
-      .fetch(`/app/quotes/${quoteId}/pdf?version=${version}`)
+    const st = await fetch(`/app/quotes/${quoteId}/pdf?version=${version}`)
       .then((x) => x.json())
       .catch(() => null);
     if (st?.state === "rendering") continue;
