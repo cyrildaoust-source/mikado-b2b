@@ -1,3 +1,4 @@
+import { showSparePartsNav } from "../domain/spare-parts";
 import { coverVariant, productGallery } from "../domain/product-photos";
 import { z } from "zod";
 import { ChoiceLists, ProductChoices, useProductChoices } from "../components/catalog/ProductChoices";
@@ -18,6 +19,7 @@ import {
   redirect,
   useActionData,
   useLoaderData,
+  useRouteLoaderData,
   useLocation,
   useParams,
   useRouteError,
@@ -247,7 +249,8 @@ export default function Product() {
   // Envoi sans JavaScript : la page revient avec le résultat.
   const result: AddResult | undefined = useActionData<typeof action>();
   // Pages liées : marque, catégorie et designer (domain/relations.ts).
-  const rayon = { pieces: product.sparePart };
+  const user = useRouteLoaderData<typeof import("./app").loader>("routes/app")?.user;
+  const rayon = { pieces: product.sparePart && showSparePartsNav(user) };
   const choices = useProductChoices();
   const { name, size } = catalogueTitle(product.title);
   const designer = designerOf(product.specs);
@@ -292,11 +295,11 @@ export default function Product() {
     <main className="workspace">
       <Breadcrumb
         items={[
-          product.sparePart
+          rayon.pieces
             ? { label: tt("Pièces détachées"), to: keepQuote("/app/catalogue?rayon=pieces") }
             : { label: tt("Catalogue"), to: keepQuote("/app/catalogue") },
           { label: product.vendor, to: brand },
-          ...(category
+          ...(category && (!product.sparePart || rayon.pieces)
             ? [{ label: category, to: family }]
             : []),
           { label: product.title },
@@ -528,6 +531,9 @@ export default function Product() {
             />
           )}
           <ProductDetails
+            key={product.numericId}
+            spareParts={product.spareParts}
+            sku={variant?.sku}
             groups={product.specs}
             keepQuote={keepQuote}
             description={product.description}

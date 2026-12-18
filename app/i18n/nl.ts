@@ -932,6 +932,8 @@ export const nl = {
     "Materialen",
   "Pièces détachées":
     "Wisselstukken",
+  "Pièces de rechange":
+    "Wisselstukken",
   "Visites":
     "Bezoeken",
   "Activité":

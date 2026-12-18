@@ -128,7 +128,8 @@ export async function loader({ request }: LoaderFunctionArgs) {
       page || panel || readOnly
         ? null
         : currentQuotePanel(request, c.shop, ownerScope(c)).catch(() => null),
-      page || panel || filters.enStock ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
+      page || panel || filters.enStock || (filters.rayon !== "pieces" && !showSparePartsNav(c.user))
+        ? 0 : otherShelfCount(c.admin, filters).catch(() => 0),
       loadUsualLeadTimes(),
       !page && filters.vendors.length === 1
         ? linkedQuoteCount(c.shop, ownerScope(c), { vendor: filters.vendors[0] }) : 0,
@@ -981,7 +982,7 @@ export default function Catalogue() {
       {!openQuote && !quotes.length && added && adder.state === "idle" && adder.data?.error && (
         <p role="alert" className="error">{tt(adder.data.error)}</p>
       )}
-      {pieces && choices.canQuote && (
+      {pieces && showSparePartsNav(user) && choices.canQuote && (
         <div className="service-note">
           <span>{tt("Vous parcourez toutes les pièces détachées. Seules celles que vous ajoutez figurent au devis.")}</span>
           <Link to={keepQuote(`/app/demandes?type=autre&piece=${encodeURIComponent(filters.q || "")}`)}>{tt("Demander une pièce introuvable")}</Link>

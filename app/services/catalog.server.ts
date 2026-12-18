@@ -22,6 +22,7 @@ import {
   type Universe,
 } from "../domain/categories";
 import db from "../db.server";
+import { compatibleParts } from "./compatible-parts.server";
 import { gql, searchPrefix, shopInfo, type Admin } from "./shopify-api.server";
 import { productSpecs, type RawMetafield, type SpecGroup } from "../domain/specs";
 import { splitPriceCategories, type PriceCategories } from "../domain/price-categories";
@@ -29,7 +30,7 @@ import { productModels3d, type Models3d } from "../domain/models3d";
 import { brandLibraries, type BrandRow } from "../domain/brand-page";
 import { leadTimeLabel } from "../domain/lead-time";
 import { sourcedBrands } from "./lead-times.server";
-import { isSparePart, shelfOf, shelfQuery, type Shelf } from "../domain/spare-parts";
+import { isSparePart, shelfOf, shelfQuery, type CompatiblePart, type Shelf } from "../domain/spare-parts";
 import { KeyedError } from "../lib/keyed-error";
 import { jeton } from "../design/jetons";
 
@@ -76,6 +77,7 @@ export type CatalogProduct = CatalogCard & {
   productVariants: CatalogVariant[];
   priceCategories: PriceCategories | null;
   hiddenVariants?: number;
+  spareParts?: CompatiblePart[];
 };
 
 const quoted = (v: string) => '"' + v.replace(/[\\"]/g, "\\$&") + '"';
@@ -585,6 +587,47 @@ export async function allVendors(admin: Admin | null) {
   return memo("vendors:all", 300000, () => readVendors(admin));
 }
 
+type VariantPage = {
+  nodes: {
+    id: string;
+    title: string;
+    sku: string | null;
+    price: string;
+    selectedOptions: { name: string; value: string }[];
+    media: { nodes: { preview: { image: { url: string } | null } | null }[] };
+  }[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+};
+
+const variantPageFields = `
+  nodes { id title sku price selectedOptions { name value } media(first: 1) { nodes { preview { image { url } } } } }
+  pageInfo { hasNextPage endCursor }
+`;
+
+// Les références compatibles peuvent viser une finition au-delà de la
+// première page. La fiche et l'ajout au devis doivent retrouver le même choix.
+async function completeVariants(admin: Admin, id: string, first: VariantPage) {
+  const nodes = [...first.nodes];
+  const seen = new Set<string>();
+  let page = first;
+  while (page.pageInfo.hasNextPage) {
+    const after = page.pageInfo.endCursor;
+    if (!after || seen.has(after)) throw new CatalogDataError(id);
+    seen.add(after);
+    const data = await gql<{ product: { variants: VariantPage } | null }>(
+      admin,
+      `query MoreProductVariants($id: ID!, $after: String!) {
+         product(id: $id) { variants(first: 100, after: $after) { ${variantPageFields} } }
+       }`,
+      { id, after },
+    );
+    if (!data.product) throw new CatalogDataError(id);
+    page = data.product.variants;
+    nodes.push(...page.nodes);
+  }
+  return nodes;
+}
+
 /** Fiche d'un produit. `specs: false` pour un ajout au devis : les
  * caractéristiques coûtent cher en points Shopify et ne servent qu'à la fiche. */
 export async function getCatalogProduct(
@@ -596,7 +639,14 @@ export async function getCatalogProduct(
   const rules = await brandRules();
   if (!admin) {
     const p = demoProducts.find((x) => x.numericId === numericId);
-    return p && isVisible(p, rules) ? p : null;
+    if (!p || !isVisible(p, rules)) return null;
+    const part = withSpecs && demoProducts.find((x) => x.numericId === demoParts.get(numericId));
+    if (!part || !part.sparePart || !isVisible(part, rules)) return p;
+    return { ...p, spareParts: [{
+      numericId: part.numericId,
+      title: part.title,
+      skus: numericId === "102" ? ["DEMO-102-1"] : undefined,
+    }] };
   }
   const read = () =>
     Promise.all([
@@ -623,16 +673,8 @@ export async function getCatalogProduct(
             nodes: { image?: { url: string; altText: string | null } | null }[];
           };
           options: { name: string; values: string[] }[];
-          variants: {
-            nodes: {
-              id: string;
-              title: string;
-              sku: string | null;
-              price: string;
-              selectedOptions: { name: string; value: string }[];
-              media: { nodes: { preview: { image: { url: string } | null } | null }[] };
-            }[];
-          };
+          parts: { value: string } | null;
+          variants: VariantPage;
         })
       | null;
   }>(
@@ -643,7 +685,8 @@ export async function getCatalogProduct(
         description
         media(first: 20) { nodes { ... on MediaImage { image { url altText } } } }
         options { name values }
-        variants(first: 100) { nodes { id title sku price selectedOptions { name value } media(first: 1) { nodes { preview { image { url } } } } } }
+        parts: metafield(namespace: "mikado_pro", key: "spare_parts") { value }
+        variants(first: 100) { ${variantPageFields} }
       }
     }`,
     { id: `gid://shopify/Product/${numericId}` },
@@ -654,7 +697,11 @@ export async function getCatalogProduct(
     : await read();
   const p = data.product;
   if (!p || !isVisible(p, rules)) return null;
-  const productVariants = (p.variants?.nodes ?? []).flatMap((v) => {
+  const remaining = () => completeVariants(admin, p.id, p.variants);
+  const variants = p.parts?.value && p.variants?.pageInfo?.hasNextPage
+    ? await (cached ? memo(`finishes:${numericId}:${p.variants.pageInfo.endCursor}`, 60_000, remaining) : remaining())
+    : p.variants?.nodes ?? [];
+  const productVariants = variants.flatMap((v) => {
     try {
       return [{
         id: v.id,
@@ -678,12 +725,18 @@ export async function getCatalogProduct(
   } catch {
     base = card({ ...p, priceRangeV2: null }, info.taxesIncluded, sourced);
   }
+  const readParts = () => compatibleParts(admin, base, p.parts?.value, (part) => isVisible(part, rules));
+  const spareParts = withSpecs && p.parts?.value
+    ? await (cached ? memo(`parts:${numericId}`, 60_000, readParts) : readParts())
+        .catch(() => [])
+    : [];
   return {
     ...base,
+    spareParts,
     publicTags: [...new Set(p.tags?.filter(tagLabel) ?? [])],
     minPrice: Number.isFinite(base.minPrice) ? base.minPrice : Math.min(...prices),
     maxPrice: Number.isFinite(base.maxPrice) ? base.maxPrice : Math.max(...prices),
-    hiddenVariants: (p.variants?.nodes.length ?? 0) - productVariants.length,
+    hiddenVariants: variants.length - productVariants.length,
     description: p.description ?? "",
     ...specsAndCategories(specs.product?.metafields.nodes || []),
     models3d: withSpecs
@@ -834,6 +887,8 @@ const realDemo = (): CatalogProduct[] =>
   DEMO_REEL.map(([n, title, vendor, type, variants]) =>
     demo(n, title, vendor, type, "ACTIVE", DEMO_COLORS[n % DEMO_COLORS.length], variants.map(([t, sku, euros]) => [t, Math.round(euros * 100), sku])),
   );
+
+const demoParts = new Map([["101", "110"], ["102", "112"], ["103", "111"]]);
 
 export const demoProducts: CatalogProduct[] = process.env.APP_DEMO_CATALOGUE === "reel" ? realDemo() : [
   demo(101, "Chaise Noma", "Maison Exemple", "Chaises", "ACTIVE", jeton("--couleur-6b5b4b"), [["Chêne naturel", 24000], ["Noyer", 27500]]),

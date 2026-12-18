@@ -97,3 +97,43 @@ test("aucune variante lisible : erreur fournisseur explicite, pas une fiche vide
   f.product.variants.nodes = f.product.variants.nodes.map((v) => ({ ...v, price: "n/a" }));
   await assert.rejects(() => getCatalogProduct(adminFor(f), "10254131921225"), CatalogDataError);
 });
+
+test("une finition sur la page suivante retrouve sa pièce et reste disponible pour le devis", async () => {
+  const { product } = fixture();
+  const last = product.variants.nodes.at(-1)!;
+  const piece = { id: "gid://shopify/Product/99", title: "Housse", vendor: product.vendor,
+    status: "DRAFT", productType: "Housse", tags: ["rechange"] };
+  const links = [{ id: "99", skus: [last.sku] }];
+  const first = {
+    ...product,
+    parts: { value: JSON.stringify({ version: 1, links }) },
+    variants: { nodes: product.variants.nodes.slice(0, -1), pageInfo: { hasNextPage: true, endCursor: "suite" } },
+  };
+  let reads = 0;
+  const admin = {
+    graphql: async (q: string, options?: { variables?: { after?: unknown } }) => {
+      if (q.includes("MoreProductVariants")) {
+        assert.equal(options?.variables?.after, "suite");
+        return Response.json({ data: { product: { variants: {
+          nodes: [last], pageInfo: { hasNextPage: false, endCursor: "fin" },
+        } } } });
+      }
+      if (q.includes("CompatibleParts")) {
+        reads++;
+        return Response.json({ data: { nodes: [piece] } });
+      }
+      if (q.includes("CatalogSpecs")) return Response.json({ data: { product: null } });
+      if (q.includes("CatalogProduct")) return Response.json({ data: { product: first } });
+      return Response.json({ data: { shop: { name: "Test", currencyCode: "EUR", taxesIncluded: true } } });
+    },
+  };
+  for (const specs of [true, false]) {
+    const p = (await getCatalogProduct(admin, "10254131921225", { specs }))!;
+    assert.equal(p.productVariants.length, product.variants.nodes.length);
+    assert.equal(p.productVariants.at(-1)?.sku, last.sku);
+    assert.equal(p.hiddenVariants, 0);
+    assert.equal(p.spareParts?.length, specs ? 1 : 0);
+    if (specs) assert.deepEqual(p.spareParts?.[0].skus, [last.sku]);
+  }
+  assert.equal(reads, 1);
+});

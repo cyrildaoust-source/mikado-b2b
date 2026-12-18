@@ -1,3 +1,10 @@
+export type CompatiblePart = {
+  numericId: string;
+  title: string;
+  skus?: string[];
+  variant?: string;
+};
+
 export const SPARE_TAGS = ["piece-de-rechange", "piece-detachee", "rechange"] as const;
 
 export const SPARE_EXCEPTIONS: { vendor: string; types?: string[]; why: string }[] = [
