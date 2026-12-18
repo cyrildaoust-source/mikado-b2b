@@ -5,7 +5,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InspirationDocument } from "../app/components/documents/InspirationDocument";
 import { DOCUMENT_MODELS, type DocumentOptions } from "../app/domain/documents";
-import { emptyQuote, quoteSchema, setDeliveryFee, type QuoteState } from "../app/domain/quote";
+import { pendingPrice } from "../app/domain/manual-fields";
+import { emptyQuote, quoteSchema, setDeliveryFee, type Line, type QuoteState } from "../app/domain/quote";
 
 function project() {
   const chair = { id: "c", name: "Chaise", qty: 2, price: 10000, discount: 10, vatRate: 21 };
@@ -93,3 +94,69 @@ test("inspiration : une TVA inconnue ne donne jamais un montant HTVA étiqueté 
   assert.doesNotMatch(doc(".deck-product-foot, .deck-room-budget, .deck-budget-table").text(), /€|TVAC|HTVA/);
   assert.doesNotMatch(doc(".deck-budget-total").text(), /€/);
 });
+
+function draftWithPendingPrices() {
+  const state = project();
+  const product = (id: string, section: string, patch: Partial<Line>) => ({
+    id: "g-" + id, section, sectionId: section, selected: id,
+    items: [{ id, name: id, qty: 1, discount: 0, vatRate: 21, ...patch }],
+  });
+  return setDeliveryFee(quoteSchema.parse({
+    ...state,
+    groups: [
+      ...state.groups,
+      product("Verrière", "Entrée", pendingPrice()),
+      product("Échantillon", "Bureau", { price: 0 }),
+      product("Tabouret", "Cuisine", { price: 5000, discount: 20 }),
+      product("Plan de travail", "Cuisine", pendingPrice()),
+    ],
+  }), true, "liv", 5);
+}
+
+for (const mode of ["htva", "tvac"] as const) {
+  test(`inspiration ${mode} : seuls les prix et les budgets complets sont chiffrés, y compris un vrai zéro`, () => {
+    const state = { ...draftWithPendingPrices(), pdfPriceMode: mode };
+    const [salon, stool, service, delivery] = mode === "tvac"
+      ? ["242,00", "48,40", "36,30", "14,52"]
+      : ["200,00", "40,00", "30,00", "12,00"];
+    const priced = (n: string) => `${n} € ${mode.toUpperCase()}`;
+    const pending = "À confirmer";
+    for (const prices of ["lines", "rooms"] as const) {
+      const doc = deck(state, prices);
+      const texts = (selector: string) =>
+        doc(selector).map((_, el) => doc(el).text().replace(/\s+/g, " ")).get();
+      assert.deepEqual(texts(".deck-room-budget strong"), [salon + " €", pending, "0,00 €", pending]);
+      assert.deepEqual(texts(".deck-room-budget small:not(:first-child)"), [mode.toUpperCase(), mode.toUpperCase()]);
+      assert.deepEqual(texts(".deck-product-foot strong"), prices === "lines"
+        ? [priced(salon), pending, priced("0,00"), priced(stool), pending] : []);
+      assert.deepEqual(texts(".deck-budget-table td:last-child"), [
+        priced(salon), pending, priced("0,00"), pending, priced(service), priced(delivery),
+      ]);
+      assert.doesNotMatch(doc(".deck-budget-total").text(), /€|Dont TVA/);
+      assert.match(doc(".deck-budget-total").text(), /Total TVACÀ confirmer/);
+      if (mode === "htva") assert.match(doc(".deck-budget-total").text(), /Total HTVAÀ confirmer/);
+      else assert.doesNotMatch(doc("article").text(), /HTVA/);
+    }
+    const global = deck(state, "total");
+    assert.match(global(".deck-budget-total").text(), /Total TVACÀ confirmer/);
+    assert.doesNotMatch(global("article").text(), /€/);
+    assert.doesNotMatch(deck(state, "none")("article").text(), /€|Budget|À confirmer/);
+  });
+
+  test(`inspiration ${mode} : un devis entièrement en attente n’est pas un devis gratuit`, () => {
+    const waiting = draftWithPendingPrices().groups.filter((g) => g.items[0].pendingQuote);
+    const state = quoteSchema.parse({ ...emptyQuote(), groups: waiting, pdfPriceMode: mode });
+    const draft = deck(state, "lines");
+    assert.doesNotMatch(draft("article").text(), /€/);
+    assert.match(draft(".deck-budget-total").text(), /Total TVACÀ confirmer/);
+    const free = deck({
+      ...state,
+      groups: waiting.map((g) => ({
+        ...g,
+        items: g.items.map((line) => ({ ...line, pendingQuote: undefined, priceConfirmed: true })),
+      })),
+    }, "lines");
+    assert.doesNotMatch(free("article").text(), /À confirmer/);
+    assert.match(free(".deck-budget-total").text(), /Total TVAC0,00\s€/);
+  });
+}
