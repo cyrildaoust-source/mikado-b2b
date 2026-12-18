@@ -37,16 +37,28 @@
 .scene-tools, .scene-context { margin-bottom: var(--espace-20); }
 .scene-picker { width: min(100%, var(--taille-400)); min-width: 0; margin-right: auto; }
 .scene-context a:last-child { color: var(--mikado); text-decoration: underline; }
-/* Chaque lot a ses propres colonnes. La suite ne redistribue pas les photos déjà lues. */
+.scene-gallery {
+  --scene-gap: var(--espace-8);
+}
 .scene-gallery > ul {
-  column-count: 4;
-  column-gap: var(--espace-20);
+  column-gap: var(--scene-gap);
   list-style: none;
   margin: 0;
   padding: 0;
 }
-/* Une marge de fin de colonne décale la première photo de la suivante sous WebKit. */
-.scene-gallery li { break-inside: avoid; margin: 0; padding: 0 0 var(--espace-20); }
+.scene-gallery li { min-width: 0; margin: 0; padding: 0; }
+/* Toutes les photos partagent la même rangée de grille. Leur marge verticale
+   dépend de la largeur de leur colonne et des photos qui les précèdent. */
+.scene-mosaic {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+}
+.scene-mosaic > li { grid-row: 1; grid-column: var(--scene-x4); margin-top: var(--scene-y4); }
+.scene-mosaic > .scene-marker { min-height: var(--taille-1); pointer-events: none; }
+/* Les images enregistrées sans dimensions et leurs légendes restent en flux naturel. */
+.scene-collection { column-count: 4; }
+.scene-collection > li { break-inside: avoid; padding-bottom: var(--scene-gap); }
 .scene-gallery .scene-open {
   position: relative;
   display: block;
@@ -60,7 +72,9 @@
   aspect-ratio: 1;
   background: var(--field);
 }
-.scene-open img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.scene-collection .scene-open:has(img) { aspect-ratio: auto; }
+.scene-collection img { display: block; width: 100%; height: auto; aspect-ratio: auto 1; }
+.scene-mosaic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .scene-missing {
   position: absolute;
   inset: 0;
@@ -86,12 +100,6 @@
 .scene-bookmark svg { width: var(--taille-20); height: var(--taille-20); }
 .scene-bookmark[data-saved=true] { color: var(--surface); background: var(--bleu-mikado-pro); }
 .scene-paging { justify-content: center; margin-block: var(--espace-24); overflow-anchor: none; }
-.scene-loading {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--espace-20);
-  width: 100%;
-}
 .scene-empty { display: grid; justify-items: center; gap: var(--espace-12); margin: var(--espace-48) auto; text-align: center; }
 .scene-dialog .scene-layout {
   display: grid;
@@ -125,15 +133,17 @@
   .scene-gallery .scene-open:hover { outline: var(--trait-2) solid var(--mikado); outline-offset: var(--espace-3); }
 }
 @media (max-width: 1000px) {
-  .scene-gallery > ul { column-count: 3; }
-  .scene-loading { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .scene-loading > :nth-child(n + 4) { display: none; }
+  .scene-collection { column-count: 3; }
+  .scene-mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .scene-mosaic > li { grid-column: var(--scene-x3); margin-top: var(--scene-y3); }
+  .scene-mosaic > .scene-marker:last-child { display: none; }
 }
 @media (max-width: 700px) {
-  .scene-gallery > ul { column-count: 2; column-gap: var(--espace-12); }
-  .scene-gallery li { padding-bottom: var(--espace-12); }
-  .scene-loading { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-12); }
-  .scene-loading > :nth-child(n + 3) { display: none; }
+  .scene-collection { column-count: 2; }
+  .scene-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scene-gallery { --scene-gap: var(--espace-6); }
+  .scene-mosaic > li { grid-column: var(--scene-x2); margin-top: var(--scene-y2); }
+  .scene-mosaic > .scene-marker:nth-last-child(-n + 2) { display: none; }
   .scene-tabs { gap: var(--espace-12); justify-content: space-between; margin-bottom: var(--espace-16); font-size: var(--t-body); }
   .scene-bookmark { top: var(--espace-6); right: var(--espace-6); width: var(--taille-32); }
   .scene-bookmark svg { width: var(--taille-16); height: var(--taille-16); }

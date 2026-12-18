@@ -8,6 +8,30 @@ const positions = (images) => images.evaluateAll((elements) => elements.map((ima
   return { src: image.src, cadre: [x, y + scrollY, width, height] };
 }));
 
+// Chaque colonne a sa propre hauteur, même à la jonction de deux lots.
+function verifierMosaique(photos, largeur) {
+  const colonnes = largeur <= 700 ? 2 : largeur <= 1000 ? 3 : 4;
+  const haut = Math.min(...photos.map(({ cadre }) => cadre[1]));
+  const premiere = photos.slice(0, colonnes).map(({ cadre }) => cadre);
+  const ecart = premiere[1][0] - premiere[0][0] - premiere[0][2];
+  assert.ok(Math.abs(ecart - (largeur <= 700 ? 6 : 8)) < 1, `Espacement horizontal de ${ecart} px à ${largeur} px`);
+  for (let i = 1; i < premiere.length; i++) {
+    const [x, , taille] = premiere[i - 1];
+    assert.ok(Math.abs(premiere[i][0] - x - taille - ecart) < 1, `Colonne ${i + 1} décalée à ${largeur} px`);
+  }
+
+  const bas = new Map();
+
+  for (const [index, { cadre: [x, y, , hauteur] }] of photos.entries()) {
+    const mesure = y - (bas.get(x) ?? haut);
+    const attendu = bas.has(x) ? ecart : 0;
+    assert.ok(Math.abs(mesure - attendu) < 1,
+      `À ${largeur} px, espace avant la photo ${index + 1} de ${mesure} px au lieu de ${attendu} px`);
+    bas.set(x, y + hauteur);
+  }
+  assert.equal(bas.size, colonnes, `Nombre de colonnes à ${largeur} px`);
+}
+
 async function galerie(browser, base, width, height, index) {
   const page = await ouvrir(browser, base, "/app/inspirations?liste", { width, height });
   const scripts = Promise.withResolvers();
@@ -39,7 +63,8 @@ async function galerie(browser, base, width, height, index) {
     });
     await page.goto(adresse, { waitUntil: "commit" });
     await images.nth(7).waitFor();
-    await page.waitForFunction(() => getComputedStyle(document.querySelector(".scene-gallery > ul")).columnCount !== "auto");
+    await page.waitForFunction(() => new Set([...document.querySelectorAll(".scene-open")]
+      .map((el) => el.getBoundingClientRect().x)).size > 1);
     await page.evaluate(() => document.fonts.ready);
     const initial = await positions(images);
     assert.equal(initial.length, 8);
@@ -48,13 +73,10 @@ async function galerie(browser, base, width, height, index) {
     await descendre();
     await page.locator('.scene-gallery[aria-busy="true"]').waitFor();
     assert.deepEqual(await positions(images), initial, "La grille a bougé à l’hydratation");
-    const tete = Math.min(...initial.map(({ cadre }) => cadre[1]));
-    const colonnes = new Set(initial.map(({ cadre }) => cadre[0]));
-    assert.equal(initial.filter(({ cadre }) => cadre[1] === tete).length, colonnes.size,
-      `Les premières photos des colonnes sont décalées à ${width} px`);
+    verifierMosaique(initial, width);
     const priorites = await images.evaluateAll((elements) => elements.map((image) => image.loading));
-    assert.deepEqual(priorites, initial.map(({ cadre }) => cadre[1] === tete ? "eager" : "lazy"),
-      "Charger en priorité le haut de chaque colonne");
+    assert.deepEqual(priorites, initial.map((_, i) => i < 4 ? "eager" : "lazy"),
+      "Charger en priorité les quatre premières photos");
     await verifierLargeur();
     suite.resolve();
     const reprendre = actions.getByRole("button", { name: "Réessayer" });
@@ -80,16 +102,26 @@ async function galerie(browser, base, width, height, index) {
 
     // Les lots suivants s’ajoutent sans clic, même après l’erreur.
     await descendre();
-    await images.nth(16).waitFor();
+    await images.nth(23).waitFor();
     const resultat = await positions(images);
-    const cadres = new Map(resultat.map(({ src, cadre }) => [src, cadre]));
-    assert.equal(cadres.size, resultat.length, "Ambiance en double");
-
-    for (const { src, cadre } of initial)
-      assert.deepEqual(cadres.get(src), cadre, `Déplacement d’une image à ${width} px`);
+    const sources = resultat.map(({ src }) => src);
+    assert.equal(new Set(sources).size, resultat.length, "Ambiance en double");
+    assert.deepEqual(resultat.slice(0, initial.length), initial, `Déplacement ou permutation à ${width} px`);
 
     assert.equal(page.url(), adresse);
     await verifierLargeur();
+    verifierMosaique(resultat, width);
+
+    // Traverser les deux seuils avec les trois lots déjà présents, sans modifier l’ordre de lecture.
+    if (width > 1000) {
+      for (const largeur of [1001, 1000, 701, 700, width]) {
+        await page.setViewportSize({ width: largeur, height });
+        const apres = await positions(images);
+        assert.deepEqual(apres.slice(0, resultat.length).map(({ src }) => src), sources,
+          `Ordre des photos modifié à ${largeur} px`);
+        verifierMosaique(apres, largeur);
+      }
+    }
 
     // Le même schéma de test dessert les trois tailles. Enregistrer des images distinctes.
     const carte = page.locator(".scene-open").nth(16 + index);
