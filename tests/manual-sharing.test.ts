@@ -62,11 +62,12 @@ function pdf(state: QuoteState, layout = DOCUMENT_MODELS.commercial.defaults) {
   }));
 }
 
-// Attendre les boutons des alternatives, chargés à la demande hors du serveur Vite.
+// Attendre les alternatives et les champs d'adresse, chargés à la demande hors du serveur Vite.
 async function page(state: QuoteState) {
   const element = createElement(ClientProposal, {
     state: customer(state), seller: null, number: "D-1", publishedNumber: 1,
     issuedAt: null, expiresAt: state.validity, pdfHref: "/devis.pdf",
+    confirmTo: "client@example.com", needsAddress: share(state).needsAddress,
   });
 
   const { query, dataRoutes } = createStaticHandler([{ path: "/d/test", element }]);
@@ -82,6 +83,17 @@ async function page(state: QuoteState) {
 
   return text(output);
 }
+
+test("la proposition demande une adresse uniquement pour une livraison sans adresse connue", async () => {
+  const state = quote(paint());
+  assert.doesNotMatch(await page(state), /name="shipAddress1"/);
+  state.shipping = emptyQuote().shipping;
+  assert.match(await page(state), /name="shipAddress1"/);
+
+  const pickup = quote(paint({ manualDelivery: "pickup" }));
+  pickup.shipping = emptyQuote().shipping;
+  assert.doesNotMatch(await page(pickup), /name="shipAddress1"/);
+});
 
 test("à montant égal, un calcul privé en litres donne les mêmes sorties client et chantier qu’un forfait", async () => {
   const state = reload(quote(paint()));

@@ -31,7 +31,7 @@ import { manualCaption, publicMeasure } from "../domain/manual-display";
 import { ManualVisual } from "./quote/ManualVisual";
 import { splitName } from "../domain/person";
 import { Champ, useVerification } from "./form/Champ";
-import { OrderAddressFields } from "./quote/OrderAddressFields";
+import * as ServerAddress from "./quote/OrderAddressFields";
 import { useT } from "../i18n/react";
 import type { Vars } from "../i18n/core";
 import { SignCard } from "./SignCard";
@@ -191,6 +191,11 @@ type Zoom = { src: string; name: string };
 // Le navigateur charge les contrôles si le devis contient des alternatives.
 const RadioGroup = import.meta.env?.SSR ? ServerRadio.RadioGroup : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroup })));
 const RadioGroupItem = import.meta.env?.SSR ? ServerRadio.RadioGroupItem : lazy(() => import("./ui/radio-group").then((m) => ({ default: m.RadioGroupItem })));
+
+// Garder le formulaire dans le HTML, sans charger la recherche d’adresse
+// sur les propositions qui n’ont pas besoin d’une adresse de livraison.
+const OrderAddressFields = import.meta.env?.SSR ? ServerAddress.OrderAddressFields
+  : lazy(() => import("./quote/OrderAddressFields").then((m) => ({ default: m.OrderAddressFields })));
 const PhotoZoom = lazy(() => import("./catalog/ProposalLightbox"));
 
 /** Virement de l'acompte : montant, compte, communication structurée (constat 3). */
@@ -890,12 +895,14 @@ export function ClientProposal({
               </Champ>
             </div>
             {needsAddress && (
-              <OrderAddressFields
-                errors={acceptCheck.erreurs}
-                intro={t("Où livrer ? Votre architecte vous appelle pour fixer le jour.")}
-                endpoint={addressEndpoint}
-                defaults={s.shipping}
-              />
+              <Suspense fallback={<p role="status">{t("Chargement…")}</p>}>
+                <OrderAddressFields
+                  errors={acceptCheck.erreurs}
+                  intro={t("Où livrer ? Votre architecte vous appelle pour fixer le jour.")}
+                  endpoint={addressEndpoint}
+                  defaults={s.shipping}
+                />
+              </Suspense>
             )}
             <label>
               <span className="field-label">

@@ -67,6 +67,12 @@ export default async function fiches(browser, base) {
     const row = page.locator(".product-row").filter({ has: title });
     assert.match(await row.innerText(), /Sauge · VS 12 · Livraison incluse/);
     assert.match(await row.locator("img").getAttribute("src"), /^data:image\/jpeg;base64,/);
+    await page.locator(".product-view-gallery").click();
+    const card = page.locator(".gallery-entry").filter({ hasText: "Peinture des murs du salon" });
+    assert.match(await card.locator("img").getAttribute("src"), /^data:image\/jpeg;base64,/);
+    assert.match(await card.innerText(), /Sauge · VS 12/);
+    assert.match(await card.locator(".gallery-amount").innerText(), /25 m²/);
+    await ouvrirPieces(page);
     await title.click();
     assert.equal(await field("hours").inputValue(), "7,50");
     assert.equal(await field("delivery").inputValue(), "included");
