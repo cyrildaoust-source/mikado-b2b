@@ -269,7 +269,7 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
               {priceField("net")}
               {priceField("gross")}
             </div>
-            <ManualVat rate={rate} preset={preset} franchise={franchise}
+            <ManualVat rate={rate} franchise={franchise}
               summary={measured && priceSummary ? priceSummary : !total && (
                 <span className="champ-aide max-sm:hidden">{t("Saisissez l’un des deux prix.")}</span>
               )}>
@@ -282,7 +282,7 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
             </ManualVat>
           </section>
         ) : (
-          <ManualVat rate={rate} preset={preset} franchise={franchise}
+          <ManualVat rate={rate} franchise={franchise}
             summary={<span>{t("Pourcentage des produits")} · {line.chargePercent} %</span>} />
         )}
 

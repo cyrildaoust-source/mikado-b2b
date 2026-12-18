@@ -62,25 +62,18 @@ test("les libellés indirects des modèles, unités et livraisons existent en an
   }
 });
 
-test("l’aide TVA reste interne, respecte le taux existant et distingue la franchise", () => {
-  function help(preset: ManualPreset, rate = 21, franchise = false) {
-    return load(renderToStaticMarkup(createElement(ManualVat, { rate, preset, franchise, summary: null })));
+test("la fiche indique seulement le taux appliqué ou la mention de franchise", () => {
+  function vat(rate: number, franchise = false) {
+    return load(renderToStaticMarkup(createElement(ManualVat, { rate, franchise, summary: null })));
   }
 
-  for (const { id } of presets) {
-    const form = help(id);
-    assert.equal(form("button").attr("aria-expanded"), "false");
-    assert.equal(form("button").attr("type"), "button");
-    assert.equal(form("input,select").length, 0);
-    assert.match(form("div[hidden]").text(), /Cette ligne reste à 21 %/);
-    assert.equal(form("li").length, 3);
+  for (const rate of [21, 6, 0]) {
+    const form = vat(rate);
+    assert.equal(form.text(), `TVA ${rate} %`);
+    assert.equal(form("button, a, input, select, [hidden]").length, 0);
   }
 
-  assert.match(help("paintOnly").text(), /vendue seule/);
-  assert.match(help("joinery").text(), /menuiserie/);
-  assert.match(help("curtains").text(), /rideaux intérieurs/);
-  assert.match(help("paint", 6).text(), /TVA 6 %/);
-  assert.equal(help("paint", 6)("button").length, 0);
-  assert.match(help("paint", 21, true).text(), /TVA non applicable/);
-  assert.doesNotMatch(help("paint", 21, true).text(), /21 %|6 %/);
+  const exempt = vat(21, true);
+  assert.match(exempt.text(), /TVA non applicable/);
+  assert.doesNotMatch(exempt.text(), /%/);
 });
