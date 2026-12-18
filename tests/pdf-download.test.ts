@@ -5,11 +5,12 @@ import { KeyedError } from "../app/lib/keyed-error";
 
 function fake(replies: (() => Response)[]) {
   const calls: string[] = [];
-  // SAFETY: faux fetch : le test n'appelle que la forme (url, init).
-  const f = (async (url: string, init?: RequestInit) => {
+  const f: typeof fetch = async function (this: unknown, url, init) {
+    // Comme window.fetch, refuser un appel lié à l’objet de dépendances.
+    assert.ok(this === undefined || this === globalThis, "Illegal invocation");
     calls.push(`${init?.method ?? "GET"} ${url}`);
     return replies.shift()!();
-  }) as typeof fetch;
+  };
   return { f, calls };
 }
 const pdf = () => new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 });
