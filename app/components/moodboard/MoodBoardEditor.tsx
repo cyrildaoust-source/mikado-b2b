@@ -1208,7 +1208,9 @@ export function MoodBoardEditor({
     const next = withoutUpload(latest.current);
     saved.current.boards = withoutUpload(saved.current.boards);
     setBoards(next);
-    latest.current = next;
+    // La suppression retire aussi les occurrences côté serveur. Reprendre
+    // la révision confirmée avant de figer une étape, même sans autre geste.
+    scheduleSave(next);
     setPast([]);
     setFuture([]);
   }
@@ -1479,6 +1481,22 @@ export function MoodBoardEditor({
       {children}
     </RowMenu>
   );
+  const notice = message && (
+    <p role="alert" className="mood-message mbe-message error">
+      <span>{tt(message.text, message.vars)}</span>
+      <span className="mood-message-actions">
+        {message.save && (
+          <Button variant="link" type="button" onClick={() => {
+            setStatus("saving");
+            void flush();
+          }}>{tt("Réessayer")}</Button>
+        )}
+        <Button variant="link" type="button" onClick={() => setMessage(null)}>
+          {tt(LIBELLES.fermer)}
+        </Button>
+      </span>
+    </p>
+  );
   const libraryHint = libraryOpen
     ? tt("Replier la bibliothèque")
     : tt("Ouvrir la bibliothèque");
@@ -1635,6 +1653,7 @@ export function MoodBoardEditor({
 
       {key === JOURNAL ? (
         <TabsContent value={JOURNAL} className="mbe-overview" aria-label={tt("Journal du projet")}>
+          {notice}
           <ProjectJournal quoteId={id} entries={journal} count={slides.length}
             archived={archived} preparing={composing || !!busy} save={recordStep}
             onContinue={firstRoom ? () => openRoom(lastRoom.current.key, lastRoom.current.page) : undefined} />
@@ -1651,6 +1670,7 @@ export function MoodBoardEditor({
         </section>
       ) : overview ? (
         <ProjectOverview
+          notice={notice}
           rooms={sections.filter((s) => s.key !== WHOLE_PROJECT)}
           boards={boards}
           resolve={thumbResolve}
@@ -1996,33 +2016,7 @@ export function MoodBoardEditor({
                 </Button>
               </p>
             )}
-            {message && (
-              <p
-                role="alert"
-                className="mood-message mbe-message error"
-              >
-                <span>{tt(message.text, message.vars)}</span>
-                  <span className="mood-message-actions">
-                    {message.save && (
-                      <Button variant="link"
-                        type="button"
-                        onClick={() => {
-                          setStatus("saving");
-                          void flush();
-                        }}
-                      >
-                        {tt("Réessayer")}
-                      </Button>
-                    )}
-                    <Button variant="link"
-                      type="button"
-                      onClick={() => setMessage(null)}
-                    >
-                      {tt(LIBELLES.fermer)}
-                    </Button>
-                  </span>
-              </p>
-            )}
+            {notice}
 
             <div
               className="mbe-canvas-area"
@@ -2464,11 +2458,13 @@ export function MoodBoardEditor({
 }
 
 function ProjectOverview({
+  notice,
   rooms,
   boards,
   resolve,
   onOpen,
 }: {
+  notice: ReactNode;
   rooms: BoardSection[];
   boards: Board[];
   resolve: (src: string) => string;
@@ -2477,6 +2473,7 @@ function ProjectOverview({
   const { tx } = useT();
   return (
     <TabsContent value={WHOLE_PROJECT} className="mbe-overview">
+      {notice}
       {rooms.map((r) => {
         const list = roomPages(boards, r.key);
         return (

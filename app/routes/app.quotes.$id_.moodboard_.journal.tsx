@@ -57,7 +57,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
     }, { status: 422 });
   }
   try {
-    await saveJournalEntry(id, { ...input, quoteState: q.state },
+    await saveJournalEntry(id, { ...input, quoteState: q.state, ownerId: q.ownerId },
       pages.map(({ title }, i) => ({ title, data: images[i] })));
     return Response.json({ journal: await listJournal(id) }, { status: 201 });
   } catch (e) {

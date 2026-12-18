@@ -60,6 +60,7 @@ type NewEntry = {
   requestId: string;
   revision: string;
   quoteState: string;
+  ownerId: number | null;
 };
 
 export async function saveJournalEntry(
@@ -88,12 +89,13 @@ export async function saveJournalEntry(
     if (previous) return previous;
     const quote = await tx.quote.findUnique({
       where: { id: quoteId },
-      select: { state: true, status: true, moodBoard: { select: { state: true } } },
+      select: { ownerId: true, state: true, status: true, moodBoard: { select: { state: true } } },
     });
     if (!quote) throw new Response("Devis introuvable", { status: 404 });
     if (
       quote.status === "archived" ||
       quote.status === "deleted" ||
+      quote.ownerId !== input.ownerId ||
       quote.state !== input.quoteState ||
       !quote.moodBoard ||
       moodRevision(quote.moodBoard.state) !== input.revision

@@ -61,7 +61,7 @@ export async function getMoodQuote(c: Context, id: number) {
 
   const q = await db.quote.findFirst({
     where: { id, shop: c.shop, ...ownerWhere(ownerScope(c)) },
-    select: { state: true, number: true, createdAt: true, status: true },
+    select: { state: true, number: true, createdAt: true, status: true, ownerId: true },
   });
 
   if (!q) throw new Response("Devis introuvable", { status: 404 });

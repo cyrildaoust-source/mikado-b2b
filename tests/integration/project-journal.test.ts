@@ -17,6 +17,7 @@ const input = {
   changes: "Îlot déplacé",
   requestId: randomUUID(),
   quoteState: state,
+  ownerId: null,
   revision: createHash("sha256").update(mood).digest("hex"),
 };
 const pages = [
@@ -92,6 +93,7 @@ test("un rendu obsolète ou incomplet ne crée aucune étape", async () => {
   const { id } = await project();
   const conflict = (e: unknown) => e instanceof Response && e.status === 409;
   await assert.rejects(saveJournalEntry(id, input, []), /vide/);
+  await assert.rejects(saveJournalEntry(id, { ...input, ownerId: 456 }, pages), conflict);
   await assert.rejects(saveJournalEntry(id, { ...input, quoteState: "{}" }, pages), conflict);
   await db.moodBoard.update({ where: { quoteId: id }, data: { state: "{}" } });
   await assert.rejects(saveJournalEntry(id, input, pages), conflict);
