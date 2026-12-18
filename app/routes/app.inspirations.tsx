@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Form, Link, isRouteErrorResponse, useFetcher, useLoaderData, useLocation, useNavigate, useNavigationType,
   useRouteLoaderData, type ActionFunctionArgs, type ClientLoaderFunctionArgs, type LoaderFunctionArgs,
@@ -6,6 +6,7 @@ import {
 import { ArrowRight, Bookmark, BookmarkCheck, Check, ChevronLeft, ChevronRight, ImageOff, Search, X } from "lucide-react";
 import db from "../db.server";
 import { pageTitle } from "../domain/brand";
+import { emptyLayout, extendLayout } from "../components/inspiration-layout";
 import { newScene } from "../domain/inspiration-identity";
 import { langOfMatches, translate } from "../i18n/core";
 import { useAideCourte } from "../components/useAideCourte";
@@ -233,7 +234,7 @@ export default function Inspirations() {
   );
 }
 
-type GalleryState = { seen: Set<string>; batches: Scene[][]; next: string | null; failed: boolean };
+type GalleryState = ScenePage & ReturnType<typeof extendLayout> & { seen: Set<string> };
 
 // Comme dans le catalogue, rétablir toute la hauteur avant ScrollRestoration au retour d'une fiche.
 const recentGalleries = new Map<string, GalleryState>();
@@ -243,27 +244,19 @@ function appendScenes(current: GalleryState, page: ScenePage): GalleryState {
 
   const seen = new Set(current.seen);
   const added = page.scenes.filter((scene) => newScene(seen, scene));
-  const batches = added.length ? [...current.batches, added] : current.batches;
+  const placement = extendLayout(current.layout, added);
 
-  return { seen, batches, next: page.next, failed: false };
+  return {
+    ...placement, seen, next: page.next, failed: false,
+    scenes: current.scenes.concat(added), positions: current.positions.concat(placement.positions),
+  };
 }
 
-// Le navigateur choisit les débuts de colonne selon les formats et la largeur réelle.
-function prioritizeFirstRow(list: HTMLUListElement | null) {
-  if (!list) return;
-
-  const top = list.getBoundingClientRect().top;
-  const first = [...list.querySelectorAll("img")].filter((img) => Math.abs(img.getBoundingClientRect().top - top) < 1);
-
-  for (const img of first) {
-    img.fetchPriority = "high";
-    img.loading = "eager";
-  }
-}
-
-const SceneCard = memo(function SceneCard({ item, saved, priority, compact, source, open }: {
+const SceneCard = memo(function SceneCard({ item, saved, priority, compact, source, open, position, measure }: {
   item: Scene;
   saved: boolean;
+  position?: CSSProperties;
+  measure?: (item: Scene, image: HTMLImageElement) => void;
   priority: boolean;
   compact: boolean;
   source?: string;
@@ -275,9 +268,9 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, compact, sour
   const label = retry ? t("Réessayer") : saved ? t("Image enregistrée") : t("Enregistrer");
 
   return (
-    <li>
+    <li style={position}>
       <button type="button" className="scene-open" onClick={() => retry ? setBroken(false) : open(item)}
-        style={item.width && item.height ? { aspectRatio: item.width / item.height } : undefined}
+        style={position && item.width && item.height ? { aspectRatio: item.width / item.height } : undefined}
         aria-label={`${label} · ${item.alt}`}>
         {broken ? (
           <span className="scene-missing">
@@ -288,8 +281,13 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, compact, sour
           <img src={sized(item.image, 640)} alt={item.alt} width={item.width} height={item.height}
             sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-46vw")}, (max-width: ${jeton("--rupture-1000")}) ${jeton("--taille-33vw")}, ${jeton("--taille-300")}`}
             srcSet={widths(item.image, compact ? [180, 240] : [180, 240, 320, 400, 480, 640, 960])}
-            loading={priority ? "eager" : "lazy"} {...(priority && { fetchpriority: "high" })}
-            ref={(img) => { if (img?.currentSrc && img.complete && !img.naturalWidth) setBroken(true); }}
+            decoding="async" loading={priority ? "eager" : "lazy"} {...(priority && { fetchpriority: "high" })}
+            ref={(img) => {
+              if (!img?.currentSrc || !img.complete) return;
+              if (img.naturalWidth) measure?.(item, img);
+              else setBroken(true);
+            }}
+            onLoad={measure && ((event) => measure(item, event.currentTarget))}
             onError={() => setBroken(true)} />
         )}
         {!broken && (
@@ -319,22 +317,25 @@ function Gallery({ entry, target, titles, open }: {
 
   const [gallery, setGallery] = useState<GalleryState>(() => {
     const restored = navigationType === "POP" && page ? recentGalleries.get(entry) : undefined;
-    const empty = { seen: new Set<string>(), batches: [], next: null, failed: false };
+    const empty: GalleryState = {
+      ...extendLayout(emptyLayout(), []), seen: new Set(), scenes: [], next: null, failed: false,
+    };
 
     return restored ?? (page ? appendScenes(empty, page) : empty);
   });
 
-  const { batches, next, failed } = gallery;
-  const list = useRef<HTMLDivElement>(null);
-  const sentinel = useRef<HTMLDivElement>(null);
+  const { scenes, positions, ends, next, failed } = gallery;
+  const list = useRef<HTMLUListElement>(null);
+  const sentinel = useRef<HTMLLIElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
   const requested = useRef<string>();
-  const focusBatch = useRef<number>();
+  const focusIndex = useRef<number>();
   const fetcherId = useId();
   const { load, data, state } = useFetcher<typeof loader>({ key: fetcherId + next });
   const loading = state !== "idle" || requested.current === next;
 
   useEffect(() => {
-    if (!page || !batches.length) return;
+    if (!page || !scenes.length) return;
     recentGalleries.delete(entry);
     recentGalleries.set(entry, gallery);
 
@@ -344,21 +345,22 @@ function Gallery({ entry, target, titles, open }: {
   const loadMore = useCallback((fromKeyboard = false) => {
     if (!next || loading || requested.current) return;
     requested.current = next;
-    focusBatch.current = fromKeyboard ? batches.length : undefined;
-    void load(browse(target, q, next) + "&suite=1", { flushSync: true });
-  }, [load, loading, next, q, target, batches.length]);
+    focusIndex.current = fromKeyboard ? scenes.length : undefined;
+    void load(browse(target, q, next) + "&suite=1");
+  }, [load, loading, next, q, target, scenes.length]);
 
   useEffect(() => {
     if (state !== "idle" || !next || !data?.page || requested.current !== next || data.after !== next || data.q !== q) return;
     requested.current = undefined;
-    setGallery(appendScenes(gallery, data.page));
+    const result = data.page;
+    setGallery((current) => appendScenes(current, result));
   }, [data, state, gallery, q]);
 
   useEffect(() => {
-    if (focusBatch.current === undefined || requested.current) return;
-    const first = list.current?.children[focusBatch.current]?.querySelector<HTMLButtonElement>(".scene-open");
-    focusBatch.current = undefined;
-    const button = sentinel.current?.querySelector("button");
+    if (focusIndex.current === undefined || requested.current) return;
+    const first = list.current?.children[focusIndex.current]?.querySelector<HTMLButtonElement>(".scene-open");
+    focusIndex.current = undefined;
+    const button = moreButton.current;
     (failed ? button : first ?? button)?.focus();
   }, [gallery]);
 
@@ -377,13 +379,35 @@ function Gallery({ entry, target, titles, open }: {
     return () => observer.disconnect();
   }, [loadMore, next, failed, loading]);
 
-  const savedSet = new Set(saved.map((s) => s.imageKey));
+  const savedSet = useMemo(() => new Set(saved.map((s) => s.imageKey)), [saved]);
 
-  const visible: Scene[][] = page ? batches : [saved.filter((s) =>
+  // Une photo sans dimensions Shopify reprend ses proportions dès le décodage.
+  const measure = useCallback((item: Scene, image: HTMLImageElement) => {
+    const { naturalWidth: width, naturalHeight: height } = image;
+    if (!width || !height) return;
+    setGallery((current) => {
+      const index = current.scenes.indexOf(item);
+      if (index < 0) return current;
+      const resized = current.scenes.slice();
+      resized[index] = { ...item, width, height };
+
+      return { ...current, scenes: resized, ...extendLayout(emptyLayout(), resized) };
+    });
+  }, []);
+
+  const visible: Scene[] = page ? scenes : saved.filter((s) =>
     selected ? s.collection === selected : section === "lists" ? !s.quoteId : !!s.quoteId,
-  )];
+  );
 
-  if (!visible[0]?.length && !next) {
+  const sources = page || selected ? undefined : titles;
+  const cards = useMemo(() => visible.map((item, index) => (
+    <SceneCard key={item.id ?? item.imageKey} item={item} open={open} compact={lightThumbnails}
+      saved={savedSet.has(item.imageKey)} priority={index < 4} position={positions[index]}
+      measure={positions[index] && !(item.width && item.height) ? measure : undefined}
+      source={item.collection ? sources?.get(item.collection) : undefined} />
+  )), [visible, open, lightThumbnails, savedSet, positions, measure, sources]);
+
+  if (!visible.length && !next) {
     if (page?.failed)
       return <p role="alert">{t("Chargement impossible.")} <Link to={browse(target, q, after)}>{t("Réessayer")}</Link></p>;
 
@@ -398,26 +422,21 @@ function Gallery({ entry, target, titles, open }: {
 
   return (
     <>
-      <div className="scene-gallery" ref={list} aria-busy={loading}>
-        {visible.map((batch, group) => (
-          <ul key={batch[0].imageKey} ref={group === 0 ? prioritizeFirstRow : undefined}>
-            {batch.map((item, index) => (
-              <SceneCard key={item.id ?? item.imageKey} item={item} open={open} compact={lightThumbnails}
-                saved={savedSet.has(item.imageKey)} priority={group === 0 && index === 0}
-                source={item.collection && !selected ? titles.get(item.collection) : undefined} />
-            ))}
-          </ul>
-        ))}
+      <div className="scene-gallery" aria-busy={loading}>
+        <ul className={page ? "scene-mosaic" : "scene-collection"} ref={list}>
+          {cards}
+          {next && ends.map((style, index) => (
+            <li className="scene-marker" aria-hidden="true" key={index}
+              style={style} ref={index === 0 ? sentinel : undefined}>
+              {loading && <Skeleton className="aspect-square" />}
+            </li>
+          ))}
+        </ul>
       </div>
       {next && (
-        <div className="scene-paging" ref={sentinel} key={next}>
-          {loading && (
-            <div className="scene-loading" aria-hidden="true">
-              {Array.from({ length: 4 }, (_, i) => <Skeleton className="aspect-square" key={i} />)}
-            </div>
-          )}
+        <div className="scene-paging" key={next}>
           {failed && !loading && <span role="alert">{t("Chargement impossible.")}</span>}
-          <Button type="button" variant="secondary" disabled={loading} onClick={(event) => loadMore(event.detail === 0)}>
+          <Button ref={moreButton} type="button" variant="secondary" disabled={loading} onClick={(event) => loadMore(event.detail === 0)}>
             <span aria-live="polite">{loading ? t("Chargement…") : failed ? t("Réessayer") : t("Voir la suite")}</span>
           </Button>
         </div>
