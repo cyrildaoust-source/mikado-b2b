@@ -532,30 +532,34 @@ export const FRANCHISE_NOTICE =
   "Régime particulier de franchise des petites entreprises : TVA non applicable.";
 export const grossTag = (s: Pick<QuoteState, "vatFranchise">) =>
   s.vatFranchise ? "" : "TVAC";
+
+export function franchiseLine<L extends Line>(l: L): L {
+  const parts = l.parts?.map(franchiseLine);
+  const rate = l.taxable && l.vatRate !== null ? l.vatRate : 0;
+  const unit = grossUnit(l) ?? Math.round(l.price * (1 + rate / 100));
+  const lot: LotParts<NonNullable<typeof parts>[number]> = {};
+
+  if (parts) lot.parts = parts;
+
+  return {
+    ...l,
+    ...lot,
+    price: parts ? parts.reduce((n, p) => n + p.price * p.qty, 0) : unit,
+    vatRate: 0,
+    sourcePrice: null,
+    sourceIncludesTax: false,
+    sourceVatRate: null,
+    fromShopGrossPrice: undefined,
+    manualGross: undefined,
+  };
+}
+
 export function franchiseView(s: QuoteState): QuoteState {
   if (!s.vatFranchise) return s;
-  const conv = <L extends Line>(l: L): L => {
-    const parts = l.parts?.map(conv);
-    const rate = l.taxable && l.vatRate !== null ? l.vatRate : 0;
-    const unit = grossUnit(l) ?? Math.round(l.price * (1 + rate / 100));
-    const lot: LotParts<NonNullable<typeof parts>[number]> = {};
-    if (parts) lot.parts = parts;
-    return {
-      ...l,
-      ...lot,
-      price: parts ? parts.reduce((n, p) => n + p.price * p.qty, 0) : unit,
-      vatRate: 0,
-      sourcePrice: null,
-      sourceIncludesTax: false,
-      sourceVatRate: null,
-      fromShopGrossPrice: undefined,
-      manualGross: undefined,
-    };
-  };
   return {
     ...s,
-    groups: s.groups.map((g) => ({ ...g, items: g.items.map(conv) })),
-    extras: s.extras.map(conv),
+    groups: s.groups.map((g) => ({ ...g, items: g.items.map(franchiseLine) })),
+    extras: s.extras.map(franchiseLine),
   };
 }
 export const mikadoTotals = (state: QuoteState) =>

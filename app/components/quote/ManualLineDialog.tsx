@@ -1,7 +1,7 @@
-import { useId, useState, type ComponentPropsWithoutRef } from "react";
+import { useContext, useId, useState, type ComponentPropsWithoutRef } from "react";
 import { Eye } from "lucide-react";
 import { cents, manualPriceLabel, useManualPrices } from "./ManualPrices";
-import { dashed, lineTotal, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
+import { dashed, franchiseLine, lineTotal, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
 import { deliveries, measureLabel, saleUnits, unitLabel } from "../../domain/manual-display";
 import { isKeyOf, keysOf } from "../../domain/one-of";
 import {
@@ -20,6 +20,8 @@ import { NativeSelect } from "../ui/native-select";
 import { Textarea } from "../ui/textarea";
 import { Modal } from "./Modal";
 import { ManualCosts } from "./ManualCosts";
+import { FranchiseContext } from "./Margin";
+import { ManualVat } from "./ManualVat";
 import { ManualVisualInput } from "./ManualVisualInput";
 import { ManualVisual } from "./ManualVisual";
 import { presets, type ManualPreset } from "./manual-presets";
@@ -61,6 +63,7 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
 }) {
   const { t, money, lang } = useT();
   const { kind, line } = entry;
+  const franchise = useContext(FranchiseContext);
   const check = useVerification();
   const formId = useId();
   const fixed = line?.chargePercent == null;
@@ -90,8 +93,10 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
 
   const net = fixed ? total?.net : line?.price;
 
-  const offered = line && net !== undefined
-    ? lineTotal({ ...line, price: net, manualGross: total?.patch.manualGross, vatRate: rate }) : net;
+  const preview = line && net !== undefined
+    ? { ...line, price: net, manualGross: total?.patch.manualGross, vatRate: rate } : undefined;
+
+  const offered = preview ? lineTotal(franchise ? franchiseLine(preview) : preview) : franchise ? total?.gross : net;
 
   const areaError = area !== undefined && (area <= 0 || area > MAX_AREA_HUNDREDTHS)
     ? unit === "m2" ? t("Saisissez une surface de 0,01 à 1 000 000 m².") : t("Saisissez une quantité de 0,01 à 1 000 000.")
@@ -264,22 +269,22 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
               {priceField("net")}
               {priceField("gross")}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
-              {measured && priceSummary ? priceSummary : (
-                <p className="champ-aide">
-                  {t("TVA {rate} %", { rate })}
-                  <span className="max-sm:hidden"> · {t("Saisissez l’un des deux prix.")}</span>
-                </p>
-              )}
+            <ManualVat rate={rate} preset={preset} franchise={franchise}
+              summary={measured && priceSummary ? priceSummary : !total && (
+                <span className="champ-aide max-sm:hidden">{t("Saisissez l’un des deux prix.")}</span>
+              )}>
               {editableUnit && preset === "custom" && (
                 <Button type="button" variant="link" size="sm" className="h-auto px-0 py-1" aria-expanded={measured}
                   onClick={() => changeUnit(measured ? null : "m2")}>
                   {measured ? t("Revenir au prix fixe") : t("Calculer au m²")}
                 </Button>
               )}
-            </div>
+            </ManualVat>
           </section>
-        ) : <p>{t("Pourcentage des produits")} · {line.chargePercent} %</p>}
+        ) : (
+          <ManualVat rate={rate} preset={preset} franchise={franchise}
+            summary={<span>{t("Pourcentage des produits")} · {line.chargePercent} %</span>} />
+        )}
 
         <ManualCosts preset={preset} line={line} check={check} net={net} rate={rate}
           measured={measured} manualGross={total?.patch.manualGross}
@@ -333,7 +338,7 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
             {measured && (
               <label className="check sm:col-span-2">
                 <Checkbox name="showMeasure" checked={show === true} onCheckedChange={(v) => setShow(v === true)} />
-                {t("Afficher la quantité et le tarif de vente sur le devis")}
+                {franchise ? t("Afficher la quantité sur le devis") : t("Afficher la quantité et le tarif de vente sur le devis")}
               </label>
             )}
             {measured && show === undefined && (
@@ -357,10 +362,11 @@ export function ManualLineDialog({ entry, onClose, onSave, photoFits }: {
               {delivery && <span className="block">{t(deliveries[delivery])}</span>}
               {measured && area && total && calculation && show !== false ? (
                 <p>{measureLabel({ unit, hundredths: area, unitCents: calculation[source] }, lang)}
-                  {show && ` × ${money(calculation[source])} ${source === "net" ? t("HTVA") : t("TVAc")}`}</p>
+                  {show && !franchise && ` × ${money(calculation[source])} ${source === "net" ? t("HTVA") : t("TVAc")}`}</p>
               ) : null}
             </div>
-            <strong className="tabular-nums">{offered === undefined ? "—" : t("{v1} HTVA", { v1: money(offered) })}</strong>
+            <strong className="tabular-nums">{offered === undefined ? "—"
+              : franchise ? money(offered) : t("{v1} HTVA", { v1: money(offered) })}</strong>
           </div>
         </section>
       </form>

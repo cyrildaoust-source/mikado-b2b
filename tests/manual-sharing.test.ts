@@ -109,6 +109,7 @@ test("à montant égal, un calcul privé en litres donne les mêmes sorties clie
   assert.equal(pdf(state), pdf(fixed));
   assert.equal(pdf(customer(state)), pdf(customer(fixed)));
   assert.equal(await page(state), await page(fixed));
+  assert.doesNotMatch(pdf(state) + await page(state), /Vérifier le taux|Cette ligne reste à 21 %|autoliquidation/);
   assert.deepEqual(draftInput(state, "D-1", "test"), draftInput(fixed, "D-1", "test"));
   assert.deepEqual(sheetRows(state, "chantier", null), sheetRows(fixed, "chantier", null));
   assert.equal(sheetRows(state, "interne", null)[0].coutPro, 10553);

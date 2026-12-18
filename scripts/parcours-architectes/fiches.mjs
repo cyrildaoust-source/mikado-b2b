@@ -46,6 +46,15 @@ export default async function fiches(browser, base) {
     await field("hours").fill("6");
     await field("hourlyCost").fill("35");
     assert.match(await text(), /Marge estimée\s+200,00 €/);
+    await click("TVA 21 % · Vérifier le taux");
+    assert.match(await text(), /peinture des murs et le tapissage peuvent bénéficier de 6 %/);
+    assert.match(await text(), /Cette ligne reste à 21 %/);
+    assert.match(await text(), /autoliquidation/);
+    assert.match(await text(), /605,00 € TVAc/);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await fits();
+    await click("TVA 21 % · Fermer");
+    await page.setViewportSize({ width: 1440, height: 900 });
     await field("hours").fill("7,5");
     assert.match(await text(), /Marge estimée\s+147,50 €/);
     assert.match(await text(), /500,00 € HTVA/);
@@ -98,6 +107,9 @@ export default async function fiches(browser, base) {
     await click("Annuler");
     await add();
     await field("preset").selectOption("plumbing");
+    await click("TVA 21 % · Vérifier le taux");
+    assert.match(await text(), /lavabo raccordé/);
+    await click("TVA 21 % · Fermer");
     await field("net").fill("700");
     await field("subcontract").fill("450");
     assert.match(await text(), /Marge estimée\s+250,00 €/);
