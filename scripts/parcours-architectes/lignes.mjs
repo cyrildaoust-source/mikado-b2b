@@ -81,9 +81,11 @@ export default async function lignes(browser, base) {
     for (const width of [390, 320, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
-      const [left, right] = await Promise.all([net.boundingBox(), gross.boundingBox()]);
-      assert.equal(left.y, right.y);
-      assert.ok(left.x + left.width < right.x);
+      // Une seule image pour les deux mesures, même si la fenêtre finit de se recentrer.
+      const positions = await dialog.evaluate((el) =>
+        ["net", "gross"].map((name) => el.querySelector(`[name="${name}"]`).getBoundingClientRect().toJSON()));
+      assert.equal(positions[0].y, positions[1].y);
+      assert.ok(positions[0].right < positions[1].x);
     }
     await save(() => submit("Ajouter la ligne"));
     const section = page.locator(".quote-lot").filter({ has: button(title) });

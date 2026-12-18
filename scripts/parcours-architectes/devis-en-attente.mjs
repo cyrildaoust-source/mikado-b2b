@@ -21,7 +21,7 @@ export default async function devisEnAttente(browser, base) {
     await ouvrirPieces(page);
   };
   try {
-    await button("Ajouter une ligne personnalisée").click();
+    await page.getByRole("button", { name: "Ajouter une ligne personnalisée" }).click();
     await field("name").fill(name);
     await field("reference").fill("R-17");
     await field("net").fill("1");
