@@ -1,5 +1,31 @@
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import { ouvrir } from "./ouvrir.mjs";
+
+// Le séparateur peut recouvrir un pixel du focus sans changer son épaisseur CSS.
+async function verifierContour(groupe) {
+  const ligne = groupe.locator(".drag-row").nth(1);
+  const separateur = () => ligne.evaluate((el) => getComputedStyle(el, "::before").borderTopWidth);
+  const repos = await separateur();
+  assert.equal(repos, "1px");
+  await ligne.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await ligne.click({ position: { x: 60, y: 6 } });
+  const couleur = await ligne.evaluate((el) => getComputedStyle(el).outlineColor);
+  const bleu = Buffer.from(couleur.match(/\d+/g).map(Number));
+  const capture = await ligne.screenshot({ scale: "css", animations: "disabled" });
+  const { data, info: { width, height, channels } } = await sharp(capture).raw().toBuffer({ resolveWithObject: true });
+  const epaisseur = (x, y, dx, dy) => [0, 1, 2, 3].filter((i) => {
+    const p = ((y + i * dy) * width + x + i * dx) * channels;
+    return data.subarray(p, p + 3).equals(bleu);
+  }).length;
+  const milieu = Math.floor(width / 2), centre = Math.floor(height / 2);
+  assert.deepEqual([
+    epaisseur(milieu, 0, 0, 1), epaisseur(milieu, height - 1, 0, -1),
+    epaisseur(0, centre, 1, 0), epaisseur(width - 1, centre, -1, 0),
+  ], [2, 2, 2, 2], "Contour de la variante en haut, en bas, à gauche et à droite");
+  await ligne.locator("input[type=number]").first().focus();
+  assert.equal(await separateur(), repos, "Le séparateur revient dès que le focus passe au champ");
+}
 
 async function alignement(panel) {
   const centre = async (selector) => {
@@ -83,6 +109,7 @@ export default async function alternatives(browser, base) {
         await group.waitFor();
         assert.equal(await group.getByRole("radio").count(), 2);
         assert.equal(await group.getByRole("radio", { checked: true }).count(), 1);
+        await verifierContour(group);
       }
       await panel.locator(".pair-banner").waitFor({ state: "hidden" });
       await page.getByRole("button", { name: /^Autres actions pour Table/ }).first().click();

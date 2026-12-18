@@ -770,7 +770,8 @@ body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [d
   box-shadow: none;
   padding-block: var(--espace-12);
 }
-.quote-lot .drag-row:has(> :is(.alternative-row, .option-row))::before {
+/* Au focus, le séparateur recouvrirait le premier pixel du contour bleu. */
+.quote-lot .drag-row:not(:focus):has(> :is(.alternative-row, .option-row))::before {
   content: "";
   position: absolute;
   inset: 0 var(--radius-card) auto;
