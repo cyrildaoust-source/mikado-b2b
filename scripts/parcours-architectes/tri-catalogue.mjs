@@ -14,6 +14,7 @@ export default async function triCatalogue(browser, base) {
   const premiere = async () => new URL(await cartes.first().getAttribute("href"), base).pathname;
 
   try {
+    assert.deepEqual(await page.pageErrors(), [], "Premier affichage du catalogue");
     await page.locator("a.catalogue-reset:visible").first().click();
     await page.waitForURL((url) => !url.searchParams.has("famille"));
     await cartes.nth(7).waitFor({ state: "attached" });
@@ -66,6 +67,7 @@ export default async function triCatalogue(browser, base) {
     assert.equal(params.get("designer"), "Studio fictif");
     assert.equal(params.get("tri"), "prix-asc");
     assert.equal(await premiere(), "/app/catalogue/221");
+    assert.deepEqual(await page.pageErrors(), [], "Filtres et pagination du catalogue");
   } finally {
     suite.resolve();
     await page.close();

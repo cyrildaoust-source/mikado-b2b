@@ -55,7 +55,7 @@ import { catalogueLinks, NO_QUOTE, QUOTE_PARAM, targetRoomId } from "../domain/a
 import { marquerChargee, nommerPhoto, useChangement } from "../lib/mouvement";
 import { ChiffresRoulants } from "../components/ChiffresRoulants";
 import { useT } from "../i18n/react";
-import { catalogSearch, parseCatalogQuery } from "../domain/catalog-query";
+import { catalogSearch, mergeCatalogPage, parseCatalogQuery } from "../domain/catalog-query";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Input } from "~/components/ui/input";
@@ -113,12 +113,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   try {
     const page = !!filters.after;
     const read = async (f: typeof filters) => {
-      if (usesIndex(f)) return browseCatalog(c.admin, c.shop, f);
+      if (usesIndex(f)) return browseCatalog(c.admin, c.shop, { ...f, panel });
       const list = await listCatalog(c.admin, f);
       const items: BrowseCard[] = c.demo
         ? list.items.map((item) => ({ ...item, image: demoThumbnail(item.image) }))
         : list.items;
-      return { ...list, items, ...noBrowseExtras() };
+      return { ...list, items, restart: false, ...noBrowseExtras() };
     };
 
     const [first, facets, quotes, openQuote, elsewhere, usual, related] = await Promise.all([
@@ -168,6 +168,7 @@ function unavailable(filters: ReturnType<typeof parseCatalogQuery>, demo: boolea
   const quotes: QuoteChoice[] = [];
   return {
     items: [],
+    restart: false,
     next: null,
     facets: noFacets(),
     ...noBrowseExtras(),
@@ -617,12 +618,11 @@ export default function Catalogue() {
     // reste visible au retour de fiche et pendant un changement de devis.
     beforeAppend();
     setPages((p) => {
-      const previous = p?.scope === scope ? p.items : [];
-      const known = new Set([...items, ...previous].map((i) => i.id));
+      const previous = p?.scope === scope ? p.items : items;
       return {
         key: location.key,
         scope,
-        items: [...previous, ...d.items.filter((i) => !known.has(i.id))],
+        items: mergeCatalogPage(previous, d),
         next: d.error ? after : d.next,
         error: d.error,
       };
@@ -661,7 +661,7 @@ export default function Catalogue() {
   // supplémentaire pour retrouver la grille complète au retour d'une fiche.
   const initialCount = choices.enabled ? 8 : 12;
   const preview = !filters.sort && !filtered && !pieces && !univers && !extra && items.length > initialCount;
-  const shown = preview ? items.slice(0, initialCount) : extra ? [...items, ...extra.items] : items;
+  const shown = preview ? items.slice(0, initialCount) : extra?.items ?? items;
   const sortChoices: { id: typeof filters.sort; title: string }[] = [
     { id: "", title: tt("Pertinence") },
     { id: "prix-asc", title: tt("Prix croissant") },
@@ -993,7 +993,7 @@ export default function Catalogue() {
           <span className="stock-note-short">{tt("Stock d’Uccle, quantité confirmée au devis.")}</span>
         </p>
       )}
-      {items.length ? (
+      {shown.length ? (
         <div key={shelf} className="catalogue-results">
           <CatalogueGrid
             className={openQuote && !addingBlocked ? "can-drag" : undefined}
@@ -1102,11 +1102,9 @@ export default function Catalogue() {
                         className="catalogue-finish"
                         title={p.group ? p.group.versions.join(", ") : undefined}
                       >
-                        {p.group
-                          ? p.group.versions.join(", ")
-                          : p.variants > 1 && !p.variantTitle
-                            ? tt("{variants} finitions", { variants: p.variants })
-                            : p.variantTitle}
+                        {p.variants > 1 && (filters.sort === "finitions" || (!p.group && !p.variantTitle))
+                          ? tt("{variants} finitions", { variants: p.variants })
+                          : p.group?.versions.join(", ") ?? p.variantTitle}
                       </span>
                       <span className="catalogue-price">
                         <CataloguePrice cents={p.minPrice} from={p.maxPrice > p.minPrice} reserveViews />
@@ -1131,7 +1129,7 @@ export default function Catalogue() {
             <ListActions>
               <Button variant="secondary" type="button" onClick={(event) => {
                 beforeAppend();
-                setPages({ scope, key: location.key, items: [], next, error: null });
+                setPages({ scope, key: location.key, items, next, error: null });
                 if (event.detail === 0) {
                   requestAnimationFrame(() => {
                     page.current?.querySelectorAll<HTMLAnchorElement>(".catalogue-item .catalogue-card")[initialCount]?.focus();

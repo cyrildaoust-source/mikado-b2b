@@ -63,7 +63,13 @@ paginée de Shopify. À l'ouverture des filtres, la liste des designers est disp
 même sans marque. Pour une sélection de marques, catégories ou designers et pour
 les tris explicites, le serveur filtre et classe les fiches avant de charger les
 cartes de la page. Pour un modèle, il retient le prix de départ et additionne les
-finitions des versions sélectionnées.
+finitions des versions sélectionnées. Dans le volet du devis, chaque version
+reste une fiche distincte pour ouvrir ses propres finitions.
+
+Le curseur des résultats indexés vérifie l'ordre des fiches déjà parcourues.
+Quand une modification de prix ou de finitions change cet ordre entre deux
+pages, la nouvelle première page remplace le classement précédent. Sinon,
+le chargement continue à partir de la dernière fiche lue.
 
 La tâche Vercel `/internal/catalogue` utilise le même `CRON_SECRET` que les autres
 tâches planifiées. Elle écrit dans `ReadCache` un index compressé par boutique,

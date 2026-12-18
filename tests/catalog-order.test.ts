@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { orderCards } from "../app/domain/catalog-order";
-import { catalogSearch, parseCatalogQuery } from "../app/domain/catalog-query";
+import { catalogSearch, mergeCatalogPage, parseCatalogQuery } from "../app/domain/catalog-query";
+
+test("les nouvelles pages complètent la grille ou remplacent un classement périmé", () => {
+  const [a, b, c, d] = ["A", "B", "C", "D"].map((id) => ({ id }));
+  const initial = [a, b];
+  assert.deepEqual(mergeCatalogPage(initial, { items: [b, c], restart: false }), [a, b, c]);
+  const fresh = mergeCatalogPage(initial, { items: [c, a], restart: true });
+  assert.deepEqual(mergeCatalogPage(fresh, { items: [b, d], restart: false }), [c, a, b, d]);
+  assert.deepEqual(initial, [a, b]);
+});
 
 test("les quatre tris gardent le modèle et la recherche dans l'adresse", () => {
   for (const sort of ["prix-asc", "prix-desc", "delai", "finitions"] as const) {

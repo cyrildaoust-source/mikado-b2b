@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { memo } from "./memo.server";
 import { gql, shopInfo, type Admin } from "./shopify-api.server";
 import { loadLeadRules, sourcedBrands } from "./lead-times.server";
@@ -96,6 +97,7 @@ export async function cardsFor(
 
 export type BrowseFilters = CatalogFilters & {
   vendors: string[];
+  panel?: boolean;
   designers?: string[];
   model?: string;
   after?: string;
@@ -174,7 +176,10 @@ async function rankCatalog(
   const byBrand = filters.vendors.length > 0;
   const titles = new Map<string, string[]>();
 
-  if (byBrand) for (const p of all) {
+  // Le volet d'un devis ajoute directement une fiche. Un modèle à plusieurs
+  // fiches ne peut y proposer que les variantes de la fiche sélectionnée.
+  const grouped = byBrand && !filters.panel;
+  if (grouped) for (const p of all) {
     if (!filters.vendors.includes(p.vendor)) continue;
 
     if (!titles.has(p.vendor)) titles.set(p.vendor, []);
@@ -192,7 +197,7 @@ async function rankCatalog(
   if (q) {
     found = byBrand ? search(shelf, q) : [];
 
-    if (!found.some(matches) && !filters.model) {
+    if (!found.some(matches)) {
       const ids = await matchingIds(admin, shop, rules, filters);
       const byId = new Map(shelf.map((p) => [p.id, p]));
       const hits = [...new Set(ids)].flatMap((id) => byId.get(id) ?? []);
@@ -205,24 +210,25 @@ async function rankCatalog(
     ? didYouMean(q, [...new Set(shelf.flatMap((p) => [p.title, p.productType, p.designer, p.vendor]))])
     : null;
 
-  const groupsOf = (list: IndexItem[]) => byBrand ? groupVersions(list, titles) : list.map(single);
-  const leads = (list: IndexItem[]) => byBrand ? groupsOf(list).map((g) => g.lead) : list;
-  const categoryCounts = new Map<string, number>();
-
-  if (!filters.after) for (const p of leads(found.filter(byDesigner))) {
-    if (p.category) categoryCounts.set(p.category, (categoryCounts.get(p.category) || 0) + 1);
-  }
+  const groupsOf = (list: IndexItem[]) => grouped ? groupVersions(list, titles) : list.map(single);
+  // Une option compte une fois par modèle même si plusieurs versions la portent.
+  const values = (list: IndexItem[], key: "category" | "designer") => grouped
+    ? groupsOf(list).flatMap((g) => [...new Set(g.members.map((p) => p[key]))])
+    : list.map((p) => p[key]);
+  const categories = filters.after ? [] : counted(values(found.filter(byDesigner), "category"));
+  const categoryCounts = new Map(categories.map((c) => [c.value, c.count]));
 
   const families = CATEGORY_NAMES.filter((n) => categoryCounts.has(n)).map((n) => ({
     type: n,
     count: categoryCounts.get(n)!,
   }));
 
-  const options = filters.after ? [] : designerList(leads(found.filter(inType)));
+  const options = filters.after ? [] : counted(values(found.filter(inType), "designer"))
+    .map((d) => ({ name: d.value, count: d.count }));
   let groups = groupsOf(found.filter(matches));
   let model: { title: string; count: number } | null = null;
 
-  if (filters.model && byBrand) {
+  if (filters.model && grouped) {
     const g = groups.find((x) => x.model === filters.model);
     groups = g ? g.members.map((m, i) => ({ ...single(m), versions: [g.versions[i]] })) : [];
     model = { title: filters.model, count: groups.length };
@@ -253,11 +259,24 @@ async function rankCatalog(
   };
 }
 
+// Une modification Shopify peut faire passer un produit de la page suivante
+// à la première. Vérifier l'ordre déjà parcouru avant de reprendre à l'offset.
+function cursor(ranked: Awaited<ReturnType<typeof rankCatalog>>["ranked"], end: number) {
+  const prefix = ranked.slice(0, end).map(({ group, minPrice, variants }) => [group.lead.id, minPrice, variants]);
+  const digest = createHash("sha256").update(JSON.stringify(prefix)).digest("base64url").slice(0, 16);
+
+  return `${end}.${digest}`;
+}
+
 export async function browseCatalog(admin: Admin | null, shop: string, filters: BrowseFilters) {
   const [all, rules] = await Promise.all([catalogIndex(admin, shop), brandRules()]);
   let result = await rankCatalog(admin, shop, filters, all, rules);
-  const start = filters.after && /^\d+$/.test(filters.after) ? Number(filters.after) : 0;
-  let end = start;
+  const after = filters.after ?? "";
+  const start = Number(after.split(".")[0]);
+  const canResume = () => !after || (Number.isSafeInteger(start) && start >= 0 &&
+    start <= result.ranked.length && (after === String(start) || after === cursor(result.ranked, start)));
+  let restart = !canResume();
+  let end = restart ? 0 : start;
   let refreshed = false;
   const items: BrowseCard[] = [];
 
@@ -285,7 +304,8 @@ export async function browseCatalog(admin: Admin | null, shop: string, filters: 
 
       if (updated) {
         result = await rankCatalog(admin, shop, filters, updated, rules);
-        end = start;
+        restart = !canResume();
+        end = restart ? 0 : start;
         continue;
       }
     }
@@ -316,7 +336,7 @@ export async function browseCatalog(admin: Admin | null, shop: string, filters: 
 
   const { ranked, ...extras } = result;
 
-  return { ...extras, items, next: end < ranked.length ? String(end) : null };
+  return { ...extras, items, restart, next: end < ranked.length ? cursor(ranked, end) : null };
 }
 
 export async function globalHint(admin: Admin | null, q: string, known: string[]) {

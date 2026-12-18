@@ -22,7 +22,7 @@ function product(i: number) {
   };
 }
 
-function shopify(products: ReturnType<typeof product>[]) {
+function shopify(products: ReturnType<typeof product>[], searchHits = products) {
   const batches: string[] = [];
   const cards: string[][] = [];
 
@@ -45,7 +45,7 @@ function shopify(products: ReturnType<typeof product>[]) {
       }
 
       if (query.includes("query CatalogSearchIds")) {
-        return Response.json({ data: { products: { nodes: products.map(({ id }) => ({ id })), pageInfo: { hasNextPage: false } } } });
+        return Response.json({ data: { products: { nodes: searchHits.map(({ id }) => ({ id })), pageInfo: { hasNextPage: false } } } });
       }
 
       assert.match(query, /query Cards/);
@@ -117,14 +117,19 @@ test("une recherche de référence conserve le designer et la variante exacte", 
   assert.deepEqual(result.items.map((c) => c.variantTitle), ["Bleu"]);
 });
 
-test("un modèle est classé sur le prix de départ et les finitions de toutes ses versions", async () => {
-  const rows = Array.from({ length: 9 }, (_, i) => product(i + 1));
+function chairsByFabric() {
+  const rows = Array.from({ length: 8 }, (_, i) => product(i + 1));
 
-  for (const [i, p] of rows.slice(0, 8).entries()) {
+  for (const [i, p] of rows.entries()) {
     p.title = `Chaise ${["Alpha", "Beta", "Gamma", "Delta"][i % 4]} ${i < 4 ? "Cento" : "Credo"}`;
     p.variantsCount.count = i === 4 ? 5 : 1;
   }
 
+  return rows;
+}
+
+test("un modèle est classé sur le prix de départ et les finitions de toutes ses versions", async () => {
+  const rows = [...chairsByFabric(), product(9)];
   rows[8].variantsCount.count = 5;
   const { admin } = shopify(rows);
   const filters = { vendors: ["Atelier test"] };
@@ -134,6 +139,52 @@ test("un modèle est classé sur le prix de départ et les finitions de toutes s
   assert.equal(page.items[0].minPrice, 100);
   const model = await browseCatalog(admin, "model.test", { ...filters, model: "Chaise Alpha", sort: "prix-desc" });
   assert.deepEqual(model.items.map((c) => c.minPrice), [500, 100]);
+});
+
+test("ouvrir un modèle trouvé par préfixe de référence conserve les versions et le tri", async () => {
+  const rows = chairsByFabric();
+  rows[0].variants.nodes[0].sku = "MD178-CENTO";
+  rows[4].variants.nodes[0].sku = "MD178-CREDO";
+  const { admin } = shopify(rows, [rows[0], rows[4]]);
+  const shop = "reference-modele.test";
+  const filters = { vendors: ["Atelier test"], q: "MD178", sort: "finitions" as const };
+  const page = await browseCatalog(admin, shop, filters);
+  assert.deepEqual(page.total, { models: 1, products: 2 });
+  const group = page.items[0].group;
+  assert.ok(group);
+  assert.equal(group.model, "Chaise Alpha");
+  assert.equal(page.items[0].variants, 6);
+  const model = await browseCatalog(admin, shop, { ...filters, model: group.model });
+  assert.deepEqual(model.items.map((p) => [p.numericId, p.variants]), [["5", 5], ["1", 1]]);
+});
+
+test("les filtres comptent chaque modèle une fois par catégorie et par designer, toutes versions confondues", async () => {
+  const rows = chairsByFabric();
+  rows[4].mikadoDesigner.value = "Studio B";
+  rows[4].productType = "Fauteuil";
+  const { admin } = shopify(rows);
+  const shop = "facettes-modele.test";
+  const filters = { vendors: ["Atelier test"] };
+  const page = await browseCatalog(admin, shop, filters);
+  assert.deepEqual(page.designers, [{ name: "Studio A", count: 4 }, { name: "Studio B", count: 1 }]);
+  assert.deepEqual(page.families, [{ type: "Chaises", count: 4 }, { type: "Fauteuils", count: 1 }]);
+  const selected = await browseCatalog(admin, shop, {
+    ...filters, designers: ["Studio B"], types: ["Fauteuils"], sort: "finitions",
+  });
+  assert.deepEqual(selected.items.map((p) => [p.numericId, p.variants]), [["5", 5]]);
+});
+
+test("le volet du devis propose chaque version avec ses propres finitions et son propre prix", async () => {
+  const rows = chairsByFabric();
+  const { admin } = shopify(rows, rows.filter((p) => p.title.includes("Alpha")));
+  const page = await browseCatalog(admin, "volet-modele.test", {
+    vendors: ["Atelier test"], panel: true, q: "Alpha",
+  });
+  assert.deepEqual(page.items.map((p) => [p.numericId, p.title, p.variants, p.minPrice]), [
+    ["1", "Chaise Alpha Cento", 1, 100],
+    ["5", "Chaise Alpha Credo", 5, 500],
+  ]);
+  assert.ok(page.items.every((p) => !p.group));
 });
 
 test("actualisation partielle, retrait des archives et conservation du dernier index complet en cas de panne", async () => {
@@ -157,6 +208,27 @@ test("si le prix change après indexation, le premier résultat est recalculé a
   assert.deepEqual(page.items.map((p) => p.numericId), ["1", "2"]);
   assert.equal(batches.length, 2);
   assert.match(batches[1], /updated_at:/);
+});
+
+test("si une fiche de la deuxième page devient la moins chère, la grille reprend sans perte ni doublon", async () => {
+  const rows = Array.from({ length: CATALOG_PAGE + 1 }, (_, i) => product(i + 1));
+  const { admin } = shopify(rows);
+  const shop = "prix-pagination.test";
+  const filters = { vendors: [], sort: "prix-asc" as const };
+  const first = await browseCatalog(admin, shop, filters);
+  assert.ok(first.next);
+  assert.equal(first.items.length, CATALOG_PAGE);
+  rows[CATALOG_PAGE].priceRangeV2.minVariantPrice.amount = "0";
+  const second = await browseCatalog(admin, shop, { ...filters, after: first.next });
+  assert.equal(second.restart, true);
+  assert.ok(second.next);
+  const last = await browseCatalog(admin, shop, { ...filters, after: second.next });
+  assert.equal(last.restart, false);
+  assert.equal(last.next, null);
+  const shown = [...second.items, ...last.items];
+  assert.deepEqual(shown.map((p) => p.numericId), [
+    String(CATALOG_PAGE + 1), ...first.items.map((p) => p.numericId),
+  ]);
 });
 
 test("une première page épuisée ne masque pas les produits en stock de la suivante", async () => {
