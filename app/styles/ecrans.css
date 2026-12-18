@@ -31,12 +31,6 @@
   }
 }
 
-@container devis (min-width: 521px) {
-  .quote-lot .product-row:has(.product-heading .product-thumb-button) > .product-details {
-    padding-left: var(--espace-56);
-  }
-}
-
 .list-toolbar > select + select {
   margin-left: 0;
 }
@@ -93,8 +87,7 @@
   }
   .quote-lot .product-name > .muted,
   .quote-lot .lot-part-name > .muted,
-  .quote-lot .product-heading:has(> [role="radio"]) .product-name > small,
-  .quote-lot .product-row > .product-details {
+  .quote-lot .product-heading:has(> [role="radio"]) .product-name > small {
     display: none;
   }
   .quote-lot .lot-part {
@@ -1418,21 +1411,11 @@ label > .field-hint,
   background: var(--choix-fond);
   border-radius: var(--rayon-9);
 }
-.selected-row:has(+ .product-row) {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.product-row + .selected-row {
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
 .quote-lot .alternative-group.drop-over,
 .quote-lot .alternative-group.is-target {
   border-color: var(--brass);
   box-shadow: none;
-  outline: var(--trait-1) solid var(--brass);
-  outline-offset: 0;
+  outline: none;
 }
 .quote-lot .lot-footer > button.add-action,
 .quote-lot ~ button.add-action {

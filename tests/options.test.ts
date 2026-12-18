@@ -73,6 +73,26 @@ test("depuis la fiche produit, « option:<groupe> » rattache l'option au produi
   assert.throws(() => addLineToState(quote(), line("x"), 1, parsePlacement("option:absent")));
 });
 
+test("le catalogue refuse une option sans produit et un choix sur une ligne en attente", () => {
+  assert.throws(() => parsePlacement("option"), /produit associé/);
+  const s = quote();
+  s.groups[1].items[0].pendingQuote = true;
+
+  for (const kind of ["alternative", "option"]) {
+    assert.throws(() => addLineToState(s, line("x"), 1, parsePlacement(`${kind}:g2`)), /lignes en attente/);
+  }
+});
+
+test("une même référence Shopify ne peut être reproposée en variante que dans un autre bloc", () => {
+  const s = quote();
+  const variant = { ...line("rouge"), variantId: "gid://shopify/ProductVariant/123" };
+  const withRed = addLineToState(s, variant, 1, parsePlacement("alternative:g1"), "rouge1");
+  assert.throws(() => addLineToState(withRed, variant, 1, parsePlacement("alternative:g1")), /déjà proposée/);
+  const other = addLineToState(withRed, variant, 1, parsePlacement("alternative:g2"), "rouge2");
+  assert.equal(other.groups[1].items[1].variantId, variant.variantId);
+  assert.equal(fiscalTotals(other).net, fiscalTotals(s).net);
+});
+
 test("la livraison à 5 % compte les options cochées, pas celles hors total ni les prestations", () => {
   const s = setDeliveryFee(quote(), true, "liv");
   const fee = (q: QuoteState) => q.extras.find((e) => e.deliveryFee)!.price;

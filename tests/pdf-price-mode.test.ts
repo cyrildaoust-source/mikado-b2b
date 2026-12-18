@@ -21,21 +21,22 @@ function pdf(state: QuoteState, issuedAt?: Date) {
   return load(renderToStaticMarkup(createElement(QuoteDocument, { state, number: "D1", version: 1, issuedAt })));
 }
 
-test("le mode proposé dépend du client et le choix explicite prime dans les deux sens", () => {
+test("les prix sont proposés TVAC pour tous les clients et le choix explicite prime", () => {
   const person = quote();
   const company = { ...person, company: "Atelier SRL" };
   assert.equal(defaultPdfPriceMode(person), "tvac");
-  assert.equal(defaultPdfPriceMode(company), "htva");
-  assert.equal(defaultPdfPriceMode({ ...person, customerVat: "BE0123456749" }), "htva");
+  assert.equal(defaultPdfPriceMode(company), "tvac");
+  assert.equal(defaultPdfPriceMode({ ...person, customerVat: "BE0123456749" }), "tvac");
+  assert.equal(defaultPdfPriceMode({ ...company, pdfPriceMode: "htva" }), "htva");
   assert.equal(defaultPdfPriceMode(quoteSchema.parse({ ...person, pdfPriceMode: "htva" })), "htva");
   assert.equal(defaultPdfPriceMode(quoteSchema.parse({ ...company, pdfPriceMode: "tvac" })), "tvac");
   assert.equal(quoteSchema.safeParse({ ...person, pdfPriceMode: "autre" }).success, false);
 });
 
-test("particulier en TVAC dans l’aperçu, ancienne version figée sans mode toujours en HTVA", () => {
+test("aperçu TVAC pour particuliers et sociétés, ancienne version figée sans mode toujours en HTVA", () => {
   const state = quote();
   assert.match(pdf(state)("tbody").text(), /121,00\s€/);
-  assert.match(pdf({ ...state, company: "Atelier SRL" })("tbody").text(), /100,00\s€/);
+  assert.match(pdf({ ...state, company: "Atelier SRL" })("tbody").text(), /121,00\s€/);
   assert.match(pdf(state, new Date(0))("tbody").text(), /100,00\s€/);
 });
 

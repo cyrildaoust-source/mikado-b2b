@@ -74,6 +74,7 @@ export const manualPhotoSchema = z.string().refine((value) => {
 const delivery = z.enum(["included", "extra", "pickup", "none"]);
 
 export const manualFields = {
+  pendingQuote: z.boolean().optional(),
   unitCost: amount.optional(),
   costBreakdown: costBreakdown.optional(),
   manualPreset: z.enum([
@@ -86,17 +87,31 @@ export const manualFields = {
   manualPhoto: manualPhotoSchema.optional(),
 };
 
+/** Le métrage et les coûts restent utiles avant réception du devis du prestataire. */
+export function pendingPrice(area?: z.infer<typeof measure>) {
+  return {
+    pendingQuote: true,
+    price: 0,
+    priceConfirmed: false,
+    manualGross: undefined,
+    areaPricing: area && { ...area, unitCents: 0 },
+  };
+}
+
 /** Le détail validé fait foi, même si le brouillon contient un ancien total. */
 export function normalizeManualFields<L extends {
   costBreakdown?: Costs;
   manualDelivery?: z.infer<typeof delivery>;
+  pendingQuote?: boolean;
+  areaPricing?: z.infer<typeof measure>;
 }>(line: L): L {
-  const { costBreakdown, manualDelivery } = line;
+  const { costBreakdown, manualDelivery, pendingQuote } = line;
 
-  if (!costBreakdown && !manualDelivery) return line;
+  if (!costBreakdown && !manualDelivery && !pendingQuote) return line;
 
   return {
     ...line,
+    ...(pendingQuote && pendingPrice(line.areaPricing)),
     ...(costBreakdown && { unitCost: sum(costBreakdown) }),
     ...(manualDelivery && { requiresShipping: manualDelivery === "included" || manualDelivery === "extra" }),
   };

@@ -1,5 +1,35 @@
 /** Néerlandais de Belgique. Clé : le texte français du code (core.ts). */
 export const nl = {
+  "Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.": "Deze variant wordt al voorgesteld voor dit product. Kies een andere afwerking of een ander product.",
+  "Votre variante": "Uw variant",
+  "Choisissez une seule variante": "Kies één variant",
+  "Options facultatives": "Vrijblijvende opties",
+  "Renseignez le prix des lignes en attente avant de continuer.": "Vul de prijs van alle openstaande posten in om door te gaan.",
+  "Le nombre maximal de variantes ou d’options est atteint.": "Het maximale aantal varianten of opties is bereikt.",
+  "Proposer en variante": "Als variant voorstellen",
+  "Variante ajoutée.": "Variant toegevoegd.",
+  "Option ajoutée, hors total.": "Optie toegevoegd, niet in het totaal opgenomen.",
+  "Rattacher à un produit": "Aan een product koppelen",
+  "Variante de {name}": "Variant van {name}",
+  "Produit associé": "Gekoppeld product",
+  "Choisir le produit associé": "Kies het bijbehorende product",
+  "Le client choisit une seule variante.": "De klant kiest één variant.",
+  "Transformer en variante": "Omzetten in een variant",
+  "Le client peut ajouter cette option ou la laisser de côté.": "De klant kan deze optie toevoegen of weglaten.",
+  "Transformer en option": "Omzetten in een optie",
+  "Choisissez la variante dans le catalogue": "Kies de variant in de catalogus",
+  "Saisir une variante libre": "Zelf een variant invoeren",
+  "Frais communs à tout le devis.": "Kosten voor de hele offerte.",
+  "Variante": "Variant",
+  "Variante de": "Variant van",
+  "Proposer {title} en variante de {name}": "{title} als variant van {name} voorstellen",
+  "Variante non retenue": "Niet-gekozen variant",
+  "Proposer une variante": "Een variant voorstellen",
+  "Ajouter la variante": "Variant toevoegen",
+  "Devis en attente": "In afwachting van de offerte",
+  "Cette ligne reste hors total. Renseignez son prix avant de partager le devis.": "Deze post telt niet mee in het totaal. Vul de prijs in voor u de offerte deelt.",
+  "en option de {name}": "als optie bij {name}",
+  "en variante de {name}": "als variant van {name}",
   "Personnaliser le menu": "Menu aanpassen",
   "Choisissez jusqu’à cinq raccourcis après Administration. Les autres pages restent dans Rubriques.": "Kies tot vijf snelkoppelingen na Beheer. De andere pagina’s blijven onder Rubrieken staan.",
   "Utiliser les plus consultées": "Meest bezochte gebruiken",
@@ -355,10 +385,6 @@ export const nl = {
     "Logo van {from}",
   "Proposition pour {who}":
     "Voorstel voor {who}",
-  "Votre choix parmi {n} propositions":
-    "Uw keuze uit {n} voorstellen",
-  "{n} propositions, à vous de choisir":
-    "{n} voorstellen, kies er een",
   "{amount} TVAC sur votre total":
     "{amount} incl. btw op uw totaal",
   "Détails":
@@ -490,8 +516,6 @@ export const nl = {
     "KORTING",
   "MONTANT":
     "BEDRAG",
-  "Alternative à {name}":
-    "Alternatief voor {name}",
   "Écart {amount}":
     "Verschil {amount}",
   "Quantité différente":
@@ -1381,8 +1405,6 @@ export const nl = {
     "{v1}{v2} excl. btw t.o.v. eerste keuze",
   "Retenu dans le devis":
     "Gekozen in de offerte",
-  "Alternative non retenue":
-    "Niet gekozen alternatief",
   "Quantité":
     "Aantal",
   "Quantité {name}":
@@ -1765,12 +1787,8 @@ export const nl = {
     "Product",
   "Choisissez l’option dans le catalogue":
     "Kies de optie in de catalogus",
-  "Choisissez l’alternative dans le catalogue":
-    "Kies het alternatief in de catalogus",
   "Saisir une option libre":
     "Een vrije optie invoeren",
-  "Proposer une alternative":
-    "Een alternatief voorstellen",
   "Ajouter une option":
     "Een optie toevoegen",
   "Faire un lot":
@@ -2330,18 +2348,12 @@ export const nl = {
     "Voeg de producten van de set toe met +.",
   "Option pour":
     "Optie voor",
-  "Alternative à":
-    "Alternatief voor",
   "{v1} · {variants} finitions":
     "{v1} · {variants} afwerkingen",
   "Autre finition":
     "Andere afwerking",
   "Tout le catalogue":
     "De hele catalogus",
-  "Ajoutez avec + ; hors total si non coché.":
-    "Toevoegen met +; buiten totaal tot aangevinkt.",
-  "+ ou glisser sur la ligne":
-    "+ of slepen naar de regel",
   "Produit, designer, référence…":
     "Product, ontwerper, referentie…",
   "Tout effacer":
@@ -2354,8 +2366,6 @@ export const nl = {
     "{title} toevoegen aan {name}",
   "Ajouter {title} en option de {name}":
     "{title} als optie bij {name} toevoegen",
-  "Proposer {title} en alternative à {name}":
-    "{title} als alternatief voor {name} voorstellen",
   "Ajouter {title} au devis":
     "{title} aan de offerte toevoegen",
   "Ajouter au lot":
@@ -2364,8 +2374,6 @@ export const nl = {
     "Aan de ruimte toevoegen",
   "Ajouter en option":
     "Als optie toevoegen",
-  "Proposer en alternative":
-    "Als alternatief voorstellen",
   "Alternative":
     "Alternatief",
   "Photo à venir":
@@ -2454,8 +2462,6 @@ export const nl = {
     "De hele catalogus bekijken",
   "Nouveau produit dans cette pièce":
     "Nieuw product in deze ruimte",
-  "En alternative":
-    "Als alternatief",
   "Devis vide":
     "Lege offerte",
   "Déposer ici pour commencer":
@@ -4512,8 +4518,6 @@ export const nl = {
     "Ruimte {title} uitklappen",
   "Replier la pièce {title}":
     "Ruimte {title} inklappen",
-  "Pose, menuiserie, peinture…":
-    "Plaatsing, schrijnwerk, schilderwerk…",
   "Mikado Deco vous facture 40/60. Ici, vos conditions pour votre client.":
     "Mikado Deco factureert u 40/60. Hier uw voorwaarden voor uw klant.",
   "Le devis reste en prix public HTVA.":
@@ -4746,8 +4750,6 @@ export const nl = {
     "Dit product zit al in de set ‘{name}’. Wijzig de hoeveelheid in de set.",
   "Cette variante est déjà proposée pour « {name} ». Choisissez une autre finition ou un autre produit.":
     "Deze variant wordt al voorgesteld voor ‘{name}’. Kies een andere afwerking of een ander product.",
-  "Cette variante est déjà proposée pour ce produit. Choisissez une autre finition ou un autre produit.":
-    "Deze variant wordt al voorgesteld voor dit product. Kies een andere afwerking of een ander product.",
   "Un article Shopify est configuré sans taxe. Corrigez sa taxation dans Shopify avant de l’ajouter au devis à 21 %.":
     "Een Shopify-artikel is zonder btw ingesteld. Corrigeer de btw in Shopify voor u het aan de offerte aan 21 % toevoegt.",
   "Ce produit n’a pas pu être ajouté. Réessayez.":
@@ -4774,8 +4776,6 @@ export const nl = {
     "in {room}",
   "Ajouter {where}":
     "{where} toevoegen",
-  "en alternative à {name}":
-    "als alternatief voor {name}",
   "au devis":
     "aan de offerte",
   "en option":

@@ -129,11 +129,20 @@ const quotePart = baseLine.extend({
   areaPricing: areaPricing.optional(),
 });
 
+const priceRequired = "Renseignez le prix des lignes en attente avant de continuer.";
+const notPending = (line: { pendingQuote?: boolean }) => !line.pendingQuote;
 const quoteLineFields = quotePart.extend({
-  parts: z.array(quotePart.transform(normalizeManualFields)).min(1).max(20).optional(),
+  parts: z.array(quotePart.refine(notPending, priceRequired).transform(normalizeManualFields)).min(1).max(20).optional(),
 });
 
-export const quoteLineSchema = quoteLineFields.transform(normalizeManualFields);
+export function canAwaitQuote(line: z.infer<typeof quoteLineFields>) {
+  return !line.variantId && line.sourcePrice === null && !line.parts && !line.deliveryFee &&
+    line.chargePercent === null && !line.stashedFixedAmount;
+}
+
+export const quoteLineSchema = quoteLineFields
+  .refine((line) => !line.pendingQuote || canAwaitQuote(line), priceRequired)
+  .transform(normalizeManualFields);
 
 const quoteWithCurrentKeys = (project: z.ZodString) => z
   .object({
@@ -197,7 +206,7 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
           // Prix calculé (livraison en %) : plafond des totaux ; prix saisi :
           // plafond d'une ligne, vérifié plus bas.
           price: cent,
-        }).transform(normalizeManualFields),
+        }).refine(notPending, priceRequired).transform(normalizeManualFields),
       )
       .max(100),
   })
@@ -220,7 +229,10 @@ const quoteWithCurrentKeys = (project: z.ZodString) => z
       });
     const ids = new Set<string>(),
       groups = new Set<string>();
-    for (const g of s.groups) {
+    for (const [index, g] of s.groups.entries()) {
+      const pending = g.items.findIndex((i) => i.pendingQuote);
+      if (pending >= 0 && (s.schemaVersion !== 2 || g.items.length > 1 || s.extras.some((e) => e.parent === g.id)))
+        ctx.addIssue({ code: "custom", path: ["groups", index, "items", pending], message: priceRequired });
       if (groups.has(g.id))
         ctx.addIssue({
           code: "custom",
@@ -566,6 +578,10 @@ export function franchiseView(s: QuoteState): QuoteState {
 export const mikadoTotals = (state: QuoteState) =>
   fiscalTotals({ ...state, vatFranchise: false });
 
+export function hasPendingQuote(s: QuoteState) {
+  return s.groups.some((g) => g.items.some((i) => i.pendingQuote));
+}
+
 export function fiscalTotals(state: QuoteState) {
   const s = franchiseView(state);
   const lines = selectedLines(s),
@@ -573,6 +589,7 @@ export function fiscalTotals(state: QuoteState) {
     complete =
       s.schemaVersion === 2 &&
       lines.length > 0 &&
+      !hasPendingQuote(s) &&
       lines.every(
         (l) => l.priceConfirmed && (!l.taxable || l.vatRate !== null),
       );
@@ -1225,6 +1242,7 @@ export function makeLot(
   itemId: string,
   lotId: string = crypto.randomUUID(),
 ): QuoteState {
+  if (s.groups.some((g) => g.items.some((i) => i.id === itemId && i.pendingQuote))) return s;
   return {
     ...s,
     groups: s.groups.map((g) => ({

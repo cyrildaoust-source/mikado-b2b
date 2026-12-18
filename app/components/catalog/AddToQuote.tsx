@@ -219,22 +219,27 @@ export function AddToQuote({
               </label>
               <label className="check">
                 <RadioGroupItem value="alternative" />
-                {t("Alternative")}
+                {t("Variante")}
               </label>
               <label className="check">
                 <RadioGroupItem value="option" />
-                {t("Option, hors total")}
+                {t("Option")}
               </label>
             </RadioGroup>
           </fieldset>
         )}
         {kind !== "produit" && (
           <label>
-            {kind === "alternative" ? t("Alternative à") : t("Option de")}
+            {kind === "alternative" ? t("Variante de") : t("Option de")}
             <ChoiceSelect key={room} name="group"
-              label={kind === "alternative" ? t("Alternative à") : t("Option de")}
+              label={kind === "alternative" ? t("Variante de") : t("Option de")}
               options={groups.map((g) => ({ value: g.id, label: tidy(g.name) }))}
             />
+            <small className="muted">
+              {kind === "alternative"
+                ? t("Le client choisit une seule variante.")
+                : t("Le client peut ajouter cette option ou la laisser de côté.")}
+            </small>
           </label>
         )}
         <div className="product-add-row">

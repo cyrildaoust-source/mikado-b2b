@@ -49,7 +49,7 @@ export function publicMeasure(line: Line, lang: Lang, withPrice = true, mode?: P
   if (!area || area.show === false) return "";
   const measure = measureLabel(area, lang);
 
-  if (!area.show || !withPrice) return measure;
+  if (!area.show || !withPrice || line.pendingQuote) return measure;
   const field = grossUnit(line) === null ? "net" : "gross";
   const rate = line.taxable ? line.vatRate ?? 0 : 0;
   const price = manualPrice(field, area.unitCents, rate);

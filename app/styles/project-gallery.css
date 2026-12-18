@@ -58,7 +58,7 @@
   background: none;
   box-shadow: none;
   border: none;
-  border-radius: 0;
+  border-radius: var(--radius-card);
 }
 .project-product-grid {
   display: grid;
@@ -160,7 +160,7 @@
   font-variant-numeric: tabular-nums;
 }
 .gallery-amount b { color: var(--ink); font-weight: var(--graisse-600); }
-.pro-app[data-espace-pro] .drag-row[id^="edit-product-"]:focus .product-row {
+.pro-app[data-espace-pro] .drag-row[id^="edit-product-"]:focus {
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-moins-2);
 }

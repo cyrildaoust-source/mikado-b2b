@@ -454,7 +454,7 @@ export function CatalogueBrowser({
         <div className="alternative-banner room-banner pair-banner" role="status">
           <p>
             <span className="pair-head">
-              {pair.mode === "option" ? tt("Option pour") : tt("Alternative à")}
+              {pair.mode === "option" ? tt("Option pour") : tt("Variante de")}
               <Button variant="link" type="button" className={paneAction} onClick={onCancelAlternative}>
                 {tt("Annuler")}
               </Button>
@@ -463,7 +463,12 @@ export function CatalogueBrowser({
               {pair.name}
             </strong>
             <small className="pair-links">
-              {pair.product && pair.product.variants > 1 && (
+              <span className="basis-full">
+                {pair.mode === "option"
+                  ? tt("Le client peut ajouter cette option ou la laisser de côté.")
+                  : tt("Le client choisit une seule variante.")}
+              </span>
+              {pair.mode === "alternative" && pair.product && pair.product.variants > 1 && (
                 <Button variant="link" className={paneAction}
                   type="button"
                   title={tt("{v1} · {variants} finitions", { v1: tidy(pair.product.title), variants: pair.product.variants })}
@@ -477,7 +482,7 @@ export function CatalogueBrowser({
                           title: base.title,
                           variants: base.variants,
                           group: pair.group,
-                          mode: pair.mode,
+                          mode: "alternative",
                         },
                       }),
                     );
@@ -509,10 +514,6 @@ export function CatalogueBrowser({
                     {tx("Même catégorie : {family}", { family })}
                   </Button>
                 ))}
-              {!(pair.product && pair.product.variants > 1) && !family &&
-                (pair.mode === "option"
-                  ? tt("Ajoutez avec + ; hors total si non coché.")
-                  : tt("+ ou glisser sur la ligne"))}
             </small>
           </p>
         </div>
@@ -621,7 +622,7 @@ export function CatalogueBrowser({
                   onDragStart={(e) => {
                     e.dataTransfer.effectAllowed = "copy";
                     e.dataTransfer.setData("text/plain", p.title);
-                    catalogueDrag.current = p;
+                    catalogueDrag.current = pair ? { ...p, group: pair.group, mode: pair.mode } : p;
                     setDragId(p.id);
                     document.documentElement.classList.add("is-dragging-card");
                   }}
@@ -647,7 +648,7 @@ export function CatalogueBrowser({
                           : alternative?.mode === "option"
                           ? tt("Ajouter {title} en option de {name}", { title: p.title, name: alternative.name })
                           : pair
-                            ? tt("Proposer {title} en alternative à {name}", { title: p.title, name: pair.name })
+                            ? tt("Proposer {title} en variante de {name}", { title: p.title, name: pair.name })
                             : tt("Ajouter {title} au devis", { title: p.title })
                       }
                       title={
@@ -658,7 +659,7 @@ export function CatalogueBrowser({
                           : alternative?.mode === "option"
                           ? tt("Ajouter en option")
                           : pair
-                            ? tt("Proposer en alternative")
+                            ? tt("Proposer en variante")
                             : tt("Ajouter au devis")
                       }
                       onClick={() => add(p)}
@@ -668,7 +669,7 @@ export function CatalogueBrowser({
                         <span className="add-label">
                           {pair.mode === "option"
                             ? tt("Option")
-                            : tt("Alternative")}
+                            : tt("Variante")}
                         </span>
                       )}
                     </button>
@@ -776,7 +777,7 @@ export function CatalogueBrowser({
                   setPreview(null);
                 }}
               >
-                {pair ? (pair.mode === "option" ? tt("Ajouter en option") : tt("Proposer en alternative"))
+                {pair ? (pair.mode === "option" ? tt("Ajouter en option") : tt("Proposer en variante"))
                   : lot ? tt("Ajouter au lot") : tt("Ajouter au devis")}
               </Button>
             )

@@ -54,6 +54,7 @@ export default function FinishDialog({ req, onFinish }: {
     : loadedRooms?.id === quote ? loadedRooms.rooms : undefined;
   const [quantity, setQuantity] = useState(target?.qty ?? 1);
   const [rooms, setRooms] = useState<string[]>(target?.initial ? [target.initial] : []);
+  const [parent, setParent] = useState("");
   const [value, setValue] = useState(req.variantId || "");
 
   useEffect(() => {
@@ -156,7 +157,8 @@ export default function FinishDialog({ req, onFinish }: {
           variant && <CataloguePrice cents={variant.price * quantity * Math.max(1, rooms.length)} className="inline" />
         )}
       </span>
-      <Button type="button" disabled={!variant || used || rooms.length > 100 || (!!target && !options)} onClick={() => {
+      <Button type="button" disabled={!variant || used || rooms.length > 100 || (!!target && !options) || (!!req.optionTarget && !parent)} onClick={() => {
+        req.optionTarget?.select(parent);
         target?.select(rooms, quantity, quote, options?.filter((r) => rooms.includes(r.id)).map((r) => r.title));
         onFinish(value);
       }}>
@@ -167,7 +169,7 @@ export default function FinishDialog({ req, onFinish }: {
 
   return (
     <Modal
-      stable={catalogue ? undefined : target ? "lg" : "md"}
+      stable={catalogue ? undefined : target || req.optionTarget ? "lg" : "md"}
       footer={footer}
       className={cn(
         catalogue
@@ -186,6 +188,12 @@ export default function FinishDialog({ req, onFinish }: {
         </>
       }
     >
+      {req.optionTarget && (
+        <ChoiceSelect
+          label={t("Option de")} inline value={parent} onChange={setParent}
+          placeholder={t("Choisir le produit associé")} options={req.optionTarget.products}
+        />
+      )}
       {catalogue ? (
         <div className="finish-details">
           {product}

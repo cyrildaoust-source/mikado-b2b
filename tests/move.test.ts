@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dropOnQuote } from "../app/domain/move";
-import { emptyQuote, lineSchema, quoteSections, type QuoteState } from "../app/domain/quote";
+import { dropOnQuote, reclassifyLine } from "../app/domain/move";
+import { chosen, emptyQuote, fiscalTotals, lineSchema, quoteSchema, quoteSections, type QuoteState } from "../app/domain/quote";
 
-const line = (id: string, qty = 1) => lineSchema.parse({ id, name: id, qty, price: 100, discount: 0 });
+const line = (id: string, qty = 1) => lineSchema.parse({ id, name: id, qty, price: 100, discount: 0, vatRate: 21 });
 const group = (id: string, sectionId: string, ids: string[], qty = 1) => ({
   id,
   sectionId,
@@ -20,6 +20,48 @@ const state = (): QuoteState => ({
     group("g3", "cuisine", ["c"]),
   ],
   extras: [],
+});
+
+test("variante retenue vers option, puis variante : une seule ligne au total, fiche intacte", () => {
+  const s = state();
+  s.groups[0].selected = "a2";
+  const item = { ...s.groups[0].items[1], manualRef: "MUR 4", manualColor: "#431500", price: 600, detail: "Deux couches" };
+  s.groups[0].items[1] = item;
+  const option = reclassifyLine(s, "a2", "g1", "option");
+  assert.equal(chosen(option.groups[0]).id, "a");
+  assert.deepEqual(option.extras, [{ ...item, parent: "g1", selected: false }]);
+  assert.equal(fiscalTotals(option).gross, fiscalTotals(state()).gross);
+  option.extras[0].selected = true;
+  assert.equal(fiscalTotals(option).gross, fiscalTotals(state()).gross + 1452);
+  const result = reclassifyLine(option, "a2", "g1", "variant");
+  assert.equal(result.extras.length, 0);
+  assert.deepEqual(result.groups[0].items[1], item);
+  assert.equal(fiscalTotals(result).gross, fiscalTotals(state()).gross);
+});
+
+test("rattacher une ligne libre conserve la quantité et désynchronise les quantités différentes", () => {
+  const s = state();
+  const result = reclassifyLine(s, "b", "g1", "variant");
+  assert.equal(result.groups[0].syncQty, false);
+  assert.equal(result.groups[0].items[2].qty, 1);
+  assert.equal(result.groups.length, 2);
+  assert.equal(quoteSchema.safeParse(result).success, true);
+  const option = reclassifyLine(s, "b", "g1", "option");
+  assert.equal(option.extras[0].parent, "g1");
+  assert.equal(option.groups.length, 2);
+  assert.equal(reclassifyLine(s, "a", "g1", "option"), s);
+  assert.equal(reclassifyLine(s, "b", "g3", "option"), s);
+  assert.equal(reclassifyLine(option, "a", "g3", "variant"), option);
+});
+
+test("un poste en attente peut changer de pièce mais reste indépendant des choix", () => {
+  const s = state();
+  s.groups[1].items[0].pendingQuote = true;
+  assert.equal(reclassifyLine(s, "b", "g1", "option"), s);
+  assert.equal(dropOnQuote(s, { kind: "group", groupId: "g2" }, { kind: "group", groupId: "g1" }), s);
+  assert.equal(dropOnQuote(s, { kind: "line", lineId: "a2" }, { kind: "group", groupId: "g2" }), s);
+  const moved = dropOnQuote(s, { kind: "group", groupId: "g2" }, { kind: "section", sectionId: "cuisine", title: "Cuisine" });
+  assert.equal(moved.groups.at(-1)?.items[0].pendingQuote, true);
 });
 
 test("un produit glissé sur une autre pièce y passe, en fin de pièce", () => {

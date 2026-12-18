@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { PassThrough } from "node:stream";
 import { text } from "node:stream/consumers";
 import test from "node:test";
+import { load } from "cheerio";
 import { createElement } from "react";
 import { renderToPipeableStream, renderToStaticMarkup } from "react-dom/server";
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router";
@@ -83,6 +84,34 @@ async function page(state: QuoteState) {
 
   return text(output);
 }
+
+test("choix du client : un seul titre, deux références et une option indépendante", async () => {
+  const state = quote(
+    paint({ name: "Peinture et pose murs - Bleu 045", detail: "Peinture et pose murs\nSous-couche puis deux couches." }),
+    paint({ id: "sable", name: "Peinture et pose murs", manualRef: "Sable 781", manualColor: "#AABBCC" }),
+  );
+
+  state.extras = [{ ...paint({ id: "sup", name: "Protection", manualRef: undefined }), parent: "g", selected: false }];
+  const article = load(await page(state))(".cp-product").first();
+  const visible = article.text();
+  assert.match(visible, /Choisissez une seule variante/);
+  assert.match(visible, /Options facultatives/);
+
+  for (const label of ["Peinture et pose murs", "Bleu 045", "Sable 781", "Sous-couche puis deux couches.", "Protection"])
+    assert.equal(visible.split(label).length, 2, label);
+
+  assert.equal(article.find('[role="radio"]').length, 2);
+  assert.equal(article.find('[role="radio"][aria-checked="true"]').length, 1);
+  assert.equal(article.find('[role="checkbox"][aria-checked="false"]').length, 1);
+  assert.match(article.find(".cp-choice.is-on").next().text(), /Sous-couche/);
+  assert.equal(state.groups[0].items[0].manualRef, "Bleu 045");
+});
+
+test("le lien conserve les noms des deux modèles proposés en variante", async () => {
+  const html = await page(quote(paint({ name: "Modèle A" }), paint({ id: "b", name: "Modèle B" })));
+  assert.match(html, /class="cp-title">Modèle A</);
+  assert.match(html, /class="cp-title">Modèle B</);
+});
 
 test("la page client reprend le choix de prix du PDF sans modifier le statut du client", async () => {
   const state = quote(paint({ price: 10000, areaPricing: undefined }));

@@ -40,12 +40,13 @@ export default async function alternatives(browser, base) {
         });
       }
       await page.getByRole("button", { name: /^Autres actions pour Table/ }).first().click();
-      await page.getByText("Proposer une alternative", { exact: true }).click();
+      await page.getByRole("menuitem", { name: "Proposer une variante" }).click();
       const panel = page.locator(".catalogue-pane.open");
       await panel.waitFor();
       resolve();
       const finish = panel.getByRole("button", { name: "Autre finition" });
       await finish.waitFor();
+      await panel.getByText("Le client choisit une seule variante.").waitFor();
       await panel.locator(".pane-reset:enabled").waitFor();
       await panel.locator(".catalogue-item").first().waitFor();
       assert.ok(searches.length && searches.every((name) => name?.includes("Tables")), "Requête sans catégorie");
@@ -63,7 +64,7 @@ export default async function alternatives(browser, base) {
         await page.mouse.up();
       }
       await finish.click();
-      await page.getByRole("dialog").getByRole("button", { name: "Proposer en alternative" }).waitFor();
+      await page.getByRole("dialog").getByRole("button", { name: "Proposer en variante" }).waitFor();
       await page.keyboard.press("Escape");
       await page.getByRole("dialog").waitFor({ state: "hidden" });
       await finish.waitFor();
@@ -76,14 +77,20 @@ export default async function alternatives(browser, base) {
         await panel.locator(".pair-head button").click();
       } else {
         await finish.click();
-        await page.getByRole("dialog").getByRole("button", { name: "Proposer en alternative" }).click();
+        await page.getByRole("dialog").getByRole("button", { name: "Proposer en variante" }).click();
         await panel.waitFor({ state: "hidden" });
-        const group = page.getByRole("radiogroup", { name: /Alternative à/ });
+        const group = page.getByRole("radiogroup", { name: /Variante de/ });
         await group.waitFor();
         assert.equal(await group.getByRole("radio").count(), 2);
         assert.equal(await group.getByRole("radio", { checked: true }).count(), 1);
       }
       await panel.locator(".pair-banner").waitFor({ state: "hidden" });
+      await page.getByRole("button", { name: /^Autres actions pour Table/ }).first().click();
+      await page.getByRole("menuitem", { name: "Ajouter une option" }).click();
+      await panel.getByText("Le client peut ajouter cette option ou la laisser de côté.").waitFor();
+      await page.waitForLoadState("networkidle");
+      assert.equal(await finish.count(), 0, "Autre finition ne doit pas créer un supplément");
+      await alignement(panel);
     } finally { await page.close(); }
   }
 }
