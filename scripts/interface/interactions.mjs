@@ -140,6 +140,24 @@ async function adminNavigation(page, origin, mobile) {
   else await back.press("Enter");
   await page.waitForURL(origin + "/app/admin");
   await page.locator("#daily-tasks").waitFor();
+
+  if (mobile) await page.locator("button.pro-nav-toggle").tap();
+  else await menu.locator("summary").press("Enter");
+  const customize = menu.getByRole("button", { name: "Personnaliser le menu" });
+  if (mobile) await customize.tap();
+  else await customize.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Personnaliser le menu" });
+  const check = await stableDialog(dialog, dialog.getByRole("button", { name: "Enregistrer" }));
+  const selected = dialog.getByRole("checkbox", { checked: true });
+  const count = await selected.count();
+  await selected.first().click();
+  assert.equal(await selected.count(), count - 1);
+  await check("Retirer un raccourci déplace le menu");
+  await dialog.getByRole("button", { name: "Par défaut" }).click();
+  assert.equal(await selected.count(), count);
+  await check("Rétablir les raccourcis déplace le menu");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
 }
 
 async function adminPalette(page, mobile) {
@@ -155,15 +173,18 @@ async function adminPalette(page, mobile) {
 
   await open();
   await dialog.getByRole("option", { name: "Accès", exact: true }).waitFor();
+  const check = await stableDialog(dialog, field);
   assert.equal(await dialog.getByRole("option", { name: /^(Accueil|Catalogue|Pièces détachées|Vue architecte|Nouveau devis)$/ }).count(), 0);
   await field.fill("Élodie Martin");
   await dialog.getByRole("group", { name: "Devis" }).getByRole("option", { name: /Maison Brugmann/ }).waitFor();
   await dialog.getByRole("group", { name: "Clients" }).getByRole("option", { name: /Élodie Martin/ }).waitFor();
+  await check("Les résultats déplacent la recherche");
 
   // Même une référence connue ne doit proposer ni fiche ni recherche produit.
   const sku = "AND-EV8H-135557-A235FG6";
   await field.fill(sku);
   await dialog.getByRole("option", { name: /dans les accès/ }).filter({ hasText: sku }).waitFor();
+  await check("La recherche change de taille en l’absence de résultats");
   assert.equal(await dialog.getByRole("group", { name: "Produits" }).count(), 0);
   await field.press("Escape");
   await dialog.waitFor({ state: "hidden" });
@@ -214,7 +235,81 @@ async function adminLists(page, origin) {
   assert.equal(await page.locator("#comptes > li").count() < 25, true);
 }
 
-async function adminForms(page, origin) {
+async function stableDialog(dialog, action) {
+  await action.waitFor();
+  const positions = async () => {
+    await fit(dialog);
+    assert.ok(await dialog.evaluate((el) =>
+      [el, el.querySelector(".modal-scroll, [cmdk-list]")].every((box) => box.scrollWidth <= box.clientWidth + 1)),
+    "Défilement horizontal dans la fenêtre");
+    const boxes = await Promise.all([dialog, dialog.locator("[data-slot=dialog-close]"), action].map((el) => el.boundingBox()));
+    assert.ok(boxes.every((r) => r && r.y >= 0 && r.y + r.height <= dialog.page().viewportSize().height),
+      "Fenêtre ou commande hors écran");
+    return boxes;
+  };
+  const initial = await positions();
+  return async (step) => assert.deepEqual(await positions(), initial, step);
+}
+
+async function adminBrand(page, origin, mobile) {
+  await page.goto(origin + "/app/marques", { waitUntil: "networkidle" });
+  const click = (el) => mobile ? el.tap() : el.click();
+  await click(page.locator(".brand-edit-open").first());
+  const dialog = page.getByRole("dialog");
+  const save = dialog.getByRole("button", { name: "Enregistrer", exact: true });
+  const check = await stableDialog(dialog, save);
+  const logo = dialog.getByRole("button", { name: "Logo", exact: true });
+  await click(logo);
+  await dialog.locator(".brand-logo-edit").waitFor();
+  await check("Afficher le logo déplace la fiche de marque");
+  await click(logo);
+  await dialog.locator(".brand-logo-edit").waitFor({ state: "hidden" });
+  await check("Replier le logo déplace la fiche de marque");
+
+  const links = dialog.locator('input[name="catalogueUrl"]');
+  const count = await links.count();
+  await click(dialog.getByRole("button", { name: "Ajouter un catalogue" }));
+  await links.nth(count).waitFor();
+  await dialog.locator("textarea[name=note]").fill("Renseignements disponibles en magasin. ".repeat(7));
+  await check("Ajouter un catalogue et saisir une note déplace la fiche de marque");
+
+  // Le serveur refuse le lien HTTP avant toute écriture.
+  await links.nth(count).fill("http://exemple.invalid/" + "a".repeat(55));
+  await click(save);
+  await dialog.getByRole("status").filter({ hasText: /pas un lien https/ }).waitFor();
+  await check("Une erreur sur le lien déplace le bouton Enregistrer");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+}
+
+async function adminCsv(page, origin, mobile) {
+  const compare = page.getByRole("button", { name: "Comparer un CSV" });
+  if (mobile) await compare.tap();
+  else await compare.click();
+  const dialog = page.getByRole("dialog", { name: "Comparer un CSV" });
+  const check = await stableDialog(dialog, dialog.locator(".invoice-reconcile label"));
+  // Retenir la requête pour mesurer l'état en cours, même sur la démo locale.
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  await page.route(origin + "/app/a-facturer.data*", async (route) => {
+    await pending;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    // Sans colonne de numéro, l'import est refusé avant le rapprochement.
+    await dialog.locator('input[type="file"]').setInputFiles({
+      name: "sans-numero.csv", mimeType: "text/csv", buffer: Buffer.from("Montant;Statut\n25;Payé"),
+    });
+    await dialog.getByRole("status").filter({ hasText: "Comparaison…" }).waitFor();
+    await check("La comparaison déplace la commande de choix du CSV");
+  } finally { release(); }
+  await dialog.getByRole("alert").filter({ hasText: "Colonne du numéro de facture introuvable" }).waitFor();
+  await check("Le refus du CSV déplace la fenêtre de comparaison");
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+}
+
+async function adminForms(page, origin, mobile) {
   await page.goto(origin + "/app/demandes", { waitUntil: "networkidle" });
   const main = page.getByRole("main");
   const request = main.getByRole("listitem").filter({ hasText: "Fauteuil Osier" });
@@ -246,6 +341,8 @@ async function adminForms(page, origin) {
   await search.getByRole("link", { name: "Effacer" }).press("Enter");
   await page.waitForURL((u) => !u.searchParams.has("q"));
   await query.and(page.locator(":placeholder-shown")).waitFor();
+  await adminCsv(page, origin, mobile);
+  await adminBrand(page, origin, mobile);
 
   // La vue de gestion des échantillons requiert un compte admin identifié.
   await page.goto(origin + "/app/echantillons", { waitUntil: "networkidle" });
@@ -491,7 +588,7 @@ export async function interactions(urls) {
       await adminNavigation(page, urls.admin, mobile);
       await adminPalette(page, mobile);
       await adminLists(page, urls.admin);
-      await adminForms(page, urls.admin);
+      await adminForms(page, urls.admin, mobile);
       await rooms(page, urls.architecte, mobile);
       await practice(page, urls, mobile);
       await whiteboard(page, urls.architecte, mobile);

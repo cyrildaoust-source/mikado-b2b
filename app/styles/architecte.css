@@ -1,9 +1,10 @@
 /* Espace de travail commun aux architectes et à l’administration. */
 @font-face {
   font-family: "Cormorant Garamond";
-  src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2") format("woff2");
-  /* Éviter qu’un titre long change de nombre de lignes après le premier rendu. */
-  font-display: optional;
+  /* La graisse des titres est disponible dès la première lecture de la feuille,
+     même à froid, sans requête séparée ni substitution par Georgia Bold. */
+  src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2?inline") format("woff2");
+  font-display: block;
   font-weight: 600;
 }
 .pro-app[data-espace-pro],
@@ -60,7 +61,7 @@
 [data-espace-pro="admin"] :is(main.admin-panel, main.activity-page, main.library-page, main.stock-page,
   main.ref-page, main.account-page, main.cabinet-page, main.devis-page, main.catalogue,
   main.samples-page, main.pq-page, main.quote-editor, form.requests-answer-form),
-[data-espace-pro="admin"]:has(> main.admin-panel) ~ [data-slot="dialog-content"] {
+body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
   /* Filet de repos contrasté, sans remplacer les couleurs de focus et d'erreur. */
   --bouton-champ-filet: color-mix(in srgb, var(--ink-3) 68%, var(--surface));
   @media (pointer: coarse) {
@@ -73,6 +74,10 @@
       font-size: var(--texte-16);
     }
   }
+}
+body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+  [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
+  animation: none;
 }
 @media (pointer: coarse) {
   [data-espace-pro="admin"] main.quote-editor :is(.lot-heading textarea.titre-champ, button.product-name-button) {

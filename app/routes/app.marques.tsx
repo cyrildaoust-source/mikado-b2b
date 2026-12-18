@@ -6,7 +6,7 @@ import { BrandLink } from "../components/catalog/BrandLink";
 import { brandScene, listedBrands } from "../domain/brand-directory";
 import { showSparePartsNav } from "../domain/spare-parts";
 import { Disclosure } from "../components/Disclosure";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Link,
   useFetcher,
@@ -415,12 +415,14 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
   const toggle = useFetcher<typeof action>();
   const edit = useFetcher<typeof action>();
   const logo = useFetcher<typeof action>();
+  const formId = useId();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(Math.max(1, b.catalogues.length));
   const pending = toggle.formData ? toggle.formData.get("visible") === "on" : undefined;
   const on = pending ?? b.visible;
   const e = b.edit!;
   const editResult = edit.data;
+  const editBusy = edit.state !== "idle";
   const logoResult = logo.data;
   const logoBusy = logo.state !== "idle";
   return (
@@ -442,7 +444,22 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
       </Button>
       {toggle.data && "error" in toggle.data && toggle.data.error && <span role="alert" className="error">{t(toggle.data.error)}</span>}
       {open && (
-      <Modal title={b.vendor} onClose={() => setOpen(false)} wide>
+      <Modal
+        title={b.vendor}
+        onClose={() => setOpen(false)}
+        className="brand-edit-dialog sm:max-w-3xl"
+        stable="xl"
+        footer={
+          <footer className="modal-actions brand-edit-actions">
+            <span role="status" className={!editBusy && editResult && "error" in editResult ? "error" : "muted"}>
+              {editBusy ? "Enregistrement…"
+                : editResult ? ("error" in editResult ? editResult.error : "Enregistré")
+                : "Un champ vidé n'apparaît plus. Délais et liens déjà remplis viennent des relevés de l'importateur."}
+            </span>
+            <Button type="submit" form={formId} disabled={editBusy}>Enregistrer</Button>
+          </footer>
+        }
+      >
         <Disclosure title={t("Logo")}>
           <section className="brand-logo-edit" aria-label="Logo">
             <div className="brand-cover brand-logo-preview">
@@ -487,7 +504,8 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             </div>
           </section>
         </Disclosure>
-        <edit.Form method="post" className="brand-edit-form">
+        <edit.Form id={formId} method="post" className="brand-edit-form"
+          onChange={() => { if (!editBusy && editResult) edit.reset(); }}>
           <input type="hidden" name="vendor" value={b.vendor} />
           <input type="hidden" name="intent" value="edit" />
           <label>
@@ -498,8 +516,18 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
             Mediabox (photos, fiches techniques)
             <Input name="mediabox" type="url" defaultValue={e.mediabox} placeholder="https://…" />
           </label>
-          <fieldset>
-            <legend>Catalogues</legend>
+          <fieldset aria-labelledby={formId + "-catalogues"}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span id={formId + "-catalogues"}>Catalogues</span>
+              <Button type="button" variant="secondary" disabled={rows >= 12}
+                onClick={(event) => {
+                  const form = event.currentTarget.form;
+                  setRows(rows + 1);
+                  requestAnimationFrame(() => form?.querySelectorAll<HTMLInputElement>('[name="catalogueLabel"]')[rows]?.focus());
+                }}>
+                Ajouter un catalogue
+              </Button>
+            </div>
             {Array.from({ length: rows }, (_, i) => (
               <div className="brand-edit-pair" key={i}>
                 <Input
@@ -518,11 +546,6 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
                 />
               </div>
             ))}
-            {rows < 12 && (
-              <button type="button" className="brand-add" onClick={() => setRows(rows + 1)}>
-                Ajouter un catalogue
-              </button>
-            )}
           </fieldset>
           <fieldset>
             <legend>Bibliothèque 3D de la marque</legend>
@@ -560,18 +583,6 @@ function BrandAdmin({ brand: b }: { brand: Brand }) {
               placeholder="ex. Échantillons de tissus disponibles au showroom."
             />
           </label>
-          <p className="muted brand-edit-help">
-            Un champ vidé n'apparaît plus. Délais et liens déjà remplis viennent des
-            relevés de l'importateur.
-          </p>
-          <div className="brand-edit-actions">
-            <Button type="submit" disabled={edit.state !== "idle"}>
-              {edit.state !== "idle" ? "Enregistrement…" : "Enregistrer"}
-            </Button>
-            <span role="status" className={editResult && "error" in editResult ? "error" : "muted"}>
-              {editResult ? ("error" in editResult ? editResult.error : "Enregistré") : ""}
-            </span>
-          </div>
         </edit.Form>
       </Modal>
       )}

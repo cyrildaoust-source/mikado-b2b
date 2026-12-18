@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Customer } from "./ProductPicker";
+import { useSuggestionList } from "../AddressSearch";
 import { Champ } from "../form/Champ";
 import { EMAIL_MESSAGE, EMAIL_PATTERN } from "../../domain/form-messages";
 import { useT } from "../../i18n/react";
@@ -62,6 +63,8 @@ export function CustomerEmailAutocomplete({
   }, [focused, query]);
 
   const show = focused && query.length >= 2;
+  const expanded = show && !busy && !error && items.length > 0;
+  const list = useSuggestionList<HTMLDivElement>(expanded, items);
   return (
     <div className="email-autocomplete">
       <Champ label={t("E-mail")} facultatif erreur={fieldError} aide={hint}>
@@ -79,12 +82,8 @@ export function CustomerEmailAutocomplete({
           value={value}
           role="combobox"
           aria-autocomplete="list"
-          aria-expanded={show && !busy && !error && items.length > 0}
-          aria-controls={
-            show && !busy && !error && items.length > 0
-              ? "customer-email-suggestions"
-              : undefined
-          }
+          aria-expanded={expanded}
+          aria-controls={expanded ? "customer-email-suggestions" : undefined}
           onFocus={() => setFocused(true)}
           onBlur={() => window.setTimeout(() => setFocused(false), 120)}
           onChange={(event) => onChange(event.target.value)}
@@ -103,8 +102,9 @@ export function CustomerEmailAutocomplete({
           {t("Suggestions Shopify indisponibles.")}
         </p>
       )}
-      {show && !busy && !error && items.length > 0 && (
+      {expanded && (
         <div
+          ref={list}
           id="customer-email-suggestions"
           className="email-suggestions"
           role="listbox"

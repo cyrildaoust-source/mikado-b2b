@@ -1776,6 +1776,13 @@ dialog > p {
 .email-autocomplete {
   position: relative;
 }
+:is(.email-suggestions, .address-suggestions)[role="listbox"] {
+  max-height: min(var(--taille-220), var(--taille-42svh));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  overflow-wrap: anywhere;
+}
 .email-suggestions {
   position: absolute;
   z-index: var(--plan-20);
@@ -1783,8 +1790,9 @@ dialog > p {
   left: 0;
   right: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
   padding: var(--espace-4);
-  overflow: hidden;
   border: var(--trait-1) solid var(--line-strong);
   border-radius: var(--radius-field);
   background: var(--surface);

@@ -1,0 +1,68 @@
+/* Même grille pour les deux colonnes du formulaire et les paires de champs. */
+.brand-edit-dialog .brand-edit-form,
+.brand-edit-dialog .brand-edit-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--espace-16);
+}
+.brand-edit-form :is(label, fieldset) {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.brand-edit-dialog .brand-logo-edit {
+  grid-template-columns: var(--taille-120) minmax(0, 1fr);
+  gap: var(--espace-16);
+  margin-bottom: 0;
+  padding-bottom: var(--espace-16);
+}
+.brand-edit-dialog .brand-logo-preview {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  padding: var(--espace-8);
+}
+.brand-edit-dialog .brand-logo-actions .button {
+  width: min(100%, var(--taille-180));
+  white-space: normal;
+  text-align: center;
+}
+.brand-edit-dialog .brand-logo-side {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+/* La confirmation et les erreurs occupent la place de l’aide. */
+.modal-actions.brand-edit-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--taille-140);
+  align-items: center;
+}
+.brand-edit-actions > span {
+  display: grid;
+  align-content: safe center;
+  margin: 0;
+  max-width: var(--mesure);
+  height: var(--taille-44);
+  font-size: var(--t-small);
+  line-height: var(--taille-18);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.brand-edit-actions > .error { padding: 0 var(--espace-8); }
+.brand-edit-actions > button { min-height: var(--touch); }
+@media (max-width: 700px) {
+  .brand-edit-dialog .brand-edit-form,
+  .brand-edit-dialog .brand-edit-pair,
+  .modal-actions.brand-edit-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brand-edit-actions > span { height: var(--taille-56); }
+}
+@media (max-width: 420px) {
+  .brand-edit-dialog .brand-logo-edit {
+    grid-template-columns: var(--taille-72) minmax(0, 1fr);
+    gap: var(--espace-12);
+  }
+  .brand-edit-actions > span { height: var(--taille-72); }
+}
+@media (pointer: coarse) {
+  .brand-edit-dialog :is(input, select, textarea) { font-size: var(--texte-16); }
+}
