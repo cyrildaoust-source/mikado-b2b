@@ -104,7 +104,7 @@
   border-radius: var(--radius-field);
   background: var(--field);
   width: 100%;
-  height: var(--taille-380);
+  height: clamp(var(--taille-120), calc(var(--taille-92dvh) - var(--taille-220)), var(--taille-380));
   object-fit: contain;
 }
 .scene-photo-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--espace-12); }
