@@ -13,7 +13,7 @@ import {
   designerHref,
 } from "../../domain/relations";
 import { useT } from "../../i18n/react";
-import { PhotoViewer } from "./PhotoViewer";
+import { PhotoViewer } from "../ui/LazyDialogs";
 import { sized } from "./image";
 
 type SpecLinks = { vendor: string; keepQuote: (path: string) => string };

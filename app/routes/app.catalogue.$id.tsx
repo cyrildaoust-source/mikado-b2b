@@ -61,7 +61,7 @@ import { PriceViewMenu } from "../components/PriceViewMenu";
 import { CataloguePrice } from "../components/ProPrice";
 import { pageTitle } from "../domain/brand";
 import { AddToQuote, type AddResult } from "../components/catalog/AddToQuote";
-import { SampleBasketPanel, useSampleBasket } from "../components/samples/SampleBasket";
+import { useSampleBasket } from "../components/samples/useSampleBasket";
 import type { RequestKind } from "../domain/requests";
 import { stockForProduct } from "../services/sample-stock.server";
 import { stockByVariant } from "../domain/sample-stock";
@@ -69,9 +69,9 @@ import { useT } from "../i18n/react";
 import type { SampleItemInput } from "../domain/samples";
 import { jeton } from "../design/jetons";
 import { Button } from "~/components/ui/button";
-import { deferredDialog, RequestDialog } from "../components/ui/LazyDialogs";
+import { deferredDialog, PhotoViewer, RequestDialog } from "../components/ui/LazyDialogs";
 
-const PhotoViewer = deferredDialog(() => import("../components/catalog/PhotoViewer").then((m) => m.PhotoViewer));
+const SampleBasketPanel = deferredDialog(() => import("../components/samples/SampleBasket").then((m) => m.SampleBasketPanel));
 
 export const meta = ({ data }: { data?: { product?: { title: string } } }) => [
   { title: pageTitle(`${data?.product?.title || "Produit"}`) },
