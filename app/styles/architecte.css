@@ -784,10 +784,6 @@
   .pro-app[data-espace-pro] .catalogue .catalogue-dock { border-color: var(--mikado); }
 }
 @media (height > 480px) {
-  /* Laisser un espace uni entre la navigation et le projet pendant le défilement. */
-  .pro-app[data-espace-pro] .catalogue .catalogue-dock {
-    box-shadow: var(--shadow-pill), 0 0 0 var(--espace-8) var(--surface);
-  }
   /* Le scroll-padding de la page dépasse le haut du bouton déjà visible. */
   .pro-app[data-espace-pro] .catalogue-dock :is(button, .dock-open) {
     scroll-margin-top: var(--espace-moins-8);
