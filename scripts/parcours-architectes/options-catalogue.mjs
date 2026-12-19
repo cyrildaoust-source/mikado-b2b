@@ -7,12 +7,18 @@ async function deposer(page, carte, cible) {
 
   try {
     await carte.evaluate((el) => el.closest(".catalogue-item").scrollIntoView({ block: "center", behavior: "instant" }));
-    await carte.dispatchEvent("dragstart", { dataTransfer });
+    const flottant = page.locator(".drag-preview");
+    await carte.dispatchEvent("dragstart", { dataTransfer, clientX: 24, clientY: 28 });
     await cible.waitFor();
+    await verifierContour(flottant);
+    const origine = await flottant.boundingBox();
     await verifierContour(page.locator(".catalogue-item.is-dragging"));
-    await cible.dispatchEvent("dragover", { dataTransfer });
+    await cible.dispatchEvent("dragover", { dataTransfer, clientX: 124, clientY: 148 });
+    assert.deepEqual(await flottant.boundingBox(), { ...origine, x: origine.x + 100, y: origine.y + 120 });
+    await verifierContour(flottant);
     await verifierContour(cible);
     await cible.dispatchEvent("drop", { dataTransfer });
+    await flottant.waitFor({ state: "detached" });
     await carte.dispatchEvent("dragend", { dataTransfer });
   } finally {
     await dataTransfer.dispose();

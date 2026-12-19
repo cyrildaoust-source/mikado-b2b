@@ -201,6 +201,56 @@
 .quote-lot .alternative-group:is(.is-dragging, .drop-over)::after {
   inset: var(--espace-moins-1);
 }
+.drag-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-calque);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-12);
+  width: min(var(--taille-320), calc(100% - 2 * var(--espace-20)));
+  padding: var(--espace-8) var(--espace-12);
+  min-height: var(--taille-64);
+  border: var(--trait-2) solid var(--mikado);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--ombre-5);
+  font-size: var(--t-name);
+  line-height: var(--interligne-1-4);
+}
+.drag-preview > canvas { position: absolute; }
+.drag-preview > :is(img, .product-placeholder) {
+  flex: none;
+  width: var(--taille-44);
+  height: var(--taille-44);
+  object-fit: contain;
+  border-radius: var(--radius-small);
+}
+.drag-preview > span:last-of-type { min-width: 0; }
+.drag-preview strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-weight: var(--graisse-600);
+}
+.drag-preview small {
+  display: block;
+  font-size: var(--t-small);
+  color: var(--ink-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.drag-preview b {
+  margin-left: auto;
+  color: var(--mikado);
+  font-weight: var(--graisse-600);
+}
 .drop-panel .over {
   border-color: transparent;
   border-radius: var(--radius-card);
