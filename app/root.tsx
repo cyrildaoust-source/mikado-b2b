@@ -60,7 +60,6 @@ const CORMORANT_PAGES = new Set([
   "routes/app.inspirations",
   "routes/app.marques",
   "routes/app.parrainage",
-  "routes/app.quotes.$id",
   "routes/app.showroom",
 ]);
 // Les pages publiques ont la feuille critique dans le HTML. À l'hydratation

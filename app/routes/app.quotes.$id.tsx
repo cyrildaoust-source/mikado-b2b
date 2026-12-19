@@ -86,6 +86,9 @@ import { publicError } from "../services/errors.server";
 import { useT } from "../i18n/react";
 import { z } from "zod";
 import { jeton } from "../design/jetons";
+import titreDevis from "../styles/titre-devis.css?url";
+
+export const links = () => [{ rel: "stylesheet", href: titreDevis }];
 
 export const meta = ({ data }: { data?: { q?: { number: string } } }) => [
   { title: pageTitle(`${data?.q?.number || "Devis"}`) },
