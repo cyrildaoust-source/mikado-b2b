@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import {
   Form, Link, isRouteErrorResponse, useFetcher, useLoaderData, useLocation, useNavigate, useNavigationType,
   useRouteLoaderData, type ActionFunctionArgs, type ClientLoaderFunctionArgs, type LoaderFunctionArgs,
@@ -631,6 +631,50 @@ function Gallery({ entry, target, titles, open }: {
   );
 }
 
+// Une photo verticale occupe souvent moins que la largeur du cadre en object-fit: contain.
+function detailSizes(photo: Photo) {
+  const ratio = photo.width && photo.height ? photo.width / photo.height : null;
+  const fit = (width: string, height: string) => ratio ? `min(${width}, ${height} * ${ratio})` : width;
+  const frame = (reserved: string, max: string) =>
+    `clamp(${jeton("--taille-120")}, ${jeton("--taille-92dvh")} - ${reserved}, ${max})`;
+  const mobile = jeton("--taille-88vw");
+  return [
+    `(max-height: ${jeton("--rupture-420")}) ${fit(mobile, jeton("--taille-65dvh"))}`,
+    `(max-width: ${jeton("--rupture-300")}) ${mobile}`,
+    `(max-width: ${jeton("--rupture-700")}) ${fit(mobile, frame(jeton("--taille-400"), jeton("--taille-240")))}`,
+    fit(jeton("--taille-480"), frame(jeton("--taille-220"), jeton("--taille-380"))),
+  ].join(", ");
+}
+
+function SceneView({ photo, active, light, onReady }: {
+  photo: Photo; active: boolean; light: boolean; onReady: (ready: boolean) => void;
+}) {
+  const { t } = useT();
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+
+  // La vue suivante peut être déjà chargée avant de devenir la vue active.
+  useLayoutEffect(() => {
+    if (active) onReady(status === "ready");
+  }, [active, status, onReady]);
+
+  if (status === "error") return active ? (
+    <Button type="button" variant="secondary" onClick={() => setStatus("loading")}>
+      <ImageOff aria-hidden="true" />{t("Réessayer")}
+    </Button>
+  ) : null;
+
+  return (
+    <>
+      {active && status === "loading" && <span className="muted" role="status">{t("Chargement…")}</span>}
+      <img hidden={!active} alt={active ? photo.alt : ""} decoding="async"
+        {...{ fetchpriority: active ? "high" : "low" }}
+        sizes={detailSizes(photo)} srcSet={widths(photo.image, light ? [320, 480, 640] : [320, 480, 640, 960, 1280])}
+        src={sized(photo.image, light ? 640 : 960)}
+        onLoad={() => setStatus("ready")} onError={() => setStatus("error")} />
+    </>
+  );
+}
+
 function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
   scene: Scene;
   initial: string;
@@ -641,7 +685,10 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
 }) {
   const { t } = useT();
   const toast = useToast();
-  const [index, setIndex] = useState(0);
+  const { compact } = useLoaderData<typeof loader>();
+  const [light] = useState(() => compact || preferLightThumbnails());
+  const [ready, setReady] = useState(false);
+  const [{ index, previous }, setView] = useState({ index: 0, previous: -1 });
   const [project, setProject] = useState(initial.startsWith("p:"));
   const [projectKey, setProjectKey] = useState(project ? initial : "");
   const [listKey, setListKey] = useState(project ? "l:" : initial);
@@ -650,6 +697,7 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
   const [removing, setRemoving] = useState(false);
   const [photos] = useState(() => [scene, ...(scene.views ?? []).filter((p) => p.imageKey !== scene.imageKey)]);
   const photo = photos[index];
+  const next = (index + 1) % photos.length;
   const target = project ? projectKey : listKey;
   const selectedProject = useQuoteDestination();
   const productLink = useCatalogueLinks(project && projectKey ? projectKey.slice(2) : selectedProject ?? NO_QUOTE);
@@ -681,12 +729,12 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
           ) : (
             <>
               <Button type="button" className="scene-cancel" variant="secondary" disabled={busy} onClick={onClose}>{t("Annuler")}</Button>
-              <Button type="submit" form={formId} disabled={busy || same || !destination} aria-busy={busy || undefined}>
+              <Button type="submit" form={formId} disabled={busy || !ready || same || !destination} aria-busy={busy || undefined}>
                 {same ? <><Check aria-hidden="true" />{t("Déjà enregistrée")}</>
                   : scene.id ? t("Copier ici") : t("Enregistrer")}
               </Button>
               {scene.id && (
-                <Button type="submit" form={formId} variant="secondary" name="move" value={scene.id} disabled={busy || !destination || scene.collection === collection}>
+                <Button type="submit" form={formId} variant="secondary" name="move" value={scene.id} disabled={busy || !ready || !destination || scene.collection === collection}>
                   {t("Déplacer ici")}
                 </Button>
               )}
@@ -695,21 +743,24 @@ function SaveScene({ scene, initial, projects, lists, saved, onClose }: {
         </footer>
       }
     >
-      <div className="scene-layout">
+      <div className="scene-layout" data-no-steady="">
         <div className="scene-detail">
-          <img alt={photo.alt}
-            sizes={`(max-width: ${jeton("--rupture-700")}) ${jeton("--taille-88vw")}, ${jeton("--taille-480")}`}
-            srcSet={widths(photo.image, [320, 480, 640, 960, 1280])} src={sized(photo.image, 960)} />
+          <div className="scene-frame">
+            {/* Garder le même élément pendant le transfert, y compris au retour en arrière. */}
+            {photos.map((view, i) => (i === index || i === next || i === previous) && (
+              <SceneView key={view.imageKey} photo={view} active={i === index} light={light} onReady={setReady} />
+            ))}
+          </div>
           <div className="scene-photo-actions">
             {photos.length > 1 && (
               <div className="scene-steppers">
                 <Button type="button" size="icon" variant="secondary" disabled={busy}
-                  aria-label={t("Photo précédente")} onClick={() => setIndex((index + photos.length - 1) % photos.length)}>
+                  aria-label={t("Photo précédente")} onClick={() => setView({ index: (index + photos.length - 1) % photos.length, previous: index })}>
                   <ChevronLeft aria-hidden="true" />
                 </Button>
-                <span aria-live="polite">{index + 1} / {photos.length}</span>
+                <span aria-live="polite" data-max={`${photos.length} / ${photos.length}`}>{index + 1} / {photos.length}</span>
                 <Button type="button" size="icon" variant="secondary" disabled={busy}
-                  aria-label={t("Photo suivante")} onClick={() => setIndex((index + 1) % photos.length)}>
+                  aria-label={t("Photo suivante")} onClick={() => setView({ index: next, previous: index })}>
                   <ChevronRight aria-hidden="true" />
                 </Button>
               </div>

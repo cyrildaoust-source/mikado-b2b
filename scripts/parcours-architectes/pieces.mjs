@@ -35,6 +35,17 @@ export default async function (browser, base) {
     const montant = await total.innerText();
     await ouvrirGalerie(page);
     assert.equal(await total.innerText(), montant);
+    // Passer au filtre dans la même trame, avant le focus différé sur la pièce.
+    const filtre = page.locator(".room-current");
+    const gardeLeFocus = await filtre.evaluate(async (bouton) => {
+      const pièce = document.querySelector(".room-tile");
+      pièce.focus();
+      pièce.click();
+      bouton.focus();
+      await new Promise(requestAnimationFrame);
+      return document.activeElement === bouton;
+    });
+    assert.ok(gardeLeFocus, "La pièce ne doit pas reprendre le focus au filtre");
     await bouton("Retour à la liste").click();
     await vérifierPièces([true, false, false]);
     await bouton("Tout déplier").click();

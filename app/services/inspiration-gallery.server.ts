@@ -114,7 +114,8 @@ function demoImages(ids: string[]) {
   for (const p of demoProducts) {
     if (!ids.includes(p.id)) continue;
     const height = [640, 800, 480][Number(p.numericId) % 3];
-    result.set(p.id, [photo(p.image, p.title, 640, height)]);
+    const views = p.images.filter((image) => image.url !== p.image).map((image) => photo(image.url, image.alt));
+    result.set(p.id, [photo(p.image, p.title, 640, height), ...views]);
   }
 
   return result;
