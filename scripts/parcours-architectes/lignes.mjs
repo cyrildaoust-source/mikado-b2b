@@ -6,6 +6,7 @@ export default async function lignes(browser, base) {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const add = page.getByRole("button", { name: "Ajouter un produit hors catalogue" });
   const dialog = page.getByRole("dialog");
+  const room = dialog.getByRole("combobox", { name: "Pièce", exact: true });
   const submit = (name) => dialog.getByRole("button", { name, exact: true }).click();
   const name = dialog.getByLabel("Désignation");
   const net = dialog.getByLabel("Prix hors TVA");
@@ -28,7 +29,8 @@ export default async function lignes(browser, base) {
   const menu = button("Autres actions pour " + title);
   try {
     await add.click();
-    assert.equal(await dialog.getByRole("combobox", { name: "Pièce" }).count(), 0);
+    await room.waitFor();
+    assert.equal(await room.locator("option:checked").innerText(), "À répartir");
     const paint = "Peinture des murs";
     await name.fill(paint);
     await submit("Calculer au m²");
@@ -68,6 +70,8 @@ export default async function lignes(browser, base) {
 
     await page.locator(".room-tile").filter({ hasText: "Salle à manger" }).click();
     await add.click();
+    await room.waitFor();
+    assert.equal(await room.locator("option:checked").innerText(), "Salle à manger");
     await name.fill(title);
     await submit("Ajouter le produit");
     assert.equal(await net.getAttribute("aria-invalid"), "true");
