@@ -46,7 +46,7 @@ export default async function trial(browser, base) {
   assert.match(await page.getByRole("status").filter({ hasText: "À facturer" }).innerText(), /480,00.*HTVA.*580,80.*TVAC/);
   await page.getByRole("button", { name: "Voir la proposition" }).click();
   await page.getByRole("button", { name: "Voir le détail" }).click();
-  assert.equal(await page.getByRole("radio").last().getAttribute("aria-checked"), "true");
+  assert.ok(await page.getByRole("radio").last().isChecked());
   assert(await page.locator(".cp-option.is-on").count());
   await page.getByRole("link", { name: "Recommencer" }).click();
   await page.getByRole("heading", { name: "Boîte de réception du client" }).waitFor();
@@ -54,6 +54,6 @@ export default async function trial(browser, base) {
   await page.setViewportSize({ width: 320, height: 710 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.getByRole("button", { name: "Ouvrir le devis" }).click();
-  assert.equal(await page.getByRole("radio").first().getAttribute("aria-checked"), "true");
+  assert.ok(await page.getByRole("radio").first().isChecked());
   assert(posts.length >= 4 && posts.every((url) => /^\/essai-client(\.data)?$/.test(url)), posts.join(", "));
 }

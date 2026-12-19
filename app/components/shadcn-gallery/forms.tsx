@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 import { Checkbox } from "../ui/checkbox";
@@ -20,6 +20,7 @@ import {
 } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+import { VariantRadioGroup, VariantRadioItem } from "../ui/variant-radio-group";
 import { Group, Sample, focusSample, usePalette } from "./layout";
 
 const fields = [
@@ -240,6 +241,23 @@ export function Radios() {
           </Label>
         </RadioGroup>
       </Sample>
+    </Group>
+  );
+}
+
+export function VariantRadios() {
+  const [value, setValue] = useState("chene");
+  return (
+    <Group title="Variantes du devis" wide>
+      {["Choix de la finition", "Proposition validée"].map((name, i) => (
+        <Sample key={name} name={name}>
+          <VariantRadioGroup aria-label={name} value={value} onValueChange={setValue}
+            className="flex flex-wrap gap-5" disabled={i === 1}>
+            <Label><VariantRadioItem value="chene" />Chêne</Label>
+            <Label><VariantRadioItem value="noyer" />Noyer</Label>
+          </VariantRadioGroup>
+        </Sample>
+      ))}
     </Group>
   );
 }

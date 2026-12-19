@@ -77,6 +77,20 @@ sans images ni liste de variantes. Elle relit les modifications toutes les dix
 minutes et reconstruit l'index complet chaque jour pour retirer aussi les fiches
 supprimées. Chaque instance en garde une copie en mémoire pendant deux minutes.
 
+La tâche dispose de cinq minutes. Elle cesse de demander des pages après quatre
+minutes afin de pouvoir terminer la lecture Shopify en cours et sauvegarder le
+résultat. La copie de travail est distincte de l'index publié. Elle est enregistrée
+toutes les quinze pages, en cas de panne Shopify et à la pause. La tâche suivante
+reprend après le dernier identifiant traité. L'actualisation suivante relit les
+changements depuis le début du relevé, avec deux minutes de recouvrement.
+
+Un verrou par boutique empêche deux instances de publier des résultats concurrents.
+Il expire si l'instance s'arrête brutalement. Seule l'instance qui détient encore
+le verrou peut remplacer l'index complet. Les journaux du serveur indiquent la durée,
+les pages traitées, le nombre de fiches et le résultat de chaque passage.
+`complete` indique une publication, `paused` une reprise au passage suivant
+et `busy` un traitement déjà en cours.
+
 Après la première mise en ligne, la première demande de tri ou de filtre peut
 attendre la création de l'index si la tâche n'a pas encore abouti. Une actualisation
 interrompue laisse l'index précédent disponible. Le serveur vérifie la visibilité
