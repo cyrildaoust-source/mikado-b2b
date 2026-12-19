@@ -66,7 +66,12 @@ export const nl = {
   "Transformer en option": "Omzetten in een optie",
   "Choisissez la variante dans le catalogue": "Kies de variant in de catalogus",
   "Saisir une variante libre": "Zelf een variant invoeren",
-  "Frais communs à tout le devis.": "Kosten voor de hele offerte.",
+  "Frais du projet, comme les déplacements ou la coordination du chantier.": "Projectkosten zoals verplaatsingen of werfcoördinatie.",
+  "Galerie de produits": "Productgalerij",
+  "Retour à la liste": "Terug naar de lijst",
+  "Ex. Frais de déplacement": "Bijv. Verplaatsingskosten",
+  "Cette prestation concerne tout le devis. Pour une pose au choix du client, ajoutez une option au produit.": "Deze dienst geldt voor de hele offerte. Mag de klant zelf voor plaatsing kiezen? Voeg die toe als optie bij het product.",
+  "Saisissez le montant HTVA du sous-traitant. Si la pose est comprise, ne l’ajoutez pas une seconde fois.": "Vul het bedrag van de onderaannemer exclusief btw in. Tel de plaatsing niet opnieuw mee als die inbegrepen is.",
   "Variante": "Variant",
   "Variante de": "Variant van",
   "Proposer {title} en variante de {name}": "{title} als variant van {name} voorstellen",
@@ -269,12 +274,8 @@ export const nl = {
     "Klantvoorbeeld",
   "Inspirations":
     "Inspiratie",
-  "Affichage des produits":
-    "Productweergave",
   "Liste":
     "Lijst",
-  "Galerie":
-    "Galerij",
   "À répartir":
     "Nog toe te wijzen",
   "Plusieurs pièces…":
@@ -1468,8 +1469,7 @@ export const nl = {
     "Korting {name}",
   "Voir la fiche du produit":
     "Productfiche bekijken",
-  "Ligne personnalisée":
-    "Eigen regel",
+  "Produit hors catalogue": "Product buiten de catalogus",
   "Qté par lot":
     "Aantal per set",
   "Quantité {name} dans le lot":
@@ -1850,8 +1850,7 @@ export const nl = {
     "Omlaag",
   "Ajouter un produit":
     "Een product toevoegen",
-  "Ajouter une ligne personnalisée":
-    "Een eigen regel toevoegen",
+  "Ajouter un produit hors catalogue": "Product buiten de catalogus toevoegen",
   "Ajouter une prestation":
     "Een dienst toevoegen",
   "Inclure {name}":
@@ -2015,7 +2014,7 @@ export const nl = {
   "rouleaux": "rollen",
   "pièce": "stuk",
   "pièces": "stuks",
-  "Ligne libre": "Vrije regel",
+  "Sans modèle": "Zonder model",
   "Peinture et pose": "Verf en schilderwerk",
   "Fourniture et application de peinture.": "Levering en aanbrengen van verf.",
   "Peinture seule": "Alleen verf",
@@ -2023,7 +2022,6 @@ export const nl = {
   "Papier peint et pose": "Behang en plaatsing",
   "Fourniture et pose de papier peint.": "Levering en plaatsing van behang.",
   "Pose seule": "Alleen plaatsing",
-  "Pose de papier peint fourni par le client.": "Plaatsing van behang dat de klant aanlevert.",
   "Menuiserie": "Schrijnwerk",
   "Menuiserie sur mesure.": "Schrijnwerk op maat.",
   "Plomberie": "Sanitair",
@@ -2070,7 +2068,6 @@ export const nl = {
   "{amount} TVAc": "{amount} incl. btw",
   "Prix TVAc": "Prijs incl. btw",
   "Coût interne hors TVA": "Interne kostprijs excl. btw",
-  "Modèle de ligne": "Sjabloon voor regel",
   "Prix proposé": "Offerteprijs",
   "Forfait": "Vaste prijs",
   "Prix unitaire": "Eenheidsprijs",
@@ -2083,13 +2080,12 @@ export const nl = {
   "Teinte et référence": "Kleur en referentie",
   "Livraison non précisée": "Levering niet opgegeven",
   "Ce devis est trop volumineux. Retirez la photo ou choisissez une teinte.": "Deze offerte is te groot. Verwijder de foto of kies een kleur.",
-  "Inclure dans le total": "Opnemen in totaal",
+  "Inclure dans le total et afficher sur le lien client": "Opnemen in het totaal en tonen via de klantlink",
   "Saisissez l’un des deux prix.": "Vul een van beide prijzen in.",
   "Le maximum est de {max}.": "Het maximum is {max}.",
   "Ajouter la prestation":
     "Dienst toevoegen",
-  "Ajouter la ligne":
-    "Regel toevoegen",
+  "Ajouter le produit": "Product toevoegen",
   "Salon, cuisine, chambre…":
     "Woonkamer, keuken, slaapkamer…",
   "Nom de la pièce":
@@ -3709,7 +3705,7 @@ export const nl = {
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Offerte verloren: {reason}",
-  "Modifier la ligne personnalisée": "Aangepaste regel bewerken",
+  "Modifier le produit hors catalogue": "Product buiten de catalogus bewerken",
   "Modifier l’option": "Optie bewerken",
   "Pourquoi le projet s'arrête ?":
     "Waarom stopt het project?",

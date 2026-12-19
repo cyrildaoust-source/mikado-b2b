@@ -19,13 +19,13 @@ export default async function stabiliteSaisie(browser, base) {
   for (const format of [{ width: 1440, height: 900 }, { width: 320, height: 568 }]) {
     const page = await ouvrir(browser, base, "/app/quotes/2", format);
     try {
-      await page.getByRole("button", { name: "Ajouter une ligne personnalisée" }).click();
-      const ligne = page.getByRole("dialog", { name: "Ajouter une ligne personnalisée" });
+      await page.getByRole("button", { name: "Ajouter un produit hors catalogue" }).click();
+      const ligne = page.getByRole("dialog", { name: "Ajouter un produit hors catalogue" });
       const avant = await positions(ligne);
       await ligne.getByRole("button", { name: "Calculer au m²" }).click();
       await ligne.getByLabel("Surface (m²)").waitFor();
       assert.deepEqual(await positions(ligne), avant, "Le calcul au m² déplace la fenêtre ou ses actions");
-      await ligne.getByRole("button", { name: "Ajouter la ligne" }).click();
+      await ligne.getByRole("button", { name: "Ajouter le produit" }).click();
       await ligne.locator('[name="name"][aria-invalid=true]').waitFor();
       assert.deepEqual(await positions(ligne), avant, "Les erreurs déplacent les actions de la ligne");
       await ligne.getByRole("button", { name: "Annuler" }).click();

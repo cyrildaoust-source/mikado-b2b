@@ -9,13 +9,14 @@ type Preset = {
   description: string;
   unit: ManualUnit | null;
   material?: ManualUnit;
+  optionalMaterial?: ManualUnit;
   labour?: boolean;
   subcontract?: boolean;
 };
 
 // Les modèles proposent des unités et des postes de coût, jamais de tarif.
 export const presets: readonly Preset[] = [
-  { id: "custom", label: "Ligne libre", description: "", unit: null },
+  { id: "custom", label: "Sans modèle", description: "", unit: null },
   {
     id: "paint", label: "Peinture et pose", unit: "m2", material: "l", labour: true,
     description: "Fourniture et application de peinture.",
@@ -29,8 +30,8 @@ export const presets: readonly Preset[] = [
     description: "Fourniture et pose de papier peint.",
   },
   {
-    id: "installation", label: "Pose seule", unit: "m2", labour: true,
-    description: "Pose de papier peint fourni par le client.",
+    id: "installation", label: "Pose seule", unit: null, labour: true, subcontract: true,
+    description: "",
   },
   {
     id: "joinery", label: "Menuiserie", unit: null, material: "m2", labour: true,
@@ -45,7 +46,7 @@ export const presets: readonly Preset[] = [
     description: "Réfection d’un siège.",
   },
   {
-    id: "curtains", label: "Rideaux", unit: null, material: "m", labour: true,
+    id: "curtains", label: "Rideaux", unit: null, optionalMaterial: "m", subcontract: true,
     description: "Confection de rideaux sur mesure.",
   },
 ];

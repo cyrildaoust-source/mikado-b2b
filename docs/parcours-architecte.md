@@ -46,7 +46,10 @@ stateDiagram-v2
 - Un changement de projet invalide un ajout en attente. Une pièce doit appartenir au devis courant. Un choix obsolète bloque toute la répartition.
 - La quantité est indiquée **par pièce**. Trois chaises pour deux pièces font six chaises. Le même identifiant de pièce ne peut compter deux fois. L’annulation retire seulement les lignes de cet ajout.
 - Le groupe **À répartir** est inclus dans les quantités et les montants. Son identifiant réservé le distingue des noms de pièces saisis par le bureau. L’affectation déplace la ligne avec ses options et ses alternatives.
-- La liste permet de modifier quantités, remises et variantes. La galerie permet de parcourir les photos et d’ouvrir une ligne. Les deux utilisent les mêmes groupes et le total du projet entier.
+- À l’ouverture du brouillon et après chaque rechargement, les pièces qui contiennent des produits sont repliées. **Tout déplier** ouvre les pièces encore fermées. Quand toutes sont ouvertes, **Tout replier** les referme.
+- La liste permet de modifier les quantités, les remises et les variantes. Dans le menu **Projet**, **Galerie de produits** affiche les photos des mêmes produits. **Retour à la liste** retrouve les pièces ouvertes avant la consultation. Les deux vues conservent le total du projet entier.
+- **Ajouter un produit hors catalogue** place le produit dans la pièce choisie ou dans **À répartir**. Pour des rideaux sur mesure, saisir le forfait du sous-traitant dans le modèle **Rideaux**. Ne détailler le tissu et la main-d’œuvre que si ces coûts s’ajoutent au forfait. Les coûts restent internes au bureau. Le prix proposé au client se saisit séparément.
+- **Ajouter une prestation** sert aux frais de l’ensemble du devis, comme un déplacement. Cocher la case d’inclusion pour les compter dans le total et les afficher sur le lien client. Pour laisser le choix de la pose au client, utiliser **Ajouter une option** sur le produit, puis **Saisir une option libre** et le modèle **Pose seule**.
 - L’aperçu applique la langue et les montants client. Son ouverture ne crée aucun lien et n’envoie aucun courriel.
 
 ## Inspirations, produits et services

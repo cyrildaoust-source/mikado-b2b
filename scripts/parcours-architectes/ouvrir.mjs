@@ -14,10 +14,12 @@ export async function ouvrir(browser, base, chemin, { width = 1440, height = 900
 }
 
 export async function ouvrirPieces(page) {
-  if (await page.locator("button.room-current[data-filtered=true]").isVisible()) await filtrerPieces(page);
-  const list = page.locator(".product-view-list[aria-pressed=false]");
+  const list = page.locator(".product-view-list");
   if (await list.isVisible()) await list.press("Enter");
+  if (await page.locator("button.room-current[data-filtered=true]").isVisible()) await filtrerPieces(page);
   const boutons = page.locator('.room-fold[aria-expanded="false"]');
-  const total = await boutons.count();
-  for (let i = 0; i < total; i++) await boutons.first().press("Enter");
+  if (await boutons.count() === 0) return;
+  const toutes = page.locator(".rooms-fold");
+  if (await toutes.isVisible()) await toutes.press("Enter");
+  else await boutons.first().press("Enter");
 }

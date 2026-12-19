@@ -1,4 +1,5 @@
 import { filtrerPieces } from "../filtre-pieces.mjs";
+import { ouvrirGalerie } from "./pieces.mjs";
 import { relations } from "./relations.mjs";
 import assert from "node:assert/strict";
 import { devices } from "playwright";
@@ -132,7 +133,7 @@ const shared = {
       const total = main.locator(".total-gross");
       await verify(total, /TVAC[\s\S]*29\s*197,36/);
       const before = await total.innerText();
-      assert.equal(await main.locator(".product-view-list").getAttribute("aria-pressed"), "true");
+      assert.equal(await main.locator(".product-view-list").count(), 0);
       assert.equal(await main.locator(".product-row:visible").count(), 7);
       const rooms = main.locator(".quote-lot");
       for (const [i, n] of [3, 2, 2].entries()) {
@@ -166,8 +167,10 @@ const shared = {
         await fold.press("Space");
         assert.equal(await room.locator(".product-row:visible").count(), 0);
         await verify(room.locator(".room-fold:focus"), /Déplier/);
+        await verify(main.getByRole("button", { name: "Tout déplier", exact: true }));
         await fold.press("Space");
-        await main.locator(".product-view-gallery").press("Enter");
+        await verify(main.getByRole("button", { name: "Tout replier", exact: true }));
+        await ouvrirGalerie(main.page());
         assert.equal(await main.locator(".quote-lot:visible").count(), 3);
         assert.equal(await room.locator(".gallery-product:visible").count(), n);
         await filtrerPieces(main.page(), i);

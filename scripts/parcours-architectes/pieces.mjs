@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { basculerPieces, ouvrirGalerie } from "../interface/pieces.mjs";
 import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 export default async function (browser, base) {
@@ -12,7 +13,49 @@ export default async function (browser, base) {
   };
   const lignes = () => page.getByRole("button", { name: /^Autres actions pour / })
     .evaluateAll((menus) => menus.map((m) => m.getAttribute("aria-label")));
+  const volets = page.locator(".room-fold");
+  const vérifierPièces = async (ouvertes) => {
+    await volets.first().waitFor();
+    const état = await volets.evaluateAll((boutons) => boutons.map((b) => b.getAttribute("aria-expanded")));
+    assert.deepEqual(état, ouvertes.map(String));
+    assert.equal(await page.locator(".quote-lot:has(.alternative-group:visible)").count(), ouvertes.filter(Boolean).length);
+    const toutes = ouvertes.every(Boolean);
+    const bascule = page.locator(".rooms-fold");
+    assert.equal(await bascule.getAttribute("aria-expanded"), String(toutes));
+    assert.equal(await bascule.innerText(), toutes ? "Tout replier" : "Tout déplier");
+    assert.equal(await page.locator(".product-view-list").count(), 0);
+  };
   try {
+    await vérifierPièces([false, false, false]);
+    assert.equal(await page.locator(".project-views").count(), 0);
+    assert.equal(await page.locator(".devis-sommaire").getByRole("button", { name: /Galerie/ }).count(), 0);
+    await volets.first().press("Enter");
+    await vérifierPièces([true, false, false]);
+    const total = page.locator(".devis-sommaire-total");
+    const montant = await total.innerText();
+    await ouvrirGalerie(page);
+    assert.equal(await total.innerText(), montant);
+    await bouton("Retour à la liste").click();
+    await vérifierPièces([true, false, false]);
+    await bouton("Tout déplier").click();
+    await vérifierPièces([true, true, true]);
+    await bouton("Tout replier").click();
+    await vérifierPièces([false, false, false]);
+
+    // Tester aussi les seuils où les commandes d'ajout changent de ligne.
+    const vérifierBarre = async (width) => {
+      await page.setViewportSize({ width, height: 900 });
+      await basculerPieces(page.locator(".rooms-fold"), true);
+      await basculerPieces(page.locator(".rooms-fold"), false);
+    };
+    for (const width of [300, 320, 390, 699, 700, 701, 820, 1000, 1001, 1440]) await vérifierBarre(width);
+    await bouton("Ajouter des produits").click();
+    const panneau = page.locator(".catalogue-pane.open");
+    await panneau.waitFor();
+    for (const width of [1024, 1180, 1280, 1440]) await vérifierBarre(width);
+    await panneau.locator(".pane-close").click();
+    await panneau.waitFor({ state: "hidden" });
+
     const ordre = await pièces();
     assert.equal(ordre.length, 3);
     const [première, deuxième, ...suite] = await lignes();
@@ -25,6 +68,7 @@ export default async function (browser, base) {
     // L'URL peut déjà être celle de la copie pendant que le menu de l'original est encore affiché.
     await chemin.getByText(original, { exact: true }).waitFor({ state: "detached" });
     assert.notEqual(await numéro.innerText(), original);
+    await vérifierPièces([false, false, false]);
     assert.deepEqual(await pièces(), ordre);
     assert.deepEqual(await lignes(), [première, deuxième, ...suite]);
 
@@ -37,6 +81,7 @@ export default async function (browser, base) {
     await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).click();
     await enregistré();
     await page.reload({ waitUntil: "networkidle" });
+    await vérifierPièces([false, false, false]);
     assert.deepEqual(await pièces(), ordre);
     assert.deepEqual(await lignes(), [deuxième, première, ...suite]);
 
@@ -55,6 +100,7 @@ export default async function (browser, base) {
     await page.getByRole("dialog").getByLabel("Nom de la pièce").fill("Bureau");
     await bouton("Créer la pièce").click();
     await page.locator(".room-tile[aria-pressed=true]").getByText("Bureau", { exact: true }).waitFor();
+    assert.equal(await volets.count(), 3, "Une pièce vide n’a rien à replier");
     await bouton("Ajouter des produits").click();
     const cible = page.getByRole("combobox", { name: "Ajouter dans" });
     await cible.getByText("Bureau", { exact: true }).waitFor();

@@ -61,14 +61,42 @@ function PendingDialog({ failed, onClose, title, fallback }: DialogProps & { fai
   );
 }
 
+// Le bouton reste en place pendant le chargement. Un autre geste annule
+// l'ouverture pour ne pas déplacer le focus après une réponse tardive.
+function WaitOnTrigger({ onClose, onWaiting }: {
+  onClose: () => void;
+  onWaiting: (waiting: boolean) => void;
+}) {
+  const { t } = useT();
+  useClientLayout(() => {
+    const timer = setTimeout(() => onWaiting(true), 250);
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") event.preventDefault();
+      if (event.key === "Escape" || event.key === "Tab") onClose();
+    };
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("pointerdown", onClose, true);
+    return () => {
+      clearTimeout(timer);
+      onWaiting(false);
+      document.removeEventListener("keydown", key, true);
+      document.removeEventListener("pointerdown", onClose, true);
+    };
+  }, [onClose, onWaiting]);
+  return <span className="sr-only" role="status">{t("Chargement…")}</span>;
+}
+
 // Réservé aux fenêtres montées à la demande. Les alertes qui protègent
 // les modifications hors ligne restent importées avec leur éditeur.
 export function deferredDialog<P extends DialogProps>(
   load: () => Promise<ComponentType<P>>,
 ) {
   let loaded: ComponentType<P> | undefined;
-
-  return function DeferredDialog(props: P) {
+  let loading: Promise<ComponentType<P>> | undefined;
+  function prepare() {
+    return loading ??= load().then((component) => (loaded = component)).finally(() => { loading = undefined; });
+  }
+  function DeferredDialog(props: P & { onWaiting?: (waiting: boolean) => void }) {
     const [View, setView] = useState(() => loaded);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
@@ -81,10 +109,8 @@ export function deferredDialog<P extends DialogProps>(
       }
 
       let active = true;
-      void load().then(
+      void prepare().then(
         (component) => {
-          loaded = component;
-
           if (active) setView(() => component);
         },
         () => { if (active) setFailed(true); },
@@ -94,9 +120,14 @@ export function deferredDialog<P extends DialogProps>(
     }, [View]);
 
     if (View) return <View {...props} />;
+    if (props.onWaiting && !failed) return <WaitOnTrigger onClose={props.onClose} onWaiting={props.onWaiting} />;
 
     return <PendingDialog failed={failed} onClose={props.onClose} title={props.title} fallback={props.fallback} />;
+  }
+  DeferredDialog.preload = () => {
+    if (!loaded && navigator.onLine) void prepare().catch(() => undefined);
   };
+  return DeferredDialog;
 }
 
 type ModalProps = ComponentProps<typeof import("../quote/Modal").Modal>;

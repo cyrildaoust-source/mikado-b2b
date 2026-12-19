@@ -1,6 +1,44 @@
 import assert from "node:assert/strict";
 import { ouvrir } from "./ouvrir.mjs";
 
+async function premiereOuverture(page) {
+  const ajouter = page.getByRole("button", { name: "Ajouter une prestation" }).first();
+  const module = "**/ManualLineDialog-*.js*";
+  const attente = Promise.withResolvers();
+  await page.route(module, (r) => attente.promise.then(() => r.continue()), { times: 1 });
+  // Détecter aussi une fenêtre qui disparaîtrait entre deux vérifications.
+  const surveiller = await page.evaluateHandle(() => {
+    let apparition = false;
+    const observer = new MutationObserver(() => {
+      if (document.querySelector('dialog[open], [role="dialog"], [data-slot="dialog-overlay"]')) apparition = true;
+    });
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["open"] });
+    return (fin) => {
+      if (fin) observer.disconnect();
+      return apparition;
+    };
+  });
+  try {
+    await Promise.all([page.waitForRequest(module), ajouter.click()]);
+    // L’ancien voile de chargement apparaissait après 150 ms.
+    await page.waitForTimeout(220);
+    assert.equal(await surveiller.evaluate((bilan) => bilan(false)), false, "Une fenêtre ou un voile précède le formulaire");
+    await page.keyboard.press("Escape");
+    const reponse = page.waitForResponse(module);
+    attente.resolve();
+    await (await reponse).finished();
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    assert.equal(await surveiller.evaluate((bilan) => bilan(true)), false, "Le formulaire s’ouvre malgré Échap");
+  } finally {
+    attente.resolve();
+    await surveiller.dispose();
+  }
+
+  await ajouter.press("Enter");
+  const formulaire = page.getByRole("dialog", { name: "Ajouter une prestation" });
+  await formulaire.getByLabel("Désignation").and(page.locator(":focus")).waitFor();
+}
+
 export default async function prestations(browser, base) {
   const page = await ouvrir(browser, base, "/app/quotes/2");
   const dialog = page.getByRole("dialog");
@@ -8,6 +46,12 @@ export default async function prestations(browser, base) {
   const net = dialog.getByLabel("Prix hors TVA");
   const gross = dialog.getByLabel("Prix TVAc");
   const cost = dialog.getByLabel(/Coût interne/);
+  const inclure = dialog.getByRole("checkbox", { name: "Inclure dans le total" });
+  const livraison = dialog.getByRole("checkbox", { name: "Article à livrer" });
+  const ouvrirFiche = async () => {
+    const modifier = dialog.getByRole("button", { name: "Modifier la fiche" });
+    if (await modifier.isVisible()) await modifier.click();
+  };
   const save = async (action) => {
     await Promise.all([
       page.waitForResponse((response) =>
@@ -20,9 +64,12 @@ export default async function prestations(browser, base) {
   };
 
   try {
-    await page.getByRole("button", { name: "Ajouter une prestation" }).first().click();
+    await premiereOuverture(page);
+    assert.equal(await dialog.locator('[name="room"], [name="preset"]').count(), 0);
     await dialog.getByLabel("Désignation").fill("Pose de luminaires");
-    assert.equal(await dialog.getByRole("checkbox", { name: "Article à livrer" }).isChecked(), false);
+    assert.equal(await inclure.isChecked(), false);
+    await ouvrirFiche();
+    assert.equal(await livraison.isChecked(), false);
     await net.pressSequentially("a19.955e-");
     assert.equal(await net.inputValue(), "19.95");
     assert.equal(await gross.inputValue(), "24,14");
@@ -33,12 +80,15 @@ export default async function prestations(browser, base) {
     await net.focus();
     await cost.fill("67,89");
     await dialog.getByLabel("Description").fill("Pose et réglage");
-    await dialog.getByRole("checkbox", { name: "Inclure dans le total" }).click();
+    await inclure.click();
     await save(() => dialog.getByRole("button", { name: "Ajouter la prestation" }).click());
 
     await row.getByRole("button", { name: /Modifier la prestation/ }).click();
     assert.equal(await gross.inputValue(), "121,03");
     assert.equal(await cost.inputValue(), "67,89");
+    assert.equal(await inclure.isChecked(), true);
+    await ouvrirFiche();
+    assert.equal(await livraison.isChecked(), false);
     assert.equal(await dialog.getByLabel("Description").inputValue(), "Pose et réglage");
     await dialog.getByRole("button", { name: "Annuler" }).click();
     await dialog.waitFor({ state: "hidden" });

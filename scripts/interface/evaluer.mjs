@@ -4,6 +4,7 @@ import axeCore from "axe-core";
 import { chromium } from "playwright";
 import { mesure } from "./mesure.mjs";
 import { fit, reveal, scenarios } from "./parcours.mjs";
+import { basculerPieces } from "./pieces.mjs";
 
 const axe = axeCore.source;
 const reference = JSON.parse(readFileSync(new URL("./avant.json", import.meta.url), "utf8"));
@@ -129,17 +130,23 @@ async function screen(page, url, role, width, path, scenario, round) {
 
     if (round === 1) await page.screenshot({ path: `${dir}/${name}.png`, fullPage: true });
     await check("accessibilité", () => audit(page));
-    // Le devis s’ouvre désormais avec toutes ses lignes éditables. Vérifier
-    // les deux états et conserver les mesures brutes de la liste complète.
+    // Mesurer le devis replié à l’ouverture puis vérifier les deux états au clavier.
     if (scenario.collapse) {
-      expanded = after;
-      assert(units(expanded) <= units(before), "Liste complète plus dense que le devis de référence");
       const toggle = main.locator(scenario.collapse);
-      await toggle.press("Enter");
       assert.equal(await main.locator(".product-row:visible").count(), 0);
       assert.equal(await main.locator(".quote-lot:visible").count(), 3);
-      after = await main.evaluate(mesure);
-      await toggle.press("Enter");
+      assert.equal(await main.locator('.room-fold[aria-expanded="false"]').count(), 3);
+      await basculerPieces(toggle, true);
+      assert.equal(await main.locator('.room-fold[aria-expanded="true"]').count(), 3);
+      assert.equal(await main.locator(".product-row:visible").count(), 7);
+      expanded = await main.evaluate(mesure);
+      assert(units(expanded) <= units(before), "Liste complète plus dense que le devis de référence");
+      await fit(main);
+      await audit(page);
+      await basculerPieces(toggle, false);
+      assert.equal(await main.locator(".product-row:visible").count(), 0);
+      assert.deepEqual(await main.evaluate(mesure), after, "Le repli ne restitue pas le récapitulatif initial");
+      await basculerPieces(toggle, true);
       assert.deepEqual(await main.evaluate(mesure), expanded, "La liste ne retrouve pas tout son contenu");
     }
     await check("ouverture", () =>

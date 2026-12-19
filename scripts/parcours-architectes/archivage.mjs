@@ -38,6 +38,14 @@ export default async function (browser, base) {
     await conflit(premier);
     await b.reload({ waitUntil: "networkidle" });
     await b.getByText(/Délai trop long.*Report en janvier/).waitFor();
+    const piece = b.locator(".quote-lot:has(.room-fold)").first();
+    const repli = piece.locator(".room-fold");
+    assert.equal(await repli.getAttribute("aria-expanded"), "false");
+    await repli.click();
+    await piece.locator(".product-row").first().waitFor();
+    assert.equal(await piece.locator("input:enabled, textarea:enabled, select:enabled, button:enabled:not(.room-fold)").count(), 0);
+    await repli.click();
+    assert.equal(await piece.locator(".product-row:visible").count(), 0);
     await b.getByRole("button", { name: "Projet", exact: true }).click();
     await b.getByRole("menuitem", { name: "Aperçu client" }).click();
     const apercu = b.getByRole("dialog", { name: "Aperçu client" });
