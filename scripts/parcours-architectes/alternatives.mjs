@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { setTimeout as pause } from "node:timers/promises";
 import { verifierClic } from "../contour-devis.mjs";
-import { ouvrir } from "./ouvrir.mjs";
+import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 async function verifierVariantes(groupe) {
   const ligne = groupe.locator(".drag-row").nth(1);
@@ -71,6 +71,7 @@ export default async function alternatives(browser, base) {
     const page = await ouvrir(browser, base, "/app/quotes/2", { width, height: 900 });
 
     try {
+      await ouvrirPieces(page);
       const searches = [];
       page.on("request", (request) => {
         const url = new URL(request.url());

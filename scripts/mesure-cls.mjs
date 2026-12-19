@@ -48,6 +48,7 @@
 // la démo, ou avec trop peu de mesures, le script s'arrête (code 2).
 // Code de sortie 1 s'il reste un défaut.
 import { filtrerPieces } from "./filtre-pieces.mjs";
+import { basculerPieces, ouvrirGalerie } from "./interface/pieces.mjs";
 import { chromium } from "playwright";
 import { mesurePhoto, mesurePhotoPaysage } from "./mesure-photo.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -2994,9 +2995,12 @@ if (ouvert) {
       if (await all.getAttribute("data-filtered") !== "false" || await page.locator(".catalogue-pane").isVisible())
         throw new Error("une pièce ou le catalogue est imposé à l’ouverture");
       const count = await cards.count();
-      if (await page.locator(".product-view-list").getAttribute("aria-pressed") !== "true")
-        throw new Error("la liste doit être le mode initial");
-      await page.locator(".product-view-gallery").press("Enter");
+      if (await page.locator('.room-fold[aria-expanded="true"], .product-row:visible').count())
+        throw new Error("une pièce est déjà dépliée à l’ouverture");
+      const toggle = page.locator(".rooms-fold");
+      await basculerPieces(toggle, true);
+      await basculerPieces(toggle, false);
+      await ouvrirGalerie(page);
       const products = await page.locator(".gallery-product:visible").count();
       if (!products) throw new Error("la galerie de produits est vide");
       if (count < 2) throw new Error("deux pièces attendues dans la démo");
@@ -3032,7 +3036,8 @@ if (ouvert) {
 
   await parcours(1280, 720, "/app/quotes/:ouvert", "devis · fermer les actions de la ligne disparue", async (page, row) => {
     const pane = page.locator(".quote-pane");
-    const actions = pane.locator(".row-menu").first();
+    await basculerPieces(pane.locator(".rooms-fold"), true);
+    const actions = pane.locator(".product-row:visible .row-menu").first();
     const trigger = actions.locator('button[aria-haspopup="menu"]');
     await trigger.click();
     await page.getByRole("menu").waitFor();

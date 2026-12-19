@@ -33,20 +33,15 @@
   text-decoration: none;
   font-weight: var(--graisse-600);
 }
-.pro-app[data-espace-pro] .devis-sommaire:has(.project-views) {
+.pro-app[data-espace-pro] .devis-sommaire {
   margin-bottom: var(--espace-4);
   gap: var(--espace-4) var(--espace-12);
 }
-.project-views { display: flex; gap: var(--espace-2); }
-.project-views :is(.product-view-list, .product-view-gallery) {
-  gap: var(--espace-6);
-  justify-content: center;
-}
-.pro-app[data-espace-pro] :is(.project-views [data-slot], .room-current) {
+.pro-app[data-espace-pro] :is(.product-view-list, .room-current) {
   padding-inline: var(--compact-pad);
   color: var(--ink-2);
 }
-.pro-app[data-espace-pro] :is(.project-views [aria-pressed=true], .room-current[data-filtered=true]) {
+.pro-app[data-espace-pro] .room-current[data-filtered=true] {
   background: color-mix(in srgb, var(--mikado) 10%, var(--surface));
   color: var(--mikado);
 }
@@ -273,20 +268,18 @@
 }
 @media (pointer: coarse) {
   .project-room-header .project-inspiration,
-  .pro-app[data-espace-pro] :is(.project-views [data-slot], .room-current) { min-height: var(--touch); }
+  .pro-app[data-espace-pro] :is(.product-view-list, .room-current, .rooms-fold) { min-height: var(--touch); }
 }
 @container devis (max-width: 640px) {
-  .project-views [data-slot] > span { display: none; }
-  .project-views [data-slot] { width: var(--touch); }
   .project-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-20) var(--espace-12); }
   .gallery-product > strong { font-size: var(--t-body); }
   .gallery-amount { font-size: var(--t-meta); }
   .project-room-header h2 { font-size: var(--t-section); }
 }
 @container devis (max-width: 520px) {
-  .project-views { margin-left: auto; }
-  .pro-app[data-espace-pro] .devis-sommaire:has(.project-views) .devis-sommaire-total { width: 100%; }
-  .pro-app[data-espace-pro] .devis-sommaire:has(.project-views) .devis-sommaire-total > span { flex-basis: auto; }
+  .product-view-list { margin-left: auto; }
+  .pro-app[data-espace-pro] .devis-sommaire-total { width: 100%; }
+  .pro-app[data-espace-pro] .devis-sommaire-total > span { flex-basis: auto; }
 }
 @media (max-width: 700px) {
   .pro-app .quote-header .header-actions button {
@@ -377,14 +370,38 @@
   font-weight: var(--graisse-400);
 }
 
+/* Le passage de la grille mobile à la barre horizontale doit être immédiat. */
+.pro-app[data-espace-pro] .section-toolbar > div > button {
+  transition-property: background-color, border-color, box-shadow, color, scale;
+}
 .pro-app[data-espace-pro] .section-toolbar .product-section-title {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: var(--espace-8);
 }
-.product-section-title .rooms-fold { color: var(--mikado); font-size: var(--t-meta); }
+/* Les deux libellés occupent la même cellule pour garder la largeur la plus grande. */
+.product-section-title .rooms-fold {
+  display: inline-grid;
+  color: var(--mikado);
+  font-size: var(--t-meta);
+  white-space: nowrap;
+}
+.rooms-fold::before, .rooms-fold > span { grid-area: 1 / 1; }
+.rooms-fold::before { content: attr(data-measure); visibility: hidden; }
+/* Indiquer l’attente dans le bouton sans déplacer les commandes voisines. */
+.manual-add[aria-busy=true] { position: relative; }
+.manual-add[aria-busy=true] span:first-child { opacity: 0; }
+.manual-add[aria-busy=true] span:last-child { position: absolute; }
+button.manual-add[aria-busy=true]:not(.text-button)::before {
+  display: none;
+}
+@media (max-width: 700px) {
+  .section-toolbar > div > button:only-child { grid-column: 1 / -1; }
+}
 /* La pièce qui défile reste identifiable, même en partageant la largeur avec le catalogue. */
 .devis-sommaire .room-current {
   min-width: 0;

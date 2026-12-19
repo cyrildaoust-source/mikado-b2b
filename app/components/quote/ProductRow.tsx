@@ -64,7 +64,7 @@ export function ProductRow({
   const caption = [!fromCatalogue && i.vendor, manualCaption(i, lang) || i.sku].filter(Boolean).join(" · ");
   const info = fromCatalogue ? onInfo : undefined;
   const edit = fromCatalogue || disabled ? undefined : onEdit;
-  const editLabel = option ? t("Modifier l’option") : t("Modifier la ligne personnalisée");
+  const editLabel = option ? t("Modifier l’option") : t("Modifier le produit hors catalogue");
   const image = documentImage(i.image);
 
   const thumbnail = i.manualPhoto || i.manualColor ? (
@@ -149,7 +149,7 @@ export function ProductRow({
           )}
           {(caption || fromCatalogue) && (
             <span className="muted" data-reference={i.manualRef || i.sku ? "" : undefined}>
-              {caption || (i.variantId ? t("Produit Shopify") : t("Ligne personnalisée"))}
+              {caption || (i.variantId ? t("Produit Shopify") : t("Produit hors catalogue"))}
             </span>
           )}
           {lead && <span className="line-lead">{translateLead(lang, lead)}</span>}

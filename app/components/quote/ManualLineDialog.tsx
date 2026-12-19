@@ -1,5 +1,6 @@
 import { useContext, useId, useState, type ComponentPropsWithoutRef } from "react";
 import { Eye } from "lucide-react";
+import { UNASSIGNED_ROOM } from "../../domain/add-target";
 import { cents, manualPriceLabel, useManualPrices } from "./ManualPrices";
 import { canAwaitQuote, dashed, franchiseLine, MAX_AREA_HUNDREDTHS, type Line } from "../../domain/quote";
 import { displayLineTotal, type PdfPriceMode } from "../../domain/quote-prices";
@@ -57,11 +58,13 @@ function Euros({ max, ...props }: ComponentPropsWithoutRef<typeof MoneyInput> & 
   );
 }
 
-export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, photoFits }: {
+export function ManualLineDialog({ entry, rooms, roomId, priceMode = "tvac", onClose, onSave, photoFits }: {
   entry: ManualEntry;
+  rooms: { id: string; title: string }[];
+  roomId?: string;
   priceMode?: PdfPriceMode;
   onClose: () => void;
-  onSave: (values: Fields, include: boolean) => void;
+  onSave: (values: Fields, include: boolean, room: string) => void;
   photoFits: (fields: Fields) => boolean;
 }) {
   const { t, money, lang } = useT();
@@ -71,6 +74,8 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
   const formId = useId();
   const fixed = line?.chargePercent == null;
   const variant = entry.kind === "product" && entry.variantOf;
+  const destinations = kind === "product" && !variant && !line ? rooms.filter((room) => room.id !== UNASSIGNED_ROOM) : [];
+  const service = kind === "service";
   const canWait = entry.kind === "product" && !variant && entry.allowPending !== false && (!line || canAwaitQuote(line));
   const [pending, setPending] = useState(canWait && line?.pendingQuote === true);
   const { rate, format, field: source, calculation: priced, value, draft, setDraft } = useManualPrices(line);
@@ -85,7 +90,7 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
   const [oversize, setOversize] = useState(false);
   const [delivery, setDelivery] = useState(line?.manualDelivery);
   const [shipping, setShipping] = useState(line?.requiresShipping ?? false);
-  const [editing, setEditing] = useState(!line?.manualPreset || line.manualPreset === "custom");
+  const [editing, setEditing] = useState(!service && (!line?.manualPreset || line.manualPreset === "custom"));
   const [costs, setCosts] = useState({ unitCost: line?.unitCost, costBreakdown: line?.costBreakdown });
   const [unit, setUnit] = useState<ManualUnit | null>(line?.areaPricing ? line.areaPricing.unit ?? "m2" : null);
   const [quantity, setQuantity] = useState(() => format(line?.areaPricing?.hundredths));
@@ -116,9 +121,9 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
 
   const labels = {
     product: {
-      title: variant ? t("Proposer une variante") : t("Ajouter une ligne personnalisée"),
-      edit: t("Modifier la ligne personnalisée"),
-      submit: variant ? t("Ajouter la variante") : t("Ajouter la ligne"),
+      title: variant ? t("Proposer une variante") : t("Ajouter un produit hors catalogue"),
+      edit: t("Modifier le produit hors catalogue"),
+      submit: variant ? t("Ajouter la variante") : t("Ajouter le produit"),
     },
     option: { title: t("Ajouter une option"), edit: t("Modifier l’option"), submit: t("Ajouter l'option") },
     service: { title: t("Ajouter une prestation"), edit: t("Modifier la prestation"), submit: t("Ajouter la prestation") },
@@ -243,20 +248,38 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
             return;
           }
 
-          onSave(fields, data.has("selected"));
+          onSave(fields, data.has("selected"), String(data.get("room") ?? ""));
         }}
       >
-        <div className="grid min-w-0 gap-3 sm:grid-cols-3">
-          <Champ label={t("Modèle de ligne")}>
+        {service && (
+          <p className="champ-aide">{t("Cette prestation concerne tout le devis. Pour une pose au choix du client, ajoutez une option au produit.")}</p>
+        )}
+        <div className={service ? "grid min-w-0 gap-2" : "grid min-w-0 gap-3 sm:grid-cols-3"}>
+          {destinations.length > 0 && (
+            <Champ className="sm:col-span-3" label={t("Pièce")}>
+              <NativeSelect name="room" className="min-h-touch" defaultValue={roomId === UNASSIGNED_ROOM ? "" : roomId ?? ""}>
+                <option value="">{t("À répartir")}</option>
+                {destinations.map((room) => <option key={room.id} value={room.id}>{room.title || t("Produits")}</option>)}
+              </NativeSelect>
+            </Champ>
+          )}
+          {!service && <Champ label={t("Modèle")}>
             <NativeSelect name="preset" className="min-h-touch" value={preset}
               onChange={(e) => choosePreset(e.target.value)}>
               {presets.map((p) => <option key={p.id} value={p.id}>{t(p.label)}</option>)}
             </NativeSelect>
-          </Champ>
-          <Champ className="sm:col-span-2" label={t("Désignation")} erreur={check.erreurs.name}>
+          </Champ>}
+          <Champ className={service ? "" : "sm:col-span-2"} label={t("Désignation")} erreur={check.erreurs.name}>
             <Input className="min-h-touch" name="name" required maxLength={250} value={name}
+              placeholder={service ? t("Ex. Frais de déplacement") : undefined}
               onChange={(e) => setName(e.target.value)} data-requis={t("La désignation est obligatoire.")} />
           </Champ>
+          {entry.kind === "service" && (
+            <label className="check">
+              <Checkbox name="selected" defaultChecked={entry.line?.selected ?? false} />
+              {t("Inclure dans le total et afficher sur le lien client")}
+            </label>
+          )}
         </div>
         {fixed ? (
           <section className="grid min-w-0 gap-2">
@@ -275,7 +298,7 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
             )}
             <div className={measured ? "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-4" : "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-3"}>
               {editableUnit ? (
-                <Champ className={measured ? "" : "col-span-2 sm:col-span-1"} label={t("Prix proposé")}>
+                <Champ className={measured ? "" : "col-span-2 sm:col-span-1"} label={t("Prix de vente")}>
                   <NativeSelect name="saleUnit" className="min-h-touch" value={unit ?? ""}
                     onChange={(e) => changeUnit(isKeyOf(saleUnits, e.target.value) ? e.target.value : null)}>
                     <option value="">{t("Forfait")}</option>
@@ -334,6 +357,10 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
               {editing ? t("Replier la fiche") : t("Modifier la fiche")}
             </Button>
           </div>
+          <Champ label={t("Description pour le client")}
+            aide={preset === "curtains" ? t("Indiquez si le prix comprend le tissu, la confection et la pose. Précisez les éventuelles options.") : undefined}>
+            <Textarea name="detail" rows={2} maxLength={4000} value={detail} onChange={(e) => setDetail(e.target.value)} />
+          </Champ>
           <div id={formId + "-fiche"} hidden={!editing} className={editing ? "grid min-w-0 gap-3 sm:grid-cols-2" : "hidden"}>
             {kind === "product" && (
               <Champ label={t("Marque")} facultatif>
@@ -343,9 +370,6 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
             <Champ label={t("Teinte et référence")} facultatif className={kind !== "product" ? "sm:col-span-2" : ""}>
               <Input className="min-h-touch" name="reference" maxLength={120} value={reference}
                 onChange={(e) => setReference(e.target.value)} />
-            </Champ>
-            <Champ label={t("Description")} className="sm:col-span-2">
-              <Textarea name="detail" rows={2} maxLength={4000} value={detail} onChange={(e) => setDetail(e.target.value)} />
             </Champ>
             <div className="sm:col-span-2">
               <ManualVisualInput photo={photo} color={color} onBusy={setBusy} onColor={setColor}
@@ -380,17 +404,11 @@ export function ManualLineDialog({ entry, priceMode = "tvac", onClose, onSave, p
                 onClick={() => setShow(false)}>{t("Masquer aussi la surface sur ce devis")}</Button>
             )}
           </div>
-          {kind === "service" && (
-            <label className="check">
-              <Checkbox name="selected" defaultChecked={entry.kind === "service" && (entry.line?.selected ?? false)} />
-              {t("Inclure dans le total")}
-            </label>
-          )}
           <div className="flex min-w-0 flex-wrap items-start gap-3 rounded-lg bg-(--papier-mikado-pro) p-3 wrap-anywhere">
             <ManualVisual className="size-16 shrink-0 rounded-md object-cover"
               line={{ manualColor: color, manualPhoto: photo, manualRef: reference }} />
             <div className="min-w-0 flex-1 basis-40">
-              <strong>{name.trim() || t("Ligne personnalisée")}</strong>
+              <strong>{name.trim() || (service ? t("Prestation") : kind === "option" ? t("Option") : t("Produit hors catalogue"))}</strong>
               {reference && <span className="block text-muted-foreground">{reference}</span>}
               {detail && <span className="block whitespace-pre-line">{detail}</span>}
               {delivery && <span className="block">{t(deliveries[delivery])}</span>}

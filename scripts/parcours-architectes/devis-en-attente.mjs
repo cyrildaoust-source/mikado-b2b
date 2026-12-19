@@ -7,7 +7,7 @@ export default async function devisEnAttente(browser, base) {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const field = (name) => dialog.locator(`[name="${name}"]`);
   const waiting = dialog.getByRole("checkbox", { name: "Devis en attente" });
-  const name = "Pose des radiateurs";
+  const name = "Radiateurs sur mesure";
   const row = page.locator(".product-row").filter({ has: button(name) });
   const save = async (label) => {
     await Promise.all([
@@ -21,7 +21,7 @@ export default async function devisEnAttente(browser, base) {
     await ouvrirPieces(page);
   };
   try {
-    await page.getByRole("button", { name: "Ajouter une ligne personnalisée" }).click();
+    await page.getByRole("button", { name: "Ajouter un produit hors catalogue" }).click();
     await field("name").fill(name);
     await field("reference").fill("R-17");
     await field("net").fill("1");
@@ -34,7 +34,7 @@ export default async function devisEnAttente(browser, base) {
     await page.setViewportSize({ width: 320, height: 568 });
     assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     await page.setViewportSize({ width: 1440, height: 900 });
-    await save("Ajouter la ligne");
+    await save("Ajouter le produit");
     const badge = row.getByRole("button", { name: /Devis en attente/ });
     await badge.waitFor();
     await page.setViewportSize({ width: 320, height: 740 });

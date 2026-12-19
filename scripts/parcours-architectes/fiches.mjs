@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import { verifierClic, verifierContour } from "../contour-devis.mjs";
+import { ouvrirGalerie } from "../interface/pieces.mjs";
 import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 export default async function fiches(browser, base) {
@@ -8,7 +9,7 @@ export default async function fiches(browser, base) {
   const dialog = page.getByRole("dialog");
   const field = (name) => dialog.locator(`[name="${name}"]`);
   const click = (name) => dialog.getByRole("button", { name, exact: true }).click();
-  const add = () => page.getByRole("button", { name: "Ajouter une ligne personnalisée" }).click();
+  const add = () => page.getByRole("button", { name: "Ajouter un produit hors catalogue" }).click();
   const text = async () => (await dialog.innerText()).replace(/[\u00a0\u202f]/g, " ");
 
   const checkVat = async () => {
@@ -47,7 +48,7 @@ export default async function fiches(browser, base) {
     await field("area").fill("25");
     await field("net").fill("20");
     await field("materialQty").fill("5");
-    await click("Ajouter la ligne");
+    await click("Ajouter le produit");
     assert.equal(await field("materialCost").getAttribute("aria-invalid"), "true");
     await field("materialCost").fill("18");
     await field("hours").fill("6");
@@ -74,7 +75,7 @@ export default async function fiches(browser, base) {
       await fits();
     }
 
-    await save("Ajouter la ligne");
+    await save("Ajouter le produit");
     const title = page.getByRole("button", { name: "Peinture des murs du salon", exact: true });
     const row = page.locator(".product-row").filter({ has: title });
     assert.match(await row.innerText(), /Sauge · VS 12 · Livraison incluse/);
@@ -94,7 +95,7 @@ export default async function fiches(browser, base) {
           "rgba(0, 0, 0, 0)", "Le cadre gris reste visible autour du bleu");
       }
     }
-    await page.locator(".product-view-gallery").click();
+    await ouvrirGalerie(page);
     const card = page.locator(".gallery-entry").filter({ hasText: "Peinture des murs du salon" });
     assert.match(await card.locator("img").getAttribute("src"), /^data:image\/jpeg;base64,/);
     assert.match(await card.innerText(), /Sauge · VS 12/);
@@ -133,9 +134,43 @@ export default async function fiches(browser, base) {
     await field("net").fill("700");
     await field("subcontract").fill("450");
     assert.match(await text(), /Marge estimée\s+250,00 €/);
-    await save("Ajouter la ligne");
+    await save("Ajouter le produit");
     await page.getByRole("button", { name: "Plomberie", exact: true }).click();
     assert.equal(await field("subcontract").inputValue(), "450,00");
+    await click("Annuler");
+
+    await add();
+    await field("room").selectOption({ label: "Salle à manger" });
+    await field("preset").selectOption("curtains");
+    const contenu = "Tissu en lin, confection sur mesure et pose compris.";
+    assert.ok(await field("detail").isVisible());
+    assert.equal(await field("detail").inputValue(), "");
+    await field("detail").fill(contenu);
+    assert.equal(await field("saleUnit").inputValue(), "");
+    assert.equal(await field("hours").count(), 0);
+    assert.ok(await field("subcontract").isVisible());
+    assert.equal(await field("subcontract").inputValue(), "");
+    await field("name").fill("Rideaux en lin");
+    await field("subcontract").fill("700");
+    assert.equal(await field("net").inputValue(), "");
+    await field("net").fill("1000");
+    assert.match(await text(), /Marge estimée\s+300,00 €/);
+    await click("+ Fournitures");
+    await click("+ Main-d’œuvre");
+    assert.equal(await field("materialUnit").inputValue(), "m");
+    await field("materialQty").fill("8");
+    await field("materialCost").fill("30");
+    await field("hours").fill("2");
+    await field("hourlyCost").fill("30");
+    await field("subcontract").fill("120");
+    assert.match(await text(), /Marge estimée\s+580,00 €/);
+    await save("Ajouter le produit");
+    const piece = page.locator(".quote-lot").filter({ has: page.getByRole("textbox", { name: "Nom de la pièce Salle à manger" }) });
+    await piece.getByRole("button", { name: "Rideaux en lin", exact: true }).click();
+    assert.equal(await field("preset").inputValue(), "curtains");
+    assert.equal(await field("detail").inputValue(), contenu);
+    assert.equal(await field("subcontract").inputValue(), "120,00");
+    assert.match(await text(), /Coût total\s+420,00 €/);
     await click("Annuler");
   } finally {
     await page.close();

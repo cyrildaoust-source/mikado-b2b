@@ -72,7 +72,7 @@ export function PendingQuoteBadge({ name, onEdit }: { name: string; onEdit?: () 
 
   return (
     <Badge asChild data-tone="info" className="pending-quote">
-      <Button variant="secondary" type="button" disabled={!onEdit} onClick={onEdit} title={t("Modifier la ligne personnalisée")}>
+      <Button variant="secondary" type="button" disabled={!onEdit} onClick={onEdit} title={t("Modifier le produit hors catalogue")}>
         <Clock3 aria-hidden="true" />
         {t("Devis en attente")}<span className="sr-only"> · {name}</span>
       </Button>

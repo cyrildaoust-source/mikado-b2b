@@ -185,7 +185,7 @@ export function LotRow({
               ) : (
                 <span>{p.name}</span>
               )}
-              <span className="muted">{manualCaption(p, lang) || p.sku || t("Ligne personnalisée")}</span>
+              <span className="muted">{manualCaption(p, lang) || p.sku || t("Produit hors catalogue")}</span>
             </div>
             <label>
               <span className="field-label">{t("Qté par lot")}</span>
