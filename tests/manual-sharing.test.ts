@@ -63,7 +63,7 @@ function pdf(state: QuoteState, layout = DOCUMENT_MODELS.commercial.defaults) {
   }));
 }
 
-// Attendre les alternatives et les champs d'adresse, chargés à la demande hors du serveur Vite.
+// Attendre les champs d'adresse, chargés à la demande hors du serveur Vite.
 async function page(state: QuoteState) {
   const element = createElement(ClientProposal, {
     state: customer(state), seller: null, number: "D-1", publishedNumber: 1,
@@ -147,8 +147,8 @@ test("choix du client : un seul titre, deux références et une option indépend
   for (const label of ["Peinture et pose murs", "Bleu 045", "Sable 781", "Sous-couche puis deux couches.", "Protection"])
     assert.equal(visible.split(label).length, 2, label);
 
-  assert.equal(article.find('[role="radio"]').length, 2);
-  assert.equal(article.find('[role="radio"][aria-checked="true"]').length, 1);
+  assert.equal(article.find('input[type="radio"][name="g-g"]').length, 2);
+  assert.equal(article.find('input[type="radio"]:checked').length, 1);
   assert.equal(article.find('[role="checkbox"][aria-checked="false"]').length, 1);
   assert.match(article.find(".cp-choice.is-on").next().text(), /Sous-couche/);
   assert.equal(state.groups[0].items[0].manualRef, "Bleu 045");

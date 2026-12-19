@@ -35,7 +35,7 @@ import type { Vars } from "../i18n/core";
 import { SignCard } from "./SignCard";
 import { jeton } from "../design/jetons";
 import { Checkbox } from "~/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "./quote/VariantRadios";
+import { VariantRadioGroup, VariantRadioItem } from "./ui/variant-radio-group";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
@@ -456,64 +456,60 @@ export function ClientProposal({
               return (
                 <article key={g.id} className="cp-product">
                   {g.items.length > 1 ? (
-                    <Suspense fallback={<p role="status">{t("Chargement…")}</p>}>
-                      <RadioGroup
-                        asChild
-                        className="gap-0"
-                        name={`g-${g.id}`}
-                        value={g.selected}
-                        disabled={locked}
-                        onValueChange={(id) =>
-                          setChoices((c) => ({
-                            ...c,
-                            groups: { ...c.groups, [g.id]: id },
-                          }))
-                        }
-                      >
-                        <fieldset className="cp-choices">
-                          <legend>
-                            {heading && <strong className="block text-sm text-foreground wrap-anywhere">{heading}</strong>}
-                            {locked ? t("Votre variante") : t("Choisissez une seule variante")}
-                          </legend>
-                          {g.items.map((item) => {
-                            const diff =
-                              item.id === g.selected
-                                ? 0
-                                : fiscalTotals(
-                                    applyChoices(state, {
-                                      ...choices,
-                                      groups: { ...choices.groups, [g.id]: item.id },
-                                    }),
-                                  ).gross - f.gross;
-                            return (
-                              <Fragment key={item.id}>
-                                <label
-                                  className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
-                                >
-                                  <RadioGroupItem value={item.id} />
-                                  <Photo l={item} onZoom={setZoom} />
-                                  <span className="cp-body">
-                                    <span className="cp-name">
-                                      <ProductName line={item} grouped={!!heading} />
-                                      <LotParts l={item} />
-                                      {item.id !== g.selected && diff !== 0 && (
-                                        <small>
-                                          {t(s.vatFranchise ? "Écart {amount}" : "{amount} TVAC sur votre total", {
-                                            amount: (diff > 0 ? "+" : "−") + money(Math.abs(diff)),
-                                          })}
-                                        </small>
-                                      )}
-                                    </span>
-                                    <Price l={item} />
-                                  </span>
-                                </label>
-                                {item.id === g.selected && note && <Detail text={note} />}
-                              </Fragment>
-                            );
-                          })}
-                        </fieldset>
-                      </RadioGroup>
-                    </Suspense>
+                    <VariantRadioGroup
+                      as="fieldset"
+                      className="cp-choices grid gap-0"
+                      name={`g-${g.id}`}
+                      value={g.selected}
+                      disabled={locked}
+                      onValueChange={(id) =>
+                        setChoices((c) => ({
+                          ...c,
+                          groups: { ...c.groups, [g.id]: id },
+                        }))
+                      }
+                    >
+                      <legend>
+                        {heading && <strong className="block text-sm text-foreground wrap-anywhere">{heading}</strong>}
+                        {locked ? t("Votre variante") : t("Choisissez une seule variante")}
+                      </legend>
+                      {g.items.map((item) => {
+                        const diff =
+                          item.id === g.selected
+                            ? 0
+                            : fiscalTotals(
+                                applyChoices(state, {
+                                  ...choices,
+                                  groups: { ...choices.groups, [g.id]: item.id },
+                                }),
+                              ).gross - f.gross;
+                        return (
+                          <Fragment key={item.id}>
+                            <label
+                              className={`cp-line cp-choice${item.id === g.selected ? " is-on" : ""}`}
+                            >
+                              <VariantRadioItem value={item.id} />
+                              <Photo l={item} onZoom={setZoom} />
+                              <span className="cp-body">
+                                <span className="cp-name">
+                                  <ProductName line={item} grouped={!!heading} />
+                                  <LotParts l={item} />
+                                  {item.id !== g.selected && diff !== 0 && (
+                                    <small>
+                                      {t(s.vatFranchise ? "Écart {amount}" : "{amount} TVAC sur votre total", {
+                                        amount: (diff > 0 ? "+" : "−") + money(Math.abs(diff)),
+                                      })}
+                                    </small>
+                                  )}
+                                </span>
+                                <Price l={item} />
+                              </span>
+                            </label>
+                            {item.id === g.selected && note && <Detail text={note} />}
+                          </Fragment>
+                        );
+                      })}
+                    </VariantRadioGroup>
                   ) : (
                     <div className="cp-line">
                       <Photo l={chosen} onZoom={setZoom} />

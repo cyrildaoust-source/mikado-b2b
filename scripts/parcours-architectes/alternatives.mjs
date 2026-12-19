@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as pause } from "node:timers/promises";
 import { verifierClic } from "../contour-devis.mjs";
 import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
@@ -11,6 +12,47 @@ async function verifierVariantes(groupe) {
   await verifierClic(ligne);
   await ligne.locator("input[type=number]").first().focus();
   assert.equal(await separateur(), repos, "Le séparateur revient dès que le focus passe au champ");
+}
+
+async function rechargerVariantes(page) {
+  const groupe = page.getByRole("radiogroup", { name: /Variante de/ });
+  const choix = groupe.getByRole("radio", { checked: true });
+  const valeur = await choix.getAttribute("value");
+  const erreurs = [];
+  page.on("pageerror", (e) => erreurs.push(e.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && /#421|hydrati/i.test(message.text())) erreurs.push(message.text());
+  });
+  // Retarder les scripts jusqu'à la lecture du HTML, puis les éventuels
+  // contrôles chargés à la demande pendant l’hydratation (React 421).
+  let charger;
+  const pret = new Promise((ok) => { charger = ok; });
+  await page.route("**/*.js", async (route) => {
+    await pret;
+
+    if (route.request().url().includes("/radio-group-")) await pause(400);
+    await route.fallback();
+  });
+
+  let initial;
+  try {
+    await page.reload({ waitUntil: "commit" });
+    // Les pièces sont repliées à l’ouverture. Vérifier le choix du HTML
+    // avant tout script, puis l’identité du même élément après hydratation.
+    initial = await page.locator('.product-heading input[type="radio"]:checked').elementHandle({ timeout: 5000 });
+    assert.equal(await initial.getAttribute("value"), valeur);
+  } finally { charger(); }
+
+  await page.waitForLoadState("networkidle");
+  assert.deepEqual(erreurs, []);
+  assert.ok(await initial.evaluate((el) => el.isConnected && el.checked), "Le chargement a remplacé le choix actif");
+  await ouvrirPieces(page);
+  assert.equal(await choix.getAttribute("value"), valeur);
+  await choix.focus();
+  assert.ok(await choix.evaluate((el) => el === document.activeElement));
+  await page.keyboard.press("ArrowDown");
+  assert.notEqual(await choix.getAttribute("value"), valeur);
+  assert.equal(await choix.count(), 1);
 }
 
 async function alignement(panel) {
@@ -105,6 +147,13 @@ export default async function alternatives(browser, base) {
       await page.waitForLoadState("networkidle");
       assert.equal(await finish.count(), 0, "Autre finition ne doit pas créer un supplément");
       await alignement(panel);
+
+      if (width <= 1000) {
+        await panel.locator(".pane-close").click();
+        await panel.waitFor({ state: "hidden" });
+        await page.getByText(/^Enregistré le/).first().waitFor();
+        await rechargerVariantes(page);
+      }
     } finally { await page.close(); }
   }
 }

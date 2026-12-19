@@ -232,7 +232,8 @@
   color: var(--ink);
   font-size: var(--t-body);
 }
-.cp-line:has([aria-checked]:disabled) {
+.cp-line:has([aria-checked]:disabled, input[type="radio"]:disabled),
+.cp-line input[type="radio"]:disabled {
   cursor: default;
 }
 .cp-detail summary {

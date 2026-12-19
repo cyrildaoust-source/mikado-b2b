@@ -44,6 +44,7 @@ import {
   Inputs,
   Labels,
   Radios,
+  VariantRadios,
   Selects,
   Switches,
   Textareas,
@@ -145,6 +146,13 @@ export const entries: Entry[] = [
     keywords: "option choix unique",
     Icon: CircleDot,
     Demo: Radios,
+  },
+  {
+    id: "variant-radio-group",
+    section: "Formulaires",
+    keywords: "variantes devis proposition client finition",
+    Icon: CircleDot,
+    Demo: VariantRadios,
   },
   {
     id: "switch",
