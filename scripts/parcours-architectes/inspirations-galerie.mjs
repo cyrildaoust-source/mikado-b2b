@@ -36,6 +36,7 @@ function verifierMosaique(photos, largeur) {
 async function petitEcran(browser, base) {
   const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 256, height: 192 });
   try {
+    await page.setExtraHTTPHeaders({ "Save-Data": "on" });
     const suites = [];
     page.on("request", (req) => {
       if (new URL(req.url()).searchParams.has("apres")) suites.push(req.url());
@@ -82,26 +83,28 @@ async function petitEcran(browser, base) {
   }
 }
 
-// Couvrir les deux ordres d'arrivée de la réponse et du premier balayage.
-async function premierBalayage(browser, base, reponsePrete) {
+// Couvrir l'entrée directe et les deux ordres d'arrivée de la réponse
+// classique et du balayage en reprenant une ancienne adresse de pagination.
+async function premierBalayage(browser, base, reponsePrete, flux = false) {
   const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 390, height: 320 });
   const suite = Promise.withResolvers();
   const curseurs = [];
   try {
-    await page.route((url) => url.searchParams.has("apres"), async (route) => {
+    await page.route((url) => url.searchParams.has("suite"), async (route) => {
       curseurs.push(new URL(route.request().url()).searchParams.get("apres"));
       await suite.promise;
       await route.continue();
     });
-    const demande = page.waitForRequest((req) => new URL(req.url()).searchParams.has("apres"));
-    await page.goto(base + "/app/inspirations", { waitUntil: "domcontentloaded" });
+    const demande = !flux && page.waitForRequest((req) => new URL(req.url()).searchParams.has("suite"));
+    await page.goto(base + "/app/inspirations" + (flux ? "" : "?apres=ancien"), { waitUntil: "domcontentloaded" });
     await demande;
     await page.evaluate(() => document.fonts.ready);
     const images = page.locator(".scene-open img");
     if (reponsePrete) {
-      suite.resolve();
+      if (!flux) suite.resolve();
       await page.waitForLoadState("networkidle");
     }
+    if (flux) assert.equal(curseurs.length, 0, "La suite fournie par le flux a été redemandée");
     const debut = await positions(images);
     assert.equal(debut.length, 8, "Conserver uniquement le premier lot au repos");
     const geste = (x, y) => images.first().evaluate((el, [x, y]) => {
@@ -123,6 +126,7 @@ async function premierBalayage(browser, base, reponsePrete) {
       suite.resolve();
     }
     await images.nth(15).waitFor();
+    if (flux) suite.resolve();
     assert.equal(await page.evaluate(() => scrollY), reponsePrete ? 0 : 80);
     const photos = await positions(images);
     assert.deepEqual(photos.slice(0, 8), debut);
@@ -151,6 +155,8 @@ async function galerie(browser, base, width, height, index) {
 
   try {
     // Garder le premier rendu HTML visible avant que React prenne la main.
+    // L'économiseur de données conserve la pagination à la demande.
+    await page.setExtraHTTPHeaders({ "Save-Data": "on" });
     await page.route("**/*.js*", async (route) => {
       if (route.request().resourceType() === "script") await scripts.promise;
       await route.fallback();
@@ -273,6 +279,7 @@ async function galerie(browser, base, width, height, index) {
 
 export default async function inspirationsGalerie(browser, base) {
   await petitEcran(browser, base);
+  await premierBalayage(browser, base, true, true);
   await premierBalayage(browser, base, true);
   await premierBalayage(browser, base, false);
   await galerie(browser, base, 320, 568, 0);
