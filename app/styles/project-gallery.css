@@ -364,6 +364,10 @@
     top: var(--room-edge);
     z-index: var(--plan-3);
   }
+  /* Laisser voir le haut du bloc déplacé ou visé, sans déplacer les lignes. */
+  .quote-lot:has(.alternative-group:is(.is-dragging, .drop-over), .drag-row.is-dragging) > .room-heading {
+    top: auto;
+  }
   .quote-lot:has(> .room-heading) :is(.drag-row, .product-row, .product-row button, .product-row input, .add-action) {
     scroll-margin-top: calc(var(--room-scroll) + var(--taille-120));
   }

@@ -25,12 +25,20 @@ export default async function glisser(browser, base) {
     total: await page.locator(".total-gross").innerText(),
   });
 
-  async function deplacer(depart, rang, cible, annuler) {
+  async function deplacer(depart, rang, cible, annuler, sousTitre = false) {
     const avant = await etat();
     const ligne = depart.locator(".drag-row").nth(rang);
     // La première poignée déplace tout le groupe, les suivantes une variante chacune.
     const source = rang === 0 ? depart : ligne;
     await ligne.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    // Au repos, le titre collant recouvre le haut de cette cible.
+    if (sousTitre) await cible.evaluate((el) => {
+      const pane = el.closest(".quote-pane");
+      const scroller = pane && getComputedStyle(pane).overflowY === "auto" ? pane : window;
+      const resume = document.querySelector(".devis-sommaire").getBoundingClientRect();
+      const titre = el.closest(".quote-lot").querySelector(".room-heading").getBoundingClientRect();
+      scroller.scrollBy({ top: el.getBoundingClientRect().top - resume.bottom - titre.height / 2, behavior: "instant" });
+    });
     const poignee = ligne.locator(".drag-handle");
     await poignee.hover();
     const origine = await poignee.boundingBox();
@@ -52,6 +60,7 @@ export default async function glisser(browser, base) {
     if (annuler) {
       await page.keyboard.press("Escape");
       await page.mouse.up();
+      await page.locator(".quote-lot .is-dragging, .quote-lot .drop-over").waitFor({ state: "detached" });
       assert.deepEqual(await etat(), avant, "Échap doit préserver les groupes, les choix et le total");
       return;
     }
@@ -73,7 +82,7 @@ export default async function glisser(browser, base) {
     assert.deepEqual(initial.map((bloc) => bloc.length), [1, 1, 1]);
     const [[a], [b], [c]] = initial;
     const premier = groupes.nth(0), second = groupes.nth(1);
-    await deplacer(second, 0, premier, true);
+    await deplacer(second, 0, premier, true, true);
     await deplacer(second, 0, premier, false);
     assert.deepEqual(await ordre(), [[a, b], [c]]);
     assert.ok(await premier.getByRole("radio").first().isChecked());
