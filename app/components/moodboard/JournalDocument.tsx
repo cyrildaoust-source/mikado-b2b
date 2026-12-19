@@ -22,9 +22,7 @@ export function JournalTable({ entries, t }: { entries: JournalEntry[]; t?: T })
         <tbody>
           {entries.map((entry) => (
             <tr key={entry.id}>
-              <th scope="row">
-                <span>{String(entry.number).padStart(2, "0")}</span> {entry.title}
-              </th>
+              <th scope="row">{entry.title}</th>
               <td><time dateTime={entry.createdAt}>{journalDate(entry.createdAt)}</time></td>
               <td>{entry.changes || "—"}</td>
               <td data-label={tt("Planches")}>{entry.pages.length}</td>

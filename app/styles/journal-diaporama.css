@@ -68,10 +68,6 @@
   padding-right: 0;
   text-align: right;
 }
-.mbe-journal-table th span {
-  padding-right: var(--espace-8);
-  color: var(--bleu-mikado-pro);
-}
 @container journal (max-width: 720px) {
   .mbe-journal-table thead {
     position: absolute;
@@ -80,7 +76,7 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .mbe-journal-table :is(table, tbody) {
+  .mbe-journal-table :is(table, caption, tbody) {
     display: block;
   }
   .mbe-journal-table tbody tr {

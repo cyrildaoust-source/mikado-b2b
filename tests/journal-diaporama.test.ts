@@ -4,7 +4,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Presenter } from "../app/components/moodboard/Presenter";
 import { blankPage } from "../app/domain/moodboard";
-import { namedBoards, type JournalEntry } from "../app/domain/project-journal";
+import { journalTitleKey, namedBoards, type JournalEntry } from "../app/domain/project-journal";
+
+test("le journal reconnaît une étape malgré la casse, les espaces et les variantes Unicode", () => {
+  assert.equal(journalTitleKey("  ESQUISSE　０１ "), journalTitleKey("Esquisse 01"));
+  assert.notEqual(journalTitleKey("Esquisse 02"), journalTitleKey("Esquisse 01"));
+});
 
 const slides = ["Salon", "Cuisine"].map((title) => ({
   key: title, title, board: blankPage(title, title),
@@ -43,7 +48,7 @@ test("six étapes ouvrent le diaporama sur deux pages de journal avant les deux 
   const html = render(Array.from({ length: 6 }, (_, index) => ({
     id: String(index),
     number: index + 1,
-    title: `Esquisse ${index + 1}`,
+    title: `Esquisse 0${index + 1}`,
     changes: "Îlot déplacé",
     createdAt: "2026-12-17T23:15:00Z",
     pages: ["Salon"],
@@ -53,7 +58,7 @@ test("six étapes ouvrent le diaporama sur deux pages de journal avant les deux 
   const first = html.split("</table>")[0];
   assert.match(first, /Tableau des révisions/);
   assert.match(first, /18\/12\/2026/);
-  assert.match(first, /Esquisse 1.*Esquisse 5/);
-  assert.doesNotMatch(first, /Esquisse 6/);
-  assert.match(html, /Esquisse 6/);
+  assert.match(first, /<th scope="row">Esquisse 01<\/th>.*Esquisse 05/);
+  assert.doesNotMatch(first, /Esquisse 06/);
+  assert.match(html, /Esquisse 06/);
 });

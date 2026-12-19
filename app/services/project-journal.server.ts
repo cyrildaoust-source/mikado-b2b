@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import db, { lockQuote } from "../db.server";
-import type { JournalEntry } from "../domain/project-journal";
+import { journalTitleKey, type JournalEntry } from "../domain/project-journal";
 import { readFile, storeFile } from "./object-storage.server";
 
 export const moodRevision = (state: string) => createHash("sha256").update(state).digest("hex");
@@ -24,13 +24,104 @@ function entry(row: Prisma.MoodJournalEntryGetPayload<{ select: typeof metadata 
   };
 }
 
-export async function listJournal(quoteId: number): Promise<JournalEntry[]> {
-  const rows = await db.moodJournalEntry.findMany({
+export async function listJournal(quoteId: number, tx: Prisma.TransactionClient = db): Promise<JournalEntry[]> {
+  const rows = await tx.moodJournalEntry.findMany({
     where: { quoteId },
     orderBy: { number: "asc" },
     select: metadata,
   });
   return rows.map(entry);
+}
+
+// La liste de présentation ne lit jamais cette table, même si le projet est partagé.
+export async function listJournalPlans(quoteId: number, tx: Prisma.TransactionClient = db) {
+  const rows = await tx.moodJournalPlan.findMany({
+    where: { quoteId, title: { not: null } },
+    select: { id: true, title: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  return rows.flatMap(({ id, title }) => title === null ? [] : [{ id, title }]);
+}
+
+// Une étape réalisée pendant la lecture doit apparaître dans une seule des deux listes.
+export async function projectJournal(quoteId: number) {
+  return db.$transaction(async (tx) => ({
+    journal: await listJournal(quoteId, tx),
+    plans: await listJournalPlans(quoteId, tx),
+  }), { isolationLevel: "RepeatableRead" });
+}
+
+function conflict() {
+  return Response.json({ error: "Le devis a changé. Rechargez la page." }, { status: 409 });
+}
+
+function unavailable() {
+  return Response.json({
+    error: "Cette étape a déjà été réalisée ou retirée. Actualisez le journal.",
+  }, { status: 409 });
+}
+
+async function lockJournal(tx: Prisma.TransactionClient, quoteId: number, ownerId: number | null) {
+  await lockQuote(tx, quoteId);
+  const quote = await tx.quote.findUnique({
+    where: { id: quoteId },
+    select: { ownerId: true, status: true },
+  });
+  if (!quote) throw new Response("Devis introuvable", { status: 404 });
+  if (quote.ownerId !== ownerId || quote.status === "archived" || quote.status === "deleted")
+    throw conflict();
+}
+
+// Avant le rendu pour éviter une capture inutile, puis sous le verrou du devis
+// pour bloquer aussi les envois simultanés depuis deux onglets.
+export async function checkJournalTitle(
+  quoteId: number,
+  input: { title: string; planId?: string },
+  tx: Prisma.TransactionClient = db,
+) {
+  const plans = await listJournalPlans(quoteId, tx);
+  if (input.planId && plans.find((p) => p.id === input.planId)?.title !== input.title)
+    throw unavailable();
+  const entries = await tx.moodJournalEntry.findMany({ where: { quoteId }, select: { title: true } });
+  const key = journalTitleKey(input.title);
+  if (
+    plans.some((p) => p.id !== input.planId && journalTitleKey(p.title) === key) ||
+    entries.some((e) => journalTitleKey(e.title) === key)
+  ) throw Response.json({ error: "Ce nom d’étape est déjà utilisé dans ce projet." }, { status: 409 });
+}
+
+export async function planJournalStep(
+  quoteId: number,
+  input: { title: string; requestId: string; ownerId: number | null },
+) {
+  return db.$transaction(async (tx) => {
+    await lockJournal(tx, quoteId, input.ownerId);
+    const { requestId, title } = input;
+    const previous = await tx.moodJournalPlan.findUnique({
+      where: { quoteId_requestId: { quoteId, requestId } },
+      select: { id: true },
+    });
+    if (previous) return false;
+    await checkJournalTitle(quoteId, { title }, tx);
+    await tx.moodJournalPlan.create({ data: { quoteId, requestId, title } });
+    return true;
+  });
+}
+
+async function closePlan(tx: Prisma.TransactionClient, quoteId: number, planId: string) {
+  // Ne garder que la clé de la requête initiale, même en cas de nouvel envoi après retrait.
+  const result = await tx.moodJournalPlan.updateMany({
+    where: { quoteId, id: planId },
+    data: { title: null },
+  });
+  if (!result.count) throw unavailable();
+}
+
+export async function cancelJournalPlan(quoteId: number, planId: string, ownerId: number | null) {
+  return db.$transaction(async (tx) => {
+    await lockJournal(tx, quoteId, ownerId);
+    await closePlan(tx, quoteId, planId);
+  });
 }
 
 export async function findJournalRequest(
@@ -56,6 +147,7 @@ export async function getJournalImage(quoteId: number, entryId: string, index: n
 
 type NewEntry = {
   title: string;
+  planId?: string;
   changes: string;
   requestId: string;
   revision: string;
@@ -83,26 +175,23 @@ export async function saveJournalEntry(
   }
 
   return db.$transaction(async (tx) => {
-    await lockQuote(tx, quoteId);
+    await lockJournal(tx, quoteId, input.ownerId);
     // Deux envois de la même étape peuvent avoir terminé le rendu en parallèle.
     const previous = await findJournalRequest(quoteId, input.requestId, tx);
     if (previous) return previous;
     const quote = await tx.quote.findUnique({
       where: { id: quoteId },
-      select: { ownerId: true, state: true, status: true, moodBoard: { select: { state: true } } },
+      select: { state: true, moodBoard: { select: { state: true } } },
     });
     if (!quote) throw new Response("Devis introuvable", { status: 404 });
     if (
-      quote.status === "archived" ||
-      quote.status === "deleted" ||
-      quote.ownerId !== input.ownerId ||
       quote.state !== input.quoteState ||
       !quote.moodBoard ||
       moodRevision(quote.moodBoard.state) !== input.revision
     ) {
-      throw Response.json({ error: "Le devis a changé. Rechargez la page." }, { status: 409 });
+      throw conflict();
     }
-
+    await checkJournalTitle(quoteId, input, tx);
     const last = await tx.moodJournalEntry.findFirst({
       where: { quoteId },
       orderBy: { number: "desc" },
@@ -119,6 +208,7 @@ export async function saveJournalEntry(
       },
       select: metadata,
     });
+    if (input.planId) await closePlan(tx, quoteId, input.planId);
     return entry(saved);
   });
 }

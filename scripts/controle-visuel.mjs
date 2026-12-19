@@ -95,6 +95,7 @@ const PAGES_ARCHI = [
   "/app/catalogue/:fiche",
   "/app/quotes/:devis",
   "/app/quotes/:devis/moodboard",
+  "/app/quotes/:devis/journal",
   "/app/quotes/:devis/carnet",
   "/app/carnets",
   "/app/marques",
@@ -106,6 +107,7 @@ const PAGES_ARCHI = [
 ];
 const PAGES_PUBLIQUES = ["/connexion", "/mot-de-passe-oublie", "/nouveau-mot-de-passe/lien-expire", "/inscription", "/conditions", ...(args.partage ? [`/d/${args.partage}`] : [])];
 const ETATS = [
+  ["/app/quotes/:devis/journal", null, ".project-journal header button"],
   ["/app", ["tel", "tel-320", "ipad"], ".pro-nav-toggle"],
   ["/app/catalogue/:fiche", null, ".product-photo-open"],
   ["/app/catalogue", null, ".dock-pick-quote > button"],

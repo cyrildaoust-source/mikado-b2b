@@ -13,6 +13,10 @@ export type JournalEntry = {
 export const JOURNAL_TITLE = 60;
 export const JOURNAL_CHANGES = 180;
 
+export function journalTitleKey(title: string) {
+  return title.normalize("NFKC").trim().replace(/\s+/gu, " ").toLowerCase();
+}
+
 const date = new Intl.DateTimeFormat("fr-BE", {
   timeZone: "Europe/Brussels", day: "2-digit", month: "2-digit", year: "numeric",
 });

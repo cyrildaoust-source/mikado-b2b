@@ -5,6 +5,7 @@ import {
   fiscalTotals,
   FRANCHISE_NOTICE,
   franchiseView,
+  selectedLines,
   type Line,
   type QuoteState,
 } from "../../domain/quote";
@@ -16,6 +17,7 @@ import {
   plainText,
   retainedRooms,
   type DocumentOptions,
+  type RoomProduct,
 } from "../../domain/documents";
 import { sized } from "../../domain/moodboard";
 
@@ -41,12 +43,20 @@ export function InspirationDocument({
   const mode = s.vatFranchise ? "htva" : s.pdfPriceMode ?? "htva";
   const tvac = mode === "tvac";
   const amountOf = (line: Line) => displayLineTotal(line, mode);
-  const rooms = retainedRooms(s, amountOf).filter((r) => r.products.length);
   const f = fiscalTotals(s);
-  const unconfirmed = tvac && !f.complete;
-  const taxLabel = s.vatFranchise || unconfirmed ? "" : tvac ? t("TVAC") : t("HTVA");
-  const budget = (amount: number) => unconfirmed ? t("À confirmer") : money(amount);
-  const price = (amount: number) => taxLabel ? `${budget(amount)} ${taxLabel}` : budget(amount);
+  const lines = selectedLines(s);
+  // Un taux inconnu empêche le chiffrage TVAC. Un prix en attente, lui,
+  // ne rend incomplets que le produit et les budgets qui le comprennent.
+  const missingVat = tvac && lines.some((l) => !l.pendingQuote && l.taxable && l.vatRate === null);
+  const known = (line: Line) => !line.pendingQuote && line.priceConfirmed;
+  const productKnown = ({ line, options }: RoomProduct) => known(line) && options.every(known);
+  const rooms = retainedRooms(s, amountOf)
+    .filter((r) => r.products.length)
+    .map((r) => ({ ...r, complete: r.products.every(productKnown) }));
+  const taxLabel = s.vatFranchise ? "" : tvac ? t("TVAC") : t("HTVA");
+  const price = (amount: number, confirmed = true) => missingVat || !confirmed
+    ? t("À confirmer")
+    : taxLabel ? `${money(amount)} ${taxLabel}` : money(amount);
   const breakdown = costBreakdown(s, amountOf);
 
   const services = s.extras.filter(
@@ -70,8 +80,8 @@ export function InspirationDocument({
               {roomBudget && (
                 <p className="deck-room-budget">
                   <small>{t("Budget de la pièce")}</small>
-                  <strong>{budget(room.total)}</strong>
-                  {taxLabel && <small>{taxLabel}</small>}
+                  <strong>{room.complete && !missingVat ? money(room.total) : t("À confirmer")}</strong>
+                  {room.complete && !missingVat && taxLabel && <small>{taxLabel}</small>}
                 </p>
               )}
             </header>
@@ -81,7 +91,8 @@ export function InspirationDocument({
               </figure>
             ))}
             <div className={`deck-products${pages.length ? " deck-after-board" : ""}`}>
-              {room.products.map(({ line, produit, finition, options, total }) => {
+              {room.products.map((product) => {
+                const { line, produit, finition, options, total } = product;
                 const src = documentImage(line.image || line.parts?.find((p) => p.image)?.image);
                 const description = o.descriptions && line.variantId ? plainText(line.detail, o.images === "large" ? 260 : 150) : "";
 
@@ -117,7 +128,7 @@ export function InspirationDocument({
                       <p className="deck-product-foot">
                         <span>{t("Quantité {n}", { n: line.qty })}</span>
                         {o.prices === "lines" && (
-                          <strong>{line.priceConfirmed ? price(total) : t("À confirmer")}</strong>
+                          <strong>{price(total, productKnown(product))}</strong>
                         )}
                       </p>
                     </div>
@@ -142,7 +153,7 @@ export function InspirationDocument({
                     <tr key={r.id}>
                       <th>{r.title}</th>
                       <td>{t(plural(r.products.length, "{n} produit", "{n} produits"), { n: r.products.length })}</td>
-                      <td>{price(r.total)}</td>
+                      <td>{price(r.total, r.complete)}</td>
                     </tr>
                   ))}
                 {roomBudget &&
@@ -150,7 +161,7 @@ export function InspirationDocument({
                     <tr key={e.id}>
                       <th>{e.name}</th>
                       <td>{t("Prestation")}</td>
-                      <td>{price(amountOf(e))}</td>
+                      <td>{price(amountOf(e), known(e))}</td>
                     </tr>
                   ))}
                 {roomBudget && breakdown.delivery !== 0 && (
@@ -160,7 +171,7 @@ export function InspirationDocument({
                     <td>{price(breakdown.delivery)}</td>
                   </tr>
                 )}
-                {roomBudget && !unconfirmed && rounding !== 0 && (
+                {roomBudget && f.complete && rounding !== 0 && (
                   <tr>
                     <th>{t("Ajustement d’arrondi fiscal")}</th>
                     <td />
@@ -174,7 +185,7 @@ export function InspirationDocument({
                 <>
                   <p>
                     <span>{t("Total HTVA")}</span>
-                    <strong>{money(f.net)}</strong>
+                    <strong>{lines.every(known) ? money(f.net) : t("À confirmer")}</strong>
                   </p>
                   {f.complete && (
                     <p className="muted">

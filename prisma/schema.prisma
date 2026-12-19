@@ -28,6 +28,7 @@ model Quote {
   moodBoard       MoodBoard?
   moodImages      MoodImage[]
   moodJournal     MoodJournalEntry[]
+  moodPlans       MoodJournalPlan[]
   notes           ProjectNote[]
   notebooks       Notebook[]
   shares          QuoteShare[]
@@ -499,6 +500,18 @@ model MoodImage {
   createdAt DateTime @default(now())
 
   @@index([quoteId])
+}
+
+/// Le nom est effacé à la réalisation ou au retrait. La clé empêche un renvoi tardif de recréer l'étape.
+model MoodJournalPlan {
+  id        String   @id @default(cuid())
+  quoteId   Int
+  quote     Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  requestId String
+  title     String?
+  createdAt DateTime @default(now())
+
+  @@unique([quoteId, requestId])
 }
 
 /// Étapes du mood board, numérotées indépendamment des versions commerciales du devis.

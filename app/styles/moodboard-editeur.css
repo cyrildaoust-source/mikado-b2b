@@ -139,16 +139,42 @@ body:has(.mbe) {
 }
 
 .mbe .mbe-rooms {
+  display: flex;
+  align-items: center;
   min-width: 0;
   border-bottom: var(--trait-1) solid var(--line);
   background: var(--surface);
 }
 .mbe .mbe-rooms > div {
+  min-width: 0;
   display: flex;
   gap: var(--espace-4);
   padding: 0 var(--espace-16);
   overflow-x: auto;
   scrollbar-width: none;
+}
+.mbe .mbe-journal-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--espace-12);
+  margin-left: auto;
+  padding-inline: var(--espace-12);
+}
+.mbe .mbe-journal-open {
+  min-height: var(--taille-44);
+}
+@media (max-width: 1000px) {
+  .mbe .mbe-journal-actions {
+    gap: var(--espace-4);
+    padding-inline: var(--espace-4);
+  }
+  .mbe .mbe-journal-open {
+    width: var(--taille-44);
+  }
+  .mbe .mbe-journal-open span {
+    display: none;
+  }
 }
 .mbe .mbe-rooms > div::-webkit-scrollbar {
   display: none;
@@ -650,6 +676,14 @@ body:has(.mbe) {
   margin-right: auto;
 }
 
+/* Sans plein écran natif, la navigation de l’application ne doit pas
+   masquer « Quitter » et les notifications privées restent hors de la présentation. */
+.mbe:has(.mbe-present-view) {
+  z-index: var(--plan-100);
+}
+body:has(.mbe-present-view) [data-sonner-toaster] {
+  display: none;
+}
 .mbe-present-view {
   position: fixed;
   inset: 0;
@@ -908,6 +942,8 @@ body:has(.mbe) {
     display: none !important;
   }
   .mbe .mbe-room-menu {
+    min-width: 0;
+    flex: 1;
     display: block;
     padding: var(--espace-4) var(--espace-8);
   }
@@ -1060,19 +1096,27 @@ body:has(.mbe) {
   padding: var(--espace-24);
   overflow: auto;
 }
-.mbe .journal-row {
+.project-journal h1 {
+  margin: 0;
+}
+.project-journal h2 {
+  margin: 0;
+  font-size: var(--t-section);
+  font-weight: var(--graisse-500);
+}
+.project-journal .journal-row {
   display: grid;
   align-items: center;
   gap: var(--espace-8);
   padding: var(--espace-16) var(--espace-8);
 }
 @media (max-width: 760px) {
-  .mbe .journal-row[aria-hidden="true"] {
+  .project-journal .journal-row[aria-hidden="true"] {
     display: none;
   }
 }
 @media (min-width: 761px) {
-  .mbe .journal-row {
+  .project-journal .journal-row {
     grid-template-columns: minmax(0, 3fr) var(--taille-100) minmax(0, 5fr) var(--taille-160);
     gap: var(--espace-16);
     padding: var(--espace-12) var(--espace-16);
@@ -1208,6 +1252,10 @@ body:has(.mbe) {
   }
 }
 @media (max-height: 359px) and (orientation: landscape), (max-width: 359px) and (max-height: 420px) {
+  .mbe .mbe-journal-actions {
+    max-width: 100%;
+    margin-inline: auto;
+  }
   .mbe .mbe-room-current {
     overflow: hidden;
     white-space: nowrap;
@@ -1215,6 +1263,11 @@ body:has(.mbe) {
   }
 }
 @media (max-width: 359px) and (height < 300px) {
+  .mbe .mbe-status {
+    width: min-content;
+    white-space: normal;
+    align-items: center;
+  }
   .mbe .mbe-title h1 {
     /* Deux lignes de titre et le devis tiennent à côté de l'état de sauvegarde. */
     font-size: var(--t-small);
@@ -1222,7 +1275,8 @@ body:has(.mbe) {
     overflow-wrap: anywhere;
   }
 }
-@media (width < 300px) {
+/* La largeur réservée au statut néerlandais peut atteindre 131 px. */
+@media (width < 300px), (width < 380px) and (height >= 300px) {
   .mbe .mbe-top {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -1244,13 +1298,23 @@ body:has(.mbe) {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .mbe .mbe-rooms > .mbe-room-menu {
+    padding-inline: var(--espace-4);
+  }
+}
+@media (width < 380px) and (height > 420px) {
+  .pro-app.pro-app-editor .mbe .mbe-top {
+    padding-block: var(--espace-8);
+  }
+}
+@media (width < 300px) {
   .mbe .mbe-tools {
     overflow-x: auto;
     scrollbar-width: none;
   }
 }
 /* ——— Petit téléphone : l'historique passe dans ⋯, les « + » s'effacent ——— */
-@media (max-width: 420px), (orientation: landscape) and (max-width: 640px),
+@media (max-width: 480px), (orientation: landscape) and (max-width: 640px),
   (min-width: 560px) and (max-width: 700px) and (max-height: 760px) {
   .mbe .mbe-history {
     display: none;
@@ -1292,6 +1356,10 @@ body:has(.mbe) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
+  }
+  .mbe .mbe-journal-actions {
+    max-width: 100%;
+    margin-inline: auto;
   }
   .mbe .mbe-room-current {
     overflow: hidden;

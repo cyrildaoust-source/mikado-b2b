@@ -82,7 +82,17 @@ export function Presenter({
       aria-label={tt("Présentation, {title}", { title: current.title })}
       tabIndex={-1}
       onKeyDown={(e) => {
-        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        if (e.key === "Tab") {
+          const controls = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), [tabindex="0"]',
+          ));
+          const index = controls.findIndex((control) => control === document.activeElement);
+          if (index < 0 || (e.shiftKey ? index === 0 : index === controls.length - 1)) {
+            e.preventDefault();
+            controls.at(e.shiftKey ? -1 : 0)?.focus();
+          }
+        } else if (e.key === "ArrowRight" || e.key === "PageDown" ||
+            (e.key === " " && !(e.target instanceof HTMLButtonElement))) {
           e.preventDefault();
           go(1);
         } else if (e.key === "ArrowLeft" || e.key === "PageUp") {

@@ -2103,6 +2103,11 @@ export default function Editor({
                 </DropdownMenuItem>
               </>
             )}
+            {!legacy && q.status !== "deleted" && (
+              <DropdownMenuItem onSelect={() => navigate(`/app/quotes/${q.id}/journal`)}>
+                {tt("Journal du projet")}
+              </DropdownMenuItem>
+            )}
             {active && (
               <>
                 <DropdownMenuItem onSelect={() => navigate(`/app/quotes/${q.id}/moodboard`)}>
