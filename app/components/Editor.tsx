@@ -441,15 +441,17 @@ export default function Editor({
       row?.scrollIntoView({ block: "center" });
     });
   }
-  function focusRoom(section: { id: string; title: string }, only = false, keyboard = false) {
+  function focusRoom(section: { id: string; title: string }, only = false, keyboardSource?: HTMLButtonElement) {
     unfold(section.id);
     if (!locked) {
       setIsolate(only);
       aimRoom(section, true);
     }
     requestAnimationFrame(() => {
+      // Une autre commande a pu prendre le focus avant le rendu de la pièce.
+      if (keyboardSource && document.activeElement !== keyboardSource) return;
       const row = document.getElementById(`lot-${section.id}`);
-      if (keyboard) row?.querySelector<HTMLElement>(".lot-heading")?.focus({ preventScroll: true });
+      if (keyboardSource) row?.querySelector<HTMLElement>(".lot-heading")?.focus({ preventScroll: true });
       row?.scrollIntoView({ block: "start" });
     });
   }
@@ -2420,7 +2422,7 @@ export default function Editor({
                       aria-controls={`lot-${section.id}`}
                       aria-pressed={locked ? undefined : focusedRoom?.id === section.id}
                       disabled={busy}
-                      onClick={(event) => focusRoom(section, false, event.detail === 0)}
+                      onClick={(event) => focusRoom(section, false, event.detail === 0 ? event.currentTarget : undefined)}
                       {...dropProps(`s:${section.id}`, {
                         kind: "section", sectionId: section.id, title: section.title,
                       })}>
