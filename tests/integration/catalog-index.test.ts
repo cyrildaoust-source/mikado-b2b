@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import db from "../../app/db.server";
 import { browseCatalog, shelfDesigners } from "../../app/services/catalog-index.server";
-import { catalogIndex, refreshCatalogIndex } from "../../app/services/catalog-snapshot.server";
+import { catalogIndex, refreshCatalogIndex, syncCatalogBatch } from "../../app/services/catalog-snapshot.server";
 import { CATALOG_PAGE } from "../../app/services/catalog.server";
+import { forgetMemo } from "../../app/services/memo.server";
 import type { Admin } from "../../app/services/shopify-api.server";
 
 process.env.APP_DEMO_MODE = "true";
@@ -197,6 +198,156 @@ test("actualisation partielle, retrait des archives et conservation du dernier i
   await assert.rejects(refreshCatalogIndex(broken, shop), /Panne/);
   const kept = await catalogIndex(broken, shop);
   assert.deepEqual(kept.map((p) => p.id), [product(1).id, product(3).id]);
+});
+
+test("le premier import reprend à la fiche suivante et rattrape les changements depuis le début du relevé", async (t) => {
+  const shop = "reprise.test";
+  const rows = Array.from({ length: 201 }, (_, i) => product(i + 1));
+  const { admin, batches } = shopify(rows);
+  const start = Date.now();
+  let now = start;
+  t.mock.method(Date, "now", () => now);
+  const first = await syncCatalogBatch(admin, shop, 0);
+  assert.equal(first.status, "paused");
+  assert.equal(first.pages, 1);
+  assert.equal(first.resumed, false);
+  assert.equal(await db.readCache.findUnique({ where: { key: `catalogue:v1:${shop}` } }), null);
+
+  now += 10 * 60_000;
+  const second = await syncCatalogBatch(admin, shop, 0);
+  assert.equal(second.status, "complete");
+  assert.equal(second.resumed, true);
+  assert.match(batches[1], /id:>200\b/);
+  assert.deepEqual((await catalogIndex(admin, shop)).map((item) => item.id), rows.map((row) => row.id));
+
+  const changes = shopify([{ ...product(1), status: "ARCHIVED" }]);
+  assert.equal((await syncCatalogBatch(changes.admin, shop, 0)).status, "complete");
+  assert.ok(changes.batches[0].includes(`updated_at:>='${new Date(start - 120_000).toISOString()}'`));
+  assert.deepEqual((await catalogIndex(admin, shop)).map((item) => item.id), rows.slice(1).map((row) => row.id));
+});
+
+test("une panne en cours de reprise conserve les pages reçues et laisse le dernier catalogue complet consultable", async () => {
+  const shop = "reprise-panne.test";
+  const original = product(999);
+  await refreshCatalogIndex(shopify([original]).admin, shop);
+  const rows = Array.from({ length: 401 }, (_, i) => product(i + 1));
+  const { admin, batches } = shopify(rows);
+  assert.equal((await syncCatalogBatch(admin, shop, 0)).status, "paused");
+  assert.deepEqual((await catalogIndex(admin, shop)).map((item) => item.id), [original.id]);
+
+  const broken: Admin = {
+    async graphql(query, options) {
+      if (String(options?.variables?.query).includes("id:>400")) throw Error("Panne Shopify");
+      return admin.graphql(query, options);
+    },
+  };
+  await assert.rejects(syncCatalogBatch(broken, shop, 60_000), /Panne Shopify/);
+  forgetMemo(`catalogue:v1:${shop}`);
+  assert.deepEqual((await catalogIndex(admin, shop)).map((item) => item.id), [original.id]);
+
+  const result = await syncCatalogBatch(admin, shop, 0);
+  assert.equal(result.status, "complete");
+  assert.equal(result.resumed, true);
+  assert.match(batches.at(-1)!, /id:>400\b/);
+  assert.deepEqual((await catalogIndex(admin, shop)).map((item) => item.id), [...rows, original].map((row) => row.id));
+});
+
+test("deux tâches concurrentes sur une boutique ne lisent la page Shopify qu'une fois", async () => {
+  const shop = "occupation.test";
+  const { admin, batches } = shopify([product(1)]);
+  const simultaneous: Admin = {
+    async graphql(query, options) {
+      if (query.includes("query CatalogIndex")) {
+        const other = await syncCatalogBatch(admin, shop, 0);
+        assert.equal(other.status, "busy");
+        assert.equal(other.pages, 0);
+      }
+      return admin.graphql(query, options);
+    },
+  };
+  assert.equal((await syncCatalogBatch(simultaneous, shop, 0)).status, "complete");
+  assert.equal(batches.length, 1);
+});
+
+test("après expiration du verrou, le retour tardif de l'ancienne tâche ne remplace pas le nouvel index", async (t) => {
+  const shop = "reprise-verrou.test";
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const old = shopify([product(1)]);
+  const current = shopify([product(2)]);
+  const delayed: Admin = {
+    async graphql(query, options) {
+      if (query.includes("query CatalogIndex")) {
+        now += 10 * 60_000;
+        assert.equal((await syncCatalogBatch(current.admin, shop, 0)).status, "complete");
+      }
+      return old.admin.graphql(query, options);
+    },
+  };
+  await assert.rejects(syncCatalogBatch(delayed, shop, 0), /autre instance/);
+  assert.deepEqual((await catalogIndex(current.admin, shop)).map((item) => item.id), [product(2).id]);
+});
+
+test("un relevé quotidien incomplet n'efface pas les fiches du dernier index valide", async (t) => {
+  const shop = "renouvellement.test";
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const initial = shopify([product(999)]);
+  await refreshCatalogIndex(initial.admin, shop);
+  const key = `catalogue:v1:${shop}`;
+  const original = await db.readCache.findUniqueOrThrow({ where: { key } });
+  now += 25 * 60 * 60_000;
+  const refresh = shopify(Array.from({ length: 201 }, (_, i) => product(i + 1)));
+  assert.equal((await syncCatalogBatch(refresh.admin, shop, 0)).status, "paused");
+  assert.doesNotMatch(refresh.batches[0], /updated_at:/);
+  const incomplete: Admin = {
+    async graphql() { return Response.json({ data: { products: { nodes: [], pageInfo: {} } } }); },
+  };
+  await assert.rejects(syncCatalogBatch(incomplete, shop, 0), /incomplète/);
+  assert.deepEqual(await db.readCache.findUnique({ where: { key } }), original);
+  assert.equal((await syncCatalogBatch(refresh.admin, shop, 0)).status, "complete");
+  const list = await catalogIndex(refresh.admin, shop);
+  assert.equal(list.length, 201);
+  assert.equal(list.some((item) => item.id === product(999).id), false);
+});
+
+test("une pagination qui revient sur le même identifiant ne publie pas un catalogue tronqué", async () => {
+  const shop = "pagination-bloquee.test";
+  const { admin } = shopify(Array.from({ length: 201 }, (_, i) => product(i + 1)));
+  assert.equal((await syncCatalogBatch(admin, shop, 0)).status, "paused");
+  const stalled: Admin = {
+    async graphql(query, options) {
+      if (!query.includes("query CatalogIndex")) return admin.graphql(query, options);
+      return Response.json({ data: { products: {
+        nodes: [{ ...product(200), status: "ARCHIVED" }], pageInfo: { hasNextPage: true },
+      } } });
+    },
+  };
+  await assert.rejects(syncCatalogBatch(stalled, shop, 0), /Pagination/);
+  assert.equal(await db.readCache.findUnique({ where: { key: `catalogue:v1:${shop}` } }), null);
+  assert.equal((await syncCatalogBatch(admin, shop, 0)).status, "complete");
+  assert.equal((await catalogIndex(admin, shop)).length, 201);
+});
+
+test("un changement de régime TVA invalide les prix du relevé interrompu", async (t) => {
+  const shop = "reprise-tva.test";
+  const { admin, batches } = shopify(Array.from({ length: 201 }, (_, i) => product(i + 1)));
+  assert.equal((await syncCatalogBatch(admin, shop, 0)).status, "paused");
+  forgetMemo("shop");
+  t.after(() => forgetMemo("shop"));
+  const tvac: Admin = {
+    async graphql(query, options) {
+      if (query.includes("query Shop ")) return Response.json({ data: { shop: { taxesIncluded: true } } });
+      return admin.graphql(query, options);
+    },
+  };
+  const result = await syncCatalogBatch(tvac, shop, 60_000);
+  assert.equal(result.status, "complete");
+  assert.equal(result.resumed, false);
+  assert.match(batches[1], /id:>0\b/);
+  const list = await catalogIndex(tvac, shop);
+  assert.equal(list.length, 201);
+  assert.equal(list[120].minPrice, 10_000);
 });
 
 test("si le prix change après indexation, le premier résultat est recalculé avant l’envoi", async () => {

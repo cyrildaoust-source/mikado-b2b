@@ -4214,6 +4214,8 @@ export const nl = {
     "Een merk zoeken",
   "Pagination de la recherche interrompue.": "Het ophalen van de zoekresultaten is onderbroken.",
   "Pagination de l’index du catalogue interrompue.": "De indexering van de catalogus is onderbroken.",
+  "Page du catalogue incomplète.": "De cataloguspagina is onvolledig.",
+  "Synchronisation du catalogue reprise par une autre instance.": "Een andere server heeft de synchronisatie van de catalogus overgenomen.",
   "Pagination des marques interrompue.": "Het ophalen van de merken is onderbroken.",
   "Masquées · {n}": "Verborgen · {n}",
   "Les marques masquées restent visibles ici pour l’équipe.": "Alleen het team kan verborgen merken zien.",

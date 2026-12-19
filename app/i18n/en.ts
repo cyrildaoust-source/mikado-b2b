@@ -4214,6 +4214,8 @@ export const en = {
     "Search for a brand",
   "Pagination de la recherche interrompue.": "Search pagination was interrupted.",
   "Pagination de l’index du catalogue interrompue.": "Catalogue indexing was interrupted.",
+  "Page du catalogue incomplète.": "The catalogue page is incomplete.",
+  "Synchronisation du catalogue reprise par une autre instance.": "Another server has taken over catalogue synchronisation.",
   "Pagination des marques interrompue.": "Brand pagination was interrupted.",
   "Masquées · {n}": "Hidden · {n}",
   "Les marques masquées restent visibles ici pour l’équipe.": "Only the team can see hidden brands.",
