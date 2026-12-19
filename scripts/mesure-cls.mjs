@@ -3197,25 +3197,34 @@ if (pages.includes("/app/catalogue") && fiche) {
   }
 }
 
-// Une police qui arrive après le premier affichage ne doit pas recomposer
-// les lignes du sommaire ni pousser les commandes sous le prix.
-for (const [w, path] of [[375, "/app/quotes/:devis"], [820, "/app/quotes/:devis"], [1440, "/app/catalogue/:fiche"]]) {
+// À 320 px, retarder les feuilles ensemble pour détecter le tout premier
+// rendu du nom long, avant même que les commandes soient interactives.
+// Aux autres largeurs, retenir les polices du sommaire et du prix.
+for (const [w, path, premiereImage = false] of [
+  [320, "/app/quotes/:devis", true],
+  [375, "/app/quotes/:devis"],
+  [820, "/app/quotes/:devis"],
+  [1440, "/app/catalogue/:fiche"],
+]) {
   if (!pages.includes(path)) continue;
-  const page = await browser.newPage({ locale, viewport: { width: w, height: 820 } });
+  const page = await browser.newPage({
+    locale, viewport: { width: w, height: premiereImage ? 780 : 820 },
+    isMobile: premiereImage, hasTouch: premiereImage,
+  });
   await page.addInitScript(INIT);
   let requests = 0;
-  await page.route(/\.woff2$/, async (route) => {
+  await page.route(premiereImage ? /\.css(?:\?|$)/ : /\.woff2$/, async (route) => {
     requests++;
-    await new Promise((resolve) => setTimeout(resolve, 1400));
+    await new Promise((resolve) => setTimeout(resolve, premiereImage ? 200 : 1400));
     await route.continue().catch(() => null);
   });
   const response = await page.goto(base + fill(path));
   await settle(page, 350);
   const shifts = await take(page);
   note({
-    w, kind: "chargement", what: path + " · polices lentes",
-    status: response?.status() ?? 0, cls: sum(shifts), moved: moved(shifts), top: top(shifts),
-    unusable: requests ? "" : "aucune police retardée",
+    w, kind: "chargement", what: path + (premiereImage ? " · titre long, CSS lent" : " · polices lentes"),
+    status: response?.status() ?? 0, cls: sum(shifts, premiereImage), moved: moved(shifts, premiereImage), top: top(shifts),
+    unusable: requests ? "" : "aucune ressource retardée",
   });
   await page.close();
 }

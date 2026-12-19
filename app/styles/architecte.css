@@ -7,9 +7,8 @@
   font-display: block;
   font-weight: 600;
 }
-/* Pendant le chargement, le navigateur réserve la place du titre avec la
-   police locale. À 76 %, Georgia Bold garde les mêmes retours à la ligne
-   que Cormorant 600 sur le devis long de démonstration. */
+/* Pendant le chargement, rapprocher la largeur des titres de celle de
+   Cormorant. Le devis embarque la police exacte dans titre-devis.css. */
 @font-face {
   font-family: TitreProSecours;
   src: local("Georgia Bold"), local("Georgia-Bold");
@@ -52,6 +51,7 @@ body:has(.pro-app[data-espace-pro]) :where(
   padding-left: 0;
 }
 .pro-app[data-espace-pro] :is(.list-header, .dash-head, .catalogue-head, .catalogue-heading) h1,
+.pro-app[data-espace-pro] .quote-title,
 .pro-app[data-espace-pro] .quote-title .titre-champ,
 .pro-app[data-espace-pro] .workspace:not(.product-page) > h1 {
   font-family: var(--police-titre-pro);
@@ -446,6 +446,9 @@ body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [d
 .pro-app[data-espace-pro] .devis-sommaire-total { width: auto; }
 .pro-app[data-espace-pro] .devis-sommaire-total strong { font-size: var(--t-product-total); }
 .pro-app[data-espace-pro] .section-toolbar h2 { font-size: var(--t-products); margin: 0; }
+/* Mesurer le h1 dans la police du champ et garder une largeur de lecture
+   stable sur grand écran, même quand Inter arrive après le titre. */
+.pro-app[data-espace-pro] .quote-title { max-width: min(var(--mesure), var(--taille-960)); }
 .pro-app[data-espace-pro] .quote-title .titre-champ { min-height: 0; padding-block: var(--espace-4); }
 @media (max-width: 1000px) {
   .pro-app[data-espace-pro] .devis-sommaire { top: var(--nav-h); }

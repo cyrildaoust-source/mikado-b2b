@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-// Retenir Inter jusqu'au premier rendu, même sur une connexion rapide.
+// Retenir toutes les polices distantes jusqu'au premier rendu.
 async function verifier(browser, base, locale, width) {
   const page = await browser.newPage({
     locale, viewport: { width, height: 900 }, isMobile: width <= 700,
@@ -13,7 +13,7 @@ async function verifier(browser, base, locale, width) {
     await page.route("**/*", async (route) => {
       const requete = route.request();
       if (new URL(requete.url()).origin !== base) return route.abort();
-      if (requete.resourceType() === "font" && requete.url().includes("inter-latin")) {
+      if (requete.resourceType() === "font") {
         polices++;
         await attente;
       }
@@ -23,6 +23,20 @@ async function verifier(browser, base, locale, width) {
     assert.equal(await page.locator("html").getAttribute("lang"), locale.slice(0, 2));
     await page.locator(".rooms-fold").waitFor();
     const barre = page.locator(".section-toolbar:has(.product-section-title)");
+    // Un retour à la ligne du nom déplace aussi la galerie qui sert de repère
+    // à la barre. Mesurer l'en-tête séparément, au-dessus du bandeau de démo.
+    const entete = () => page.locator(".quote-header").evaluate((el) => {
+      const titre = el.querySelector(".quote-title textarea");
+      const { width, height } = titre.getBoundingClientRect();
+      const actions = el.querySelector(".header-actions").getBoundingClientRect();
+      return {
+        largeur: width,
+        hauteur: height,
+        multiligne: titre.clientHeight > 2 * parseFloat(getComputedStyle(titre).lineHeight),
+        coupe: titre.scrollHeight > titre.clientHeight + 1 || titre.scrollWidth > titre.clientWidth + 1,
+        positionActions: [actions.x, actions.y],
+      };
+    });
     // Partir du haut de la galerie pour inclure les sauts du sommaire,
     // sans compter le bandeau « Démonstration » absent en production.
     const positions = () => barre.evaluate((el) => {
@@ -33,10 +47,14 @@ async function verifier(browser, base, locale, width) {
       });
     });
     const avant = await positions();
+    const initial = await entete();
+    if (width === 320) assert.ok(initial.multiligne, "Le scénario doit afficher un nom long");
+    assert.equal(initial.coupe, false);
     assert.equal(avant.length, 3);
     assert.ok(polices > 0, "Aucune police en attente");
     liberer();
     await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual(await entete(), initial, `L'en-tête a bougé à ${width} px en ${locale}`);
     assert.deepEqual(await positions(), avant, `La barre a bougé à ${width} px en ${locale}`);
 
     // Au premier appui, le bouton doit rester sous la souris jusqu'au clic.
@@ -63,6 +81,6 @@ async function verifier(browser, base, locale, width) {
 
 export default async function stabiliteBarre(browser, base) {
   for (const locale of ["fr-BE", "nl-BE", "en-GB"]) {
-    for (const width of [390, 701, 1440]) await verifier(browser, base, locale, width);
+    for (const width of [320, 390, 701, 1440]) await verifier(browser, base, locale, width);
   }
 }
