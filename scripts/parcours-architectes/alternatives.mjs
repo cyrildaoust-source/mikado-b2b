@@ -34,15 +34,22 @@ async function rechargerVariantes(page) {
     await route.fallback();
   });
 
+  let initial;
   try {
     await page.reload({ waitUntil: "commit" });
-    assert.equal(await choix.getAttribute("value"), valeur);
-    await choix.focus();
+    // Les pièces sont repliées à l’ouverture. Vérifier le choix du HTML
+    // avant tout script, puis l’identité du même élément après hydratation.
+    initial = await page.locator('.product-heading input[type="radio"]:checked').elementHandle({ timeout: 5000 });
+    assert.equal(await initial.getAttribute("value"), valeur);
   } finally { charger(); }
 
   await page.waitForLoadState("networkidle");
   assert.deepEqual(erreurs, []);
-  assert.ok(await choix.evaluate((el) => el === document.activeElement), "Le chargement a remplacé le choix actif");
+  assert.ok(await initial.evaluate((el) => el.isConnected && el.checked), "Le chargement a remplacé le choix actif");
+  await ouvrirPieces(page);
+  assert.equal(await choix.getAttribute("value"), valeur);
+  await choix.focus();
+  assert.ok(await choix.evaluate((el) => el === document.activeElement));
   await page.keyboard.press("ArrowDown");
   assert.notEqual(await choix.getAttribute("value"), valeur);
   assert.equal(await choix.count(), 1);
