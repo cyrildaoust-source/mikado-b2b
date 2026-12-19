@@ -2,7 +2,11 @@
    titre. La feuille de la route suit celle de l'outil et remplace le
    préchargement du WOFF2 sans alourdir les autres écrans. */
 @font-face {
-  font-family: "Cormorant Garamond";
+  font-family: CormorantDevis;
   src: url("@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2?inline") format("woff2");
   font-weight: 600;
+}
+.pro-app[data-espace-pro] .quote-title,
+.pro-app[data-espace-pro] .quote-title .titre-champ {
+  font-family: CormorantDevis, var(--police-titre-pro);
 }
