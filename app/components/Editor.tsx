@@ -46,7 +46,7 @@ import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
 import { DecimalField, NumberField } from "./quote/NumberField";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { useDragPreview } from "./quote/useDragPreview";
 import {
   Link,
   useBlocker,
@@ -1066,6 +1066,7 @@ export default function Editor({
   }
   // Ref en plus de l'état : le navigateur peut envoyer dragover avant le rendu.
   const dragRef = useRef<DragSource | null>(null);
+  const showDragPreview = useDragPreview();
   function blockedDrop(target: DropTarget) {
     if (target.kind !== "group") return false;
     const source = dragRef.current;
@@ -1154,12 +1155,11 @@ export default function Editor({
           e.dataTransfer.setData("text/plain", name);
           dragRef.current = source;
           // La première poignée déplace le bloc entier, les autres une seule variante.
-          // Le navigateur prend son image dès le début du geste.
           const preview = source.kind === "group"
             ? e.currentTarget.closest(".alternative-group")
             : e.currentTarget.parentElement;
-          flushSync(() => setDragging(source));
-          if (preview) e.dataTransfer.setDragImage(preview, 24, 24);
+          if (preview) showDragPreview(e, preview, name);
+          setDragging(source);
         }}
         onDragEnd={() => {
           dragRef.current = null;

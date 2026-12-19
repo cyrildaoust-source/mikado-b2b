@@ -3,7 +3,7 @@ import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useDragPreview } from "./useDragPreview";
 import { X } from "lucide-react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice, usePriceView } from "../ProPrice";
@@ -76,6 +76,7 @@ export function CatalogueBrowser({
   const [redraw, setRedraw] = useState(0);
   const [pages, setPages] = useState<(Pick<Page, "items" | "next"> & { scope: string }) | null>(null);
   const [dragId, setDragId] = useState("");
+  const showDragPreview = useDragPreview();
   const [preview, setPreview] = useState<{
     card: Page["items"][number];
     add: (() => void) | null;
@@ -624,8 +625,8 @@ export function CatalogueBrowser({
                     e.dataTransfer.effectAllowed = "copy";
                     e.dataTransfer.setData("text/plain", p.title);
                     catalogueDrag.current = pair ? { ...p, group: pair.group, mode: pair.mode } : p;
-                    flushSync(() => setDragId(p.id));
-                    e.dataTransfer.setDragImage(e.currentTarget, 24, 24);
+                    showDragPreview(e, e.currentTarget, p.title);
+                    setDragId(p.id);
                     document.documentElement.classList.add("is-dragging-card");
                   }}
                   onDragEnd={() => {

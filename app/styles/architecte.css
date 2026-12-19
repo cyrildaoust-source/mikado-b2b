@@ -787,7 +787,7 @@ body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [d
 .pro-app[data-espace-pro] .quote-lot .drag-row:not(:only-child) > .product-row {
   border-radius: inherit;
 }
-/* Atténuer le contenu sans décolorer le cadre de l’aperçu natif. */
+/* Atténuer le contenu sans décolorer le cadre de la fiche de départ. */
 :is(.alternative-group, .drag-row, .catalogue-item).is-dragging > * {
   opacity: var(--opacite-0-8);
 }
