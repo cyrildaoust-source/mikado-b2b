@@ -56,6 +56,8 @@ async function verifierFlottant(page, source, cible) {
   const droite = width - 28, bas = height - Math.floor(a.height * 3 / 4);
   await page.mouse.move(droite, bas, { steps: 4 });
   const bord = await positionApercu(page, source, cible);
+  const limite = await page.locator(".pro-app[data-espace-pro]").evaluate((app) => app.getBoundingClientRect().right);
+  assert.ok(bord.x + bord.width < limite, "Le bord droit doit rester dans la surface visible de l’application");
   assert.ok(bord.y + bord.height <= bas, "L’aperçu doit remonter au-dessus du pointeur");
   assert.ok(Math.abs(bord.x + bord.width - droite) <= 32, "L’aperçu doit rejoindre le bord droit");
   assert.deepEqual([bord.width, bord.height], [a.width, a.height]);
@@ -84,6 +86,8 @@ export default async function glisser(browser, base) {
   });
 
   async function deplacer(depart, rang, cible, annuler, sousTitre = false) {
+    // Réserver la largeur d’une barre de défilement classique, même sur macOS.
+    const gouttiere = sousTitre ? await page.addStyleTag({ content: "html { width: calc(100% - 15px) }" }) : null;
     const avant = await etat();
     const ligne = depart.locator(".drag-row").nth(rang);
     // La première poignée déplace tout le groupe, les suivantes une variante chacune.
@@ -123,6 +127,7 @@ export default async function glisser(browser, base) {
       await page.mouse.up();
       await page.locator(".drag-preview").waitFor({ state: "detached" });
       await page.locator(".quote-lot .is-dragging, .quote-lot .drop-over").waitFor({ state: "detached" });
+      await gouttiere?.evaluate((el) => el.remove());
       assert.deepEqual(await etat(), avant, "Échap doit préserver les groupes, les choix et le total");
       return;
     }

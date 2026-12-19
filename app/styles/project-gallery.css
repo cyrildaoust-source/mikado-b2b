@@ -210,7 +210,7 @@
   display: flex;
   align-items: center;
   gap: var(--espace-12);
-  width: min(var(--taille-320), calc(100% - 2 * var(--espace-14)));
+  width: min(var(--taille-320), calc(100% - 2 * var(--espace-20)));
   padding: var(--espace-8) var(--espace-12);
   min-height: var(--taille-64);
   border: var(--trait-2) solid var(--mikado);

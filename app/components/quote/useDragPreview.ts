@@ -48,9 +48,13 @@ export function useDragPreview() {
     event.dataTransfer.setDragImage(blank, 0, 0);
 
     const gap = parseFloat(jeton("--espace-14"));
+    const margin = parseFloat(jeton("--espace-20"));
     const move = ({ clientX, clientY }: MouseEvent | ReactDragEvent) => {
-      const right = document.documentElement.clientWidth - preview.offsetWidth - gap;
-      const bottom = document.documentElement.clientHeight - preview.offsetHeight - gap;
+      // Une gouttière de défilement réservée peut réduire la surface peinte
+      // sans changer clientWidth. Garder le cadre entier dans l’application.
+      const edge = Math.min(document.documentElement.clientWidth, app.getBoundingClientRect().right);
+      const right = Math.floor(edge - preview.offsetWidth - margin);
+      const bottom = document.documentElement.clientHeight - preview.offsetHeight - margin;
       const x = Math.max(gap, Math.min(clientX + gap, right));
       const y = clientY + gap <= bottom ? clientY + gap : Math.max(gap, clientY - preview.offsetHeight - gap);
       preview.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
