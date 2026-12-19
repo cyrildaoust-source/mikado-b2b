@@ -19,9 +19,12 @@ async function premiereOuverture(page) {
     };
   });
   try {
+    const avant = await ajouter.boundingBox();
     await Promise.all([page.waitForRequest(module), ajouter.click()]);
-    // L’ancien voile de chargement apparaissait après 150 ms.
-    await page.waitForTimeout(220);
+    await ajouter.getByText("Chargement…").waitFor();
+    const apres = await ajouter.boundingBox();
+    assert.equal(apres.width, avant.width);
+    assert.equal(apres.height, avant.height);
     assert.equal(await surveiller.evaluate((bilan) => bilan(false)), false, "Une fenêtre ou un voile précède le formulaire");
     await page.keyboard.press("Escape");
     const reponse = page.waitForResponse(module);

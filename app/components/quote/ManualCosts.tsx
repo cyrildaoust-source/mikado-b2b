@@ -205,7 +205,7 @@ export function ManualCosts({ line, preset, net, manualGross, rate, measured, ch
           )}
           {subcontract && field("subcontract", t("Sous-traitance (€)"))}
           {preset === "curtains" && (
-            <p className="champ-aide">{t("Saisissez le montant HTVA du sous-traitant. Si la pose est comprise, ne l’ajoutez pas une seconde fois.")}</p>
+            <p className="champ-aide">{t("Indiquez le forfait HTVA de l’atelier. Ajoutez uniquement le tissu ou les heures que vous payez en plus.")}</p>
           )}
           {(!materials || !labour || !subcontract) && (
             <div className="flex flex-wrap gap-x-4">

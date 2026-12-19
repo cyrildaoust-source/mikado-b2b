@@ -142,6 +142,10 @@ export default async function fiches(browser, base) {
     await add();
     await field("room").selectOption({ label: "Salle à manger" });
     await field("preset").selectOption("curtains");
+    const contenu = "Tissu en lin, confection sur mesure et pose compris.";
+    assert.ok(await field("detail").isVisible());
+    assert.equal(await field("detail").inputValue(), "");
+    await field("detail").fill(contenu);
     assert.equal(await field("saleUnit").inputValue(), "");
     assert.equal(await field("hours").count(), 0);
     assert.ok(await field("subcontract").isVisible());
@@ -164,6 +168,7 @@ export default async function fiches(browser, base) {
     const piece = page.locator(".quote-lot").filter({ has: page.getByRole("textbox", { name: "Nom de la pièce Salle à manger" }) });
     await piece.getByRole("button", { name: "Rideaux en lin", exact: true }).click();
     assert.equal(await field("preset").inputValue(), "curtains");
+    assert.equal(await field("detail").inputValue(), contenu);
     assert.equal(await field("subcontract").inputValue(), "120,00");
     assert.match(await text(), /Coût total\s+420,00 €/);
     await click("Annuler");

@@ -298,7 +298,7 @@ export function ManualLineDialog({ entry, rooms, roomId, priceMode = "tvac", onC
             )}
             <div className={measured ? "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-4" : "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-3"}>
               {editableUnit ? (
-                <Champ className={measured ? "" : "col-span-2 sm:col-span-1"} label={t("Prix proposé")}>
+                <Champ className={measured ? "" : "col-span-2 sm:col-span-1"} label={t("Prix de vente")}>
                   <NativeSelect name="saleUnit" className="min-h-touch" value={unit ?? ""}
                     onChange={(e) => changeUnit(isKeyOf(saleUnits, e.target.value) ? e.target.value : null)}>
                     <option value="">{t("Forfait")}</option>
@@ -357,6 +357,10 @@ export function ManualLineDialog({ entry, rooms, roomId, priceMode = "tvac", onC
               {editing ? t("Replier la fiche") : t("Modifier la fiche")}
             </Button>
           </div>
+          <Champ label={t("Description pour le client")}
+            aide={preset === "curtains" ? t("Indiquez si le prix comprend le tissu, la confection et la pose. Précisez les éventuelles options.") : undefined}>
+            <Textarea name="detail" rows={2} maxLength={4000} value={detail} onChange={(e) => setDetail(e.target.value)} />
+          </Champ>
           <div id={formId + "-fiche"} hidden={!editing} className={editing ? "grid min-w-0 gap-3 sm:grid-cols-2" : "hidden"}>
             {kind === "product" && (
               <Champ label={t("Marque")} facultatif>
@@ -366,9 +370,6 @@ export function ManualLineDialog({ entry, rooms, roomId, priceMode = "tvac", onC
             <Champ label={t("Teinte et référence")} facultatif className={kind !== "product" ? "sm:col-span-2" : ""}>
               <Input className="min-h-touch" name="reference" maxLength={120} value={reference}
                 onChange={(e) => setReference(e.target.value)} />
-            </Champ>
-            <Champ label={t("Description")} className="sm:col-span-2">
-              <Textarea name="detail" rows={2} maxLength={4000} value={detail} onChange={(e) => setDetail(e.target.value)} />
             </Champ>
             <div className="sm:col-span-2">
               <ManualVisualInput photo={photo} color={color} onBusy={setBusy} onColor={setColor}

@@ -47,6 +47,6 @@ export const presets: readonly Preset[] = [
   },
   {
     id: "curtains", label: "Rideaux", unit: null, optionalMaterial: "m", subcontract: true,
-    description: "Confection de rideaux sur mesure.",
+    description: "",
   },
 ];
