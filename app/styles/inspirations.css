@@ -79,7 +79,11 @@
 }
 .scene-collection .scene-open:has(img) { aspect-ratio: auto; }
 .scene-collection img { display: block; width: 100%; height: auto; aspect-ratio: auto 1; }
-.scene-mosaic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background-size: 100% 100%; }
+.scene-mosaic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .scene-mosaic img { transition: opacity var(--duree-120ms) var(--mvt-courbe); }
+  .scene-mosaic img[data-scene-pending] { opacity: 0; transition: none; }
+}
 .scene-missing {
   position: absolute;
   inset: 0;

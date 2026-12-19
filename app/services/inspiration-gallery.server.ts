@@ -7,7 +7,7 @@ import { brandRules, CATALOG_PAGE, demoProducts, isVisible, type BrandRule } fro
 import { matchingIds } from "./catalog-index.server";
 import { catalogIndex, type IndexItem } from "./catalog-snapshot.server";
 import { memo } from "./memo.server";
-import { inspirationPreview } from "./inspiration-preview.server";
+import { inspirationColor } from "./inspiration-preview.server";
 import { gql, type Admin } from "./shopify-api.server";
 
 type MediaPage = { nodes: InspirationMedia[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
@@ -55,10 +55,18 @@ function photo(image: string, alt: string, width?: number, height?: number, orig
 
 type Photo = ReturnType<typeof photo>;
 
-type Scene = Photo & { productId: string; views: Photo[]; preview?: string };
+type Scene = Photo & { productId: string; views: Photo[]; color?: string };
 
-// Seule la photo affichée dans la mosaïque a besoin d'un aperçu.
-const hashes = new WeakMap<Photo, string>();
+// Calculer la teinte uniquement pour les vues présentes dans la mosaïque.
+// Elle reste en cache le temps de vie de la photo, sans alourdir la visionneuse.
+const previews = new WeakMap<Photo, { hash: string; color?: string | null }>();
+
+function colorFor(view: Photo) {
+  const preview = previews.get(view);
+  if (!preview) return;
+  if (preview.color === undefined) preview.color = inspirationColor(preview.hash) ?? null;
+  return preview.color ?? undefined;
+}
 
 const limit = Math.min(CATALOG_PAGE, 24);
 
@@ -88,7 +96,7 @@ async function readProducts(admin: Admin, ids: string[], rules: BrandRule[]) {
         const view = photo(img.image, img.alt, img.width, img.height, img.original);
 
         if (newScene(seen, view)) {
-          if (img.thumbhash) hashes.set(view, img.thumbhash);
+          if (img.thumbhash) previews.set(view, { hash: img.thumbhash });
           images.push(view);
         }
       }
@@ -190,7 +198,7 @@ export async function discoveryPage(admin: Admin | null, shop: string, q: string
       const lead = images?.[index];
 
       if (!images || !lead || !newScene(seen, lead)) continue;
-      scenes.push({ productId: id.split("/").pop()!, ...lead, views: images, preview: inspirationPreview(hashes.get(lead)) });
+      scenes.push({ productId: id.split("/").pop()!, ...lead, views: images, color: colorFor(lead) });
     }
   }
 

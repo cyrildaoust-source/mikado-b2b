@@ -32,7 +32,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 type Photo = { sourceKey?: string; image: string; imageKey: string; alt: string; width?: number; height?: number };
 
-type Scene = Photo & { productId: string; id?: number; collection?: string; views?: Photo[]; preview?: string };
+type Scene = Photo & { productId: string; id?: number; collection?: string; views?: Photo[]; color?: string };
 
 type ScenePage = { scenes: Scene[]; next: string | null; failed: boolean };
 
@@ -307,12 +307,16 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, eager, compac
   const { t } = useT();
   const [broken, setBroken] = useState(false);
   const retry = broken && !item.id;
+  const fade = !priority && !compact && !!item.color;
   const label = retry ? t("Réessayer") : saved ? t("Image enregistrée") : t("Enregistrer");
 
   return (
     <li style={position}>
       <button type="button" className="scene-open" onClick={() => retry ? setBroken(false) : open(item)}
-        style={position && item.width && item.height ? { aspectRatio: item.width / item.height } : undefined}
+        style={{
+          aspectRatio: position && item.width && item.height ? item.width / item.height : undefined,
+          backgroundColor: broken ? undefined : item.color,
+        }}
         aria-label={`${label} · ${item.alt}`}>
         {broken ? (
           <span className="scene-missing">
@@ -321,17 +325,22 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, eager, compac
           </span>
         ) : (
           <img alt={item.alt} width={item.width} height={item.height}
-            style={item.preview ? { backgroundImage: `url("${item.preview}")` } : undefined}
             decoding="async" loading={priority || eager ? "eager" : "lazy"} {...(priority && { fetchpriority: "high" })}
             sizes={thumbnailSizes}
             srcSet={widths(item.image, compact ? [180, 240] : [180, 240, 320, 400, 480, 640, 960])}
             src={sized(item.image, compact ? 240 : 640)}
             ref={(img) => {
-              if (!img?.currentSrc || !img.complete) return;
+              if (!img) return;
+              // Une image déjà visible avant l'hydratation reste nette.
+              if (fade) img.toggleAttribute("data-scene-pending", !img.complete);
+              if (!img.currentSrc || !img.complete) return;
               if (img.naturalWidth) measure?.(item, img);
               else setBroken(true);
             }}
-            onLoad={measure && ((event) => measure(item, event.currentTarget))}
+            onLoad={fade || measure ? (event) => {
+              if (fade) event.currentTarget.removeAttribute("data-scene-pending");
+              measure?.(item, event.currentTarget);
+            } : undefined}
             onError={() => setBroken(true)} />
         )}
         {!broken && (
@@ -526,11 +535,10 @@ function Gallery({ entry, target, titles, open }: {
     // le serveur réponde. Préparer la première suite en conservant les images lazy.
     const prime = !prepared && !lead && page?.next === next && !lightNext
       && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches;
-    // Même sur un téléphone peu haut, préparer les données du deuxième lot
-    // avant le premier geste. Les images restent en attente.
-    // Sur débit réduit, anticiper aussi la réponse du serveur après un geste,
-    // en laissant le navigateur décider du chargement des vignettes.
-    const distance = lead ? (lightNext ? 1600 : lead * 2) : prime ? Math.max(1600, thumbnailLead()) : 0;
+    // Sur débit réduit, garder l'avance du premier geste. Ensuite, attendre
+    // environ un demi-écran du bord pour ne pas saturer le transfert en cours.
+    const lightDistance = page?.next === next ? 1600 : Math.round(lead / 4);
+    const distance = lead ? (lightNext ? lightDistance : lead * 2) : prime ? Math.max(1600, thumbnailLead()) : 0;
     // Au repos, une fois la suite prête, ne progresser que si l'écran reste incomplet.
     const waitForScroll = !lead && (prepared || advance);
     const margin = waitForScroll ? "0px" : distance ? `${distance}px` : jeton("--taille-960");

@@ -12,7 +12,7 @@ function product(n: number) {
     id: `gid://shopify/MediaImage/${n}0${i}`,
     image: {
       url: `https://cdn.shopify.com/s/files/1/${n}-${i}.jpg?v=1`, altText: "Lampe", width: 720, height: 900,
-      thumbhash: i === 2 ? "nDmCBQARmEeMdXkFR6d/evqnCId7hnI7KA==" : null,
+      thumbhash: i === 2 ? "rvcZFQJ2h4+IZ4hnh3iHiEC7CqS7" : null,
     },
   });
 
@@ -92,8 +92,11 @@ test("à l'ouverture, les deux lots partent en parallèle et le curseur réutili
   const next = await discoveryPage(admin, shop, "", first.next);
   assert.equal(requests.length, 2);
   assert.equal(new Set([...first.scenes, ...next.scenes].map((p) => p.imageKey)).size, 48);
-  assert.match(first.scenes[0].preview ?? "", /^data:image\/png;base64,/);
-  assert.doesNotMatch(JSON.stringify(next), /thumbhash|review_reference|example\.org/);
+  for (const scene of [...first.scenes, ...next.scenes]) {
+    assert.match(scene.color ?? "", /^#[0-9a-f]{6}$/);
+    assert.ok(scene.views.every((view) => !("color" in view)));
+  }
+  assert.doesNotMatch(JSON.stringify([first, next]), /data:image|thumbhash|rvcZFQJ2|review_reference|example\.org/);
 });
 
 test("les images déjà vues restent identifiables après une actualisation, les suivantes restent accessibles", async () => {
