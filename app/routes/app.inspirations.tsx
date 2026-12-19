@@ -307,7 +307,7 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, eager, compac
   const { t } = useT();
   const [broken, setBroken] = useState(false);
   const retry = broken && !item.id;
-  const fade = !priority && !!item.color;
+  const fade = !priority && !compact && !!item.color;
   const label = retry ? t("Réessayer") : saved ? t("Image enregistrée") : t("Enregistrer");
 
   return (
@@ -535,11 +535,10 @@ function Gallery({ entry, target, titles, open }: {
     // le serveur réponde. Préparer la première suite en conservant les images lazy.
     const prime = !prepared && !lead && page?.next === next && !lightNext
       && window.matchMedia(`(max-width: ${jeton("--rupture-520")})`).matches;
-    // Même sur un téléphone peu haut, préparer les données du deuxième lot
-    // avant le premier geste. Les images restent en attente.
-    // Sur débit réduit, anticiper aussi la réponse du serveur après un geste,
-    // en laissant le navigateur décider du chargement des vignettes.
-    const distance = lead ? (lightNext ? 1600 : lead * 2) : prime ? Math.max(1600, thumbnailLead()) : 0;
+    // Sur débit réduit, garder l'avance du premier geste. Ensuite, attendre
+    // environ un demi-écran du bord pour ne pas saturer le transfert en cours.
+    const lightDistance = page?.next === next ? 1600 : Math.round(lead / 4);
+    const distance = lead ? (lightNext ? lightDistance : lead * 2) : prime ? Math.max(1600, thumbnailLead()) : 0;
     // Au repos, une fois la suite prête, ne progresser que si l'écran reste incomplet.
     const waitForScroll = !lead && (prepared || advance);
     const margin = waitForScroll ? "0px" : distance ? `${distance}px` : jeton("--taille-960");
