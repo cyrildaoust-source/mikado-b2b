@@ -27,7 +27,7 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
   const options = readOptions(kind, url.searchParams);
   const src = await documentSource(c.shop, id, version);
   if (kind === "commercial" && !src.published)
-    throw new Response("Figez une version du devis (« Projet › Documents ») avant de télécharger le devis commercial.", { status: 409 });
+    throw new Response("Figez une version dans « Options PDF » avant de télécharger le devis commercial.", { status: 409 });
   const mode = url.searchParams.get("pdfPriceMode");
   const original = defaultPdfPriceMode(src.state, src.published);
   const override = options.prices !== "none" && !src.state.vatFranchise && isPdfPriceMode(mode)

@@ -124,6 +124,8 @@ export function ShareDialog({
       setCopied(true);
     } catch {
       input.current?.select();
+      // La copie manuelle sera signalée par onCopy, pas par la sélection.
+      return;
     }
     mark.submit({ intent: "share-copied", version }, { method: "post" });
   };
@@ -153,11 +155,6 @@ export function ShareDialog({
           {mode === "link" && live && !url && (
             <Button variant="link" type="button" onClick={() => setConfirm("unshare")}>
               {t("Retirer le lien")}
-            </Button>
-          )}
-          {mode === "pdf" && (
-            <Button variant="secondary" type="button" onClick={onDownload}>
-              {t("Télécharger le PDF")}
             </Button>
           )}
           {mode === "email" && (
@@ -197,6 +194,7 @@ export function ShareDialog({
             ))}
           {mode === "pdf" && !sentAt && (
             <Button
+              variant="secondary"
               type="button"
               onClick={() => {
                 onMarkSent();
@@ -204,6 +202,11 @@ export function ShareDialog({
               }}
             >
               {t("Marquer comme envoyé")}
+            </Button>
+          )}
+          {mode === "pdf" && (
+            <Button type="button" onClick={onDownload}>
+              {t("Télécharger le PDF")}
             </Button>
           )}
         </footer>

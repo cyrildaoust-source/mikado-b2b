@@ -457,6 +457,7 @@ export default function Editor({
     nextNumber = Math.max(0, ...q.revisions.map((r) => r.publishedNumber ?? 0)) + 1,
     ready = Boolean(current?.pdfGeneratedAt),
     fiscal = fiscalTotals(s),
+    liveLink = share && !share.expired && !share.replaced ? share : null,
     olderLink = liveOlderLink({ status: q.status, version: q.version, ready, share }),
     drift = !!decision && decision.offer !== offerFingerprint(s);
   useEffect(() => {
@@ -2061,12 +2062,6 @@ export default function Editor({
           </div>
         </div>
         <div className="header-actions">
-          {!legacy && active && !starting && (
-            <Button className="create-pdf" type="button" variant="secondary"
-              disabled={!interactive || busy} onClick={() => openDocuments("commercial")}>
-              {tt("Créer mon PDF")}
-            </Button>
-          )}
           {q.status === "draft" && !legacy && (
             <Button
               type="button"
@@ -2077,19 +2072,29 @@ export default function Editor({
               {starting ? tt("Ajouter des produits") : tt("Partager")}
             </Button>
           )}
-          {!legacy && !starting && (
-            <Button className="client-preview-open" type="button" variant="secondary"
-              disabled={busy} onClick={() => setModal("client-preview")}>
-              <Eye size={16} aria-hidden="true" />
-              {tt("Aperçu client")}
+          {!legacy && active && !starting && (
+            <Button type="button" variant="secondary"
+              disabled={!interactive || busy} onClick={() => openDocuments("commercial")}>
+              {tt("Options PDF")}
             </Button>
           )}
           <RowMenu
             label={tt("Projet")}
             summary={zipBusy ? tt("Préparation…") : tt("Projet")}
           >
+            {!legacy && !starting && (
+              <DropdownMenuItem disabled={busy} onSelect={() => setModal("client-preview")}>
+                <Eye size={16} aria-hidden="true" />
+                {tt("Aperçu client")}
+              </DropdownMenuItem>
+            )}
             {starting && (
-              <DropdownMenuItem disabled={busy} onSelect={openShare}>{tt("Partager")}</DropdownMenuItem>
+              <>
+                <DropdownMenuItem disabled={busy} onSelect={openShare}>{tt("Partager")}</DropdownMenuItem>
+                <DropdownMenuItem disabled={busy} onSelect={() => openDocuments("inspiration")}>
+                  {tt("Options PDF")}
+                </DropdownMenuItem>
+              </>
             )}
             {active && (
               <>
@@ -2100,11 +2105,6 @@ export default function Editor({
                   {tt("Carnet")}
                 </DropdownMenuItem>
               </>
-            )}
-            {!legacy && active && (
-              <DropdownMenuItem disabled={busy} onSelect={() => openDocuments("inspiration")}>
-                {tt("Documents")}
-              </DropdownMenuItem>
             )}
             {q.revisions.some((r) => r.publishedNumber) && (
               <DropdownMenuItem onSelect={() => setModal("versions")}>{tt("Versions")}</DropdownMenuItem>
@@ -2250,7 +2250,7 @@ export default function Editor({
             {tt("Le client a encore le lien de la R{n}", { n: share.publishedNumber ?? 1 })}
           </strong>
           <p>
-            {tt("Il peut encore l’accepter sans vos modifications. Partagez la nouvelle version pour remplacer ce lien, ou retirez-le.")}
+            {tt("Il peut encore l’accepter sans vos modifications. Le lien se fermera dès que vous figerez une nouvelle version.")}
           </p>
           <Button variant="secondary" type="button" disabled={busy || dirty} onClick={() => setModal("unshare")}>
             {tt("Retirer le lien")}
@@ -2332,7 +2332,6 @@ export default function Editor({
             <Button variant="secondary" disabled={busy} onClick={discard}>
               {tt("Abandonner")}
             </Button>
-            {/* Constat 25 : un seul bouton plein, celui du PDF dans l'en-tête. */}
             <Button variant="secondary" disabled={busy} onClick={retrySave}>
               {tt("Enregistrer")}
             </Button>
@@ -2637,9 +2636,12 @@ export default function Editor({
         <PrepareDialog
           document={{ ...clientDocument, version: nextNumber, issuedAt: undefined }}
           initialMode={modal === "pdf" ? afterPrepare.mode : undefined}
+          forShare={modal === "pdf" && afterPrepare.next === "share"}
+          previousLink={modal === "pdf" && liveLink && (dirty || olderLink)
+            ? liveLink.publishedNumber ?? 1 : undefined}
           refreshNotice={modal === "refresh" ? (
-            share && !share.expired && !share.replaced
-              ? tt("Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.", { n: share.publishedNumber ?? 1, client: clientName })
+            liveLink
+              ? tt("Les prix du catalogue sont relus. Le lien de la R{n} se ferme : {client} ne pourra plus l’accepter ; envoyez-lui la nouvelle version.", { n: liveLink.publishedNumber ?? 1, client: clientName })
               : tt("Les prix du catalogue sont relus et une nouvelle version est figée.")
           ) : undefined}
           translatedError={error || (result?.error && tt(result.error, result.vars))}
@@ -2713,7 +2715,7 @@ export default function Editor({
       {modal === "archive" && (
         <ArchiveDialog
           askReason={canDeclareLoss(q.status)}
-          liveLink={Boolean(share && !share.expired && !share.replaced)}
+          liveLink={Boolean(liveLink)}
           clientName={clientName}
           busy={busy}
           onClose={() => setModal(null)}
