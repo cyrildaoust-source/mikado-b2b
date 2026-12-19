@@ -10,6 +10,7 @@ import { useAutoDismiss } from "../components/useAutoDismiss";
 import { useToast } from "../components/ui/Toast";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useDragPreview } from "../components/quote/useDragPreview";
 import {
   Form,
   isRouteErrorResponse,
@@ -488,6 +489,7 @@ export default function Catalogue() {
     );
   };
   const [dragCard, setDragCard] = useState<Card | null>(null);
+  const showDragPreview = useDragPreview();
   const [dropKey, setDropKey] = useState("");
   const dragRef = useRef<Card | null>(null);
   const dropZone = (key: string, placement: string, where: string) => ({
@@ -1030,8 +1032,8 @@ export default function Catalogue() {
                   e.dataTransfer.effectAllowed = "copy";
                   const qty = e.currentTarget.querySelector<HTMLInputElement>('input[name="qty"]')?.value;
                   dragRef.current = { ...p, qty };
-                  flushSync(() => setDragCard(dragRef.current));
-                  e.dataTransfer.setDragImage(e.currentTarget, 24, 24);
+                  showDragPreview(e, e.currentTarget, p.title);
+                  setDragCard(dragRef.current);
                 }}
                 onDragEnd={() => {
                   dragRef.current = null;
