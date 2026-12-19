@@ -1263,6 +1263,11 @@ body:has(.mbe-present-view) [data-sonner-toaster] {
   }
 }
 @media (max-width: 359px) and (height < 300px) {
+  .mbe .mbe-status {
+    width: min-content;
+    white-space: normal;
+    align-items: center;
+  }
   .mbe .mbe-title h1 {
     /* Deux lignes de titre et le devis tiennent à côté de l'état de sauvegarde. */
     font-size: var(--t-small);
@@ -1271,10 +1276,9 @@ body:has(.mbe-present-view) [data-sonner-toaster] {
   }
 }
 /* La largeur réservée au statut néerlandais peut atteindre 131 px. */
-@media (width < 380px) {
-  .pro-app.pro-app-editor .mbe .mbe-top {
+@media (width < 300px), (width < 380px) and (height >= 300px) {
+  .mbe .mbe-top {
     display: grid;
-    padding-block: var(--espace-4);
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-rows: minmax(var(--touch), auto) auto;
     row-gap: 0;
@@ -1296,6 +1300,11 @@ body:has(.mbe-present-view) [data-sonner-toaster] {
   }
   .mbe .mbe-rooms > .mbe-room-menu {
     padding-inline: var(--espace-4);
+  }
+}
+@media (width < 380px) and (height > 420px) {
+  .pro-app.pro-app-editor .mbe .mbe-top {
+    padding-block: var(--espace-8);
   }
 }
 @media (width < 300px) {
