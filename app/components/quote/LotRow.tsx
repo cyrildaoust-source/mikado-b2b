@@ -10,7 +10,7 @@ import { RowMenu } from "../ui/RowMenu";
 import { manualCaption } from "../../domain/manual-display";
 import { isManualLine, ManualIcon } from "./ManualLineVisuals";
 import { ManualVisual } from "./ManualVisual";
-import { RadioGroupItem } from "./VariantRadios";
+import { VariantRadioItem } from "../ui/variant-radio-group";
 import { Textarea } from "~/components/ui/textarea";
 
 export function LotRow({
@@ -67,7 +67,7 @@ export function LotRow({
     >
       <div className="product-heading">
         {hasAlternatives && (
-          <RadioGroupItem
+          <VariantRadioItem
             value={lot.id}
             aria-label={t("Retenir {name}", { name: lot.name })}
           />

@@ -15,7 +15,7 @@ import { DropdownMenuItem } from "../ui/DeferredMenu";
 import { RowMenu } from "../ui/RowMenu";
 import { Disclosure } from "../Disclosure";
 import { Checkbox } from "~/components/ui/checkbox";
-import { RadioGroupItem } from "./VariantRadios";
+import { VariantRadioItem } from "../ui/variant-radio-group";
 import { Textarea } from "~/components/ui/textarea";
 
 /**
@@ -98,7 +98,7 @@ export function ProductRow({
           />
         )}
         {hasAlternatives && (
-          <RadioGroupItem
+          <VariantRadioItem
             value={i.id}
             aria-label={t("Retenir {name}", { name: i.name })}
           />
