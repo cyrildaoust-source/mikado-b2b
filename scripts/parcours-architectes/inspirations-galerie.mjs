@@ -280,7 +280,7 @@ async function galerie(browser, base, width, height, index) {
 // Couper uniquement le bloc différé. La page est lisible mais la promesse
 // de la suite n'est ni résolue ni rejetée par le navigateur.
 async function fluxInterrompu(browser, base) {
-  const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 390, height: 320 });
+  const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 240, height: 320 });
   let coupe = false;
   const curseurs = [];
   try {
@@ -300,11 +300,12 @@ async function fluxInterrompu(browser, base) {
     const images = page.locator(".scene-open img");
     await page.locator(".scene-wait").first().waitFor();
     const position = await images.nth(7).evaluate((image) => {
-      const top = Math.floor(image.getBoundingClientRect().bottom + scrollY);
+      const top = Math.floor(image.getBoundingClientRect().bottom + scrollY) + 100;
       scrollTo({ top, behavior: "instant" });
       return top;
     });
     await images.nth(15).waitFor();
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
     assert.equal(await page.evaluate(() => scrollY), position, "Recul du défilement à la reprise");
     assert.ok(curseurs.length > 0 && new Set(curseurs).size === curseurs.length);
     assert.deepEqual(await page.pageErrors(), []);
