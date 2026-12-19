@@ -733,9 +733,6 @@ s-section h3 {
 .catalogue-item {
   position: relative;
 }
-.catalogue-item.is-dragging {
-  opacity: var(--opacite-0-45);
-}
 .catalogue-card {
   display: block;
   color: inherit;
@@ -1311,9 +1308,6 @@ s-section > small {
 }
 .alternative-group + .alternative-group {
   border-top: var(--trait-1) solid var(--line);
-}
-.alternative-group.is-dragging {
-  opacity: var(--opacite-0-45);
 }
 
 .line-head,

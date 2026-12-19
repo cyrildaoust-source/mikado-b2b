@@ -783,10 +783,16 @@ body:has(.pro-app[data-espace-pro="admin"]) :is([data-slot="dialog-content"], [d
 .catalogue-pane .catalogue-card {
   border-radius: var(--radius-card);
 }
-/* L’aperçu natif reprend le fond de la ligne ou de la carte glissée. */
-.drag-row:has(> .drag-handle:active),
-.alternative-group.is-dragging .drag-row,
-.catalogue-pane .catalogue-item[draggable=true]:is(:active, .is-dragging) {
+/* Le fond d’une variante retenue suit exactement l’arc du contour. */
+.pro-app[data-espace-pro] .quote-lot .drag-row:not(:only-child) > .product-row {
+  border-radius: inherit;
+}
+/* Atténuer le contenu sans décolorer le cadre de l’aperçu natif. */
+:is(.alternative-group, .drag-row, .catalogue-item).is-dragging > * {
+  opacity: var(--opacite-0-8);
+}
+:is(.alternative-group, .drag-row, .catalogue-item).is-dragging {
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 .quote-lot .product-heading :is(.product-thumb, .product-placeholder) {

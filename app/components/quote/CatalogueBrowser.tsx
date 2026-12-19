@@ -3,6 +3,7 @@ import { categoryOf, groupOf, OTHER_CATEGORY } from "../../domain/categories";
 import { tidy } from "../../domain/typography";
 import { dashed } from "../../domain/format";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { X } from "lucide-react";
 import { PriceViewMenu } from "../PriceViewMenu";
 import { CataloguePrice, usePriceView } from "../ProPrice";
@@ -623,7 +624,8 @@ export function CatalogueBrowser({
                     e.dataTransfer.effectAllowed = "copy";
                     e.dataTransfer.setData("text/plain", p.title);
                     catalogueDrag.current = pair ? { ...p, group: pair.group, mode: pair.mode } : p;
-                    setDragId(p.id);
+                    flushSync(() => setDragId(p.id));
+                    e.dataTransfer.setDragImage(e.currentTarget, 24, 24);
                     document.documentElement.classList.add("is-dragging-card");
                   }}
                   onDragEnd={() => {
