@@ -4358,8 +4358,12 @@ export const en = {
     "The folder could not be prepared. Please try again.",
   "Partager":
     "Share",
-  "Créer mon PDF":
-    "Create my PDF",
+  "Options PDF":
+    "PDF options",
+  "Figez la R{n} avant de choisir comment la partager. Rien n’est envoyé à cette étape.":
+    "Save R{n} before choosing how to share it. Nothing is sent at this step.",
+  "Si vous figez cette version, le lien de la R{n} cessera de fonctionner.":
+    "If you save this version, the link to R{n} will stop working.",
   "Versions":
     "Versions",
   "PDF de la R{n}":
@@ -4372,8 +4376,8 @@ export const en = {
     "Full folder (ZIP)",
   "Figer une nouvelle version":
     "Save a new version",
-  "Il peut encore l’accepter sans vos modifications. Partagez la nouvelle version pour remplacer ce lien, ou retirez-le.":
-    "They can still accept it without your changes. Share the new version to replace this link, or withdraw it.",
+  "Il peut encore l’accepter sans vos modifications. Le lien se fermera dès que vous figerez une nouvelle version.":
+    "They can still accept it without your changes. The link will stop working as soon as you save a new version.",
   "Archivé, en lecture seule.":
     "Archived, read-only.",
   "le brouillon":

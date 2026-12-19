@@ -38,6 +38,13 @@ export default async function (browser, base) {
     await conflit(premier);
     await b.reload({ waitUntil: "networkidle" });
     await b.getByText(/Délai trop long.*Report en janvier/).waitFor();
+    await b.getByRole("button", { name: "Projet", exact: true }).click();
+    await b.getByRole("menuitem", { name: "Aperçu client" }).click();
+    const apercu = b.getByRole("dialog", { name: "Aperçu client" });
+    await apercu.getByRole("region", { name: "Aperçu client" }).waitFor();
+    assert.equal(await apercu.getByRole("button", { name: "Préparer le partage" }).count(), 0);
+    await b.keyboard.press("Escape");
+    await apercu.waitFor({ state: "hidden" });
 
     await a.goto(base + path, { waitUntil: "networkidle" });
     await restaurer();

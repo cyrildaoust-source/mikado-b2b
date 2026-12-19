@@ -4358,8 +4358,12 @@ export const nl = {
     "Het dossier kon niet worden voorbereid. Probeer het opnieuw.",
   "Partager":
     "Delen",
-  "Créer mon PDF":
-    "Mijn pdf maken",
+  "Options PDF":
+    "Pdf-opties",
+  "Figez la R{n} avant de choisir comment la partager. Rien n’est envoyé à cette étape.":
+    "Leg R{n} vast en kies daarna hoe u deze versie wilt delen. In deze stap wordt niets verstuurd.",
+  "Si vous figez cette version, le lien de la R{n} cessera de fonctionner.":
+    "Als u deze versie vastlegt, werkt de link naar R{n} niet meer.",
   "Versions":
     "Versies",
   "PDF de la R{n}":
@@ -4372,8 +4376,8 @@ export const nl = {
     "Volledig dossier (ZIP)",
   "Figer une nouvelle version":
     "Nieuwe versie vastleggen",
-  "Il peut encore l’accepter sans vos modifications. Partagez la nouvelle version pour remplacer ce lien, ou retirez-le.":
-    "Hij kan ze nog aanvaarden zonder uw wijzigingen. Deel de nieuwe versie om deze link te vervangen, of trek hem in.",
+  "Il peut encore l’accepter sans vos modifications. Le lien se fermera dès que vous figerez une nouvelle version.":
+    "De klant kan deze versie nog aanvaarden zonder uw wijzigingen. De link vervalt zodra u een nieuwe versie vastlegt.",
   "Archivé, en lecture seule.":
     "Gearchiveerd, alleen-lezen.",
   "le brouillon":

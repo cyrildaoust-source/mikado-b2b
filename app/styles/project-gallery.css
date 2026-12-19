@@ -208,11 +208,15 @@
   .pro-app[data-espace-pro] .devis-sommaire:has(.project-views) .devis-sommaire-total > span { flex-basis: auto; }
 }
 @media (max-width: 700px) {
-  .pro-app[data-espace-pro] .header-actions:has(.client-preview-open) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .pro-app .quote-header .header-actions button {
+    padding-inline: var(--espace-8);
+    min-height: var(--touch);
   }
-  .pro-app[data-espace-pro] .header-actions .client-preview-open svg { display: none; }
-  .pro-app[data-espace-pro] .header-actions .create-pdf:nth-last-child(3) {
+  .pro-app .quote-header .header-actions:has(> button + button) {
+    grid-template-columns: repeat(2, minmax(max-content, 1fr)) max-content;
+    gap: var(--espace-6);
+  }
+  .pro-app .quote-header .header-actions > .row-menu:only-child {
     grid-column: 1 / -1;
   }
 }

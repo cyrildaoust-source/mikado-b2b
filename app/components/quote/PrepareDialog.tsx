@@ -12,6 +12,8 @@ import { PdfPriceChoice } from "./PdfPriceChoice";
 export function PrepareDialog({
   document,
   initialMode,
+  forShare,
+  previousLink,
   refreshNotice,
   translatedError,
   busy,
@@ -25,6 +27,8 @@ export function PrepareDialog({
 }: {
   document: ComponentProps<typeof QuoteDocument>;
   initialMode?: PdfPriceMode;
+  forShare: boolean;
+  previousLink?: number;
   refreshNotice?: string;
   translatedError?: string;
   busy: boolean;
@@ -45,7 +49,11 @@ export function PrepareDialog({
 
   return (
     <Modal
-      title={refreshNotice ? t("Figer la R{n} ?", { n: version }) : t("Figer la R{n}", { n: version })}
+      title={forShare
+        ? t("Préparer le partage")
+        : refreshNotice
+          ? t("Figer la R{n} ?", { n: version })
+          : t("Figer la R{n}", { n: version })}
       wide
       className="document-preview-dialog"
       stable="xl"
@@ -70,8 +78,15 @@ export function PrepareDialog({
       )}
     >
       <p>
-        {refreshNotice ?? t("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: version })}
+        {refreshNotice ?? (forShare
+          ? t("Figez la R{n} avant de choisir comment la partager. Rien n’est envoyé à cette étape.", { n: version })
+          : t("Vérifiez le client, les produits et les conditions. La R{n} ne changera plus ; le brouillon reste modifiable.", { n: version }))}
       </p>
+      {previousLink !== undefined && (
+        <p className="notice">
+          {t("Si vous figez cette version, le lien de la R{n} cessera de fonctionner.", { n: previousLink })}
+        </p>
+      )}
       {translatedError && <p role="alert" className="error">{translatedError}</p>}
       {!client && (
         <p className="notice">

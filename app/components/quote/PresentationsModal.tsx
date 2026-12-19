@@ -168,7 +168,7 @@ export function PresentationsModal({
   );
   return (
     <Modal
-      title={t("Documents")}
+      title={t("Options PDF")}
       wide
       stable="xl"
       className="presentation-dialog"
