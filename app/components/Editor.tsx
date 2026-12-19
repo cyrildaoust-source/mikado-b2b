@@ -1452,7 +1452,8 @@ export default function Editor({
   };
   const productsSection = (
     <s-section>
-      <div className="section-toolbar">
+      {/* Les largeurs réservées en CSS doivent rester les mêmes entre l'appui et le clic. */}
+      <div className="section-toolbar" data-no-steady="">
         {hasRooms ? (
           <div className="product-section-title">
             <h2 ref={productsTitle} tabIndex={-1}>{tt("Produits")}</h2>
@@ -1467,7 +1468,7 @@ export default function Editor({
             )}
           </div>
         ) : <span className="muted">{tt("Prix unitaires HTVA")}</span>}
-        {!locked && <div className={emptyDraft ? "draft-actions" : undefined}>
+        {!locked && <div className={emptyDraft ? "draft-actions" : hasRooms ? "quote-add-actions" : undefined}>
           <Button variant="secondary" onClick={() => setNewLot(true)}>{tt("Ajouter une pièce")}</Button>
           {emptyDraft && (
             <>
@@ -1766,7 +1767,7 @@ export default function Editor({
   );
   const optionsSection = (
     <s-section heading={tt("Prestations")}>
-      <div className="section-toolbar">
+      <div className="section-toolbar" data-no-steady="">
         <p className="muted">
           {tt("Frais du projet, comme les déplacements ou la coordination du chantier.")}
         </p>
@@ -2097,7 +2098,7 @@ export default function Editor({
             <ShareStatus share={share} />
           </div>
         </div>
-        <div className="header-actions">
+        <div className="header-actions" data-no-steady="">
           {q.status === "draft" && !legacy && (
             <Button
               type="button"

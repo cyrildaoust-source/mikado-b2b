@@ -277,6 +277,8 @@
   .project-room-header h2 { font-size: var(--t-section); }
 }
 @container devis (max-width: 520px) {
+  /* Laisser le montant à côté du compteur quand Inter remplace la police locale. */
+  .room-tile > span:last-child { column-gap: var(--espace-8); }
   .product-view-list { margin-left: auto; }
   .pro-app[data-espace-pro] .devis-sommaire-total { width: 100%; }
   .pro-app[data-espace-pro] .devis-sommaire-total > span { flex-basis: auto; }
@@ -370,9 +372,9 @@
   font-weight: var(--graisse-400);
 }
 
-/* Le passage de la grille mobile à la barre horizontale doit être immédiat. */
-.pro-app[data-espace-pro] .section-toolbar > div > button {
-  transition-property: background-color, border-color, box-shadow, color, scale;
+/* Au chargement comme au changement de grille, ne pas animer les dimensions. */
+.pro-app[data-espace-pro] :is(.quote-header .header-actions, .devis-sommaire, .section-toolbar) button {
+  transition-property: background-color, border-color, box-shadow, color, opacity, scale;
 }
 .pro-app[data-espace-pro] .section-toolbar .product-section-title {
   display: flex;
@@ -383,13 +385,46 @@
   white-space: nowrap;
   gap: var(--espace-8);
 }
+/* Réserver la place du titre avant l'arrivée d'InterTitres. La commande de
+   repli reste à sa droite et le texte reste libre de grandir au zoom. */
+.product-section-title > h2 { min-inline-size: var(--taille-80); }
+.product-section-title > h2:lang(en) { min-inline-size: var(--taille-88); }
+.product-section-title > h2:lang(nl) { min-inline-size: var(--taille-100); }
+
+/* La grille mobile répartit déjà la place. Sur ordinateur, les boutons
+   alignés à droite ne doivent pas repousser leurs voisins en changeant de police. */
+@media (min-width: 701px) {
+  .quote-header .header-actions > [data-variant=default] { min-inline-size: var(--taille-92); }
+  .quote-header .header-actions > [data-variant=default]:is(:lang(en), :lang(nl)) { min-inline-size: var(--taille-72); }
+  .quote-header .header-actions > [data-variant=secondary] { min-inline-size: var(--taille-120); }
+  .quote-header .header-actions > [data-variant=secondary]:lang(nl) { min-inline-size: var(--taille-110); }
+
+  .quote-add-actions {
+    --ajout-piece: var(--taille-150);
+    --ajout-produits: var(--taille-170);
+  }
+  .quote-add-actions:lang(en) {
+    --ajout-piece: var(--taille-110);
+    --ajout-produits: var(--taille-128);
+  }
+  .quote-add-actions:lang(nl) {
+    --ajout-piece: var(--taille-180);
+    --ajout-produits: var(--taille-180);
+  }
+  .quote-add-actions > [data-variant=secondary] { min-inline-size: var(--ajout-piece); }
+  .quote-add-actions > [data-variant=default] { min-inline-size: var(--ajout-produits); }
+  .section-toolbar .manual-add:only-child { min-inline-size: var(--taille-190); }
+  .section-toolbar .manual-add:only-child:lang(en) { min-inline-size: var(--taille-128); }
+}
 /* Les deux libellés occupent la même cellule pour garder la largeur la plus grande. */
 .product-section-title .rooms-fold {
   display: inline-grid;
+  min-inline-size: var(--taille-100);
   color: var(--mikado);
   font-size: var(--t-meta);
   white-space: nowrap;
 }
+.product-section-title .rooms-fold:lang(nl) { min-inline-size: var(--taille-128); }
 .rooms-fold::before, .rooms-fold > span { grid-area: 1 / 1; }
 .rooms-fold::before { content: attr(data-measure); visibility: hidden; }
 /* Indiquer l’attente dans le bouton sans déplacer les commandes voisines. */
