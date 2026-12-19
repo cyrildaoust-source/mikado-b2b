@@ -257,14 +257,14 @@ export function ManualLineDialog({ entry, rooms, roomId, priceMode = "tvac", onC
         <div className={service ? "grid min-w-0 gap-2" : "grid min-w-0 gap-3 sm:grid-cols-3"}>
           {destinations.length > 0 && (
             <Champ className="sm:col-span-3" label={t("Pièce")}>
-              <NativeSelect name="room" className="min-h-touch" defaultValue={roomId === UNASSIGNED_ROOM ? "" : roomId ?? ""}>
+              <NativeSelect centered name="room" className="min-h-touch" defaultValue={roomId === UNASSIGNED_ROOM ? "" : roomId ?? ""}>
                 <option value="">{t("À répartir")}</option>
                 {destinations.map((room) => <option key={room.id} value={room.id}>{room.title || t("Produits")}</option>)}
               </NativeSelect>
             </Champ>
           )}
           {!service && <Champ label={t("Modèle")}>
-            <NativeSelect name="preset" className="min-h-touch" value={preset}
+            <NativeSelect centered name="preset" className="min-h-touch" value={preset}
               onChange={(e) => choosePreset(e.target.value)}>
               {presets.map((p) => <option key={p.id} value={p.id}>{t(p.label)}</option>)}
             </NativeSelect>
@@ -299,7 +299,7 @@ export function ManualLineDialog({ entry, rooms, roomId, priceMode = "tvac", onC
             <div className={measured ? "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-4" : "grid min-w-0 grid-cols-2 items-start gap-2 sm:grid-cols-3"}>
               {editableUnit ? (
                 <Champ className={measured ? "" : "col-span-2 sm:col-span-1"} label={t("Prix de vente")}>
-                  <NativeSelect name="saleUnit" className="min-h-touch" value={unit ?? ""}
+                  <NativeSelect centered name="saleUnit" className="min-h-touch" value={unit ?? ""}
                     onChange={(e) => changeUnit(isKeyOf(saleUnits, e.target.value) ? e.target.value : null)}>
                     <option value="">{t("Forfait")}</option>
                     {keysOf(saleUnits).map((u) => <option key={u} value={u}>{t(saleUnits[u])}</option>)}
@@ -381,7 +381,7 @@ export function ManualLineDialog({ entry, rooms, roomId, priceMode = "tvac", onC
                   onCheckedChange={(v) => { setShipping(v === true); setDelivery(undefined); }} />
                 {t("Article à livrer")}
               </label>
-              <NativeSelect name="delivery" aria-label={t("Livraison")} className="min-h-touch" value={delivery ?? ""}
+              <NativeSelect centered name="delivery" aria-label={t("Livraison")} className="min-h-touch" value={delivery ?? ""}
                 onChange={(e) => {
                   const v = e.target.value;
 

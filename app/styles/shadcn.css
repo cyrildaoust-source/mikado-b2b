@@ -142,6 +142,33 @@ body:has(.catalogue-dock) [data-sonner-toaster][data-y-position="bottom"] {
   outline-offset: var(--espace-moins-1);
 }
 
+/* La flèche et la coche restent en marge, sans décaler le texte. */
+:is(select, [data-slot="select-trigger"])[data-centered] {
+  padding-inline: var(--espace-32);
+  text-align: center;
+  text-align-last: center;
+}
+[data-slot="select-trigger"][data-centered] {
+  position: relative;
+  min-height: var(--touch);
+  justify-content: center;
+}
+[data-slot="select-trigger"][data-centered] > svg {
+  position: absolute;
+  inset-inline-end: var(--espace-12);
+}
+[data-slot="select-trigger"][data-centered] > [data-slot="select-value"] {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-slot="select-content"][data-centered] [data-slot="select-item"] {
+  justify-content: center;
+  padding-inline: var(--espace-32);
+  text-align: center;
+}
+
 /* Les formulaires utilisables sans script gardent leur sélection native. */
 @supports (appearance: base-select) {
   select[data-slot="native-select"],
@@ -150,6 +177,30 @@ body:has(.catalogue-dock) [data-sonner-toaster][data-y-position="bottom"] {
   }
   select[data-slot="native-select"]::picker-icon {
     display: none;
+  }
+  select[data-slot="native-select"][data-centered] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    height: auto;
+    min-height: var(--touch);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  select[data-slot="native-select"][data-centered]::picker(select) {
+    box-sizing: border-box;
+    inline-size: anchor-size(width);
+    min-inline-size: 0;
+  }
+  select[data-slot="native-select"][data-centered] option {
+    position: relative;
+    justify-content: center;
+    padding-inline: var(--espace-32);
+    text-align: center;
+  }
+  select[data-slot="native-select"][data-centered] option::checkmark {
+    position: absolute;
+    inset-inline-start: var(--espace-12);
   }
   select[data-slot="native-select"]::picker(select) {
     margin-block: var(--espace-4);

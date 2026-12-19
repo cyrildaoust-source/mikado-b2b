@@ -109,5 +109,15 @@ export default async function prestations(browser, base) {
     await save(() => inline.press("Enter"));
     assert.equal(await inline.inputValue(), "242,00");
     assert.equal(await row.getByLabel("Prix hors TVA").inputValue(), "200,00");
+    await page.getByRole("button", { name: "Nouveau devis", exact: true }).click();
+    await page.locator(".draft-actions").waitFor();
+    const trigger = page.getByRole("button", { name: "Ajouter une prestation", exact: true });
+    await trigger.press("Enter");
+    await dialog.getByLabel("Désignation").fill("Coordination");
+    await net.fill("150");
+    await dialog.getByRole("button", { name: "Ajouter la prestation", exact: true }).press("Enter");
+    await trigger.and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Tab");
+    await page.getByRole("checkbox", { name: "Inclure Coordination" }).and(page.locator(":focus")).waitFor();
   } finally { await page.close(); }
 }

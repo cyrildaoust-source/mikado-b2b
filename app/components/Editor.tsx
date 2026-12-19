@@ -441,7 +441,7 @@ export default function Editor({
       row?.scrollIntoView({ block: "center" });
     });
   }
-  function focusRoom(section: { id: string; title: string }, only = false) {
+  function focusRoom(section: { id: string; title: string }, only = false, keyboard = false) {
     unfold(section.id);
     if (!locked) {
       setIsolate(only);
@@ -449,6 +449,7 @@ export default function Editor({
     }
     requestAnimationFrame(() => {
       const row = document.getElementById(`lot-${section.id}`);
+      if (keyboard) row?.querySelector<HTMLElement>(".lot-heading")?.focus({ preventScroll: true });
       row?.scrollIntoView({ block: "start" });
     });
   }
@@ -1432,6 +1433,7 @@ export default function Editor({
   function manualTrigger(kind: "product" | "service") {
     const waiting = waitingManual && manual?.kind === kind && !manual.line && !("variantOf" in manual);
     const props = {
+      id: `add-manual-${kind}`,
       onFocus: ManualLineDialog.preload,
       onPointerEnter: ManualLineDialog.preload,
       "aria-busy": waiting || undefined,
@@ -1511,7 +1513,8 @@ export default function Editor({
             title: section.title,
           })}
         >
-          <div className={showPictures ? "lot-heading" : "lot-heading room-heading"}>
+          <div className={showPictures ? "lot-heading" : "lot-heading room-heading"}
+            role="group" aria-label={section.title || tt("Produits")} tabIndex={-1}>
             {section.id === UNASSIGNED_ROOM ? <strong>{tt("À répartir")}</strong> : <TitreChamp
               disabled={locked}
               className="text-base leading-snug md:text-base"
@@ -2417,7 +2420,7 @@ export default function Editor({
                       aria-controls={`lot-${section.id}`}
                       aria-pressed={locked ? undefined : focusedRoom?.id === section.id}
                       disabled={busy}
-                      onClick={() => focusRoom(section)}
+                      onClick={(event) => focusRoom(section, false, event.detail === 0)}
                       {...dropProps(`s:${section.id}`, {
                         kind: "section", sectionId: section.id, title: section.title,
                       })}>
