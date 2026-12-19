@@ -1030,7 +1030,8 @@ export default function Catalogue() {
                   e.dataTransfer.effectAllowed = "copy";
                   const qty = e.currentTarget.querySelector<HTMLInputElement>('input[name="qty"]')?.value;
                   dragRef.current = { ...p, qty };
-                  setDragCard(dragRef.current);
+                  flushSync(() => setDragCard(dragRef.current));
+                  e.dataTransfer.setDragImage(e.currentTarget, 24, 24);
                 }}
                 onDragEnd={() => {
                   dragRef.current = null;

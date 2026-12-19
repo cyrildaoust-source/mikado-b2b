@@ -171,8 +171,39 @@
 .quote-lot .drag-row:not(:only-child):focus {
   z-index: var(--plan-1);
 }
-.quote-lot .alternative-group:has(> .drag-row:only-child:focus),
-.quote-lot .drag-row:not(:only-child):focus {
+.quote-lot .alternative-group:not(.is-dragging, .drop-over):has(> .drag-row:only-child:focus),
+.quote-lot .drag-row:not(:only-child, .is-dragging):focus {
+  outline: var(--trait-2) solid var(--mikado);
+  outline-offset: var(--espace-moins-2);
+}
+/* Le contour passe au-dessus des photos, des fonds de sélection et des séparateurs. */
+.quote-lot .alternative-group:is(.is-dragging, .drop-over) {
+  position: relative;
+  border-color: transparent;
+}
+.quote-lot .alternative-group:is(.is-dragging, .drop-over) .drag-row:focus,
+.quote-lot .drag-row.is-dragging:focus {
+  outline: none;
+}
+.quote-lot .drag-row.is-dragging { z-index: var(--plan-1); }
+.quote-lot .alternative-group:is(.is-dragging, .drop-over)::after,
+.quote-lot .drag-row.is-dragging::after,
+.catalogue-item.is-dragging::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--plan-2);
+  border: var(--trait-2) solid var(--mikado);
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* Le bloc possède déjà un filet extérieur de 1 px. */
+.quote-lot .alternative-group:is(.is-dragging, .drop-over)::after {
+  inset: var(--espace-moins-1);
+}
+.drop-panel .over {
+  border-color: transparent;
+  border-radius: var(--radius-card);
   outline: var(--trait-2) solid var(--mikado);
   outline-offset: var(--espace-moins-2);
 }

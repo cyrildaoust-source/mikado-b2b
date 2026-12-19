@@ -46,6 +46,7 @@ import type { IssueView } from "../services/delivery-issues.server";
 import type { ActiveShare } from "../services/share.server";
 import { DecimalField, NumberField } from "./quote/NumberField";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import {
   Link,
   useBlocker,
@@ -1136,10 +1137,14 @@ export default function Editor({
         onDragStart={(e) => {
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData("text/plain", name);
-          const row = e.currentTarget.parentElement;
-          if (row) e.dataTransfer.setDragImage(row, 24, 24);
           dragRef.current = source;
-          setDragging(source);
+          // La première poignée déplace le bloc entier, les autres une seule variante.
+          // Le navigateur prend son image dès le début du geste.
+          const preview = source.kind === "group"
+            ? e.currentTarget.closest(".alternative-group")
+            : e.currentTarget.parentElement;
+          flushSync(() => setDragging(source));
+          if (preview) e.dataTransfer.setDragImage(preview, 24, 24);
         }}
         onDragEnd={() => {
           dragRef.current = null;
@@ -1587,8 +1592,7 @@ export default function Editor({
               className={`alternative-group${dropAt === `g:${g.id}` ? " drop-over" : ""}${
                 catalogueTarget?.group === g.id ? " is-target" : ""
               }${
-                (dragging?.kind === "group" && dragging.groupId === g.id) ||
-                (dragging?.kind === "line" && g.items.some((line) => line.id === dragging.lineId))
+                dragging?.kind === "group" && dragging.groupId === g.id
                   ? " is-dragging"
                   : ""
               }`}
@@ -1599,7 +1603,10 @@ export default function Editor({
               })}
             >
               {alternatives(g, g.items.map((i, n) => (
-                <div className="drag-row" key={i.id} id={`edit-product-${i.id}`} tabIndex={-1}>
+                <div
+                  className={dragging?.kind === "line" && dragging.lineId === i.id ? "drag-row is-dragging" : "drag-row"}
+                  key={i.id} id={`edit-product-${i.id}`} tabIndex={-1}
+                >
                   {dragHandle(
                     n
                       ? { kind: "line", lineId: i.id }

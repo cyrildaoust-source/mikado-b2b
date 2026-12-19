@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
+import { verifierContour } from "../contour-devis.mjs";
 import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 
 async function deposer(page, carte, cible) {
   const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
 
   try {
+    await carte.evaluate((el) => el.closest(".catalogue-item").scrollIntoView({ block: "center", behavior: "instant" }));
     await carte.dispatchEvent("dragstart", { dataTransfer });
     await cible.waitFor();
+    await verifierContour(page.locator(".catalogue-item.is-dragging"));
     await cible.dispatchEvent("dragover", { dataTransfer });
+    await verifierContour(cible);
     await cible.dispatchEvent("drop", { dataTransfer });
     await carte.dispatchEvent("dragend", { dataTransfer });
   } finally {
