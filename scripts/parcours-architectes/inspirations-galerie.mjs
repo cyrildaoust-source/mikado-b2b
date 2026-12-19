@@ -277,6 +277,74 @@ async function galerie(browser, base, width, height, index) {
   }
 }
 
+// La seconde photo doit déjà être en route quand on appuie sur la flèche.
+async function photoSuivante(browser, base) {
+  const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 939, height: 652 });
+  const fenetre = page.locator(".scene-dialog");
+  const detail = "https://cdn.shopify.com/test/detail.svg";
+  const suite = Promise.withResolvers();
+  let demandes = 0;
+  let svg;
+  try {
+    // Servir le SVG « Détail » de la démo via le réseau au lieu de l’intégrer au HTML.
+    await page.route(base + "/app/inspirations", async (route) => {
+      const response = await route.fetch();
+      const dessin = /data:image\/svg\+xml;charset=utf-8,([^"\\\s]*D%C3%A9tail[^"\\\s]*)/g;
+      const body = (await response.text()).replace(dessin, (_, source) => {
+        svg = decodeURIComponent(source);
+        return detail;
+      });
+      await route.fulfill({ response, body });
+    });
+    await page.route(detail + "*", async (route) => {
+      demandes++;
+      await suite.promise;
+      await route.fulfill({ contentType: "image/svg+xml", body: svg });
+    });
+    await page.goto(base + "/app/inspirations", { waitUntil: "networkidle" });
+    assert.ok(svg, "Seconde vue de la démo absente");
+    const [requete] = await Promise.all([
+      page.waitForRequest(detail + "*"),
+      page.locator(".scene-open").first().click(),
+    ]);
+    await fenetre.getByRole("button", { name: "Projet", exact: true }).click();
+    const active = fenetre.locator('.scene-detail img:visible:not([aria-hidden="true"])').first();
+    await active.evaluate((img) => img.decode());
+    const position = () => fenetre.evaluate(async (el) => {
+      await document.fonts.ready;
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      const panneau = el.querySelector(".modal-scroll");
+      const cadres = [el, ...el.querySelectorAll(".scene-steppers button")].map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [x, y, width, height];
+      });
+      return { cadres, scrollY, defilement: [el, panneau].map((e) => [e.scrollTop, e.scrollHeight - e.clientHeight]) };
+    });
+    const avant = await position();
+    assert.ok(avant.defilement.every(([haut, ecart]) => haut === 0 && ecart <= 1), "Défilement superflu à l’ouverture");
+    await fenetre.getByRole("button", { name: "Photo suivante" }).click();
+    await fenetre.getByText("2 / 2", { exact: true }).waitFor();
+    assert.deepEqual(await position(), avant, "La fenêtre ou les flèches ont bougé pendant le chargement");
+    await fenetre.getByRole("button", { name: "Liste personnelle" }).click();
+    const enregistrer = fenetre.getByRole("button", { name: "Enregistrer", exact: true });
+    assert.ok(await enregistrer.isDisabled(), "Une photo en attente peut être enregistrée");
+    suite.resolve();
+    await page.waitForFunction((url) => {
+      const image = document.querySelector('.scene-detail img:not([hidden], [aria-hidden="true"])');
+      return image?.currentSrc === url && image.complete && image.naturalWidth > 0;
+    }, requete.url());
+    assert.equal(await active.evaluate((img) => img.currentSrc), requete.url());
+    await fenetre.locator('button[type="submit"]:enabled').waitFor();
+    await fenetre.getByRole("button", { name: "Projet", exact: true }).click();
+    assert.deepEqual(await position(), avant, "La seconde photo déplace les commandes");
+    assert.equal(demandes, 1, "La seconde photo a été demandée deux fois");
+    assert.deepEqual(await page.pageErrors(), []);
+  } finally {
+    suite.resolve();
+    await page.close();
+  }
+}
+
 // Couper uniquement le bloc différé. La page est lisible mais la promesse
 // de la suite n'est ni résolue ni rejetée par le navigateur.
 async function fluxInterrompu(browser, base) {
@@ -315,6 +383,7 @@ async function fluxInterrompu(browser, base) {
 }
 
 export default async function inspirationsGalerie(browser, base) {
+  await photoSuivante(browser, base);
   await petitEcran(browser, base);
   await premierBalayage(browser, base, true, true);
   await premierBalayage(browser, base, true);

@@ -117,18 +117,29 @@
   align-items: start;
 }
 .scene-detail, .scene-save { display: grid; gap: var(--espace-16); min-width: 0; margin: 0; }
-.scene-detail img {
-  display: block;
+.scene-frame {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
   border-radius: var(--radius-field);
   background: var(--field);
-  width: 100%;
   height: clamp(var(--taille-120), calc(var(--taille-92dvh) - var(--taille-220)), var(--taille-380));
+}
+.scene-frame > * { grid-area: 1 / 1; }
+.scene-frame img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 .scene-photo-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--espace-12); }
 .scene-photo-actions a { padding-inline: var(--espace-4); min-height: var(--touch); }
-.scene-steppers { justify-content: center; gap: var(--espace-8); }
-.scene-steppers span { font-variant-numeric: tabular-nums; }
+.scene-steppers { justify-content: center; flex-wrap: nowrap; gap: var(--espace-8); }
+.scene-steppers button { width: var(--touch); height: var(--touch); padding: 0; }
+.scene-steppers span { font-variant-numeric: tabular-nums; text-align: center; overflow-wrap: anywhere; }
+/* Réserver la largeur du dernier numéro dès la première vue, même pour 9 → 10. */
+.scene-steppers span::before { content: attr(data-max); display: block; height: 0; visibility: hidden; }
 .scene-switch { display: flex; align-items: stretch; gap: var(--espace-4); }
 .scene-switch button { flex: 1 1 0; min-width: 0; min-height: var(--touch); }
 .scene-switch [aria-pressed=true] { background: var(--field); color: var(--bleu-mikado-pro); outline: var(--trait-1) solid currentColor; outline-offset: 0; }
@@ -162,7 +173,7 @@
   .scene-photo-actions { gap: var(--espace-4); justify-content: space-evenly; }
   .scene-switch button { padding-inline: var(--espace-4); }
   .scene-dialog .scene-layout { grid-template-columns: minmax(0, 1fr); gap: var(--espace-16); }
-  .scene-detail img { height: clamp(var(--taille-120), calc(var(--taille-92dvh) - var(--taille-400)), var(--taille-240)); }
+  .scene-frame { height: clamp(var(--taille-120), calc(var(--taille-92dvh) - var(--taille-400)), var(--taille-240)); }
   .scene-detail, .scene-save { gap: var(--espace-8); }
 }
 
@@ -213,13 +224,13 @@
     min-height: max-content;
     scrollbar-gutter: auto;
   }
-  .scene-dialog .scene-detail img { height: var(--taille-65dvh); }
+  .scene-dialog .scene-frame { height: var(--taille-65dvh); }
   .scene-actions .scene-cancel { display: inline-flex; }
 }
 @media (max-width: 520px) {
   .inspiration-page .scene-tabs { flex-wrap: wrap; row-gap: 0; }
   .scene-tabs a { justify-content: center; }
-  .scene-dialog :is(.scene-switch, .scene-actions, .scene-steppers) { flex-wrap: wrap; gap: var(--espace-4); }
+  .scene-dialog :is(.scene-switch, .scene-actions) { flex-wrap: wrap; gap: var(--espace-4); }
   .scene-dialog :is(button, .scene-photo-actions a), .inspiration-page :is(.list-header, .scene-tools) > a,
   .inspiration-page .scene-paging button {
     min-width: 0;
@@ -230,8 +241,8 @@
   }
   .scene-dialog :is(.scene-save, .scene-detail) { grid-template-columns: minmax(0, 1fr); }
   .inspiration-page .scene-paging button { height: auto; }
-  .scene-dialog .scene-steppers { max-width: 100%; }
-  .scene-dialog .scene-steppers button, .inspiration-page .scene-search :is(button, a) {
+  .scene-dialog .scene-steppers { max-width: 100%; gap: var(--espace-4); }
+  .inspiration-page .scene-search :is(button, a) {
     width: var(--touch);
     height: var(--touch);
     padding: 0;
