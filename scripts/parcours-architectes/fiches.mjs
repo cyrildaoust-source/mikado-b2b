@@ -40,6 +40,38 @@ export default async function fiches(browser, base) {
 
   try {
     await add();
+    const room = field("room");
+    for (const [width, height] of [[320, 568], [390, 844], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await room.click();
+      await dialog.locator("select[name=room]:open").waitFor();
+      const metrics = await room.evaluate((select) => {
+        const bounds = select.getBoundingClientRect();
+        const style = getComputedStyle(select);
+        const option = select.selectedOptions[0];
+        const row = option.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(option);
+        const text = range.getBoundingClientRect();
+        return {
+          align: style.textAlign, left: style.paddingLeft, right: style.paddingRight,
+          dx: text.left + text.width / 2 - (bounds.left + bounds.width / 2),
+          dy: text.top + text.height / 2 - (row.top + row.height / 2),
+          fits: row.left >= bounds.left && row.right <= bounds.right && row.width > 0,
+        };
+      });
+      assert.equal(metrics.align, "center");
+      assert.equal(metrics.left, metrics.right);
+      assert.ok(metrics.fits && Math.abs(metrics.dx) <= 1 && Math.abs(metrics.dy) <= 1,
+        `« À répartir » mal centré à ${width} px : ${JSON.stringify(metrics)}`);
+      await page.keyboard.press("Escape");
+      await dialog.locator("select[name=room]:not(:open)").waitFor();
+      assert.ok(await dialog.isVisible(), "Échap doit refermer la liste sans quitter le formulaire");
+      await room.selectOption({ index: 1 });
+      assert.ok(await room.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1),
+        "Le nom de la pièce déborde du champ fermé");
+      await room.selectOption("");
+    }
     await field("preset").selectOption("paint");
     assert.equal(await field("saleUnit").inputValue(), "m2");
     assert.equal(await field("materialUnit").inputValue(), "l");

@@ -171,7 +171,7 @@ export function AddToQuote({
         {ordered.length > 0 && (
           <label>
             {t("Pièce")}
-            <ChoiceSelect label={t("Pièce")} name="room" value={room} onChange={setRoom}
+            <ChoiceSelect centered label={t("Pièce")} name="room" value={room} onChange={setRoom}
               disabled={!panel} describedBy={panel ? undefined : "emplacement-unique"}
               options={[
                 ...(panel ? [{ value: "project", label: t("À répartir") }] : []),

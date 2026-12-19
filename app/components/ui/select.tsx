@@ -54,6 +54,8 @@ function SelectContent({
   align = "center",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  // Sur écran tactile, les flèches de survol repoussent la liste en plein balayage.
+  const touch = position === "popper" && typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -68,7 +70,7 @@ function SelectContent({
         align={align}
         {...props}
       >
-        <SelectScrollUpButton />
+        {!touch && <SelectScrollUpButton />}
         <SelectPrimitive.Viewport
           className={cn(
             "p-1",
@@ -78,7 +80,7 @@ function SelectContent({
         >
           {children}
         </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
+        {!touch && <SelectScrollDownButton />}
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   )

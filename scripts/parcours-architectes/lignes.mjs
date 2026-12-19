@@ -28,6 +28,17 @@ export default async function lignes(browser, base) {
   const title = "Banquette sur mesure";
   const menu = button("Autres actions pour " + title);
   try {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await add.press("Enter");
+    await room.and(page.locator(":focus")).waitFor();
+    assert.ok(await room.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const view = el.closest(".modal-scroll").getBoundingClientRect();
+      return box.top >= view.top && box.bottom <= view.bottom;
+    }), "Sur un écran court, le premier champ actif est hors de la zone de saisie");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await page.setViewportSize({ width: 1440, height: 900 });
     await add.click();
     await room.waitFor();
     assert.equal(await room.locator("option:checked").innerText(), "À répartir");
@@ -169,6 +180,7 @@ export default async function lignes(browser, base) {
     assert.equal(await shipping.isChecked(), false);
     await submit("Ajouter le produit");
     await dialog.waitFor({ state: "hidden" });
+    await add.and(page.locator(":focus")).waitFor();
     await ouvrirPieces(page);
     await button("Meuble sur mesure").waitFor();
   } finally { await page.close(); }

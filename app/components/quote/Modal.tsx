@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { Dialog, DialogHeader, DialogContent, DialogTitle } from "../ui/dialog";
 
@@ -16,6 +16,15 @@ export function useDialogOpener() {
     },
     onCloseAutoFocus(event: Event) {
       const target = opener.current;
+      // Le premier ajout remplace les actions du devis vide par celles de chaque section.
+      if (target?.id && !target.isConnected) {
+        const replacement = document.getElementById(target.id);
+        if (replacement) {
+          event.preventDefault();
+          replacement.focus();
+        }
+        return;
+      }
       if (!target?.isConnected) return;
       event.preventDefault();
       const summary = target.closest("details:not([open])")?.querySelector("summary");
@@ -51,6 +60,16 @@ export function Modal({
   className?: string;
 }) {
   const focus = useDialogOpener();
+  useEffect(() => {
+    if (!CSS.supports("selector(select:open)")) return;
+    // Laisser le navigateur fermer la liste avant que Radix ne ferme toute la fiche.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && event.target instanceof Element && event.target.closest("select:open"))
+        event.stopPropagation();
+    };
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, []);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
@@ -75,7 +94,13 @@ export function Modal({
                 'input:not([type="hidden"],[type="checkbox"],[type="radio"],:disabled,[readonly]),textarea:not(:disabled,[readonly])',
               )
             : null;
-          (field ?? box).focus({ preventScroll: true });
+          const viewport = field?.closest(".modal-scroll")?.getBoundingClientRect();
+          const input = field?.getBoundingClientRect();
+          const clipped = viewport && input && (input.top < viewport.top || input.bottom > viewport.bottom);
+          const first = clipped
+            ? box.querySelector<HTMLElement>('select:not(:disabled,[aria-hidden="true"]), [data-slot="select-trigger"]:not(:disabled)')
+            : field;
+          (first ?? box).focus({ preventScroll: true });
         }}
         onCloseAutoFocus={focus.onCloseAutoFocus}
       >

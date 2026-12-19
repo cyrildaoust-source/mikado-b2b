@@ -6,7 +6,7 @@ type Choice = { value: string; label: string; detail?: string };
 const fullLabel = (choice: Choice) => [choice.label, choice.detail].filter(Boolean).join(" · ");
 
 export function ChoiceSelect({
-  label, options, value, onChange, name, disabled, describedBy, inline = false, compact = !!name, placeholder, contentClassName, nativeWhenShort,
+  label, options, value, onChange, name, disabled, describedBy, inline = false, compact = !!name, placeholder, contentClassName, nativeWhenShort, centered,
 }: {
   label: string;
   options: readonly Choice[];
@@ -20,6 +20,7 @@ export function ChoiceSelect({
   placeholder?: string;
   contentClassName?: string;
   nativeWhenShort?: boolean;
+  centered?: boolean;
 }) {
   const control = useRef<HTMLSelectElement>(null);
   const [parts, setParts] = useState<typeof import("./ui/select")>();
@@ -68,7 +69,7 @@ export function ChoiceSelect({
   // La fiche produit doit aussi pouvoir envoyer son formulaire sans JavaScript.
   if (short || !parts) {
     return (
-      <NativeSelect ref={control} systemPicker={short} name={name} className="min-h-touch" disabled={disabled} aria-label={label} aria-describedby={describedBy}
+      <NativeSelect ref={control} centered={centered} systemPicker={short} name={name} className="min-h-touch" disabled={disabled} aria-label={label} aria-describedby={describedBy}
         value={current?.value ?? ""} onChange={(event) => choose(event.target.value)}>
         {placeholder && <option value="" disabled>{placeholder}</option>}
         {options.map((item) => <option key={item.value} value={item.value}>{fullLabel(item)}</option>)}
@@ -79,7 +80,7 @@ export function ChoiceSelect({
 
   return (
     <Select value={current ? "option:" + current.value : ""} onValueChange={(v) => choose(v.slice("option:".length))} disabled={disabled}>
-      <SelectTrigger data-field={name} aria-label={label} aria-describedby={describedBy} title={current && fullLabel(current)}
+      <SelectTrigger data-field={name} data-centered={centered || undefined} aria-label={label} aria-describedby={describedBy} title={current && fullLabel(current)}
         className="w-full min-w-0 cursor-pointer gap-3 bg-background px-3.5 py-2.5 text-left whitespace-normal shadow-none data-[size=default]:h-auto min-h-touch hover:border-muted-foreground data-[state=open]:border-(--choix)">
         {inline && <span className="shrink-0 text-muted-foreground">{label}</span>}
         <span className={compact ? "min-w-0 flex-1 truncate font-medium" : "min-w-0 flex-1 leading-snug font-medium wrap-anywhere"}
@@ -87,7 +88,7 @@ export function ChoiceSelect({
           <SelectValue placeholder={placeholder}>{current && fullLabel(current)}</SelectValue>
         </span>
       </SelectTrigger>
-      <SelectContent position="popper" align="start" sideOffset={2} collisionPadding={12}
+      <SelectContent position="popper" align="start" sideOffset={2} collisionPadding={12} data-centered={centered || undefined}
         className={`w-(--radix-select-trigger-width) max-h-[min(var(--taille-380),var(--radix-select-content-available-height))] rounded-lg border-border shadow-lg [&_[data-radix-select-viewport]]:min-w-0 ${contentClassName ?? ""}`}>
         {options.map((item) => (
           <SelectItem key={item.value} value={"option:" + item.value} textValue={item.label} data-value={item.value}

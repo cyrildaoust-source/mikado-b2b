@@ -23,7 +23,7 @@ function snapshot(control: HTMLSelectElement) {
   }
 }
 
-export function SelectFallback({ control, size }: { control: HTMLSelectElement; size: "default" | "sm" }) {
+export function SelectFallback({ control, size, centered }: { control: HTMLSelectElement; size: "default" | "sm"; centered?: boolean }) {
   const [field, setField] = useState(() => snapshot(control))
   useLayoutEffect(() => {
     const sync = () => setField(snapshot(control))
@@ -53,13 +53,13 @@ export function SelectFallback({ control, size }: { control: HTMLSelectElement; 
       control.dispatchEvent(new Event("input", { bubbles: true }))
       control.dispatchEvent(new Event("change", { bubbles: true }))
     }}>
-      <SelectTrigger size={size} aria-label={field.title}
+      <SelectTrigger size={size} aria-label={field.title} data-centered={centered || undefined}
         aria-labelledby={control.getAttribute("aria-labelledby") ?? undefined}
         aria-describedby={control.getAttribute("aria-describedby") ?? undefined}
         aria-required={control.required} className="w-full min-w-0 bg-background text-left pointer-coarse:min-h-touch">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent position="popper" sideOffset={4} collisionPadding={10}
+      <SelectContent position="popper" sideOffset={4} collisionPadding={10} data-centered={centered || undefined}
         className="w-(--radix-select-trigger-width) rounded-lg border-border shadow-lg">
         {field.options.filter((item) => !item.hidden).map((item) =>
           <SelectItem key={item.value} value={item.value} disabled={item.disabled}

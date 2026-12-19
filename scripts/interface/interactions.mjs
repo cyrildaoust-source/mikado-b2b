@@ -408,7 +408,13 @@ async function rooms(page, origin, reduced) {
   const preview = page.locator(".room-tile").first();
   const image = await preview.locator("img").first().getAttribute("src");
   await preview.press("Enter");
-  await page.locator(".room-tile:focus[aria-pressed=true]").waitFor();
+  const heading = page.locator(".quote-lot").first().locator(".lot-heading:focus");
+  await heading.waitFor();
+  assert.equal(await preview.getAttribute("aria-pressed"), "true");
+  assert.ok(await heading.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= innerHeight;
+  }), "Le focus doit suivre la pièce visible au clavier");
   assert.equal(await page.locator(".quote-lot:visible").count(), 3);
   assert.equal(await expanded(), 1);
   await ouvrirGalerie(page);
