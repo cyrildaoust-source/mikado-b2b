@@ -420,13 +420,21 @@ function Gallery({ entry, target, titles, open }: {
   useEffect(() => {
     if (!incoming) return;
     let active = true;
+    // Une coupure après le HTML peut perdre le bloc qui résout la promesse,
+    // même si le serveur a bien répondu. Reprendre alors le même curseur.
+    const timer = window.setTimeout(() => finish(null), 6000);
     const finish = (result: ScenePage | null) => {
       if (!active) return;
+      active = false;
+      window.clearTimeout(timer);
       if (result && !result.failed && incoming.cursor === next) setPrepared(result);
       setIncoming(null);
     };
     void incoming.scenes.then(finish, () => finish(null));
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [incoming, next]);
 
   useEffect(() => {
@@ -567,6 +575,9 @@ function Gallery({ entry, target, titles, open }: {
   );
 
   const secondBatchLead = firstSwipe ? advance || (lead ? 8 : 0) : 0;
+  // Réserver la place dès le HTML. Après un geste, la garder jusqu'au
+  // montage des cartes, y compris entre la fin du flux et la requête de secours.
+  const waiting = !!incoming || (!!lead && (loading || (!failed && page?.next === next)));
   const batches = page ? gallery.batches : [{ offset: 0, scenes: collection }];
 
   if (!count && !collection.length && !next) {
@@ -595,7 +606,7 @@ function Gallery({ entry, target, titles, open }: {
           {next && ends.map((style, index) => (
             <li className="scene-marker" aria-hidden="true" key={index}
               style={style} ref={index === 0 ? sentinel : undefined}>
-              {loading && !!lead && <div className="scene-wait">{waitingTiles}</div>}
+              {waiting && <div className="scene-wait">{waitingTiles}</div>}
             </li>
           ))}
         </ul>

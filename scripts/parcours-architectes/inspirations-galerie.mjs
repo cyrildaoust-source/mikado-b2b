@@ -277,11 +277,48 @@ async function galerie(browser, base, width, height, index) {
   }
 }
 
+// Couper uniquement le bloc différé. La page est lisible mais la promesse
+// de la suite n'est ni résolue ni rejetée par le navigateur.
+async function fluxInterrompu(browser, base) {
+  const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 390, height: 320 });
+  let coupe = false;
+  const curseurs = [];
+  try {
+    await page.route(base + "/app/inspirations", async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      const body = html.replace(/<script[^>]*>window\.__reactRouterContext\.streamController\.enqueue\("P\d+:[\s\S]*?<\/script>/, "");
+      coupe = body !== html;
+      await route.fulfill({ response, body });
+    });
+    page.on("request", (req) => {
+      const cursor = new URL(req.url()).searchParams.get("apres");
+      if (cursor) curseurs.push(cursor);
+    });
+    await page.goto(base + "/app/inspirations", { waitUntil: "domcontentloaded" });
+    assert.ok(coupe, "Le bloc différé doit avoir été supprimé");
+    const images = page.locator(".scene-open img");
+    await page.locator(".scene-wait").first().waitFor();
+    const position = await images.nth(7).evaluate((image) => {
+      const top = Math.floor(image.getBoundingClientRect().bottom + scrollY);
+      scrollTo({ top, behavior: "instant" });
+      return top;
+    });
+    await images.nth(15).waitFor();
+    assert.equal(await page.evaluate(() => scrollY), position, "Recul du défilement à la reprise");
+    assert.ok(curseurs.length > 0 && new Set(curseurs).size === curseurs.length);
+    assert.deepEqual(await page.pageErrors(), []);
+  } finally {
+    await page.close();
+  }
+}
+
 export default async function inspirationsGalerie(browser, base) {
   await petitEcran(browser, base);
   await premierBalayage(browser, base, true, true);
   await premierBalayage(browser, base, true);
   await premierBalayage(browser, base, false);
+  await fluxInterrompu(browser, base);
   await galerie(browser, base, 320, 568, 0);
   await galerie(browser, base, 768, 1024, 1);
   await galerie(browser, base, 1440, 900, 2);

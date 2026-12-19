@@ -137,14 +137,14 @@
   .scene-gallery .scene-open:hover { outline: var(--trait-2) solid var(--mikado); outline-offset: var(--espace-3); }
 }
 @media (max-width: 1000px) {
-  .scene-wait > :nth-child(-n + 6) { display: block; }
+  .scene-wait > :nth-child(-n + 5) { display: block; }
   .scene-collection { column-count: 3; }
   .scene-mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .scene-mosaic > li { grid-column: var(--scene-x3); margin-top: var(--scene-y3); }
   .scene-mosaic > .scene-marker:last-child { display: none; }
 }
 @media (max-width: 700px) {
-  .scene-wait > :nth-child(n) { display: block; }
+  .scene-wait > :nth-child(-n + 8) { display: block; }
   .scene-collection { column-count: 2; }
   .scene-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .scene-gallery { --scene-gap: var(--espace-6); }
@@ -254,6 +254,7 @@
   .scene-mosaic { grid-template-columns: minmax(0, 1fr); row-gap: var(--scene-gap); }
   .scene-mosaic > li { grid-area: auto; margin-top: 0; }
   .scene-mosaic > .scene-marker + .scene-marker { display: none; }
+  .scene-wait > :nth-child(n) { display: block; }
   .scene-dialog :is(.scene-switch, .scene-actions) button { flex-basis: 100%; }
   .scene-dialog .scene-photo-actions a { flex-wrap: wrap; }
 }
