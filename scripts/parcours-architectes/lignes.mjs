@@ -4,8 +4,9 @@ import { ouvrir, ouvrirPieces } from "./ouvrir.mjs";
 export default async function lignes(browser, base) {
   const page = await ouvrir(browser, base, "/app/quotes/2");
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const add = page.getByRole("button", { name: "Ajouter une ligne personnalisée" });
+  const add = page.getByRole("button", { name: "Ajouter un produit hors catalogue" });
   const dialog = page.getByRole("dialog");
+  const room = dialog.getByRole("combobox", { name: "Pièce", exact: true });
   const submit = (name) => dialog.getByRole("button", { name, exact: true }).click();
   const name = dialog.getByLabel("Désignation");
   const net = dialog.getByLabel("Prix hors TVA");
@@ -28,7 +29,8 @@ export default async function lignes(browser, base) {
   const menu = button("Autres actions pour " + title);
   try {
     await add.click();
-    assert.equal(await dialog.getByRole("combobox", { name: "Pièce" }).count(), 0);
+    await room.waitFor();
+    assert.equal(await room.locator("option:checked").innerText(), "À répartir");
     const paint = "Peinture des murs";
     await name.fill(paint);
     await submit("Calculer au m²");
@@ -36,7 +38,7 @@ export default async function lignes(browser, base) {
     const rate = dialog.getByLabel("Prix HTVA/m²");
     await rate.fill("40");
     await surface.fill("0");
-    await submit("Ajouter la ligne");
+    await submit("Ajouter le produit");
     assert.equal(await surface.getAttribute("aria-invalid"), "true");
     await surface.fill("");
     await surface.pressSequentially("a12,509");
@@ -46,7 +48,7 @@ export default async function lignes(browser, base) {
       await page.setViewportSize({ width, height: 900 });
       assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     }
-    await save(() => submit("Ajouter la ligne"));
+    await save(() => submit("Ajouter le produit"));
     const pending = page.locator("#lot-unassigned").filter({ has: button(paint) });
     await pending.getByRole("button", { name: "Modifier la surface de " + paint }).click();
     assert.equal(await surface.inputValue(), "12,50");
@@ -68,8 +70,10 @@ export default async function lignes(browser, base) {
 
     await page.locator(".room-tile").filter({ hasText: "Salle à manger" }).click();
     await add.click();
+    await room.waitFor();
+    assert.equal(await room.locator("option:checked").innerText(), "Salle à manger");
     await name.fill(title);
-    await submit("Ajouter la ligne");
+    await submit("Ajouter le produit");
     assert.equal(await net.getAttribute("aria-invalid"), "true");
     await gross.fill("121,03");
     assert.equal(await net.inputValue(), "100,02");
@@ -87,7 +91,7 @@ export default async function lignes(browser, base) {
       assert.equal(positions[0].y, positions[1].y);
       assert.ok(positions[0].right < positions[1].x);
     }
-    await save(() => submit("Ajouter la ligne"));
+    await save(() => submit("Ajouter le produit"));
     const section = page.locator(".quote-lot").filter({ has: button(title) });
     await section.getByLabel("Nom de la pièce Salle à manger").waitFor();
     const qty = page.getByLabel("Quantité " + title);
@@ -98,7 +102,8 @@ export default async function lignes(browser, base) {
       await discount.blur();
     });
     await menu.click();
-    await page.getByRole("menuitem", { name: "Modifier la ligne personnalisée" }).click();
+    await page.getByRole("menuitem", { name: "Modifier le produit hors catalogue" }).click();
+    await page.getByRole("dialog", { name: "Modifier le produit hors catalogue" }).waitFor();
     assert.equal(await gross.inputValue(), "121,03");
     assert.equal(await cost.inputValue(), "67,89");
     assert.equal(await brand.inputValue(), "Atelier");
@@ -162,7 +167,9 @@ export default async function lignes(browser, base) {
     await gross.fill("1210");
     assert.equal(await net.inputValue(), "1000,00");
     assert.equal(await shipping.isChecked(), false);
-    await submit("Ajouter la ligne");
+    await submit("Ajouter le produit");
+    await dialog.waitFor({ state: "hidden" });
+    await ouvrirPieces(page);
     await button("Meuble sur mesure").waitFor();
   } finally { await page.close(); }
 }

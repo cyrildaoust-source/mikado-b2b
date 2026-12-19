@@ -66,7 +66,12 @@ export const en = {
   "Transformer en option": "Convert to an option",
   "Choisissez la variante dans le catalogue": "Choose the variant from the catalogue",
   "Saisir une variante libre": "Enter a custom variant",
-  "Frais communs à tout le devis.": "Costs for the whole quote.",
+  "Frais du projet, comme les déplacements ou la coordination du chantier.": "Project costs such as travel or site coordination.",
+  "Galerie de produits": "Product gallery",
+  "Retour à la liste": "Back to list",
+  "Ex. Frais de déplacement": "E.g. Travel expenses",
+  "Cette prestation concerne tout le devis. Pour une pose au choix du client, ajoutez une option au produit.": "This service applies to the whole quote. To let the client choose installation, add it as a product option.",
+  "Indiquez le forfait HTVA de l’atelier. Ajoutez uniquement le tissu ou les heures que vous payez en plus.": "Enter the workshop’s flat fee excluding VAT. Only add fabric or hours you pay for separately.",
   "Variante": "Variant",
   "Variante de": "Variant of",
   "Proposer {title} en variante de {name}": "Offer {title} as a variant of {name}",
@@ -269,12 +274,8 @@ export const en = {
     "Client preview",
   "Inspirations":
     "Inspiration",
-  "Affichage des produits":
-    "Product view",
   "Liste":
     "List",
-  "Galerie":
-    "Gallery",
   "À répartir":
     "Unassigned",
   "Plusieurs pièces…":
@@ -1468,8 +1469,7 @@ export const en = {
     "Discount {name}",
   "Voir la fiche du produit":
     "View product page",
-  "Ligne personnalisée":
-    "Custom line",
+  "Produit hors catalogue": "Off-catalogue product",
   "Qté par lot":
     "Qty per bundle",
   "Quantité {name} dans le lot":
@@ -1850,8 +1850,7 @@ export const en = {
     "Move down",
   "Ajouter un produit":
     "Add a product",
-  "Ajouter une ligne personnalisée":
-    "Add a custom line",
+  "Ajouter un produit hors catalogue": "Add an off-catalogue product",
   "Ajouter une prestation":
     "Add a service",
   "Inclure {name}":
@@ -2015,15 +2014,14 @@ export const en = {
   "rouleaux": "rolls",
   "pièce": "item",
   "pièces": "items",
-  "Ligne libre": "Custom entry",
+  "Sans modèle": "No template",
   "Peinture et pose": "Paint and application",
   "Fourniture et application de peinture.": "Supply and application of paint.",
   "Peinture seule": "Paint only",
   "Fourniture de peinture sans pose.": "Paint supplied without application.",
   "Papier peint et pose": "Wallpaper and hanging",
   "Fourniture et pose de papier peint.": "Supply and hanging of wallpaper.",
-  "Pose seule": "Hanging only",
-  "Pose de papier peint fourni par le client.": "Hanging wallpaper supplied by the client.",
+  "Pose seule": "Installation only",
   "Menuiserie": "Joinery",
   "Menuiserie sur mesure.": "Bespoke joinery.",
   "Plomberie": "Plumbing",
@@ -2031,7 +2029,8 @@ export const en = {
   "Tapisserie": "Upholstery",
   "Réfection d’un siège.": "Reupholstering a seat.",
   "Rideaux": "Curtains",
-  "Confection de rideaux sur mesure.": "Making curtains to measure.",
+  "Description pour le client": "Description for the client",
+  "Indiquez si le prix comprend le tissu, la confection et la pose. Précisez les éventuelles options.": "Specify whether the price includes fabric, making and installation. Indicate any optional extras.",
   "Livraison incluse": "Delivery included",
   "Livraison en supplément": "Delivery charged separately",
   "Retrait en magasin": "In-store collection",
@@ -2070,8 +2069,7 @@ export const en = {
   "{amount} TVAc": "{amount} incl. VAT",
   "Prix TVAc": "Price incl. VAT",
   "Coût interne hors TVA": "Internal cost excl. VAT",
-  "Modèle de ligne": "Line template",
-  "Prix proposé": "Quoted price",
+  "Prix de vente": "Selling price",
   "Forfait": "Fixed price",
   "Prix unitaire": "Unit price",
   "Quantité ({unit})": "Quantity ({unit})",
@@ -2083,13 +2081,12 @@ export const en = {
   "Teinte et référence": "Colour and reference",
   "Livraison non précisée": "Delivery not specified",
   "Ce devis est trop volumineux. Retirez la photo ou choisissez une teinte.": "This quote is too large. Remove the photo or choose a colour.",
-  "Inclure dans le total": "Include in total",
+  "Inclure dans le total et afficher sur le lien client": "Include in the total and show on the client link",
   "Saisissez l’un des deux prix.": "Enter either price.",
   "Le maximum est de {max}.": "The maximum is {max}.",
   "Ajouter la prestation":
     "Add service",
-  "Ajouter la ligne":
-    "Add line",
+  "Ajouter le produit": "Add product",
   "Salon, cuisine, chambre…":
     "Living room, kitchen, bedroom…",
   "Nom de la pièce":
@@ -3709,7 +3706,7 @@ export const en = {
   // Étude de marché prescripteurs (14/12/2026).
   "Devis perdu : {reason}":
     "Quote lost: {reason}",
-  "Modifier la ligne personnalisée": "Edit custom line",
+  "Modifier le produit hors catalogue": "Edit off-catalogue product",
   "Modifier l’option": "Edit option",
   "Pourquoi le projet s'arrête ?":
     "Why is the project stopping?",

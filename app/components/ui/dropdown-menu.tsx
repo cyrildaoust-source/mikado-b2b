@@ -31,6 +31,7 @@ function DropdownMenuTrigger({
 function DropdownMenuContent({
   className,
   sideOffset = 4,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -40,6 +41,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         collisionPadding={8}
         onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
           if (document.activeElement?.closest('[role="dialog"], [role="alertdialog"], dialog[open]'))
             event.preventDefault()
         }}

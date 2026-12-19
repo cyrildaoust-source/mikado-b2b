@@ -88,7 +88,7 @@ export function ManualCosts({ line, preset, net, manualGross, rate, measured, ch
   const [mode, setMode] = useState<boolean>();
   const [extra, setExtra] = useState({ materials: false, labour: false, subcontract: false });
   const [chosenUnit, setChosenUnit] = useState(saved?.materials?.unit);
-  const unit = chosenUnit ?? model?.material ?? "piece";
+  const unit = chosenUnit ?? model?.material ?? model?.optionalMaterial ?? "piece";
   const detailed = mode ?? (Boolean(saved) || (!fields.cost && preset !== "custom"));
   const result = calculate(fields, unit, detailed);
   const materials = model?.material || extra.materials || fields.materialQty || fields.materialCost || preset === "custom";
@@ -204,6 +204,9 @@ export function ManualCosts({ line, preset, net, manualGross, rate, measured, ch
             </div>
           )}
           {subcontract && field("subcontract", t("Sous-traitance (€)"))}
+          {preset === "curtains" && (
+            <p className="champ-aide">{t("Indiquez le forfait HTVA de l’atelier. Ajoutez uniquement le tissu ou les heures que vous payez en plus.")}</p>
+          )}
           {(!materials || !labour || !subcontract) && (
             <div className="flex flex-wrap gap-x-4">
               {!materials && <Button type="button" size="sm" variant="link" className="h-auto px-0 py-1"

@@ -17,7 +17,7 @@ export default async function prix(browser, base) {
   const recap = async () =>
     (await page.locator(".quote-summary").innerText()).replace(/[\u00a0\u202f]/g, " ");
   try {
-    await page.getByRole("button", { name: "Ajouter une ligne personnalisée" }).click();
+    await page.getByRole("button", { name: "Ajouter un produit hors catalogue" }).click();
     const modal = page.getByRole("dialog");
     await modal.getByLabel("Désignation").fill("Table sur mesure");
     const prixInitial = modal.getByLabel("Prix hors TVA");
@@ -30,7 +30,9 @@ export default async function prix(browser, base) {
     const livraison = modal.getByRole("checkbox", { name: "Article à livrer" });
     assert.equal(await livraison.isChecked(), false);
     await livraison.check();
-    await modal.getByRole("button", { name: "Ajouter la ligne" }).click();
+    await modal.getByRole("button", { name: "Ajouter le produit" }).click();
+    await modal.waitFor({ state: "hidden" });
+    await ouvrirPieces(page);
     const montant = page.getByLabel("Prix Table sur mesure");
     await montant.waitFor();
     await relire();

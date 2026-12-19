@@ -2,6 +2,7 @@ import { filtrerPieces } from "../filtre-pieces.mjs";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { fit } from "./parcours.mjs";
+import { basculerPieces, ouvrirGalerie } from "./pieces.mjs";
 
 // Une police « optional » peut être chargée en mémoire, mais ne jamais être
 // dessinée sur la première page. Lire les glyphes utilisés par Chromium.
@@ -396,24 +397,35 @@ async function rooms(page, origin, reduced) {
   const order = () => page.locator(".quote-lot").evaluateAll((lots) => lots.map((el) => el.id));
   const initial = await order();
   assert.equal(initial.length, 3);
+  const toggle = page.locator(".rooms-fold");
+  const expanded = () => page.locator('.room-fold[aria-expanded="true"]').count();
+  assert.equal(await expanded(), 0);
+  assert.equal(await page.locator(".product-row:visible").count(), 0);
+  await basculerPieces(toggle, true);
+  assert.equal(await expanded(), initial.length);
+  await basculerPieces(toggle, false);
+  assert.equal(await expanded(), 0);
   const preview = page.locator(".room-tile").first();
   const image = await preview.locator("img").first().getAttribute("src");
   await preview.press("Enter");
   await page.locator(".room-tile:focus[aria-pressed=true]").waitFor();
   assert.equal(await page.locator(".quote-lot:visible").count(), 3);
-  assert.equal(await page.locator(".product-view-list").getAttribute("aria-pressed"), "true");
-  await page.locator(".product-view-gallery").press("Enter");
-  await page.locator(".gallery-product:visible").first().waitFor();
-  await page.locator(".product-view-list").press("Enter");
+  assert.equal(await expanded(), 1);
+  await ouvrirGalerie(page);
+  await page.getByRole("button", { name: "Retour à la liste", exact: true }).press("Enter");
+  await page.locator(".product-view-list").waitFor({ state: "detached" });
+  assert.equal(await expanded(), 1);
+  assert.equal(await preview.getAttribute("aria-pressed"), "true");
+  await page.getByRole("button", { name: "Tout déplier", exact: true }).waitFor();
   const thumbnail = page.locator(".product-thumb:visible").first();
   await thumbnail.evaluate((el) => el.decode());
   assert.equal(await thumbnail.getAttribute("src"), image);
   await filtrerPieces(page);
   assert.equal(await page.locator(".quote-lot:visible").count(), 3);
+  assert.equal(await expanded(), 1);
   await preview.click();
   await filtrerPieces(page, 0, false);
   assert.equal(await page.locator(".quote-lot:visible").count(), 1);
-  await page.locator(".product-view-list").press("Enter");
   const move = page.locator(".quote-lot:visible").first().locator(".room-move button").last();
   await move.click();
   const undo = page.locator("[data-sonner-toast] [data-action]");
@@ -437,6 +449,8 @@ async function rooms(page, origin, reduced) {
   await saved.waitFor();
   await page.reload({ waitUntil: "networkidle" });
   assert.deepEqual(await order(), initial);
+  assert.equal(await expanded(), 0);
+  assert.equal(await page.locator(".product-row:visible").count(), 0);
   assert.equal(await page.locator(".sync-line.is-failed").count(), 0);
   await preview.click();
   assert.equal(await page.locator(".quote-lot:visible").count(), 3);

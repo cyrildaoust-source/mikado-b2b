@@ -85,6 +85,53 @@ async function page(state: QuoteState) {
   return text(output);
 }
 
+function curtains(detail: string, subcontract: number) {
+  const state = quote(quoteLineSchema.parse({
+    id: "p", name: "Rideaux en lin", manualPreset: "curtains", detail,
+    qty: 1, discount: 0, vatRate: 21, price: 80000, costBreakdown: { subcontract },
+  }));
+  state.pdfPriceMode = "tvac";
+  return reload(state);
+}
+
+test("rideaux au forfait : le contenu du prix est visible dès l’ouverture, le coût reste privé", async () => {
+  const detail = "Le prix comprend le tissu, la confection sur mesure et la pose.";
+  const state = curtains(detail, 54321);
+  const revised = curtains(detail, 62780);
+  const html = await page(state);
+  const article = load(html)(".cp-product");
+  article.find("details:not([open]), [hidden]").remove();
+  assert.equal(article.text().split(detail).length, 2);
+  assert.equal(article.find(".cp-price").length, 1);
+  assert.match(article.find(".cp-price").text(), /968,00\s€\s*TVAC/);
+  const document = load(pdf(state));
+  assert.equal(document(".line-detail").text(), detail);
+  assert.equal(document(".doc-product").length, 1);
+  assert.match(document('[data-label="MONTANT"]').text(), /968,00\s€ TVAC/);
+  assert.doesNotMatch(JSON.stringify(share(state)), /unitCost|costBreakdown|subcontract|54321/);
+  assert.doesNotMatch(html + pdf(state), /543,21|256,79/);
+  assert.deepEqual(share(state), share(revised));
+  assert.equal(await page(revised), html);
+  assert.equal(pdf(revised), pdf(state));
+});
+
+test("rideaux avec pose facultative : seule la case du client ajoute la pose au total", async () => {
+  const state = curtains("Tissu et confection sur mesure.", 54321);
+  const pose = quoteLineSchema.parse({
+    id: "pose", name: "Pose des rideaux", qty: 1, discount: 0, vatRate: 21, price: 10000, requiresShipping: false,
+  });
+  state.extras = [{ ...pose, parent: "g", selected: false }];
+  const article = load(await page(state))(".cp-product");
+  assert.equal(article.find('.cp-option [role="checkbox"][aria-checked="false"]').length, 1);
+  assert.match(article.find(".cp-option").text(), /Pose des rideaux.*Pas comprise dans le total/);
+  assert.match(load(pdf(state))("tr.excluded .doc-product").text(), /Pose des rideaux/);
+  article.find(".cp-option").remove();
+  assert.doesNotMatch(article.text(), /pose/i);
+  const client = customer(state);
+  assert.equal(fiscalTotals(client).gross, 96800);
+  assert.equal(fiscalTotals(applyChoices(client, { options: { pose: true } })).gross, 108900);
+});
+
 test("choix du client : un seul titre, deux références et une option indépendante", async () => {
   const state = quote(
     paint({ name: "Peinture et pose murs - Bleu 045", detail: "Peinture et pose murs\nSous-couche puis deux couches." }),

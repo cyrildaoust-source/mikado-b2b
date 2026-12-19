@@ -18,6 +18,7 @@ Après les trois tours, un jeu supplémentaire de 60 projets et de 60 comptes fi
 
 Ces deux formats couvrent aussi les parcours suivants.
 
+- Sur un devis, déplier puis replier toutes les pièces. Ouvrir une seule pièce par sa vignette, choisir « Galerie de produits » dans le menu « Projet », puis « Retour à la liste ». Seule la pièce sélectionnée doit rester ouverte. Après rechargement, toutes les pièces sont de nouveau repliées.
 - Dans « Ma pratique », saisir une profession libre, choisir plusieurs réponses, reporter la suite, corriger une erreur et reprendre après rechargement. Le compte administrateur consulte les réponses en lecture seule.
 - Dans « Carnets », ouvrir Excalidraw, tracer un rectangle et attendre la sauvegarde avec sa miniature. Après rechargement, dupliquer le rectangle au clavier sur ordinateur ou en tracer un second au doigt sur mobile. Les deux objets doivent figurer dans la seconde sauvegarde.
 
@@ -31,7 +32,9 @@ Un projet réel peut comporter davantage de tâches urgentes, d’alertes ou d�
 
 ## Seuils et parcours
 
-Pour le devis, le rapport conserve deux mesures. La liste s’ouvre avec les sept lignes modifiables. Sa densité complète (`expanded`) doit rester inférieure ou égale à celle du devis de référence. Le seuil de 50 % s’applique au récapitulatif obtenu avec « Tout replier » (`after`). Les trois pièces doivent rester visibles et « Tout déplier » doit restituer intégralement la liste. La capture et les contrôles d’accessibilité portent sur la liste ouverte.
+Pour le devis, le rapport conserve deux mesures. À l’ouverture, les trois pièces sont visibles et repliées. Le seuil de 50 % s’applique à ce récapitulatif (`after`). « Tout déplier » affiche les sept lignes modifiables. La densité de la liste complète (`expanded`) doit rester inférieure ou égale à celle du devis de référence. La capture montre l’état initial. Les contrôles de largeur et d’accessibilité portent sur les deux états.
+
+La commande reste à côté du titre « Produits » et conserve le focus au clavier. Elle indique « Tout déplier » tant qu’au moins une pièce reste repliée, puis « Tout replier » quand toutes les pièces sont ouvertes. Le test vérifie que le changement de libellé ne déplace pas la commande de plus d’un pixel et qu’un aller-retour restitue le contenu de chaque état.
 
 Chaque tour comporte 45 contrôles d’écran, soit 135 sur trois tours. Chaque écran doit à la fois réduire sa densité d’au moins 50 % et obtenir au moins 9/10. Une erreur de parcours, une exception JavaScript ou une réponse locale en erreur suffit à refuser le tour. Aucune moyenne ne peut compenser une régression.
 

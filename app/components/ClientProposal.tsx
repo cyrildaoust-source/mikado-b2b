@@ -140,16 +140,15 @@ function Detail({ text }: { text: string }) {
   const { t } = useT();
   const [all, setAll] = useState(false);
   const short = shortDetail(text);
+  if (!short) return <div className="cp-detail preline wrap-anywhere">{text.trim()}</div>;
   return (
     <details className="cp-detail">
       <summary>{t("Détails")}</summary>
       <p className="preline">
-        {short && !all ? short : text.trim()}{" "}
-        {short && (
-          <button type="button" className="text-button cp-more" onClick={() => setAll((v) => !v)}>
-            {all ? t("Réduire") : t("Lire la suite")}
-          </button>
-        )}
+        {all ? text.trim() : short}{" "}
+        <button type="button" className="text-button cp-more" onClick={() => setAll((v) => !v)}>
+          {all ? t("Réduire") : t("Lire la suite")}
+        </button>
       </p>
     </details>
   );

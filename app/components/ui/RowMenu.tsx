@@ -13,6 +13,7 @@ export function RowMenu({
   busy,
   disabled,
   offline,
+  onCloseAutoFocus,
 }: {
   label: string;
   hint?: string;
@@ -22,6 +23,7 @@ export function RowMenu({
   busy?: boolean;
   disabled?: boolean;
   offline?: (close: () => void) => ReactNode;
+  onCloseAutoFocus?: (event: Event) => void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const [list, setList] = useState<HTMLDivElement | null>(null);
@@ -71,7 +73,8 @@ export function RowMenu({
         }
       >
         {!disabled && (
-          <DropdownMenuContent asChild align="end" collisionPadding={{ top: (top ?? 0) + 8, right: 8, bottom: 8, left: 8 }}>
+          <DropdownMenuContent asChild align="end" onCloseAutoFocus={onCloseAutoFocus}
+            collisionPadding={{ top: (top ?? 0) + 8, right: 8, bottom: 8, left: 8 }}>
             <div ref={setList}>{children}</div>
           </DropdownMenuContent>
         )}
