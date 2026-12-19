@@ -204,6 +204,23 @@ export default async function fiches(browser, base) {
     assert.equal(await field("subcontract").inputValue(), "120,00");
     assert.match(await text(), /Coût total\s+420,00 €/);
     await click("Annuler");
+
+    // Dans le menu de secours, Échap dès la première option ne doit pas effacer la saisie.
+    await page.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS);
+      CSS.supports = (...args) => args[0] === "appearance" && args[1] === "base-select" ? false : supports(...args);
+    });
+    await page.reload({ waitUntil: "networkidle" });
+    await add();
+    await field("name").fill("Rideaux du salon");
+    const picker = dialog.getByRole("combobox", { name: "Pièce", exact: true });
+    await picker.and(page.locator("button")).press("Enter");
+    await page.getByRole("option").first().waitFor();
+    await page.keyboard.press("Escape");
+    await picker.and(page.locator(":focus")).waitFor();
+    assert.equal(await field("name").inputValue(), "Rideaux du salon");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
   } finally {
     await page.close();
   }

@@ -84,6 +84,10 @@ export function Modal({
           className,
         )}
         aria-describedby={undefined}
+        onEscapeKeyDown={(event) => {
+          // La liste peut déjà avoir le focus avant que Radix active sa propre couche.
+          if (event.target instanceof Element && event.target.closest('[role="listbox"]')) event.preventDefault();
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           focus.onOpenAutoFocus();

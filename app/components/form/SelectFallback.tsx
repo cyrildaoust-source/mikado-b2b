@@ -25,6 +25,7 @@ function snapshot(control: HTMLSelectElement) {
 
 export function SelectFallback({ control, size, centered }: { control: HTMLSelectElement; size: "default" | "sm"; centered?: boolean }) {
   const [field, setField] = useState(() => snapshot(control))
+  const [open, setOpen] = useState(false)
   useLayoutEffect(() => {
     const sync = () => setField(snapshot(control))
     const focus = () => control.parentElement?.querySelector<HTMLButtonElement>('[data-slot="select-trigger"]')?.focus()
@@ -47,7 +48,7 @@ export function SelectFallback({ control, size, centered }: { control: HTMLSelec
     if (String(control.selectedIndex) !== field.value) setField(snapshot(control))
   })
   return (
-    <Select disabled={field.disabled} value={field.value} onValueChange={(key) => {
+    <Select open={open} onOpenChange={setOpen} disabled={field.disabled} value={field.value} onValueChange={(key) => {
       if (!key || !control.options[Number(key)]) return
       control.selectedIndex = Number(key)
       control.dispatchEvent(new Event("input", { bubbles: true }))
@@ -60,6 +61,9 @@ export function SelectFallback({ control, size, centered }: { control: HTMLSelec
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper" sideOffset={4} collisionPadding={10} data-centered={centered || undefined}
+        onKeyDownCapture={(event) => {
+          if (event.key === "Escape" && !event.nativeEvent.isComposing) setOpen(false)
+        }}
         className="w-(--radix-select-trigger-width) rounded-lg border-border shadow-lg">
         {field.options.filter((item) => !item.hidden).map((item) =>
           <SelectItem key={item.value} value={item.value} disabled={item.disabled}
