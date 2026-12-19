@@ -234,6 +234,7 @@ type GalleryState = Omit<ScenePage, "scenes"> & Omit<Placement, "positions"> & {
   seen: Set<string>;
   batches: Batch[];
   count: number;
+  compactNext?: boolean;
 };
 
 // Comme dans le catalogue, rétablir toute la hauteur avant ScrollRestoration au retour d'une fiche.
@@ -262,6 +263,7 @@ function appendScenes(current: GalleryState, page: ScenePage): GalleryState {
 
   return {
     layout, ends, seen, next: page.next, failed: false,
+    compactNext: current.compactNext,
     count: current.count + added.length,
     batches: added.length ? [...current.batches, batch] : current.batches,
   };
@@ -362,7 +364,7 @@ function Gallery({ entry, target, titles, open }: {
   const [lightThumbnails] = useState(compact);
   // Une arrivée directe peut ne pas avoir d'en-tête Save-Data. Garder les
   // images déjà reçues du serveur et alléger uniquement les lots suivants.
-  const [lightNext] = useState(() => compact || (typeof navigator !== "undefined" && preferLightThumbnails()));
+  const [lightPreference] = useState(() => compact || (typeof navigator !== "undefined" && preferLightThumbnails()));
   const navigationType = useNavigationType();
 
   const [gallery, setGallery] = useState<GalleryState>(() => {
@@ -377,9 +379,11 @@ function Gallery({ entry, target, titles, open }: {
   const { count, ends, next, failed } = gallery;
   const [advance, setAdvance] = useState(0);
   // Un retour de fiche avec plusieurs lots conserve le chargement natif hors écran.
-  const [firstSwipe] = useState(() =>
-    gallery.batches.length === 1 && !lightNext && typeof window !== "undefined" && twoColumnPhone(),
+  const lightNext = lightPreference || !!gallery.compactNext;
+  const [phoneEntry] = useState(() =>
+    gallery.batches.length === 1 && typeof window !== "undefined" && twoColumnPhone(),
   );
+  const firstSwipe = phoneEntry && !lightNext;
   const sentinel = useRef<HTMLLIElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const requested = useRef<{ cursor: string; prime: boolean }>();
@@ -422,6 +426,11 @@ function Gallery({ entry, target, titles, open }: {
   useEffect(() => {
     if (!firstSwipe || !prepared || loading || lead || advance || !list.current) return;
     return anticipateSlowImages(list.current, (amount) => {
+      if (amount === "compact") {
+        // Ne pas remplacer les photos déjà demandées, y compris au retour d'une fiche.
+        setGallery((current) => current.batches.length === 1 ? { ...current, compactNext: true } : current);
+        return;
+      }
       if (moreButton.current === document.activeElement) return;
       startTransition(() => {
         setAdvance(amount);

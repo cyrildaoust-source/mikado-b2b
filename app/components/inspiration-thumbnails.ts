@@ -19,13 +19,17 @@ export function twoColumnPhone() {
     && !window.matchMedia(`(max-width: ${jeton("--rupture-300")})`).matches;
 }
 
-// Sur deux colonnes, un balayage rapide peut atteindre la photo 23 en 250 ms.
-// Ne prendre de l'avance que si les quatre premières réponses sont toutes
-// tardives et rapprochées. Un transfert étalé peut traduire un débit limité.
-export function thumbnailBudget(times: number[]) {
-  if (times.length !== 4 || !times.every(Number.isFinite)) return 0;
-  const fastest = Math.min(...times);
-  const slowest = Math.max(...times);
+// WebKit peut signaler une durée nulle pour les images lazy. Utiliser les
+// quatre vignettes prioritaires, toutes demandées à l'ouverture de la page.
+export function thumbnailPlan(times: number[]) {
+  if (times.length !== 4 || times.some((time) => !Number.isFinite(time) || time <= 0)) return 0;
+  const [fastest, second, third, slowest] = [...times].sort((a, b) => a - b);
+  // Sur un débit limité, les réponses s'étalent. Exiger deux écarts
+  // indépendants pour écarter le cas d'une seule vignette lente ou en cache.
+  if (slowest - fastest >= 350 && third - fastest >= 175 && slowest - second >= 175) return "compact";
+
+  // Un balayage rapide peut atteindre la photo 23 en 250 ms. Ne prendre
+  // de l'avance que si les quatre réponses sont tardives et rapprochées.
   if (fastest < 250 || slowest > 1000 || slowest - fastest > 200) return 0;
 
   // Six rangées couvrent le début du lot. Deux de plus sur une liaison très lente à répondre.
@@ -41,7 +45,7 @@ function startInOrder(grid: HTMLUListElement, count: number) {
   }
 }
 
-export function anticipateSlowImages(grid: HTMLUListElement, prepare: (count: number) => void) {
+export function anticipateSlowImages(grid: HTMLUListElement, prepare: (plan: number | "compact") => void) {
   const images = Array.from(grid.querySelectorAll("img"));
   const first = images.slice(0, 8);
   if (first.length < 8 || !performance.getEntriesByName) return;
@@ -53,10 +57,10 @@ export function anticipateSlowImages(grid: HTMLUListElement, prepare: (count: nu
     const durations = first.slice(0, 4).map((img) =>
       performance.getEntriesByName(img.currentSrc, "resource").at(-1)?.duration ?? 0,
     );
-    const budget = thumbnailBudget(durations);
-    if (!budget) return;
-    startInOrder(grid, images.length);
-    prepare(budget);
+    const plan = thumbnailPlan(durations);
+    if (!plan) return;
+    if (plan !== "compact") startInOrder(grid, images.length);
+    prepare(plan);
   };
   first.forEach((img) => img.addEventListener("load", ready));
   ready();
