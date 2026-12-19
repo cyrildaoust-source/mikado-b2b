@@ -60,7 +60,6 @@ const CORMORANT_PAGES = new Set([
   "routes/app.inspirations",
   "routes/app.marques",
   "routes/app.parrainage",
-  "routes/app.quotes.$id",
   "routes/app.showroom",
 ]);
 // Les pages publiques ont la feuille critique dans le HTML. À l'hydratation
@@ -214,6 +213,13 @@ export default function App() {
         ))}
         {!inline && <link rel="preload" as="font" type="font/woff2" href={inter} crossOrigin="anonymous" />}
         <Links nonce={nonce} />
+        {/* La feuille du devis contient la police. Lancer son décodage avant
+            le corps de page évite une première image mesurée avec Georgia. */}
+        {route === "routes/app.quotes.$id" && (
+          <script nonce={nonce} dangerouslySetInnerHTML={{
+            __html: 'document.fonts?.forEach(face => { if (face.family === "CormorantDevis") face.load().catch(() => {}) })',
+          }} />
+        )}
       </head>
       <body>
         <LangProvider lang={lang}>
