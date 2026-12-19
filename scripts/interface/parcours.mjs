@@ -149,6 +149,8 @@ const shared = {
         await verify(fold, /Replier/);
         if (i === 0) {
           const gap = await room.evaluate(async (el) => {
+            // Laisser focusRoom terminer son défilement avant de simuler celui de l’utilisateur.
+            await new Promise(requestAnimationFrame);
             el.scrollIntoView({ block: "start", behavior: "instant" });
             const pane = el.closest(".quote-pane");
             const scroller = pane && getComputedStyle(pane).overflowY === "auto" ? pane : window;
