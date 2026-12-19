@@ -27,6 +27,22 @@ export default async function langues(browser, base) {
     await page.getByRole("heading", { name: "Mijn offertes" }).waitFor();
     assert.match(await texte(), /€ 2\.572,50/);
 
+    // Le libellé de sauvegarde néerlandais doit laisser le titre lisible.
+    const planches = await page.context().newPage();
+    try {
+      await planches.goto(base + "/app/quotes/3/moodboard", { waitUntil: "networkidle" });
+      await planches.locator(".mbe-status.saved").waitFor();
+      for (const width of [300, 320, 360, 390, 421, 480, 481]) {
+        await planches.setViewportSize({ width, height: 800 });
+        const titre = await planches.locator(".mbe-title h1").boundingBox();
+        const statut = await planches.locator(".mbe-status").boundingBox();
+        assert.ok(titre && statut && (titre.x + titre.width <= statut.x ||
+          titre.y + titre.height <= statut.y), `Titre et sauvegarde superposés à ${width} px`);
+      }
+    } finally {
+      await planches.close();
+    }
+
     // Cet onglet n'a jamais chargé le dictionnaire anglais.
     const autre = await page.context().newPage();
 

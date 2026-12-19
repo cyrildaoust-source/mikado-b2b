@@ -1270,9 +1270,11 @@ body:has(.mbe-present-view) [data-sonner-toaster] {
     overflow-wrap: anywhere;
   }
 }
-@media (width < 300px) {
-  .mbe .mbe-top {
+/* La largeur réservée au statut néerlandais peut atteindre 131 px. */
+@media (width < 380px) {
+  .pro-app.pro-app-editor .mbe .mbe-top {
     display: grid;
+    padding-block: var(--espace-4);
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-rows: minmax(var(--touch), auto) auto;
     row-gap: 0;
@@ -1292,13 +1294,18 @@ body:has(.mbe-present-view) [data-sonner-toaster] {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .mbe .mbe-rooms > .mbe-room-menu {
+    padding-inline: var(--espace-4);
+  }
+}
+@media (width < 300px) {
   .mbe .mbe-tools {
     overflow-x: auto;
     scrollbar-width: none;
   }
 }
 /* ——— Petit téléphone : l'historique passe dans ⋯, les « + » s'effacent ——— */
-@media (max-width: 420px), (orientation: landscape) and (max-width: 640px),
+@media (max-width: 480px), (orientation: landscape) and (max-width: 640px),
   (min-width: 560px) and (max-width: 700px) and (max-height: 760px) {
   .mbe .mbe-history {
     display: none;
