@@ -82,6 +82,59 @@ async function petitEcran(browser, base) {
   }
 }
 
+// Couvrir les deux ordres d'arrivée de la réponse et du premier balayage.
+async function premierBalayage(browser, base, reponsePrete) {
+  const page = await ouvrir(browser, base, "/app/inspirations?liste", { width: 390, height: 320 });
+  const suite = Promise.withResolvers();
+  const curseurs = [];
+  try {
+    await page.route((url) => url.searchParams.has("apres"), async (route) => {
+      curseurs.push(new URL(route.request().url()).searchParams.get("apres"));
+      await suite.promise;
+      await route.continue();
+    });
+    const demande = page.waitForRequest((req) => new URL(req.url()).searchParams.has("apres"));
+    await page.goto(base + "/app/inspirations", { waitUntil: "domcontentloaded" });
+    await demande;
+    await page.evaluate(() => document.fonts.ready);
+    const images = page.locator(".scene-open img");
+    if (reponsePrete) {
+      suite.resolve();
+      await page.waitForLoadState("networkidle");
+    }
+    const debut = await positions(images);
+    assert.equal(debut.length, 8, "Conserver uniquement le premier lot au repos");
+    const geste = (x, y) => images.first().evaluate((el, [x, y]) => {
+      const envoyer = (type, clientX, clientY) => el.dispatchEvent(Object.assign(
+        new Event(type, { bubbles: true }), { touches: type === "touchend" ? [] : [{ clientX, clientY }] },
+      ));
+      envoyer("touchstart", 80, 260);
+      if (x || y) envoyer("touchmove", 80 + x, 260 + y);
+      envoyer("touchend");
+    }, [x, y]);
+    await geste(0, 0);
+    await geste(40, -8);
+    await geste(0, 40);
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    assert.equal(await images.count(), 8, "Un appui ou un mouvement dans une autre direction a lancé la suite");
+    await geste(0, -40);
+    if (!reponsePrete) {
+      await page.evaluate(() => scrollTo({ top: 80, behavior: "instant" }));
+      suite.resolve();
+    }
+    await images.nth(15).waitFor();
+    assert.equal(await page.evaluate(() => scrollY), reponsePrete ? 0 : 80);
+    const photos = await positions(images);
+    assert.deepEqual(photos.slice(0, 8), debut);
+    assert.equal(new Set(photos.map((p) => p.src)).size, photos.length);
+    assert.equal(new Set(curseurs).size, curseurs.length, "Lot demandé plusieurs fois au premier geste");
+    assert.deepEqual(await page.pageErrors(), []);
+  } finally {
+    suite.resolve();
+    await page.close();
+  }
+}
+
 async function galerie(browser, base, width, height, index) {
   const page = await ouvrir(browser, base, "/app/inspirations?liste", { width, height });
   const scripts = Promise.withResolvers();
@@ -220,6 +273,8 @@ async function galerie(browser, base, width, height, index) {
 
 export default async function inspirationsGalerie(browser, base) {
   await petitEcran(browser, base);
+  await premierBalayage(browser, base, true);
+  await premierBalayage(browser, base, false);
   await galerie(browser, base, 320, 568, 0);
   await galerie(browser, base, 768, 1024, 1);
   await galerie(browser, base, 1440, 900, 2);
