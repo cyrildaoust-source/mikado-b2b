@@ -394,16 +394,23 @@ export default function Editor({
   const showPictures = hasRooms && !locked && pictures;
   const summary = useRef<HTMLElement>(null);
   const galleryRequested = useRef(false);
+  const focusView = useRef(false);
+  const backToList = useRef<HTMLButtonElement>(null);
   const productsTitle = useRef<HTMLHeadingElement>(null);
 
   function switchView(gallery: boolean) {
+    focusView.current = true;
     setPictures(gallery);
-    requestAnimationFrame(() => {
-      const target = gallery ? summary.current?.querySelector<HTMLButtonElement>(".product-view-list") : productsTitle.current;
-      target?.focus({ preventScroll: true });
-      productsTitle.current?.closest(".section-toolbar")?.scrollIntoView({ block: "start" });
-    });
   }
+
+  // Le bouton de retour existe seulement après le rendu de la galerie.
+  useClientLayoutEffect(() => {
+    if (!focusView.current) return;
+    focusView.current = false;
+    const target = showPictures ? backToList.current : productsTitle.current;
+    target?.focus({ preventScroll: true });
+    productsTitle.current?.closest(".section-toolbar")?.scrollIntoView({ block: "start" });
+  }, [showPictures]);
 
   // Le montant total passe sur une seconde ligne quand le catalogue s'élargit.
   useClientLayoutEffect(() => {
@@ -2440,7 +2447,7 @@ export default function Editor({
                   onChoose={(room) => room ? focusRoom(room, true) : showProject()} />
               )}
               {showPictures && (
-                <Button type="button" variant="ghost" className="product-view-list" onClick={() => switchView(false)}>
+                <Button ref={backToList} type="button" variant="ghost" className="product-view-list" onClick={() => switchView(false)}>
                   <List size={16} aria-hidden="true" />{tt("Retour à la liste")}
                 </Button>
               )}
