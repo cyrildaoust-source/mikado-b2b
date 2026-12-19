@@ -10,7 +10,10 @@ const source = { kind: "review", reviewed_on: "2026-03-04", review_reference: "S
 function product(n: number) {
   const view = (i: number) => ({
     id: `gid://shopify/MediaImage/${n}0${i}`,
-    image: { url: `https://cdn.shopify.com/s/files/1/${n}-${i}.jpg?v=1`, altText: "Lampe", width: 720, height: 900 },
+    image: {
+      url: `https://cdn.shopify.com/s/files/1/${n}-${i}.jpg?v=1`, altText: "Lampe", width: 720, height: 900,
+      thumbhash: i === 2 ? "nDmCBQARmEeMdXkFR6d/evqnCId7hnI7KA==" : null,
+    },
   });
 
   const nodes = [view(1), view(2), view(3)];
@@ -54,6 +57,7 @@ function shopify(rows: ReturnType<typeof product>[]) {
 
       if (query.includes("query SavedInspiration")) return Response.json({ data: { product: rows[0] } });
       assert.match(query, /query InspirationPhotos/);
+      assert.match(query, /thumbhash/);
       assert.ok(Array.isArray(vars?.ids));
       const ids = vars.ids.map(String);
       requests.push(ids);
@@ -64,6 +68,33 @@ function shopify(rows: ReturnType<typeof product>[]) {
 
   return { admin, requests };
 }
+
+test("à l'ouverture, les deux lots partent en parallèle et le curseur réutilise la seconde lecture", async () => {
+  const rows = Array.from({ length: 60 }, (_, i) => product(i + 1));
+  const { admin, requests } = shopify(rows);
+  const shop = "galerie-anticipation.test";
+  const read = admin.graphql;
+  let pending = 0;
+  let peak = 0;
+  admin.graphql = async (query, options) => {
+    if (!query.includes("query InspirationPhotos")) return read(query, options);
+    pending++;
+    peak = Math.max(peak, pending);
+    try {
+      return await read(query, options);
+    } finally {
+      pending--;
+    }
+  };
+  const first = await discoveryPage(admin, shop, "", undefined, true);
+  assert.equal(peak, 2);
+  assert.ok(first.next);
+  const next = await discoveryPage(admin, shop, "", first.next);
+  assert.equal(requests.length, 2);
+  assert.equal(new Set([...first.scenes, ...next.scenes].map((p) => p.imageKey)).size, 48);
+  assert.match(first.scenes[0].preview ?? "", /^data:image\/png;base64,/);
+  assert.doesNotMatch(JSON.stringify(next), /thumbhash|review_reference|example\.org/);
+});
 
 test("les images déjà vues restent identifiables après une actualisation, les suivantes restent accessibles", async () => {
   const rows = Array.from({ length: 60 }, (_, i) => product(i + 1));

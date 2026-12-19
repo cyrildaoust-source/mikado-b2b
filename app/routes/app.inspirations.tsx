@@ -14,7 +14,7 @@ import { newScene } from "../domain/inspiration-identity";
 import { langOfMatches, translate } from "../i18n/core";
 import { useAideCourte } from "../components/useAideCourte";
 import { useT } from "../i18n/react";
-import { changeInspiration, discover, inspirationAccess } from "../services/inspiration.server";
+import { changeInspiration, discover, inspirationAccess, prepareNextScenes } from "../services/inspiration.server";
 import { ChoiceSelect } from "../components/ChoiceSelect";
 import { sized, widths } from "../components/catalog/image";
 import { NO_QUOTE } from "../domain/add-target";
@@ -32,7 +32,7 @@ export const meta = ({ matches }: { matches: { id?: string; data?: unknown }[] }
 
 type Photo = { sourceKey?: string; image: string; imageKey: string; alt: string; width?: number; height?: number };
 
-type Scene = Photo & { productId: string; id?: number; collection?: string; views?: Photo[] };
+type Scene = Photo & { productId: string; id?: number; collection?: string; views?: Photo[]; preview?: string };
 
 type ScenePage = { scenes: Scene[]; next: string | null; failed: boolean };
 
@@ -41,16 +41,24 @@ type Destination = { label: string; value: string; detail?: string };
 const unavailable: ScenePage = { scenes: [], next: null, failed: true };
 
 function continuation(q: string, after: string, page: ScenePage) {
-  return { section: "discover", projects: [], saved: [], page, project: undefined, selected: "", suggested: "", q, after, compact: false };
+  return { section: "discover", projects: [], saved: [], page, project: undefined, selected: "", suggested: "", q, after, compact: false, reserve: null };
 }
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const access = await inspirationAccess(request);
-  const params = new URL(request.url).searchParams;
+  const url = new URL(request.url);
+  const params = url.searchParams;
   const section = params.has("projet") ? "projects" : params.has("liste") ? "lists" : "discover";
   const q = params.get("q")?.trim().slice(0, 100) || "";
   const after = params.get("apres")?.slice(0, 600);
-  const discovery = section === "discover" ? discover(access, q, after).catch(() => unavailable) : null;
+  const compact = request.headers.get("Save-Data") === "on";
+  // Lors d'une revalidation sur place, la galerie possède déjà la suite.
+  const from = request.headers.get("Referer");
+  const previous = from && URL.canParse(from) ? new URL(from) : null;
+  const refresh = request.headers.get("Sec-Fetch-Dest") === "empty" && previous?.pathname === url.pathname
+    && !["liste", "projet", "q", "apres"].some((key) => previous.searchParams.has(key));
+  const prepare = !after && !q && !compact && !refresh;
+  const discovery = section === "discover" ? discover(access, q, after, prepare).catch(() => unavailable) : null;
 
   // Les destinations et les signets restent ceux de la page ouverte.
   if (discovery && after && params.get("suite") === "1" && request.headers.get("Sec-Fetch-Dest") !== "document")
@@ -81,9 +89,12 @@ export async function loader({ request }: LoaderFunctionArgs) {
   const suggested = projects.some((p) => `p:${p.id}` === target) || saved.some((s) => s.collection === target)
     ? target : "";
 
-  const compact = request.headers.get("Save-Data") === "on";
+  // Ne pas attendre un aller-retour du téléphone pour commencer la suite.
+  // React Router transmet la promesse séparément du premier écran.
+  const reserve = prepare && page?.next
+    ? { cursor: page.next, scenes: prepareNextScenes(access, page.next) } : null;
 
-  return { section, projects, saved, page, project, selected, suggested, q, after, compact };
+  return { section, projects, saved, page, project, selected, suggested, q, after, compact, reserve };
 }
 
 // Une coupure réseau pendant la suite laisse la galerie ouverte et le même curseur disponible.
@@ -235,6 +246,7 @@ type GalleryState = Omit<ScenePage, "scenes"> & Omit<Placement, "positions"> & {
   batches: Batch[];
   count: number;
   compactNext?: boolean;
+  compactSecond?: boolean;
 };
 
 // Comme dans le catalogue, rétablir toute la hauteur avant ScrollRestoration au retour d'une fiche.
@@ -264,6 +276,7 @@ function appendScenes(current: GalleryState, page: ScenePage): GalleryState {
   return {
     layout, ends, seen, next: page.next, failed: false,
     compactNext: current.compactNext,
+    compactSecond: current.compactSecond,
     count: current.count + added.length,
     batches: added.length ? [...current.batches, batch] : current.batches,
   };
@@ -308,6 +321,7 @@ const SceneCard = memo(function SceneCard({ item, saved, priority, eager, compac
           </span>
         ) : (
           <img alt={item.alt} width={item.width} height={item.height}
+            style={item.preview ? { backgroundImage: `url("${item.preview}")` } : undefined}
             decoding="async" loading={priority || eager ? "eager" : "lazy"} {...(priority && { fetchpriority: "high" })}
             sizes={thumbnailSizes}
             srcSet={widths(item.image, compact ? [180, 240] : [180, 240, 320, 400, 480, 640, 960])}
@@ -352,6 +366,11 @@ const SceneBatch = memo(function SceneBatch({ batch, open, compact, saved, measu
   ));
 });
 
+// Réserver au plus un lot sur deux colonnes lorsque le geste devance
+// la réponse. Les repères ne participent ni à la lecture ni aux clics.
+const waitingTiles = Array.from({ length: 12 }, (_, i) =>
+  <Skeleton className="aspect-square animate-none" key={i} />);
+
 function Gallery({ entry, target, titles, open }: {
   entry: string;
   target: string;
@@ -359,7 +378,7 @@ function Gallery({ entry, target, titles, open }: {
   open: (scene: Scene) => void;
 }) {
   const { t } = useT();
-  const { page, q, after, selected, saved, section, compact } = useLoaderData<typeof loader>();
+  const { page, q, after, selected, saved, section, compact, reserve } = useLoaderData<typeof loader>();
   // Garder le même format au fil des lots et des enregistrements, sans recharger la grille.
   const [lightThumbnails] = useState(compact);
   // Une arrivée directe peut ne pas avoir d'en-tête Save-Data. Garder les
@@ -388,13 +407,35 @@ function Gallery({ entry, target, titles, open }: {
   const moreButton = useRef<HTMLButtonElement>(null);
   const requested = useRef<{ cursor: string; prime: boolean }>();
   const [prepared, setPrepared] = useState<ScenePage>();
+  // Une seule promesse pour cette entrée, même si un signet actualise les données.
+  const [incoming, setIncoming] = useState(() => reserve?.cursor === next ? reserve : null);
   const focusIndex = useRef<number>();
   const fetcherId = useId();
   // Détacher une suite déjà en réserve pour ne pas la redemander quand
   // l'enregistrement d'une photo actualise les signets.
   const { load, data, state } = useFetcher<typeof loader>({ key: prepared ? fetcherId : fetcherId + next });
   const [appending, startTransition] = useTransition();
-  const loading = appending || state !== "idle" || requested.current?.cursor === next;
+  const loading = !!incoming || appending || state !== "idle" || requested.current?.cursor === next;
+
+  useEffect(() => {
+    if (!incoming) return;
+    let active = true;
+    // Une coupure après le HTML peut perdre le bloc qui résout la promesse,
+    // même si le serveur a bien répondu. Reprendre alors le même curseur.
+    const timer = window.setTimeout(() => finish(null), 6000);
+    const finish = (result: ScenePage | null) => {
+      if (!active) return;
+      active = false;
+      window.clearTimeout(timer);
+      if (result && !result.failed && incoming.cursor === next) setPrepared(result);
+      setIncoming(null);
+    };
+    void incoming.scenes.then(finish, () => finish(null));
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [incoming, next]);
 
   useEffect(() => {
     if (!page || !count) return;
@@ -417,9 +458,14 @@ function Gallery({ entry, target, titles, open }: {
     void load(browse(target, q, next) + "&suite=1");
   }, [load, loading, next, q, target, count, prepared, append]);
 
+  const lightenSecond = useCallback(() => {
+    setGallery((current) => current.batches.length === 1 ? { ...current, compactSecond: true } : current);
+  }, []);
+
   const { list, lead } = useThumbnailLead({
     enabled: !!page, count, light: lightNext, firstSwipe,
     firstTwo: gallery.batches[2]?.offset ?? count,
+    lightenSecond,
     showPrepared: prepared ? loadMore : undefined,
   });
 
@@ -529,6 +575,9 @@ function Gallery({ entry, target, titles, open }: {
   );
 
   const secondBatchLead = firstSwipe ? advance || (lead ? 8 : 0) : 0;
+  // Réserver la place dès le HTML. Après un geste, la garder jusqu'au
+  // montage des cartes, y compris entre la fin du flux et la requête de secours.
+  const waiting = !!incoming || (!!lead && (loading || (!failed && page?.next === next)));
   const batches = page ? gallery.batches : [{ offset: 0, scenes: collection }];
 
   if (!count && !collection.length && !next) {
@@ -549,14 +598,15 @@ function Gallery({ entry, target, titles, open }: {
       <div className="scene-gallery" aria-busy={loading} data-no-steady="">
         <ul className={page ? "scene-mosaic" : "scene-collection"} ref={list}>
           {batches.map((batch, index) => (
-            <SceneBatch key={batch.offset} batch={batch} open={open} compact={batch.offset ? lightNext : lightThumbnails}
+            <SceneBatch key={batch.offset} batch={batch} open={open}
+              compact={batch.offset ? lightNext || (index === 1 && !!gallery.compactSecond) : lightThumbnails}
               ahead={index === 1 ? secondBatchLead : 0}
               saved={savedSet} measure={measure} sources={page || selected ? undefined : titles} />
           ))}
           {next && ends.map((style, index) => (
             <li className="scene-marker" aria-hidden="true" key={index}
               style={style} ref={index === 0 ? sentinel : undefined}>
-              {loading && <Skeleton className="aspect-square" />}
+              {waiting && <div className="scene-wait">{waitingTiles}</div>}
             </li>
           ))}
         </ul>

@@ -72,12 +72,13 @@ export function thumbnailLead() {
   return Math.min(1800, Math.max(960, window.innerHeight * 2));
 }
 
-export function useThumbnailLead({ enabled, count, light, firstSwipe, firstTwo, showPrepared }: {
+export function useThumbnailLead({ enabled, count, light, firstSwipe, firstTwo, lightenSecond, showPrepared }: {
   enabled: boolean;
   count: number;
   light: boolean;
   firstSwipe: boolean;
   firstTwo: number;
+  lightenSecond: () => void;
   showPrepared?: () => void;
 }) {
   const list = useRef<HTMLUListElement>(null);
@@ -104,7 +105,13 @@ export function useThumbnailLead({ enabled, count, light, firstSwipe, firstTwo, 
     // Grouper le montage du lot prêt et le démarrage de l'anticipation.
     const start = () => {
       stop();
-      if (firstSwipe && grid && twoColumnPhone() && !preferLightThumbnails()) startInOrder(grid, firstTwo);
+      if (firstSwipe && grid && twoColumnPhone() && !preferLightThumbnails()) {
+        // Départ avant le premier écran : ne pas encombrer le transfert en
+        // cours. Le choix reste limité au deuxième lot et ne change jamais
+        // les sources des cartes déjà présentes.
+        if (grid.children[3]?.querySelector("img")?.complete === false) lightenSecond();
+        startInOrder(grid, firstTwo);
+      }
       setLead(thumbnailLead());
       showPrepared?.();
     };
@@ -113,9 +120,11 @@ export function useThumbnailLead({ enabled, count, light, firstSwipe, firstTwo, 
       grid?.addEventListener("touchstart", begin, { passive: true });
       grid?.addEventListener("touchmove", move, { passive: true });
     }
+    // Sur HTML déjà visible, le geste a pu se terminer avant l'hydratation.
+    if (window.scrollY > 0) start();
 
     return stop;
-  }, [enabled, lead, firstSwipe, firstTwo, showPrepared]);
+  }, [enabled, lead, firstSwipe, firstTwo, lightenSecond, showPrepared]);
 
   useEffect(() => {
     if (!lead || light) return;

@@ -3,10 +3,10 @@ import { fold, literalFold } from "./search-fold";
 
 export type InspirationMedia = {
   id?: string;
-  image?: { url: string; altText?: string | null; width?: number; height?: number } | null;
+  image?: { url: string; altText?: string | null; width?: number; height?: number; thumbhash?: string | null } | null;
 };
 
-type Photo = { image: string; alt: string; width?: number; height?: number; original?: string };
+type Photo = { image: string; alt: string; width?: number; height?: number; original?: string; thumbhash?: string };
 
 // Contrat de mikado-importer, integrations/shopify/media_roles_field.py.
 const text = z.string().regex(/\S/);
@@ -89,6 +89,7 @@ function photos(media: InspirationMedia[], roles: ShopifyRoles, title: string, m
     } else if (row || !explicitCaption(alt, title)) continue;
 
     const photo: Photo = { image: image.url, alt: alt || title };
+    if (image.thumbhash) photo.thumbhash = image.thumbhash;
 
     // Deux formats du même modèle peuvent réimporter une photo sous des noms distincts.
     // Ne jamais assimiler une page produit (partagée par toutes ses photos) à une image.

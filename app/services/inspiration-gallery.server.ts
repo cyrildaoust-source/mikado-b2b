@@ -7,6 +7,7 @@ import { brandRules, CATALOG_PAGE, demoProducts, isVisible, type BrandRule } fro
 import { matchingIds } from "./catalog-index.server";
 import { catalogIndex, type IndexItem } from "./catalog-snapshot.server";
 import { memo } from "./memo.server";
+import { inspirationPreview } from "./inspiration-preview.server";
 import { gql, type Admin } from "./shopify-api.server";
 
 type MediaPage = { nodes: InspirationMedia[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
@@ -18,7 +19,7 @@ type Product = {
 };
 
 const mediaFields = `
-  nodes { ... on MediaImage { id image { url altText width height } } }
+  nodes { ... on MediaImage { id image { url altText width height thumbhash } } }
   pageInfo { hasNextPage endCursor }
 `;
 
@@ -54,7 +55,10 @@ function photo(image: string, alt: string, width?: number, height?: number, orig
 
 type Photo = ReturnType<typeof photo>;
 
-type Scene = Photo & { productId: string; views: Photo[] };
+type Scene = Photo & { productId: string; views: Photo[]; preview?: string };
+
+// Seule la photo affichée dans la mosaïque a besoin d'un aperçu.
+const hashes = new WeakMap<Photo, string>();
 
 const limit = Math.min(CATALOG_PAGE, 24);
 
@@ -83,7 +87,10 @@ async function readProducts(admin: Admin, ids: string[], rules: BrandRule[]) {
       for (const img of selected) {
         const view = photo(img.image, img.alt, img.width, img.height, img.original);
 
-        if (newScene(seen, view)) images.push(view);
+        if (newScene(seen, view)) {
+          if (img.thumbhash) hashes.set(view, img.thumbhash);
+          images.push(view);
+        }
       }
 
       result.set(p.id, images);
@@ -149,7 +156,7 @@ function resume(slots: Slots, after?: string) {
 }
 
 // Les requêtes d'images ne contiennent ni prix, ni client, ni destination d'enregistrement.
-export async function discoveryPage(admin: Admin | null, shop: string, q: string, after?: string) {
+export async function discoveryPage(admin: Admin | null, shop: string, q: string, after?: string, prepare = false) {
   const [all, rules] = await Promise.all([catalogIndex(admin, shop), brandRules()]);
   const hits = q ? await matchingIds(admin, shop, rules, { q, vendors: [] }) : null;
   const hidden = rules.flatMap((r) => r.visible ? [] : [r.vendor]);
@@ -159,23 +166,31 @@ export async function discoveryPage(admin: Admin | null, shop: string, q: string
   const scenes: Scene[] = [];
   const seen = new Set<string>();
 
+  const photosFor = (slice: Slots) => {
+    const ids = [...new Set(slice.map((slot) => slot.id))];
+    return admin
+      ? memo(JSON.stringify(["inspirations", shop, hidden, ids]), 120_000, () => readProducts(admin, ids, rules))
+      : demoImages(ids);
+  };
+
   // Avancer aussi si une photo a changé depuis le dernier relevé. Limiter le travail
   // par requête pendant le renouvellement d'un ancien index sans comptage des scènes.
   for (let batch = 0; batch < 3 && !scenes.length && offset < slots.length; batch++) {
     const slice = slots.slice(offset, offset + limit);
     offset += slice.length;
-    const ids = [...new Set(slice.map((slot) => slot.id))];
-
-    const photos = admin
-      ? await memo(JSON.stringify(["inspirations", shop, hidden, ids]), 120_000, () => readProducts(admin, ids, rules))
-      : demoImages(ids);
+    const current = photosFor(slice);
+    // Lancer les deux lectures ensemble à froid. Le curseur effectif reste
+    // décidé après filtrage, y compris si la première tranche est périmée.
+    if (admin && prepare && !batch && offset < slots.length)
+      void Promise.resolve(photosFor(slots.slice(offset, offset + limit))).catch(() => undefined);
+    const photos = await current;
 
     for (const { id, index } of slice) {
       const images = photos.get(id);
       const lead = images?.[index];
 
       if (!images || !lead || !newScene(seen, lead)) continue;
-      scenes.push({ productId: id.split("/").pop()!, ...lead, views: images });
+      scenes.push({ productId: id.split("/").pop()!, ...lead, views: images, preview: inspirationPreview(hashes.get(lead)) });
     }
   }
 

@@ -19,8 +19,25 @@ export async function inspirationAccess(request: Request) {
 
 type Access = Awaited<ReturnType<typeof inspirationAccess>>;
 
-export function discover(access: Access, q: string, after?: string) {
-  return discoveryPage(access.admin, access.account.shop, q, after);
+export function discover(access: Access, q: string, after?: string, prepare = false) {
+  return discoveryPage(access.admin, access.account.shop, q, after, prepare);
+}
+
+// La réponse initiale peut partir pendant cette lecture. Une lecture lente
+// rend la main avant la fermeture du flux React Router (5 s). Le chargement
+// classique reprend alors le même curseur et peut réutiliser la lecture en cache.
+export async function prepareNextScenes(access: Access, cursor: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      discover(access, "", cursor),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 3000); }),
+    ]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const key = z.coerce.number().int().positive().max(2147483647);
